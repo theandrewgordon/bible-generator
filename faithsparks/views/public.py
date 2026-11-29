@@ -1784,3 +1784,8 @@ def light_lab_state():
     except Exception:
         current_app.logger.exception("Light Lab state save failed")
         return _light_lab_response(make_response(jsonify({"error": "Could not save your memory log."}), 503))
+
+
+from faithsparks.views.chess_coach import add_routes as add_chess_coach_routes
+
+add_chess_coach_routes(bp)

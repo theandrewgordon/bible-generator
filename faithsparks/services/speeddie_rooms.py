@@ -61,17 +61,19 @@ class SQLiteRooms:
             return copy.deepcopy(value)
 
 class FirestoreRooms:
+    collection = "speeddie_rooms"
+
     def __init__(self):
         from faithsparks.services.firestore import init_firebase
         self.db = init_firebase()[0]
         if self.db is None:
             raise RoomError("Online rooms are not configured on this server. Pass & play still works.", 503)
     def get(self, code):
-        snap = self.db.collection("speeddie_rooms").document(code).get()
+        snap = self.db.collection(self.collection).document(code).get()
         return json.loads(snap.to_dict()["payload"]) if snap.exists else None
     def change(self, code, fn):
         from firebase_admin import firestore
-        ref = self.db.collection("speeddie_rooms").document(code)
+        ref = self.db.collection(self.collection).document(code)
         @firestore.transactional
         def update(tx):
             snap = ref.get(transaction=tx)

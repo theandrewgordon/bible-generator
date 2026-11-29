@@ -101,3 +101,22 @@ def test_voice_rejects_unverified_audio_and_only_caches_valid_moves(monkeypatch)
 
     monkeypatch.setattr(voice, "download_storage_bytes", lambda path: uploads[0][0] if path == uploads[0][1] else None)
     assert client.post(endpoint, json=MOVE, headers=headers).data == response.data
+
+
+def test_private_room_move_validation_and_retry(monkeypatch, tmp_path):
+    import secrets
+    from faithsparks.services import chess_coach_rooms as rooms
+
+    _signed_in_client(monkeypatch)
+    monkeypatch.setitem(website.app.config, "TESTING", True)
+    monkeypatch.setitem(website.app.config, "CHESS_ROOMS_SQLITE", tmp_path / "chess.sqlite")
+    monkeypatch.setattr(rooms, "_gate", lambda *args: None)
+    with website.app.test_request_context():
+        host = rooms.create("w")
+        code = host["state"]["code"]
+        guest = secrets.token_urlsafe(32)
+        assert rooms.join(host["invite"], guest)["side"] == "b"
+        assert rooms.join(host["invite"], guest)["ready"]
+        first = rooms.room_state(code, host["token"], {"move": "e2e4", "ply": 0})
+        assert rooms.room_state(code, host["token"], {"move": "e2e4", "ply": 0}) == first
+        assert rooms.room_state(code, guest, {"move": "e7e5", "ply": 1})["moves"] == ["e4", "e5"]

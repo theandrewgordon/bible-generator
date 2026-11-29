@@ -32,12 +32,29 @@ export class MoveVoice {
     window.speechSynthesis?.cancel();
   }
 
-  async speak(move) {
+  async playCoaching(encoded, text) {
+    this.stop();
+    try {
+      if (!encoded || !this.#context || this.#context.state !== 'running') throw new Error('Voice is unavailable.');
+      const buffer = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+      const source = this.#context.createBufferSource();
+      source.buffer = await this.#context.decodeAudioData(buffer.buffer);
+      source.connect(this.#context.destination);
+      this.#source = source;
+      source.onended = () => { if (this.#source === source) this.#source = null; };
+      source.start();
+    } catch {
+      if (window.speechSynthesis && text) window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    }
+  }
+
+  async speak(move, {localOnly = false} = {}) {
     this.stop();
     const controller = new AbortController();
     this.#abort = controller;
     const timeout = setTimeout(() => controller.abort('timeout'), 3000);
     try {
+      if (localOnly) throw new Error('Use the device voice.');
       this.#session ||= fetch('/labs/voice/session', {cache: 'no-store', signal: controller.signal})
         .then(response => {
           if (!response.ok) throw new Error('Voice is unavailable.');
