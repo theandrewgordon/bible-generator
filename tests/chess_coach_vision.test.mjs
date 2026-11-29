@@ -102,3 +102,27 @@ test('flags a missing king and rejects shadow-only changes for hands-free accept
   assert.equal(canAcceptMove(before, shadow, move, reference), false);
   assert.equal(canAcceptMove(before, samples(game), move, reference), true);
 });
+
+test('opening clues progress from an idea to a piece without revealing the exact move', async () => {
+  const {ideas, secondClue} = await import('../static/labs/chess-coach/analysis.mjs');
+  const board = new Chess();
+  const fen = board.fen();
+  const move = board.move('Nf3');
+  assert.match(ideas(fen, move)[0], /bring a knight or bishop/);
+  const next = secondClue(move);
+  assert.match(next, /knight on g1/);
+  assert.doesNotMatch(next, /f3/);
+});
+
+test('mate and responding to check get position-specific clues', async () => {
+  const {ideas, secondClue} = await import('../static/labs/chess-coach/analysis.mjs');
+  const mate = new Chess();
+  for (const san of ['f3', 'e5', 'g4']) mate.move(san);
+  const before = mate.fen();
+  const move = mate.move('Qh4#');
+  assert.match(ideas(before, move)[0], /checkmate in one/);
+  assert.match(secondClue(move), /queen on d8/);
+  const checked = new Chess('4k3/8/8/8/8/8/4r3/4K3 w - - 0 1');
+  const checkedFen = checked.fen();
+  assert.match(ideas(checkedFen, checked.move('Kxe2'))[0], /king is in check/);
+});

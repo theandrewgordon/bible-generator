@@ -142,7 +142,16 @@ function startFixture(server) {
     await tapSquare('d2');
     await tapSquare('d4');
     await waitStatus('Black to move.');
+    const squares = await page.locator('.square').evaluateAll(cells =>
+      cells.map(cell => [cell.offsetWidth, cell.offsetHeight]));
+    const dimensions = squares.flat();
+    assert(Math.max(...dimensions) - Math.min(...dimensions) <= 1, 'ranks and files stay square after pawns move');
+    assert(await page.getByRole('heading', {name: 'Chess coaching'}).isVisible());
     await page.getByRole('button', {name: 'Hint', exact: true}).click();
+    await page.getByRole('button', {name: 'Another hint'}).click();
+    assert.match(await page.locator('#hint-text').innerText(), /Start with the .* on [a-h][1-8]/);
+    assert.equal(await page.locator('#hint-progress').innerText(), 'Clue 2 of 2');
+    assert.equal(await page.locator('.square.hint-source').count(), 1);
     await page.getByRole('button', {name: 'Show move'}).click();
     assert.match(await page.locator('#hint-text').innerText(), /^Black .* [a-h][1-8] to [a-h][1-8]/);
     await page.getByRole('button', {name: 'Why?'}).click();

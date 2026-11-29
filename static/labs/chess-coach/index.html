@@ -57,13 +57,22 @@
           <div class="actions">
             <button id="retry" class="primary" hidden>Retry computer</button>
             <button id="show-board" hidden aria-controls="board-panel" aria-expanded="false">Show board</button>
-            <button id="undo">Undo</button><button id="hint">Hint</button><button id="why" hidden>Why?</button>
+            <button id="undo">Undo</button>
             <button id="review" hidden>Review game</button>
             <button id="repeat" disabled>Repeat move</button>
             <label class="toggle"><input type="checkbox" id="voice" checked> AI voice</label>
             <button id="restart">New game</button>
           </div>
-          <p id="hint-text" role="status" hidden></p>
+          <section id="coaching" class="coaching" aria-labelledby="coaching-heading">
+            <h2 id="coaching-heading">Chess coaching</h2>
+            <p id="hint-text" role="status">Ask for a clue about your next move.</p>
+            <p id="hint-progress" hidden></p>
+            <div class="actions">
+              <button id="hint">Hint</button>
+              <button id="hint-more" hidden>Another hint</button>
+              <button id="why" hidden>Why?</button>
+            </div>
+          </section>
           <div id="review-panel" hidden><p id="review-text" role="status"></p>
             <button id="review-prev">Previous position</button><button id="review-next">Next position</button>
             <button id="review-step">Play next move</button><button id="review-close">Back to game</button></div><details><summary>Move history</summary><ol id="history"></ol></details>
