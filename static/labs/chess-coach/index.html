@@ -75,7 +75,23 @@
           </section>
           <div id="review-panel" hidden><p id="review-text" role="status"></p>
             <button id="review-prev">Previous position</button><button id="review-next">Next position</button>
-            <button id="review-step">Play next move</button><button id="review-close">Back to game</button></div><details><summary>Move history</summary><ol id="history"></ol></details>
+            <button id="review-step">Play next move</button><button id="review-close">Back to game</button></div><details id="history-panel">
+            <summary>Move history</summary>
+            <p id="history-empty">Moves will appear here as you play.</p>
+            <p id="history-position" role="status" hidden></p>
+            <div id="history-nav" class="actions" hidden>
+              <button id="history-start">Start</button>
+              <button id="history-previous">Previous</button>
+              <button id="history-next">Next</button>
+              <button id="history-live">Back to live board</button>
+            </div>
+            <div id="history-scroll" hidden>
+              <table aria-label="Moves by turn">
+                <thead><tr><th scope="col">Move</th><th scope="col">White</th><th scope="col">Black</th></tr></thead>
+                <tbody id="history"></tbody>
+              </table>
+            </div>
+          </details>
         </div>
       </section>
     </div>

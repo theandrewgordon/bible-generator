@@ -25,6 +25,9 @@ let autoCandidate = null;
 let hintLine = [];
 let explanationText = '';
 let review = null;
+let historyPly = null;
+let historyMoves = [];
+let historySignature = '';
 let connecting = false;
 let wakeLock = null;
 let mode = 'computer';
@@ -54,8 +57,8 @@ function boardButton(position, square, row, col, destinations, marker) {
   button.className = 'square ' + ((row + col) % 2 ? 'dark' : 'light');
   button.dataset.square = square;
   button.setAttribute('aria-label', piece ? square + ' ' + COLOR[piece.color] + ' ' + PIECES[piece.type] : square);
-  button.classList.toggle('hint-source', !review && secondHint && !hintShown && square === hint?.from);
-  button.classList.toggle('suspect', !review && suspects.includes(square));
+  button.classList.toggle('hint-source', !review && historyPly === null && secondHint && !hintShown && square === hint?.from);
+  button.classList.toggle('suspect', !review && historyPly === null && suspects.includes(square));
   button.classList.toggle('marked', marker && [marker.from, marker.to].includes(square));
   button.classList.toggle('selected', square === selected);
   button.classList.toggle('legal', destinations.includes(square));
@@ -83,9 +86,13 @@ function drawBoard() {
   const entry = review?.positions?.[review.index];
   const replay = entry && replayLine(entry);
   const step = replay?.[review.ply];
-  const position = entry ? new Chess(step?.before || replay.at(-1)?.after || entry.played.before) : game;
-  const marker = step || (entry && replay.at(-1)) || proposal?.move || (hintShown && hint) || lastMove;
-  const destinations = selected ? game.moves({square: selected, verbose: true}).map(move => move.to) : [];
+  const browsing = historyPly !== null;
+  const historicalMove = browsing ? historyMoves[historyPly - 1] : null;
+  const position = entry ? new Chess(step?.before || replay.at(-1)?.after || entry.played.before)
+    : browsing ? new Chess(historicalMove?.after) : game;
+  const marker = browsing ? historicalMove
+    : step || (entry && replay.at(-1)) || proposal?.move || (hintShown && hint) || lastMove;
+  const destinations = !browsing && selected ? game.moves({square: selected, verbose: true}).map(move => move.to) : [];
   const cells = Array.from({length: 64}, (_, index) => {
     const row = Math.floor(index / 8), col = index % 8;
     const square = flip ? files[7 - col] + (row + 1) : files[col] + (8 - row);
@@ -117,19 +124,19 @@ function draw() {
   byId('invite-panel').hidden = !room.invite || Boolean(room.state?.ready);
   byId('use-screen').disabled = byId('use-camera').disabled = connecting || (remote && !room.state);
   byId('resume').hidden = remote || !savedGame();
-  const showBoard = !useCamera || !calibrated || boardOpen || Boolean(proposal) || Boolean(review);
+  const showBoard = !useCamera || !calibrated || boardOpen || Boolean(proposal || review) || historyPly !== null;
   byId('board-panel').hidden = !showBoard;
   byId('show-board').hidden = !calibrated;
   byId('show-board').textContent = showBoard ? 'Hide board' : 'Show board';
   byId('show-board').setAttribute('aria-expanded', String(showBoard));
-  byId('show-board').disabled = Boolean(proposal || review);
+  byId('show-board').disabled = Boolean(proposal || review) || historyPly !== null;
   byId('camera-preview').classList.toggle('calibrated', calibrated);
   byId('auto-label').hidden = !calibrated || !calibration?.certain;
   byId('restart').disabled = busy || connecting;
-  byId('undo').disabled = busy || !!review || !undoCount();
+  byId('undo').disabled = busy || !!review || historyPly !== null || !undoCount();
   byId('why').hidden = !hintShown || !!review;
   byId('why').disabled = committing;
-  byId('review').hidden = !game.isGameOver() || !!mirror || !!review;
+  byId('review').hidden = !game.isGameOver() || !!mirror || !!review || historyPly !== null;
   byId('review-panel').hidden = !review;
   byId('review-prev').hidden = !review?.index;
   byId('review-next').hidden = !review?.positions || review.index + 1 >= review.positions.length;
@@ -148,14 +155,14 @@ function draw() {
   byId('scan').textContent = started ? 'Match this position' : 'Scan starting setup';
   byId('scan').disabled = busy;
   byId('read').hidden = !calibrated || (game.isGameOver() && !mirror);
-  byId('read').disabled = busy || Boolean(proposal || review) || (!mirror && waiting());
+  byId('read').disabled = busy || Boolean(proposal || review) || historyPly !== null || (!mirror && waiting());
   byId('read').textContent = mirror ? 'Check placement' : 'Read move';
   byId('realign').hidden = !calibrated;
   byId('realign').disabled = busy || Boolean(proposal);
   byId('screen-fallback').disabled = busy && cameraReady;
   byId('play-controls').hidden = !started;
   byId('hint').disabled = busy || Boolean(proposal || mirror || review) || waiting() || game.isGameOver() || mode === 'remote';
-  byId('coaching').hidden = mode === 'remote' || game.isGameOver() || Boolean(review);
+  byId('coaching').hidden = mode === 'remote' || game.isGameOver() || Boolean(review) || historyPly !== null;
   byId('hint-more').hidden = !hint || secondHint || hintShown;
   byId('hint').hidden = hintShown;
   byId('hint').textContent = hint ? 'Show move' : 'Hint';
@@ -187,12 +194,70 @@ function draw() {
   byId('hint-text').textContent = !hint ? 'Ask for a clue about your next move.' : hintShown
     ? moveText(hint) + (explanationText ? ' ' + explanationText : '')
     : secondHint ? secondClue(hint) : ideas(game.fen(), hint)[0];
-  byId('history').replaceChildren(...game.history().map(san => {
-    const item = document.createElement('li');
-    item.textContent = san;
-    return item;
-  }));
+  drawHistory();
   drawBoard();
+}
+
+function drawHistory() {
+  const sans = game.history();
+  const signature = sans.join(' ');
+  const container = byId('history');
+  if (signature !== historySignature) {
+    historySignature = signature;
+    historyMoves = game.history({verbose: true});
+    if (historyPly > historyMoves.length) historyPly = null;
+    const rows = [];
+    for (let i = 0; i < historyMoves.length; i += 2) {
+      const row = document.createElement('tr');
+      const number = document.createElement('th');
+      const turn = i / 2 + 1;
+      number.scope = 'row';
+      number.textContent = turn;
+      row.append(number);
+      for (const offset of [0, 1]) {
+        const cell = document.createElement('td');
+        const move = historyMoves[i + offset];
+        if (move) {
+          const button = document.createElement('button');
+          button.className = 'history-move';
+          button.type = 'button';
+          button.dataset.ply = i + offset + 1;
+          button.textContent = move.san;
+          button.setAttribute('aria-label', 'Move ' + turn + ', ' + (offset ? 'Black, ' : 'White, ') + move.san);
+          cell.append(button);
+        }
+        row.append(cell);
+      }
+      rows.push(row);
+    }
+    container.replaceChildren(...rows);
+  }
+  const browsing = historyPly !== null;
+  byId('history-empty').hidden = Boolean(sans.length);
+  byId('history-scroll').hidden = !sans.length;
+  byId('history-nav').hidden = !browsing;
+  byId('history-position').hidden = !browsing;
+  for (const button of container.querySelectorAll('.history-move')) {
+    if (Number(button.dataset.ply) === historyPly) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+    button.disabled = busy || Boolean(proposal || review);
+  }
+  if (!browsing) return;
+  const move = historyMoves[historyPly - 1];
+  const number = Math.ceil(historyPly / 2);
+  const notation = historyPly % 2 ? '. ' : '… ';
+  byId('history-position').textContent = move
+    ? 'Reviewing ' + number + notation + move.san + ' · ' + (historyPly % 2 ? 'Black' : 'White') + ' to move'
+    : 'Reviewing the starting position';
+  byId('history-start').disabled = byId('history-previous').disabled = historyPly === 0;
+  byId('history-next').disabled = historyPly === historyMoves.length;
+}
+
+function browseHistory(ply) {
+  if (ply !== null && (busy || proposal || review || ply < 0 || ply > historyMoves.length)) return;
+  historyPly = ply;
+  selected = autoCandidate = null;
+  draw();
 }
 
 function computerTurn() {
@@ -307,7 +372,7 @@ async function startingSnapshot() {
 }
 
 async function scanMove(automatic = false) {
-  if (!camera.reference || busy || proposal || review || (!mirror && (waiting() || game.isGameOver()))) return;
+  if (!camera.reference || busy || proposal || review || historyPly !== null || (!mirror && (waiting() || game.isGameOver()))) return;
   const request = generation;
   busy = true;
   let accepted = false;
@@ -474,7 +539,7 @@ function reset() {
   byId('mode').value = wasRemote ? 'computer' : byId('mode').value;
   clearHint();
   boardOpen = setupRetry = connecting = false;
-  calibration = autoCandidate = review = null;
+  calibration = autoCandidate = review = historyPly = null;
   suspects = [];
   byId('mode').disabled = false;
   byId('auto').checked = false;
@@ -551,7 +616,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && us
 
 board.addEventListener('click', event => {
   const square = event.target.closest('[data-square]')?.dataset.square;
-  if (!square || !started || busy || review || proposal || mirror || waiting() || game.isGameOver()) return;
+  if (!square || !started || busy || review || historyPly !== null || proposal || mirror || waiting() || game.isGameOver()) return;
   if (selected) {
     const moves = game.moves({square: selected, verbose: true}).filter(move => move.to === square);
     if (moves.length) {
@@ -624,7 +689,7 @@ function undoCount() {
 
 function undoMove() {
   const count = undoCount();
-  if (busy || review || !count) return;
+  if (busy || review || historyPly !== null || !count) return;
   for (let i = 0; i < count; i++) game.undo();
   lastMove = game.history({verbose: true}).at(-1) || null;
   voice.stop();
@@ -668,7 +733,7 @@ async function whyMove() {
 }
 
 async function openReview() {
-  if (review || busy || mirror) return;
+  if (review || busy || mirror || historyPly !== null) return;
   const current = {positions: null, index: 0, ply: 0};
   review = current;
   busy = true;
@@ -789,6 +854,21 @@ byId('resume').addEventListener('click', () => void resumeGame());
 byId('undo').addEventListener('click', undoMove);
 byId('show-board').addEventListener('click', () => { boardOpen = !boardOpen; draw(); });
 byId('why').addEventListener('click', () => void whyMove());
+byId('history').addEventListener('click', event => {
+  const move = event.target.closest('.history-move');
+  if (move) browseHistory(Number(move.dataset.ply));
+});
+byId('history-start').addEventListener('click', () => browseHistory(0));
+byId('history-previous').addEventListener('click', () => browseHistory(historyPly - 1));
+byId('history-next').addEventListener('click', () => browseHistory(historyPly + 1));
+byId('history-live').addEventListener('click', () => {
+  const selectedMove = byId('history').querySelector('[aria-current="step"]');
+  browseHistory(null);
+  (selectedMove || byId('history-panel').querySelector('summary')).focus();
+});
+byId('history-panel').addEventListener('toggle', () => {
+  if (!byId('history-panel').open && historyPly !== null) browseHistory(null);
+});
 byId('review').addEventListener('click', () => void openReview());
 byId('review-prev').addEventListener('click', () => { review.index--; review.ply = 0; draw(); });
 byId('review-next').addEventListener('click', () => { review.index++; review.ply = 0; draw(); });
