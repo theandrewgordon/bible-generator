@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Chess Coach · FaithSparks Labs</title>
+  <link rel="stylesheet" href="/static/labs/chess-coach/chess.css">
+  <script type="module" src="/static/labs/chess-coach/main.mjs"></script>
+</head>
+<body>
+  <header class="masthead"><a href="/labs">← FaithSparks Labs</a></header>
+  <main>
+    <h1>Chess Coach</h1>
+    <div class="layout">
+      <section class="board-panel" aria-label="Chessboard">
+        <div id="board" class="board" aria-label="Digital board"></div>
+      </section>
+      <section class="controls" aria-label="Game controls">
+        <div id="setup">
+          <h2>Start a game</h2>
+          <div class="settings">
+            <label>Play <select id="mode"><option value="computer">The computer</option><option value="local">Someone here</option></select></label>
+            <label id="side-label">Your side <select id="side"><option value="w">White</option><option value="b">Black</option></select></label>
+            <label id="level-label">Computer level <select id="level"><option value="1">Easy</option><option value="7">Medium</option><option value="15">Challenging</option></select></label>
+          </div>
+          <button id="use-camera" class="primary">Use my board</button>
+          <button id="use-screen">Play on screen</button>
+        </div>
+        <div id="camera-panel" hidden>
+          <div class="camera">
+            <video id="camera" playsinline muted autoplay aria-label="Live board camera"></video>
+            <div id="corner-markers" class="corner-markers" aria-hidden="true"></div>
+          </div>
+          <div class="actions">
+            <button id="clear-corners" hidden>Clear corners</button>
+            <button id="scan" class="primary" hidden>Scan starting setup</button>
+            <button id="read" class="primary" hidden>Read move</button>
+            <button id="realign" hidden>Realign camera</button>
+            <button id="screen-fallback">Switch to screen</button>
+          </div>
+        </div>
+        <p id="status" role="status" aria-live="polite">Use a real board or play on this screen.</p>
+        <div id="confirmation" class="confirmation" hidden>
+          <strong id="proposal"></strong>
+          <div id="promotion" class="actions"></div>
+          <div class="actions">
+            <button id="accept" class="primary">Confirm</button>
+            <button id="reject">Scan again</button>
+          </div>
+        </div>
+        <div id="play-controls" hidden>
+          <div class="actions">
+            <button id="retry" class="primary" hidden>Retry computer</button>
+            <button id="hint">Hint</button>
+            <button id="repeat" disabled>Repeat move</button>
+            <label class="toggle"><input type="checkbox" id="voice" checked> AI voice</label>
+            <button id="restart">New game</button>
+          </div>
+          <p id="hint-text" role="status" hidden></p>
+          <details><summary>Move history</summary><ol id="history"></ol></details>
+        </div>
+      </section>
+    </div>
+    <footer><a href="/static/labs/chess-coach/credits.html">Chess engine and credits</a></footer>
+  </main>
+</body>
+</html>

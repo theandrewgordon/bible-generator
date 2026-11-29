@@ -25,6 +25,10 @@ jobs:
       - name: Install browser test runtime
         run: npx playwright install --with-deps chromium
         working-directory: frontend
+      - name: Check Chess Coach camera, gameplay, and voice fallback
+        run: |
+          node --test tests/chess_coach_vision.test.mjs
+          node tests/chess_coach_browser.cjs
       - name: Run desktop and phone browser checks
         run: npm run test:browser --prefix frontend
       - name: Check Scroll Quest membership, gameplay, and account saves

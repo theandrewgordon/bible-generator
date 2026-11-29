@@ -1,0 +1,103 @@
+import base64
+import io
+import json
+import wave
+from types import SimpleNamespace
+
+from flask import session
+
+import app as website
+from faithsparks.services import chess_coach_voice as voice
+
+
+MOVE = {"color": "b", "piece": "n", "from": "g8", "to": "f6", "promotion": "", "castle": ""}
+
+
+def _signed_in_client(monkeypatch):
+    monkeypatch.setattr(website, "google", SimpleNamespace(authorized=True))
+    monkeypatch.setattr(website, "is_admin_email", lambda _: False)
+    monkeypatch.setattr(website, "get_user_doc", lambda _: {"plan": "family"})
+    monkeypatch.setattr(website, "has_active_plus", lambda _: True)
+
+    def login():
+        session["user_email"] = "chess@example.test"
+
+    monkeypatch.setitem(website.app.before_request_funcs, None, [login, website.require_labs_access])
+    return website.app.test_client()
+
+
+def test_chess_is_in_other_experiments_and_keeps_labs_access(monkeypatch):
+    assert website.app.test_client().get("/labs/chess-coach").status_code == 302
+    client = _signed_in_client(monkeypatch)
+    catalogue = client.get("/labs").get_data(as_text=True)
+    assert "/labs/chess-coach" in catalogue.split('aria-label="Experiments"', 1)[1].split("</section>", 1)[0]
+    page = client.get("/labs/chess-coach")
+    assert page.status_code == 200
+    assert b"Scan starting setup" in page.data
+    assert page.headers["Permissions-Policy"] == "camera=(self), microphone=()"
+    assert "no-store" in page.headers["Cache-Control"]
+    assert "javascript" in client.head("/static/labs/chess-coach/main.mjs").mimetype
+    engine = "/static/labs/chess-coach/vendor/stockfish-17.1-lite-single-03e3232.wasm"
+    assert client.head(engine).mimetype == "application/wasm"
+
+    monkeypatch.setattr(website, "has_active_plus", lambda _: False)
+    assert client.get("/labs/chess-coach").status_code == 403
+    assert client.get(engine).status_code == 403
+
+
+class RealtimeSocket:
+    def __init__(self, transcript):
+        self.events = iter([
+            {"type": "session.created"},
+            {"type": "response.output_audio.delta", "delta": base64.b64encode(bytes(480)).decode()},
+            {"type": "response.output_audio_transcript.done", "transcript": transcript},
+            {"type": "response.done", "response": {"status": "completed"}},
+        ])
+        self.closed = False
+
+    def send(self, raw):
+        response = json.loads(raw)["response"]
+        assert response["output_modalities"] == ["audio"]
+        assert response["input"][0]["content"][0]["text"] == "Black knight, G eight to F six."
+
+    def recv(self):
+        return json.dumps(next(self.events))
+
+    def close(self, **kwargs):
+        self.closed = True
+
+
+def test_voice_rejects_unverified_audio_and_only_caches_valid_moves(monkeypatch):
+    client = _signed_in_client(monkeypatch)
+    endpoint = "/labs/chess-coach/voice"
+    csrf = client.get("/labs/voice/session").json["csrf"]
+    headers = {"X-CSRF-Token": csrf}
+    assert client.post(endpoint, json=MOVE).status_code == 403
+    assert client.post(endpoint, json={**MOVE, "to": "free text"}, headers=headers).status_code == 400
+    assert client.post(endpoint, json=MOVE, headers={**headers, "Sec-Fetch-Site": "cross-site"}).status_code == 403
+    monkeypatch.delenv("LAB_VOICE_DISABLED", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(voice, "download_storage_bytes", lambda _: None)
+    monkeypatch.setattr(voice, "check_rate_limit", lambda *args, **kwargs: SimpleNamespace(allowed=True))
+    monkeypatch.setattr(voice, "ai_budget_ok", lambda *args: True)
+    uploads = []
+    monkeypatch.setattr(voice, "upload_storage_bytes", lambda audio, path, **kwargs: uploads.append((audio, path)))
+    wrong = RealtimeSocket("Black knight, G8 to F5.")
+    right = RealtimeSocket("Black knight, G8 to F6.")
+    sockets = iter([wrong, right])
+
+    def connect(url, **kwargs):
+        assert url.endswith("model=" + voice.MODEL)
+        return next(sockets)
+
+    monkeypatch.setattr("websocket.create_connection", connect)
+    assert client.post(endpoint, json=MOVE, headers=headers).status_code == 503
+    assert wrong.closed and not uploads
+    response = client.post(endpoint, json=MOVE, headers=headers)
+    assert response.status_code == 200 and response.headers["X-AI-Voice"] == "OpenAI"
+    assert right.closed and len(uploads) == 1
+    with wave.open(io.BytesIO(response.data)) as audio:
+        assert audio.getframerate() == 24000 and audio.getnframes() == 240
+
+    monkeypatch.setattr(voice, "download_storage_bytes", lambda path: uploads[0][0] if path == uploads[0][1] else None)
+    assert client.post(endpoint, json=MOVE, headers=headers).data == response.data

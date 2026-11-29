@@ -1,0 +1,150 @@
+const assert = require('node:assert/strict');
+const {spawn} = require('node:child_process');
+const {join} = require('node:path');
+const {chromium} = require(process.env.CHESS_COACH_PLAYWRIGHT || '../frontend/node_modules/playwright');
+
+function startFixture(server) {
+  return new Promise((resolve, reject) => {
+    let output = '';
+    let errors = '';
+    const timer = setTimeout(() => reject(new Error('Labs fixture startup timed out. ' + errors)), 20000);
+    server.stderr.on('data', chunk => { errors += chunk; });
+    server.stdout.on('data', chunk => {
+      output += chunk;
+      const result = output.match(/SCROLL_QUEST_URL=(http:\/\/127\.0\.0\.1:\d+)/);
+      if (result) {
+        clearTimeout(timer);
+        resolve(result[1]);
+      }
+    });
+    server.once('exit', code => {
+      clearTimeout(timer);
+      reject(new Error('Labs fixture exited ' + code + '. ' + errors));
+    });
+    server.once('error', error => {
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
+}
+
+(async () => {
+  const server = spawn(process.env.BROWSER_TEST_PYTHON || 'python3', [join(__dirname, 'scroll_quest_server.py')]);
+  let browser;
+  try {
+    const base = await startFixture(server);
+    browser = await chromium.launch();
+    const page = await browser.newPage({viewport: {width: 390, height: 850}, isMobile: true, hasTouch: true});
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const spoken = [];
+    await page.route('**/labs/chess-coach/voice', route => {
+      spoken.push(route.request().postDataJSON());
+      return route.fulfill({status: 503});
+    });
+    await page.route('**/*', route => route.request().url().startsWith(base) ? route.fallback() : route.abort());
+    await page.addInitScript(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 480;
+      const context = canvas.getContext('2d');
+      const pieces = new Map();
+      for (const file of 'abcdefgh') {
+        for (const rank of '1278') pieces.set(file + rank, rank < 3 ? 'w' : 'b');
+      }
+      function paint() {
+        context.fillStyle = '#272522';
+        context.fillRect(0, 0, 480, 480);
+        for (let i = 0; i < 64; i++) {
+          const row = i >> 3, col = i % 8;
+          const x = col * 50 + 40, y = row * 50 + 40;
+          context.fillStyle = (row + col) % 2 ? '#965c31' : '#efce90';
+          context.fillRect(x, y, 50, 50);
+          const piece = pieces.get('abcdefgh'[col] + (8 - row));
+          if (piece) {
+            context.fillStyle = piece === 'w' ? '#5dd1e7' : '#62224e';
+            context.beginPath();
+            context.arc(x + 25, y + 25, 15, 0, 2 * Math.PI);
+            context.fill();
+          }
+        }
+      }
+      window.movePiece = (from, to) => {
+        pieces.set(to, pieces.get(from));
+        pieces.delete(from);
+        paint();
+      };
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {value: async () => {
+        if (window.denyCamera) throw new DOMException('Camera declined', 'NotAllowedError');
+        paint();
+        const stream = canvas.captureStream(24);
+        const track = stream.getVideoTracks()[0];
+        const interval = setInterval(paint, 60);
+        const stop = track.stop.bind(track);
+        track.stop = () => { clearInterval(interval); stop(); };
+        return stream;
+      }});
+    });
+    const waitStatus = text => page.waitForFunction(expected => document.querySelector('#status').textContent.includes(expected), text);
+    const tapSquare = square => page.locator('[data-square="' + square + '"]').click();
+    const pieces = () => page.locator('.piece').count();
+    await page.goto(base + '/labs');
+    await page.getByRole('region', {name: 'Experiments'}).getByRole('link', {name: /Chess Coach/}).click();
+    assert.equal(await page.getByRole('heading', {name: 'Chess Coach'}).count(), 1);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await page.evaluate(() => { window.denyCamera = true; });
+    await page.getByRole('button', {name: 'Use my board'}).click();
+    await waitStatus('Camera permission was declined');
+    await page.evaluate(() => { window.denyCamera = false; });
+    assert.equal(await pieces(), 32);
+    await page.getByRole('button', {name: 'Use my board'}).click();
+    await waitStatus('Tap the a8');
+    const video = page.locator('#camera');
+    await page.waitForFunction(() => document.querySelector('video').videoWidth === 480);
+    const box = await video.boundingBox();
+    for (const [x, y] of [[40, 40], [440, 40], [440, 440], [40, 440]]) {
+      await video.click({position: {x: box.width * x / 480, y: box.height * y / 480}});
+    }
+    await page.getByRole('button', {name: 'Scan starting setup'}).click();
+    await waitStatus('White to move.');
+    await page.getByRole('button', {name: 'Read move'}).click();
+    await waitStatus('No move found.');
+    assert.equal(await page.locator('#history li').count(), 0);
+    await page.evaluate(() => window.movePiece('e2', 'e4'));
+    await page.getByRole('button', {name: 'Read move'}).click();
+    await page.waitForFunction(() => document.querySelector('#proposal').textContent.includes('e2 to e4'));
+    await page.getByRole('button', {name: 'Confirm', exact: true}).click();
+    await waitStatus('then check placement');
+    const [from, to] = (await page.locator('#status').innerText()).match(/[a-h][1-8]/g);
+    assert.match(await page.locator('[data-square="' + to + '"]').getAttribute('aria-label'), /Black/);
+    await page.getByRole('button', {name: 'Check placement'}).click();
+    await waitStatus('No move found.');
+    assert.equal(await page.locator('#history li').count(), 2);
+    assert.deepEqual(spoken.map(({from, to}) => [from, to]), [[from, to]]);
+    await page.evaluate(([origin, destination]) => window.movePiece(origin, destination), [from, to]);
+    await page.getByRole('button', {name: 'Check placement'}).click();
+    await page.getByRole('button', {name: 'Confirm', exact: true}).click();
+    await waitStatus('White to move.');
+    assert.equal(await page.locator('#history li').count(), 2);
+    await page.evaluate(() => window.movePiece('g1', 'f3'));
+    await tapSquare('g1');
+    await tapSquare('f3');
+    await page.getByRole('button', {name: 'Confirm', exact: true}).click();
+    await page.getByRole('button', {name: 'Match this position'}).click();
+    await waitStatus('then check placement');
+    assert.equal(await page.locator('#history li').count(), 4);
+    await page.getByRole('button', {name: 'New game'}).click();
+    await page.locator('#mode').selectOption('local');
+    await page.getByRole('button', {name: 'Play on screen'}).click();
+    await tapSquare('d2');
+    await tapSquare('d4');
+    await waitStatus('Black to move.');
+    await page.getByRole('button', {name: 'Hint', exact: true}).click();
+    await page.getByRole('button', {name: 'Show move'}).click();
+    assert.match(await page.locator('#hint-text').innerText(), /^Black .* [a-h][1-8] to [a-h][1-8]/);
+    assert.deepEqual(errors, []);
+    console.log('Chromium mobile viewport: custom-set setup, camera move, Stockfish reply, mirrored placement, manual resync, local play, and hint passed.');
+  } finally {
+    if (browser) await browser.close();
+    server.kill('SIGTERM');
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

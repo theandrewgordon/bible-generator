@@ -108,6 +108,11 @@ PRODUCTS = (
         "description": "Reach for targets, dodge obstacles, and freeze to the beat in a camera-controlled rhythm game for one or two players.",
     },
     {
+        "id": "chess-coach", "name": "Chess Coach", "area": "labs",
+        "maturity": "sandbox", "path": "/labs/chess-coach", "accent": "forest",
+        "description": "Play chess on your own board or on screen, with camera move checks, spoken replies, and hints.",
+    },
+    {
         "id": "scroll-quest", "name": "Scroll Quest", "area": "labs",
         "maturity": "beta", "path": "/labs/scroll-quest", "accent": "gold",
         "description": "Explore 54 Bible-story chapters across eight worlds in a 3D adventure for solo or local family play.",

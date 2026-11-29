@@ -308,6 +308,29 @@ def bodybeat_coach():
     return coach_request()
 
 
+@bp.get('/labs/chess-coach')
+def chess_coach_lab():
+    if not product_is_available('chess-coach'):
+        abort(404)
+    game_file = Path(current_app.static_folder) / 'labs' / 'chess-coach' / 'index.html'
+    response = send_file(game_file, mimetype='text/html')
+    response.headers.update({
+        'Cache-Control': 'private, no-store',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Permissions-Policy': 'camera=(self), microphone=()',
+        'X-Content-Type-Options': 'nosniff',
+    })
+    return response
+
+
+@bp.post('/labs/chess-coach/voice')
+def chess_coach_voice():
+    if not product_is_available('chess-coach'):
+        abort(404)
+    from faithsparks.services.chess_coach_voice import speak_move
+    return speak_move()
+
+
 @bp.get('/labs')
 def labs():
     return render_template(
