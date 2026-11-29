@@ -508,13 +508,17 @@ def test_today_state_round_trip_is_lightweight_and_revision_protected(monkeypatc
 
 
 def test_household_state_round_trip_is_validated_and_revision_protected(monkeypatch):
+    from datetime import date
+
     database = _FakeDatabase()
     monkeypatch.setattr(weekflow_store, "db", database)
     monkeypatch.setattr(
         weekflow_store.firestore, "transactional", lambda function: function
     )
     family = default_beta_state()["family"]
-    timestamp = "2026-09-14T12:00:00+00:00"
+    completion_date = date.today().isoformat()
+    completion_key = f"feed-dog:{completion_date}"
+    timestamp = f"{completion_date}T12:00:00+00:00"
     payload = {
         "revision": 0,
         "routines": [
@@ -531,7 +535,7 @@ def test_household_state_round_trip_is_validated_and_revision_protected(monkeypa
                 "updated_at": timestamp,
             }
         ],
-        "completions": {"feed-dog:2026-09-14": timestamp},
+        "completions": {completion_key: timestamp},
     }
 
     assert load_household_state("parent@example.com", family=family)["revision"] == 0
@@ -540,7 +544,7 @@ def test_household_state_round_trip_is_validated_and_revision_protected(monkeypa
     assert saved["revision"] == 1
     loaded = load_household_state("parent@example.com", family=family)
     assert loaded["routines"][0]["title"] == "Feed the dog"
-    assert loaded["completions"]["feed-dog:2026-09-14"] == timestamp
+    assert loaded["completions"][completion_key] == timestamp
     with pytest.raises(WeekFlowRevisionConflict):
         save_household_state("parent@example.com", payload, family=family)
 
