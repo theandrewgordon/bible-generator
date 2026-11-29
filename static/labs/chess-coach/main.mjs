@@ -2,7 +2,7 @@ import {Chess} from './vendor/chess-1.4.0.mjs';
 import {BoardCamera, CORNERS} from './camera.mjs';
 import {ChessEngine} from './engine.mjs';
 import {boardChanges, canAcceptMove, inspectPosition, readMove, validateStartingScan} from './vision.mjs';
-import {explain, gameReview, ideas, moveAt, replayLine, uci} from './analysis.mjs';
+import {explain, gameReview, ideas, moveAt, replayLine, secondClue, uci} from './analysis.mjs';
 import {ChessRoom, guest, coach} from './room.mjs';
 import {COLOR, PIECES, MoveVoice, moveText} from './voice.mjs';
 
@@ -41,6 +41,7 @@ let mirror = null;
 let lastMove = null;
 let hint = null;
 let hintShown = false;
+let secondHint = false;
 
 function message(text) {
   byId('status').textContent = text;
@@ -53,6 +54,7 @@ function boardButton(position, square, row, col, destinations, marker) {
   button.className = 'square ' + ((row + col) % 2 ? 'dark' : 'light');
   button.dataset.square = square;
   button.setAttribute('aria-label', piece ? square + ' ' + COLOR[piece.color] + ' ' + PIECES[piece.type] : square);
+  button.classList.toggle('hint-source', !review && secondHint && !hintShown && square === hint?.from);
   button.classList.toggle('suspect', !review && suspects.includes(square));
   button.classList.toggle('marked', marker && [marker.from, marker.to].includes(square));
   button.classList.toggle('selected', square === selected);
@@ -153,7 +155,10 @@ function draw() {
   byId('screen-fallback').disabled = busy && cameraReady;
   byId('play-controls').hidden = !started;
   byId('hint').disabled = busy || Boolean(proposal || mirror || review) || waiting() || game.isGameOver() || mode === 'remote';
-  byId('hint').textContent = hint && !hintShown ? 'Show move' : 'Hint';
+  byId('coaching').hidden = mode === 'remote' || game.isGameOver() || Boolean(review);
+  byId('hint-more').hidden = !hint || secondHint || hintShown;
+  byId('hint').hidden = hintShown;
+  byId('hint').textContent = hint ? 'Show move' : 'Hint';
   byId('repeat').disabled = !lastMove || !byId('voice').checked;
   byId('confirmation').hidden = !proposal;
   const promotion = byId('promotion');
@@ -177,8 +182,11 @@ function draw() {
     return marker;
   });
   byId('corner-markers').replaceChildren(...markers);
-  byId('hint-text').hidden = !hint;
-  if (hint) byId('hint-text').textContent = hintShown ? moveText(hint) + (explanationText ? ' ' + explanationText : '') : ideas(game.fen(), hint)[0];
+  byId('hint-progress').hidden = !hint || hintShown;
+  byId('hint-progress').textContent = secondHint ? 'Clue 2 of 2' : 'Clue 1 of 2';
+  byId('hint-text').textContent = !hint ? 'Ask for a clue about your next move.' : hintShown
+    ? moveText(hint) + (explanationText ? ' ' + explanationText : '')
+    : secondHint ? secondClue(hint) : ideas(game.fen(), hint)[0];
   byId('history').replaceChildren(...game.history().map(san => {
     const item = document.createElement('li');
     item.textContent = san;
@@ -432,6 +440,7 @@ async function computerMove() {
 async function showHint() {
   if (hint && !hintShown) {
     hintShown = true;
+    if (useCamera) boardOpen = true;
     draw();
     return;
   }
@@ -527,6 +536,7 @@ byId('reject').addEventListener('click', () => {
   draw();
 });
 byId('hint').addEventListener('click', showHint);
+byId('hint-more').addEventListener('click', () => { secondHint = true; draw(); });
 byId('retry').addEventListener('click', () => { byId('retry').hidden = true; void computerMove(); });
 byId('repeat').addEventListener('click', () => { if (lastMove) { voice.unlock(); announce(lastMove); } });
 byId('voice').addEventListener('change', () => {
@@ -633,7 +643,7 @@ function undoMove() {
 
 function clearHint() {
   hint = null;
-  hintShown = false;
+  hintShown = secondHint = false;
   hintLine = [];
   explanationText = '';
 }
