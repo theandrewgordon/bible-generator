@@ -69,7 +69,7 @@ function latinFixture(){
    await page.getByRole('button',{name:'Add explorer',exact:true}).click();
    await page.getByRole('checkbox',{name:'Elsie'}).check();
    await page.getByRole('checkbox',{name:'Diana'}).uncheck();
-   await page.getByRole('button',{name:/Start fresh/}).first().click();
+   await page.getByRole('button',{name:/Ready to explore/}).first().click();
    const geoRound=await page.evaluate(()=>JSON.parse(localStorage.getItem('faithsparks.geo.v2')));
    assert.deepEqual(geoRound.roundPlayers.map(id=>geoRound.learnerNames[id]),['New Explorer','Elsie']);
    await page.goto(grammar);
