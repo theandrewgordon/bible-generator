@@ -26,6 +26,12 @@ def identity():
 
 if __name__ == '__main__':
     website.app.before_request_funcs[None] = [identity, website.require_labs_access]
+    if os.getenv('CHESS_BROWSER_TEST') == '1':
+        from tempfile import TemporaryDirectory
+
+        sqlite_dir = TemporaryDirectory()
+        website.app.config['CHESS_ROOMS_SQLITE'] = Path(sqlite_dir.name) / 'chess-rooms.sqlite'
+        website.app.before_request_funcs[None].append(website.csrf_protect)
     server = make_server('127.0.0.1', 0, website.app, threaded=True)
     print('SCROLL_QUEST_URL=http://127.0.0.1:' + str(server.server_port), flush=True)
     server.serve_forever()

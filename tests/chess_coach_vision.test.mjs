@@ -86,3 +86,19 @@ test('tracks 800 legal half-moves with light shifts and no false suggestions', (
     assert.ok(found.moves.every(candidate => candidate.from === move.from && candidate.to === move.to));
   }
 });
+
+test('flags a missing king and rejects shadow-only changes for hands-free acceptance', async () => {
+  const {inspectPosition, canAcceptMove} = await import('../static/labs/chess-coach/vision.mjs');
+  const game = new Chess();
+  const before = samples(game);
+  const expected = game.board().flat();
+  const reference = inspectPosition(before, expected);
+  const missing = new Chess();
+  missing.remove('e1');
+  assert.deepEqual(inspectPosition(samples(missing), expected).suspects, ['e1']);
+  const move = game.move('e4');
+  const shadow = before.map(square => square.slice());
+  for (const square of ['e2', 'e4']) shadow[squareIndex(square)].fill(40);
+  assert.equal(canAcceptMove(before, shadow, move, reference), false);
+  assert.equal(canAcceptMove(before, samples(game), move, reference), true);
+});

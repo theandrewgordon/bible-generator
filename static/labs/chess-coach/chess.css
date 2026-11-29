@@ -65,3 +65,14 @@ footer { padding: 1.35rem 0; font-size: 0.86rem; }
   .board { border-width: 5px; }
   .layout.camera-active .controls { order: -1; }
 }
+
+.board-view { position: relative; }
+#move-arrow { position: absolute; inset: 0; width: 100%; height: 100%; padding: 8px; pointer-events: none; }
+#move-arrow line { stroke: #416249; stroke-width: .15; stroke-linecap: round; opacity: .9; }
+#move-arrow path { fill: #416249; }
+.square.suspect { box-shadow: inset 0 0 0 4px #a03a26; }
+#invite-panel { margin-block: .75rem; }
+#invite-url { max-width: 100%; }
+.layout:has(.board-panel[hidden]) { grid-template-columns: minmax(0, 36rem); }
+.camera.calibrated { position: absolute; width: 1px; height: 1px; overflow: hidden; margin: 0; opacity: 0.01; }
+@media (max-width: 700px) { #move-arrow { padding: 5px; } }

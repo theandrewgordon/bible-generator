@@ -29,7 +29,8 @@ function startFixture(server) {
 }
 
 (async () => {
-  const server = spawn(process.env.BROWSER_TEST_PYTHON || 'python3', [join(__dirname, 'scroll_quest_server.py')]);
+  const server = spawn(process.env.BROWSER_TEST_PYTHON || 'python3', [join(__dirname, 'scroll_quest_server.py')],
+    {env: {...process.env, CHESS_BROWSER_TEST: '1', AI_DISABLED: '1'}});
   let browser;
   try {
     const base = await startFixture(server);
@@ -125,6 +126,9 @@ function startFixture(server) {
     await page.getByRole('button', {name: 'Confirm', exact: true}).click();
     await waitStatus('White to move.');
     assert.equal(await page.locator('#history li').count(), 2);
+    assert.equal(await page.locator('#board-panel').isVisible(), false);
+    await page.getByRole('button', {name: 'Show board'}).click();
+    assert.equal(await page.locator('#move-arrow').isVisible(), true);
     await page.evaluate(() => window.movePiece('g1', 'f3'));
     await tapSquare('g1');
     await tapSquare('f3');
@@ -141,6 +145,54 @@ function startFixture(server) {
     await page.getByRole('button', {name: 'Hint', exact: true}).click();
     await page.getByRole('button', {name: 'Show move'}).click();
     assert.match(await page.locator('#hint-text').innerText(), /^Black .* [a-h][1-8] to [a-h][1-8]/);
+    await page.getByRole('button', {name: 'Why?'}).click();
+    await page.waitForFunction(() => document.querySelector('#hint-text').textContent.split('.').length >= 3);
+    await page.reload();
+    await page.getByRole('button', {name: 'Resume game'}).click();
+    await waitStatus('Black to move.');
+    await page.getByRole('button', {name: 'Undo'}).click();
+    await waitStatus('White to move.');
+    assert.equal(await page.locator('#history li').count(), 0);
+    for (const [origin, destination] of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]) {
+      await tapSquare(origin);
+      await tapSquare(destination);
+    }
+    await waitStatus('Black wins by checkmate.');
+    await page.getByRole('button', {name: 'Review game'}).click();
+    await page.waitForFunction(() => document.querySelector('#review-text').textContent.includes('Played'), null, {timeout: 25000});
+    await page.getByRole('button', {name: 'Back to game'}).click();
+
+    await page.getByRole('button', {name: 'New game'}).click();
+    await page.locator('#mode').selectOption('remote');
+    await page.getByRole('button', {name: 'Invite someone'}).click();
+    await page.locator('#invite-url').waitFor({state: 'visible'});
+    const invitation = await page.locator('#invite-url').inputValue();
+    await page.getByRole('button', {name: 'Use my board'}).click();
+    await waitStatus('Tap the a8');
+    const remoteBox = await video.boundingBox();
+    for (const [x, y] of [[40, 40], [440, 40], [440, 440], [40, 440]]) {
+      await video.click({position: {x: remoteBox.width * x / 480, y: remoteBox.height * y / 480}});
+    }
+    await page.getByRole('button', {name: 'Scan starting setup'}).click();
+    await waitStatus('Waiting for your guest');
+    const guest = await browser.newPage();
+    guest.on('pageerror', error => errors.push(error.message));
+    await guest.context().addCookies([{name: 'sq_test_account', value: 'signed-out', url: base}]);
+    await guest.goto(invitation);
+    await guest.getByRole('button', {name: 'Play on screen'}).click();
+    await waitStatus('White to move.');
+    await page.locator('#auto').check();
+    await page.evaluate(() => window.movePiece('e2', 'e4'));
+    await guest.waitForFunction(() => document.querySelector('#history li')?.textContent === 'e4');
+    await guest.locator('[data-square="e7"]').click();
+    await guest.locator('[data-square="e5"]').click();
+    await waitStatus('then check placement');
+    await page.evaluate(() => window.movePiece('e7', 'e5'));
+    await waitStatus('White to move.');
+    assert.equal(await page.locator('#history li').count(), 2);
+    await guest.reload();
+    await guest.getByRole('button', {name: 'Play on screen'}).click();
+    assert.deepEqual(await guest.locator('#history li').allTextContents(), ['e4', 'e5']);
     assert.deepEqual(errors, []);
     console.log('Chromium mobile viewport: custom-set setup, camera move, Stockfish reply, mirrored placement, manual resync, local play, and hint passed.');
   } finally {

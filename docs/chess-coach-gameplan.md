@@ -12,6 +12,14 @@ The prototype uses a buildless browser module served by Flask. It requests OpenA
 
 Run `node --test tests/chess_coach_vision.test.mjs` from the repository root to check the move reader against synthetic board samples. Test the real camera and OpenAI audio on the intended devices before relying on either during a family game.
 
+## Playtest build
+
+Camera games show the digital board on demand or for confirmation and recovery. Optional hands-free reads require two settled observations and source and destination occupancy checks. Captures and special moves still ask for confirmation. Undo and Resume retain local game history.
+
+Hints begin with a tactical clue. Why uses verified lines for a local explanation and can request OpenAI coaching, with spoken output. Postgame review compares the last 20 half-moves and shows up to two replayable alternatives.
+
+A signed-in Labs host can create a private room. Guests claim the second seat through a one-time link and can choose screen or camera play. The private Firestore collection is `chess_coach_rooms`. The app rejects expired rooms after seven days of inactivity. Firestore TTL on `expiresAt` can physically remove expired documents.
+
 ## Three ways to play
 
 | Mode | What happens | Coaching default |

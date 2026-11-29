@@ -1,7 +1,9 @@
 import {Chess} from './vendor/chess-1.4.0.mjs';
 import {BoardCamera, CORNERS} from './camera.mjs';
 import {ChessEngine} from './engine.mjs';
-import {readMove, validateStartingScan} from './vision.mjs';
+import {boardChanges, canAcceptMove, inspectPosition, readMove, validateStartingScan} from './vision.mjs';
+import {explain, gameReview, ideas, moveAt, uci} from './analysis.mjs';
+import {ChessRoom, guest, coach} from './room.mjs';
 import {COLOR, PIECES, MoveVoice, moveText} from './voice.mjs';
 
 const byId = id => document.getElementById(id);
@@ -12,6 +14,19 @@ const voice = new MoveVoice();
 const files = 'abcdefgh';
 const glyphs = {p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚'};
 const board = byId('board');
+const room = new ChessRoom();
+const scope = document.cookie.split('; ').find(cookie => cookie.startsWith('faithsparks_labs_owner=')) || 'local';
+const saveKey = 'faithsparks.chess.' + scope;
+let boardOpen = false;
+let calibration = null;
+let suspects = [];
+let setupRetry = false;
+let autoCandidate = null;
+let hintLine = [];
+let explanationText = '';
+let review = null;
+let connecting = false;
+let wakeLock = null;
 let mode = 'computer';
 let player = 'w';
 let level = 1;
@@ -31,14 +46,14 @@ function message(text) {
   byId('status').textContent = text;
 }
 
-function boardButton(square, row, col, destinations) {
-  const piece = game.get(square);
+function boardButton(position, square, row, col, destinations, marker) {
+  const piece = position.get(square);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'square ' + ((row + col) % 2 ? 'dark' : 'light');
   button.dataset.square = square;
   button.setAttribute('aria-label', piece ? square + ' ' + COLOR[piece.color] + ' ' + PIECES[piece.type] : square);
-  const marker = proposal?.move || (hintShown && hint) || lastMove;
+  button.classList.toggle('suspect', !review && suspects.includes(square));
   button.classList.toggle('marked', marker && [marker.from, marker.to].includes(square));
   button.classList.toggle('selected', square === selected);
   button.classList.toggle('legal', destinations.includes(square));
@@ -62,14 +77,28 @@ function boardButton(square, row, col, destinations) {
 
 function drawBoard() {
   const focus = board.contains(document.activeElement) ? document.activeElement.dataset.square : null;
-  const flip = started && mode === 'computer' && player === 'b';
+  const flip = started && mode !== 'local' && player === 'b';
+  const entry = review?.positions?.[review.index];
+  const position = entry ? new Chess(entry.played.before) : game;
+  const marker = entry?.best.move || proposal?.move || (hintShown && hint) || lastMove;
   const destinations = selected ? game.moves({square: selected, verbose: true}).map(move => move.to) : [];
   const cells = Array.from({length: 64}, (_, index) => {
     const row = Math.floor(index / 8), col = index % 8;
     const square = flip ? files[7 - col] + (row + 1) : files[col] + (8 - row);
-    return boardButton(square, row, col, destinations);
+    return boardButton(position, square, row, col, destinations, marker);
   });
   board.replaceChildren(...cells);
+  const arrow = byId('move-arrow');
+  arrow.hidden = !marker;
+  if (marker) {
+    const line = arrow.querySelector('line');
+    for (const [end, square] of [['1', marker.from], ['2', marker.to]]) {
+      const x = files.indexOf(square[0]);
+      const y = 8 - Number(square[1]);
+      line.setAttribute('x' + end, (flip ? 7 - x : x) + .5);
+      line.setAttribute('y' + end, (flip ? 7 - y : y) + .5);
+    }
+  }
   if (focus) board.querySelector('[data-square="' + focus + '"]').focus({preventScroll: true});
 }
 
@@ -78,7 +107,29 @@ function draw() {
   const calibrated = camera.reference !== null;
   const canScan = useCamera && cameraReady && !calibrated && camera.corners.length === 4;
   byId('setup').hidden = !setup;
-  byId('side-label').hidden = byId('mode').value !== 'computer';
+  const remote = guest || byId('mode').value === 'remote';
+  byId('invite').hidden = guest || !remote || Boolean(room.state);
+  byId('invite').disabled = connecting;
+  byId('invite-panel').hidden = !room.invite || Boolean(room.state?.ready);
+  byId('use-screen').disabled = byId('use-camera').disabled = connecting || (remote && !room.state);
+  byId('resume').hidden = remote || !savedGame();
+  const showBoard = !useCamera || !calibrated || boardOpen || Boolean(proposal) || Boolean(review);
+  byId('board-panel').hidden = !showBoard;
+  byId('show-board').hidden = !calibrated;
+  byId('show-board').textContent = showBoard ? 'Hide board' : 'Show board';
+  byId('show-board').setAttribute('aria-expanded', String(showBoard));
+  byId('show-board').disabled = Boolean(proposal || review);
+  byId('camera-preview').classList.toggle('calibrated', calibrated);
+  byId('auto-label').hidden = !calibrated || !calibration?.certain;
+  byId('undo').disabled = busy || !!review || !undoCount();
+  byId('why').hidden = !hintShown || !!review;
+  byId('why').disabled = committing;
+  byId('review').hidden = !game.isGameOver() || !!mirror || !!review;
+  byId('review-panel').hidden = !review;
+  byId('review-prev').hidden = !review?.index;
+  byId('review-next').hidden = !review?.positions || review.index + 1 >= review.positions.length;
+  if (review) drawReview();
+  byId('side-label').hidden = guest || Boolean(room.state) || byId('mode').value === 'local';
   byId('level-label').hidden = byId('mode').value !== 'computer';
   byId('camera-panel').hidden = !useCamera;
   document.querySelector('.layout').classList.toggle('camera-active', useCamera);
@@ -89,13 +140,13 @@ function draw() {
   byId('scan').textContent = started ? 'Match this position' : 'Scan starting setup';
   byId('scan').disabled = busy;
   byId('read').hidden = !calibrated || (game.isGameOver() && !mirror);
-  byId('read').disabled = busy || Boolean(proposal) || (!mirror && computerTurn());
+  byId('read').disabled = busy || Boolean(proposal || review) || (!mirror && waiting());
   byId('read').textContent = mirror ? 'Check placement' : 'Read move';
   byId('realign').hidden = !calibrated;
   byId('realign').disabled = busy || Boolean(proposal);
   byId('screen-fallback').disabled = busy && cameraReady;
   byId('play-controls').hidden = !started;
-  byId('hint').disabled = busy || Boolean(proposal) || Boolean(mirror) || computerTurn() || game.isGameOver();
+  byId('hint').disabled = busy || Boolean(proposal || mirror || review) || waiting() || game.isGameOver() || mode === 'remote';
   byId('hint').textContent = hint && !hintShown ? 'Show move' : 'Hint';
   byId('repeat').disabled = !lastMove || !byId('voice').checked;
   byId('confirmation').hidden = !proposal;
@@ -121,7 +172,7 @@ function draw() {
   });
   byId('corner-markers').replaceChildren(...markers);
   byId('hint-text').hidden = !hint;
-  if (hint) byId('hint-text').textContent = hintShown ? moveText(hint) : 'Look at the ' + PIECES[hint.piece] + ' on ' + hint.from + '.';
+  if (hint) byId('hint-text').textContent = hintShown ? moveText(hint) + (explanationText ? ' ' + explanationText : '') : ideas(game.fen(), hint)[0];
   byId('history').replaceChildren(...game.history().map(san => {
     const item = document.createElement('li');
     item.textContent = san;
@@ -134,32 +185,40 @@ function computerTurn() {
   return mode === 'computer' && game.turn() !== player;
 }
 
+function waiting() {
+  return computerTurn() || (mode === 'remote' && (!room.state?.ready || game.turn() !== player));
+}
+
 function turnMessage() {
   if (mirror) return moveText(mirror.move) + ' Make that move on your board, then check placement.';
   if (game.isCheckmate()) return COLOR[game.turn() === 'w' ? 'b' : 'w'] + ' wins by checkmate.';
   if (game.isDraw()) return 'Game drawn.';
   if (computerTurn()) return 'Computer is thinking…';
+  if (mode === 'remote' && !room.state?.ready) return 'Waiting for your guest to join.';
+  if (mode === 'remote' && game.turn() !== player) return 'Waiting for the other player.';
   const side = COLOR[game.turn()];
   return (game.inCheck() ? side + ' is in check. ' : '') + side + ' to move.' +
     (useCamera ? ' Move a piece, then tap Read move. Enter a move on screen if a read fails.' : '');
 }
 
 function readSettings() {
-  mode = byId('mode').value;
-  player = byId('side').value;
+  mode = room.state ? 'remote' : byId('mode').value;
+  player = room.state?.side || byId('side').value;
   level = Number(byId('level').value);
   if (byId('voice').checked) voice.unlock();
 }
 
 function startPlay() {
   started = true;
+  saveGame();
+  if (mode === 'remote') void room.sync().then(receiveRoom).catch(showError);
   message(turnMessage());
   draw();
   if (computerTurn()) void computerMove();
 }
 
-async function openCamera() {
-  readSettings();
+async function openCamera(resuming = false) {
+  if (!resuming) readSettings();
   useCamera = true;
   cameraReady = false;
   const request = ++generation;
@@ -196,6 +255,15 @@ async function startingSnapshot() {
   try {
     snapshot = await camera.read();
     if (request !== generation) return;
+    const inspected = inspectPosition(snapshot, game.board().flat());
+    suspects = inspected.suspects;
+    if (suspects.length && !setupRetry) {
+      setupRetry = true;
+      snapshot = null;
+      message('Check ' + suspects.join(', ') + ' against the digital board. Fix the setup and scan again. A second scan accepts an unusual set for manual checks.');
+      return;
+    }
+    calibration = inspected;
     if (!started && !validateStartingScan(snapshot)) {
       snapshot = null;
       message('The camera needs a clearer view of both sides. Check the setup, frame the board from above, and try again.');
@@ -212,6 +280,10 @@ async function startingSnapshot() {
   }
   camera.reference = snapshot;
   mirror = null;
+  setupRetry = false;
+  suspects = [];
+  autoCandidate = null;
+  void keepAwake();
   if (!started) startPlay();
   else {
     message(turnMessage());
@@ -220,17 +292,39 @@ async function startingSnapshot() {
   }
 }
 
-async function scanMove() {
-  if (!camera.reference || busy || proposal) return;
+async function scanMove(automatic = false) {
+  if (!camera.reference || busy || proposal || review || (!mirror && (waiting() || game.isGameOver()))) return;
   const request = generation;
   busy = true;
-  message('Reading the board…');
-  draw();
+  let accepted = false;
+  if (!automatic) { message('Reading the board…'); draw(); }
   try {
     const snapshot = await camera.read();
     if (request !== generation) return;
     const legal = mirror ? mirror.legal : game.moves({verbose: true});
     const result = readMove(camera.reference, snapshot, legal);
+    if (automatic) {
+      if (result.status !== 'match') {
+        autoCandidate = null;
+        if (result.status === 'unclear') message('Waiting for a clear move. Tap Read move if needed.');
+        return;
+      }
+      const move = result.moves[0];
+      const key = uci(move);
+      if (result.moves.length === 1 && (!mirror || uci(mirror.move) === key) &&
+          canAcceptMove(camera.reference, snapshot, move, calibration)) {
+        if (autoCandidate?.key !== key || Math.max(...boardChanges(autoCandidate.snapshot, snapshot)) > 4) {
+          autoCandidate = {key, snapshot};
+          return;
+        }
+        autoCandidate = null;
+        accepted = true;
+        busy = false;
+        if (mirror) finishMirror(snapshot);
+        else commit(move, snapshot);
+        return;
+      }
+    }
     if (result.status === 'match' && mirror) {
       if (result.moves[0].from === mirror.move.from && result.moves[0].to === mirror.move.to) {
         proposal = {moves: [mirror.move], move: mirror.move, snapshot, mirrored: true};
@@ -240,6 +334,7 @@ async function scanMove() {
     } else if (result.status === 'match') {
       proposal = {moves: result.moves, move: result.moves.length === 1 ? result.moves[0] : null, snapshot};
     } else {
+      if (result.status !== 'unchanged') boardOpen = true;
       message({
         unchanged: 'No move found. Move a piece or enter the move on screen.',
         disturbed: 'The view changed. Clear your hands, check the mount, then try again or realign the camera.',
@@ -248,9 +343,9 @@ async function scanMove() {
     }
     if (proposal) message('Check that the highlighted squares match the real board.');
   } catch (error) {
-    if (request === generation) message(error.message);
+    if (request === generation && !automatic) message(error.message);
   } finally {
-    if (request === generation) {
+    if (request === generation && !accepted) {
       busy = false;
       draw();
     }
@@ -258,17 +353,18 @@ async function scanMove() {
 }
 
 function announce(move) {
-  if (byId('voice').checked) void voice.speak(move);
+  if (byId('voice').checked) void voice.speak(move, {localOnly: guest});
 }
 
 function commit(move, snapshot) {
+  if (mode === 'remote') { void submitMove(move, snapshot); return; }
   voice.stop();
   if (snapshot) camera.reference = snapshot;
   lastMove = game.move({from: move.from, to: move.to, promotion: move.promotion});
   selected = null;
   proposal = null;
-  hint = null;
-  hintShown = false;
+  clearHint();
+  saveGame();
   message(turnMessage());
   draw();
   if (computerTurn() && !game.isGameOver()) void computerMove();
@@ -279,17 +375,14 @@ function confirmProposal() {
   const {move, snapshot, mirrored} = proposal;
   proposal = null;
   if (mirrored) {
-    voice.stop();
-    camera.reference = snapshot;
-    mirror = null;
-    message(turnMessage());
-    draw();
+    finishMirror(snapshot);
   } else if (snapshot || !useCamera) {
     commit(move, snapshot);
   } else {
     // A manually entered move may reflect a missed read. Require a fresh
     // baseline before the next camera move or computer reply.
     camera.reference = null;
+    setupRetry = false;
     commit(move, null);
     if (!game.isGameOver()) {
       message('Match the real board to the screen, then tap Match this position.');
@@ -311,10 +404,11 @@ async function computerMove() {
   message(turnMessage());
   draw();
   try {
-    const move = await engine.bestMove(game.fen(), level);
+    const move = await engine.bestMove(game.fen(), level, game.history({verbose: true}).map(uci));
     if (request !== generation) return;
     lastMove = game.move(move);
     if (useCamera) mirror = {move: lastMove, legal};
+    saveGame();
     announce(lastMove);
     message(turnMessage());
   } catch {
@@ -339,10 +433,12 @@ async function showHint() {
   busy = true;
   draw();
   try {
-    const move = await engine.bestMove(game.fen(), 20);
+    const analysis = await engine.analyze(game.fen(), {history: game.history({verbose: true}).map(uci)});
+    const move = analysis.move;
     if (request !== generation) return;
     hint = game.moves({verbose: true}).find(candidate =>
       candidate.from === move.from && candidate.to === move.to && candidate.promotion === move.promotion);
+    hintLine = analysis.line;
     hintShown = false;
   } catch {
     if (request === generation) message('The hint is unavailable. You can keep playing.');
@@ -356,6 +452,18 @@ async function showHint() {
 
 function reset() {
   generation++;
+  const wasRemote = mode === 'remote';
+  room.leave();
+  if (guest) { location.reload(); return; }
+  if (!wasRemote) discardSave();
+  byId('mode').value = wasRemote ? 'computer' : byId('mode').value;
+  clearHint();
+  boardOpen = setupRetry = connecting = false;
+  calibration = autoCandidate = review = null;
+  suspects = [];
+  byId('mode').disabled = false;
+  byId('auto').checked = false;
+  releaseAwake();
   engine.close();
   camera.stop();
   voice.stop();
@@ -368,7 +476,7 @@ function reset() {
 }
 
 byId('mode').addEventListener('change', draw);
-byId('use-camera').addEventListener('click', openCamera);
+byId('use-camera').addEventListener('click', () => void openCamera());
 byId('use-screen').addEventListener('click', () => { readSettings(); startPlay(); });
 byId('camera').addEventListener('click', event => {
   if (busy || !cameraReady || camera.reference) return;
@@ -383,6 +491,8 @@ byId('clear-corners').addEventListener('click', () => {
 });
 byId('realign').addEventListener('click', () => {
   camera.reference = null;
+  setupRetry = false;
+  suspects = [];
   camera.corners = [];
   askCorner();
   draw();
@@ -392,6 +502,8 @@ byId('screen-fallback').addEventListener('click', () => {
   camera.stop();
   useCamera = cameraReady = busy = false;
   proposal = mirror = selected = null;
+  releaseAwake();
+  saveGame();
   if (!started) startPlay();
   else {
     message(turnMessage());
@@ -400,10 +512,11 @@ byId('screen-fallback').addEventListener('click', () => {
   }
 });
 byId('scan').addEventListener('click', startingSnapshot);
-byId('read').addEventListener('click', scanMove);
+byId('read').addEventListener('click', () => void scanMove());
 byId('accept').addEventListener('click', confirmProposal);
 byId('reject').addEventListener('click', () => {
   proposal = null;
+  byId('auto').checked = false;
   message(turnMessage());
   draw();
 });
@@ -416,12 +529,13 @@ byId('voice').addEventListener('change', () => {
   draw();
 });
 byId('restart').addEventListener('click', reset);
-window.addEventListener('pagehide', () => { camera.stop(); engine.close(); voice.stop(); });
-window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
+window.addEventListener('pagehide', () => { saveGame(); camera.stop(); engine.close(); voice.stop(); releaseAwake(); });
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && useCamera && started) void keepAwake(); });
 
 board.addEventListener('click', event => {
   const square = event.target.closest('[data-square]')?.dataset.square;
-  if (!square || !started || busy || proposal || mirror || computerTurn() || game.isGameOver()) return;
+  if (!square || !started || busy || review || proposal || mirror || waiting() || game.isGameOver()) return;
   if (selected) {
     const moves = game.moves({square: selected, verbose: true}).filter(move => move.to === square);
     if (moves.length) {
@@ -438,4 +552,236 @@ board.addEventListener('click', event => {
   drawBoard();
 });
 
+
+let committing = false;
+let submitting = false;
+
+function finishMirror(snapshot) {
+  voice.stop();
+  camera.reference = snapshot;
+  mirror = autoCandidate = null;
+  saveGame();
+  message(turnMessage());
+  draw();
+}
+
+function savedGame() {
+  try { return JSON.parse(localStorage.getItem(saveKey)); } catch { return null; }
+}
+
+function saveGame() {
+  if (!started || mode === 'remote') return;
+  try {
+    localStorage.setItem(saveKey, JSON.stringify({mode, player, level, physical: useCamera, moves: game.history()}));
+  } catch {}
+}
+
+function discardSave() {
+  try { localStorage.removeItem(saveKey); } catch {}
+}
+
+async function resumeGame() {
+  const saved = savedGame();
+  if (!saved || !['computer', 'local'].includes(saved.mode) || !Array.isArray(saved.moves)) return;
+  const recovered = new Chess();
+  try { for (const san of saved.moves) recovered.move(san); }
+  catch { discardSave(); message('This saved game could not be read.'); draw(); return; }
+  for (const san of recovered.history()) lastMove = game.move(san);
+  byId('mode').value = saved.mode;
+  byId('side').value = saved.player;
+  byId('level').value = String(saved.level);
+  readSettings();
+  if (saved.physical) {
+    started = true;
+    await openCamera(true);
+    if (useCamera) return;
+  }
+  startPlay();
+}
+
+function undoCount() {
+  const history = game.history({verbose: true});
+  if (!history.length || mode === 'remote') return 0;
+  if (mode === 'local' || history.at(-1).color === player) return 1;
+  return history.length >= 2 ? 2 : 0;
+}
+
+function undoMove() {
+  const count = undoCount();
+  if (busy || review || !count) return;
+  for (let i = 0; i < count; i++) game.undo();
+  lastMove = game.history({verbose: true}).at(-1) || null;
+  voice.stop();
+  clearHint();
+  mirror = proposal = selected = autoCandidate = null;
+  byId('retry').hidden = true;
+  saveGame();
+  if (useCamera) {
+    camera.reference = null;
+    suspects = [];
+    setupRetry = false;
+    message('Restore the real pieces to the position shown, then tap Match this position.');
+  } else message(turnMessage());
+  draw();
+}
+
+function clearHint() {
+  hint = null;
+  hintShown = false;
+  hintLine = [];
+  explanationText = '';
+}
+
+async function whyMove() {
+  const move = hint;
+  if (!move || committing) return;
+  const local = explain(game.fen(), move, hintLine);
+  explanationText = local;
+  committing = true;
+  draw();
+  const line = hintLine[0] === uci(move) ? hintLine.slice(0, 3) : [uci(move)];
+  try {
+    const result = await coach(game.history(), line);
+    if (hint !== move) return;
+    if (result.text) explanationText = local + ' ' + result.text;
+    if (result.text && byId('voice').checked) await voice.playCoaching(result.audio, result.text);
+  } catch {} finally {
+    committing = false;
+    draw();
+  }
+}
+
+async function openReview() {
+  if (review || busy || mirror) return;
+  const current = {positions: null, index: 0};
+  review = current;
+  busy = true;
+  draw();
+  try {
+    current.positions = await gameReview(engine, game.history({verbose: true}), () => review === current);
+  } catch { current.failed = true; }
+  finally { if (review === current) { busy = false; draw(); } }
+}
+
+function drawReview() {
+  const text = byId('review-text');
+  if (review.failed) { text.textContent = 'Could not analyze this game. You can try again.'; return; }
+  if (!review.positions) { text.textContent = 'Comparing decisions from the last 20 half-moves…'; return; }
+  const entry = review.positions[review.index];
+  if (!entry) { text.textContent = 'The engine found no clear improvement in the moves it checked.'; return; }
+  const {played, best} = entry;
+  const move = moveAt(played.before, best.move);
+  text.textContent = 'Position ' + (review.index + 1) + ' of ' + review.positions.length +
+    '. Played ' + played.san + '. Try ' + move.san + '. ' + explain(played.before, move, best.line);
+}
+
+async function keepAwake() {
+  if (!navigator.wakeLock || wakeLock || document.hidden) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!useCamera) { await lock.release(); return; }
+    wakeLock = lock;
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+  } catch {}
+}
+
+function releaseAwake() {
+  if (wakeLock) void wakeLock.release().catch(() => {});
+}
+
+function showError(error) {
+  message(error.message || 'Could not connect. Try again.');
+  draw();
+}
+
+function receiveRoom(state, local = false) {
+  if (!state || mode !== 'remote' || !started) return;
+  const oldLength = game.history().length;
+  if (state.moves.length < oldLength) return;
+  const moves = state.moves.slice(oldLength);
+  if (moves.length) {
+    const legal = game.moves({verbose: true});
+    for (const san of moves) lastMove = game.move(san);
+    if (!local && moves.length === 1 && lastMove.color !== player) {
+      if (useCamera && camera.reference) mirror = {move: lastMove, legal};
+      announce(lastMove);
+    } else if (!local && useCamera) {
+      camera.reference = null;
+      mirror = null;
+      setupRetry = false;
+    }
+  }
+  if (useCamera && !camera.reference && cameraReady) askCorner();
+  else message(turnMessage());
+  draw();
+}
+
+async function submitMove(move, snapshot) {
+  if (submitting) return;
+  submitting = busy = true;
+  proposal = null;
+  draw();
+  try {
+    const state = await room.play(uci(move), game.history().length);
+    if (snapshot) camera.reference = snapshot;
+    selected = null;
+    receiveRoom(state, true);
+  } catch (error) {
+    boardOpen = true;
+    showError(error);
+    try { receiveRoom(await room.sync()); } catch {}
+  } finally {
+    submitting = busy = false;
+    draw();
+  }
+}
+
+async function connect(create) {
+  connecting = true;
+  draw();
+  try {
+    if (create) await room.create(byId('side').value);
+    else await room.join();
+    byId('mode').disabled = true;
+    byId('invite-url').value = room.invite || '';
+    for (const san of room.state.moves) lastMove = game.move(san);
+    message(create ? 'Send your private link, then choose how to play.' : 'Choose how you want to play.');
+    room.poll(receiveRoom, error => { if (started) showError(error); });
+  } catch (error) {
+    showError(error);
+    if (!guest) byId('mode').disabled = false;
+  } finally { connecting = false; draw(); }
+}
+
+const remoteOption = document.createElement('option');
+remoteOption.value = 'remote';
+remoteOption.textContent = 'Someone far away';
+byId('mode').append(remoteOption);
+if (guest || room.hasSession()) {
+  byId('mode').value = 'remote';
+  byId('mode').disabled = true;
+  void connect(false);
+}
+byId('restart').hidden = guest;
+byId('invite').addEventListener('click', () => void connect(true));
+byId('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(room.invite); message('Invitation copied.'); }
+  catch { byId('invite-url').select(); message('Copy the selected link.'); }
+});
+byId('resume').addEventListener('click', () => void resumeGame());
+byId('undo').addEventListener('click', undoMove);
+byId('show-board').addEventListener('click', () => { boardOpen = !boardOpen; draw(); });
+byId('why').addEventListener('click', () => void whyMove());
+byId('review').addEventListener('click', () => void openReview());
+byId('review-prev').addEventListener('click', () => { review.index--; draw(); });
+byId('review-next').addEventListener('click', () => { review.index++; draw(); });
+byId('review-close').addEventListener('click', () => {
+  review = null;
+  if (busy) engine.close();
+  busy = false;
+  draw();
+});
+window.setInterval(() => {
+  if (!document.hidden && byId('auto').checked && calibration?.certain && useCamera) void scanMove(true);
+}, 750);
 draw();

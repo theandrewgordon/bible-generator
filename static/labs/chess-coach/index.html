@@ -13,12 +13,14 @@
   <main>
     <h1>Chess Coach</h1>
     <div class="layout">
-      <section class="board-panel" aria-label="Chessboard">
-        <div id="board" class="board" aria-label="Digital board"></div>
+      <section id="board-panel" class="board-panel" aria-label="Chessboard">
+        <div class="board-view"><div id="board" class="board" aria-label="Digital board"></div>
+          <svg id="move-arrow" viewBox="0 0 8 8" aria-hidden="true"><defs><marker id="arrowhead" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0 0 4 2 0 4z"/></marker></defs><line marker-end="url(#arrowhead)"/></svg></div>
       </section>
       <section class="controls" aria-label="Game controls">
         <div id="setup">
-          <h2>Start a game</h2>
+          <h2>Start a game</h2><button id="resume" hidden>Resume game</button>
+          <button id="invite" hidden>Invite someone</button>
           <div class="settings">
             <label>Play <select id="mode"><option value="computer">The computer</option><option value="local">Someone here</option></select></label>
             <label id="side-label">Your side <select id="side"><option value="w">White</option><option value="b">Black</option></select></label>
@@ -27,8 +29,9 @@
           <button id="use-camera" class="primary">Use my board</button>
           <button id="use-screen">Play on screen</button>
         </div>
+          <div id="invite-panel" hidden><label>Private link <input id="invite-url" readonly></label> <button id="copy">Copy link</button></div>
         <div id="camera-panel" hidden>
-          <div class="camera">
+          <div id="camera-preview" class="camera">
             <video id="camera" playsinline muted autoplay aria-label="Live board camera"></video>
             <div id="corner-markers" class="corner-markers" aria-hidden="true"></div>
           </div>
@@ -37,6 +40,7 @@
             <button id="scan" class="primary" hidden>Scan starting setup</button>
             <button id="read" class="primary" hidden>Read move</button>
             <button id="realign" hidden>Realign camera</button>
+            <label id="auto-label" class="toggle" hidden><input id="auto" type="checkbox"> Hands-free (beta)</label>
             <button id="screen-fallback">Switch to screen</button>
           </div>
         </div>
@@ -52,13 +56,17 @@
         <div id="play-controls" hidden>
           <div class="actions">
             <button id="retry" class="primary" hidden>Retry computer</button>
-            <button id="hint">Hint</button>
+            <button id="show-board" hidden aria-controls="board-panel" aria-expanded="false">Show board</button>
+            <button id="undo">Undo</button><button id="hint">Hint</button><button id="why" hidden>Why?</button>
+            <button id="review" hidden>Review game</button>
             <button id="repeat" disabled>Repeat move</button>
             <label class="toggle"><input type="checkbox" id="voice" checked> AI voice</label>
             <button id="restart">New game</button>
           </div>
           <p id="hint-text" role="status" hidden></p>
-          <details><summary>Move history</summary><ol id="history"></ol></details>
+          <div id="review-panel" hidden><p id="review-text" role="status"></p>
+            <button id="review-prev">Previous position</button><button id="review-next">Next position</button>
+            <button id="review-close">Back to game</button></div><details><summary>Move history</summary><ol id="history"></ol></details>
         </div>
       </section>
     </div>

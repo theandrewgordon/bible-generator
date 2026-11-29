@@ -127,3 +127,38 @@ export function validateStartingScan(snapshot) {
   const threshold = Math.max(4, noise * 1.7 + 2);
   return median(contrast.slice(0, 16)) >= threshold && median(contrast.slice(48)) >= threshold;
 }
+
+const squareName = index => FILES[index % GRID] + (GRID - Math.floor(index / GRID));
+const parityOf = index => (Math.floor(index / GRID) + index % GRID) % 2;
+const distance = (first, second) => mean(first.map((value, i) => Math.abs(value - second[i])));
+
+export function inspectPosition(snapshot, pieces) {
+  const empty = [0, 1].map(color => snapshot.filter((_, index) => !pieces[index] && parityOf(index) === color));
+  if (empty.some(squares => squares.length < 4)) return {certain: false, suspects: []};
+  const backgrounds = empty.map(squares =>
+    squares[0].map((_, sample) => median(squares.map(square => square[sample]))));
+  const contrast = snapshot.map((square, index) => distance(square, backgrounds[parityOf(index)]));
+  const noise = median(contrast.filter((_, index) => !pieces[index]));
+  const limit = Math.max(4, noise * 2.2 + 2);
+  const suspects = contrast.flatMap((value, index) =>
+    (pieces[index] ? value < limit : value > limit * 2.4) ? [squareName(index)] : []);
+  return {certain: noise < 8 && !suspects.length, suspects, backgrounds, limit};
+}
+
+export function canAcceptMove(before, after, move, reference) {
+  // Captures, castling, and promotions need an explicit check.
+  if (!reference?.certain || /[ceqkp]/.test(move.flags)) return false;
+  const changed = expectedChanges(move);
+  const changes = boardChanges(before, after);
+  const limit = Math.max(6, median(changes) * 4 + 3);
+  if (changes.some((value, index) => changed.includes(index) ? value < limit : value >= limit)) return false;
+  const distanceFromEmpty = (frame, square) => {
+    const index = squareIndex(square);
+    return distance(frame[index], reference.backgrounds[parityOf(index)]);
+  };
+  const emptyLimit = reference.limit;
+  return distanceFromEmpty(before, move.from) > emptyLimit * 1.5 &&
+    distanceFromEmpty(before, move.to) <= emptyLimit &&
+    distanceFromEmpty(after, move.from) <= emptyLimit &&
+    distanceFromEmpty(after, move.to) > emptyLimit * 1.5;
+}

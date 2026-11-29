@@ -37,19 +37,31 @@ export class ChessEngine {
     });
   }
 
-  async bestMove(fen, level) {
+  async bestMove(fen, level, history = []) {
+    return (await this.analyze(fen, {level, history})).move;
+  }
+
+  async analyze(fen, {level = 20, searchMove = '', history = []} = {}) {
     if (!this.#worker) this.#start();
     const worker = this.#worker;
     try {
       await this.#ready;
       if (worker !== this.#worker) throw new Error('Search cancelled.');
       worker.postMessage('setoption name Skill Level value ' + level);
-      worker.postMessage('position fen ' + fen);
-      const result = this.#wait(line => line.startsWith('bestmove '), 8000);
-      worker.postMessage('go movetime 450');
+      worker.postMessage(history.length ? 'position startpos moves ' + history.join(' ') : 'position fen ' + fen);
+      let analysis = {score: null, line: []};
+      const result = this.#wait(line => {
+        const match = line.match(/\bscore (cp|mate) (-?\d+) .*?\bpv (.+)$/);
+        if (match && !/\b(?:lowerbound|upperbound)\b/.test(line)) {
+          const value = Number(match[2]);
+          analysis = {score: match[1] === 'cp' ? value : Math.sign(value) * (10000 - Math.abs(value)), line: match[3].split(' ')};
+        }
+        return line.startsWith('bestmove ');
+      }, 8000);
+      worker.postMessage('go movetime 450' + (searchMove ? ' searchmoves ' + searchMove : ''));
       const [, move] = (await result).split(' ');
       if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) throw new Error('No move returned.');
-      return {from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4]};
+      return {...analysis, move: {from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4]}};
     } catch (error) {
       if (this.#worker === worker) this.close();
       throw error;
