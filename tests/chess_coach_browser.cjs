@@ -160,6 +160,8 @@ function startFixture(server) {
     await waitStatus('Black wins by checkmate.');
     await page.getByRole('button', {name: 'Review game'}).click();
     await page.waitForFunction(() => document.querySelector('#review-text').textContent.includes('Played'), null, {timeout: 25000});
+    await page.getByRole('button', {name: 'Play next move'}).click();
+    assert.match(await page.locator('#review-text').textContent(), /Replay:/);
     await page.getByRole('button', {name: 'Back to game'}).click();
 
     await page.getByRole('button', {name: 'New game'}).click();

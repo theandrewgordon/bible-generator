@@ -2,7 +2,7 @@ import {Chess} from './vendor/chess-1.4.0.mjs';
 import {BoardCamera, CORNERS} from './camera.mjs';
 import {ChessEngine} from './engine.mjs';
 import {boardChanges, canAcceptMove, inspectPosition, readMove, validateStartingScan} from './vision.mjs';
-import {explain, gameReview, ideas, moveAt, uci} from './analysis.mjs';
+import {explain, gameReview, ideas, moveAt, replayLine, uci} from './analysis.mjs';
 import {ChessRoom, guest, coach} from './room.mjs';
 import {COLOR, PIECES, MoveVoice, moveText} from './voice.mjs';
 
@@ -79,8 +79,10 @@ function drawBoard() {
   const focus = board.contains(document.activeElement) ? document.activeElement.dataset.square : null;
   const flip = started && mode !== 'local' && player === 'b';
   const entry = review?.positions?.[review.index];
-  const position = entry ? new Chess(entry.played.before) : game;
-  const marker = entry?.best.move || proposal?.move || (hintShown && hint) || lastMove;
+  const replay = entry && replayLine(entry);
+  const step = replay?.[review.ply];
+  const position = entry ? new Chess(step?.before || replay.at(-1)?.after || entry.played.before) : game;
+  const marker = step || (entry && replay.at(-1)) || proposal?.move || (hintShown && hint) || lastMove;
   const destinations = selected ? game.moves({square: selected, verbose: true}).map(move => move.to) : [];
   const cells = Array.from({length: 64}, (_, index) => {
     const row = Math.floor(index / 8), col = index % 8;
@@ -121,6 +123,7 @@ function draw() {
   byId('show-board').disabled = Boolean(proposal || review);
   byId('camera-preview').classList.toggle('calibrated', calibrated);
   byId('auto-label').hidden = !calibrated || !calibration?.certain;
+  byId('restart').disabled = busy || connecting;
   byId('undo').disabled = busy || !!review || !undoCount();
   byId('why').hidden = !hintShown || !!review;
   byId('why').disabled = committing;
@@ -128,6 +131,9 @@ function draw() {
   byId('review-panel').hidden = !review;
   byId('review-prev').hidden = !review?.index;
   byId('review-next').hidden = !review?.positions || review.index + 1 >= review.positions.length;
+  const replay = review?.positions?.[review.index];
+  byId('review-step').hidden = !replay;
+  byId('review-step').textContent = replay && review.ply >= replayLine(replay).length ? 'Restart line' : 'Play next move';
   if (review) drawReview();
   byId('side-label').hidden = guest || Boolean(room.state) || byId('mode').value === 'local';
   byId('level-label').hidden = byId('mode').value !== 'computer';
@@ -653,7 +659,7 @@ async function whyMove() {
 
 async function openReview() {
   if (review || busy || mirror) return;
-  const current = {positions: null, index: 0};
+  const current = {positions: null, index: 0, ply: 0};
   review = current;
   busy = true;
   draw();
@@ -672,7 +678,8 @@ function drawReview() {
   const {played, best} = entry;
   const move = moveAt(played.before, best.move);
   text.textContent = 'Position ' + (review.index + 1) + ' of ' + review.positions.length +
-    '. Played ' + played.san + '. Try ' + move.san + '. ' + explain(played.before, move, best.line);
+    '. Played ' + played.san + '. Try ' + move.san + '. ' + explain(played.before, move, best.line) +
+    (review.ply ? ' Replay: ' + replayLine(entry).slice(0, review.ply).map(ply => ply.san).join(' ') + '.' : '');
 }
 
 async function keepAwake() {
@@ -773,8 +780,15 @@ byId('undo').addEventListener('click', undoMove);
 byId('show-board').addEventListener('click', () => { boardOpen = !boardOpen; draw(); });
 byId('why').addEventListener('click', () => void whyMove());
 byId('review').addEventListener('click', () => void openReview());
-byId('review-prev').addEventListener('click', () => { review.index--; draw(); });
-byId('review-next').addEventListener('click', () => { review.index++; draw(); });
+byId('review-prev').addEventListener('click', () => { review.index--; review.ply = 0; draw(); });
+byId('review-next').addEventListener('click', () => { review.index++; review.ply = 0; draw(); });
+byId('review-step').addEventListener('click', () => {
+  const entry = review?.positions?.[review.index];
+  if (!entry) return;
+  const length = replayLine(entry).length;
+  review.ply = review.ply >= length ? 0 : review.ply + 1;
+  draw();
+});
 byId('review-close').addEventListener('click', () => {
   review = null;
   if (busy) engine.close();

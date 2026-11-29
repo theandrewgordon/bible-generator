@@ -53,3 +53,16 @@ export async function gameReview(engine, history, active) {
   }
   return positions.sort((a, b) => b.loss - a.loss).slice(0, 2);
 }
+
+export function replayLine({played, best}) {
+  const board = new Chess(played.before);
+  const first = uci(best.move);
+  const codes = best.line[0] === first ? best.line.slice(0, 3) : [first];
+  const moves = [];
+  for (const code of codes) {
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(code)) break;
+    try { moves.push(board.move({from: code.slice(0, 2), to: code.slice(2, 4), promotion: code[4]})); }
+    catch { break; }
+  }
+  return moves;
+}
