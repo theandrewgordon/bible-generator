@@ -109,7 +109,7 @@ function startFixture(server) {
     await waitStatus('White to move.');
     await page.getByRole('button', {name: 'Read move'}).click();
     await waitStatus('No move found.');
-    assert.equal(await page.locator('#history li').count(), 0);
+    assert.equal(await page.locator('#history .history-move').count(), 0);
     await page.evaluate(() => window.movePiece('e2', 'e4'));
     await page.getByRole('button', {name: 'Read move'}).click();
     await page.waitForFunction(() => document.querySelector('#proposal').textContent.includes('e2 to e4'));
@@ -119,13 +119,13 @@ function startFixture(server) {
     assert.match(await page.locator('[data-square="' + to + '"]').getAttribute('aria-label'), /Black/);
     await page.getByRole('button', {name: 'Check placement'}).click();
     await waitStatus('No move found.');
-    assert.equal(await page.locator('#history li').count(), 2);
+    assert.equal(await page.locator('#history .history-move').count(), 2);
     assert.deepEqual(spoken.map(({from, to}) => [from, to]), [[from, to]]);
     await page.evaluate(([origin, destination]) => window.movePiece(origin, destination), [from, to]);
     await page.getByRole('button', {name: 'Check placement'}).click();
     await page.getByRole('button', {name: 'Confirm', exact: true}).click();
     await waitStatus('White to move.');
-    assert.equal(await page.locator('#history li').count(), 2);
+    assert.equal(await page.locator('#history .history-move').count(), 2);
     assert.equal(await page.locator('#board-panel').isVisible(), false);
     await page.getByRole('button', {name: 'Show board'}).click();
     assert.equal(await page.locator('#move-arrow').isVisible(), true);
@@ -135,12 +135,26 @@ function startFixture(server) {
     await page.getByRole('button', {name: 'Confirm', exact: true}).click();
     await page.getByRole('button', {name: 'Match this position'}).click();
     await waitStatus('then check placement');
-    assert.equal(await page.locator('#history li').count(), 4);
+    assert.equal(await page.locator('#history .history-move').count(), 4);
     await page.getByRole('button', {name: 'New game'}).click();
     await page.locator('#mode').selectOption('local');
     await page.getByRole('button', {name: 'Play on screen'}).click();
     await tapSquare('d2');
     await tapSquare('d4');
+    await waitStatus('Black to move.');
+    await page.getByText('Move history', {exact: true}).click();
+    const table = page.getByRole('table', {name: 'Moves by turn'});
+    assert.deepEqual(await table.getByRole('columnheader').allTextContents(), ['Move', 'White', 'Black']);
+    await table.getByRole('button', {name: 'Move 1, White, d4'}).click();
+    assert.match(await page.locator('#history-position').innerText(), /Reviewing 1\. d4/);
+    await page.getByRole('button', {name: 'Previous', exact: true}).click();
+    assert.equal(await page.locator('[data-square="d2"] .piece').count(), 1);
+    await tapSquare('e2');
+    await tapSquare('e4');
+    assert.equal(await table.locator('.history-move').count(), 1);
+    await page.getByRole('button', {name: 'Next', exact: true}).click();
+    assert.equal(await page.locator('[data-square="d4"] .piece').count(), 1);
+    await page.getByRole('button', {name: 'Back to live board'}).click();
     await waitStatus('Black to move.');
     const squares = await page.locator('.square').evaluateAll(cells =>
       cells.map(cell => [cell.offsetWidth, cell.offsetHeight]));
@@ -161,12 +175,19 @@ function startFixture(server) {
     await waitStatus('Black to move.');
     await page.getByRole('button', {name: 'Undo'}).click();
     await waitStatus('White to move.');
-    assert.equal(await page.locator('#history li').count(), 0);
+    assert.equal(await page.locator('#history .history-move').count(), 0);
     for (const [origin, destination] of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]) {
       await tapSquare(origin);
       await tapSquare(destination);
     }
     await waitStatus('Black wins by checkmate.');
+    await page.getByText('Move history', {exact: true}).click();
+    assert.deepEqual(await table.getByRole('rowheader').allTextContents(), ['1', '2']);
+    await table.getByRole('button', {name: 'Move 1, Black, e5'}).click();
+    assert.match(await page.locator('#history-position').innerText(), /Reviewing 1… e5/);
+    assert.equal(await page.locator('[data-square="d8"] .piece').count(), 1);
+    await page.getByRole('button', {name: 'Back to live board'}).click();
+    assert.equal(await page.locator('[data-square="h4"] .piece').count(), 1);
     await page.getByRole('button', {name: 'Review game'}).click();
     await page.waitForFunction(() => document.querySelector('#review-text').textContent.includes('Played'), null, {timeout: 25000});
     await page.getByRole('button', {name: 'Play next move'}).click();
@@ -194,16 +215,16 @@ function startFixture(server) {
     await waitStatus('White to move.');
     await page.locator('#auto').check();
     await page.evaluate(() => window.movePiece('e2', 'e4'));
-    await guest.waitForFunction(() => document.querySelector('#history li')?.textContent === 'e4');
+    await guest.waitForFunction(() => document.querySelector('#history .history-move')?.textContent === 'e4');
     await guest.locator('[data-square="e7"]').click();
     await guest.locator('[data-square="e5"]').click();
     await waitStatus('then check placement');
     await page.evaluate(() => window.movePiece('e7', 'e5'));
     await waitStatus('White to move.');
-    assert.equal(await page.locator('#history li').count(), 2);
+    assert.equal(await page.locator('#history .history-move').count(), 2);
     await guest.reload();
     await guest.getByRole('button', {name: 'Play on screen'}).click();
-    assert.deepEqual(await guest.locator('#history li').allTextContents(), ['e4', 'e5']);
+    assert.deepEqual(await guest.locator('#history .history-move').allTextContents(), ['e4', 'e5']);
     assert.deepEqual(errors, []);
     console.log('Chromium mobile viewport: custom-set setup, camera move, Stockfish reply, mirrored placement, manual resync, local play, and hint passed.');
   } finally {
