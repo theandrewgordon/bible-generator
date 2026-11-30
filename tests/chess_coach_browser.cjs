@@ -287,8 +287,25 @@ function startFixture(server) {
     await anotherDevice.waitForFunction(() => document.querySelectorAll('#history .history-move').length === 0);
     await moveOn(anotherDevice, 'f2', 'f3', 1);
     await replacementDevice.waitForFunction(() => document.title.includes('Your turn'));
+    await anotherDevice.evaluate(() => {
+      window.chessTestAlerts = [];
+      window.chessTestHidden = false;
+      Object.defineProperty(document, 'hidden', {configurable: true, get: () => window.chessTestHidden});
+      Object.defineProperty(window, 'Notification', {configurable: true, value: {
+        permission: 'granted', requestPermission: async () => 'granted',
+      }});
+      navigator.serviceWorker.register = async () => ({});
+      navigator.serviceWorker.getRegistration = async () => ({
+        active: true, showNotification: async (title, options) => window.chessTestAlerts.push(options.body),
+      });
+    });
+    await anotherDevice.getByLabel('Turn alerts').check();
+    await anotherDevice.getByText('Turn alerts are on while this game tab is open.').waitFor();
+    await anotherDevice.evaluate(() => { window.chessTestHidden = true; });
     await moveOn(replacementDevice, 'e7', 'e5', 2);
     await anotherDevice.waitForFunction(() => document.title.includes('Your turn'));
+    await anotherDevice.waitForFunction(() => window.chessTestAlerts.length === 1);
+    await anotherDevice.evaluate(() => { window.chessTestHidden = false; });
     await moveOn(anotherDevice, 'g2', 'g4', 3);
     await replacementDevice.waitForFunction(() => document.title.includes('Your turn'));
     await moveOn(replacementDevice, 'd8', 'h4', 4);
