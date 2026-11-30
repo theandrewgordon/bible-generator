@@ -90,3 +90,10 @@ footer { padding: 1.35rem 0; font-size: 0.86rem; }
 .history-move { width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
 .history-move[aria-current="step"] { color: #fff; background: #416249; }
 #history-position { border-left: 3px solid #637f65; padding: .35rem .6rem; background: #f2f2e8; }
+
+#my-games, #guest-join, #invite-panel { margin-block: .75rem; }
+#games-list { display: grid; gap: .4rem; max-height: 17rem; overflow-y: auto; }
+.saved-game { display: grid; gap: .2rem; text-align: left; width: 100%; }
+.saved-game span, #save-status, #invite-code { font-size: .875rem; }
+#save-status { margin: .5rem 0; }
+#guest-code { max-width: 11rem; padding: .45rem; margin: 0 .25rem .4rem; }

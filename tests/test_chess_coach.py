@@ -120,3 +120,56 @@ def test_private_room_move_validation_and_retry(monkeypatch, tmp_path):
         first = rooms.room_state(code, host["token"], {"move": "e2e4", "ply": 0})
         assert rooms.room_state(code, host["token"], {"move": "e2e4", "ply": 0}) == first
         assert rooms.room_state(code, guest, {"move": "e7e5", "ply": 1})["moves"] == ["e4", "e5"]
+
+
+def test_account_archive_invite_rotation_code_and_guest_rejoin(monkeypatch, tmp_path):
+    import secrets
+    import pytest
+    from faithsparks.services import chess_coach_rooms as rooms
+
+    _signed_in_client(monkeypatch)
+    monkeypatch.setitem(website.app.config, "TESTING", True)
+    monkeypatch.setitem(website.app.config, "CHESS_ROOMS_SQLITE", tmp_path / "chess.sqlite")
+    monkeypatch.setattr(rooms, "_gate", lambda *args: None)
+    with website.app.test_request_context():
+        with pytest.raises(rooms.RoomError, match="Sign in"):
+            rooms.account()
+        host = rooms.create("w", "owner")
+        code = host["state"]["code"]
+        other = secrets.token_urlsafe(32)
+        with pytest.raises(rooms.RoomError, match="Game not found"):
+            rooms.account_room("other account", code)
+        replacement = rooms.account_room("owner", code, "replace")
+        with pytest.raises(rooms.RoomError):
+            rooms.join(host["invite"], other)
+        with pytest.raises(rooms.RoomError):
+            rooms.join(None, other, host["joinCode"])
+        old_guest = secrets.token_urlsafe(32)
+        formatted = replacement["joinCode"][:4].lower() + "-" + replacement["joinCode"][4:].lower()
+        assert rooms.join(None, old_guest, formatted)["side"] == "b"
+        assert rooms.join(None, old_guest, formatted)["ready"]
+        with pytest.raises(rooms.RoomError, match="already been used"):
+            rooms.join(None, other, formatted)
+        rooms.room_state(code, host["token"], {"move": "e2e4", "ply": 0})
+        assert rooms.account_room("owner", code)["state"]["moves"] == ["e4"]
+        recovery = rooms.account_room("owner", code, "rejoin")
+        assert rooms.room_state(code, old_guest)["moves"] == ["e4"]
+        assert rooms.join(recovery["invite"], other)["moves"] == ["e4"]
+        with pytest.raises(rooms.RoomError, match="does not have a seat"):
+            rooms.room_state(code, old_guest)
+
+        saved_id = secrets.token_hex(12)
+        payload = {"mode": "local", "player": "w", "level": 1, "physical": False,
+                   "moves": ["f3", "e5", "g4", "Qh4#"], "revision": 0}
+        saved = rooms.saved_game("owner", saved_id, payload)
+        assert saved["result"] == "Black wins"
+        assert rooms.saved_game("owner", saved_id, payload) == saved
+        assert {record["id"] for record in rooms.game_list("owner")} == {code, saved_id}
+        assert rooms.game_list("other account") == []
+        with pytest.raises(rooms.RoomError, match="Game not found"):
+            rooms.saved_game("other account", saved_id)
+        with pytest.raises(rooms.RoomError, match="newer version"):
+            rooms.saved_game("owner", saved_id, {**payload, "moves": ["d4"]})
+        second_id = secrets.token_hex(12)
+        assert rooms.saved_game("owner", second_id, {**payload, "moves": ["d4"]})["moves"] == ["d4"]
+        assert rooms.saved_game("owner", saved_id)["moves"] == payload["moves"]

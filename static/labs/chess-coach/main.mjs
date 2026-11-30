@@ -4,6 +4,7 @@ import {ChessEngine} from './engine.mjs';
 import {boardChanges, canAcceptMove, inspectPosition, readMove, validateStartingScan} from './vision.mjs';
 import {explain, gameReview, ideas, moveAt, replayLine, secondClue, uci} from './analysis.mjs';
 import {ChessRoom, guest, coach} from './room.mjs';
+import {ChessSaves, gameId} from './saves.mjs';
 import {COLOR, PIECES, MoveVoice, moveText} from './voice.mjs';
 
 const byId = id => document.getElementById(id);
@@ -17,6 +18,11 @@ const board = byId('board');
 const room = new ChessRoom();
 const scope = document.cookie.split('; ').find(cookie => cookie.startsWith('faithsparks_labs_owner=')) || 'local';
 const saveKey = 'faithsparks.chess.' + scope;
+const saves = new ChessSaves(saveKey);
+let saveId = null;
+let refreshingGames = false;
+let cloudGames = [];
+let rotatingInvite = false;
 let boardOpen = false;
 let calibration = null;
 let suspects = [];
@@ -117,13 +123,22 @@ function draw() {
   const setup = !started && !useCamera;
   const calibrated = camera.reference !== null;
   const canScan = useCamera && cameraReady && !calibrated && camera.corners.length === 4;
-  byId('setup').hidden = !setup;
+  byId('setup').hidden = !setup || (guest && !room.state);
+  byId('guest-join').hidden = !guest || Boolean(room.state);
+  byId('join-another').hidden = !guest || !room.state;
+  byId('join-code').disabled = connecting;
+  byId('setup-title').textContent = guest ? 'Join game' : 'Start a game';
+  byId('my-games').hidden = guest || Boolean(room.state);
+  byId('mode').closest('label').hidden = guest;
+  byId('switch-game').hidden = guest;
+  byId('switch-game').disabled = busy || connecting || rotatingInvite;
   const remote = guest || byId('mode').value === 'remote';
   byId('invite').hidden = guest || !remote || Boolean(room.state);
   byId('invite').disabled = connecting;
-  byId('invite-panel').hidden = !room.invite || Boolean(room.state?.ready);
+  drawInvitation();
   byId('use-screen').disabled = byId('use-camera').disabled = connecting || (remote && !room.state);
-  byId('resume').hidden = remote || !savedGame();
+  byId('resume').hidden = guest || remote || !setup || !latestLocalSave();
+  byId('resume').disabled = connecting;
   const showBoard = !useCamera || !calibrated || boardOpen || Boolean(proposal || review) || historyPly !== null;
   byId('board-panel').hidden = !showBoard;
   byId('show-board').hidden = !calibrated;
@@ -132,7 +147,7 @@ function draw() {
   byId('show-board').disabled = Boolean(proposal || review) || historyPly !== null;
   byId('camera-preview').classList.toggle('calibrated', calibrated);
   byId('auto-label').hidden = !calibrated || !calibration?.certain;
-  byId('restart').disabled = busy || connecting;
+  byId('restart').disabled = busy || connecting || rotatingInvite;
   byId('undo').disabled = busy || !!review || historyPly !== null || !undoCount();
   byId('why').hidden = !hintShown || !!review;
   byId('why').disabled = committing;
@@ -532,10 +547,11 @@ async function showHint() {
 
 function reset() {
   generation++;
-  const wasRemote = mode === 'remote';
+  const wasRemote = mode === 'remote' || Boolean(room.state);
   room.leave();
+  saveId = null;
+  byId('save-status').hidden = byId('retry-save').hidden = true;
   if (guest) { location.reload(); return; }
-  if (!wasRemote) discardSave();
   byId('mode').value = wasRemote ? 'computer' : byId('mode').value;
   clearHint();
   boardOpen = setupRetry = connecting = false;
@@ -553,6 +569,7 @@ function reset() {
   byId('retry').hidden = true;
   message('Use a real board or play on this screen.');
   draw();
+  if (byId('my-games').open) void refreshGames();
 }
 
 byId('mode').addEventListener('change', draw);
@@ -646,38 +663,141 @@ function finishMirror(snapshot) {
   draw();
 }
 
-function savedGame() {
+function legacySave() {
   try { return JSON.parse(localStorage.getItem(saveKey)); } catch { return null; }
 }
 
+function latestLocalSave() {
+  return saves.cachedGames().sort((a, b) => b.updated - a.updated)[0] || legacySave();
+}
+
+function saveNotice(id, text) {
+  if (id !== saveId) return;
+  byId('save-status').hidden = false;
+  byId('save-status').textContent = text;
+  const copy = Boolean(saves.cached(id)?.conflict);
+  byId('retry-save').textContent = copy ? 'Save as a separate game' : 'Retry sync';
+  byId('retry-save').hidden = !saves.cached(id)?.pending || text === 'Saving…';
+}
+
 function saveGame() {
-  if (!started || mode === 'remote') return;
-  try {
-    localStorage.setItem(saveKey, JSON.stringify({mode, player, level, physical: useCamera, moves: game.history()}));
-  } catch {}
+  if (!started || mode === 'remote' || guest) return;
+  const moves = game.history();
+  if (!saveId && !moves.length) return;
+  saveId ||= gameId();
+  const snapshot = {mode, player, level, physical: useCamera, moves, completed: game.isGameOver(),
+    result: game.isCheckmate() ? (game.turn() === 'w' ? 'Black wins' : 'White wins') : game.isDraw() ? 'Draw' : null};
+  const previous = saves.cached(saveId);
+  if (previous && Object.keys(snapshot).every(key => JSON.stringify(previous[key]) === JSON.stringify(snapshot[key]))) {
+    if (previous.conflict) saveNotice(saveId, 'This game changed on another device. Your moves are kept in this browser.');
+    else if (previous.pending) saves.retry(saveId, saveNotice);
+    return;
+  }
+  saves.save(saveId, snapshot, saveNotice);
 }
 
-function discardSave() {
-  try { localStorage.removeItem(saveKey); } catch {}
-}
-
-async function resumeGame() {
-  const saved = savedGame();
+async function resumeGame(saved = latestLocalSave()) {
   if (!saved || !['computer', 'local'].includes(saved.mode) || !Array.isArray(saved.moves)) return;
   const recovered = new Chess();
   try { for (const san of saved.moves) recovered.move(san); }
-  catch { discardSave(); message('This saved game could not be read.'); draw(); return; }
+  catch { message('This saved game could not be read.'); draw(); return; }
+  saveId = saved.code || gameId();
   for (const san of recovered.history()) lastMove = game.move(san);
   byId('mode').value = saved.mode;
   byId('side').value = saved.player;
   byId('level').value = String(saved.level);
   readSettings();
-  if (saved.physical) {
+  if (saved.physical && !game.isGameOver()) {
     started = true;
     await openCamera(true);
     if (useCamera) return;
   }
   startPlay();
+  if (!saved.code && saves.cached(saveId)) {
+    try { localStorage.removeItem(saveKey); } catch {}
+  }
+}
+
+function gameTitle(record) {
+  if (record.mode === 'remote') return 'Online game · ' + (record.side === 'w' ? 'White' : 'Black');
+  if (record.mode === 'local') return 'Played together';
+  return 'Computer game · ' + (record.side === 'b' ? 'Black' : 'White');
+}
+
+async function refreshGames() {
+  if (guest || refreshingGames) return;
+  refreshingGames = true;
+  byId('games-status').textContent = 'Loading games…';
+  let online = true;
+  try { cloudGames = await saves.list(); }
+  catch { online = false; }
+  finally { refreshingGames = false; }
+  const entries = new Map(cloudGames.map(record => [record.id, record]));
+  for (const cached of saves.cachedGames()) {
+    if (!entries.has(cached.code) || cached.pending) entries.set(cached.code, {
+      ...cached, id: cached.code, plies: cached.moves.length, side: cached.player,
+    });
+  }
+  const games = Array.from(entries.values()).sort((a, b) => b.updated - a.updated);
+  const rows = games.map(record => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'saved-game';
+    const title = document.createElement('strong');
+    title.textContent = gameTitle(record);
+    const detail = document.createElement('span');
+    const state = record.pending ? 'On this device' : record.result || (record.mode === 'remote' && !record.ready
+      ? 'Waiting for guest' : (record.plies % 2 ? 'Black to move' : 'White to move'));
+    detail.textContent = state + ' · ' + Math.ceil(record.plies / 2) + ' ' + (record.plies <= 2 ? 'turn' : 'turns') +
+      ' · ' + new Date(record.updated * 1000).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
+    item.append(title, detail);
+    item.addEventListener('click', () => void openSavedGame(record));
+    return item;
+  });
+  byId('games-list').replaceChildren(...rows);
+  byId('games-status').textContent = !online ? 'Cloud saves unavailable. Showing games available on this device.'
+    : games.length ? '' : 'Your saved games will appear here.';
+}
+
+async function openSavedGame(record) {
+  if (started || connecting) return;
+  if (record.mode === 'remote') {
+    byId('mode').value = 'remote';
+    await connect(false, record.id);
+    return;
+  }
+  connecting = true;
+  draw();
+  try { await resumeGame(await saves.open(record.id)); }
+  catch (error) { showError(error); }
+  finally { connecting = false; draw(); }
+}
+
+function drawInvitation() {
+  const panel = byId('invite-panel');
+  panel.hidden = guest || !room.state;
+  if (panel.hidden) return;
+  const ready = room.state.ready;
+  byId('invite-status').textContent = room.rejoinPending ? 'Guest rejoin link ready. Share it only with your guest.'
+    : ready ? 'Guest joined' : 'Waiting for your guest';
+  byId('invite-share').hidden = !room.invite;
+  byId('invite-url').value = room.invite || '';
+  byId('invite-code').hidden = !room.joinCode;
+  byId('invite-code-value').textContent = room.joinCode ? room.joinCode.slice(0, 4) + '-' + room.joinCode.slice(4) : '';
+  byId('replace-link').hidden = ready;
+  byId('rejoin-link').hidden = !ready;
+  byId('replace-link').disabled = byId('rejoin-link').disabled = rotatingInvite || busy;
+}
+
+async function rotateInvite(action) {
+  if (rotatingInvite || busy) return;
+  rotatingInvite = true;
+  draw();
+  try {
+    await room.rotate(action);
+    message(action === 'rejoin' ? 'Share the new link so your guest can reclaim their seat.' : 'The new invite link is ready to copy.');
+  } catch (error) { showError(error); }
+  finally { rotatingInvite = false; draw(); }
 }
 
 function undoCount() {
@@ -818,12 +938,13 @@ async function submitMove(move, snapshot) {
   }
 }
 
-async function connect(create) {
+async function connect(create, savedRoom = null, joinCode = null) {
   connecting = true;
   draw();
   try {
     if (create) await room.create(byId('side').value);
-    else await room.join();
+    else if (savedRoom) await room.resumeHost(savedRoom);
+    else await room.join(joinCode);
     byId('mode').disabled = true;
     byId('invite-url').value = room.invite || '';
     for (const san of room.state.moves) lastMove = game.move(san);
@@ -842,7 +963,7 @@ byId('mode').append(remoteOption);
 if (guest || room.hasSession()) {
   byId('mode').value = 'remote';
   byId('mode').disabled = true;
-  void connect(false);
+  if (room.hasSession()) void connect(false);
 }
 byId('restart').hidden = guest;
 byId('invite').addEventListener('click', () => void connect(true));
@@ -851,6 +972,32 @@ byId('copy').addEventListener('click', async () => {
   catch { byId('invite-url').select(); message('Copy the selected link.'); }
 });
 byId('resume').addEventListener('click', () => void resumeGame());
+byId('my-games').addEventListener('toggle', () => { if (byId('my-games').open) void refreshGames(); });
+byId('switch-game').addEventListener('click', () => {
+  reset();
+  byId('my-games').open = true;
+  void refreshGames();
+});
+byId('guest-join').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!connecting) void connect(false, null, byId('guest-code').value);
+});
+byId('replace-link').addEventListener('click', () => void rotateInvite('replace'));
+byId('rejoin-link').addEventListener('click', () => void rotateInvite('rejoin'));
+byId('retry-save').addEventListener('click', () => {
+  if (!saveId) return;
+  if (saves.cached(saveId)?.conflict) {
+    const oldId = saveId;
+    saveId = gameId();
+    saves.copy(oldId, saveId, saveNotice);
+  } else saves.retry(saveId, saveNotice);
+});
+window.addEventListener('online', () => {
+  for (const saved of saves.cachedGames()) if (saved.pending) saves.retry(saved.code, saveNotice);
+});
+if (!guest) {
+  for (const saved of saves.cachedGames()) if (saved.pending) saves.retry(saved.code, saveNotice);
+}
 byId('undo').addEventListener('click', undoMove);
 byId('show-board').addEventListener('click', () => { boardOpen = !boardOpen; draw(); });
 byId('why').addEventListener('click', () => void whyMove());

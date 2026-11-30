@@ -10,7 +10,7 @@ from faithsparks.services.speeddie_rooms import RoomError
 
 ASSETS = frozenset({
     "chess.css", "main.mjs", "analysis.mjs", "vision.mjs", "engine.mjs", "camera.mjs",
-    "voice.mjs", "room.mjs", "credits.html", "vendor/chess-1.4.0.mjs", "vendor/chess-LICENSE.txt",
+    "voice.mjs", "room.mjs", "saves.mjs", "credits.html", "vendor/chess-1.4.0.mjs", "vendor/chess-LICENSE.txt",
     "vendor/stockfish-17.1-lite-single-03e3232.js", "vendor/stockfish-17.1-lite-single-03e3232.wasm",
     "vendor/stockfish-AUTHORS.txt", "vendor/stockfish-Copying.txt",
 })
@@ -76,13 +76,36 @@ def add_routes(bp):
 
     @bp.post("/labs/chess-coach/rooms")
     def chess_room_create():
-        return _result(lambda: rooms.create(_payload().get("side")))
+        return _result(lambda: rooms.create(_payload().get("side"), rooms.account()))
+
+    @bp.route("/labs/chess-coach/rooms/<code>", methods=["GET", "POST"])
+    def chess_room_manage(code):
+        def manage():
+            owner = rooms.account()
+            if request.method == "GET":
+                return rooms.account_room(owner, code)
+            data = _payload()
+            action = data.get("action")
+            if action not in ("replace", "rejoin", "adopt"):
+                raise RoomError("Unknown invitation action.", 400)
+            return rooms.account_room(owner, code, action, data.get("token"))
+        return _result(manage)
+
+    @bp.get("/labs/chess-coach/games")
+    def chess_game_list():
+        return _result(lambda: rooms.game_list(rooms.account()))
+
+    @bp.route("/labs/chess-coach/games/<code>", methods=["GET", "POST"])
+    def chess_game_save(code):
+        return _result(lambda: rooms.saved_game(
+            rooms.account(), code, _payload(14000) if request.method == "POST" else None
+        ))
 
     @bp.post("/chess-invite/join")
     def chess_room_join():
         def claim():
             data = _payload()
-            return rooms.join(data.get("invite"), data.get("token"))
+            return rooms.join(data.get("invite"), data.get("token"), data.get("code"))
         return _result(claim)
 
     @bp.route("/chess-invite/rooms/<code>", methods=["GET", "POST"])
