@@ -70,6 +70,7 @@ export class ChessRoom {
   hasSession() {
     if (!guest) return read(KEY)?.path === location.pathname;
     const hash = location.hash.slice(1);
+    if (!hash && new URLSearchParams(location.search).has('new')) return false;
     return hash.startsWith('room=') || TOKEN.test(hash) || Boolean(lastGuest() || read(KEY)?.path === location.pathname);
   }
 

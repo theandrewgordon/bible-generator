@@ -37,12 +37,13 @@
           <label>Invite code <input id="guest-code" autocomplete="off" autocapitalize="characters" maxlength="12" required></label>
           <button id="join-code" type="submit">Join game</button>
         </form>
+        <p id="join-another" hidden><a href="/chess-invite?new=1">Join another game</a></p>
         <section id="invite-panel" hidden aria-label="Game invitation">
           <p id="invite-status" role="status"></p>
           <div id="invite-share" hidden>
             <label>Private link <input id="invite-url" readonly></label>
             <button id="copy">Copy link</button>
-            <p id="invite-code" hidden></p>
+            <p id="invite-code" hidden>Code <strong id="invite-code-value"></strong> · <a href="/chess-invite?new=1" target="_blank" rel="noopener">Join a game page</a></p>
           </div>
           <button id="replace-link" hidden>Replace unused link</button>
           <button id="rejoin-link" hidden>Create guest rejoin link</button>

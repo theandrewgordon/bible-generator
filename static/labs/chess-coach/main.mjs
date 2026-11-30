@@ -125,6 +125,7 @@ function draw() {
   const canScan = useCamera && cameraReady && !calibrated && camera.corners.length === 4;
   byId('setup').hidden = !setup || (guest && !room.state);
   byId('guest-join').hidden = !guest || Boolean(room.state);
+  byId('join-another').hidden = !guest || !room.state;
   byId('join-code').disabled = connecting;
   byId('setup-title').textContent = guest ? 'Join game' : 'Start a game';
   byId('my-games').hidden = guest || Boolean(room.state);
@@ -782,8 +783,7 @@ function drawInvitation() {
   byId('invite-share').hidden = !room.invite;
   byId('invite-url').value = room.invite || '';
   byId('invite-code').hidden = !room.joinCode;
-  byId('invite-code').textContent = room.joinCode ? 'Or enter code ' + room.joinCode.slice(0, 4) + '-' +
-    room.joinCode.slice(4) + ' on the Join a game page.' : '';
+  byId('invite-code-value').textContent = room.joinCode ? room.joinCode.slice(0, 4) + '-' + room.joinCode.slice(4) : '';
   byId('replace-link').hidden = ready;
   byId('rejoin-link').hidden = !ready;
   byId('replace-link').disabled = byId('rejoin-link').disabled = rotatingInvite || busy;

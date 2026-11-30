@@ -259,6 +259,16 @@ function startFixture(server) {
     await anotherDevice.getByRole('button', {name: /Online game · White/}).click();
     await anotherDevice.getByRole('button', {name: 'Play on screen'}).click();
     assert.deepEqual(await anotherDevice.locator('#history .history-move').allTextContents(), ['e4', 'e5']);
+    await anotherDevice.getByRole('button', {name: 'New game', exact: true}).click();
+    await anotherDevice.locator('#mode').selectOption('remote');
+    await anotherDevice.getByRole('button', {name: 'Invite someone'}).click();
+    const joinCode = anotherDevice.locator('#invite-code-value');
+    await joinCode.waitFor({state: 'visible'});
+    await replacementDevice.getByRole('link', {name: 'Join another game'}).click();
+    await replacementDevice.getByLabel('Invite code').fill(await joinCode.innerText());
+    await replacementDevice.getByRole('button', {name: 'Join game', exact: true}).click();
+    await replacementDevice.getByRole('button', {name: 'Play on screen'}).click();
+    assert.equal(await replacementDevice.locator('#history .history-move').count(), 0);
     assert.deepEqual(errors, []);
     console.log('Chromium mobile viewport: custom-set setup, camera move, Stockfish reply, mirrored placement, manual resync, local play, and hint passed.');
   } finally {
