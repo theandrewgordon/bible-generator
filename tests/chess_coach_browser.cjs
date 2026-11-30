@@ -236,7 +236,7 @@ function startFixture(server) {
 
     const anotherDevice = await browser.newPage();
     await anotherDevice.goto(base + '/labs/chess-coach');
-    await anotherDevice.getByText('My games', {exact: true}).click();
+    await anotherDevice.locator('#my-games summary').click();
     await anotherDevice.getByRole('button', {name: /Online game · White/}).click();
     await anotherDevice.getByRole('button', {name: 'Play on screen'}).click();
     assert.deepEqual(await anotherDevice.locator('#history .history-move').allTextContents(), ['e4', 'e5']);
