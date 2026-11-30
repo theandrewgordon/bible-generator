@@ -1,7 +1,7 @@
 import {Chess} from './vendor/chess-1.4.0.mjs';
 import {BoardCamera, CORNERS} from './camera.mjs';
 import {ChessEngine} from './engine.mjs';
-import {boardChanges, canAcceptMove, inspectPosition, readMove, validateStartingScan} from './vision.mjs';
+import {boardChanges, canAcceptMove, inspectPosition, readMove, startingSidesReversed, validateStartingScan} from './vision.mjs';
 import {explain, gameReview, ideas, moveAt, replayLine, secondClue, uci} from './analysis.mjs';
 import {ChessRoom, guest, coach} from './room.mjs';
 import {ChessSaves, gameId} from './saves.mjs';
@@ -30,7 +30,7 @@ let rotatingInvite = false;
 let boardOpen = false;
 let calibration = null;
 let suspects = [];
-let setupRetry = false;
+let manualCalibrationAvailable = false;
 let autoCandidate = null;
 let hintLine = [];
 let explanationText = '';
@@ -171,6 +171,10 @@ function draw() {
   byId('camera').classList.toggle('picking', cameraReady && !calibrated && camera.corners.length < 4);
   byId('clear-corners').hidden = !cameraReady || calibrated || !camera.corners.length;
   byId('clear-corners').disabled = busy;
+  byId('swap-sides').hidden = !canScan;
+  byId('swap-sides').disabled = busy;
+  byId('manual-calibration').hidden = !canScan || !manualCalibrationAvailable;
+  byId('manual-calibration').disabled = busy;
   byId('scan').hidden = !canScan;
   byId('scan').textContent = started ? 'Match this position' : 'Scan starting setup';
   byId('scan').disabled = busy;
@@ -216,7 +220,9 @@ function draw() {
   const markers = camera.corners.map((point, index) => {
     const marker = document.createElement('span');
     marker.className = 'corner-marker';
-    marker.textContent = CORNERS[index];
+    const square = CORNERS[index];
+    marker.textContent = (square.endsWith('1') ? 'White ' : 'Black ') + square;
+    marker.classList.toggle('black-corner', square.endsWith('8'));
     marker.style.left = point.x * 100 + '%';
     marker.style.top = point.y * 100 + '%';
     return marker;
@@ -352,14 +358,20 @@ async function openCamera(resuming = false) {
 }
 
 function askCorner() {
-  const corner = CORNERS[camera.corners.length];
-  message(corner ? 'Tap the ' + corner + ' corner of the playing squares in the camera view.' :
-    started ? 'Make the real board match the digital board, then take your hands away.' :
-      'Set up all 32 pieces as shown, then take your hands away and scan.');
+  const steps = [
+    'Tap the a8 corner at Black’s light corner. Tap the edge of the playing squares, inside the frame.',
+    'Tap the h8 corner at Black’s dark corner, along the same edge.',
+    'Tap the h1 corner at White’s light corner, directly across the board.',
+    'Tap the a1 corner at White’s dark corner to finish.',
+  ];
+  message(steps[camera.corners.length] ?? (started ?
+    'Make the real board match the digital board, then take your hands away.' :
+    'Check that the White labels are beside White’s pieces, then take your hands away and scan.'));
 }
 
-async function startingSnapshot() {
-  if (busy) return;
+async function startingSnapshot(manual = false) {
+  if (busy || (manual && !manualCalibrationAvailable)) return;
+  manualCalibrationAvailable = false;
   const request = generation;
   busy = true;
   message('Reading the board…');
@@ -368,20 +380,29 @@ async function startingSnapshot() {
   try {
     snapshot = await camera.read();
     if (request !== generation) return;
-    const inspected = inspectPosition(snapshot, game.board().flat());
-    suspects = inspected.suspects;
-    if (suspects.length && !setupRetry) {
-      setupRetry = true;
+    suspects = [];
+    if (!manual && !game.history().length && startingSidesReversed(snapshot)) {
+      manualCalibrationAvailable = true;
       snapshot = null;
-      message('Check ' + suspects.join(', ') + ' against the digital board. Fix the setup and scan again. A second scan accepts an unusual set for manual checks.');
+      message('White and Black look reversed. Check which side has White’s pieces, then tap Swap White and Black if the labels are reversed. If the labels match your set, you can use manual checks.');
       return;
     }
-    calibration = inspected;
     if (!started && !validateStartingScan(snapshot)) {
       snapshot = null;
-      message('The camera needs a clearer view of both sides. Check the setup, frame the board from above, and try again.');
+      message('The camera needs a clearer view of both sides. Move closer and aim more directly overhead while keeping all four corners visible, then mark the corners again.');
       return;
     }
+    const inspected = inspectPosition(snapshot, game.board().flat());
+    suspects = inspected.suspects;
+    if (suspects.length && !manual) {
+      manualCalibrationAvailable = true;
+      snapshot = null;
+      message(suspects.length > 4 ?
+        'The camera couldn’t match several squares. Check the White and Black labels and make sure all four markers sit on the playing grid. If the labels and pieces match the digital board, you can use manual checks.' :
+        'Check ' + suspects.join(', ') + ' against the digital board and scan again. If the pieces already match, you can use manual checks.');
+      return;
+    }
+    calibration = manual ? {...inspected, certain: false} : inspected;
   } catch (error) {
     if (request === generation) message(error.message);
     return;
@@ -394,7 +415,7 @@ async function startingSnapshot() {
   camera.reference = snapshot;
   manualEntry = false;
   mirror = null;
-  setupRetry = false;
+  manualCalibrationAvailable = false;
   suspects = [];
   autoCandidate = null;
   void keepAwake();
@@ -497,7 +518,7 @@ function confirmProposal() {
     // A manually entered move may reflect a missed read. Require a fresh
     // baseline before the next camera move or computer reply.
     camera.reference = null;
-    setupRetry = false;
+    manualCalibrationAvailable = false;
     commit(move, null);
     if (!game.isGameOver()) {
       message('Match the real board to the screen, then tap Match this position.');
@@ -579,7 +600,7 @@ function reset() {
   if (guest) { location.reload(); return; }
   byId('mode').value = wasRemote ? 'computer' : byId('mode').value;
   clearHint();
-  boardOpen = setupRetry = connecting = false;
+  boardOpen = manualCalibrationAvailable = connecting = false;
   calibration = autoCandidate = review = historyPly = null;
   suspects = [];
   byId('mode').disabled = false;
@@ -608,12 +629,21 @@ byId('camera').addEventListener('click', event => {
 });
 byId('clear-corners').addEventListener('click', () => {
   camera.corners = [];
+  manualCalibrationAvailable = false;
+  suspects = [];
+  askCorner();
+  draw();
+});
+byId('swap-sides').addEventListener('click', () => {
+  camera.swapSides();
+  manualCalibrationAvailable = false;
+  suspects = [];
   askCorner();
   draw();
 });
 byId('realign').addEventListener('click', () => {
   camera.reference = null;
-  setupRetry = false;
+  manualCalibrationAvailable = false;
   suspects = [];
   camera.corners = [];
   askCorner();
@@ -633,7 +663,8 @@ byId('screen-fallback').addEventListener('click', () => {
     if (computerTurn()) void computerMove();
   }
 });
-byId('scan').addEventListener('click', startingSnapshot);
+byId('scan').addEventListener('click', () => void startingSnapshot());
+byId('manual-calibration').addEventListener('click', () => void startingSnapshot(true));
 byId('read').addEventListener('click', () => void scanMove());
 byId('accept').addEventListener('click', confirmProposal);
 byId('reject').addEventListener('click', () => {
@@ -867,7 +898,7 @@ async function openRematch() {
     camera.stop();
     game.reset();
     lastMove = mirror = proposal = review = historyPly = selected = autoCandidate = null;
-    boardOpen = useCamera = cameraReady = setupRetry = manualEntry = false;
+    boardOpen = useCamera = cameraReady = manualCalibrationAvailable = manualEntry = false;
     calibration = null;
     suspects = [];
     started = false;
@@ -968,7 +999,7 @@ function undoMove() {
   if (useCamera) {
     camera.reference = null;
     suspects = [];
-    setupRetry = false;
+    manualCalibrationAvailable = false;
     message('Restore the real pieces to the position shown, then tap Match this position.');
   } else message(turnMessage());
   draw();
@@ -1060,7 +1091,7 @@ function receiveRoom(state, local = false) {
     if (useCamera) {
       camera.reference = null;
       boardOpen = true;
-      setupRetry = false;
+      manualCalibrationAvailable = false;
       message('The last move was taken back. Restore the pieces to match the screen, then tap Match this position.');
     } else message('The last move was taken back. ' + turnMessage());
     draw();
@@ -1077,7 +1108,7 @@ function receiveRoom(state, local = false) {
     } else if (!local && useCamera) {
       camera.reference = null;
       mirror = null;
-      setupRetry = false;
+      manualCalibrationAvailable = false;
     }
   }
   if (useCamera && !camera.reference && cameraReady) askCorner();
