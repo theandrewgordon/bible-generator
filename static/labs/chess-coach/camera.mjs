@@ -54,6 +54,11 @@ export class BoardCamera {
     }
   }
 
+  swapSides() {
+    const [a8, h8, h1, a1] = this.corners;
+    this.corners = [h1, a1, a8, h8];
+  }
+
   #sample(projection) {
     const {videoWidth, videoHeight, readyState} = this.#video;
     if (readyState < 2 || !videoWidth) throw new Error('Camera is not ready yet.');

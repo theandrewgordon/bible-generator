@@ -16,8 +16,11 @@ export function boardProjection(corners) {
     const last = corners[(i + 2) % 4];
     return (next.x - point.x) * (last.y - next.y) - (next.y - point.y) * (last.x - next.x);
   });
-  if (!turns.every(turn => turn > 0.015) && !turns.every(turn => turn < -0.015)) {
-    throw new Error('Mark the corners in order around the board. Keep the whole board in view.');
+  if (turns.every(turn => turn < -0.015)) {
+    throw new Error('The corners were marked in reverse order. Start with Black’s light corner, then tap clockwise around the playing grid.');
+  }
+  if (!turns.every(turn => turn > 0.015)) {
+    throw new Error('Start again at Black’s light corner and tap clockwise. Move closer if the board looks small in the preview.');
   }
   const dx = a.x - b.x + c.x - d.x;
   const dy = a.y - b.y + c.y - d.y;
@@ -126,6 +129,29 @@ export function validateStartingScan(snapshot) {
   const noise = median(contrast.slice(16, 48));
   const threshold = Math.max(4, noise * 1.7 + 2);
   return median(contrast.slice(0, 16)) >= threshold && median(contrast.slice(48)) >= threshold;
+}
+
+// Compare like-colored squares so the checkerboard itself cannot make one side
+// look lighter. Only flag a reversal when both square colors agree.
+export function startingSidesReversed(snapshot) {
+  const brightness = snapshot.map(square => {
+    const center = [];
+    for (let row = 2; row < 6; row++) {
+      for (let col = 2; col < 6; col++) {
+        const i = (row * SAMPLES + col) * CHANNELS;
+        center.push(0.2126 * square[i] + 0.7152 * square[i + 1] + 0.0722 * square[i + 2]);
+      }
+    }
+    return median(center);
+  });
+  const side = (start, end, color) => median(brightness.filter((_, index) =>
+    index >= start && index < end && parityOf(index) === color));
+  const blackLight = side(0, 16, 0);
+  const whiteLight = side(48, 64, 0);
+  const blackDark = side(0, 16, 1);
+  const whiteDark = side(48, 64, 1);
+  return blackLight - whiteLight >= 24 && blackDark - whiteDark >= 24 &&
+    blackDark - side(16, 48, 1) >= 18 && side(16, 48, 0) - whiteLight >= 18;
 }
 
 const squareName = index => FILES[index % GRID] + (GRID - Math.floor(index / GRID));

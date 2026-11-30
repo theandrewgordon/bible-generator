@@ -102,9 +102,21 @@ function startFixture(server) {
     const video = page.locator('#camera');
     await page.waitForFunction(() => document.querySelector('video').videoWidth === 480);
     const box = await video.boundingBox();
-    for (const [x, y] of [[40, 40], [440, 40], [440, 440], [40, 440]]) {
+    for (const [x, y] of [[440, 440], [40, 440], [40, 40], [440, 40]]) {
       await video.click({position: {x: box.width * x / 480, y: box.height * y / 480}});
     }
+    await page.getByRole('button', {name: 'Scan starting setup'}).click();
+    await waitStatus('White and Black look reversed');
+    assert.equal(await page.getByRole('button', {name: 'Read move'}).isVisible(), false);
+    await page.getByRole('button', {name: 'Swap White and Black'}).click();
+    await page.evaluate(() => window.movePiece('b8', 'b6'));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.getByRole('button', {name: 'Scan starting setup'}).click();
+      await waitStatus('Check b8');
+      assert.equal(await page.getByRole('button', {name: 'Read move'}).isVisible(), false);
+      assert.equal(await page.getByRole('button', {name: 'Use manual checks'}).isVisible(), true);
+    }
+    await page.evaluate(() => window.movePiece('b6', 'b8'));
     await page.getByRole('button', {name: 'Scan starting setup'}).click();
     await waitStatus('White to move.');
     await page.getByRole('button', {name: 'Read move'}).click();

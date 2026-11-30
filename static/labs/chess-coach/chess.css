@@ -55,6 +55,8 @@ video { display: block; width: 100%; }
 video.picking { cursor: crosshair; touch-action: manipulation; }
 .corner-markers { position: absolute; inset: 0; pointer-events: none; }
 .corner-marker { position: absolute; transform: translate(-50%, -50%); background: #fffdf6; border: 2px solid var(--forest); border-radius: 0.35rem; padding: 0.1rem 0.3rem; font-weight: 700; font-size: 0.8rem; }
+.corner-marker { white-space: nowrap; }
+.corner-marker.black-corner { background: #282a24; color: #fffdf6; border-color: #fffdf6; }
 .confirmation { padding: 0.65rem; background: #f5ecd7; border: 1px solid var(--border); border-radius: 0.35rem; }
 summary { cursor: pointer; margin-top: 0.7rem; }
 footer { padding: 1.35rem 0; font-size: 0.86rem; }

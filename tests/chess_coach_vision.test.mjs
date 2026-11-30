@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Chess} from '../static/labs/chess-coach/vendor/chess-1.4.0.mjs';
 import {
-  boardProjection, readMove, squareIndex, validateStartingScan,
+  boardProjection, readMove, squareIndex, startingSidesReversed, validateStartingScan,
 } from '../static/labs/chess-coach/vision.mjs';
 
 const base = index => ((index >> 3) + index % 8) % 2 ? 130 : 200;
@@ -20,6 +20,23 @@ test('project corners of an angled board and reject crossing edges', () => {
     assert.ok(Math.abs(answer.y - corners[index].y) < 1e-9);
   }
   assert.throws(() => boardProjection([corners[0], corners[2], corners[1], corners[3]]));
+});
+
+test('rotated views are valid but reversing the corner order is rejected', () => {
+  const corners = [{x: .8, y: .1}, {x: .8, y: .9}, {x: .2, y: .9}, {x: .2, y: .1}];
+  assert.deepEqual(boardProjection(corners)(0, 0), corners[0]);
+  assert.throws(() => boardProjection([...corners].reverse()), /reverse order/);
+});
+
+test('side check catches a half turn and leaves ambiguous piece colors alone', () => {
+  const snapshot = Array.from({length: 64}, (_, index) => {
+    const light = (Math.floor(index / 8) + index % 8) % 2 === 0;
+    const brightness = index < 16 ? 48 : index >= 48 ? 188 : light ? 220 : 80;
+    return new Float32Array(192).fill(brightness);
+  });
+  assert.equal(startingSidesReversed(snapshot), false);
+  assert.equal(startingSidesReversed([...snapshot].reverse()), true);
+  assert.equal(startingSidesReversed(snapshot.map(() => new Float32Array(192).fill(100))), false);
 });
 
 test('starting scan calibrates from custom contrast and rejects an empty view', () => {
