@@ -103,6 +103,18 @@ def _invitation(room, rejoin=False):
     room["joinCode"] = None if rejoin else _short_code()
 
 
+def _title(value):
+    if value is None:
+        return ""
+    if not isinstance(value, str) or len(value) > 60 or any(ord(char) < 32 for char in value):
+        raise RoomError("Use a game name of up to 60 characters.", 400)
+    return value.strip()
+
+
+def _turn(room):
+    return "b" if len(room["moves"]) % 2 else "w"
+
+
 def _host_response(room):
     token = _host_token(room["code"], room["owner"])
     response = {"state": _public(room, token_hash(token)), "token": token}
@@ -155,10 +167,11 @@ def _seat(room, digest):
 def _public(room, digest):
     return {"code": room["code"], "moves": room["moves"], "revision": room["revision"],
             "side": _seat(room, digest), "ready": len(room["seats"]) == 2,
-            "rejoin": bool(room.get("rejoin"))}
+            "rejoin": bool(room.get("rejoin")), "title": room.get("title", ""),
+            "takeback": room.get("takeback"), "rematch": room.get("rematch")}
 
 
-def create(side, owner=None):
+def create(side, owner=None, title=None):
     if side not in ("w", "b"):
         raise RoomError("Choose White or Black.", 400)
     _gate("chess_room_create", 8)
@@ -166,7 +179,7 @@ def create(side, owner=None):
         code = secrets.token_hex(12)
         host_digest = token_hash(_host_token(code, owner))
         room = {"code": code, "owner": owner, "mode": "remote", "updated": int(time.time()),
-                "seats": {side: host_digest}, "moves": [], "host": side, "revision": 0}
+                "seats": {side: host_digest}, "moves": [], "host": side, "revision": 0, "title": _title(title)}
         _invitation(room)
     else:
         invite, token = _new_invite(), _new_invite()
@@ -236,13 +249,15 @@ def join(invite, token, short_code=None):
     return _public(rooms.change(code, claim), guest_digest)
 
 
-def account_room(owner, code, action=None, legacy_token=None):
+def account_room(owner, code, action=None, legacy_token=None, title=None):
     if not CODE.fullmatch(code):
         raise RoomError("Game not found.", 404)
     rooms = storage()
     if action is None:
         return _host_response(_owned(rooms.get(code), owner, "remote"))
     _gate("chess_room_manage", 20)
+    if action == "rematch":
+        return _rematch(rooms, code, owner)
 
     def update(previous):
         if action == "adopt" and previous and not previous.get("owner"):
@@ -263,9 +278,13 @@ def account_room(owner, code, action=None, legacy_token=None):
                     raise RoomError("A guest has joined. Use a rejoin link instead.", 409)
                 _invitation(room)
             elif action == "rejoin":
+                if room.get("rematchPending"):
+                    raise RoomError("Finish setting up the rematch first.", 409)
                 if len(room["seats"]) != 2:
                     raise RoomError("Share an invitation first.", 409)
                 _invitation(room, rejoin=True)
+            elif action == "rename":
+                room["title"] = _title(title)
             elif action != "adopt":
                 raise RoomError("Unknown invitation action.", 400)
         room["revision"] += 1
@@ -275,10 +294,88 @@ def account_room(owner, code, action=None, legacy_token=None):
     return _host_response(rooms.change(code, update))
 
 
+def _rematch(rooms, code, owner):
+    # A deterministic ID makes two rapid requests create the same game.
+    original = _owned(rooms.get(code), owner, "remote")
+    if not original.get("completed") or len(original["seats"]) != 2:
+        raise RoomError("Finish this game before starting a rematch.", 409)
+    child = token_hash("chess-rematch:" + code)[:24]
+
+    def reserve(previous):
+        room = _owned(previous, owner, "remote")
+        if not room.get("completed"):
+            raise RoomError("Finish this game before starting a rematch.", 409)
+        if room.get("takeback") and not room.get("rematch"):
+            raise RoomError("Resolve the takeback request before starting a rematch.", 409)
+        # Freeze takebacks and seat replacement while the new room is created.
+        if not room.get("rematch") and not room.get("rematchPending"):
+            room["rematchPending"] = child
+            room["revision"] += 1
+        return room
+
+    original = rooms.change(code, reserve)
+    host = "b" if original["host"] == "w" else "w"
+    guest = original["host"]
+    guest_digest = original["seats"][host]
+
+    def create_child(previous):
+        if previous is not None:
+            return _owned(previous, owner, "remote")
+        room = {"code": child, "owner": owner, "mode": "remote", "updated": int(time.time()),
+                "title": original.get("title", ""), "host": host, "moves": [], "revision": 0,
+                "seats": {host: token_hash(_host_token(child, owner)), guest: guest_digest}}
+        _invitation(room)
+        return room
+
+    next_room = rooms.change(child, create_child)
+
+    def publish(previous):
+        room = _owned(previous, owner, "remote")
+        if room.get("rematch") != child:
+            room["rematch"] = child
+            room["revision"] += 1
+        room.pop("rematchPending", None)
+        return room
+
+    rooms.change(code, publish)
+    return _host_response(next_room)
+
+
+def _takeback(room, side, action, revision):
+    if type(revision) is not int or revision != room["revision"]:
+        raise RoomError("The position changed. Try again on the updated board.", 409)
+    if room.get("rematch") or room.get("rematchPending") or len(room["seats"]) != 2 or not room["moves"]:
+        raise RoomError("A takeback is unavailable for this game.", 409)
+    offer = room.get("takeback")
+    if action == "offer":
+        if offer:
+            raise RoomError("A takeback is already pending.", 409)
+        room["takeback"] = {"side": side, "ply": len(room["moves"])}
+    elif action in ("accept", "decline"):
+        if not offer or offer["ply"] != len(room["moves"]) or offer["side"] == side:
+            raise RoomError("There is no takeback to answer.", 409)
+        room.pop("takeback", None)
+        if action == "accept":
+            room["moves"].pop()
+            room.pop("last", None)
+            room["completed"], room["result"] = False, None
+            room["requiresRevision"] = True
+    elif action == "cancel":
+        if not offer or offer["side"] != side:
+            raise RoomError("There is no takeback to cancel.", 409)
+        room.pop("takeback", None)
+    else:
+        raise RoomError("Unknown takeback action.", 400)
+    room["revision"] += 1
+    room["updated"] = int(time.time())
+    return room
+
+
 def game_list(owner):
     records = sorted(storage().matching("owner", owner), key=lambda item: item.get("updated", 0), reverse=True)
     return [{"id": item["code"], "mode": item["mode"], "updated": item["updated"],
              "completed": bool(item.get("completed")), "result": item.get("result"),
+             "title": item.get("title", ""), "turn": _turn(item),
              "plies": len(item["moves"]), "side": item["host"] if item["mode"] == "remote" else item["player"],
              "ready": len(item.get("seats", {})) == 2}
             for item in records]
@@ -302,7 +399,8 @@ def saved_game(owner, code, payload=None):
         or type(physical) is not bool or type(revision) is not int or revision < 0):
         raise RoomError("Invalid saved game.", 400)
     valid = validate(moves, [], snapshot=True)
-    draft = {"mode": mode, "player": player, "level": level, "physical": physical, "moves": moves}
+    draft = {"mode": mode, "player": player, "level": level, "physical": physical, "moves": moves,
+             "title": _title(payload.get("title"))}
 
     def replace(previous):
         if previous:
@@ -320,8 +418,8 @@ def saved_game(owner, code, payload=None):
 
 
 def _local_state(record):
-    return {key: record[key] for key in ("code", "mode", "player", "level", "physical", "moves",
-                                         "revision", "completed", "result")}
+    return {**{key: record[key] for key in ("code", "mode", "player", "level", "physical", "moves",
+                                           "revision", "completed", "result")}, "title": record.get("title", "")}
 
 
 def room_state(code, token, payload=None):
@@ -333,21 +431,26 @@ def room_state(code, token, payload=None):
         return _public(_active(rooms.get(code)), digest)
     _gate("chess_room_move", 90)
     ply, move = payload.get("ply"), payload.get("move")
-    if type(ply) is not int or not 0 <= ply < MAX_PLIES or not isinstance(move, str) or not UCI.fullmatch(move):
+    action, revision = payload.get("action"), payload.get("revision")
+    if action is None and (type(ply) is not int or not 0 <= ply < MAX_PLIES or not isinstance(move, str) or not UCI.fullmatch(move)):
         raise RoomError("Invalid move.", 400)
 
     def apply(previous):
         room = _active(previous)
         side = _seat(room, digest)
+        if action is not None:
+            return _takeback(room, side, action, revision)
         if len(room["seats"]) != 2:
             raise RoomError("Wait for the other player to join.", 409)
         if len(room["moves"]) > ply and room.get("last") == [ply, move, side]:
             return room
-        if ply != len(room["moves"]):
+        if ply != len(room["moves"]) or ((revision is not None or room.get("requiresRevision")) and
+                                         (type(revision) is not int or revision != room["revision"])):
             raise RoomError("The room has a newer position. Check the board and try again.", 409)
         legal = validate(room["moves"], [move], side)
         room["moves"].append(legal["steps"][0]["san"])
         room["last"] = [ply, move, side]
+        room.pop("takeback", None)
         room["revision"] += 1
         room["updated"] = int(time.time())
         room["completed"], room["result"] = legal["completed"], legal["result"]

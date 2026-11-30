@@ -25,6 +25,7 @@
           </details>
           <button id="invite" hidden>Invite someone</button>
           <div class="settings">
+            <label id="game-name-label">Game name <input id="game-name" maxlength="60" placeholder="Optional"></label>
             <label>Play <select id="mode"><option value="computer">The computer</option><option value="local">Someone here</option></select></label>
             <label id="side-label">Your side <select id="side"><option value="w">White</option><option value="b">Black</option></select></label>
             <label id="level-label">Computer level <select id="level"><option value="1">Easy</option><option value="7">Medium</option><option value="15">Challenging</option></select></label>
@@ -59,6 +60,8 @@
             <button id="clear-corners" hidden>Clear corners</button>
             <button id="scan" class="primary" hidden>Scan starting setup</button>
             <button id="read" class="primary" hidden>Read move</button>
+            <button id="manual-move" hidden>Enter move</button>
+            <button id="resync" hidden>Resync board</button>
             <button id="realign" hidden>Realign camera</button>
             <label id="auto-label" class="toggle" hidden><input id="auto" type="checkbox"> Hands-free (beta)</label>
             <button id="screen-fallback">Switch to screen</button>
@@ -74,6 +77,29 @@
           </div>
         </div>
         <div id="play-controls" hidden>
+          <h2 id="active-game-name" hidden></h2>
+          <button id="rename-game" hidden>Rename game</button>
+          <form id="rename-form" hidden>
+            <label>Game name <input id="rename-value" maxlength="60"></label>
+            <button type="submit">Save name</button><button id="rename-cancel" type="button">Cancel</button>
+          </form>
+          <section id="remote-actions" hidden aria-label="Online game options">
+            <p id="online-turn"></p>
+            <div class="actions">
+              <button id="offer-takeback" hidden>Request takeback</button>
+              <button id="rematch" hidden>Rematch · swap colors</button>
+              <label id="turn-alert-label"><input id="turn-alert" type="checkbox"> Turn alerts</label>
+            </div>
+            <p id="turn-alert-status" role="status" hidden></p>
+            <div id="takeback-panel" hidden>
+              <p id="takeback-status" role="status"></p>
+              <div class="actions">
+                <button id="accept-takeback">Accept takeback</button>
+                <button id="decline-takeback">Decline</button>
+                <button id="cancel-takeback">Cancel request</button>
+              </div>
+            </div>
+          </section>
           <div class="actions">
             <button id="retry" class="primary" hidden>Retry computer</button>
             <button id="show-board" hidden aria-controls="board-panel" aria-expanded="false">Show board</button>

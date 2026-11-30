@@ -82,8 +82,8 @@ export class ChessRoom {
     this.rejoinPending = Boolean(this.invite && room.state.ready);
   }
 
-  async create(side) {
-    this.#useHost(await request(MANAGEMENT, {side}));
+  async create(side, title) {
+    this.#useHost(await request(MANAGEMENT, {side, title}));
   }
 
   async resumeHost(code) {
@@ -92,6 +92,31 @@ export class ChessRoom {
 
   async rotate(action) {
     this.#useHost(await request(MANAGEMENT + '/' + this.#keys.code, {action}));
+  }
+
+  async rename(title) {
+    this.#useHost(await request(MANAGEMENT + '/' + this.#keys.code, {action: 'rename', title}));
+  }
+
+  async rematch() {
+    const {code, token} = this.#keys;
+    if (guest) {
+      const next = this.state.rematch;
+      const state = await request('/chess-invite/rooms/' + next, null, token);
+      this.leave();
+      this.state = state;
+      this.#keys = {code: next, token};
+      rememberGuest(this.#keys);
+      history.replaceState(null, '', location.pathname + '#room=' + next);
+    } else {
+      const response = await request(MANAGEMENT + '/' + code, {action: 'rematch'});
+      this.leave();
+      this.#useHost(response);
+    }
+  }
+
+  async takeback(action) {
+    return this.#change({action, revision: this.state.revision});
   }
 
   async join(code) {
@@ -179,10 +204,14 @@ export class ChessRoom {
   }
 
   async play(move, ply) {
+    return this.#change({move, ply, revision: this.state.revision});
+  }
+
+  async #change(payload) {
     this.#sending = true;
     try {
       const {code, token} = this.#keys;
-      this.state = await request('/chess-invite/rooms/' + code, {move, ply}, token);
+      this.state = await request('/chess-invite/rooms/' + code, payload, token);
       return this.state;
     } finally { this.#sending = false; }
   }

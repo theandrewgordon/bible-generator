@@ -10,7 +10,7 @@ from faithsparks.services.speeddie_rooms import RoomError
 
 ASSETS = frozenset({
     "chess.css", "main.mjs", "analysis.mjs", "vision.mjs", "engine.mjs", "camera.mjs",
-    "voice.mjs", "room.mjs", "saves.mjs", "credits.html", "vendor/chess-1.4.0.mjs", "vendor/chess-LICENSE.txt",
+    "voice.mjs", "room.mjs", "saves.mjs", "turn-alert-sw.js", "credits.html", "vendor/chess-1.4.0.mjs", "vendor/chess-LICENSE.txt",
     "vendor/stockfish-17.1-lite-single-03e3232.js", "vendor/stockfish-17.1-lite-single-03e3232.wasm",
     "vendor/stockfish-AUTHORS.txt", "vendor/stockfish-Copying.txt",
 })
@@ -76,7 +76,11 @@ def add_routes(bp):
 
     @bp.post("/labs/chess-coach/rooms")
     def chess_room_create():
-        return _result(lambda: rooms.create(_payload().get("side"), rooms.account()))
+        def create():
+            owner = rooms.account()
+            data = _payload()
+            return rooms.create(data.get("side"), owner, data.get("title"))
+        return _result(create)
 
     @bp.route("/labs/chess-coach/rooms/<code>", methods=["GET", "POST"])
     def chess_room_manage(code):
@@ -86,9 +90,9 @@ def add_routes(bp):
                 return rooms.account_room(owner, code)
             data = _payload()
             action = data.get("action")
-            if action not in ("replace", "rejoin", "adopt"):
+            if action not in ("replace", "rejoin", "adopt", "rename", "rematch"):
                 raise RoomError("Unknown invitation action.", 400)
-            return rooms.account_room(owner, code, action, data.get("token"))
+            return rooms.account_room(owner, code, action, data.get("token"), data.get("title"))
         return _result(manage)
 
     @bp.get("/labs/chess-coach/games")

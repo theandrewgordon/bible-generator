@@ -29,6 +29,7 @@ jobs:
         run: |
           node --test tests/chess_coach_vision.test.mjs
           node tests/chess_coach_browser.cjs
+          python -m pytest -q tests/test_chess_coach.py
       - name: Run desktop and phone browser checks
         run: npm run test:browser --prefix frontend
       - name: Check Scroll Quest membership, gameplay, and account saves

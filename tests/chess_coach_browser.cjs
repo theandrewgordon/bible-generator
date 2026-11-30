@@ -127,7 +127,7 @@ function startFixture(server) {
     await waitStatus('White to move.');
     assert.equal(await page.locator('#history .history-move').count(), 2);
     assert.equal(await page.locator('#board-panel').isVisible(), false);
-    await page.getByRole('button', {name: 'Show board'}).click();
+    await page.getByRole('button', {name: 'Enter move'}).click();
     assert.equal(await page.locator('#move-arrow').isVisible(), true);
     await page.evaluate(() => window.movePiece('g1', 'f3'));
     await tapSquare('g1');
@@ -269,6 +269,52 @@ function startFixture(server) {
     await replacementDevice.getByRole('button', {name: 'Join game', exact: true}).click();
     await replacementDevice.getByRole('button', {name: 'Play on screen'}).click();
     assert.equal(await replacementDevice.locator('#history .history-move').count(), 0);
+    await anotherDevice.getByRole('button', {name: 'Play on screen'}).click();
+    await anotherDevice.getByRole('button', {name: 'Rename game'}).click();
+    await anotherDevice.locator('#rename-value').fill('Grandma');
+    await anotherDevice.getByRole('button', {name: 'Save name'}).click();
+    await replacementDevice.getByRole('heading', {name: 'Grandma'}).waitFor();
+    assert.match(await anotherDevice.title(), /Your turn/);
+    const moveOn = async (target, from, to, count) => {
+      await target.locator('[data-square="' + from + '"]').click();
+      await target.locator('[data-square="' + to + '"]').click();
+      await target.waitForFunction(expected => document.querySelectorAll('#history .history-move').length === expected, count);
+    };
+    await moveOn(anotherDevice, 'f2', 'f3', 1);
+    await replacementDevice.waitForFunction(() => document.title.includes('Your turn'));
+    await anotherDevice.getByRole('button', {name: 'Request takeback'}).click();
+    await replacementDevice.getByRole('button', {name: 'Accept takeback'}).click();
+    await anotherDevice.waitForFunction(() => document.querySelectorAll('#history .history-move').length === 0);
+    await moveOn(anotherDevice, 'f2', 'f3', 1);
+    await replacementDevice.waitForFunction(() => document.title.includes('Your turn'));
+    await anotherDevice.evaluate(() => {
+      window.chessTestAlerts = [];
+      window.chessTestHidden = false;
+      Object.defineProperty(document, 'hidden', {configurable: true, get: () => window.chessTestHidden});
+      Object.defineProperty(window, 'Notification', {configurable: true, value: {
+        permission: 'granted', requestPermission: async () => 'granted',
+      }});
+      navigator.serviceWorker.register = async () => ({});
+      navigator.serviceWorker.getRegistration = async () => ({
+        active: true, showNotification: async (title, options) => window.chessTestAlerts.push(options.body),
+      });
+    });
+    await anotherDevice.getByLabel('Turn alerts').check();
+    await anotherDevice.getByText('Turn alerts are on while this game tab is open.').waitFor();
+    await anotherDevice.evaluate(() => { window.chessTestHidden = true; });
+    await moveOn(replacementDevice, 'e7', 'e5', 2);
+    await anotherDevice.waitForFunction(() => document.title.includes('Your turn'));
+    await anotherDevice.waitForFunction(() => window.chessTestAlerts.length === 1);
+    await anotherDevice.evaluate(() => { window.chessTestHidden = false; });
+    await moveOn(anotherDevice, 'g2', 'g4', 3);
+    await replacementDevice.waitForFunction(() => document.title.includes('Your turn'));
+    await moveOn(replacementDevice, 'd8', 'h4', 4);
+    await anotherDevice.getByRole('button', {name: 'Rematch · swap colors'}).click();
+    await replacementDevice.getByRole('button', {name: 'Open rematch'}).click();
+    await anotherDevice.waitForFunction(() => document.querySelectorAll('#history .history-move').length === 0);
+    await replacementDevice.waitForFunction(() => document.title.includes('Your turn'));
+    assert.equal(await replacementDevice.locator('#board .square').first().getAttribute('data-square'), 'a8');
+    assert.equal(await anotherDevice.locator('#board .square').first().getAttribute('data-square'), 'h1');
     assert.deepEqual(errors, []);
     console.log('Chromium mobile viewport: custom-set setup, camera move, Stockfish reply, mirrored placement, manual resync, local play, and hint passed.');
   } finally {

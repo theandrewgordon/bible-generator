@@ -173,3 +173,47 @@ def test_account_archive_invite_rotation_code_and_guest_rejoin(monkeypatch, tmp_
         second_id = secrets.token_hex(12)
         assert rooms.saved_game("owner", second_id, {**payload, "moves": ["d4"]})["moves"] == ["d4"]
         assert rooms.saved_game("owner", saved_id)["moves"] == payload["moves"]
+
+
+def test_chess_names_takeback_revisions_and_swapped_rematch(monkeypatch, tmp_path):
+    import secrets
+    import pytest
+    from faithsparks.services import chess_coach_rooms as rooms
+
+    client = _signed_in_client(monkeypatch)
+    assert client.get("/chess-invite/assets/turn-alert-sw.js").status_code == 200
+    monkeypatch.setitem(website.app.config, "TESTING", True)
+    monkeypatch.setitem(website.app.config, "CHESS_ROOMS_SQLITE", tmp_path / "chess.sqlite")
+    monkeypatch.setattr(rooms, "_gate", lambda *args: None)
+    with website.app.test_request_context():
+        host = rooms.create("w", "owner", "Sunday with Grandma")
+        code = host["state"]["code"]
+        white, black = host["token"], secrets.token_urlsafe(32)
+        assert rooms.join(host["invite"], black)["title"] == "Sunday with Grandma"
+        assert rooms.game_list("owner")[0]["turn"] == "w"
+        renamed = rooms.account_room("owner", code, "rename", title="Grandma")
+        assert renamed["state"]["title"] == "Grandma"
+        first = rooms.room_state(code, white, {"move": "f2f3", "ply": 0, "revision": renamed["state"]["revision"]})
+        offer = rooms.room_state(code, white, {"action": "offer", "revision": first["revision"]})
+        assert rooms.room_state(code, black)["moves"] == ["f3"]
+        with pytest.raises(rooms.RoomError):
+            rooms.room_state(code, white, {"action": "accept", "revision": offer["revision"]})
+        declined = rooms.room_state(code, black, {"action": "decline", "revision": offer["revision"]})
+        assert declined["moves"] == ["f3"]
+        pending = rooms.room_state(code, white, {"action": "offer", "revision": declined["revision"]})
+        accepted = rooms.room_state(code, black, {"action": "accept", "revision": pending["revision"]})
+        assert accepted["moves"] == []
+        with pytest.raises(rooms.RoomError):
+            rooms.room_state(code, white, {"move": "e2e4", "ply": 0, "revision": renamed["state"]["revision"]})
+        with pytest.raises(rooms.RoomError):
+            rooms.account_room("owner", code, "rematch")
+        position = accepted
+        for ply, (token, move) in enumerate([(white, "f2f3"), (black, "e7e5"), (white, "g2g4"), (black, "d8h4")]):
+            position = rooms.room_state(code, token, {"move": move, "ply": ply, "revision": position["revision"]})
+        rematch = rooms.account_room("owner", code, "rematch")
+        assert rooms.account_room("owner", code, "rematch") == rematch
+        new_code = rematch["state"]["code"]
+        assert rematch["state"]["moves"] == [] and rematch["state"]["side"] == "b"
+        assert rooms.room_state(new_code, black)["side"] == "w"
+        assert rooms.room_state(code, black)["rematch"] == new_code
+        assert rooms.room_state(code, white)["moves"] == ["f3", "e5", "g4", "Qh4#"]
