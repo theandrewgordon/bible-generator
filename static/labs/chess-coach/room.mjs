@@ -1,21 +1,41 @@
 export const guest = location.pathname === '/chess-invite';
 const KEY = 'faithsparks.chess.room.v1';
-const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-let csrf;
+const TOKEN = /^(?:[a-f0-9]{24}\.)?[A-Za-z0-9_-]{43}$/;
+const ROOM = /^[a-f0-9]{24}$/;
+const GUEST_KEY = KEY + '.guest';
+const MANAGEMENT = '/labs/chess-coach/rooms';
 
-async function request(path, payload, token) {
+function guestKey(code) { return GUEST_KEY + '.' + code; }
+
+function rememberedGuest(code) {
+  try { return JSON.parse(localStorage.getItem(guestKey(code))); } catch { return null; }
+}
+
+function lastGuest() {
+  try { return localStorage.getItem(GUEST_KEY); } catch { return null; }
+}
+
+function rememberGuest(keys) {
+  try {
+    localStorage.setItem(guestKey(keys.code), JSON.stringify(keys));
+    localStorage.setItem(GUEST_KEY, keys.code);
+  } catch {}
+}
+let csrfPromise;
+
+export async function request(path, payload, token) {
   const headers = token ? {Authorization: 'Bearer ' + token} : {};
   if (payload) {
-    if (!csrf) {
-      const response = await fetch('/chess-invite/session', {cache: 'no-store'});
-      if (!response.ok) throw new Error('Could not connect to Chess Coach.');
-      csrf = (await response.json()).csrf;
-    }
-    headers['X-CSRF-Token'] = csrf;
+    csrfPromise ||= fetch('/chess-invite/session', {cache: 'no-store', signal: AbortSignal.timeout?.(12000)})
+      .then(response => {
+        if (!response.ok) throw new Error('Could not connect to Chess Coach.');
+        return response.json();
+      }).catch(error => { csrfPromise = null; throw error; });
+    headers['X-CSRF-Token'] = (await csrfPromise).csrf;
     headers['Content-Type'] = 'application/json';
   }
   const result = await fetch(path, {cache: 'no-store', method: payload ? 'POST' : 'GET',
-    headers, body: payload ? JSON.stringify(payload) : undefined});
+    headers, signal: AbortSignal.timeout?.(12000), body: payload ? JSON.stringify(payload) : undefined});
   const data = await result.json().catch(() => ({}));
   if (!result.ok) throw Object.assign(new Error(data.error || 'Could not connect to the chess room. Try again.'), {status: result.status});
   return data;
@@ -44,35 +64,82 @@ export class ChessRoom {
   #epoch = 0;
   #sending = false;
 
-  hasSession() { return read(KEY)?.path === location.pathname; }
+  joinCode = null;
+  rejoinPending = false;
 
-  async create(side) {
-    const room = await request('/labs/chess-coach/rooms', {side});
-    this.state = room.state;
-    this.invite = location.origin + '/chess-invite#' + room.invite;
-    this.#keys = {code: room.state.code, token: room.token, invite: this.invite, path: location.pathname};
-    write(KEY, this.#keys);
+  hasSession() {
+    if (!guest) return read(KEY)?.path === location.pathname;
+    const hash = location.hash.slice(1);
+    return hash.startsWith('room=') || TOKEN.test(hash) || Boolean(lastGuest() || read(KEY)?.path === location.pathname);
   }
 
-  async join() {
-    const invite = location.hash.slice(1);
-    const saved = read(KEY);
-    if (this.hasSession() && (!invite || saved.joined === invite)) {
-      this.#keys = saved;
-      this.invite = saved.invite;
-      try { await this.sync(); }
-      catch (error) { if ([403, 404].includes(error.status)) this.leave(); throw error; }
-      if (invite) history.replaceState(null, '', location.pathname);
+  #useHost(room) {
+    this.state = room.state;
+    this.#keys = {code: room.state.code, token: room.token};
+    this.invite = room.invite ? location.origin + '/chess-invite#' + room.invite : null;
+    this.joinCode = room.joinCode || null;
+    this.rejoinPending = Boolean(this.invite && room.state.ready);
+  }
+
+  async create(side) {
+    this.#useHost(await request(MANAGEMENT, {side}));
+  }
+
+  async resumeHost(code) {
+    this.#useHost(await request(MANAGEMENT + '/' + code));
+  }
+
+  async rotate(action) {
+    this.#useHost(await request(MANAGEMENT + '/' + this.#keys.code, {action}));
+  }
+
+  async join(code) {
+    if (!guest) {
+      const old = read(KEY);
+      if (!old || !ROOM.test(old.code) || old.path !== location.pathname) throw new Error('Choose a game to resume.');
+      this.#useHost(await request(MANAGEMENT + '/' + old.code, {action: 'adopt', token: old.token}));
+      try { sessionStorage.removeItem(KEY); } catch {}
       return;
     }
-    if (!TOKEN.test(invite)) throw new Error('Open a private chess invitation to join the game.');
+
+    if (code) return this.#claim({code});
+    const hash = location.hash.slice(1);
+    const legacy = read(KEY);
+    const saved = hash.startsWith('room=') ? rememberedGuest(hash.slice(5))
+      : hash.includes('.') ? rememberedGuest(hash.split('.')[0])
+      : rememberedGuest(lastGuest()) || legacy;
+    if (saved && ROOM.test(saved.code) && (!hash || hash === 'room=' + saved.code || hash === saved.joined)) {
+      this.#keys = saved;
+      try {
+        const state = await this.sync();
+        rememberGuest(saved);
+        history.replaceState(null, '', location.pathname + '#room=' + saved.code);
+        return state;
+      } catch (error) {
+        if ([403, 404].includes(error.status)) {
+          try {
+            localStorage.removeItem(guestKey(saved.code));
+            if (lastGuest() === saved.code) localStorage.removeItem(GUEST_KEY);
+            sessionStorage.removeItem(KEY);
+          } catch {}
+          this.leave();
+        }
+        throw error;
+      }
+    }
+    if (!TOKEN.test(hash)) throw new Error('Ask the host for an invite link or code.');
+    return this.#claim({invite: hash});
+  }
+
+  async #claim(payload) {
+    const entry = payload.invite || 'code:' + payload.code.toUpperCase().replace(/[\s–—-]+/g, '');
     const pending = read(KEY + '.claim');
-    const token = pending?.invite === invite && TOKEN.test(pending.token) ? pending.token : deviceKey();
-    write(KEY + '.claim', {invite, token});
-    this.state = await request('/chess-invite/join', {invite, token});
-    this.#keys = {code: this.state.code, token, joined: invite, path: location.pathname};
-    write(KEY, this.#keys);
-    history.replaceState(null, '', location.pathname);
+    const token = pending?.entry === entry ? pending.token : deviceKey();
+    write(KEY + '.claim', {entry, token});
+    this.state = await request('/chess-invite/join', {...payload, token});
+    this.#keys = {code: this.state.code, token, joined: payload.invite};
+    rememberGuest(this.#keys);
+    history.replaceState(null, '', location.pathname + '#room=' + this.state.code);
   }
 
   async sync() {
@@ -81,7 +148,14 @@ export class ChessRoom {
     const {code, token} = this.#keys;
     const state = await request('/chess-invite/rooms/' + code, null, token);
     if (epoch !== this.#epoch) return null;
-    if (!this.#sending && (!this.state || state.revision >= this.state.revision)) this.state = state;
+    if (!this.#sending && (!this.state || state.revision >= this.state.revision)) {
+      this.state = state;
+      if (state.ready && !this.rejoinPending) this.invite = this.joinCode = null;
+      if (this.rejoinPending && !state.rejoin) {
+        this.rejoinPending = false;
+        this.invite = null;
+      }
+    }
     return this.state;
   }
 
@@ -115,7 +189,8 @@ export class ChessRoom {
   leave() {
     this.#epoch++;
     clearTimeout(this.#timer);
-    this.state = this.invite = this.#keys = null;
+    this.state = this.invite = this.joinCode = this.#keys = null;
+    this.rejoinPending = false;
     try { sessionStorage.removeItem(KEY); } catch {}
   }
 }

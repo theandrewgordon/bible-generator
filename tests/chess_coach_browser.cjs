@@ -207,7 +207,8 @@ function startFixture(server) {
     }
     await page.getByRole('button', {name: 'Scan starting setup'}).click();
     await waitStatus('Waiting for your guest');
-    const guest = await browser.newPage();
+    const guestContext = await browser.newContext();
+    const guest = await guestContext.newPage();
     guest.on('pageerror', error => errors.push(error.message));
     await guest.context().addCookies([{name: 'sq_test_account', value: 'signed-out', url: base}]);
     await guest.goto(invitation);
@@ -225,6 +226,39 @@ function startFixture(server) {
     await guest.reload();
     await guest.getByRole('button', {name: 'Play on screen'}).click();
     assert.deepEqual(await guest.locator('#history .history-move').allTextContents(), ['e4', 'e5']);
+
+    const rejoinPage = guest.url();
+    await guest.close();
+    const returningGuest = await guestContext.newPage();
+    await returningGuest.goto(rejoinPage);
+    await returningGuest.getByRole('button', {name: 'Play on screen'}).click();
+    assert.deepEqual(await returningGuest.locator('#history .history-move').allTextContents(), ['e4', 'e5']);
+
+    const anotherDevice = await browser.newPage();
+    await anotherDevice.goto(base + '/labs/chess-coach');
+    await anotherDevice.getByText('My games', {exact: true}).click();
+    await anotherDevice.getByRole('button', {name: /Online game · White/}).click();
+    await anotherDevice.getByRole('button', {name: 'Play on screen'}).click();
+    assert.deepEqual(await anotherDevice.locator('#history .history-move').allTextContents(), ['e4', 'e5']);
+    await anotherDevice.getByRole('button', {name: 'Create guest rejoin link'}).click();
+    const recoveryURL = anotherDevice.locator('#invite-url');
+    await recoveryURL.waitFor({state: 'visible'});
+    const replacementDevice = await browser.newPage();
+    await replacementDevice.context().addCookies([{name: 'sq_test_account', value: 'signed-out', url: base}]);
+    await replacementDevice.goto(await recoveryURL.inputValue());
+    await replacementDevice.getByRole('button', {name: 'Play on screen'}).click();
+    assert.deepEqual(await replacementDevice.locator('#history .history-move').allTextContents(), ['e4', 'e5']);
+
+    await anotherDevice.getByRole('button', {name: 'New game', exact: true}).click();
+    await anotherDevice.locator('#mode').selectOption('local');
+    await anotherDevice.getByRole('button', {name: 'Play on screen'}).click();
+    await anotherDevice.locator('[data-square="d2"]').click();
+    await anotherDevice.locator('[data-square="d4"]').click();
+    await anotherDevice.getByText('Saved to My games.', {exact: true}).waitFor();
+    await anotherDevice.getByRole('button', {name: 'My games', exact: true}).click();
+    await anotherDevice.getByRole('button', {name: /Online game · White/}).click();
+    await anotherDevice.getByRole('button', {name: 'Play on screen'}).click();
+    assert.deepEqual(await anotherDevice.locator('#history .history-move').allTextContents(), ['e4', 'e5']);
     assert.deepEqual(errors, []);
     console.log('Chromium mobile viewport: custom-set setup, camera move, Stockfish reply, mirrored placement, manual resync, local play, and hint passed.');
   } finally {

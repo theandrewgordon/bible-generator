@@ -7,8 +7,9 @@ import shutil
 import subprocess
 import time
 from pathlib import Path
+from datetime import datetime, timezone
 
-from flask import current_app
+from flask import current_app, session
 
 from faithsparks.services.rate_limit import check_rate_limit
 from faithsparks.services.speeddie_rooms import FirestoreRooms, SQLiteRooms, RoomError, live, token_hash
@@ -21,22 +22,100 @@ UCI = re.compile(r"[a-h][1-8][a-h][1-8][qrbn]?")
 SAN = re.compile(r"(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?")
 MAX_PLIES = 1200
 LIFETIME = 7 * 86400
+INVITE_CODE = re.compile(r"[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}")
+CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 
 class ChessRooms(FirestoreRooms):
     collection = "chess_coach_rooms"
 
+    def metadata(self, value):
+        result = {"owner": value.get("owner"), "joinCode": value.get("joinCode")}
+        if value.get("expires"):
+            result["expiresAt"] = datetime.fromtimestamp(value["expires"], timezone.utc)
+        return result
+
+    def matching(self, field, value):
+        from google.cloud.firestore_v1.base_query import FieldFilter
+        query = self.db.collection(self.collection).where(filter=FieldFilter(field, "==", value))
+        return [json.loads(doc.to_dict()["payload"]) for doc in query.stream()]
+
+
+class SQLiteChessRooms(SQLiteRooms):
+    def matching(self, field, value):
+        with self.connect() as db:
+            rows = db.execute("SELECT payload FROM rooms WHERE json_extract(payload, ?) = ?", ("$." + field, value))
+            return [json.loads(row[0]) for row in rows]
+
 
 def storage():
     sqlite = current_app.config.get("CHESS_ROOMS_SQLITE")
-    return SQLiteRooms(sqlite) if sqlite and current_app.testing else ChessRooms()
+    return SQLiteChessRooms(sqlite) if sqlite and current_app.testing else ChessRooms()
 
 
-def validate(moves, line, side=None):
+def account():
+    email = session.get("user_email")
+    if not isinstance(email, str) or not email.strip():
+        raise RoomError("Sign in to start or manage a game.", 401)
+    return token_hash("chess:" + email.strip().lower())
+
+
+def _active(room):
+    if room and room.get("owner"):
+        return room
+    return live(room)
+
+
+def _owned(room, owner, mode=None):
+    if not room or room.get("owner") != owner or (mode and room.get("mode") != mode):
+        raise RoomError("Game not found.", 404)
+    return room
+
+
+def _new_invite():
+    return secrets.token_urlsafe(32)
+
+
+def _short_code():
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
+
+
+def _host_token(code, owner):
+    import base64
+    raw = hmac.digest(str(current_app.secret_key).encode(), f"chess-host:{owner}:{code}".encode(), "sha256")
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def _host_invite(room):
+    # Derive the share token from a stored random seed so it can be reproduced
+    # for the signed-in host without storing the bearer link itself.
+    import base64
+    seed = room["inviteSeed"]
+    raw = hmac.digest(str(current_app.secret_key).encode(), f"chess-invite:{seed}".encode(), "sha256")
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def _invitation(room, rejoin=False):
+    room.pop("legacyInvite", None)
+    room["inviteSeed"] = _new_invite()
+    room["invite"] = token_hash(_host_invite(room))
+    room["rejoin"] = rejoin
+    room["joinCode"] = None if rejoin else _short_code()
+
+
+def _host_response(room):
+    token = _host_token(room["code"], room["owner"])
+    response = {"state": _public(room, token_hash(token)), "token": token}
+    if len(room["seats"]) == 1 or room.get("rejoin"):
+        response.update(invite=room["code"] + "." + _host_invite(room), joinCode=room.get("joinCode"))
+    return response
+
+
+def validate(moves, line, side=None, *, snapshot=False):
     if (
         not isinstance(moves, list) or len(moves) > MAX_PLIES
         or any(not isinstance(move, str) or not SAN.fullmatch(move) for move in moves)
-        or not isinstance(line, list) or not 1 <= len(line) <= 3
+        or not isinstance(line, list) or not (0 if snapshot else 1) <= len(line) <= 3
         or any(not isinstance(move, str) or not UCI.fullmatch(move) for move in line)
     ):
         raise RoomError("Invalid chess position or move.", 400)
@@ -44,7 +123,7 @@ def validate(moves, line, side=None):
     if not node:
         raise RoomError("Chess validation is unavailable.", 503)
     try:
-        run = subprocess.run([node, str(RUNNER)], input=json.dumps(dict(moves=moves, line=line, side=side)),
+        run = subprocess.run([node, str(RUNNER)], input=json.dumps(dict(moves=moves, line=line, side=side, snapshot=snapshot)),
                              text=True, capture_output=True, timeout=5, check=True)
         response = json.loads(run.stdout)
     except (ValueError, subprocess.SubprocessError, OSError) as error:
@@ -75,19 +154,27 @@ def _seat(room, digest):
 
 def _public(room, digest):
     return {"code": room["code"], "moves": room["moves"], "revision": room["revision"],
-            "side": _seat(room, digest), "ready": len(room["seats"]) == 2}
+            "side": _seat(room, digest), "ready": len(room["seats"]) == 2,
+            "rejoin": bool(room.get("rejoin"))}
 
 
-def create(side):
+def create(side, owner=None):
     if side not in ("w", "b"):
         raise RoomError("Choose White or Black.", 400)
     _gate("chess_room_create", 8)
-    invite, host_token = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
-    digest = token_hash(invite)
-    code = digest[:24]
-    host_digest = token_hash(host_token)
-    room = {"code": code, "invite": digest, "seats": {side: host_digest}, "moves": [],
-            "host": side, "revision": 0, "expires": int(time.time()) + LIFETIME}
+    if owner:
+        code = secrets.token_hex(12)
+        host_digest = token_hash(_host_token(code, owner))
+        room = {"code": code, "owner": owner, "mode": "remote", "updated": int(time.time()),
+                "seats": {side: host_digest}, "moves": [], "host": side, "revision": 0}
+        _invitation(room)
+    else:
+        invite, token = _new_invite(), _new_invite()
+        digest = token_hash(invite)
+        code = digest[:24]
+        host_digest = token_hash(token)
+        room = {"code": code, "invite": digest, "seats": {side: host_digest}, "moves": [],
+                "host": side, "revision": 0, "expires": int(time.time()) + LIFETIME}
 
     def insert(previous):
         if previous is not None:
@@ -95,28 +182,146 @@ def create(side):
         return room
 
     storage().change(code, insert)
-    return {"state": _public(room, host_digest), "invite": invite, "token": host_token}
+    if owner:
+        return _host_response(room)
+    return {"state": _public(room, host_digest), "invite": invite, "token": token}
 
 
-def join(invite, token):
+def join(invite, token, short_code=None):
     _gate("chess_room_join", 15)
-    digest = token_hash(_token(invite))
+    rooms = storage()
     guest_digest = token_hash(_token(token))
+    if short_code is not None:
+        if not isinstance(short_code, str):
+            raise RoomError("Enter the eight-character invite code.", 400)
+        short_code = re.sub(r"[\s\-–—]", "", short_code.upper())
+        if not INVITE_CODE.fullmatch(short_code):
+            raise RoomError("Enter the eight-character invite code.", 400)
+        matches = rooms.matching("joinCode", short_code)
+        if len(matches) != 1:
+            raise RoomError("That code is unavailable. Ask the host for a fresh link.", 404)
+        code = matches[0]["code"]
+        digest = None
+    else:
+        if not isinstance(invite, str):
+            raise RoomError("The invitation is invalid.", 403)
+        if "." in invite:
+            code, secret = invite.split(".", 1)
+            if not CODE.fullmatch(code):
+                raise RoomError("The invitation is invalid.", 403)
+            digest = token_hash(_token(secret))
+        else:
+            digest = token_hash(_token(invite))
+            code = digest[:24]
 
     def claim(previous):
-        room = live(previous)
-        if not hmac.compare_digest(room["invite"], digest):
-            raise RoomError("That invitation is invalid.", 403)
+        room = _active(previous)
+        if (short_code is not None and room.get("joinCode") != short_code) or (
+            digest is not None and not any(hmac.compare_digest(value, digest) for value in
+                                                (room["invite"], room.get("legacyInvite", "")))
+        ):
+            raise RoomError("That invitation is invalid. Ask the host for a fresh link.", 403)
         side = "b" if room["host"] == "w" else "w"
         if room["seats"].get(side) == guest_digest:
             return room
-        if side in room["seats"] or guest_digest in room["seats"].values():
+        if (side in room["seats"] and not room.get("rejoin")) or guest_digest == room["seats"][room["host"]]:
             raise RoomError("That invitation has already been used.", 409)
         room["seats"][side] = guest_digest
+        room["rejoin"] = False
+        room.pop("legacyInvite", None)
         room["revision"] += 1
+        room["updated"] = int(time.time())
         return room
 
-    return _public(storage().change(digest[:24], claim), guest_digest)
+    return _public(rooms.change(code, claim), guest_digest)
+
+
+def account_room(owner, code, action=None, legacy_token=None):
+    if not CODE.fullmatch(code):
+        raise RoomError("Game not found.", 404)
+    rooms = storage()
+    if action is None:
+        return _host_response(_owned(rooms.get(code), owner, "remote"))
+    _gate("chess_room_manage", 20)
+
+    def update(previous):
+        if action == "adopt" and previous and not previous.get("owner"):
+            room = _active(previous)
+            if _seat(room, token_hash(_token(legacy_token))) != room["host"]:
+                raise RoomError("Only the host can save this game to their account.", 403)
+            room.update(owner=owner, mode="remote")
+            if len(room["seats"]) == 1:
+                legacy = room["invite"]
+                _invitation(room)
+                room["legacyInvite"] = legacy
+            room["seats"][room["host"]] = token_hash(_host_token(code, owner))
+            room.pop("expires", None)
+        else:
+            room = _owned(previous, owner, "remote")
+            if action == "replace":
+                if len(room["seats"]) != 1:
+                    raise RoomError("A guest has joined. Use a rejoin link instead.", 409)
+                _invitation(room)
+            elif action == "rejoin":
+                if len(room["seats"]) != 2:
+                    raise RoomError("Share an invitation first.", 409)
+                _invitation(room, rejoin=True)
+            elif action != "adopt":
+                raise RoomError("Unknown invitation action.", 400)
+        room["revision"] += 1
+        room["updated"] = int(time.time())
+        return room
+
+    return _host_response(rooms.change(code, update))
+
+
+def game_list(owner):
+    records = sorted(storage().matching("owner", owner), key=lambda item: item.get("updated", 0), reverse=True)
+    return [{"id": item["code"], "mode": item["mode"], "updated": item["updated"],
+             "completed": bool(item.get("completed")), "result": item.get("result"),
+             "plies": len(item["moves"]), "side": item["host"] if item["mode"] == "remote" else item["player"],
+             "ready": len(item.get("seats", {})) == 2}
+            for item in records]
+
+
+def saved_game(owner, code, payload=None):
+    if not CODE.fullmatch(code):
+        raise RoomError("Game not found.", 404)
+    rooms = storage()
+    if payload is None:
+        record = _owned(rooms.get(code), owner)
+        if record["mode"] not in ("computer", "local"):
+            raise RoomError("Game not found.", 404)
+        return _local_state(record)
+    _gate("chess_save_game", 120)
+    mode, player = payload.get("mode"), payload.get("player")
+    level, physical = payload.get("level"), payload.get("physical")
+    moves, revision = payload.get("moves"), payload.get("revision")
+    if (mode not in ("computer", "local") or player not in ("w", "b")
+        or type(level) is not int or level not in (1, 7, 15, 20)
+        or type(physical) is not bool or type(revision) is not int or revision < 0):
+        raise RoomError("Invalid saved game.", 400)
+    valid = validate(moves, [], snapshot=True)
+    draft = {"mode": mode, "player": player, "level": level, "physical": physical, "moves": moves}
+
+    def replace(previous):
+        if previous:
+            record = _owned(previous, owner, mode)
+            if all(record.get(key) == value for key, value in draft.items()):
+                return record
+            if record["revision"] != revision:
+                raise RoomError("A newer version was saved on another device.", 409)
+        elif revision != 0:
+            raise RoomError("Game not found.", 404)
+        return {**draft, "code": code, "owner": owner, "updated": int(time.time()),
+                "revision": revision + 1, "completed": valid["completed"], "result": valid["result"]}
+
+    return _local_state(rooms.change(code, replace))
+
+
+def _local_state(record):
+    return {key: record[key] for key in ("code", "mode", "player", "level", "physical", "moves",
+                                         "revision", "completed", "result")}
 
 
 def room_state(code, token, payload=None):
@@ -125,14 +330,14 @@ def room_state(code, token, payload=None):
     digest = token_hash(_token(token))
     rooms = storage()
     if payload is None:
-        return _public(live(rooms.get(code)), digest)
+        return _public(_active(rooms.get(code)), digest)
     _gate("chess_room_move", 90)
     ply, move = payload.get("ply"), payload.get("move")
     if type(ply) is not int or not 0 <= ply < MAX_PLIES or not isinstance(move, str) or not UCI.fullmatch(move):
         raise RoomError("Invalid move.", 400)
 
     def apply(previous):
-        room = live(previous)
+        room = _active(previous)
         side = _seat(room, digest)
         if len(room["seats"]) != 2:
             raise RoomError("Wait for the other player to join.", 409)
@@ -144,7 +349,10 @@ def room_state(code, token, payload=None):
         room["moves"].append(legal["steps"][0]["san"])
         room["last"] = [ply, move, side]
         room["revision"] += 1
-        room["expires"] = int(time.time()) + LIFETIME
+        room["updated"] = int(time.time())
+        room["completed"], room["result"] = legal["completed"], legal["result"]
+        if not room.get("owner"):
+            room["expires"] = int(time.time()) + LIFETIME
         return room
 
     return _public(rooms.change(code, apply), digest)

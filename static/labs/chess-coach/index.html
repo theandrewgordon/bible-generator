@@ -19,7 +19,10 @@
       </section>
       <section class="controls" aria-label="Game controls">
         <div id="setup">
-          <h2>Start a game</h2><button id="resume" hidden>Resume game</button>
+          <h2 id="setup-title">Start a game</h2><button id="resume" hidden>Resume game</button>
+          <details id="my-games" hidden><summary>My games</summary>
+            <p id="games-status" role="status"></p><div id="games-list"></div>
+          </details>
           <button id="invite" hidden>Invite someone</button>
           <div class="settings">
             <label>Play <select id="mode"><option value="computer">The computer</option><option value="local">Someone here</option></select></label>
@@ -29,7 +32,23 @@
           <button id="use-camera" class="primary">Use my board</button>
           <button id="use-screen">Play on screen</button>
         </div>
-          <div id="invite-panel" hidden><label>Private link <input id="invite-url" readonly></label> <button id="copy">Copy link</button></div>
+          <form id="guest-join" hidden>
+          <h2>Join a game</h2>
+          <label>Invite code <input id="guest-code" autocomplete="off" autocapitalize="characters" maxlength="12" required></label>
+          <button id="join-code" type="submit">Join game</button>
+        </form>
+        <section id="invite-panel" hidden aria-label="Game invitation">
+          <p id="invite-status" role="status"></p>
+          <div id="invite-share" hidden>
+            <label>Private link <input id="invite-url" readonly></label>
+            <button id="copy">Copy link</button>
+            <p id="invite-code" hidden></p>
+          </div>
+          <button id="replace-link" hidden>Replace unused link</button>
+          <button id="rejoin-link" hidden>Create guest rejoin link</button>
+        </section>
+        <p id="save-status" role="status" hidden></p>
+        <button id="retry-save" hidden>Retry sync</button>
         <div id="camera-panel" hidden>
           <div id="camera-preview" class="camera">
             <video id="camera" playsinline muted autoplay aria-label="Live board camera"></video>
@@ -61,7 +80,7 @@
             <button id="review" hidden>Review game</button>
             <button id="repeat" disabled>Repeat move</button>
             <label class="toggle"><input type="checkbox" id="voice" checked> AI voice</label>
-            <button id="restart">New game</button>
+            <button id="restart">New game</button><button id="switch-game">My games</button>
           </div>
           <section id="coaching" class="coaching" aria-labelledby="coaching-heading">
             <h2 id="coaching-heading">Chess coaching</h2>

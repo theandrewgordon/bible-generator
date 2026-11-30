@@ -71,6 +71,9 @@ class FirestoreRooms:
     def get(self, code):
         snap = self.db.collection(self.collection).document(code).get()
         return json.loads(snap.to_dict()["payload"]) if snap.exists else None
+    def metadata(self, value):
+        return {"expiresAt": datetime.fromtimestamp(value["expires"], timezone.utc)}
+
     def change(self, code, fn):
         from firebase_admin import firestore
         ref = self.db.collection(self.collection).document(code)
@@ -78,7 +81,7 @@ class FirestoreRooms:
         def update(tx):
             snap = ref.get(transaction=tx)
             value = fn(json.loads(snap.to_dict()["payload"]) if snap.exists else None)
-            tx.set(ref, {"payload": encoded(value), "expiresAt": datetime.fromtimestamp(value["expires"], timezone.utc)})
+            tx.set(ref, {"payload": encoded(value), **self.metadata(value)})
             return value
         return update(self.db.transaction())
 
