@@ -312,7 +312,7 @@ function startFixture(server) {
     await anotherDevice.getByRole('button', {name: 'Rematch · swap colors'}).click();
     await replacementDevice.getByRole('button', {name: 'Open rematch'}).click();
     await anotherDevice.waitForFunction(() => document.querySelectorAll('#history .history-move').length === 0);
-    assert.match(await replacementDevice.title(), /Your turn/);
+    await replacementDevice.waitForFunction(() => document.title.includes('Your turn'));
     assert.equal(await replacementDevice.locator('#board .square').first().getAttribute('data-square'), 'a8');
     assert.equal(await anotherDevice.locator('#board .square').first().getAttribute('data-square'), 'h1');
     assert.deepEqual(errors, []);
