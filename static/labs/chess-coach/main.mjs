@@ -20,6 +20,10 @@ const scope = document.cookie.split('; ').find(cookie => cookie.startsWith('fait
 const saveKey = 'faithsparks.chess.' + scope;
 const saves = new ChessSaves(saveKey);
 let saveId = null;
+let gameName = '';
+let manualEntry = false;
+const alertKey = saveKey + '.turn-alerts';
+const defaultTitle = document.title;
 let refreshingGames = false;
 let cloudGames = [];
 let rotatingInvite = false;
@@ -130,6 +134,7 @@ function draw() {
   byId('setup-title').textContent = guest ? 'Join game' : 'Start a game';
   byId('my-games').hidden = guest || Boolean(room.state);
   byId('mode').closest('label').hidden = guest;
+  byId('game-name-label').hidden = guest || Boolean(room.state);
   byId('switch-game').hidden = guest;
   byId('switch-game').disabled = busy || connecting || rotatingInvite;
   const remote = guest || byId('mode').value === 'remote';
@@ -172,10 +177,23 @@ function draw() {
   byId('read').hidden = !calibrated || (game.isGameOver() && !mirror);
   byId('read').disabled = busy || Boolean(proposal || review) || historyPly !== null || (!mirror && waiting());
   byId('read').textContent = mirror ? 'Check placement' : 'Read move';
+  byId('manual-move').hidden = !started || !cameraReady || Boolean(mirror) || waiting() || game.isGameOver();
+  byId('manual-move').disabled = busy || Boolean(proposal || review) || historyPly !== null;
+  byId('resync').hidden = !started || !cameraReady || !calibrated;
+  byId('resync').disabled = busy || Boolean(proposal || review) || historyPly !== null;
+  byId('resync').textContent = mirror ? 'I placed it · resync' : 'Resync board';
   byId('realign').hidden = !calibrated;
   byId('realign').disabled = busy || Boolean(proposal);
   byId('screen-fallback').disabled = busy && cameraReady;
   byId('play-controls').hidden = !started;
+  drawOnlineOptions();
+  const title = room.state?.title ?? gameName;
+  byId('active-game-name').textContent = title;
+  byId('active-game-name').hidden = !title;
+  byId('rename-game').hidden = guest || byId('rename-form').hidden === false;
+  byId('rename-game').disabled = busy || connecting;
+  document.title = mode === 'remote' && room.state?.ready && started && !game.isGameOver() && game.turn() === player
+    ? 'Your turn · ' + defaultTitle : defaultTitle;
   byId('hint').disabled = busy || Boolean(proposal || mirror || review) || waiting() || game.isGameOver() || mode === 'remote';
   byId('coaching').hidden = mode === 'remote' || game.isGameOver() || Boolean(review) || historyPly !== null;
   byId('hint-more').hidden = !hint || secondHint || hintShown;
@@ -297,6 +315,7 @@ function turnMessage() {
 
 function readSettings() {
   mode = room.state ? 'remote' : byId('mode').value;
+  gameName = room.state?.title ?? byId('game-name').value.trim();
   player = room.state?.side || byId('side').value;
   level = Number(byId('level').value);
   if (byId('voice').checked) voice.unlock();
@@ -373,6 +392,7 @@ async function startingSnapshot() {
     }
   }
   camera.reference = snapshot;
+  manualEntry = false;
   mirror = null;
   setupRetry = false;
   suspects = [];
@@ -387,7 +407,7 @@ async function startingSnapshot() {
 }
 
 async function scanMove(automatic = false) {
-  if (!camera.reference || busy || proposal || review || historyPly !== null || (!mirror && (waiting() || game.isGameOver()))) return;
+  if ((automatic && manualEntry) || !camera.reference || busy || proposal || review || historyPly !== null || (!mirror && (waiting() || game.isGameOver()))) return;
   const request = generation;
   busy = true;
   let accepted = false;
@@ -454,6 +474,7 @@ function commit(move, snapshot) {
   if (mode === 'remote') { void submitMove(move, snapshot); return; }
   voice.stop();
   if (snapshot) camera.reference = snapshot;
+  manualEntry = false;
   lastMove = game.move({from: move.from, to: move.to, promotion: move.promotion});
   selected = null;
   proposal = null;
@@ -550,6 +571,10 @@ function reset() {
   const wasRemote = mode === 'remote' || Boolean(room.state);
   room.leave();
   saveId = null;
+  gameName = '';
+  manualEntry = false;
+  byId('game-name').value = '';
+  byId('rename-form').hidden = true;
   byId('save-status').hidden = byId('retry-save').hidden = true;
   if (guest) { location.reload(); return; }
   byId('mode').value = wasRemote ? 'computer' : byId('mode').value;
@@ -633,7 +658,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && us
 
 board.addEventListener('click', event => {
   const square = event.target.closest('[data-square]')?.dataset.square;
-  if (!square || !started || busy || review || historyPly !== null || proposal || mirror || waiting() || game.isGameOver()) return;
+  if (!square || !started || busy || connecting || review || historyPly !== null || proposal || mirror || waiting() || game.isGameOver()) return;
   if (selected) {
     const moves = game.moves({square: selected, verbose: true}).filter(move => move.to === square);
     if (moves.length) {
@@ -685,7 +710,7 @@ function saveGame() {
   const moves = game.history();
   if (!saveId && !moves.length) return;
   saveId ||= gameId();
-  const snapshot = {mode, player, level, physical: useCamera, moves, completed: game.isGameOver(),
+  const snapshot = {mode, player, level, title: gameName, physical: useCamera, moves, completed: game.isGameOver(),
     result: game.isCheckmate() ? (game.turn() === 'w' ? 'Black wins' : 'White wins') : game.isDraw() ? 'Draw' : null};
   const previous = saves.cached(saveId);
   if (previous && Object.keys(snapshot).every(key => JSON.stringify(previous[key]) === JSON.stringify(snapshot[key]))) {
@@ -704,6 +729,7 @@ async function resumeGame(saved = latestLocalSave()) {
   saveId = saved.code || gameId();
   for (const san of recovered.history()) lastMove = game.move(san);
   byId('mode').value = saved.mode;
+  byId('game-name').value = saved.title || '';
   byId('side').value = saved.player;
   byId('level').value = String(saved.level);
   readSettings();
@@ -719,6 +745,7 @@ async function resumeGame(saved = latestLocalSave()) {
 }
 
 function gameTitle(record) {
+  if (record.title) return record.title;
   if (record.mode === 'remote') return 'Online game · ' + (record.side === 'w' ? 'White' : 'Black');
   if (record.mode === 'local') return 'Played together';
   return 'Computer game · ' + (record.side === 'b' ? 'Black' : 'White');
@@ -738,7 +765,9 @@ async function refreshGames() {
       ...cached, id: cached.code, plies: cached.moves.length, side: cached.player,
     });
   }
-  const games = Array.from(entries.values()).sort((a, b) => b.updated - a.updated);
+  const yourTurn = record => record.mode === 'remote' && record.ready && !record.completed && record.turn === record.side;
+  const games = Array.from(entries.values()).sort((a, b) =>
+    Number(yourTurn(b)) - Number(yourTurn(a)) || b.updated - a.updated);
   const rows = games.map(record => {
     const item = document.createElement('button');
     item.type = 'button';
@@ -746,8 +775,9 @@ async function refreshGames() {
     const title = document.createElement('strong');
     title.textContent = gameTitle(record);
     const detail = document.createElement('span');
-    const state = record.pending ? 'On this device' : record.result || (record.mode === 'remote' && !record.ready
-      ? 'Waiting for guest' : (record.plies % 2 ? 'Black to move' : 'White to move'));
+    const state = record.pending ? 'On this device' : record.result || (record.mode === 'remote'
+      ? !record.ready ? 'Waiting for guest' : yourTurn(record) ? 'Your turn' : 'Waiting for your friend'
+      : (record.plies % 2 ? 'Black to move' : 'White to move'));
     detail.textContent = state + ' · ' + Math.ceil(record.plies / 2) + ' ' + (record.plies <= 2 ? 'turn' : 'turns') +
       ' · ' + new Date(record.updated * 1000).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
     item.append(title, detail);
@@ -771,6 +801,124 @@ async function openSavedGame(record) {
   try { await resumeGame(await saves.open(record.id)); }
   catch (error) { showError(error); }
   finally { connecting = false; draw(); }
+}
+
+function drawOnlineOptions() {
+  const state = room.state;
+  const online = started && mode === 'remote' && Boolean(state?.ready);
+  byId('remote-actions').hidden = !online;
+  if (!online) return;
+  const offer = state.takeback;
+  const done = game.isGameOver();
+  byId('online-turn').textContent = done ? 'Game finished' : game.turn() === player ? 'Your turn' : 'Waiting for your friend';
+  const locked = busy || connecting || Boolean(review) || historyPly !== null;
+  byId('offer-takeback').hidden = Boolean(offer) || Boolean(state.rematch) || !state.moves.length;
+  byId('takeback-panel').hidden = !offer || Boolean(state.rematch);
+  byId('takeback-status').textContent = offer?.side === player
+    ? 'Waiting for your friend to approve a takeback.' : 'Your friend wants to take back the last move.';
+  byId('cancel-takeback').hidden = offer?.side !== player;
+  byId('decline-takeback').hidden = byId('accept-takeback').hidden = offer?.side === player;
+  for (const id of ['offer-takeback', 'cancel-takeback', 'decline-takeback', 'accept-takeback', 'rematch']) {
+    byId(id).disabled = locked;
+  }
+  byId('rematch').hidden = !done || Boolean(mirror || offer) || (guest && !state.rematch);
+  byId('rematch').textContent = state.rematch ? 'Open rematch' : 'Rematch · swap colors';
+}
+
+async function renameGame() {
+  if (guest || busy || connecting) return;
+  const name = byId('rename-value').value.trim();
+  byId('rename-form').hidden = true;
+  if (mode !== 'remote') {
+    gameName = name;
+    if (name && !saveId) saveId = gameId();
+    saveGame();
+    draw();
+    return;
+  }
+  connecting = true;
+  draw();
+  try { await room.rename(name); }
+  catch (error) { showError(error); }
+  finally { connecting = false; draw(); }
+}
+
+async function takeback(action) {
+  if (busy || connecting) return;
+  busy = true;
+  draw();
+  try { receiveRoom(await room.takeback(action), true); }
+  catch (error) {
+    showError(error);
+    try { receiveRoom(await room.sync()); } catch {}
+  } finally { busy = false; draw(); }
+}
+
+async function openRematch() {
+  if (busy || connecting) return;
+  connecting = true;
+  draw();
+  try {
+    const physical = useCamera;
+    await room.rematch();
+    generation++;
+    engine.close();
+    voice.stop();
+    camera.stop();
+    game.reset();
+    lastMove = mirror = proposal = review = historyPly = selected = autoCandidate = null;
+    boardOpen = useCamera = cameraReady = setupRetry = manualEntry = false;
+    calibration = null;
+    suspects = [];
+    started = false;
+    clearHint();
+    for (const san of room.state.moves) lastMove = game.move(san);
+    room.poll(receiveRoom, error => { if (started) showError(error); });
+    readSettings();
+    if (physical) await openCamera(true);
+    else startPlay();
+  } catch (error) { showError(error); }
+  finally { connecting = false; draw(); }
+}
+
+function alertsEnabled() {
+  try { return localStorage.getItem(alertKey) === 'on'; } catch { return false; }
+}
+
+function alertStatus(text) {
+  byId('turn-alert-status').hidden = false;
+  byId('turn-alert-status').textContent = text;
+}
+
+async function toggleTurnAlerts() {
+  const checkbox = byId('turn-alert');
+  if (checkbox.checked) {
+    try {
+      if (!('Notification' in window) || !('serviceWorker' in navigator) ||
+          await Notification.requestPermission() !== 'granted') throw new Error('Alerts unavailable');
+      await navigator.serviceWorker.register('/chess-invite/assets/turn-alert-sw.js');
+      alertStatus('Turn alerts are on while this game tab is open.');
+    } catch {
+      checkbox.checked = false;
+      alertStatus('Allow notifications in your browser to turn on alerts.');
+    }
+  } else alertStatus('Turn alerts are off.');
+  try { localStorage.setItem(alertKey, checkbox.checked ? 'on' : 'off'); } catch {}
+}
+
+async function sendTurnAlert(state) {
+  if (!document.hidden || !alertsEnabled() || window.Notification?.permission !== 'granted' ||
+      !navigator.serviceWorker) return;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration('/chess-invite/assets/');
+    if (registration?.active && room.state === state && !game.isGameOver() && game.turn() === player) {
+      await registration.showNotification('Chess Coach', {
+        body: 'Your friend moved. It’s your turn.',
+        tag: 'chess-turn-' + state.code,
+        data: {url: location.href},
+      });
+    }
+  } catch {}
 }
 
 function drawInvitation() {
@@ -898,8 +1046,26 @@ function showError(error) {
 
 function receiveRoom(state, local = false) {
   if (!state || mode !== 'remote' || !started) return;
-  const oldLength = game.history().length;
-  if (state.moves.length < oldLength) return;
+  const previous = game.history();
+  const oldLength = previous.length;
+  if (state.moves.length < oldLength || previous.some((san, index) => state.moves[index] !== san)) {
+    generation++;
+    voice.stop();
+    if (review) engine.close();
+    busy = false;
+    game.reset();
+    lastMove = null;
+    for (const san of state.moves) lastMove = game.move(san);
+    review = historyPly = proposal = selected = mirror = autoCandidate = null;
+    if (useCamera) {
+      camera.reference = null;
+      boardOpen = true;
+      setupRetry = false;
+      message('The last move was taken back. Restore the pieces to match the screen, then tap Match this position.');
+    } else message('The last move was taken back. ' + turnMessage());
+    draw();
+    return;
+  }
   const moves = state.moves.slice(oldLength);
   if (moves.length) {
     const legal = game.moves({verbose: true});
@@ -907,6 +1073,7 @@ function receiveRoom(state, local = false) {
     if (!local && moves.length === 1 && lastMove.color !== player) {
       if (useCamera && camera.reference) mirror = {move: lastMove, legal};
       announce(lastMove);
+      if (!game.isGameOver() && game.turn() === player) void sendTurnAlert(state);
     } else if (!local && useCamera) {
       camera.reference = null;
       mirror = null;
@@ -927,6 +1094,7 @@ async function submitMove(move, snapshot) {
     const state = await room.play(uci(move), game.history().length);
     if (snapshot) camera.reference = snapshot;
     selected = null;
+    manualEntry = false;
     receiveRoom(state, true);
   } catch (error) {
     boardOpen = true;
@@ -942,7 +1110,7 @@ async function connect(create, savedRoom = null, joinCode = null) {
   connecting = true;
   draw();
   try {
-    if (create) await room.create(byId('side').value);
+    if (create) await room.create(byId('side').value, byId('game-name').value.trim());
     else if (savedRoom) await room.resumeHost(savedRoom);
     else await room.join(joinCode);
     byId('mode').disabled = true;
@@ -984,6 +1152,35 @@ byId('guest-join').addEventListener('submit', event => {
 });
 byId('replace-link').addEventListener('click', () => void rotateInvite('replace'));
 byId('rejoin-link').addEventListener('click', () => void rotateInvite('rejoin'));
+byId('manual-move').addEventListener('click', () => {
+  manualEntry = true;
+  boardOpen = true;
+  selected = autoCandidate = null;
+  message('Tap the square the piece moved from, then the square it moved to.');
+  draw();
+});
+byId('resync').addEventListener('click', () => {
+  boardOpen = true;
+  camera.reference = null;
+  autoCandidate = selected = null;
+  draw();
+  void startingSnapshot();
+});
+byId('rename-game').addEventListener('click', () => {
+  byId('rename-value').value = room.state?.title ?? gameName;
+  byId('rename-form').hidden = false;
+  draw();
+  byId('rename-value').focus();
+});
+byId('rename-cancel').addEventListener('click', () => { byId('rename-form').hidden = true; draw(); });
+byId('rename-form').addEventListener('submit', event => { event.preventDefault(); void renameGame(); });
+for (const [button, action] of [['offer-takeback', 'offer'], ['accept-takeback', 'accept'],
+  ['decline-takeback', 'decline'], ['cancel-takeback', 'cancel']]) {
+  byId(button).addEventListener('click', () => void takeback(action));
+}
+byId('rematch').addEventListener('click', () => void openRematch());
+byId('turn-alert').checked = alertsEnabled();
+byId('turn-alert').addEventListener('change', () => void toggleTurnAlerts());
 byId('retry-save').addEventListener('click', () => {
   if (!saveId) return;
   if (saves.cached(saveId)?.conflict) {

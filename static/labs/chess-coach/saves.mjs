@@ -62,8 +62,8 @@ export class ChessSaves {
   }
 
   copy(from, to, notify) {
-    const {mode, player, level, physical, moves, completed, result} = this.cached(from);
-    this.save(to, {mode, player, level, physical, moves, completed, result}, notify);
+    const {mode, player, level, physical, moves, completed, result, title} = this.cached(from);
+    this.save(to, {mode, player, level, physical, moves, completed, result, title}, notify);
     this.#cache.delete(from);
     try { localStorage.removeItem(this.#prefix + from); } catch {}
   }
