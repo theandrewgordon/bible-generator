@@ -104,3 +104,19 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
  .lh-button,.lh-game-card,.lh-card-art img{transition:none}
  .lh-button:hover,.lh-game-card:hover,.lh-game-card:hover .lh-card-art img{transform:none}
 }
+
+.lh-plus-note{margin:.32rem 0 0!important;color:#8b7548!important;font-size:.88rem!important;font-weight:650}
+.lh-together{padding:clamp(2.7rem,5vw,3.7rem) 0 0}
+.lh-play-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem}
+.lh-play-card{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:center;gap:.9rem;min-height:142px;padding:1rem;border:1px solid var(--lh-edge);border-radius:18px;background:#fffdf8;color:inherit;text-decoration:none;box-shadow:0 4px 14px #314c380e;transition:transform .18s ease,box-shadow .18s ease}
+.lh-play-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px #314c3818}
+.lh-play-card:focus-visible{outline:3px solid #bd9142;outline-offset:3px}
+.lh-play-icon{display:grid;place-items:center;width:66px;height:66px;border:1px solid #d6c591;border-radius:19px;background:#f8edcd}
+.lh-play-icon svg{width:49px;height:49px}
+.lh-play-night .lh-play-icon{background:#f3e4d8;border-color:#ddc0a6}
+.lh-play-scroll .lh-play-icon{background:#e6eddf;border-color:#c4d1bb}
+.lh-play-card strong{display:block;color:#294b48;font:600 1.08rem/1.2 Georgia,"Times New Roman",serif}
+.lh-play-card small{display:block;margin:.38rem 0 .55rem;color:#67736a;font-size:.82rem;line-height:1.4}
+.lh-play-card b{color:#42634f;font-size:.81rem}
+@media(max-width:860px){.lh-play-grid{grid-template-columns:1fr 1fr}.lh-play-card:last-child{grid-column:1/-1}}
+@media(max-width:620px){.lh-together{padding-top:2.6rem}.lh-play-grid{grid-template-columns:1fr}.lh-play-card:last-child{grid-column:auto}.lh-play-card{min-height:120px}}
