@@ -1,107 +1,120 @@
 {% extends "base.html" %}
-{% block title %}Faith Sparks Learning | Bible Games &amp; Homeschool Practice{% endblock %}
-{% set description = "Bible-centered games and playful homeschool practice in math, grammar, Latin, and geography." %}
+{% block title %}Faith Sparks Learning | Choose Your Next Adventure{% endblock %}
+{% set description = "Friendly learning games for homeschool families. Explore math, grammar, geography, and Latin with shared learner profiles and progress." %}
+{% set og_description = description %}
+{% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/adventure-map.svg') %}
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='learning-home.css', v=static_v) }}">
+{% endblock %}
 {% block content %}
-<style>
-  .learning-home{--learning-accent:#5264b8}
-  .learning-home .learning-hero{padding:clamp(1.5rem,5vw,3.5rem);border-radius:24px;background:radial-gradient(circle at 85% 15%,color-mix(in srgb,var(--learning-accent) 17%,transparent),transparent 32%),linear-gradient(135deg,var(--box),color-mix(in srgb,var(--learning-accent) 8%,var(--background)));border:1px solid color-mix(in srgb,var(--learning-accent) 18%,transparent)}
-  .learning-home .learning-hero h1{max-width:16ch;margin:.2rem 0 .8rem;font:800 clamp(2rem,5vw,3.5rem)/1.04 Georgia,serif;letter-spacing:-.025em}
-  .learning-home .learning-hero p{max-width:62ch}
-  .learning-home .learning-label{font-size:.76rem;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:var(--learning-accent)}
-  .learning-home .learning-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.1rem}
-  .learning-home .learning-section{margin:clamp(2rem,4vw,3rem) 0}
-  .learning-home .learning-section h2{font:750 clamp(1.5rem,3vw,2.1rem)/1.1 Georgia,serif}
-  .learning-home .learning-section-intro{max-width:62ch;color:var(--text-secondary)}
-  .learning-home .learning-crosslink{padding:1.2rem 1.4rem;border:1px solid color-mix(in srgb,var(--learning-accent) 22%,transparent);border-radius:16px;background:color-mix(in srgb,var(--learning-accent) 5%,var(--background))}
-</style>
-
+{% set order = ['math-fact-rally', 'grammar-grove', 'geo-detectives', 'latin-quest'] %}
+{% set card_titles = {'math-fact-rally': 'Math Fact Adventure', 'grammar-grove': 'Grammar Grove', 'geo-detectives': 'Geo Detectives!', 'latin-quest': 'Latin Quest'} %}
+{% set art_files = {'math-fact-rally': 'math-journal.svg', 'grammar-grove': 'grammar-grove.svg', 'geo-detectives': 'field-atlas.svg', 'latin-quest': 'latin-notebook.svg'} %}
+{% set card_subjects = {'math-fact-rally': 'Math · The Discovery Journal', 'grammar-grove': 'Language arts · The Sentence Workshop', 'geo-detectives': 'Geography · The Field Atlas', 'latin-quest': 'Latin · The Word Notebook'} %}
 <div class="learning-home">
-  <section class="learning-hero" aria-labelledby="learning-title">
-    <p class="learning-label">Faith Sparks Learning</p>
-    <h1 id="learning-title">Learning that feels like an adventure.</h1>
-    <p class="lead">Explore homeschool subjects, practice Scripture, and play together. Pick a short activity and let curiosity lead the way.</p>
-    <div class="learning-actions">
-      <a class="button primary" href="#subjects">Explore learning games</a>
-      <a class="button ghost" href="#bible-games">Find a Bible game</a>
+  <section class="lh-hero" aria-labelledby="lh-title">
+    <img class="lh-hero-art" src="{{ url_for('static', filename='learning-home/adventure-map.svg') }}" alt="" fetchpriority="high">
+    <div class="lh-hero-copy">
+      <h1 id="lh-title">Choose your next adventure.</h1>
+      <p>Short practice. Big discoveries. Pick a subject and jump in.</p>
+      <div class="lh-actions">
+        <a class="lh-button lh-button-primary" href="#learning-games">Explore the games <span aria-hidden="true">→</span></a>
+        {% if session.user_info %}
+        <a class="lh-button lh-button-text" href="/labs/family">Set up your learners</a>
+        {% else %}
+        <a class="lh-button lh-button-text" href="{{ url_for('google.login', next='/labs/family') }}">Set up your learners</a>
+        {% endif %}
+      </div>
     </div>
-    <p class="muted small" style="margin-top:1rem">One Faith Sparks account. Learning Adventure is currently included with Plus.</p>
+    <span class="lh-hero-caption">A new path starts with one small step.</span>
   </section>
 
-  <section class="learning-section learning-crosslink" aria-label="Family learning controls">
-    <strong>Set up your family learners</strong>
-    <p style="margin:.4rem 0 0">Create learner profiles once and use them across the learning games.</p>
-    <p style="margin:.75rem 0 0"><a class="button primary" href="/labs/family">Family &amp; Learners</a>
-    {% if is_learning_admin %}<a class="button ghost" href="/labs/admin">Learning Admin</a>{% endif %}</p>
-  </section>
-
-  <section class="learning-section" id="subjects" aria-labelledby="subject-title">
-    <h2 id="subject-title">Choose a subject</h2>
-    <p class="learning-section-intro">Short, interactive practice in four subjects, gathered in one Learning Adventure.</p>
-    <div class="product-grid" aria-label="Learning Adventure subjects">
-      {% for product in learning_adventures %}
-        {% include "_product_card.html" %}
+  <section class="lh-games" id="learning-games" aria-labelledby="lh-games-title">
+    <div class="lh-section-heading">
+      <div>
+        <h2 id="lh-games-title">Pick a path</h2>
+        <p>Four subjects to explore, each with a world of its own.</p>
+        <p class="lh-plus-note">Learning Adventure is currently included with Plus.</p>
+      </div>
+    </div>
+    <div class="lh-game-grid">
+      {% for wanted_id in order %}
+        {% for game in learning_adventures if game.id == wanted_id %}
+        <a class="lh-game-card lh-{{ game.id }}" href="{{ game.path }}" aria-label="Open {{ card_titles[game.id] }}">
+          <div class="lh-card-art">
+            <img src="{{ url_for('static', filename='learning-home/' ~ art_files[game.id]) }}" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="lh-card-copy">
+            <span class="lh-card-subject">{{ card_subjects[game.id] }}</span>
+            <h3>{{ card_titles[game.id] }}</h3>
+            <p>{{ game.description }}</p>
+            <span class="lh-card-link">Explore {{ game.subject|lower }} <span aria-hidden="true">→</span></span>
+          </div>
+        </a>
+        {% endfor %}
       {% endfor %}
     </div>
-    <p style="margin-top:1rem"><a class="button ghost" href="/labs/learningadventure">Open Learning Adventure</a></p>
   </section>
 
-  <section class="learning-section" id="bible-games" aria-labelledby="bible-games-title">
-    <h2 id="bible-games-title">Bible and family games</h2>
-    <p class="learning-section-intro">Shared play that brings Scripture and family participation to the center.</p>
-    <div class="product-grid" aria-label="Bible and family games">
-      <article class="product-card product-card--blue">
-        <span class="status-badge status-badge--core">Ready to use</span>
-        <h3>Family Bible Bee</h3>
-        <p>Host a friendly Scripture quiz with a shared screen and phones as controllers.</p>
-        <a class="button ghost" href="/family-bible-bee">Start a Bible Bee</a>
-      </article>
-      <article class="product-card product-card--gold">
-        <span class="status-badge status-badge--core">Free try</span>
-        <h3>Family Game Night</h3>
-        <p>Start with a free round of a room-friendly Bible game; unlock the complete game when you’re ready.</p>
-        <a class="button ghost" href="/family-game-night">Play together</a>
-      </article>
-      <article class="product-card product-card--gold">
-        <span class="status-badge status-badge--beta">Beta</span>
-        <h3>Scroll Quest</h3>
-        <p>Explore Bible-story chapters in a 3D adventure for solo or local family play.</p>
-        <a class="button ghost" href="/labs/scroll-quest">Explore Scroll Quest</a>
-      </article>
+  <section class="lh-family" aria-labelledby="lh-family-title">
+    <div class="lh-family-art" aria-hidden="true">
+      <svg viewBox="0 0 180 150" role="presentation">
+        <path d="M25 120h130" fill="none" stroke="#9b8558" stroke-width="3" stroke-linecap="round"/>
+        <path d="M46 116V66l28-22 28 22v50M64 116V88h22v28" fill="#f6ecd3" stroke="#55745d" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="125" cy="66" r="15" fill="#e0b952"/><path d="M125 49v-9m0 52v-9m17-17h9m-52 0h9m29-12 7-7m-38 38 7-7m0-24-7-7m38 38-7-7" stroke="#bd9142" stroke-width="3" stroke-linecap="round"/>
+        <path d="M33 110q10-15 20 0m73 8q10-15 20 0" fill="none" stroke="#71916f" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="lh-family-copy">
+      <p class="lh-family-kicker">Made for your whole crew</p>
+      <h2 id="lh-family-title">One family. Shared progress.</h2>
+      <p>Set up your learners once, then use the same profiles across games and devices. Their practice is ready when they are.</p>
+      {% if session.user_info %}
+      <a class="lh-button lh-button-light" href="/labs/family">Manage family learners <span aria-hidden="true">→</span></a>
+      {% else %}
+      <a class="lh-button lh-button-light" href="{{ url_for('google.login', next='/labs/family') }}">Sign in to set up learners <span aria-hidden="true">→</span></a>
+      {% endif %}
     </div>
   </section>
 
-  <section class="learning-section" aria-labelledby="more-practice-title">
-    <h2 id="more-practice-title">More ways to practice and play</h2>
-    <p class="learning-section-intro">Some experiences are still in Labs. Their readiness labels stay visible so families know what to expect.</p>
-    <div class="product-grid">
-      <article class="product-card product-card--forest">
-        <span class="status-badge status-badge--sandbox">Experiment</span>
-        <h3>Chess Coach</h3>
-        <p>Play on a board or on screen, with move checks, spoken replies, and hints.</p>
-        <a class="button ghost" href="/labs/chess-coach">View Chess Coach</a>
-      </article>
-      <article class="product-card product-card--gold">
-        <span class="status-badge status-badge--sandbox">Experiment</span>
-        <h3>BodyBeat</h3>
-        <p>Move to the rhythm, reach for targets, and play solo or with a partner.</p>
-        <a class="button ghost" href="/labs/bodybeat">View BodyBeat</a>
-      </article>
-      <article class="product-card product-card--teal">
-        <span class="status-badge status-badge--core">Print &amp; play</span>
-        <h3>Printable Bible games</h3>
-        <p>Take word searches, crosswords, and matching activities to the table or co-op.</p>
-        <a class="button ghost" href="https://faithsparksprintables.com/games">Browse printable games</a>
-      </article>
+  <section class="lh-together" id="bible-games" aria-labelledby="lh-together-title">
+    <div class="lh-section-heading">
+      <div>
+        <h2 id="lh-together-title">Play together</h2>
+        <p>Bring Scripture, teamwork, and a little friendly competition to the table.</p>
+      </div>
     </div>
-    <aside class="learning-crosslink" style="margin-top:1rem">
-      <strong>Private preview:</strong> Games Lab currently includes Gordon Ice Cream Town, Gordon Window Washing, Gordon Mail Run, and Gordon Family Stables behind beta access. Those prototypes are intentionally not listed as public games here.
-    </aside>
+    <div class="lh-play-grid">
+      <a class="lh-play-card lh-play-bee" href="/family-bible-bee">
+        <span class="lh-play-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M18 31c0-9 6-15 14-15s14 6 14 15v10H18z" fill="#f3cc65" stroke="#795c35" stroke-width="3"/><path d="M23 27h18M22 36h20" stroke="#795c35" stroke-width="5"/><path d="M25 16 18 8m21 8 7-8" fill="none" stroke="#795c35" stroke-width="3" stroke-linecap="round"/><path d="M19 45q13 8 26 0" fill="none" stroke="#547b59" stroke-width="3" stroke-linecap="round"/></svg></span>
+        <span><strong>Family Bible Bee</strong><small>Use your phones as controllers for a friendly Scripture quiz.</small><b>Start a Bible Bee <span aria-hidden="true">→</span></b></span>
+      </a>
+      <a class="lh-play-card lh-play-night" href="/family-game-night">
+        <span class="lh-play-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="13" y="13" width="38" height="38" rx="9" transform="rotate(-8 32 32)" fill="#fff1c4" stroke="#8c6c42" stroke-width="3"/><g fill="#bd7852"><circle cx="24" cy="24" r="3"/><circle cx="40" cy="24" r="3"/><circle cx="32" cy="32" r="3"/><circle cx="24" cy="40" r="3"/><circle cx="40" cy="40" r="3"/></g></svg></span>
+        <span><strong>Family Game Night</strong><small>Try a free round, then unlock the complete game when you’re ready.</small><b>Play together <span aria-hidden="true">→</span></b></span>
+      </a>
+      <a class="lh-play-card lh-play-scroll" href="/labs/scroll-quest">
+        <span class="lh-play-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M17 16h31v31H17z" fill="#f7edda" stroke="#9b744d" stroke-width="3"/><path d="M20 12h27a7 7 0 0 1 0 14H22a7 7 0 0 0 0 14h26" fill="none" stroke="#b88957" stroke-width="5" stroke-linecap="round"/><path d="m28 33 5-9 5 9m-8-3h6" fill="none" stroke="#65816a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span><strong>Scroll Quest</strong><small>Explore 54 Bible-story chapters across eight worlds, solo or together.</small><b>Explore the story <span aria-hidden="true">→</span></b></span>
+      </a>
+    </div>
   </section>
 
-  <section class="learning-section learning-crosslink" aria-label="More Faith Sparks tools">
-    <strong>Looking for worksheets, printable resources, worship tools, or family planning?</strong>
-    <p style="margin:.4rem 0 0">They have a dedicated home on Faith Sparks Printables.</p>
-    <a class="button ghost" href="https://faithsparksprintables.com">Visit Faith Sparks Printables</a>
+  {% if is_learning_admin %}
+  <section class="lh-admin" aria-label="Learning administration">
+    <div><span class="lh-admin-mark" aria-hidden="true">⚙</span><strong>Learning admin</strong><span>Manage game settings and learning content.</span></div>
+    <a href="/labs/admin">Open admin settings <span aria-hidden="true">→</span></a>
   </section>
+  {% endif %}
+
+  <footer class="lh-footer">
+    <a class="lh-footer-brand" href="/" aria-label="Faith Sparks Learning home">Faith Sparks <span>Learning</span></a>
+    <p>Thoughtful practice for curious learners.</p>
+    <nav aria-label="Learning footer">
+      <a href="/labs/family">Family &amp; Learners</a>
+      <a href="/play">Bible games</a>
+      <a href="https://faithsparksprintables.com">Printables &amp; worship</a>
+    </nav>
+  </footer>
 </div>
 {% endblock %}

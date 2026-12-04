@@ -20,8 +20,8 @@
 {% endmacro %}
 <header class="main-header" role="banner">
   <div class="logo-nav">
-    <a href="/" class="logo brand-lockup" aria-label="Faith Sparks home">
-      <span class="brand-mark" aria-hidden="true">✦</span><span class="brand-name">Faith Sparks</span>
+    <a href="/" class="logo brand-lockup" aria-label="Faith Sparks{% if g.site_kind == 'learning' %} Learning{% endif %} home">
+      <span class="brand-mark" aria-hidden="true">✦</span><span class="brand-name">Faith Sparks{% if g.site_kind == 'learning' %} <span class="brand-product">Learning</span>{% endif %}</span>
     </a>
     <button class="menu-toggle" id="menuToggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle menu">
       <span class="bar"></span><span class="bar"></span><span class="bar"></span>
