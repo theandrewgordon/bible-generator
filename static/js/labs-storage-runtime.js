@@ -8,14 +8,13 @@ function ownerScope() {
 
 const scope = ownerScope();
 const prefix = scope ? 'faithsparks.labs.account.' + scope + '.' : '';
+let nativeStorage = null;
+try { nativeStorage = globalThis.localStorage; } catch (_) {}
 const temporary = new Map();
 const officialSite = /(^|\\.)faithsparksprintables\\.com$/i.test(globalThis.location?.hostname || '');
 const labsStorageKey = key => prefix + key;
 const canUseStorage = () => !officialSite || (scope && ownerScope() === scope);
-const scopedStore = () => {
-  try { return globalThis.localStorage; }
-  catch (_) { return null; }
-};
+const scopedStore = () => nativeStorage;
 
 function storageKeys() {
   if (!canUseStorage()) return [...temporary.keys()];
@@ -110,6 +109,18 @@ const labsStorage = {
     if (key !== syncMetaKey && scope) markChanged(key, true, '');
   },
 };
+
+if (scope && globalThis.location?.pathname?.startsWith('/labs/')) {
+  const accountStorage = {
+    get length() { return storageKeys().length; },
+    key(index) { return storageKeys()[index] ?? null; },
+    getItem(key) { return labsStorage.getItem(String(key)); },
+    setItem(key, value) { labsStorage.setItem(String(key), value); },
+    removeItem(key) { labsStorage.removeItem(String(key)); },
+    clear() { for (const key of storageKeys()) labsStorage.removeItem(key); },
+  };
+  try { Object.defineProperty(globalThis, 'localStorage', {configurable:true, value:accountStorage}); } catch (_) {}
+}
 
 async function syncAccount() {
   if (!scope || !globalThis.location?.pathname?.startsWith('/labs/')) return;
