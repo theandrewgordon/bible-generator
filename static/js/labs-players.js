@@ -75,7 +75,7 @@ function loadRoster() {
     if (named(name) || used) mergeLegacy(roster, 'latin', id, name);
   }
   memory = roster;
-  write(rosterKey, roster);
+  if (roster.length) write(rosterKey, roster);
   return roster;
 }
 
@@ -255,6 +255,17 @@ export function mountPlayers(root, {game, limit = 1, preferred = [], roleName = 
     onAvatarSaved(player, icon);
   });
 
+  const syncLock = event => {
+    const state = event?.detail || globalThis.FaithSparksLabsSyncState || {};
+    const waiting = state.status === 'checking' || state.status === 'syncing';
+    group.disabled = waiting;
+    group.dataset.syncStatus = state.status || 'local';
+    if (waiting) note.textContent = 'Loading your family profiles…';
+    else if (note.textContent === 'Loading your family profiles…') note.textContent = '';
+  };
+  syncLock();
+  window.addEventListener('faithsparks-labs-sync', syncLock);
+
   function render(notify = true) {
     const roster = profiles();
     selection = selection.filter(id => roster.some(player => player.id === id));
@@ -341,5 +352,6 @@ export function mountPlayers(root, {game, limit = 1, preferred = [], roleName = 
     window.removeEventListener('pageshow', restore);
     window.removeEventListener(changed, refresh);
     window.removeEventListener('storage', refresh);
+    window.removeEventListener('faithsparks-labs-sync', syncLock);
   };
 }
