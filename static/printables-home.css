@@ -91,5 +91,6 @@ body:has(.printables-home) #maincontent.container{max-width:none;padding:0}
   .ph-proof-list li+li{border-left:0}
   .ph-tool-grid{grid-template-columns:1fr;gap:1rem}
   .ph-tool{padding:.8rem 0 .55rem}
+  .ph-sheet-action,.ph-week-game a,.ph-tool a{display:inline-flex;min-height:44px;align-items:center;padding-block:.35rem}
   .ph-worship-inner{padding:1.3rem;border-left-width:4px}
 }
