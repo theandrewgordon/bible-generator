@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Learning Admin | Faith Sparks{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<main class="container" style="max-width:1050px;margin:2rem auto;padding:0 1rem">
+  <nav class="journey-breadcrumb" aria-label="Breadcrumb"><a href="/labs/learningadventure">Learning Adventure</a><span aria-hidden="true">›</span> Learning Admin</nav>
+  <header class="product-hero"><p class="product-kicker">Faith Sparks · Restricted</p><h1>Learning Admin</h1><p>Manage the Faith Sparks app from the Learning domain. Render remains the place for deploys, environment variables, domains, and logs.</p></header>
+  <section class="product-grid" aria-label="Administration tools">
+    <article class="journey-panel"><h2>Learning games</h2><p>Review the live Learning Adventure and game experiences.</p><p><a class="button primary" href="/labs/learningadventure">Open Learning Adventure</a> <a class="button ghost" href="/labs/games">Open Games Lab</a></p></article>
+    <article class="journey-panel"><h2>Accounts & access</h2><p>Review family accounts, plans, and access.</p><p><a class="button primary" href="/admin/users">Manage accounts</a> <a class="button ghost" href="/admin/analytics">Usage analytics</a></p></article>
+    <article class="journey-panel"><h2>Content & appearance</h2><p>Manage the shared Faith Sparks catalog and site appearance.</p><p><a class="button primary" href="/admin/content">Site content</a> <a class="button ghost" href="/admin/collections">Collections</a> <a class="button ghost" href="/admin/theme">Themes</a></p></article>
+    <article class="journey-panel"><h2>Family experience</h2><p>Open the parent-facing learner manager and check the experience families use.</p><p><a class="button primary" href="/labs/family">Family & Learners</a></p></article>
+  </section>
+  <p><a href="/">Back to Faith Sparks Learning</a></p>
+</main>
+{% endblock %}
