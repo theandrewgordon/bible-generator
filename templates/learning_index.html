@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Faith Sparks Learning | Bible Games &amp; Homeschool Practice{% endblock %}
+{% set description = "Bible-centered games and playful homeschool practice in math, grammar, Latin, and geography." %}
+{% block content %}
+<style>
+  .learning-home{--learning-accent:#5264b8}
+  .learning-home .learning-hero{padding:clamp(1.5rem,5vw,3.5rem);border-radius:24px;background:radial-gradient(circle at 85% 15%,color-mix(in srgb,var(--learning-accent) 17%,transparent),transparent 32%),linear-gradient(135deg,var(--box),color-mix(in srgb,var(--learning-accent) 8%,var(--background)));border:1px solid color-mix(in srgb,var(--learning-accent) 18%,transparent)}
+  .learning-home .learning-hero h1{max-width:16ch;margin:.2rem 0 .8rem;font:800 clamp(2rem,5vw,3.5rem)/1.04 Georgia,serif;letter-spacing:-.025em}
+  .learning-home .learning-hero p{max-width:62ch}
+  .learning-home .learning-label{font-size:.76rem;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:var(--learning-accent)}
+  .learning-home .learning-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.1rem}
+  .learning-home .learning-section{margin:clamp(2rem,4vw,3rem) 0}
+  .learning-home .learning-section h2{font:750 clamp(1.5rem,3vw,2.1rem)/1.1 Georgia,serif}
+  .learning-home .learning-section-intro{max-width:62ch;color:var(--text-secondary)}
+  .learning-home .learning-crosslink{padding:1.2rem 1.4rem;border:1px solid color-mix(in srgb,var(--learning-accent) 22%,transparent);border-radius:16px;background:color-mix(in srgb,var(--learning-accent) 5%,var(--background))}
+</style>
+
+<div class="learning-home">
+  <section class="learning-hero" aria-labelledby="learning-title">
+    <p class="learning-label">Faith Sparks Learning</p>
+    <h1 id="learning-title">Learning that feels like an adventure.</h1>
+    <p class="lead">Explore homeschool subjects, practice Scripture, and play together. Pick a short activity and let curiosity lead the way.</p>
+    <div class="learning-actions">
+      <a class="button primary" href="#subjects">Explore learning games</a>
+      <a class="button ghost" href="#bible-games">Find a Bible game</a>
+    </div>
+    <p class="muted small" style="margin-top:1rem">One Faith Sparks account. Learning Adventure is currently included with Plus.</p>
+  </section>
+
+  <section class="learning-section" id="subjects" aria-labelledby="subject-title">
+    <h2 id="subject-title">Choose a subject</h2>
+    <p class="learning-section-intro">Short, interactive practice in four subjects, gathered in one Learning Adventure.</p>
+    <div class="product-grid" aria-label="Learning Adventure subjects">
+      {% for product in learning_adventures %}
+        {% include "_product_card.html" %}
+      {% endfor %}
+    </div>
+    <p style="margin-top:1rem"><a class="button ghost" href="/labs/learningadventure">Open Learning Adventure</a></p>
+  </section>
+
+  <section class="learning-section" id="bible-games" aria-labelledby="bible-games-title">
+    <h2 id="bible-games-title">Bible and family games</h2>
+    <p class="learning-section-intro">Shared play that brings Scripture and family participation to the center.</p>
+    <div class="product-grid" aria-label="Bible and family games">
+      <article class="product-card product-card--blue">
+        <span class="status-badge status-badge--core">Ready to use</span>
+        <h3>Family Bible Bee</h3>
+        <p>Host a friendly Scripture quiz with a shared screen and phones as controllers.</p>
+        <a class="button ghost" href="/family-bible-bee">Start a Bible Bee</a>
+      </article>
+      <article class="product-card product-card--gold">
+        <span class="status-badge status-badge--core">Free try</span>
+        <h3>Family Game Night</h3>
+        <p>Start with a free round of a room-friendly Bible game; unlock the complete game when you’re ready.</p>
+        <a class="button ghost" href="/family-game-night">Play together</a>
+      </article>
+      <article class="product-card product-card--gold">
+        <span class="status-badge status-badge--beta">Beta</span>
+        <h3>Scroll Quest</h3>
+        <p>Explore Bible-story chapters in a 3D adventure for solo or local family play.</p>
+        <a class="button ghost" href="/labs/scroll-quest">Explore Scroll Quest</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="learning-section" aria-labelledby="more-practice-title">
+    <h2 id="more-practice-title">More ways to practice and play</h2>
+    <p class="learning-section-intro">Some experiences are still in Labs. Their readiness labels stay visible so families know what to expect.</p>
+    <div class="product-grid">
+      <article class="product-card product-card--forest">
+        <span class="status-badge status-badge--sandbox">Experiment</span>
+        <h3>Chess Coach</h3>
+        <p>Play on a board or on screen, with move checks, spoken replies, and hints.</p>
+        <a class="button ghost" href="/labs/chess-coach">View Chess Coach</a>
+      </article>
+      <article class="product-card product-card--gold">
+        <span class="status-badge status-badge--sandbox">Experiment</span>
+        <h3>BodyBeat</h3>
+        <p>Move to the rhythm, reach for targets, and play solo or with a partner.</p>
+        <a class="button ghost" href="/labs/bodybeat">View BodyBeat</a>
+      </article>
+      <article class="product-card product-card--teal">
+        <span class="status-badge status-badge--core">Print &amp; play</span>
+        <h3>Printable Bible games</h3>
+        <p>Take word searches, crosswords, and matching activities to the table or co-op.</p>
+        <a class="button ghost" href="https://faithsparksprintables.com/games">Browse printable games</a>
+      </article>
+    </div>
+    <aside class="learning-crosslink" style="margin-top:1rem">
+      <strong>Private preview:</strong> Games Lab currently includes Gordon Ice Cream Town, Gordon Window Washing, Gordon Mail Run, and Gordon Family Stables behind beta access. Those prototypes are intentionally not listed as public games here.
+    </aside>
+  </section>
+
+  <section class="learning-section learning-crosslink" aria-label="More Faith Sparks tools">
+    <strong>Looking for worksheets, printable resources, worship tools, or family planning?</strong>
+    <p style="margin:.4rem 0 0">They have a dedicated home on Faith Sparks Printables.</p>
+    <a class="button ghost" href="https://faithsparksprintables.com">Visit Faith Sparks Printables</a>
+  </section>
+</div>
+{% endblock %}
