@@ -540,7 +540,7 @@ site_content.home_cta_url if positioning_v2 and site_content.home_cta_url else u
     <h1 class="hero-title">{{ site_content.home_title if positioning_v2 and site_content.home_title else 'Bring Scripture into your homeschool day without adding more prep.' }}</h1>
 
     <p class="hero-sub">
-      {{ site_content.home_subtitle if positioning_v2 and site_content.home_subtitle else 'Make today’s worksheet in seconds, plan a family Scripture week from one passage, or choose a Bible game everyone can join.' }}
+      {{ site_content.home_subtitle if positioning_v2 and site_content.home_subtitle else 'Make today’s worksheet in seconds, plan a family Scripture week from one passage, or find a ready-to-print Bible activity.' }}
     </p>
 
     <p class="hero-clarifier muted small">
@@ -552,7 +552,7 @@ site_content.home_cta_url if positioning_v2 and site_content.home_cta_url else u
         >{{ hero_cta_text }}</a
       >
       <a class="button ghost" href="{{ url_for('public.lesson_pack', mode='family') }}">Plan a Scripture week</a>
-      <a class="button ghost" href="{{ url_for('act_it_out.family_game_night_setup') }}">Play together</a>
+      <a class="button ghost" href="https://faithsparkslearning.com">Explore learning games</a>
       <a class="button ghost" href="{{ url_for('worship') }}">Prepare worship</a>
     </div>
     <div class="hero-stat-row">
@@ -631,14 +631,10 @@ site_content.home_cta_url if positioning_v2 and site_content.home_cta_url else u
       <a href="{{ url_for('worship') }}">Open Worship</a>
     </article>
     <article class="how-step">
-      <h3>Play</h3>
-      <p>Family Game Night is a free 10-round try, or the complete game for $19 once.</p>
-      <p class="how-offer"><strong>Free try · $19 unlock</strong></p>
-      <div class="how-step-actions">
-        <a class="button primary" href="{{ url_for('act_it_out.family_game_night') }}">Play free</a>
-        <a class="button ghost" href="{{ url_for('act_it_out.family_game_night') }}#complete-game">Unlock Complete · $19</a>
-      </div>
-      <a href="{{ url_for('public.play') }}">Other games</a>
+      <h3>Print &amp; play</h3>
+      <p>Find word searches, crosswords, matching activities, and other ready-to-print Bible games.</p>
+      <a class="button primary" href="{{ url_for('games') }}">Browse printable games</a>
+      <a class="button ghost" href="https://faithsparkslearning.com">Explore interactive games</a>
     </article>
   </div>
   <p class="muted small" style="margin-top: 0.6rem">
