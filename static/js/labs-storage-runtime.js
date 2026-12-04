@@ -44,6 +44,7 @@ let flushTimer = null;
 let retryDelay = 2000;
 
 function emitSync(status, message) {
+  globalThis.FaithSparksLabsSyncState = {status, message};
   try { globalThis.dispatchEvent(new CustomEvent('faithsparks-labs-sync', {detail:{status,message}})); } catch (_) {}
 }
 
