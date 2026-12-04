@@ -18,3 +18,4 @@ function updateSync(event) {
   status.dataset.state = detail.status || 'local';
 }
 window.addEventListener('faithsparks-labs-sync', updateSync);
+if (window.FaithSparksLabsSyncState) updateSync({detail:window.FaithSparksLabsSyncState});
