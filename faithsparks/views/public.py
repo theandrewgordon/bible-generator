@@ -162,11 +162,14 @@ def index():
         if nxt:
             return redirect(nxt)
     game_of_week = _get_game_of_week()
+    learning_home = getattr(g, "site_kind", "printables") == "learning"
     return render_template(
-        'index.html',
-        user_info=session.get('user_info'),
+        "learning_index.html" if learning_home else "index.html",
+        user_info=session.get("user_info"),
         proverb_of_day=get_proverb_of_day(),
         game_of_week=game_of_week,
+        learning_adventures=learning_adventures(),
+        play_products=products_for("play"),
     )
 
 
