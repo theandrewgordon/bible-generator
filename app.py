@@ -504,8 +504,8 @@ def sitemap_xml():
         try:  # public collection pages (the same list /browse shows visitors)
             paths += [f"/browse/{c['slug']}" for c in get_collections(show_all=False)
                       if c.get("slug") and (c.get("kind") or "bundle") != "game"]  # games redirect
-    except Exception:
-        app.logger.warning("sitemap: collections unavailable", exc_info=True)
+        except Exception:
+            app.logger.warning("sitemap: collections unavailable", exc_info=True)
     origin = request.url_root.rstrip("/")
     urls = "".join(f"<url><loc>{origin}{path}</loc></url>" for path in paths)
     return Response(
@@ -10972,7 +10972,7 @@ def inject_helpers():
             'site_content': {},
             'usage_nav': None,
             'static_v': STATIC_VERSION,
-            'product_navigation': PRIMARY_NAVIGATION,
+            'product_navigation': navigation_for_site(_site_kind_for_host(request.host)),
             'faith_sparks_mission': MISSION,
             'scripture_versions': scripture_translation_options(include_checked=True),
             'scripture_available_versions': copywork_translation_ids(),
