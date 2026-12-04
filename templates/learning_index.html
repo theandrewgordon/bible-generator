@@ -4,7 +4,6 @@
 {% set og_description = description %}
 {% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/adventure-map.svg') %}
 {% block head_extra %}
-<meta name="theme-color" content="#294b48">
 <link rel="stylesheet" href="{{ url_for('static', filename='learning-home.css', v=static_v) }}">
 {% endblock %}
 {% block content %}
