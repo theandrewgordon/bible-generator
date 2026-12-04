@@ -121,3 +121,59 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-play-card b{color:#42634f;font-size:.81rem}
 @media(max-width:860px){.lh-play-grid{grid-template-columns:1fr 1fr}.lh-play-card:last-child{grid-column:1/-1}}
 @media(max-width:620px){.lh-together{padding-top:2.6rem}.lh-play-grid{grid-template-columns:1fr}.lh-play-card:last-child{grid-column:auto}.lh-play-card{min-height:120px}}
+
+/* Storybook artwork polish */
+body:has(.learning-home) #maincontent.container{
+  background:
+    radial-gradient(ellipse at 12% 8%,#fffaf0 0,transparent 40%),
+    linear-gradient(180deg,#fffdf7 0%,#f5f8f2 100%);
+}
+.lh-hero{
+  min-height:clamp(450px,38vw,520px);
+  border-color:#d5d9bd;
+  background:#f4f0df;
+  box-shadow:0 26px 64px #294b4822;
+}
+.lh-hero-art{filter:saturate(1.04) contrast(1.02)}
+.lh-hero-kicker{
+  display:inline-flex;
+  margin-bottom:1rem;
+  padding:.45rem .72rem;
+  border:1px solid #d7c788;
+  border-radius:999px;
+  background:#fff8dfd9;
+  color:#8a6326;
+  font-size:.72rem;
+  letter-spacing:.14em;
+}
+.lh-hero h1{max-width:10ch;font-size:clamp(3rem,5.5vw,4.55rem)}
+.lh-game-card{min-height:270px}
+.lh-card-art{position:relative}
+.lh-card-art img{min-height:270px;filter:saturate(1.04)}
+.lh-card-link{
+  display:inline-flex;
+  align-items:center;
+  gap:.25rem;
+  padding:.48rem .78rem;
+  border-radius:999px;
+  background:#edf3e4;
+  color:#315c49;
+  text-decoration:none;
+}
+.lh-game-card:hover .lh-card-link{background:#dfead4}
+.lh-geo-detectives .lh-card-link{background:#e2f0ef;color:#367480}
+.lh-geo-detectives:hover .lh-card-link{background:#d2e9e8}
+.lh-latin-quest .lh-card-link{background:#f7ead8;color:#995d3d}
+.lh-latin-quest:hover .lh-card-link{background:#f1dfc7}
+@media(max-width:860px){
+ .lh-hero{min-height:420px}
+ .lh-game-card{min-height:225px}
+ .lh-card-art img{min-height:225px}
+}
+@media(max-width:620px){
+ .lh-hero{min-height:465px}
+ .lh-hero-art{object-position:61% center;opacity:.46}
+ .lh-hero-copy{position:relative;z-index:1}
+ .lh-hero h1{max-width:10ch;font-size:clamp(2.8rem,12.4vw,3.65rem)}
+ .lh-card-art img{min-height:190px}
+}
