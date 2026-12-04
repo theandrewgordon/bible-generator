@@ -2,7 +2,7 @@
 {% block title %}Faith Sparks Learning | Learning Games for Families{% endblock %}
 {% set description = "Friendly learning games for homeschool families. Explore math, grammar, geography, and Latin with shared learner profiles and progress." %}
 {% set og_description = description %}
-{% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/adventure-hero.svg') %}
+{% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/adventure-hero.svg', v=static_v) %}
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', filename='learning-home.css', v=static_v) }}">
 {% endblock %}
@@ -13,7 +13,7 @@
 {% set card_subjects = {'math-fact-rally': 'Math practice in a discovery journal', 'grammar-grove': 'Grammar puzzles in the grove', 'geo-detectives': 'Geography clues in the field atlas', 'latin-quest': 'Build Latin vocabulary'} %}
 <div class="learning-home">
   <section class="lh-hero" aria-labelledby="lh-title">
-    <img class="lh-hero-art" src="{{ url_for('static', filename='learning-home/adventure-hero.svg') }}" alt="" fetchpriority="high">
+    <img class="lh-hero-art" src="{{ url_for('static', filename='learning-home/adventure-hero.svg', v=static_v) }}" alt="" fetchpriority="high">
     <div class="lh-hero-copy">
       <h1 id="lh-title">Choose your next adventure.</h1>
       <p>Short practice. Big discoveries. Pick a subject and jump in.</p>
@@ -41,7 +41,7 @@
         {% for game in learning_adventures if game.id == wanted_id %}
         <a class="lh-game-card lh-{{ game.id }}" href="{{ game.path }}" aria-label="Open {{ card_titles[game.id] }}">
           <div class="lh-card-art">
-            <img src="{{ url_for('static', filename='learning-home/' ~ art_files[game.id]) }}" alt="" loading="lazy" decoding="async">
+            <img src="{{ url_for('static', filename='learning-home/' ~ art_files[game.id], v=static_v) }}" alt="" loading="lazy" decoding="async">
           </div>
           <div class="lh-card-copy">
             <span class="lh-card-subject">{{ card_subjects[game.id] }}</span>
