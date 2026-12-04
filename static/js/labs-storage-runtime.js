@@ -72,6 +72,11 @@ function emitSync(status, message) {
   try { globalThis.dispatchEvent(new CustomEvent('faithsparks-labs-sync', {detail:{status,message}})); } catch (_) {}
 }
 
+globalThis.FaithSparksLabsSyncState = {
+  status: scope && globalThis.location?.pathname?.startsWith('/labs/') ? 'checking' : 'local',
+  message: scope && globalThis.location?.pathname?.startsWith('/labs/') ? 'Checking account sync…' : 'Saved on this device.',
+};
+
 function markChanged(key, deleted = false, value = '') {
   const modifiedAt = Date.now();
   meta[key] = {modifiedAt, deleted};
