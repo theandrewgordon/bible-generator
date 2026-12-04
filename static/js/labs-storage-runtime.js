@@ -1,39 +1,188 @@
 (function(){
 const cookieName = 'faithsparks_labs_owner';
+const syncMetaKey = 'faithsparks.labs.syncmeta.v1';
 
 function ownerScope() {
-  return globalThis.document?.cookie?.match(/(?:^|;\s*)faithsparks_labs_owner=([a-f0-9]{64})(?:;|$)/)?.[1];
+  return globalThis.document?.cookie?.match(/(?:^|;\\s*)faithsparks_labs_owner=([a-f0-9]{64})(?:;|$)/)?.[1];
 }
 
 const scope = ownerScope();
 const prefix = scope ? 'faithsparks.labs.account.' + scope + '.' : '';
 const temporary = new Map();
-const officialSite = /(^|\.)faithsparksprintables\.com$/i.test(globalThis.location?.hostname || '');
-
+const officialSite = /(^|\\.)faithsparksprintables\\.com$/i.test(globalThis.location?.hostname || '');
 const labsStorageKey = key => prefix + key;
 const canUseStorage = () => !officialSite || (scope && ownerScope() === scope);
+const scopedStore = () => {
+  try { return globalThis.localStorage; }
+  catch (_) { return null; }
+};
 
 function storageKeys() {
   if (!canUseStorage()) return [...temporary.keys()];
-  return Object.keys(localStorage).filter(key => key.startsWith(prefix)).map(key => key.slice(prefix.length));
+  const store = scopedStore();
+  if (!store) return [];
+  return Object.keys(store).filter(key => key.startsWith(prefix) && key !== labsStorageKey(syncMetaKey))
+    .map(key => key.slice(prefix.length));
+}
+
+function readMeta() {
+  const store = scopedStore();
+  try {
+    const parsed = JSON.parse(store?.getItem(labsStorageKey(syncMetaKey)) || '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch (_) { return {}; }
+}
+
+let meta = readMeta();
+function writeMeta() {
+  try { scopedStore()?.setItem(labsStorageKey(syncMetaKey), JSON.stringify(meta)); } catch (_) {}
+}
+
+let syncConfig = null;
+let syncReady = false;
+const pending = new Map();
+let flushTimer = null;
+
+function emitSync(status, message) {
+  try { globalThis.dispatchEvent(new CustomEvent('faithsparks-labs-sync', {detail:{status,message}})); } catch (_) {}
+}
+
+function markChanged(key, deleted = false, value = '') {
+  const modifiedAt = Date.now();
+  meta[key] = {modifiedAt, deleted};
+  writeMeta();
+  pending.set(key, {key, value, deleted, modifiedAt});
+  if (syncReady) scheduleFlush();
+}
+
+async function sendUpdates(items) {
+  if (!syncConfig || !items.length) return;
+  const response = await fetch('/labs/account-state', {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': syncConfig.csrf,
+      'X-Labs-Owner': syncConfig.owner,
+    },
+    body: JSON.stringify({items}),
+  });
+  if (!response.ok) throw new Error('Cloud sync response ' + response.status);
+}
+
+function scheduleFlush() {
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(async () => {
+    if (!syncReady || !pending.size) return;
+    const items = [...pending.values()];
+    pending.clear();
+    try {
+      await sendUpdates(items);
+      emitSync('synced', 'Family learning data is synced to this account.');
+    } catch (_) {
+      for (const item of items) {
+        const current = pending.get(item.key);
+        if (!current || current.modifiedAt < item.modifiedAt) pending.set(item.key, item);
+      }
+      emitSync('offline', 'Saved on this device. Cloud sync will retry when available.');
+      return;
+    }
+    if (pending.size) scheduleFlush();
+  }, 450);
 }
 
 const labsStorage = {
   get length() { return storageKeys().length; },
   key(index) { return storageKeys()[index] ?? null; },
   getItem(key) {
-    return !canUseStorage()
-      ? temporary.get(key) ?? null : localStorage.getItem(labsStorageKey(key));
+    if (!canUseStorage()) return temporary.get(key) ?? null;
+    return scopedStore()?.getItem(labsStorageKey(key)) ?? null;
   },
   setItem(key, value) {
-    if (!canUseStorage()) temporary.set(key, value);
-    else localStorage.setItem(labsStorageKey(key), value);
+    const text = String(value);
+    if (!canUseStorage()) temporary.set(key, text);
+    else scopedStore()?.setItem(labsStorageKey(key), text);
+    if (key !== syncMetaKey && scope) markChanged(key, false, text);
   },
   removeItem(key) {
     if (!canUseStorage()) temporary.delete(key);
-    else localStorage.removeItem(labsStorageKey(key));
+    else scopedStore()?.removeItem(labsStorageKey(key));
+    if (key !== syncMetaKey && scope) markChanged(key, true, '');
   },
 };
+
+async function syncAccount() {
+  if (!scope || !globalThis.location?.pathname?.startsWith('/labs/')) return;
+  try {
+    const response = await fetch('/labs/account-state', {credentials:'same-origin', headers:{Accept:'application/json'}});
+    if (!response.ok) throw new Error('Cloud sync response ' + response.status);
+    const data = await response.json();
+    if (data.owner !== scope || !Array.isArray(data.items) || typeof data.csrf !== 'string') {
+      throw new Error('Account sync identity mismatch');
+    }
+    syncConfig = {owner:data.owner, csrf:data.csrf};
+    const remote = new Map(data.items.filter(item => item && typeof item.key === 'string').map(item => [item.key, item]));
+    const store = scopedStore();
+    if (!store) throw new Error('Browser storage unavailable');
+    let changed = false;
+    const uploads = [];
+
+    for (const key of storageKeys()) {
+      const localValue = store.getItem(labsStorageKey(key));
+      const localMeta = meta[key] || {};
+      const remoteItem = remote.get(key);
+      if (!remoteItem) {
+        const modifiedAt = Number(localMeta.modifiedAt) || Date.now();
+        meta[key] = {modifiedAt, deleted:false};
+        uploads.push({key, value:localValue || '', modifiedAt});
+      } else if (localMeta.deleted && Number(localMeta.modifiedAt) > Number(remoteItem.modifiedAt || 0)) {
+        uploads.push({key, deleted:true, modifiedAt:Number(localMeta.modifiedAt)});
+      } else if (Number(localMeta.modifiedAt) > Number(remoteItem.modifiedAt || 0)) {
+        uploads.push({key, value:localValue || '', modifiedAt:Number(localMeta.modifiedAt)});
+      } else if (remoteItem.deleted) {
+        if (localValue !== null) { store.removeItem(labsStorageKey(key)); changed = true; }
+        meta[key] = {modifiedAt:Number(remoteItem.modifiedAt) || Date.now(), deleted:true};
+      } else {
+        if (localValue !== remoteItem.value) { store.setItem(labsStorageKey(key), remoteItem.value); changed = true; }
+        meta[key] = {modifiedAt:Number(remoteItem.modifiedAt) || Date.now(), deleted:false};
+      }
+    }
+
+    for (const [key, item] of remote) {
+      if (meta[key] && storageKeys().includes(key)) continue;
+      if (item.deleted) {
+        meta[key] = {modifiedAt:Number(item.modifiedAt) || Date.now(), deleted:true};
+        continue;
+      }
+      if (!/^[A-Za-z0-9_.:-]{1,180}$/.test(key) || key === syncMetaKey) continue;
+      store.setItem(labsStorageKey(key), String(item.value || ''));
+      meta[key] = {modifiedAt:Number(item.modifiedAt) || Date.now(), deleted:false};
+      changed = true;
+    }
+    writeMeta();
+    if (uploads.length) await sendUpdates(uploads);
+    syncReady = true;
+    emitSync('synced', 'Family learning data is synced to this account.');
+    if (changed) {
+      const reloadKey = 'faithsparks-labs-cloud-reloaded:' + scope;
+      let alreadyReloaded = false;
+      try { alreadyReloaded = sessionStorage.getItem(reloadKey) === '1'; } catch (_) {}
+      if (!alreadyReloaded) {
+        try { sessionStorage.setItem(reloadKey, '1'); } catch (_) {}
+        globalThis.location.reload();
+        return;
+      }
+    } else {
+      try { sessionStorage.removeItem('faithsparks-labs-cloud-reloaded:' + scope); } catch (_) {}
+    }
+    if (pending.size) scheduleFlush();
+  } catch (_) {
+    syncReady = true;
+    emitSync('offline', 'Saved on this device. Cloud sync will retry when available.');
+  }
+}
+
+const syncPromise = syncAccount();
 
 if (scope) {
   const checkOwner = () => {
@@ -52,5 +201,5 @@ if (scope) {
   });
 }
 
-globalThis.FaithSparksLabsStorage = {labsStorage, labsStorageKey};
+globalThis.FaithSparksLabsStorage = {labsStorage, labsStorageKey, syncPromise};
 })();
