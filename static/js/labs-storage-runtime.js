@@ -161,6 +161,11 @@ async function syncAccount() {
 
     for (const [key, item] of remote) {
       if (meta[key] && storageKeys().includes(key)) continue;
+      const localMeta = meta[key] || {};
+      if (localMeta.deleted && Number(localMeta.modifiedAt) > Number(item.modifiedAt || 0)) {
+        uploads.push({key, deleted:true, modifiedAt:Number(localMeta.modifiedAt)});
+        continue;
+      }
       if (item.deleted) {
         meta[key] = {modifiedAt:Number(item.modifiedAt) || Date.now(), deleted:true};
         continue;
