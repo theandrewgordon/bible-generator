@@ -163,6 +163,9 @@ def index():
             return redirect(nxt)
     game_of_week = _get_game_of_week()
     learning_home = getattr(g, "site_kind", "printables") == "learning"
+    admin_email = str(session.get("user_email") or "").strip().casefold()
+    admins = {value.strip().casefold() for value in os.getenv("ADMIN_EMAILS", "").split(",") if value.strip()}
+    is_learning_admin = bool(google.authorized and admin_email and admin_email in admins)
     return render_template(
         "learning_index.html" if learning_home else "index.html",
         user_info=session.get("user_info"),
@@ -170,6 +173,7 @@ def index():
         game_of_week=game_of_week,
         learning_adventures=learning_adventures(),
         play_products=products_for("play"),
+        is_learning_admin=is_learning_admin,
     )
 
 
@@ -1677,7 +1681,9 @@ def learning_voice_tts():
 @bp.get('/labs/learningadventure')
 @bp.get('/labs/learningadventure/')
 def learning_adventure():
-    return render_template('learning_adventure.html', adventures=learning_adventures(), noindex=True)
+    email = str(session.get("user_email") or "").strip().casefold()
+    admins = {value.strip().casefold() for value in os.getenv("ADMIN_EMAILS", "").split(",") if value.strip()}
+    return render_template("learning_adventure.html", adventures=learning_adventures(), noindex=True, is_learning_admin=bool(google.authorized and email and email in admins))
 
 @bp.get('/settings')
 def settings():
