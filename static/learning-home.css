@@ -60,6 +60,7 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:.78rem 1.15rem;border:1px solid var(--lh-green);border-radius:8px;text-decoration:none;font-size:.95rem;font-weight:750;transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease}
 .lh-button:hover{transform:translateY(-2px)}
 .lh-button:focus-visible,.lh-game-card:focus-visible,.lh-play-card:focus-visible,.lh-admin a:focus-visible,.lh-footer a:focus-visible{outline:3px solid var(--lh-focus);outline-offset:4px}
+.learning-home a:focus-visible{outline:3px solid var(--lh-focus);outline-offset:4px}
 .lh-button-primary{background:var(--lh-green);color:var(--lh-surface);box-shadow:0 4px 12px var(--lh-shadow-button)}
 .lh-button-primary:hover{background:var(--lh-forest-hover);box-shadow:0 7px 18px var(--lh-shadow-deep)}
 .lh-button-text{border-color:transparent;color:var(--lh-green);padding-inline:.35rem;text-decoration:underline;text-decoration-color:var(--lh-green-soft);text-underline-offset:5px}
