@@ -56,17 +56,19 @@ function markChanged(key, deleted = false, value = '') {
 
 async function sendUpdates(items) {
   if (!syncConfig || !items.length) return;
-  const response = await fetch('/labs/account-state', {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-Token': syncConfig.csrf,
-      'X-Labs-Owner': syncConfig.owner,
-    },
-    body: JSON.stringify({items}),
-  });
-  if (!response.ok) throw new Error('Cloud sync response ' + response.status);
+  for (let index = 0; index < items.length; index += 5) {
+    const response = await fetch('/labs/account-state', {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': syncConfig.csrf,
+        'X-Labs-Owner': syncConfig.owner,
+      },
+      body: JSON.stringify({items:items.slice(index,index + 5)}),
+    });
+    if (!response.ok) throw new Error('Cloud sync response ' + response.status);
+  }
 }
 
 function scheduleFlush() {
