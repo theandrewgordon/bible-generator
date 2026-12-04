@@ -40,7 +40,7 @@ from verse_helpers import (
 )
 from build_pdf import generate_pdf
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-from faithsparks.products import MISSION, PRIMARY_NAVIGATION
+from faithsparks.products import MISSION, PRIMARY_NAVIGATION, navigation_for_site
 try:
     import markdown2  # type: ignore
 except Exception:
@@ -255,7 +255,49 @@ def _cleanup_output_dirs():
 if os.getenv("RENDER") and not os.getenv("APP_ENV"):
     os.environ["APP_ENV"] = "production"
 APP_ENV = os.getenv("APP_ENV", "dev").lower()
-PRIMARY_DOMAIN = os.getenv("PRIMARY_DOMAIN", "faithsparksprintables.com")
+PRINTABLES_DOMAIN = (os.getenv("PRINTABLES_DOMAIN") or os.getenv("PRIMARY_DOMAIN") or "faithsparksprintables.com").strip().lower()
+LEARNING_DOMAIN = os.getenv("LEARNING_DOMAIN", "faithsparkslearning.com").strip().lower()
+PRIMARY_DOMAIN = PRINTABLES_DOMAIN
+
+
+def _clean_domain(value: str) -> str:
+    return value.strip().lower().removeprefix("https://").removeprefix("http://").strip("/").removeprefix("www.")
+
+
+PRINTABLES_DOMAIN = _clean_domain(PRINTABLES_DOMAIN)
+LEARNING_DOMAIN = _clean_domain(LEARNING_DOMAIN)
+PRIMARY_DOMAIN = PRINTABLES_DOMAIN
+_LEARNING_ROUTE_PREFIXES = (
+    "/play", "/family-game-night", "/family-bible-bee", "/group-games",
+    "/church-games", "/labs/learningadventure", "/labs/scroll-quest",
+    "/labs/chess-coach", "/labs/bodybeat", "/labs/games", "/same-brain",
+)
+_PRINTABLES_ROUTE_PREFIXES = (
+    "/prepare", "/lesson-pack", "/generate", "/browse", "/games", "/worship",
+    "/prints", "/verse-of-the-week", "/families", "/churches", "/start-here",
+    "/labs/weekflow", "/plus", "/about", "/terms", "/privacy", "/copyright",
+)
+
+
+def _matches_path_prefix(path: str, prefixes: tuple[str, ...]) -> bool:
+    return any(path == prefix or path.startswith(prefix + "/") for prefix in prefixes)
+
+
+def _site_kind_for_host(host: str) -> str:
+    hostname = (host or "").split(":", 1)[0].strip().lower().removeprefix("www.")
+    return "learning" if hostname == LEARNING_DOMAIN else "printables"
+
+
+def _domain_for_site(site_kind: str) -> str:
+    return LEARNING_DOMAIN if site_kind == "learning" else PRINTABLES_DOMAIN
+
+
+def _site_kind_for_path(path: str) -> str | None:
+    if _matches_path_prefix(path or "/", _LEARNING_ROUTE_PREFIXES):
+        return "learning"
+    if _matches_path_prefix(path or "/", _PRINTABLES_ROUTE_PREFIXES):
+        return "printables"
+    return None
 
 def _is_local_storage_allowed() -> bool:
     """Return True if local storage fallback is allowed (development-only by default)."""
@@ -359,7 +401,10 @@ app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 
 # Only pin cookies to the apex domain in production
 if APP_ENV in {"prod", "production"}:
-    app.config["SESSION_COOKIE_DOMAIN"] = f".{PRIMARY_DOMAIN}"
+    # Cookies cannot span the two unrelated domains. A fresh host-only cookie
+    # name avoids collisions with the old .faithsparksprintables.com cookie.
+    app.config.pop("SESSION_COOKIE_DOMAIN", None)
+    app.config["SESSION_COOKIE_NAME"] = os.getenv("SESSION_COOKIE_NAME", "faithsparks_session_v2")
 
 # Respect proxy headers (Render/Cloudflare) when enabled
 enable_proxy_fix = os.getenv(
@@ -436,7 +481,7 @@ def robots_txt():
             "User-agent: *",
             "Allow: /",
             "Disallow: /worship/live/",
-            "Sitemap: https://faithsparksprintables.com/sitemap.xml",
+            f"Sitemap: {request.url_root.rstrip('/')}/sitemap.xml",
             "",
         ]
     )
@@ -447,14 +492,18 @@ def robots_txt():
 def sitemap_xml():
     """Small, explicit sitemap; private workspaces and Labs stay out."""
     # Only pages a signed-out visitor (and a crawler) can actually open.
-    paths = [
-        "/", "/about", "/start-here", "/families", "/churches", "/prepare", "/lesson-pack",
-        "/generate", "/browse", "/play", "/family-game-night",
-        "/verse-of-the-week", "/plus", "/terms", "/privacy", "/copyright",
-    ]
-    try:  # public collection pages (the same list /browse shows visitors)
-        paths += [f"/browse/{c['slug']}" for c in get_collections(show_all=False)
-                  if c.get("slug") and (c.get("kind") or "bundle") != "game"]  # games redirect
+    site_kind = _site_kind_for_host(request.host)
+    if site_kind == "learning":
+        paths = ["/", "/play", "/family-game-night", "/family-bible-bee"]
+    else:
+        paths = [
+            "/", "/about", "/start-here", "/families", "/churches", "/prepare", "/lesson-pack",
+            "/generate", "/browse", "/games", "/worship", "/verse-of-the-week",
+            "/plus", "/terms", "/privacy", "/copyright",
+        ]
+        try:  # public collection pages (the same list /browse shows visitors)
+            paths += [f"/browse/{c['slug']}" for c in get_collections(show_all=False)
+                      if c.get("slug") and (c.get("kind") or "bundle") != "game"]  # games redirect
     except Exception:
         app.logger.warning("sitemap: collections unavailable", exc_info=True)
     origin = request.url_root.rstrip("/")
@@ -707,14 +756,30 @@ def cleanup_old_outputs():
 
 @app.before_request
 def force_primary_domain():
+    host = request.host.split(":", 1)[0].strip().lower()
+    site_kind = _site_kind_for_host(host)
+    g.site_kind = site_kind
+
     if APP_ENV not in {"prod", "production"}:
         return
-    host = request.host.split(":")[0]
-    if host == PRIMARY_DOMAIN:
-        return
+
+    known_hosts = {
+        PRINTABLES_DOMAIN, f"www.{PRINTABLES_DOMAIN}",
+        LEARNING_DOMAIN, f"www.{LEARNING_DOMAIN}",
+    }
     parsed = urlparse(request.url)
-    target = parsed._replace(scheme="https", netloc=PRIMARY_DOMAIN)
-    return redirect(urlunparse(target), code=301)
+    if host not in known_hosts:
+        target = parsed._replace(scheme="https", netloc=PRINTABLES_DOMAIN)
+        return redirect(urlunparse(target), code=301)
+
+    if host.startswith("www."):
+        target = parsed._replace(scheme="https", netloc=host[4:])
+        return redirect(urlunparse(target), code=301)
+
+    route_site = _site_kind_for_path(request.path)
+    if route_site and route_site != site_kind:
+        target = parsed._replace(scheme="https", netloc=_domain_for_site(route_site))
+        return redirect(urlunparse(target), code=301)
 
 def is_safe_url(target: str) -> bool:
     if not target:
@@ -10885,7 +10950,7 @@ def inject_helpers():
             'plan_label': plan_label,
             'current_year': datetime.now().year,
             'static_v': STATIC_VERSION,
-            'product_navigation': PRIMARY_NAVIGATION,
+            'product_navigation': navigation_for_site(_site_kind_for_host(request.host)),
             'faith_sparks_mission': MISSION,
             'scripture_versions': scripture_translation_options(include_checked=True),
             'scripture_available_versions': copywork_translation_ids(),
