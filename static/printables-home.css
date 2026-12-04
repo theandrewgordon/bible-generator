@@ -34,6 +34,7 @@ body:has(.printables-home) #maincontent.container{max-width:none;padding:0}
 .ph-actions{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}
 .ph-button{display:inline-flex;min-height:47px;align-items:center;justify-content:center;padding:.75rem 1rem;border:1px solid var(--ph-green);border-radius:6px;font:700 .94rem var(--ph-font-body);text-decoration:none}
 .ph-button:focus-visible,.ph-sheet a:focus-visible,.ph-tool a:focus-visible,.ph-worship a:focus-visible{outline:3px solid var(--ph-focus);outline-offset:4px}
+.printables-home a:focus-visible{outline:3px solid var(--ph-focus);outline-offset:4px}
 .ph-button-primary{background:var(--ph-green);color:var(--ph-white)}
 .ph-button-primary:hover{background:var(--ph-green-dark)}
 .ph-button-secondary{background:transparent;color:var(--ph-green)}
