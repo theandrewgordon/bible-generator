@@ -20,6 +20,27 @@ PRIMARY_NAVIGATION = (
     {"id": "labs", "label": "Labs", "path": "/labs", "prefixes": ("/labs",)},
 )
 
+PRINTABLES_NAVIGATION = (
+    {"id": "prepare", "label": "Prepare", "path": "/prepare", "prefixes": ("/prepare", "/lesson-pack", "/generate")},
+    {"id": "resources", "label": "Printables", "path": "/browse", "prefixes": ("/browse", "/games")},
+    {"id": "worship", "label": "Worship", "path": "/worship", "prefixes": ("/worship",)},
+    {"id": "library", "label": "My Library", "path": "/prints", "prefixes": ("/prints",)},
+    {"id": "learning", "label": "Learning Games", "path": "https://faithsparkslearning.com", "prefixes": ()},
+)
+
+LEARNING_NAVIGATION = (
+    {"id": "learning", "label": "Learning Games", "path": "/labs/learningadventure", "prefixes": ("/labs/learningadventure",)},
+    {"id": "play", "label": "Bible Games", "path": "/play", "prefixes": ("/play", "/family-game-night", "/family-bible-bee")},
+    {"id": "library", "label": "My Library", "path": "/prints", "prefixes": ("/prints",)},
+    {"id": "printables", "label": "Printables", "path": "https://faithsparksprintables.com", "prefixes": ()},
+)
+
+
+def navigation_for_site(site_kind: str) -> tuple[dict, ...]:
+    """Return the focused header navigation for the requested product domain."""
+    return LEARNING_NAVIGATION if site_kind == "learning" else PRINTABLES_NAVIGATION
+
+
 PRODUCTS = (
     {
         "id": "gathering-builder", "name": "Gathering Builder", "area": "prepare",
