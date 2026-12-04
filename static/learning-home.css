@@ -1,12 +1,13 @@
 :root{--lh-forest:#294b48;--lh-ink:#263a32;--lh-muted:#657268;--lh-paper:#fbf7ed;--lh-gold:#d4ad55;--lh-edge:#e5dcc8}
 body:has(.learning-home) .site-footer{display:none}
 body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
-.learning-home{position:relative;left:50%;transform:translateX(-50%);width:min(1180px,calc(100vw - 2.5rem));margin:clamp(1.2rem,3vw,2.6rem) auto 1rem;color:var(--lh-ink);font-family:inherit}
+.learning-home{position:relative;width:min(1320px,calc(100% - 3rem));margin:clamp(1.2rem,3vw,2.6rem) auto 1rem;color:var(--lh-ink);font-family:inherit}
 .learning-home *{box-sizing:border-box}
-.lh-hero{position:relative;min-height:390px;display:flex;align-items:center;overflow:hidden;border-radius:28px;background:#e7ecdc;isolation:isolate;box-shadow:0 16px 45px #314c3815}
-.lh-hero-art{position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
-.lh-hero-copy{width:min(57%,600px);padding:clamp(2rem,5.4vw,4.4rem)}
-.lh-hero h1{margin:0;color:#203c32;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.7rem,5.7vw,4.6rem);font-weight:600;letter-spacing:-.045em;line-height:1.03}
+.lh-hero{position:relative;min-height:430px;display:flex;align-items:center;overflow:hidden;border:1px solid #d9dfc5;border-radius:30px;background:linear-gradient(120deg,#eff1df,#c8dfc4);isolation:isolate;box-shadow:0 22px 55px #314c3820}
+.lh-hero-art{position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:saturate(1.12) contrast(1.03)}
+.lh-hero-copy{width:min(58%,660px);padding:clamp(2rem,5vw,4rem)}
+.lh-hero-kicker{margin:0 0 .8rem;color:#9a6a23;font-size:.78rem;font-weight:900;letter-spacing:.17em;text-transform:uppercase}
+.lh-hero h1{max-width:11ch;margin:0;color:#173c34;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.7rem,5.2vw,4.15rem);font-weight:700;letter-spacing:-.05em;line-height:.99;text-wrap:balance}
 .lh-hero-copy>p{max-width:38rem;margin:1rem 0 1.5rem;color:#40594d;font-size:clamp(1.05rem,1.5vw,1.22rem);line-height:1.55}
 .lh-actions{display:flex;align-items:center;gap:.55rem .85rem;flex-wrap:wrap}
 .lh-button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;gap:.55rem;padding:.78rem 1.15rem;border:1px solid transparent;border-radius:999px;text-decoration:none;font-size:.96rem;font-weight:750;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
@@ -21,10 +22,10 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-section-heading h2,.lh-family h2{margin:0;color:var(--lh-forest);font:600 clamp(2rem,3.5vw,2.8rem)/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.025em}
 .lh-section-heading p{margin:.45rem 0 0;color:var(--lh-muted);font-size:1.03rem;line-height:1.5}
 .lh-game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
-.lh-game-card{display:grid;grid-template-columns:minmax(180px,.83fr) minmax(0,1.17fr);min-height:220px;overflow:hidden;border:1px solid var(--lh-edge);border-radius:21px;background:#fffdf8;box-shadow:0 5px 17px #314c3810;color:inherit;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
-.lh-game-card:hover{transform:translateY(-3px);border-color:#c6d0b9;box-shadow:0 14px 28px #314c3820}
+.lh-game-card{display:grid;grid-template-columns:minmax(180px,.83fr) minmax(0,1.17fr);min-height:250px;overflow:hidden;border:1px solid #d9d9c8;border-radius:22px;background:#fffefa;box-shadow:0 7px 18px #314c3814;color:inherit;text-decoration:none;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.lh-game-card:hover{transform:translateY(-5px);border-color:#b9c79d;box-shadow:0 18px 36px #314c3826}
 .lh-card-art{min-height:100%;overflow:hidden;background:#e7edde}
-.lh-card-art img{display:block;width:100%;height:100%;min-height:220px;object-fit:cover;transition:transform .45s ease}
+.lh-card-art img{display:block;width:100%;height:100%;min-height:250px;object-fit:cover;transition:transform .45s cubic-bezier(.2,.75,.25,1),filter .3s ease;filter:saturate(1.12)}
 .lh-game-card:hover .lh-card-art img{transform:scale(1.035)}
 .lh-grammar-grove .lh-card-art{background:#e0ead9}
 .lh-geo-detectives .lh-card-art{background:#e1ebeb}
@@ -38,7 +39,7 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-card-link{margin-top:auto;color:#385f4e;font-size:.88rem;font-weight:800;text-underline-offset:4px}
 .lh-geo-detectives .lh-card-link{color:#527c88}
 .lh-latin-quest .lh-card-link{color:#a2694b}
-.lh-family{position:relative;display:flex;align-items:center;gap:clamp(1.2rem,4vw,3.3rem);overflow:hidden;margin:clamp(3rem,6vw,4.5rem) 0 0;padding:clamp(1.7rem,4vw,3rem);border:1px solid #46655a;border-radius:24px;background:linear-gradient(120deg,#2f554a,#244740);color:#fffdf6}
+.lh-family{position:relative;display:flex;align-items:center;gap:clamp(1.2rem,4vw,3.3rem);overflow:hidden;margin:clamp(3rem,6vw,4.5rem) 0 0;padding:clamp(1.7rem,4vw,3rem);border:1px solid #315c4a;border-radius:26px;background:radial-gradient(circle at 92% 8%,#5d8562 0,#315f4e 35%,transparent 64%),linear-gradient(120deg,#254d43,#1d403a);color:#fffdf6;box-shadow:0 18px 40px #294b4824}
 .lh-family:after{position:absolute;right:-3rem;top:-6rem;width:20rem;height:20rem;border:1px solid #ffffff15;border-radius:50%;content:"";box-shadow:0 0 0 32px #ffffff08,0 0 0 64px #ffffff06}
 .lh-family-art{display:grid;flex:0 0 160px;place-items:center;width:160px;height:150px;border:1px solid #ffffff28;border-radius:20px;background:#ffffff0e}
 .lh-family-art svg{width:138px;max-width:100%;height:auto}
@@ -108,8 +109,8 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-plus-note{margin:.32rem 0 0!important;color:#8b7548!important;font-size:.88rem!important;font-weight:650}
 .lh-together{padding:clamp(2.7rem,5vw,3.7rem) 0 0}
 .lh-play-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem}
-.lh-play-card{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:center;gap:.9rem;min-height:142px;padding:1rem;border:1px solid var(--lh-edge);border-radius:18px;background:#fffdf8;color:inherit;text-decoration:none;box-shadow:0 4px 14px #314c380e;transition:transform .18s ease,box-shadow .18s ease}
-.lh-play-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px #314c3818}
+.lh-play-card{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:center;gap:.9rem;min-height:155px;padding:1.05rem;border:1px solid #ded7c6;border-radius:20px;background:linear-gradient(145deg,#fffefa,#fbf5e8);color:inherit;text-decoration:none;box-shadow:0 6px 16px #314c3812;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.lh-play-card:hover{transform:translateY(-4px);border-color:#d2bd7a;box-shadow:0 14px 26px #314c3820}
 .lh-play-card:focus-visible{outline:3px solid #bd9142;outline-offset:3px}
 .lh-play-icon{display:grid;place-items:center;width:66px;height:66px;border:1px solid #d6c591;border-radius:19px;background:#f8edcd}
 .lh-play-icon svg{width:49px;height:49px}
