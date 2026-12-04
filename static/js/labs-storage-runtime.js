@@ -1,4 +1,5 @@
 (function(){
+if (globalThis.FaithSparksLabsStorage?.version === 2) return;
 const cookieName = 'faithsparks_labs_owner';
 const syncMetaKey = 'faithsparks.labs.syncmeta.v1';
 
@@ -236,5 +237,5 @@ if (scope) {
   });
 }
 
-globalThis.FaithSparksLabsStorage = {labsStorage, labsStorageKey, syncPromise};
+globalThis.FaithSparksLabsStorage = {labsStorage, labsStorageKey, syncPromise, version:2};
 })();
