@@ -254,44 +254,42 @@ def play():
     return render_template('play.html', products=products_for('play'))
 
 
+def _serve_account_scoped_labs_html(game_file: Path):
+    """Install account-scoped storage before a standalone Labs game reads localStorage."""
+    if not game_file.is_file():
+        abort(404)
+    html = game_file.read_text(encoding="utf-8")
+    runtime = '<script src="/static/js/labs-storage-runtime.js"></script>'
+    html = html.replace("<head>", "<head>" + runtime, 1) if "<head>" in html else runtime + html
+    response = make_response(html)
+    response.mimetype = "text/html"
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 @bp.get('/labs/learningadventure/math')
 @bp.get('/labs/math-fact-adventure')
 @bp.get('/labs/math-fact-rally')
 def math_fact_rally():
-    """Standalone, offline-friendly learning game in the root Labs catalog."""
     game_file = Path(__file__).resolve().parents[2] / 'static' / 'labs' / 'math-fact-rally.html'
-    response = send_file(game_file, mimetype='text/html')
-    response.headers['Cache-Control'] = 'private, no-store'
-    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-    response.headers['Referrer-Policy'] = 'no-referrer'
-    response.headers['X-Content-Type-Options'] = 'nosniff'
-    return response
+    return _serve_account_scoped_labs_html(game_file)
 
 
 @bp.get('/labs/learningadventure/grammar')
 @bp.get('/labs/grammar-grove')
 def grammar_grove():
-    """Original browser-based English grammar and diagramming game."""
     game_file = Path(__file__).resolve().parents[2] / 'static' / 'labs' / 'grammar-grove.html'
-    response = send_file(game_file, mimetype='text/html')
-    response.headers['Cache-Control'] = 'private, no-store'
-    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-    response.headers['Referrer-Policy'] = 'no-referrer'
-    response.headers['X-Content-Type-Options'] = 'nosniff'
-    return response
+    return _serve_account_scoped_labs_html(game_file)
 
 
 @bp.get('/labs/learningadventure/geo')
 @bp.get('/labs/geo-detectives')
 def geo_detectives():
-    """Standalone illustrated geography practice in Faith Sparks Labs."""
     game_file = Path(__file__).resolve().parents[2] / 'static' / 'labs' / 'geo-detectives.html'
-    response = send_file(game_file, mimetype='text/html')
-    response.headers['Cache-Control'] = 'private, no-store'
-    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
-    response.headers['Referrer-Policy'] = 'no-referrer'
-    response.headers['X-Content-Type-Options'] = 'nosniff'
-    return response
+    return _serve_account_scoped_labs_html(game_file)
 
 
 @bp.get('/labs/bodybeat')
