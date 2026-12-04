@@ -51,7 +51,9 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .learning-home *{box-sizing:border-box}
 .lh-hero{position:relative;min-height:clamp(350px,38vw,460px);display:flex;align-items:center;overflow:clip;border:1px solid var(--lh-line);border-radius:22px;background:var(--lh-paper);isolation:isolate;box-shadow:0 20px 48px var(--lh-shadow-soft)}
 .lh-hero-art{position:absolute;z-index:0;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;filter:saturate(1.05);pointer-events:none}
-.lh-hero-copy{position:relative;z-index:1;width:min(55%,700px);padding:clamp(1.6rem,5vw,3.8rem)}
+/* Keep the headline and lead over a calm paper-colored area while preserving the full-color trail art to the right. */
+.lh-hero::before{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--lh-paper) 0%,var(--lh-paper) 38%,rgba(247,244,232,.92) 50%,transparent 66%)}
+.lh-hero-copy{position:relative;z-index:2;width:min(55%,700px);padding:clamp(1.6rem,5vw,3.8rem)}
 .lh-hero h1{max-width:13ch;margin:0;color:var(--lh-ink);font-family:var(--lh-font-display);font-size:clamp(2.75rem,5vw,4.15rem);font-weight:800;letter-spacing:-.055em;line-height:.98;overflow-wrap:break-word}
 .lh-hero-copy>p{max-width:38rem;margin:1rem 0 1.25rem;color:var(--lh-muted);font-size:clamp(1rem,1.4vw,1.18rem);line-height:1.5}
 .lh-actions{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
