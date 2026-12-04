@@ -1683,6 +1683,125 @@ def learning_adventure():
 def settings():
     return render_template('settings.html')
 
+
+@bp.get("/labs/family")
+def labs_family():
+    """Parent-facing learner profile manager for the signed-in family account."""
+    email = str(session.get("user_email") or "").strip().casefold()
+    admins = {value.strip().casefold() for value in os.getenv("ADMIN_EMAILS", "").split(",") if value.strip()}
+    return render_template(
+        "labs_family.html",
+        is_learning_admin=bool(google.authorized and email and email in admins),
+        noindex=True,
+    )
+
+
+@bp.get("/labs/admin")
+def labs_admin():
+    """Learning-site administration hub; hosting secrets stay in Render."""
+    _light_lab_admin_email()
+    return render_template("labs_admin.html", noindex=True)
+
+
+@bp.route("/labs/account-state", methods=["GET", "PUT"])
+def labs_account_state():
+    """Sync account-scoped Labs localStorage values through Firestore."""
+    email = str(session.get("user_email") or "").strip().casefold()
+    if not email or not google.authorized:
+        return jsonify(error="Sign in to sync family learning data."), 401
+    owner = str(getattr(g, "labs_owner", "") or "")
+    if not owner:
+        return jsonify(error="Account sync is unavailable for this request."), 409
+
+    if request.method == "GET":
+        if not db:
+            return jsonify(error="Cloud sync is temporarily unavailable."), 503
+        token = session.setdefault("_csrf_token", secrets.token_urlsafe(32))
+        try:
+            rows = (
+                db.collection("users").document(email)
+                .collection("learning_state").limit(250).stream()
+            )
+            items = []
+            for snap in rows:
+                row = snap.to_dict() or {}
+                key = row.get("key")
+                if isinstance(key, str) and row.get("deleted") is True:
+                    items.append({"key": key, "deleted": True, "modifiedAt": int(row.get("modifiedAt") or 0)})
+                elif isinstance(key, str) and isinstance(row.get("value"), str):
+                    items.append({"key": key, "value": row["value"], "modifiedAt": int(row.get("modifiedAt") or 0)})
+            return jsonify(owner=owner, csrf=token, items=items)
+        except Exception:
+            current_app.logger.exception("Learning account state could not be read")
+            return jsonify(error="Cloud sync is temporarily unavailable."), 503
+
+    if request.headers.get("Sec-Fetch-Site") == "cross-site":
+        return jsonify(error="Cross-site sync requests are not allowed."), 403
+    if not hmac.compare_digest(owner, request.headers.get("X-Labs-Owner", "")):
+        return jsonify(error="Your account changed. Reload the page to continue."), 409
+    expected = str(session.get("_csrf_token") or "")
+    sent = request.headers.get("X-CSRF-Token", "")
+    if not expected or not sent or not hmac.compare_digest(expected, sent):
+        return jsonify(error="Refresh the page and try again."), 400
+    if not db:
+        return jsonify(error="Cloud sync is temporarily unavailable."), 503
+    if request.content_length is None or request.content_length > 900_000:
+        return jsonify(error="The learning save is too large to sync."), 413
+
+    payload = request.get_json(silent=True)
+    updates = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(updates, list) or len(updates) > 100:
+        return jsonify(error="Invalid learning save."), 400
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    clean = []
+    total_bytes = 0
+    for item in updates:
+        if not isinstance(item, dict):
+            return jsonify(error="Invalid learning save."), 400
+        key = item.get("key")
+        if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", key) or key == "faithsparks.labs.syncmeta.v1":
+            return jsonify(error="Invalid learning save key."), 400
+        modified = item.get("modifiedAt")
+        try:
+            modified = max(0, min(int(modified), now_ms + 300_000))
+        except (TypeError, ValueError, OverflowError):
+            modified = now_ms
+        deleted = item.get("deleted") is True
+        value = item.get("value", "")
+        if not deleted and (not isinstance(value, str) or len(value.encode("utf-8")) > 120_000):
+            return jsonify(error="A learning save is too large to sync."), 413
+        total_bytes += len(key.encode("utf-8")) + (0 if deleted else len(value.encode("utf-8")))
+        if total_bytes > 800_000:
+            return jsonify(error="The learning save is too large to sync."), 413
+        clean.append({"key": key, "value": value, "deleted": deleted, "modifiedAt": modified})
+
+    try:
+        result = check_rate_limit("labs_account_state", email, limit=30, window_seconds=60, fail_closed=True)
+        if not result.allowed:
+            response = jsonify(error="Sync is busy. Your game is still saved on this device.")
+            response.headers["Retry-After"] = str(result.retry_after)
+            return response, 429
+        batch = db.batch()
+        collection = db.collection("users").document(email).collection("learning_state")
+        for item in clean:
+            doc_id = hashlib.sha256(item["key"].encode("utf-8")).hexdigest()
+            ref = collection.document(doc_id)
+            current = ref.get()
+            old = current.to_dict() or {} if current.exists else {}
+            if item["modifiedAt"] <= int(old.get("modifiedAt") or 0):
+                continue
+            row = {"key": item["key"], "deleted": item["deleted"], "modifiedAt": item["modifiedAt"]}
+            if not item["deleted"]:
+                row["value"] = item["value"]
+            batch.set(ref, row)
+        if clean:
+            batch.commit()
+        return jsonify(ok=True)
+    except Exception:
+        current_app.logger.exception("Learning account state could not be saved")
+        return jsonify(error="Cloud sync is temporarily unavailable."), 503
+
+
 @bp.get('/labs/learningadventure/latin')
 def learning_adventure_latin():
     from faithsparks.views.latin_quest import page
