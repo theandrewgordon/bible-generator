@@ -298,7 +298,10 @@ def bodybeat_lab():
     game_file = Path(current_app.static_folder) / 'labs' / 'bodybeat' / 'index.html'
     if not game_file.is_file():
         abort(503)
-    response = send_file(game_file, mimetype='text/html')
+    html = game_file.read_text(encoding='utf-8')
+    html = html.replace("<head>", '<head><script src="/static/js/labs-storage-runtime.js"></script>', 1)
+    response = make_response(html)
+    response.mimetype = 'text/html'
     response.headers['Cache-Control'] = 'private, no-store'
     response.headers['X-Robots-Tag'] = 'noindex, nofollow'
     # Do not copy other Labs routes' no-referrer header: YouTube embeds need referrer identity.
@@ -318,7 +321,10 @@ def chess_coach_lab():
     if not product_is_available('chess-coach'):
         abort(404)
     game_file = Path(current_app.static_folder) / 'labs' / 'chess-coach' / 'index.html'
-    response = send_file(game_file, mimetype='text/html')
+    html = game_file.read_text(encoding='utf-8')
+    html = html.replace("<head>", '<head><script src="/static/js/labs-storage-runtime.js"></script>', 1)
+    response = make_response(html)
+    response.mimetype = 'text/html'
     response.headers.update({
         'Cache-Control': 'private, no-store',
         'X-Robots-Tag': 'noindex, nofollow',
