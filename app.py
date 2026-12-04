@@ -269,7 +269,7 @@ LEARNING_DOMAIN = _clean_domain(LEARNING_DOMAIN)
 PRIMARY_DOMAIN = PRINTABLES_DOMAIN
 _LEARNING_ROUTE_PREFIXES = (
     "/play", "/family-game-night", "/family-bible-bee", "/group-games",
-    "/church-games", "/labs/learningadventure", "/labs/scroll-quest",
+    "/church-games", "/labs/learningadventure", "/labs/latin-quest", "/labs/scroll-quest",
     "/labs/chess-coach", "/labs/bodybeat", "/labs/games", "/same-brain",
 )
 _PRINTABLES_ROUTE_PREFIXES = (
@@ -4272,6 +4272,11 @@ try:
     app.register_blueprint(latin_quest_bp)
 except Exception:
     app.logger.exception("Latin Quest Labs routes could not be registered")
+
+@app.get("/labs/learningadventure/latin")
+def learning_latin_quest_alias():
+    """Preserve the Learning Adventure catalog URL while serving Latin Quest's canonical route."""
+    return redirect(url_for("latin_quest.page"))
 
 # Scroll Quest keeps its standalone release bundle behind the shared Labs gate.
 from faithsparks.views.scroll_quest import bp as scroll_quest_bp
