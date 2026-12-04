@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Family & Learners | Faith Sparks Learning{% endblock %}
+{% block head_extra %}
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="{{ url_for('static', filename='js/labs-players.css', v=static_v) }}">
+{% endblock %}
+{% block content %}
+<main class="container" style="max-width:900px;margin:2rem auto;padding:0 1rem">
+  <nav class="journey-breadcrumb" aria-label="Breadcrumb"><a href="/labs/learningadventure">Learning Adventure</a><span aria-hidden="true">›</span> Family & Learners</nav>
+  <header class="product-hero"><p class="product-kicker">Your family account</p><h1>Family & Learners</h1><p>Manage learner names once. The same profiles are used across Faith Sparks learning games.</p></header>
+  <section class="journey-panel" aria-labelledby="learner-heading">
+    <h2 id="learner-heading">Learner profiles</h2>
+    <p>Profiles and game saves sync to the signed-in parent account, so they can follow your family between devices and sessions.</p>
+    <div id="family-player-manager"></div>
+    <p id="family-sync-status" role="status" aria-live="polite">Checking account sync…</p>
+  </section>
+  {% if is_learning_admin %}<p><a href="/labs/admin">Open Learning Admin</a></p>{% endif %}
+</main>
+{% endblock %}
+{% block extra_scripts %}<script type="module" src="{{ url_for('static', filename='js/labs-family.js', v=static_v) }}"></script>{% endblock %}
