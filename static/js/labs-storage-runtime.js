@@ -41,6 +41,7 @@ let syncConfig = null;
 let syncReady = false;
 const pending = new Map();
 let flushTimer = null;
+let retryDelay = 2000;
 
 function emitSync(status, message) {
   try { globalThis.dispatchEvent(new CustomEvent('faithsparks-labs-sync', {detail:{status,message}})); } catch (_) {}
@@ -79,6 +80,7 @@ function scheduleFlush() {
     pending.clear();
     try {
       await sendUpdates(items);
+      retryDelay = 2000;
       emitSync('synced', 'Family learning data is synced to this account.');
     } catch (_) {
       for (const item of items) {
@@ -86,6 +88,9 @@ function scheduleFlush() {
         if (!current || current.modifiedAt < item.modifiedAt) pending.set(item.key, item);
       }
       emitSync('offline', 'Saved on this device. Cloud sync will retry when available.');
+      const delay = retryDelay;
+      retryDelay = Math.min(30000, retryDelay * 2);
+      flushTimer = setTimeout(scheduleFlush, delay);
       return;
     }
     if (pending.size) scheduleFlush();
@@ -178,7 +183,13 @@ async function syncAccount() {
       changed = true;
     }
     writeMeta();
-    if (uploads.length) await sendUpdates(uploads);
+    if (uploads.length) {
+      for (const item of uploads) pending.set(item.key, item);
+      await sendUpdates(uploads);
+      for (const item of uploads) {
+        if (pending.get(item.key)?.modifiedAt === item.modifiedAt) pending.delete(item.key);
+      }
+    }
     syncReady = true;
     emitSync('synced', 'Family learning data is synced to this account.');
     if (changed) {
@@ -197,6 +208,11 @@ async function syncAccount() {
   } catch (_) {
     syncReady = true;
     emitSync('offline', 'Saved on this device. Cloud sync will retry when available.');
+    if (pending.size) {
+      const delay = retryDelay;
+      retryDelay = Math.min(30000, retryDelay * 2);
+      flushTimer = setTimeout(scheduleFlush, delay);
+    }
   }
 }
 
