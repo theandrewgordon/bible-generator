@@ -34,6 +34,29 @@ function readMeta() {
 }
 
 let meta = readMeta();
+function migrateLegacyGameStorage() {
+  if (!scope || !nativeStorage) return;
+  const marker = 'faithsparks.labs.legacy-migrated.v1';
+  try {
+    if (nativeStorage.getItem(marker)) return;
+    const keys = Object.keys(nativeStorage).filter(key =>
+      !key.startsWith('faithsparks.labs.account.') &&
+      key !== marker &&
+      /^(faithsparks[._:-]|labs[._:-]|mathFact|grammar|geo[._:-]|latin[._:-]|scrollquest[._:-]|bodybeat[._:-]|chess[._:-]|caseyMailProfiles|tessasGames[._:-])/i.test(key)
+    );
+    const now = Date.now();
+    for (const key of keys) {
+      const value = nativeStorage.getItem(key);
+      if (value !== null && nativeStorage.getItem(prefix + key) === null) {
+        nativeStorage.setItem(prefix + key, value);
+        meta[key] = {modifiedAt:now, deleted:false};
+      }
+    }
+    nativeStorage.setItem(marker, '1');
+    if (Object.keys(meta).length) nativeStorage.setItem(prefix + syncMetaKey, JSON.stringify(meta));
+  } catch (_) {}
+}
+migrateLegacyGameStorage();
 function writeMeta() {
   try { scopedStore()?.setItem(labsStorageKey(syncMetaKey), JSON.stringify(meta)); } catch (_) {}
 }
