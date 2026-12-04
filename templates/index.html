@@ -40,635 +40,97 @@ site_content.home_cta_url if positioning_v2 and site_content.home_cta_url else u
   }
 </script>
 
-<!-- Preload hero for faster LCP -->
-<link rel="preload" as="image" href="{{ hero_images[0] }}" />
 
-<!-- Homepage hero + sections -->
-<style>
-  .hero .cta-row {
-    display: flex;
-    gap: 0.7rem;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .hero .button.ghost {
-    background: rgba(15, 23, 42, 0.28);
-    border-color: rgba(255, 255, 255, 0.55);
-    color: #fff;
-  }
-  .hero .button.ghost:hover {
-    background: rgba(15, 23, 42, 0.38);
-    border-color: rgba(255, 255, 255, 0.7);
-  }
-
-  /* =========================
-   HERO (rotator)
-   ========================= */
-
-  .hero-rotator {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-
-    min-height: clamp(420px, 65vh, 560px);
-    padding: clamp(1.75rem, 3vw, 2.75rem);
-    margin-bottom: clamp(2.5rem, 4vw, 3.5rem);
-
-    overflow: hidden;
-    border-radius: 24px;
-    color: #fff;
-    box-shadow: 0 18px 60px rgba(15, 23, 42, 0.25);
-  }
-
-  /* Background images */
-  .hero-rotator .hero-media {
-    position: absolute;
-    inset: 0;
-    background-position: center;
-    background-size: cover;
-    transition: opacity 0.9s ease;
-    will-change: opacity;
-  }
-
-  .hero-rotator .hero-media::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      rgba(15, 23, 42, 0.7),
-      rgba(14, 165, 233, 0.35)
-    );
-  }
-
-  .hero-rotator .hero-media.hero-media--hidden {
-    opacity: 0;
-  }
-  .hero-rotator .hero-media.hero-media--visible {
-    opacity: 1;
-  }
-
-  /* Foreground content */
-  .hero-rotator .hero-content {
-    position: relative;
-    z-index: 1;
-    max-width: 520px;
-  }
-
-  /* Clarifier line (overrides .muted on hero) */
-  .hero-rotator .hero-clarifier {
-    margin-top: 0.25rem;
-    margin-bottom: 0.9rem;
-    max-width: 38rem;
-
-    color: rgba(255, 255, 255, 0.92);
-    opacity: 1;
-    font-size: 0.95rem;
-    line-height: 1.35;
-  }
-
-  .hero-rotator .hero-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-
-    margin-bottom: 0.75rem;
-    padding: 0.4rem 0.75rem;
-    border-radius: 999px;
-
-    font-weight: 600;
-    font-size: 0.78rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    background: rgba(15, 23, 42, 0.35);
-  }
-
-  .hero-rotator .hero-title {
-    margin: 0 0 0.65rem;
-    font-size: clamp(2.1rem, 4vw, 3rem);
-    font-weight: 800;
-    line-height: 1.1;
-  }
-
-  .hero-rotator .hero-sub {
-    margin-bottom: 0.6rem;
-    font-size: clamp(1.05rem, 1.6vw, 1.25rem);
-  }
-
-  /* CTA row */
-  .hero-rotator .cta-row {
-    display: flex;
-    gap: 0.7rem;
-    flex-wrap: wrap;
-  }
-
-  /* Buttons inside hero */
-  .hero-rotator .button.primary {
-    background: #0c855d;
-    border-color: #0d9466;
-    color: #fff;
-    font-weight: 700;
-    padding: 0.85rem 1.4rem;
-  }
-
-  .hero-rotator .button.primary:hover {
-    background: #0ea271;
-    border-color: #0c7f57;
-  }
-
-  .hero-rotator .button.ghost {
-    border-color: rgba(255, 255, 255, 0.65);
-    color: #fff;
-  }
-
-  /* Stats row */
-  .hero-rotator .hero-stat-row {
-    margin-top: clamp(1.4rem, 2vw, 1.8rem);
-    display: flex;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-  }
-
-  .hero-rotator .hero-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.2rem;
-
-    padding: 0.55rem 0.8rem;
-    border-radius: 12px;
-    background: rgba(15, 23, 42, 0.25);
-  }
-
-  .hero-rotator .hero-stat-icon {
-    font-size: 0.72rem;
-    line-height: 1.1;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    font-weight: 700;
-    opacity: 0.85;
-  }
-
-  .hero-rotator .hero-stat-content {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.2;
-  }
-
-  .hero-rotator .hero-stat strong {
-    font-size: 1.35rem;
-    font-weight: 800;
-  }
-
-  .hero-rotator .hero-stat span {
-    font-size: 0.9rem;
-    opacity: 0.9;
-  }
-
-  .hero-rotator .cta-note {
-    margin-top: 0.4rem;
-    color: rgba(255, 255, 255, 0.92);
-  }
-
-  /* Proverb / game cards */
-  .hero-rotator .daily-proverb {
-    margin-top: 0.9rem;
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    justify-content: space-between;
-
-    padding: 0.8rem 1rem;
-    border-radius: 14px;
-    background: rgba(15, 23, 42, 0.28);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-  }
-
-  .hero-rotator .daily-label {
-    margin-bottom: 0.25rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-size: 0.7rem;
-    opacity: 0.8;
-  }
-
-  .hero-rotator .daily-text {
-    font-weight: 700;
-  }
-  .hero-rotator .daily-ref {
-    font-size: 0.85rem;
-    opacity: 0.9;
-  }
-
-  /* =========================
-   SECTIONS (homepage)
-   ========================= */
-
-  .section-muted {
-    background: linear-gradient(135deg, #f8fbff 0%, #f4f6fb 100%);
-    border-radius: 28px;
-    padding: clamp(2.2rem, 3.5vw, 3rem);
-    margin-bottom: clamp(2.8rem, 4vw, 4rem);
-    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
-  }
-
-  .value-props {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1.1rem;
-    margin-bottom: clamp(2.5rem, 4vw, 3.5rem);
-  }
-
-  .value-card {
-    padding: 1rem;
-    border-radius: 16px;
-    background: var(--box, #fff);
-    box-shadow: var(--card-shadow);
-    border: 1px solid rgba(15, 23, 42, 0.05);
-  }
-
-  .value-card h3 {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-
-    margin-bottom: 0.4rem;
-    font-size: 1rem;
-  }
-
-  .value-card p {
-    margin: 0;
-    font-size: 0.95rem;
-  }
-
-  /* Testimonials */
-  .testimonial-band {
-    padding: clamp(2rem, 3.5vw, 2.75rem);
-    border-radius: 24px;
-    background: linear-gradient(
-      135deg,
-      rgba(15, 118, 110, 0.12),
-      rgba(56, 189, 248, 0.18)
-    );
-    margin-bottom: clamp(2.8rem, 4vw, 3.8rem);
-  }
-
-  .testimonial-band h2 {
-    margin-top: 0;
-    margin-bottom: 1.25rem;
-    text-align: center;
-  }
-
-  .testimonial-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1.2rem;
-  }
-
-  .testimonial-card {
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 16px;
-    padding: 1.1rem;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-  }
-
-  .testimonial-card p {
-    margin: 0 0 0.8rem;
-    font-size: 0.95rem;
-  }
-  .testimonial-author {
-    font-weight: 600;
-  }
-
-  /* How it works */
-  .how-it-works {
-    margin-bottom: clamp(2.5rem, 4vw, 3.5rem);
-  }
-
-  .how-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1.2rem;
-  }
-
-  .how-step {
-    padding: 1.2rem;
-    border-radius: 16px;
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    background: var(--box, #fff);
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-  }
-
-  .how-step h3 {
-    margin-top: 0;
-    margin-bottom: 0.5rem;
-    font-size: 1.05rem;
-  }
-
-  .how-offer {
-    margin: 0.35rem 0 0.75rem;
-  }
-
-  .how-step-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0 0 0.75rem;
-  }
-
-  .how-step-actions .button {
-    padding: 0.55rem 0.9rem;
-    text-decoration: none;
-  }
-
-  /* About band */
-  .about-band {
-    display: grid;
-    gap: 1.5rem;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: center;
-    margin-bottom: clamp(2.5rem, 4vw, 3.5rem);
-  }
-
-  .about-band img {
-    width: 100%;
-    height: auto;
-    border-radius: 18px;
-    box-shadow: var(--card-shadow);
-  }
-
-  /* Closing / FAQ */
-  .closing-band {
-    display: grid;
-    gap: 1.5rem;
-
-    border-radius: 24px;
-    background: #fdf8f1;
-    border: 1px solid rgba(218, 181, 128, 0.35);
-    padding: clamp(2rem, 3.5vw, 2.75rem);
-    margin-bottom: clamp(2.5rem, 4vw, 3.5rem);
-  }
-
-  .closing-top {
-    display: grid;
-    gap: 1.2rem;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  }
-
-  .closing-card {
-    background: rgba(255, 255, 255, 0.85);
-    border-radius: 16px;
-    padding: 1rem;
-    border: 1px solid rgba(218, 181, 128, 0.25);
-    box-shadow: 0 12px 30px rgba(166, 94, 46, 0.08);
-  }
-
-  .closing-card h3 {
-    margin-top: 0;
-    margin-bottom: 0.45rem;
-    font-size: 1.05rem;
-  }
-
-  .closing-card ul {
-    margin: 0.4rem 0 0;
-    padding-left: 1.2rem;
-  }
-  .closing-card ul li {
-    margin-bottom: 0.35rem;
-  }
-
-  .faq-list details {
-    border: 1px solid rgba(15, 23, 42, 0.06);
-    border-radius: 12px;
-    padding: 0.8rem 1rem;
-    margin-bottom: 0.7rem;
-    background: color-mix(in oklab, var(--box), white 4%);
-    box-shadow: none;
-  }
-
-  .faq-list summary {
-    font-weight: 600;
-    font-size: 0.95rem;
-    letter-spacing: 0.01em;
-    cursor: pointer;
-  }
-
-  /* =========================
-   RESPONSIVE
-   ========================= */
-
-  @media (prefers-reduced-motion: reduce) {
-    .hero-rotator .hero-media {
-      transition: none !important;
-    }
-  }
-  @media (max-width: 860px) {
-    .hero-rotator {
-      min-height: 440px;
-      padding: 1.75rem;
-    }
-    .hero-rotator .hero-stat-row {
-      gap: 1rem;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .closing-top {
-      grid-template-columns: 1fr;
-    }
-
-    .hero-rotator {
-      min-height: 360px;
-      padding: 1.4rem;
-    }
-
-    .hero-rotator .cta-row {
-      flex-direction: column;
-      align-items: stretch;
-    }
-
-    .hero-rotator .hero-title {
-      font-size: clamp(1.85rem, 6.5vw, 2.2rem);
-    }
-
-    .hero-rotator .hero-sub {
-      font-size: 1rem;
-    }
-
-    /* Compact one-line chips so the task cards are reached sooner on phones. */
-    .hero-rotator .hero-stat-row {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-    .hero-rotator .hero-stat {
-      padding: 0.4rem 0.7rem;
-      border-radius: 999px;
-    }
-    .hero-rotator .hero-stat-icon,
-    .hero-rotator .hero-stat-content span,
-    .hero-rotator .hero-clarifier {
-      display: none;
-    }
-    .hero-rotator .hero-stat strong {
-      font-size: 0.95rem;
-    }
-
-    .hero-rotator .daily-proverb {
-      flex-direction: column;
-      align-items: stretch;
-    }
-
-    .about-band {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
-{% endblock %} {% block content %}
-<section
-  class="hero hero-rotator"
-  aria-label="A family learning from Scripture together"
->
-  <div
-    class="hero-media hero-media--visible"
-    style="background-image: url('{{ hero_images[0] }}')"
-  ></div>
-  <div class="hero-content">
-    <span class="hero-kicker">Built for family life</span>
-    <h1 class="hero-title">{{ site_content.home_title if positioning_v2 and site_content.home_title else 'Bring Scripture into your homeschool day without adding more prep.' }}</h1>
-
-    <p class="hero-sub">
-      {{ site_content.home_subtitle if positioning_v2 and site_content.home_subtitle else 'Make today’s worksheet in seconds, plan a family Scripture week from one passage, or find a ready-to-print Bible activity.' }}
-    </p>
-
-    <p class="hero-clarifier muted small">
-      {{ faith_sparks_mission }}
-    </p>
-
-    <div class="cta-row">
-      <a class="button primary" href="{{ hero_cta_url }}"
-        >{{ hero_cta_text }}</a
-      >
-      <a class="button ghost" href="{{ url_for('public.lesson_pack', mode='family') }}">Plan a Scripture week</a>
-      <a class="button ghost" href="https://faithsparkslearning.com">Explore learning games</a>
-      <a class="button ghost" href="{{ url_for('worship') }}">Prepare worship</a>
+<link rel="stylesheet" href="{{ url_for('static', filename='printables-home.css', v=static_v) }}">
+{% endblock %}
+{% block content %}
+<div class="printables-home">
+  <section class="ph-hero hero-rotator" aria-labelledby="ph-title">
+    <div class="hero-media hero-media--visible" style="background-image: url('{{ hero_images[0] }}')" aria-hidden="true"></div>
+    <div class="ph-hero-copy hero-content">
+      <h1 class="ph-title hero-title" id="ph-title">{{ site_content.home_title if positioning_v2 and site_content.home_title else 'Bring Scripture into your homeschool day without adding more prep.' }}</h1>
+      <p class="ph-lead hero-sub">{{ site_content.home_subtitle if positioning_v2 and site_content.home_subtitle else 'Make today’s worksheet in seconds, plan a family Scripture week from one passage, or find a ready-to-print Bible activity.' }}</p>
+      <p class="ph-mission hero-clarifier muted small">{{ faith_sparks_mission }}</p>
+      <div class="ph-actions cta-row">
+        <a class="ph-button ph-button-primary" href="{{ hero_cta_url }}">{{ hero_cta_text }}</a>
+        <a class="ph-button ph-button-secondary" href="{{ url_for('public.lesson_pack', mode='family') }}">Plan a Scripture week</a>
+      </div>
+      <p class="ph-start-note">Choose a task or <a href="{{ url_for('public.start_here') }}">start here</a>.</p>
     </div>
-    <div class="hero-stat-row">
-      <div class="hero-stat">
-        <span class="hero-stat-icon" aria-hidden="true">For real family life</span>
-        <div class="hero-stat-content">
-          <strong>Mixed-age friendly</strong>
-          <span>across ages and ability levels</span>
+    <aside class="ph-sheet" aria-label="Today’s printable preview">
+      <div class="ph-sheet-head">
+        <span>Faith Sparks</span>
+        <span>Family activity</span>
+      </div>
+      {% if proverb_of_day %}
+      <div class="ph-proverb">
+        <p class="ph-sheet-label">Proverb of the day</p>
+        <blockquote>{{ proverb_of_day.text }}</blockquote>
+        <p class="ph-reference">{{ proverb_of_day.reference }}</p>
+        <div class="ph-writing-lines" aria-hidden="true"><span></span><span></span><span></span></div>
+        <a class="ph-sheet-action" data-proverb-link data-proverb-ref="{{ proverb_of_day.reference }}" href="{{ url_for('generate', verse=proverb_of_day.verse_param) }}">Print today’s proverb</a>
+      </div>
+      {% else %}
+      <div class="ph-proverb">
+        <p class="ph-sheet-label">Ready for today</p>
+        <h2>A small page can start a good conversation.</h2>
+        <div class="ph-writing-lines" aria-hidden="true"><span></span><span></span><span></span></div>
+        <a class="ph-sheet-action" href="{{ hero_cta_url }}">{{ hero_cta_text }}</a>
+      </div>
+      {% endif %}
+      {% if game_of_week %}
+      <div class="ph-week-game">
+        <p>Printable game of the week</p>
+        <a data-game-link href="{{ url_for('games_detail', slug=game_of_week.slug) }}">{{ game_of_week.title }}</a>
+      </div>
+      {% endif %}
+    </aside>
+  </section>
+
+  <ul class="ph-proof-list" aria-label="Faith Sparks approach">
+    <li><strong>Mixed-age friendly</strong><span>Across ages and ability levels</span></li>
+    <li><strong>Low prep</strong><span>Useful in minutes, not hours</span></li>
+    <li><strong>Scripture-centered</strong><span>The passage stays at the center</span></li>
+  </ul>
+
+  <section class="ph-tools how-it-works" id="how-it-works" aria-labelledby="ph-tools-title">
+    <h2 id="ph-tools-title">What would help today?</h2>
+    <div id="continue-last-tool"></div>
+    <div class="ph-tool-grid how-grid">
+      <article class="ph-tool how-step">
+        <h3>Prepare</h3>
+        <p>Build an all-age gathering, worksheet, or printable from Scripture.</p>
+        <a href="{{ url_for('public.prepare') }}">See preparation tools</a>
+      </article>
+      <article class="ph-tool how-step">
+        <h3>Worship</h3>
+        <p>Plan the service and run clear, low-latency lyrics in the room.</p>
+        <a href="{{ url_for('worship') }}">Open Worship</a>
+      </article>
+      <article class="ph-tool how-step">
+        <h3>Print and play</h3>
+        <p>Find word searches, crosswords, matching activities, and other ready-to-print Bible games.</p>
+        <div class="ph-tool-actions">
+          <a href="{{ url_for('games') }}">Browse printable games</a>
+          <a href="https://faithsparkslearning.com">Explore interactive games</a>
         </div>
-      </div>
-      <div class="hero-stat">
-        <span class="hero-stat-icon" aria-hidden="true">Start quickly</span>
-        <div class="hero-stat-content">
-          <strong>Low prep</strong>
-          <span>useful in minutes, not hours</span>
-        </div>
-      </div>
-      <div class="hero-stat">
-        <span class="hero-stat-icon" aria-hidden="true">Bible first</span>
-        <div class="hero-stat-content">
-          <strong>Scripture-centered</strong>
-          <span>the passage stays at the center</span>
-        </div>
-      </div>
+      </article>
     </div>
-    <p class="muted small cta-note">
-      Choose a task above, or explore tools for your family or church.
-      <a href="{{ url_for('public.start_here') }}">Start here</a>.
-    </p>
-    {% if proverb_of_day %}
-    <div class="daily-proverb">
-      <div class="daily-copy">
-        <div class="daily-label">Proverb of the day</div>
-        <div class="daily-text">{{ proverb_of_day.text }}</div>
-        <div class="daily-ref">{{ proverb_of_day.reference }}</div>
-      </div>
-      <a
-        class="button ghost"
-        data-proverb-link
-        data-proverb-ref="{{ proverb_of_day.reference }}"
-        href="{{ url_for('generate', verse=proverb_of_day.verse_param) }}"
-      >
-        Print today’s proverb
-      </a>
-    </div>
-    {% endif %} {% if game_of_week %}
-    <div class="daily-proverb game-of-week">
-      <div class="daily-copy">
-        <div class="daily-label">Game of the week</div>
-        <div class="daily-text">{{ game_of_week.title }}</div>
-        <div class="daily-ref">Printable Bible game</div>
-      </div>
-      <a
-        class="button ghost"
-        data-game-link
-        href="{{ url_for('games_detail', slug=game_of_week.slug) }}"
-      >
-        Play {{ game_of_week.title }}
-      </a>
-    </div>
-    {% endif %}
-  </div>
-</section>
+    <p class="ph-shared-note">One Faith Sparks account and library, with focused tools for each moment.</p>
+  </section>
 
-<section class="how-it-works" id="how-it-works">
-  <h2>What would help today?</h2><div id="continue-last-tool"></div>
-  <div class="how-grid">
-    <article class="how-step">
-      <h3>Prepare</h3>
-      <p>Build an all-age gathering, worksheet, or printable from Scripture.</p>
-      <a href="{{ url_for('public.prepare') }}">See preparation tools</a>
-    </article>
-    <article class="how-step">
-      <h3>Worship</h3>
-      <p>Plan the service and run clear, low-latency lyrics in the room.</p>
-      <a href="{{ url_for('worship') }}">Open Worship</a>
-    </article>
-    <article class="how-step">
-      <h3>Print &amp; play</h3>
-      <p>Find word searches, crosswords, matching activities, and other ready-to-print Bible games.</p>
-      <a class="button primary" href="{{ url_for('games') }}">Browse printable games</a>
-      <a class="button ghost" href="https://faithsparkslearning.com">Explore interactive games</a>
-    </article>
-  </div>
-  <p class="muted small" style="margin-top: 0.6rem">
-    One Faith Sparks account and library, with focused tools for each moment.
-  </p>
-</section>
-
-<section class="worship-pillar" aria-labelledby="worship-pillar-h">
-  <style>
-    .worship-pillar{margin:clamp(2.5rem,4vw,3.5rem) 0}
-    .worship-pillar-inner{
-      background:linear-gradient(135deg, color-mix(in srgb, var(--primary) 14%, var(--box)), var(--box));
-      border:1px solid color-mix(in srgb, var(--primary) 22%, transparent);
-      border-radius:20px;padding:clamp(1.5rem,3vw,2.25rem)}
-    .worship-pillar-kicker{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin:0 0 .35rem}
-    .worship-pillar h2{margin:.1rem 0 .5rem;font-size:clamp(1.4rem,2vw + 1rem,1.9rem)}
-    .worship-pillar > .worship-pillar-inner > p{color:var(--text-secondary);margin:0 0 1rem;max-width:48ch}
-    .worship-pillar .feat{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1.15rem;padding:0;list-style:none}
-    .worship-pillar .feat li{font-size:.84rem;font-weight:600;color:var(--text);background:var(--background);border:1px solid #e2e8f0;border-radius:999px;padding:5px 12px}
-  </style>
-  <div class="worship-pillar-inner">
-    <p class="worship-pillar-kicker">Worship for house churches</p>
-    <h2 id="worship-pillar-h">Build and lead the set from the room</h2>
-    <p>
-      Turn songs into clear projection slides, a phone-friendly stage view, and
-      printable lyric sheets—with a shared library that works for a small team.
-    </p>
-    <ul class="feat">
-      <li>PowerPoint export</li>
-      <li>Mobile swipe view</li>
-      <li>Lyric sheets (PDF)</li>
-      <li>Shared church library</li>
-    </ul>
-    <a class="button" href="{{ url_for('worship') }}">Open the worship builder</a>
-  </div>
-</section>
+  <section class="ph-worship worship-pillar" aria-labelledby="worship-pillar-h">
+    <div class="ph-worship-inner worship-pillar-inner">
+      <h2 id="worship-pillar-h">Build and lead the set from the room</h2>
+      <p>For house churches: turn songs into clear projection slides, a phone-friendly stage view, and printable lyric sheets, with a shared library for a small team.</p>
+      <ul class="ph-feature-list feat">
+        <li>PowerPoint export</li>
+        <li>Mobile swipe view</li>
+        <li>Lyric sheets (PDF)</li>
+        <li>Shared church library</li>
+      </ul>
+      <a class="ph-button ph-button-light" href="{{ url_for('worship') }}">Open the worship builder</a>
+    </div>
+  </section>
+</div>
 {% endblock %}
