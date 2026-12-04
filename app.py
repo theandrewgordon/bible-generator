@@ -403,7 +403,7 @@ app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 if APP_ENV in {"prod", "production"}:
     # Cookies cannot span the two unrelated domains. A fresh host-only cookie
     # name avoids collisions with the old .faithsparksprintables.com cookie.
-    app.config.pop("SESSION_COOKIE_DOMAIN", None)
+    app.config["SESSION_COOKIE_DOMAIN"] = None
     app.config["SESSION_COOKIE_NAME"] = os.getenv("SESSION_COOKIE_NAME", "faithsparks_session_v2")
 
 # Respect proxy headers (Render/Cloudflare) when enabled
