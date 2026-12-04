@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faith Sparks — Two Homepage Drafts</title>
+  <style>
+    :root{--ink:#18313a;--muted:#5e7175;--teal:#0a7a7c;--blue:#3868d9;--gold:#d9a94b;--cream:#fffaf0;--paper:#fff;--line:#e4e9e6;--soft:#edf5f3;--shadow:0 14px 38px #18313a12}
+    *{box-sizing:border-box}body{margin:0;background:#eef2ef;color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:inherit}.preview-bar{background:#18313a;color:#fff;padding:10px 20px;text-align:center;font-size:.82rem;letter-spacing:.03em}
+    .switcher{position:sticky;top:0;z-index:5;display:flex;justify-content:center;gap:10px;padding:12px;background:#ffffffed;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+    .switcher a{padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:750}.switcher a:first-child{background:var(--teal);color:#fff}.switcher a:last-child{background:#eef0fc;color:#334b9b}
+    .page{max-width:1120px;margin:30px auto 64px;padding:0 22px}.site-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 0 20px}.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Georgia,serif;font-size:1.35rem;font-weight:700}.brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#e8f3ef;color:var(--teal);font-family:system-ui;font-size:1.3rem}.nav{display:flex;align-items:center;gap:18px;color:#425961;font-size:.92rem}.nav a{text-decoration:none}.nav .signin{padding:8px 15px;border:1px solid #cddbd7;border-radius:999px;font-weight:700}
+    .hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.18fr .82fr;gap:28px;align-items:center;min-height:360px;padding:clamp(30px,6vw,66px);border-radius:30px;background:radial-gradient(ellipse at 86% 22%,#d9ebf0 0,transparent 34%),linear-gradient(135deg,#f7fbf4,#eaf4ef);box-shadow:var(--shadow)}
+    .hero.learning{background:radial-gradient(ellipse at 88% 15%,#e6ddfa 0,transparent 36%),linear-gradient(135deg,#f7f6ff,#edf3fc)}
+    .eyebrow{margin:0 0 12px;color:var(--teal);font-size:.76rem;font-weight:850;letter-spacing:.13em;text-transform:uppercase}.learning .eyebrow{color:#5264b8}
+    h1,h2,h3,p{margin-top:0}.hero h1{max-width:650px;margin-bottom:15px;font:700 clamp(2.35rem,5vw,4rem)/1.03 Georgia,serif;letter-spacing:-.035em}.hero p.lede{max-width:570px;color:#4e6469;font-size:1.12rem}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:23px 0 0}.button{display:inline-flex;align-items:center;justify-content:center;padding:11px 17px;border-radius:12px;background:var(--teal);color:white;text-decoration:none;font-weight:800}.learning .button{background:#5264b8}.button.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+    .hero-art{display:grid;place-items:center;min-height:230px}.art-card{width:min(100%,330px);padding:20px;border-radius:22px;background:#ffffffd9;box-shadow:0 16px 35px #18313a17;transform:rotate(2deg)}.art-card .mini-title{font:700 1.25rem Georgia,serif}.art-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}.art-grid span{display:grid;place-items:center;aspect-ratio:1;border-radius:13px;background:#e5f1eb;font-size:1.45rem}.learning .art-grid span{background:#ece9fb}
+    .trust{display:flex;gap:16px;flex-wrap:wrap;margin-top:23px;color:#52686b;font-size:.86rem}.trust span:before{content:"✓";margin-right:6px;color:var(--teal);font-weight:900}
+    .section{margin:52px 0}.section-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:18px}.section-heading h2{margin:0;font:700 clamp(1.7rem,3vw,2.4rem)/1.1 Georgia,serif}.section-heading p{max-width:520px;margin:0;color:var(--muted)}
+    .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.cards.three{grid-template-columns:repeat(3,minmax(0,1fr))}.card{display:flex;flex-direction:column;min-height:190px;padding:21px;border:1px solid var(--line);border-radius:19px;background:var(--paper);box-shadow:0 7px 24px #18313a08}.card .icon{display:grid;place-items:center;width:43px;height:43px;margin-bottom:14px;border-radius:14px;background:var(--soft);font-size:1.35rem}.learning-page .card .icon{background:#f0edfc}.card h3{margin-bottom:7px;font:700 1.25rem/1.15 Georgia,serif}.card p{margin-bottom:15px;color:var(--muted);font-size:.92rem}.card a{margin-top:auto;color:var(--teal);font-weight:800;text-decoration:none}.learning-page .card a{color:#5264b8}.badge{align-self:flex-start;margin:0 0 9px;padding:3px 8px;border-radius:999px;background:#f8edcc;color:#765417;font-size:.7rem;font-weight:850;text-transform:uppercase;letter-spacing:.06em}
+    .feature{display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px;padding:28px;border-radius:22px;background:#18313a;color:#fff}.feature h2{margin-bottom:8px;font:700 1.8rem Georgia,serif}.feature p{max-width:670px;margin:0;color:#d9e3e1}.feature .button{background:#fff;color:#18313a;white-space:nowrap}
+    .pathways{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.pathway{padding:23px;border-radius:18px;background:#f3f6f3;border-top:4px solid var(--gold)}.pathway h3{margin-bottom:8px;font:700 1.2rem Georgia,serif}.pathway p{margin:0;color:var(--muted);font-size:.92rem}
+    .callout{padding:24px 27px;border:1px solid #dce7e3;border-radius:20px;background:#fff}.callout p:last-child{margin-bottom:0}.footer{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:25px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}.footer a{color:inherit;text-decoration:none}.page[hidden]{display:none}
+    @media(max-width:850px){.hero{grid-template-columns:1fr}.hero-art{display:none}.cards,.cards.three{grid-template-columns:repeat(2,minmax(0,1fr))}.pathways{grid-template-columns:1fr}.nav{gap:10px}}
+    @media(max-width:560px){.page{margin-top:18px;padding:0 14px}.site-header{align-items:flex-start}.nav a:not(.signin){display:none}.hero{padding:28px 22px;border-radius:23px}.hero h1{font-size:2.55rem}.cards,.cards.three{grid-template-columns:1fr}.section{margin:38px 0}.section-heading{display:block}.section-heading p{margin-top:8px}.feature{grid-template-columns:1fr}.feature .button{justify-self:start}.switcher{gap:5px}.switcher a{padding:8px 10px;font-size:.86rem}}
+  </style>
+</head>
+<body>
+  <div class="preview-bar">DRAFT PREVIEW · Two separate homepages, one shared Faith Sparks platform</div>
+  <nav class="switcher" aria-label="Choose homepage preview">
+    <a href="#learning" data-page="learning">Faith Sparks Learning</a>
+    <a href="#printables" data-page="printables">Faith Sparks Printables</a>
+  </nav>
+
+  <main class="page learning-page" id="learning">
+    <header class="site-header">
+      <a class="brand" href="#learning"><span class="brand-mark">✦</span>Faith Sparks Learning</a>
+      <nav class="nav" aria-label="Learning navigation"><a href="#subjects">Subjects</a><a href="#bible-games">Bible games</a><a href="#more-play">More to play</a><a class="signin" href="https://faithsparkslearning.com/login/google/start">Sign in</a></nav>
+    </header>
+    <section class="hero learning">
+      <div>
+        <p class="eyebrow">Playful practice for curious learners</p>
+        <h1>Learning that feels like an adventure.</h1>
+        <p class="lede">Explore homeschool subjects, practice Scripture, and play together. Choose a short activity and pick up where your family left off.</p>
+        <div class="actions"><a class="button" href="#subjects">Explore learning games</a><a class="button alt" href="#bible-games">Find a family game</a></div>
+        <div class="trust"><span>Made for family learning</span><span>Choose a subject and start</span><span>One Faith Sparks account</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="art-card"><div class="mini-title">Today’s adventure</div><div>Pick a path. Try a challenge. Celebrate progress.</div><div class="art-grid"><span>🔤</span><span>➗</span><span>🗺️</span><span>📜</span><span>⭐</span><span>🎲</span></div></div></div>
+    </section>
+
+    <section class="section" id="subjects">
+      <div class="section-heading"><h2>Choose a subject</h2><p>Short, interactive practice in four subjects, gathered in one Learning Adventure.</p></div>
+      <div class="cards">
+        <article class="card"><span class="icon">🌿</span><h3>Grammar Grove</h3><p>Explore parts of speech, build sentences, and try sentence diagrams.</p><a href="https://faithsparkslearning.com/labs/learningadventure/grammar">Explore grammar →</a></article>
+        <article class="card"><span class="icon">🔢</span><h3>Math Fact Adventure</h3><p>Practice number sentences, missing numbers, and story problems at your learner’s level.</p><a href="https://faithsparkslearning.com/labs/learningadventure/math">Explore math →</a></article>
+        <article class="card"><span class="icon">🏛️</span><h3>Latin Quest</h3><p>Build vocabulary with translation practice, listening, and flashcards.</p><a href="https://faithsparkslearning.com/labs/learningadventure/latin">Explore Latin →</a></article>
+        <article class="card"><span class="icon">🧭</span><h3>Geo Detectives!</h3><p>Investigate maps, places, and landscape clues through visual mysteries.</p><a href="https://faithsparkslearning.com/labs/learningadventure/geo">Explore geography →</a></article>
+      </div>
+    </section>
+
+    <section class="feature"><div><p class="eyebrow" style="color:#f1cb75">Included with Plus</p><h2>Learning Adventure</h2><p>Open the subject hub to choose a learner, return to a subject, or browse the full collection. Subject practice is currently part of Plus.</p></div><a class="button" href="https://faithsparkslearning.com/labs/learningadventure">Open Learning Adventure</a></section>
+
+    <section class="section" id="bible-games">
+      <div class="section-heading"><h2>Bible and family games</h2><p>Play that brings people together, with Scripture and shared participation at the center.</p></div>
+      <div class="cards three">
+        <article class="card"><span class="icon">🐝</span><h3>Family Bible Bee</h3><p>Host a Scripture quiz with a shared screen and phones as controllers.</p><a href="https://faithsparkslearning.com/family-bible-bee">Start a Bible Bee →</a></article>
+        <article class="card"><span class="icon">🎉</span><h3>Family Game Night</h3><p>Start with a free round of a room-friendly Bible game; unlock the full set when you’re ready.</p><a href="https://faithsparkslearning.com/family-game-night">Play together →</a></article>
+        <article class="card"><span class="icon">📖</span><h3>Scroll Quest</h3><span class="badge">Beta</span><p>Explore Bible-story chapters in a 3D adventure for solo or local family play.</p><a href="https://faithsparkslearning.com/labs/scroll-quest">Explore Scroll Quest →</a></article>
+      </div>
+    </section>
+
+    <section class="section" id="more-play">
+      <div class="section-heading"><h2>More ways to practice and play</h2><p>Some experiences are still in Labs. Their labels should stay visible so families know what is ready.</p></div>
+      <div class="cards three">
+        <article class="card"><span class="icon">♟️</span><span class="badge">Lab experiment</span><h3>Chess Coach</h3><p>Play on a board or on screen, with move checks, spoken replies, and hints.</p><a href="https://faithsparkslearning.com/labs/chess-coach">View Chess Coach →</a></article>
+        <article class="card"><span class="icon">🎵</span><span class="badge">Lab experiment</span><h3>BodyBeat</h3><p>Move to the rhythm, reach for targets, and play solo or with a partner.</p><a href="https://faithsparkslearning.com/labs/bodybeat">View BodyBeat →</a></article>
+        <article class="card"><span class="icon">🖨️</span><h3>Printable Bible games</h3><p>Take word searches, crosswords, and matching games to the table or co-op.</p><a href="https://faithsparksprintables.com/games">Browse printable games →</a></article>
+      </div>
+      <div class="callout" style="margin-top:16px"><strong>Private preview note:</strong> Games Lab currently includes Gordon Ice Cream Town, Gordon Window Washing, Gordon Mail Run, and Gordon Family Stables behind beta access. Keep those off the public launch page until you decide they’re ready for families beyond the current test group.</div>
+    </section>
+    <footer class="footer"><span>Faith Sparks Learning · Part of Faith Sparks</span><span><a href="https://faithsparksprintables.com">Printables &amp; family tools</a> · <a href="https://faithsparksprintables.com/privacy">Privacy</a> · <a href="https://faithsparksprintables.com/terms">Terms</a></span></footer>
+  </main>
+
+  <main class="page" id="printables" hidden>
+    <header class="site-header">
+      <a class="brand" href="#printables"><span class="brand-mark">✦</span>Faith Sparks Printables</a>
+      <nav class="nav" aria-label="Printables navigation"><a href="#prepare">Prepare</a><a href="#resources">Printables</a><a href="#worship">Worship</a><a href="#family-tools">Family tools</a><a class="signin" href="https://faithsparksprintables.com/login/google/start">Sign in</a></nav>
+    </header>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Scripture-centered tools for real family life</p>
+        <h1>Less prep. More meaningful time together.</h1>
+        <p class="lede">Make a worksheet, find a ready-to-print resource, prepare a family gathering, or build a worship set. Start with what would help today.</p>
+        <div class="actions"><a class="button" href="https://faithsparksprintables.com/generate">Make a worksheet</a><a class="button alt" href="#resources">Browse printables</a></div>
+        <div class="trust"><span>For homeschool families</span><span>Useful for small churches</span><span>Scripture stays at the center</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="art-card"><div class="mini-title">A little more ready</div><div>Practical tools for the week you already have.</div><div class="art-grid"><span>✍️</span><span>📄</span><span>🎨</span><span>🎼</span><span>🗓️</span><span>📚</span></div></div></div>
+    </section>
+
+    <section class="section" id="prepare">
+      <div class="section-heading"><h2>Prepare from one passage</h2><p>Start with Scripture, then choose a format that fits your day or gathering.</p></div>
+      <div class="cards">
+        <article class="card"><span class="icon">✍️</span><h3>Copywork</h3><p>Make a clean, age-aware Scripture handwriting worksheet in seconds.</p><a href="https://faithsparksprintables.com/generate">Create copywork →</a></article>
+        <article class="card"><span class="icon">🕯️</span><h3>Gathering Builder</h3><p>Turn a Bible passage into a ready-to-lead, all-age family or house-church gathering.</p><a href="https://faithsparksprintables.com/lesson-pack">Build a gathering →</a></article>
+        <article class="card"><span class="icon">🌱</span><h3>Verse of the Week</h3><p>Keep one passage visible with a simple weekly Scripture rhythm.</p><a href="https://faithsparksprintables.com/verse-of-the-week">See this week’s verse →</a></article>
+        <article class="card"><span class="icon">🖍️</span><span class="badge">Optional feature</span><h3>Add coloring to a pack</h3><p>Build printable activities around a passage for a quiet morning, co-op, or class.</p><a href="https://faithsparksprintables.com/lesson-pack?coloring=1">Make an activity pack →</a></article>
+      </div>
+    </section>
+
+    <section class="section" id="resources">
+      <div class="section-heading"><h2>Ready when you are</h2><p>Find a resource to use now, or make a quick print-and-play activity.</p></div>
+      <div class="pathways">
+        <article class="pathway"><h3>Browse resources</h3><p>Explore Bible activities, themed collections, and reusable bundles.</p><p style="margin-top:13px"><a class="button" href="https://faithsparksprintables.com/browse">Open the library</a></p></article>
+        <article class="pathway"><h3>Printable Bible games</h3><p>Make a word search or browse matching games and crosswords for the table.</p><p style="margin-top:13px"><a class="button" href="https://faithsparksprintables.com/games">Browse games</a></p></article>
+        <article class="pathway"><h3>My Library</h3><p>Return to saved and generated resources with your Faith Sparks account.</p><p style="margin-top:13px"><a class="button" href="https://faithsparksprintables.com/prints">Open My Library</a></p></article>
+      </div>
+    </section>
+
+    <section class="section" id="worship">
+      <div class="feature"><div><p class="eyebrow" style="color:#f1cb75">For house churches and small teams</p><h2>Plan and lead worship from one workspace</h2><p>Build a service, prepare lyric slides, share a phone-friendly stage view, and export when needed.</p></div><a class="button" href="https://faithsparksprintables.com/worship">Open Worship</a></div>
+    </section>
+
+    <section class="section" id="family-tools">
+      <div class="section-heading"><h2>Make the week easier</h2><p>Optional planning tools sit beside the printables, with their readiness stated plainly.</p></div>
+      <div class="cards three">
+        <article class="card"><span class="icon">🗓️</span><span class="badge">Beta</span><h3>WeekFlow</h3><p>Explore a shared rhythm for family schedules, meals, learning, and weekly logistics.</p><a href="https://faithsparksprintables.com/labs/weekflow">Explore WeekFlow →</a></article>
+        <article class="card"><span class="icon">👨‍👩‍👧‍👦</span><h3>For families</h3><p>Find a clear starting point for homeschool, family worship, and shared learning.</p><a href="https://faithsparksprintables.com/families">Start with your family →</a></article>
+        <article class="card"><span class="icon">⛪</span><h3>For churches</h3><p>See tools for all-age gatherings, worship, and small-group participation.</p><a href="https://faithsparksprintables.com/churches">Start with your church →</a></article>
+      </div>
+    </section>
+    <footer class="footer"><span>Faith Sparks Printables · Part of Faith Sparks</span><span><a href="https://faithsparkslearning.com">Learning games</a> · <a href="https://faithsparksprintables.com/privacy">Privacy</a> · <a href="https://faithsparksprintables.com/terms">Terms</a></span></footer>
+  </main>
+  <script>
+    const pages = [...document.querySelectorAll('.page')];
+    const tabs = [...document.querySelectorAll('.switcher a')];
+    function showPage(id){pages.forEach(page=>page.hidden=page.id!==id);tabs.forEach(tab=>{tab.style.opacity=tab.dataset.page===id?'1':'.65';});window.scrollTo({top:0,behavior:'smooth'});}
+    tabs.forEach(tab=>tab.addEventListener('click',event=>{event.preventDefault();showPage(tab.dataset.page);history.replaceState(null,'','#'+tab.dataset.page);}));
+    if(location.hash==='#printables')showPage('printables');
+  </script>
+</body>
+</html>
