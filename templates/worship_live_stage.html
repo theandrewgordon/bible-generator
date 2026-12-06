@@ -47,7 +47,7 @@
     @media(max-width:700px){body[data-layout] .st-content{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}body[data-layout="current"] .st-content{grid-template-rows:minmax(0,1.65fr) minmax(0,.75fr)}body[data-layout="next"] .st-content{grid-template-rows:minmax(0,.75fr) minmax(0,1.65fr)}body[data-layout="next"] .st-next-lines{font-size:clamp(1.55rem,7.1vw,3rem)}.st-tools{max-width:100%}.st-layout{max-width:150px}.st-footer{font-size:.7rem}.st-output{font-size:.7rem}}
   </style>
 </head>
-<body data-layout="balanced">
+<body data-layout="next">
   <main class="st-shell">
     <header class="st-head"><div class="st-head-copy"><div class="st-title">{{ live.name }} · Stage View</div><div class="st-context" id="st-context"></div></div><time class="st-clock" id="st-clock"></time></header>
     <div class="st-message" id="st-message"></div>
@@ -55,7 +55,7 @@
       <article class="st-card" id="st-current-card"><div class="st-label" id="st-current-label">Current</div><h1 class="st-current-title" id="st-current-title"></h1><div class="st-current-lines" id="st-current-lines"></div><div class="st-cue" id="st-current-cue"></div></article>
       <article class="st-card st-next" id="st-next-card"><div class="st-label" id="st-next-label">Up next</div><h2 class="st-next-title" id="st-next-title"></h2><div class="st-next-lines" id="st-next-lines"></div></article>
     </section>
-    <footer class="st-footer"><div class="st-tools"><button class="st-focus" id="st-focus">Full screen + stay awake</button><select class="st-layout" id="st-layout" aria-label="Stage layout"><option value="balanced">Balanced</option><option value="current">Larger current</option><option value="next">Larger next</option></select></div><div><div class="st-output" id="st-output" role="status">LIVE</div><div class="st-status" id="st-status"></div><div class="st-display" id="st-display"></div></div><div class="st-timer" id="st-timer"></div></footer>
+    <footer class="st-footer"><div class="st-tools"><button class="st-focus" id="st-focus">Full screen + stay awake</button><select class="st-layout" id="st-layout" aria-label="Stage layout"><option value="next">Larger next</option><option value="balanced">Balanced</option><option value="current">Larger current</option></select></div><div><div class="st-output" id="st-output" role="status">LIVE</div><div class="st-status" id="st-status"></div><div class="st-display" id="st-display"></div></div><div class="st-timer" id="st-timer"></div></footer>
   </main>
   <script src="{{ url_for('static', filename='js/worship-display-status.js') }}"></script>
   <script>
@@ -104,8 +104,8 @@
     });
     window.addEventListener('resize',queueFit);document.addEventListener('fullscreenchange',function(){updateFocusButton();queueFit();});document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){requestWakeLock(false);poll();}else clearTimeout(pollTimer);});
     var layoutSelect=document.getElementById('st-layout');
-    function setLayout(value){if(['balanced','current','next'].indexOf(value)<0)value='balanced';document.body.dataset.layout=value;layoutSelect.value=value;queueFit();}
-    try{setLayout(localStorage.getItem('worship-stage-layout')||'balanced');}catch(e){setLayout('balanced');}
+    function setLayout(value){if(['balanced','current','next'].indexOf(value)<0)value='next';document.body.dataset.layout=value;layoutSelect.value=value;queueFit();}
+    try{setLayout(localStorage.getItem('worship-stage-layout')||'next');}catch(e){setLayout('next');}
     layoutSelect.addEventListener('change',function(){setLayout(this.value);try{localStorage.setItem('worship-stage-layout',this.value);}catch(e){}});
     draw();updateTime();setInterval(updateTime,250);poll();
   })();
