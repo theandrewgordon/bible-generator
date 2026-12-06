@@ -3001,6 +3001,7 @@ _WORSHIP_LIVE_STATE_FIELDS = (
     "video_action", "video_revision", "deck_revision", "revision", "created_by",
     "created_at", "updated_at", "expires_epoch", "display_ack",
     "audience_timer", "loop_seconds", "loop_started_epoch", "loop_indices",
+    "practice",
 )
 
 
