@@ -252,17 +252,19 @@
     }
     setInterval(tick,250);
     
-    // Prefer SSE for lower-latency state; fall back to polling.
-    var eventSource = null;
+    // Prefer SSE for lower-latency state; fall back to polling after repeated failures.
+    var eventSource = null, sseFailures = 0;
     function startSSE(){
       if(!window.EventSource) return false;
       try {
         var url = '/worship/live/stream/'+encodeURIComponent(sessionId)+{{ ('?role=view' if audience_only|default(false) else '')|tojson }};
         eventSource = new EventSource(url, {withCredentials: true});
+        sseFailures = 0;
         eventSource.onmessage = function(e){
           try {
             var data = JSON.parse(e.data);
             if(data && data.ok){
+              sseFailures = 0;
               applyExtras(data);
               var nextDeckRevision = Number(data.deck_revision)||0;
               if(nextDeckRevision>deckRevision){ window.location.reload(); return; }
@@ -278,10 +280,15 @@
           } catch(err){}
         };
         eventSource.onerror = function(){
-          if(eventSource) eventSource.close();
-          eventSource = null;
-          // Fall back to polling
-          schedulePoll(800);
+          sseFailures++;
+          if(eventSource){ eventSource.close(); eventSource = null; }
+          if(sseFailures >= 3){
+            // Give up on SSE and fall back to polling
+            schedulePoll(800);
+          } else {
+            // Brief pause then retry SSE
+            setTimeout(startSSE, 1500 * sseFailures);
+          }
         };
         return true;
       } catch(err){ return false; }
