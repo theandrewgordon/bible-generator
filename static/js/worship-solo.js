@@ -28,8 +28,12 @@ window.WorshipSoloPresenter = function (options) {
     surface.hidden = true;
     update();
     close.focus();
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hideMenu, 3500); // auto-hide so AirPlay stays clean
   }
+  var hideTimer = null;
   function hideMenu() {
+    clearTimeout(hideTimer);
     menu.hidden = true;
     update();
     if (!surface.hidden) {
