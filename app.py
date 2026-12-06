@@ -1640,7 +1640,7 @@ def _has_current_legal_acceptance() -> bool:
 def legal_accept():
     if not _boolish(request.form.get("accept_terms")):
         flash("Please accept the Terms and Privacy Policy to continue.", "warning")
-        return redirect(url_for("worship", add_song=song["id"]))
+        return redirect(url_for("worship"))
     accepted_at = _worship_timestamp()
     session["legal_terms_version"] = _LEGAL_TERMS_VERSION
     if db and session.get("user_email"):
@@ -3300,6 +3300,29 @@ def _next_worship_live_state(
         slides[index + 1:index + 1] = inserted
         slide_count = len(slides)
         deck_revision += 1
+    elif action == "add_song":
+        raw_payload = request.get_json(silent=True) if request.is_json else request.form
+        song_id = str((raw_payload or {}).get("song_id") or "").strip()
+        song_title = str((raw_payload or {}).get("song_title") or "").strip().lower()
+        song = None
+        if song_id:
+            song = get_worship_song(song_id)
+        elif song_title:
+            # Simple title match against the current library
+            for candidate in list_worship_songs():
+                if song_title in str(candidate.get("title") or "").lower():
+                    song = candidate
+                    break
+        if not song:
+            raise ValueError("Song not found in the library.")
+        new_slides = _build_worship_mobile_slides([song])
+        if not new_slides:
+            raise ValueError("That song has no slides.")
+        # Append after current slide so the leader can advance into it
+        insert_at = index + 1
+        slides[insert_at:insert_at] = new_slides
+        slide_count = len(slides)
+        deck_revision += 1
     else:
         raise ValueError("Unknown live worship action")
     if slides and len(json.dumps(slides, ensure_ascii=False)) > 750_000:
@@ -3393,7 +3416,7 @@ def _update_worship_live_session(
 ) -> dict:
     if db:
         ref = _worship_live_ref_for_scope(scope).document(session_id)
-        deck_action = action in {"edit_slide", "split_slide", "insert_scripture", "loop_start"}
+        deck_action = action in {"edit_slide", "split_slide", "insert_scripture", "add_song", "loop_start"}
         if _worship_live_hot() and not deck_action:
             return _update_worship_live_session_hot(
                 scope, session_id, ref, action, requested_index,
@@ -10180,11 +10203,6 @@ def worship_import_review(token):
                   "success" if validation.get("status") == "verified" else "warning")
         else:
             flash("Song saved. Validate it against a chord sheet when one is available.", "success")
-        if request.form.get("action") == "save_and_add":
-            # Flag so the planner auto-adds this song to the current set
-            session["worship_add_to_set"] = song["id"]
-            flash("Added to today’s set.", "success")
-            return redirect(url_for("worship"))
         return redirect(url_for("worship_edit", song_id=song["id"]))
 
     return render_template("worship_import_review.html", song=song, token=token, payload=payload,
