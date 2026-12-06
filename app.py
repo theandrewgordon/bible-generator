@@ -8918,36 +8918,60 @@ def worship_service_slide_add():
     if slide_type == "photo" and not _boolish(request.form.get("rights_confirmed")):
         flash("Confirm that you have permission to display this photo.", "warning")
         return redirect(url_for("worship_add", mode="slide"))
-    image_path = ""
+    image_paths = []
     if slide_type == "photo":
+        files = request.files.getlist("images") or ([request.files.get("image")] if request.files.get("image") else [])
+        files = [f for f in files if f and f.filename]
+        if not files:
+            flash("Choose at least one photo.", "warning")
+            return redirect(url_for("worship_add", mode="slide"))
         try:
-            image_path = _save_worship_service_image(request.files.get("image"))
+            for f in files[:24]:
+                image_paths.append(_save_worship_service_image(f))
         except (ValueError, RuntimeError) as exc:
             app.logger.warning("worship photo slide upload rejected: %s", exc)
             flash(str(exc), "error")
             return redirect(url_for("worship_add", mode="slide"))
     try:
-        item_id = _make_unique_worship_song_id(title, "", slide_type)
-        item = normalize_worship_song({
-            "id": item_id,
-            "title": title,
-            "type": slide_type,
-            "service_lines": service_lines,
-            "image_path": image_path,
-            "image_layout": image_layout,
-            "media_rights_confirmed": slide_type == "photo",
-            "media_rights_confirmed_at": _worship_timestamp() if slide_type == "photo" else "",
-            "media_rights_confirmed_by": str(session.get("user_email") or "") if slide_type == "photo" else "",
-            "media_rights_confirmed_church": str(session.get("worship_church_id") or "") if slide_type == "photo" else "",
-            "parts": {},
-            "arrangement": [],
-        })
-        save_worship_song(item)
+        if image_paths:
+            for i, image_path in enumerate(image_paths, 1):
+                slide_title = title if len(image_paths) == 1 else f"{title} ({i})"
+                item_id = _make_unique_worship_song_id(slide_title, "", slide_type)
+                item = normalize_worship_song({
+                    "id": item_id,
+                    "title": slide_title,
+                    "type": slide_type,
+                    "service_lines": service_lines,
+                    "image_path": image_path,
+                    "image_layout": image_layout,
+                    "media_rights_confirmed": True,
+                    "media_rights_confirmed_at": _worship_timestamp(),
+                    "media_rights_confirmed_by": str(session.get("user_email") or ""),
+                    "media_rights_confirmed_church": str(session.get("worship_church_id") or ""),
+                    "parts": {},
+                    "arrangement": [],
+                })
+                save_worship_song(item)
+            flash(f"Added {len(image_paths)} photo slide(s). Add them to the set, then use Loop on the remote for a slideshow.", "success")
+        else:
+            item_id = _make_unique_worship_song_id(title, "", slide_type)
+            item = normalize_worship_song({
+                "id": item_id,
+                "title": title,
+                "type": slide_type,
+                "service_lines": service_lines,
+                "image_path": "",
+                "image_layout": image_layout,
+                "media_rights_confirmed": False,
+                "parts": {},
+                "arrangement": [],
+            })
+            save_worship_song(item)
+            flash(f"'{title}' added to the service library.", "success")
     except RuntimeError as exc:
         app.logger.warning("worship service slide save failed: %s", exc)
         flash("The worship library is temporarily unavailable. Please try again.", "error")
         return redirect(url_for("worship_add", mode="slide"))
-    flash(f"'{title}' added to the service library.", "success")
     return redirect(url_for("worship"))
 
 
