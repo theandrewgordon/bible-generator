@@ -7503,20 +7503,28 @@ def worship_live_start():
     if not selected_items:
         return jsonify({"ok": False, "error": "Select at least one item to start worship."}), 400
 
-    # Snapshot what went live so last week's set is recoverable
+    # Optional snapshot. Client asks: new copy, overwrite the loaded set, or skip.
+    save_mode = str(request.form.get("save_mode") or "").strip().lower()
     try:
         today = _worship_local_today()
         song_ids = [str(item.get("id") or "") for item in selected_items if item.get("id")]
-        if song_ids:
-            # Always a new dated copy. Named sets change only on explicit Save.
-            snap_name = f"{today} live"
-            snap_id = _make_unique_worship_setlist_id(today, "live")
-            created_at = _worship_timestamp()
-            created_by = session.get("user_email", "")
+        if song_ids and save_mode in {"new", "overwrite"}:
+            if save_mode == "overwrite" and setlist:
+                snap_id = setlist.get("id")
+                snap_name = setlist.get("name") or live_name or today
+                created_at = setlist.get("created_at") or _worship_timestamp()
+                created_by = setlist.get("created_by") or session.get("user_email", "")
+                previous = snap_id
+            else:
+                snap_name = f"{today} live"
+                snap_id = _make_unique_worship_setlist_id(today, "live")
+                created_at = _worship_timestamp()
+                created_by = session.get("user_email", "")
+                previous = ""
             snap = {
                 "id": snap_id,
-                "date": today,
-                "name": snap_name[:80],
+                "date": today if save_mode != "overwrite" else (setlist.get("date") if setlist else today),
+                "name": str(snap_name)[:80],
                 "songs": song_ids,
                 "notes": notes if isinstance(notes, dict) else {},
                 "worship_scope": _current_worship_scope(),
@@ -7527,7 +7535,7 @@ def worship_live_start():
                 "song_count": len(song_ids),
                 "from_live": True,
             }
-            _persist_worship_setlist(snap, "")
+            _persist_worship_setlist(snap, previous)
     except Exception as exc:
         app.logger.warning("worship live setlist snapshot failed: %s", exc)
 
