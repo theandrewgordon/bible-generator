@@ -405,5 +405,89 @@
     "overlay_opacity": 0.3,
     "file": "lent-purple.mp4",
     "video": true
+  },
+  "christmas-evergreen.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.35,
+    "file": "christmas-evergreen.jpg"
+  },
+  "christmas-evergreen.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.35,
+    "file": "christmas-evergreen.mp4",
+    "video": true
+  },
+  "advent-blue.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "advent-blue.jpg"
+  },
+  "advent-blue.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "advent-blue.mp4",
+    "video": true
+  },
+  "dusk-lavender.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "dusk-lavender.jpg"
+  },
+  "dusk-lavender.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "dusk-lavender.mp4",
+    "video": true
+  },
+  "sandstone.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "sandstone.jpg"
+  },
+  "sandstone.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "sandstone.mp4",
+    "video": true
   }
 }
