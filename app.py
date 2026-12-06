@@ -1640,7 +1640,7 @@ def _has_current_legal_acceptance() -> bool:
 def legal_accept():
     if not _boolish(request.form.get("accept_terms")):
         flash("Please accept the Terms and Privacy Policy to continue.", "warning")
-        return redirect(url_for("worship"))
+        return redirect(url_for("worship", add_song=song["id"]))
     accepted_at = _worship_timestamp()
     session["legal_terms_version"] = _LEGAL_TERMS_VERSION
     if db and session.get("user_email"):
@@ -10180,6 +10180,11 @@ def worship_import_review(token):
                   "success" if validation.get("status") == "verified" else "warning")
         else:
             flash("Song saved. Validate it against a chord sheet when one is available.", "success")
+        if request.form.get("action") == "save_and_add":
+            # Flag so the planner auto-adds this song to the current set
+            session["worship_add_to_set"] = song["id"]
+            flash("Added to today’s set.", "success")
+            return redirect(url_for("worship"))
         return redirect(url_for("worship_edit", song_id=song["id"]))
 
     return render_template("worship_import_review.html", song=song, token=token, payload=payload,
