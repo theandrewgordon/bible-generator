@@ -81,6 +81,10 @@
     <div class="wr-smart" aria-label="Quick live controls"><button class="wr-smart-btn" id="wr-chorus" data-smart="chorus">↩ Repeat chorus</button><button class="wr-smart-btn" id="wr-next-item" data-smart="next-item">Next item ⏭</button><button class="wr-smart-btn" id="wr-undo" disabled>↶ Undo jump</button></div></section>
     <div class="wr-follow"><span>Follow along on phones</span><button type="button" class="wr-stage-action" id="wr-follow-copy">Copy link</button><button type="button" class="wr-stage-action" id="wr-follow-share" hidden>Share</button></div>
     <details class="wr-advanced"><summary>More controls</summary><div class="wr-advanced-body">
+    <div class="wr-add-song" style="display:flex;gap:6px;margin:6px 0">
+      <input id="wr-add-song-title" class="wr-stage-input" placeholder="Add song by title" style="flex:1">
+      <button type="button" class="wr-stage-action" id="wr-add-song-btn">Add to deck</button>
+    </div>
     <div class="wr-tools"><button class="wr-tool" id="wr-clear" data-action="toggle_clear">Clear words</button><button class="wr-tool" id="wr-blank" data-action="toggle_blank">Black screen</button><button class="wr-tool wr-awake-btn" id="wr-awake" aria-pressed="false">Keep awake</button></div>
     <details class="wr-quick"><summary>Jump to any slide</summary><div class="wr-quick-body">
       <select class="wr-jump" id="wr-jump" aria-label="Jump to slide">{% for slide in slides %}<option value="{{ loop.index0 }}">{{ loop.index }} · {{ slide.title }}{% if slide.part_label %} — {{ slide.part_label }}{% endif %}</option>{% endfor %}</select>
@@ -109,7 +113,21 @@
     </div>
     <div id="live-remote-connection"></div>
   </main>
-  <script src="{{ url_for('static', filename='js/worship-display-status.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/worship-display-status.js') }}">
+    var addSongBtn = document.getElementById('wr-add-song-btn');
+    var addSongInput = document.getElementById('wr-add-song-title');
+    if (addSongBtn && addSongInput) {
+      addSongBtn.addEventListener('click', function(){
+        var title = addSongInput.value.trim();
+        if (!title || !transport) return;
+        send('add_song', current, {song_title:title});
+        addSongInput.value = '';
+        addSongBtn.textContent = 'Adding…';
+        setTimeout(function(){ addSongBtn.textContent = 'Add to deck'; }, 1200);
+      });
+    }
+
+</script>
   <script>
   (function(){
     var sessionId={{ session_id|tojson }};
@@ -224,7 +242,7 @@
       pendingCommands++;setSending(true);if(navigator.vibrate)navigator.vibrate(10);
       commandQueue=commandQueue.then(function(){if(ended)return null;return fetch('/worship/live/control/'+encodeURIComponent(sessionId),{method:'POST',headers:{'Content-Type':'application/json','X-Worship-Live':'1'},body:JSON.stringify(body),credentials:'same-origin'})
         .then(function(r){return r.json().then(function(data){if(!r.ok||!data.ok){var error=new Error(data.error||'Remote command failed.');error.commandRejected=true;error.ended=r.status===410;throw error;}return data;});})
-        .then(function(data){if(!data||ended)return;var nextRevision=Number(data.revision)||0;if(nextRevision>=revision){revision=nextRevision;deckRevision=Number(data.deck_revision)||deckRevision;stageMessage=data.stage_message||'';timerMode=data.stage_timer_mode||'';timerStarted=Number(data.stage_timer_started_epoch)||0;timerDuration=Number(data.stage_timer_duration)||0;loopSeconds=Number(data.loop_seconds)||0;loopStarted=Number(data.loop_started_epoch)||0;loopIndices=(data.loop_indices||[]).map(Number);audienceTimer=!!data.audience_timer;if(data.server_epoch)serverOffset=Number(data.server_epoch)-Date.now()/1000;if(action==='set_message'){messageDirty=false;stageMessageInput.value=stageMessage;}else if(!messageDirty)stageMessageInput.value=stageMessage;confirmed={current:Number(data.current_index)||0,blank:!!data.blank,clearWords:!!data.clear_words};if(pendingCommands===1)draw(confirmed.current,confirmed.blank,confirmed.clearWords);}connected(true);if(['edit_slide','split_slide','insert_scripture'].includes(action)){editStatus.textContent='Live deck updated. Refreshing displays…';setTimeout(function(){window.location.reload();},80);}})
+        .then(function(data){if(!data||ended)return;var nextRevision=Number(data.revision)||0;if(nextRevision>=revision){revision=nextRevision;deckRevision=Number(data.deck_revision)||deckRevision;stageMessage=data.stage_message||'';timerMode=data.stage_timer_mode||'';timerStarted=Number(data.stage_timer_started_epoch)||0;timerDuration=Number(data.stage_timer_duration)||0;loopSeconds=Number(data.loop_seconds)||0;loopStarted=Number(data.loop_started_epoch)||0;loopIndices=(data.loop_indices||[]).map(Number);audienceTimer=!!data.audience_timer;if(data.server_epoch)serverOffset=Number(data.server_epoch)-Date.now()/1000;if(action==='set_message'){messageDirty=false;stageMessageInput.value=stageMessage;}else if(!messageDirty)stageMessageInput.value=stageMessage;confirmed={current:Number(data.current_index)||0,blank:!!data.blank,clearWords:!!data.clear_words};if(pendingCommands===1)draw(confirmed.current,confirmed.blank,confirmed.clearWords);}connected(true);if(['edit_slide','split_slide','insert_scripture','add_song'].includes(action)){editStatus.textContent='Live deck updated. Refreshing displays…';setTimeout(function(){window.location.reload();},80);}})
         .catch(function(error){if(ended)return;if(error.ended){endLocally();return;}if(error.commandRejected){draw(confirmed.current,confirmed.blank,confirmed.clearWords);editStatus.textContent=error.message;connected(true);return;}needsReconcile=true;draw(confirmed.current,confirmed.blank,confirmed.clearWords);connected(false);})
         .finally(function(){pendingCommands=Math.max(0,pendingCommands-1);setSending(pendingCommands>0);updateSections();updateSmartButtons();if(!pendingCommands&&needsReconcile){needsReconcile=false;poll();}});});
       return commandQueue;
