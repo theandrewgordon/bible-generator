@@ -107,7 +107,33 @@
     function setLayout(value){if(['balanced','current','next'].indexOf(value)<0)value='next';document.body.dataset.layout=value;layoutSelect.value=value;queueFit();}
     try{setLayout(localStorage.getItem('worship-stage-layout')||'next');}catch(e){setLayout('next');}
     layoutSelect.addEventListener('change',function(){setLayout(this.value);try{localStorage.setItem('worship-stage-layout',this.value);}catch(e){}});
-    draw();updateTime();setInterval(updateTime,250);poll();
+    
+    // Prefer SSE; fall back to polling.
+    var eventSource = null;
+    function startSSE(){
+      if(!window.EventSource) return false;
+      try {
+        eventSource = new EventSource('/worship/live/stream/'+encodeURIComponent(sessionId), {withCredentials: true});
+        eventSource.onmessage = function(e){
+          try {
+            var data = JSON.parse(e.data);
+            if(data && data.ok){
+              var nextDeckRevision = Number(data.deck_revision)||0;
+              if(nextDeckRevision>deckRevision){ window.location.reload(); return; }
+              applyState(data);
+            }
+          } catch(err){}
+        };
+        eventSource.onerror = function(){
+          if(eventSource) eventSource.close();
+          eventSource = null;
+          schedulePoll(900);
+        };
+        return true;
+      } catch(err){ return false; }
+    }
+
+    if(!startSSE()) { draw();updateTime();setInterval(updateTime,250);poll(); } else { draw();updateTime();setInterval(updateTime,250); }
   })();
   </script>
 </body>
