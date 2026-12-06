@@ -7433,6 +7433,32 @@ def _worship_live_preflight_warnings(
     return warnings
 
 
+
+@app.route("/worship/set-background", methods=["POST"])
+@login_required
+def worship_set_background():
+    """Apply a default background to the current set items (one-tap)."""
+    bg = str(request.form.get("background") or "auto").strip()
+    if bg.lower() == "auto":
+        bg = ""
+    elif not _valid_worship_background(bg):
+        return jsonify({"ok": False, "error": "Unknown background."}), 400
+    order = request.form.get("song_order", "")
+    ids = [i for i in order.split(",") if i.strip()]
+    updated = 0
+    for sid in ids:
+        song = get_worship_song(sid)
+        if not song:
+            continue
+        song["background"] = bg
+        try:
+            save_worship_song(song)
+            updated += 1
+        except Exception:
+            pass
+    return jsonify({"ok": True, "updated": updated})
+
+
 @app.route("/worship/live/start", methods=["POST"])
 @login_required
 def worship_live_start():
@@ -7482,6 +7508,7 @@ def worship_live_start():
     now = datetime.now(timezone.utc)
     data = {
         "id": session_id,
+        "practice": request.form.get("practice") == "1",
         "scope": scope,
         "name": live_name[:120],
         "song_ids": [item.get("id", "") for item in selected_items if item.get("id")][:100],
