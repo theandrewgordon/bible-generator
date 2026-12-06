@@ -177,7 +177,7 @@
     }
     function updateNavigation(){
       var atStart=current<=0,atEnd=current>=slides.length-1;
-      previousBtn.disabled=ended||offlineLocked||atStart;nextBtn.disabled=ended||offlineLocked||atEnd;previousPreview.disabled=ended||offlineLocked||atStart;nextPreview.disabled=ended||offlineLocked||atEnd;
+      previousBtn.disabled=ended||atStart;nextBtn.disabled=ended||atEnd;previousPreview.disabled=ended||atStart;nextPreview.disabled=ended||atEnd;
       previousBtn.textContent=atStart?'Start of set':'← Back';nextBtn.textContent=atEnd?'End of set':'Next →';
       previousPreview.setAttribute('aria-label',atStart?'Start of set':'Show previous slide');
       nextPreview.setAttribute('aria-label',atEnd?'End of set':'Show next slide');
@@ -293,11 +293,21 @@
     document.getElementById('wr-update-slide').addEventListener('click',function(){var value=editLines.value.split(/\r?\n/);if(!value.some(function(line){return line.trim();})){editStatus.textContent='Enter at least one line.';return;}send('edit_slide',current,{lines:value});});
     document.getElementById('wr-split-slide').addEventListener('click',function(){send('split_slide',current,{split_after:Number(splitAfter.value)||0});});
     document.getElementById('wr-insert-scripture').addEventListener('click',function(){var title=document.getElementById('wr-scripture-title').value.trim(),version=document.getElementById('wr-scripture-version').value.trim(),text=document.getElementById('wr-scripture-text').value;if(!text.trim()){editStatus.textContent='Paste the authorized Scripture text first.';return;}send('insert_scripture',current,{title:title||'Scripture',version:version,lines:text.split(/\r?\n/)});});
+    
+    var reconnectTries = 0;
+    function kickReconnect(){
+      if (ended || !transport) return;
+      if (!offlineLocked) { reconnectTries = 0; return; }
+      reconnectTries++;
+      transport.refresh();
+      if (reconnectTries < 20) setTimeout(kickReconnect, 500);
+    }
+
     function poll(){if(transport)transport.refresh();}
     function endLocally(){ended=true;if(transport)transport.stop();clearInterval(stageTicker);draw(current,true,clearWords);document.getElementById('wr-screen-state').textContent='ENDED';offlineAlert.hidden=true;statusEl.classList.add('is-offline');statusEl.textContent='Session ended';document.querySelectorAll('button,select,input,textarea').forEach(function(el){el.disabled=true;});}
     document.addEventListener('worship:remote-connect',function(event){event.detail.start({
       sessionId:sessionId,
-      ready:function(api){transport=api;connected(false);},
+      ready:function(api){transport=api;connected(false);setTimeout(kickReconnect, 200);},
       pause:function(){clearInterval(stageTicker);},
       resume:function(){clearInterval(stageTicker);if(!ended)stageTicker=setInterval(updateStageStatus,500);},
       onStatus:function(status){if(ended)return;if(status==='ended'){endLocally();return;}connected(status==='following');},
