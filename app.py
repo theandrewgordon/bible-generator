@@ -3325,6 +3325,19 @@ def _next_worship_live_state(
         slides[insert_at:insert_at] = new_slides
         slide_count = len(slides)
         deck_revision += 1
+        data["last_added_count"] = len(new_slides)
+        data["last_added_at"] = insert_at
+    elif action == "undo_add_song":
+        count = int(data.get("last_added_count") or 0)
+        at = int(data.get("last_added_at") or 0)
+        if count < 1 or at < 0 or at + count > len(slides):
+            raise ValueError("Nothing recent to undo.")
+        del slides[at:at + count]
+        slide_count = len(slides)
+        if index >= slide_count:
+            index = max(0, slide_count - 1)
+        deck_revision += 1
+        data["last_added_count"] = 0
     else:
         raise ValueError("Unknown live worship action")
     if slides and len(json.dumps(slides, ensure_ascii=False)) > 750_000:
@@ -3418,7 +3431,7 @@ def _update_worship_live_session(
 ) -> dict:
     if db:
         ref = _worship_live_ref_for_scope(scope).document(session_id)
-        deck_action = action in {"edit_slide", "split_slide", "insert_scripture", "add_song", "loop_start"}
+        deck_action = action in {"edit_slide", "split_slide", "insert_scripture", "add_song", "undo_add_song", "loop_start"}
         if _worship_live_hot() and not deck_action:
             return _update_worship_live_session_hot(
                 scope, session_id, ref, action, requested_index,
