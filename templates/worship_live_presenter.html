@@ -13,6 +13,11 @@
     .wl-slide.is-active{opacity:1;pointer-events:auto;z-index:2}
     .wl-stage.is-clear .wl-content,.wl-stage.is-clear .wl-part{visibility:hidden}
     .wl-slide::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.28);pointer-events:none;z-index:1}
+    
+    .wl-slide[data-bg-video]:not([data-bg-video=""]){background-image:none;background:transparent}
+    #wl-stage-bg{z-index:0}
+    .wl-slide{z-index:1}
+
     .wl-bg-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
     .wl-content{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 2px 12px rgba(0,0,0,.72)}
     .wl-title{margin:0;font-size:clamp(3.4rem,7.5vw,8.2rem);line-height:1.02;font-weight:800;max-width:16ch}
@@ -61,9 +66,10 @@
 </head>
 <body{% if solo_mode|default(false) %} class="wl-solo-mode"{% endif %}>
   <main class="wl-stage" id="wl-stage" aria-live="polite">
+    <video id="wl-stage-bg" class="wl-bg-video" muted loop playsinline></video>
     {% for slide in slides %}
-    <section class="wl-slide{% if loop.index0 == live.current_index %} is-active{% endif %}" data-index="{{ loop.index0 }}" data-title="{{ slide.title }}" style="--slide-bg:{% if slide.background_url and not slide.background_is_video %}url('{{ slide.background_url }}'){% else %}none{% endif %};--slide-color:{{ slide.font_color or '#fff' }}" aria-hidden="{{ 'false' if loop.index0 == live.current_index else 'true' }}">
-      {% if slide.background_is_video and slide.background_url %}<video class="wl-bg-video" src="{{ slide.background_url }}" autoplay muted loop playsinline></video>{% endif %}
+    <section class="wl-slide{% if loop.index0 == live.current_index %} is-active{% endif %}" data-index="{{ loop.index0 }}" data-title="{{ slide.title }}" data-bg-video="{% if slide.background_is_video and slide.background_url %}{{ slide.background_url }}{% endif %}" style="--slide-bg:{% if slide.background_url and not slide.background_is_video %}url('{{ slide.background_url }}'){% else %}none{% endif %};--slide-color:{{ slide.font_color or '#fff' }}" aria-hidden="{{ 'false' if loop.index0 == live.current_index else 'true' }}">
+      
       {% if slide.kind == 'presentation' %}
         <img class="wl-presentation-image" src="{{ slide.image_url }}" alt="{{ slide.title }} slide {{ slide.source_number }}">
       {% elif slide.kind == 'video' %}
@@ -178,7 +184,22 @@
       var frame=(slides[current]||{}).querySelector&&slides[current].querySelector('[data-video-frame]');if(!frame)return;
       if(action==='play')videoCommand(frame,'playVideo');else if(action==='pause')videoCommand(frame,'pauseVideo');else if(action==='mute')videoCommand(frame,'mute');else if(action==='unmute')videoCommand(frame,'unMute');else if(action==='restart'){videoCommand(frame,'seekTo',[Number(frame.dataset.start)||0,true]);videoCommand(frame,'playVideo');}
     }
+    
+    var stageBg = document.getElementById('wl-stage-bg');
+    function syncStageBg(){
+      var slide = slides[current];
+      if (!stageBg || !slide) return;
+      var url = slide.getAttribute('data-bg-video') || '';
+      if (!url) { stageBg.style.display = 'none'; stageBg.removeAttribute('src'); return; }
+      stageBg.style.display = 'block';
+      if (stageBg.getAttribute('src') !== url) {
+        stageBg.src = url;
+        stageBg.play().catch(function(){});
+      }
+    }
+
     function render(index,isBlank,isClear){
+      syncStageBg();
       var previous=slides[current],nextIndex=Math.max(0,Math.min(slides.length-1,Number(index)||0));if(previous&&nextIndex!==current)videoCommand(previous.querySelector('[data-video-frame]'),'pauseVideo');
       current=nextIndex; blank=!!isBlank;clearWords=!!isClear;
       slides.forEach(function(slide,i){var active=i===current;slide.classList.toggle('is-active',active);slide.setAttribute('aria-hidden',active?'false':'true');});
