@@ -7918,10 +7918,13 @@ def worship_live_state(session_id):
 
 @app.route("/worship/live/stream/<session_id>", methods=["GET"])
 def worship_live_stream(session_id):
-    """Server-Sent Events push of live state. Falls back gracefully on clients."""
+    """Server-Sent Events push of live state with heartbeats, event IDs, and clean error handling."""
     def generate():
         last_revision = -1
-        last_sent = 0.0
+        last_heartbeat = time.time()
+        event_id = 0
+        # Tell the browser to reconnect after 3s if the connection drops
+        yield "retry: 3000\n\n"
         while True:
             try:
                 capability, live = _worship_live_capability_from_cookie(
@@ -7934,27 +7937,34 @@ def worship_live_stream(session_id):
                     return
                 rev = int(live.get("revision") or 0)
                 now = time.time()
-                # Send on revision change or heartbeat every 15s
-                if rev != last_revision or (now - last_sent) > 15:
+                if rev != last_revision:
+                    event_id += 1
                     payload = {
                         "ok": True,
                         **_public_worship_live_state(
                             live, include_stage=capability.get("role") in {"control", "stage"}
                         ),
                     }
-                    yield f"data: {json.dumps(payload)}\n\n"
+                    yield f"id: {event_id}\ndata: {json.dumps(payload)}\n\n"
                     last_revision = rev
-                    last_sent = now
-                time.sleep(0.35)
+                    last_heartbeat = now
+                elif (now - last_heartbeat) > 12:
+                    # Comment heartbeat keeps proxies from closing idle connections
+                    yield ": heartbeat\n\n"
+                    last_heartbeat = now
+                time.sleep(0.4)
             except GeneratorExit:
+                # Client closed the connection
                 return
-            except Exception:
-                yield "event: error\ndata: {}\n\n"
-                time.sleep(1)
+            except Exception as exc:
+                app.logger.warning("worship_live_stream error: %s", exc)
+                yield "event: error\ndata: {\"ok\": false}\n\n"
+                time.sleep(2)
 
     response = Response(generate(), mimetype="text/event-stream")
-    response.headers["Cache-Control"] = "no-cache"
+    response.headers["Cache-Control"] = "no-cache, no-transform"
     response.headers["X-Accel-Buffering"] = "no"
+    response.headers["Connection"] = "keep-alive"
     return response
 
 
