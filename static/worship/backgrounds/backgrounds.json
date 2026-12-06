@@ -216,5 +216,110 @@
     "overlay_opacity": 0.15,
     "file": "warm-parchment.mp4",
     "video": true
+  },
+  "christmas-snow-night.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.35,
+    "file": "christmas-snow-night.jpg"
+  },
+  "christmas-tree-lights.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.4,
+    "file": "christmas-tree-lights.jpg"
+  },
+  "christmas-burgundy.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.35,
+    "file": "christmas-burgundy.jpg"
+  },
+  "christmas-candlelight.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "christmas-candlelight.jpg"
+  },
+  "christmas-soft-snow.jpg": {
+    "font_color": [
+      0,
+      0,
+      0
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.15,
+    "file": "christmas-soft-snow.jpg"
+  },
+  "christmas-snow-night.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.35,
+    "file": "christmas-snow-night.mp4",
+    "video": true
+  },
+  "christmas-tree-lights.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.4,
+    "file": "christmas-tree-lights.mp4",
+    "video": true
+  },
+  "christmas-burgundy.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.35,
+    "file": "christmas-burgundy.mp4",
+    "video": true
+  },
+  "christmas-candlelight.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "christmas-candlelight.mp4",
+    "video": true
+  },
+  "christmas-soft-snow.mp4": {
+    "font_color": [
+      0,
+      0,
+      0
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.15,
+    "file": "christmas-soft-snow.mp4",
+    "video": true
   }
 }
