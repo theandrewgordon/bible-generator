@@ -199,6 +199,17 @@
 {% block content %}
 <div class="ws-page-head">
   <div><p class="ws-kicker">Sunday workspace</p><h1>Plan Worship</h1><p>Build Sunday, check every slide, and run the service from one place.</p></div>
+  <details class="ws-set-options" open style="margin:1rem 0">
+    <summary>Sunday checklist</summary>
+    <ol style="margin:.6rem 0 0;padding-left:1.2rem;color:var(--text-secondary);font-size:.9rem;line-height:1.6">
+      <li>Add songs (or Save and Add from import).</li>
+      <li>Pick a background — sample shows beside the list.</li>
+      <li>Optional: add photos and use Slideshow / Loop pre-service.</li>
+      <li>Practice once, then AirPlay or Chromecast the audience window.</li>
+      <li>Remote on a phone. Stage on a laptop if you have a third device.</li>
+    </ol>
+  </details>
+
   <div class="ws-page-actions">
     <button type="button" class="ws-btn-ghost" id="worship-tour-btn">Quick tour</button>
     {% if worship_church.role in ['owner', 'editor', 'member'] %}<a href="{{ url_for('worship_add') }}" class="ws-link-primary">+ Add to Worship</a>{% endif %}
@@ -459,6 +470,20 @@
         <option value="christmas-soft-snow.jpg">Soft snow</option>
         <option value="christmas-soft-snow.mp4">Soft snow · motion</option>
       </optgroup>
+      <optgroup label="Easter">
+        <option value="easter-sunrise.jpg">Sunrise</option>
+        <option value="easter-sunrise.mp4">Sunrise · motion</option>
+        <option value="easter-spring.jpg">Spring green</option>
+        <option value="easter-spring.mp4">Spring green · motion</option>
+      </optgroup>
+      <optgroup label="Fall">
+        <option value="fall-amber.jpg">Amber glow</option>
+        <option value="fall-amber.mp4">Amber glow · motion</option>
+      </optgroup>
+      <optgroup label="Lent">
+        <option value="lent-purple.jpg">Muted purple</option>
+        <option value="lent-purple.mp4">Muted purple · motion</option>
+      </optgroup>
       <optgroup label="Motion">
         <option value="soft-blue-motion.mp4">Soft blue</option>
         <option value="warm-glow.mp4">Warm glow</option>
@@ -631,6 +656,24 @@
     bgSelect.addEventListener('change', updateBgPreview);
     updateBgPreview();
   }
+
+
+  (function(){
+    var month = new Date().getMonth() + 1;
+    var hint = '';
+    if (month === 12) hint = 'December — Christmas backgrounds are in the picker.';
+    else if (month === 3 || month === 4) hint = 'Spring — Easter backgrounds are in the picker.';
+    else if (month >= 9 && month <= 11) hint = 'Fall — amber backgrounds are in the picker.';
+    else if (month === 2) hint = 'Lent — muted purple is in the picker.';
+    if (hint) {
+      var el = document.createElement('p');
+      el.className = 'ws-kicker';
+      el.style.margin = '0 0 .5rem';
+      el.textContent = hint;
+      var h = document.querySelector('h1');
+      if (h && h.parentNode) h.parentNode.insertBefore(el, h);
+    }
+  })();
 
 </script>
 {% endblock %}
