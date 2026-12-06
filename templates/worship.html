@@ -449,6 +449,7 @@
       <option value="auto">Auto background</option>
       {% for bg in backgrounds or [] %}<option value="{{ bg }}">{{ bg }}</option>{% endfor %}
     </select>
+    <span id="set-bg-preview" style="display:inline-flex;align-items:center;width:72px;height:40px;border-radius:6px;overflow:hidden;background:#0f172a;border:1px solid #334155"></span>
     <button type="button" class="ws-btn-ghost" id="set-bg-btn" disabled>Apply background</button>
     <button type="button" class="ws-btn-ghost" id="save-setlist-btn" disabled{% if worship_church.role not in ['owner', 'editor', 'member'] %} style="display:none"{% endif %}>Save service</button>
     <button type="button" class="ws-btn-ghost" id="copy-last-set-btn" {% if not setlists %}disabled{% endif %}>Use last service</button>
@@ -560,7 +561,42 @@
   </form>
 </div>{% endif %}
 
-<script>var LIBRARY_SONGS = {{ (library_songs_js if library_songs_js is defined else songs) | tojson }};</script>
+<script>var LIBRARY_SONGS = {{ (library_songs_js if library_songs_js is defined else songs) | tojson }};
+  var bgSelect = document.getElementById('set-bg-select');
+  var bgPreview = document.getElementById('set-bg-preview');
+  function updateBgPreview(){
+    if(!bgSelect || !bgPreview) return;
+    var val = bgSelect.value;
+    bgPreview.innerHTML = '';
+    if(!val || val === 'auto'){
+      bgPreview.textContent = 'Auto';
+      bgPreview.style.color = '#94a3b8';
+      bgPreview.style.fontSize = '.7rem';
+      bgPreview.style.justifyContent = 'center';
+      return;
+    }
+    var url = '/static/worship/backgrounds/' + val.replace(/\.png$/, '.jpg').replace(/\.mp4$/, '.mp4');
+    // Prefer the file as named; videos and jpgs live in the same folder
+    if(/\.mp4$/i.test(val)){
+      var v = document.createElement('video');
+      v.src = '/static/worship/backgrounds/' + val;
+      v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+      v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'cover';
+      bgPreview.appendChild(v);
+    } else {
+      var img = document.createElement('img');
+      img.src = '/static/worship/backgrounds/' + val.replace(/\.png$/, '.jpg');
+      img.alt = val;
+      img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover';
+      bgPreview.appendChild(img);
+    }
+  }
+  if(bgSelect){
+    bgSelect.addEventListener('change', updateBgPreview);
+    updateBgPreview();
+  }
+
+</script>
 {% endblock %}
 
 {% block extra_scripts %}
