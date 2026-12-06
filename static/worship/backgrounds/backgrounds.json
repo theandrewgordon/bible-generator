@@ -161,5 +161,60 @@
     "overlay_opacity": 0.35,
     "file": "night-drift.mp4",
     "video": true
+  },
+  "deep-purple.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "deep-purple.mp4",
+    "video": true
+  },
+  "forest-green.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "forest-green.mp4",
+    "video": true
+  },
+  "ocean-teal.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "ocean-teal.mp4",
+    "video": true
+  },
+  "soft-gold.mp4": {
+    "font_color": [
+      0,
+      0,
+      0
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.2,
+    "file": "soft-gold.mp4",
+    "video": true
+  },
+  "warm-parchment.mp4": {
+    "font_color": [
+      0,
+      0,
+      0
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.15,
+    "file": "warm-parchment.mp4",
+    "video": true
   }
 }
