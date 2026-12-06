@@ -65,7 +65,7 @@
   {% if solo_mode|default(false) %}<link rel="stylesheet" href="{{ url_for('static', filename='worship-solo.css') }}">{% endif %}
 </head>
 <body{% if solo_mode|default(false) %} class="wl-solo-mode"{% endif %}>
-  <main class="wl-stage" id="wl-stage" aria-live="polite">
+  <main class="wl-stage" id="wl-stage" tabindex="0" aria-live="polite">
     <video id="wl-stage-bg" class="wl-bg-video" muted loop playsinline></video>
     {% for slide in slides %}
     <section class="wl-slide{% if loop.index0 == live.current_index %} is-active{% endif %}" data-index="{{ loop.index0 }}" data-title="{{ slide.title }}" data-bg-video="{% if slide.background_is_video and slide.background_url %}{{ slide.background_url }}{% endif %}" style="--slide-bg:{% if slide.background_url and not slide.background_is_video %}url('{{ slide.background_url }}'){% else %}none{% endif %};--slide-color:{{ slide.font_color or '#fff' }}" aria-hidden="{{ 'false' if loop.index0 == live.current_index else 'true' }}">
@@ -126,7 +126,7 @@
       <div>
         <h1>{{ live.name }}</h1>
         <p>No screen? Everyone can scan <strong>Follow along</strong> and the words move on their phones as you lead.</p>
-        {% if remote_url %}<p>Leader remote and stage view codes stay hidden so the room can't take control. Use <strong>Show leader codes</strong> only when the screen isn't projected, or copy the links.</p><p>No sign-in is needed, and all links expire automatically.</p><p class="wl-keys"><strong>Keyboard backup:</strong> ←/→ slides · C clear words · B black · F fullscreen · Q follow-along code</p>{% else %}<p>This is a view-only presentation link.</p>{% endif %}
+        {% if remote_url %}<p>Leader remote and stage view codes stay hidden so the room can't take control. Use <strong>Show leader codes</strong> only when the screen isn't projected, or copy the links.</p><p>No sign-in is needed, and all links expire automatically.</p><p class="wl-keys"><strong>Keyboard backup:</strong> click the slides, then ←/→ · C clear words · B black · F fullscreen · Q follow-along code</p>{% else %}<p>This is a view-only presentation link.</p>{% endif %}
         <button class="wl-start" id="wl-start-btn">Start presenting</button>{% if remote_url %}<button class="wl-copy" id="wl-leader-toggle" aria-expanded="false" aria-controls="wl-leader-codes">Show leader codes</button><button class="wl-copy" id="wl-copy-btn">Copy remote</button><button class="wl-copy" id="wl-stage-copy-btn">Copy stage view</button>{% endif %}
       </div>
     </div>
@@ -213,7 +213,7 @@
     function connected(ok){if(soloControls)soloControls.setConnection(ok);statusEl.classList.toggle('is-offline',!ok);statusEl.textContent=ok?'Connected':canControl?'Remote offline · keyboard works':'Reconnecting…';var badge=document.getElementById('wl-offline-badge');if(badge)badge.style.display=ok?'none':'block';}
     function showHud(){ {% if solo_mode|default(false) %}if(setup.hidden){hud.classList.add('is-idle');footer.classList.add('is-idle');return;}{% endif %}{% if audience_only|default(false) %}if(setup.hidden){hud.classList.add('is-idle');footer.classList.add('is-idle');return;}{% endif %}hud.classList.remove('is-idle');footer.classList.remove('is-idle');clearTimeout(idleTimer);idleTimer=setTimeout(function(){if(setup.hidden){hud.classList.add('is-idle');footer.classList.add('is-idle');}},{% if audience_only|default(false) %}1200{% else %}3000{% endif %});}
     function send(action,index){
-      if(!canControl)return;
+      if(ended)return;
       if(action==='next')render(current+1,blank,clearWords); else if(action==='previous')render(current-1,blank,clearWords); else if(action==='first')render(0,blank,clearWords); else if(action==='last')render(slides.length-1,blank,clearWords); else if(action==='toggle_blank')render(current,!blank,clearWords); else if(action==='toggle_clear')render(current,blank,!clearWords);
       activeUntil=Date.now()+1500;
       pendingCommands++;
@@ -223,7 +223,24 @@
     function schedulePoll(delay){clearTimeout(pollTimer);if(document.visibilityState!=='hidden')pollTimer=setTimeout(poll,delay);}
     function endLocally(){ended=true;canControl=false;clearTimeout(pollTimer);render(current,true,clearWords);statusEl.classList.add('is-offline');statusEl.textContent='Session ended';if(soloControls)soloControls.end();}
     function poll(){fetch('/worship/live/state/'+encodeURIComponent(sessionId)+{{ ('?role=view' if audience_only|default(false) else '')|tojson }},{cache:'no-store',credentials:'same-origin'}).then(function(r){if(r.status===410)throw new Error('ended');return r.json();}).then(function(data){if(data.ok){applyExtras(data);var nextDeckRevision=Number(data.deck_revision)||0;if(nextDeckRevision>deckRevision){window.location.reload();return;}var nextRevision=Number(data.revision)||0;if(!pendingCommands&&nextRevision>revision){revision=nextRevision;render(data.current_index,data.blank,data.clear_words);applyVideoAction(data.video_action,data.video_revision);activeUntil=Date.now()+1500;}connected(true);}else connected(false);schedulePoll(Date.now()<activeUntil?180:{{ live_idle_poll(800) if live_idle_poll is defined else 800 }});}).catch(function(error){connected(false);if(error.message==='ended'){endLocally();return;}schedulePoll(1200);});}
-    document.addEventListener('keydown',function(e){if(!setup.hidden&&e.key!=='Escape')return;if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();send('next');}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();send('previous');}if(e.key==='Home')send('first');if(e.key==='End')send('last');if(e.key==='c'||e.key==='C')send('toggle_clear');if(e.key==='b'||e.key==='B')send('toggle_blank');if(e.key==='f'||e.key==='F')document.getElementById('wl-fullscreen-btn').click();showHud();});
+    document.addEventListener('keydown',function(e){
+      var tag=(e.target&&e.target.tagName)||'';
+      if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+      if(!setup.hidden&&e.key!=='Escape')return;
+      if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();send('next');}
+      else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();send('previous');}
+      else if(e.key==='Home')send('first');
+      else if(e.key==='End')send('last');
+      else if(e.key==='c'||e.key==='C')send('toggle_clear');
+      else if(e.key==='b'||e.key==='B')send('toggle_blank');
+      else if(e.key==='f'||e.key==='F')document.getElementById('wl-fullscreen-btn').click();
+      showHud();
+    });
+    var stageEl=document.getElementById('wl-stage');
+    if(stageEl){
+      stageEl.addEventListener('click',function(){stageEl.focus();});
+      stageEl.addEventListener('pointerdown',function(){stageEl.focus();});
+    }
     document.addEventListener('mousemove',showHud);document.addEventListener('click',showHud);window.addEventListener('resize',queueFit);document.addEventListener('fullscreenchange',queueFit);
     document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){activeUntil=Date.now()+1500;poll();}else clearTimeout(pollTimer);});
     document.getElementById('wl-fullscreen-btn').addEventListener('click',function(){if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(function(){});}});
