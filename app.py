@@ -7145,9 +7145,11 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
         song_note = str(notes.get(song_id) or "").strip()
         bg_path, bg_cfg = _resolve_bg(item_type, song_bg)
         background_url = ""
+        background_is_video = False
         if bg_path:
             relative_bg = f"worship/backgrounds/{bg_path.name}"
             background_url = url_for("static", filename=relative_bg) if has_request_context() else f"/static/{relative_bg}"
+            background_is_video = bool(bg_cfg.get("video")) or bg_path.suffix.lower() in {".mp4", ".webm"}
         font_rgb = bg_cfg.get("font_color", [255, 255, 255])
         font_css = "#{:02x}{:02x}{:02x}".format(*font_rgb)
         background_overlay = bg_cfg.get("overlay_opacity", 0.0) if bg_cfg.get("overlay") else 0.0
@@ -7177,7 +7179,7 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
                         "part_label": "Key Point",
                         "lines": [presentation_slide.get("text", "")],
                         "font_size": 42,
-                        "background_url": background_url,
+                        "background_url": background_url, "background_is_video": background_is_video,
                         "font_color": font_css,
                         "background_overlay": background_overlay,
                         "note": song_note,
@@ -7208,7 +7210,7 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
                 "image_url": url_for("worship_media", song_id=song_id, token=access_token) if normalized.get("image_path") else "",
                 "background": song_bg,
                 "background_is_auto": background_is_auto,
-                "background_url": background_url,
+                "background_url": background_url, "background_is_video": background_is_video,
                 "font_color": font_css,
                 "background_overlay": background_overlay,
                 "note": song_note,
@@ -7226,7 +7228,7 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
                 "type": item_type,
                 "background": song_bg,
                 "background_is_auto": background_is_auto,
-                "background_url": background_url,
+                "background_url": background_url, "background_is_video": background_is_video,
                 "font_color": font_css,
                 "background_overlay": background_overlay,
                 "note": song_note,
@@ -7252,7 +7254,7 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
                     "type": item_type,
                     "background": song_bg,
                     "background_is_auto": background_is_auto,
-                    "background_url": background_url,
+                    "background_url": background_url, "background_is_video": background_is_video,
                     "font_color": font_css,
                     "background_overlay": background_overlay,
                     "note": song_note,
