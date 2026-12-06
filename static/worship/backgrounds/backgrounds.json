@@ -321,5 +321,89 @@
     "overlay_opacity": 0.15,
     "file": "christmas-soft-snow.mp4",
     "video": true
+  },
+  "easter-sunrise.jpg": {
+    "font_color": [
+      0,
+      0,
+      0
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.15,
+    "file": "easter-sunrise.jpg"
+  },
+  "easter-sunrise.mp4": {
+    "font_color": [
+      0,
+      0,
+      0
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.15,
+    "file": "easter-sunrise.mp4",
+    "video": true
+  },
+  "easter-spring.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "easter-spring.jpg"
+  },
+  "easter-spring.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "easter-spring.mp4",
+    "video": true
+  },
+  "fall-amber.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "fall-amber.jpg"
+  },
+  "fall-amber.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "fall-amber.mp4",
+    "video": true
+  },
+  "lent-purple.jpg": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "lent-purple.jpg"
+  },
+  "lent-purple.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.3,
+    "file": "lent-purple.mp4",
+    "video": true
   }
 }
