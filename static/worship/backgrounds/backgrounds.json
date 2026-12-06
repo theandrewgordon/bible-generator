@@ -128,5 +128,38 @@
     "overlay": true,
     "overlay_opacity": 0.5,
     "file": "sunrise-glow.jpg"
+  },
+  "soft-blue-motion.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.35,
+    "file": "soft-blue-motion.mp4",
+    "video": true
+  },
+  "warm-glow.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.35,
+    "file": "warm-glow.mp4",
+    "video": true
+  },
+  "night-drift.mp4": {
+    "font_color": [
+      255,
+      255,
+      255
+    ],
+    "overlay": true,
+    "overlay_opacity": 0.35,
+    "file": "night-drift.mp4",
+    "video": true
   }
 }
