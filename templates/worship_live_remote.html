@@ -83,7 +83,7 @@
     <details class="wr-advanced"><summary>More controls</summary><div class="wr-advanced-body">
     <div class="wr-add-song" style="display:flex;gap:6px;margin:6px 0">
       <input id="wr-add-song-title" class="wr-stage-input" placeholder="Add song by title" style="flex:1">
-      <button type="button" class="wr-stage-action" id="wr-add-song-btn">Add to deck</button>
+      <button type="button" class="wr-stage-action" id="wr-add-song-btn">Add to deck</button><button type="button" class="wr-stage-action" id="wr-undo-add">Undo add</button>
     </div>
     <div class="wr-tools"><button class="wr-tool" id="wr-clear" data-action="toggle_clear">Clear words</button><button class="wr-tool" id="wr-blank" data-action="toggle_blank">Black screen</button><button class="wr-tool wr-awake-btn" id="wr-awake" aria-pressed="false">Keep awake</button></div>
     <details class="wr-quick"><summary>Jump to any slide</summary><div class="wr-quick-body">
@@ -126,6 +126,10 @@
         setTimeout(function(){ addSongBtn.textContent = 'Add to deck'; }, 1200);
       });
     }
+
+
+    var undoAdd = document.getElementById('wr-undo-add');
+    if (undoAdd) undoAdd.addEventListener('click', function(){ send('undo_add_song', current); });
 
 </script>
   <script>
