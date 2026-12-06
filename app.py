@@ -1469,6 +1469,12 @@ _WORSHIP_LIVE_AUTOMATED_UA_MARKERS = (
 _worship_live_memory: dict[tuple[str, str], dict] = {}
 _worship_live_lock = threading.Lock()
 
+# Short in-memory ring of recent live state events for Last-Event-ID replay (per process).
+_worship_live_sse_buffers: dict[str, list] = {}
+_worship_live_sse_seq: dict[str, int] = {}
+_WORSHIP_SSE_BUFFER_MAX = 32
+
+
 
 def _current_worship_scope() -> str:
     raw = None
@@ -7918,13 +7924,25 @@ def worship_live_state(session_id):
 
 @app.route("/worship/live/stream/<session_id>", methods=["GET"])
 def worship_live_stream(session_id):
-    """Server-Sent Events push of live state with heartbeats, event IDs, and clean error handling."""
+    """Server-Sent Events push of live state with Last-Event-ID replay, heartbeats, and clean error handling."""
     def generate():
         last_revision = -1
         last_heartbeat = time.time()
-        event_id = 0
         # Tell the browser to reconnect after 3s if the connection drops
         yield "retry: 3000\n\n"
+
+        # Replay missed events if the client sent Last-Event-ID
+        last_id_header = request.headers.get("Last-Event-ID")
+        try:
+            last_id = int(last_id_header) if last_id_header else 0
+        except (TypeError, ValueError):
+            last_id = 0
+        buffer = _worship_live_sse_buffers.get(session_id, [])
+        for evt_id, payload in buffer:
+            if evt_id > last_id:
+                yield f"id: {evt_id}\ndata: {json.dumps(payload)}\n\n"
+                last_revision = int(payload.get("revision") or last_revision)
+
         while True:
             try:
                 capability, live = _worship_live_capability_from_cookie(
@@ -7938,14 +7956,21 @@ def worship_live_stream(session_id):
                 rev = int(live.get("revision") or 0)
                 now = time.time()
                 if rev != last_revision:
-                    event_id += 1
-                    payload = {
-                        "ok": True,
-                        **_public_worship_live_state(
-                            live, include_stage=capability.get("role") in {"control", "stage"}
-                        ),
-                    }
-                    yield f"id: {event_id}\ndata: {json.dumps(payload)}\n\n"
+                    # Allocate next event id for this session
+                    with _worship_live_lock:
+                        seq = _worship_live_sse_seq.get(session_id, 0) + 1
+                        _worship_live_sse_seq[session_id] = seq
+                        payload = {
+                            "ok": True,
+                            **_public_worship_live_state(
+                                live, include_stage=capability.get("role") in {"control", "stage"}
+                            ),
+                        }
+                        buf = _worship_live_sse_buffers.setdefault(session_id, [])
+                        buf.append((seq, payload))
+                        if len(buf) > _WORSHIP_SSE_BUFFER_MAX:
+                            del buf[:-_WORSHIP_SSE_BUFFER_MAX]
+                    yield f"id: {seq}\ndata: {json.dumps(payload)}\n\n"
                     last_revision = rev
                     last_heartbeat = now
                 elif (now - last_heartbeat) > 12:
@@ -7954,7 +7979,6 @@ def worship_live_stream(session_id):
                     last_heartbeat = now
                 time.sleep(0.4)
             except GeneratorExit:
-                # Client closed the connection
                 return
             except Exception as exc:
                 app.logger.warning("worship_live_stream error: %s", exc)
