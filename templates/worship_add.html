@@ -84,7 +84,7 @@
   <a class="wa-choice wa-choice-primary" href="{{ url_for('worship_add', mode='import') }}"><strong>Import a song</strong><p>Paste lyrics, a chord chart, or a webpage link. Review every slide before saving.</p></a>
   <a class="wa-choice" href="{{ url_for('worship_add', mode='manual') }}"><strong>Write a song manually</strong><p>Enter lyric parts and arrange their order.</p></a>
   <a class="wa-choice" href="{{ url_for('worship_add', mode='slide') }}"><strong>Add a service slide</strong><p>Create a welcome, announcement, or photo slide.</p></a>
-  <a class="wa-choice" href="{{ url_for('worship_add', mode='video') }}"><strong>Add a YouTube video</strong><p>Add a video with optional start and stop times.</p></a>
+  <a class="wa-choice" href="{{ url_for('worship_add', mode='video') }}"><strong>Add a YouTube video</strong><p>Experimental — playback may need a tap to start. Optional start/stop times.</p></a>
   <a class="wa-choice" href="{{ url_for('worship', add='scripture') }}"><strong>Add Scripture</strong><p>Find a passage or paste your own text, then add it to this service.</p></a>
   <a class="wa-choice" href="{{ url_for('worship_presentation_import') }}"><strong>Import a presentation</strong><p>Bring in a pastor's PowerPoint or PDF slides.</p></a>
 </nav>
@@ -142,7 +142,7 @@
 <p class="wa-helper"><a href="{{ url_for('worship_add') }}">Choose a different item</a></p>
 <div class="wa-card" style="margin:1.5rem 0">
   <h2>Video details</h2>
-  <p class="wa-helper">Adds a cueable video to the service order. Playback uses YouTube's privacy-enhanced embed and may still require one tap to start.</p>
+  <p class="wa-helper" style="color:#b45309"><strong>Experimental.</strong> Adds a cueable video. Playback uses YouTube and often needs one tap to start. Test before the service.</p>
   <form method="post" action="{{ url_for('worship_video_add') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="wa-row"><div class="wa-field"><label class="wa-label" for="worship-add-title-2">Service title *</label><input id="worship-add-title-2" class="wa-input" name="title" required placeholder="Mission trip video"></div><div class="wa-field"><label class="wa-label" for="worship-add-video-url">YouTube link *</label><input id="worship-add-video-url" class="wa-input" type="url" name="video_url" required placeholder="https://youtu.be/..."></div></div>
