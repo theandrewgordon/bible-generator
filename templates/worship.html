@@ -445,11 +445,47 @@
   </div>{% endif %}
   <details class="ws-set-options"><summary>Save, share & export</summary>
   <div class="ws-set-secondary">
-    <select id="set-bg-select" class="ws-btn-ghost" style="max-width:180px" disabled>
-      <option value="auto">Auto background</option>
-      {% for bg in backgrounds or [] %}<option value="{{ bg }}">{{ bg }}</option>{% endfor %}
+    <select id="set-bg-select" class="ws-btn-ghost" style="max-width:220px" disabled>
+      <option value="auto">Auto — varied stills</option>
+      <optgroup label="Christmas">
+        <option value="christmas-snow-night.jpg">Snow night</option>
+        <option value="christmas-snow-night.mp4">Snow night · motion</option>
+        <option value="christmas-tree-lights.jpg">Tree lights</option>
+        <option value="christmas-tree-lights.mp4">Tree lights · motion</option>
+        <option value="christmas-burgundy.jpg">Burgundy glow</option>
+        <option value="christmas-burgundy.mp4">Burgundy glow · motion</option>
+        <option value="christmas-candlelight.jpg">Candlelight</option>
+        <option value="christmas-candlelight.mp4">Candlelight · motion</option>
+        <option value="christmas-soft-snow.jpg">Soft snow</option>
+        <option value="christmas-soft-snow.mp4">Soft snow · motion</option>
+      </optgroup>
+      <optgroup label="Motion">
+        <option value="soft-blue-motion.mp4">Soft blue</option>
+        <option value="warm-glow.mp4">Warm glow</option>
+        <option value="night-drift.mp4">Night drift</option>
+        <option value="deep-purple.mp4">Deep purple</option>
+        <option value="forest-green.mp4">Forest green</option>
+        <option value="ocean-teal.mp4">Ocean teal</option>
+        <option value="soft-gold.mp4">Soft gold</option>
+        <option value="warm-parchment.mp4">Warm parchment</option>
+      </optgroup>
+      <optgroup label="Stills">
+        <option value="dark-gradient.png">Dark gradient</option>
+        <option value="dark-green-abstract.png">Dark green</option>
+        <option value="deep-blue-abstract.png">Deep blue</option>
+        <option value="desert-wilderness.png">Desert</option>
+        <option value="forest-mist.png">Forest mist</option>
+        <option value="mountain-silhouette.png">Mountain</option>
+        <option value="ocean-waves.png">Ocean</option>
+        <option value="stars-night.png">Stars</option>
+        <option value="sunrise-glow.png">Sunrise</option>
+        <option value="soft-clouds.png">Soft clouds</option>
+        <option value="parchment-texture.png">Parchment</option>
+        <option value="parchment-texture2.png">Parchment 2</option>
+        <option value="stone-texture.png">Stone</option>
+      </optgroup>
     </select>
-    <span id="set-bg-preview" style="display:inline-flex;align-items:center;width:72px;height:40px;border-radius:6px;overflow:hidden;background:#0f172a;border:1px solid #334155"></span>
+    <span id="set-bg-preview" style="display:inline-flex;align-items:center;width:96px;height:54px;border-radius:6px;overflow:hidden;background:#0f172a;border:1px solid #334155"></span>
     <button type="button" class="ws-btn-ghost" id="set-bg-btn" disabled>Apply background</button>
     <button type="button" class="ws-btn-ghost" id="save-setlist-btn" disabled{% if worship_church.role not in ['owner', 'editor', 'member'] %} style="display:none"{% endif %}>Save service</button>
     <button type="button" class="ws-btn-ghost" id="copy-last-set-btn" {% if not setlists %}disabled{% endif %}>Use last service</button>
