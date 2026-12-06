@@ -12,7 +12,8 @@
     .wl-slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:6vh 6vw;overflow:hidden;color:var(--slide-color,#fff);background:#08111f center/cover no-repeat;background-image:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),var(--slide-bg);opacity:0;pointer-events:none;transition:opacity .28s ease}
     .wl-slide.is-active{opacity:1;pointer-events:auto;z-index:2}
     .wl-stage.is-clear .wl-content,.wl-stage.is-clear .wl-part{visibility:hidden}
-    .wl-slide::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.28);pointer-events:none}
+    .wl-slide::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.28);pointer-events:none;z-index:1}
+    .wl-bg-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
     .wl-content{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 2px 12px rgba(0,0,0,.72)}
     .wl-title{margin:0;font-size:clamp(3.4rem,7.5vw,8.2rem);line-height:1.02;font-weight:800;max-width:16ch}
     .wl-meta{font-size:clamp(1.35rem,2.6vw,3rem);margin:1.2rem 0 0;font-weight:500}
@@ -61,7 +62,8 @@
 <body{% if solo_mode|default(false) %} class="wl-solo-mode"{% endif %}>
   <main class="wl-stage" id="wl-stage" aria-live="polite">
     {% for slide in slides %}
-    <section class="wl-slide{% if loop.index0 == live.current_index %} is-active{% endif %}" data-index="{{ loop.index0 }}" data-title="{{ slide.title }}" style="--slide-bg:{% if slide.background_url %}url('{{ slide.background_url }}'){% else %}none{% endif %};--slide-color:{{ slide.font_color or '#fff' }}" aria-hidden="{{ 'false' if loop.index0 == live.current_index else 'true' }}">
+    <section class="wl-slide{% if loop.index0 == live.current_index %} is-active{% endif %}" data-index="{{ loop.index0 }}" data-title="{{ slide.title }}" style="--slide-bg:{% if slide.background_url and not slide.background_is_video %}url('{{ slide.background_url }}'){% else %}none{% endif %};--slide-color:{{ slide.font_color or '#fff' }}" aria-hidden="{{ 'false' if loop.index0 == live.current_index else 'true' }}">
+      {% if slide.background_is_video and slide.background_url %}<video class="wl-bg-video" src="{{ slide.background_url }}" autoplay muted loop playsinline></video>{% endif %}
       {% if slide.kind == 'presentation' %}
         <img class="wl-presentation-image" src="{{ slide.image_url }}" alt="{{ slide.title }} slide {{ slide.source_number }}">
       {% elif slide.kind == 'video' %}
