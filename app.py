@@ -3309,11 +3309,12 @@ def _next_worship_live_state(
         if song_id:
             song = get_worship_song(song_id)
         elif song_title:
-            # Simple title match against the current library
-            for candidate in list_worship_songs():
-                if song_title in str(candidate.get("title") or "").lower():
-                    song = candidate
-                    break
+            matches = [c for c in list_worship_songs() if song_title in str(c.get("title") or "").lower()]
+            if len(matches) == 1:
+                song = matches[0]
+            elif len(matches) > 1:
+                titles = ", ".join(str(m.get("title") or "") for m in matches[:4])
+                raise ValueError(f"Multiple matches: {titles}. Use a more specific title.")
         if not song:
             raise ValueError("Song not found in the library.")
         new_slides = _build_worship_mobile_slides([song])
@@ -4441,6 +4442,7 @@ def worship():
         worship_ccli_license=_worship_ccli_license(),
         worship_church_members=_worship_church_members(),
         worship_simple_mode=_worship_simple_mode(),
+        backgrounds=list(_load_bg_config().keys()),
     )
 
 
@@ -10227,10 +10229,10 @@ def worship_import_review(token):
         _delete_pending_worship_song(token)
         validation = song.get("validation") if isinstance(song.get("validation"), dict) else {}
         if validation:
-            flash(validation.get("summary", "Song saved with validation results."),
+            flash("Song saved. " + (validation.get("summary") or "Confirm your church has rights to display these lyrics."),
                   "success" if validation.get("status") == "verified" else "warning")
         else:
-            flash("Song saved. Validate it against a chord sheet when one is available.", "success")
+            flash("Song saved. Confirm your church has rights to display these lyrics. Validate against a chord sheet when available.", "success")
         return redirect(url_for("worship_edit", song_id=song["id"]))
 
     return render_template("worship_import_review.html", song=song, token=token, payload=payload,
