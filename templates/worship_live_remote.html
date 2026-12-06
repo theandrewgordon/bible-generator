@@ -29,7 +29,7 @@
     .wr-neighbor{width:100%;min-width:0;min-height:104px;border:1px solid #334155;border-radius:14px;background-color:#0b1322;background-position:center;background-repeat:no-repeat;background-size:cover;background-image:linear-gradient(rgba(0,0,0,var(--preview-overlay,.28)),rgba(0,0,0,var(--preview-overlay,.28))),var(--preview-bg,none);color:var(--preview-color,#e2e8f0);padding:10px 11px;position:relative;text-align:left;cursor:pointer;touch-action:manipulation;overflow:hidden}.wr-neighbor>span{display:block;position:relative;z-index:1}.wr-neighbor.is-contained-preview{background-size:100% 100%,contain}.wr-neighbor.is-split-preview{background-color:#0f172a;background-position:left center;background-size:54% 100%,54% 100%}.wr-neighbor.is-split-preview>span{width:46%;margin-left:auto}.wr-neighbor.is-image-preview .wr-neighbor-lines{visibility:hidden}.wr-neighbor:active{transform:scale(.987)}.wr-neighbor:disabled{cursor:default;opacity:.52}.wr-neighbor.is-boundary{display:flex;align-items:center;justify-content:center;color:#64748b;text-align:center;background-image:none}.wr-neighbor-head{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-bottom:6px}.wr-neighbor-label{display:inline-block;background:rgba(2,6,23,.72);border-radius:999px;padding:3px 6px;font-size:.63rem;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.wr-previous-preview .wr-neighbor-label{color:#e2e8f0}.wr-next-preview .wr-neighbor-label{color:#5eead4}.wr-neighbor-title{color:inherit;font-size:.7rem;font-weight:750;line-height:1.2;overflow-wrap:anywhere;text-shadow:0 1px 5px #000}.wr-neighbor-lines{color:inherit;font-size:.78rem;line-height:1.22;font-weight:700;white-space:pre-line;overflow-wrap:anywhere;text-shadow:0 1px 6px #000}
     .wr-nav{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100% - 28px),620px);z-index:20;display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;padding:7px;border:1px solid rgba(71,85,105,.72);border-radius:20px;background:rgba(7,17,31,.92);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(10px)}
     .wr-nav-context{grid-column:1/-1;min-height:1rem;padding:0 8px;color:#cbd5e1;font-size:.76rem;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .wr-btn{min-height:84px;border:0;border-radius:16px;font-size:1.15rem;font-weight:850;cursor:pointer;touch-action:manipulation}.wr-prev{background:#334155;color:#fff}.wr-next{background:#0a7a7c;color:#fff;font-size:1.4rem}.wr-btn:active{transform:scale(.985)}
+    .wr-btn{min-height:76px;border:0;border-radius:16px;font-size:1.12rem;font-weight:850;cursor:pointer;touch-action:manipulation}.wr-prev{background:#334155;color:#fff}.wr-next{background:#0a7a7c;color:#fff;font-size:1.25rem}.wr-btn:active{transform:scale(.985)}
     .wr-song-map{display:grid;gap:8px}
     .wr-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.wr-section-btn{min-height:58px;border:1px solid #475569;border-radius:14px;background:#111c2e;color:#e2e8f0;padding:8px 10px;font-size:1rem;font-weight:850;line-height:1.15;touch-action:manipulation}
     .wr-follow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#94a3b8;font-size:.85rem;font-weight:700}.wr-follow span{flex:1}.wr-section-btn.is-current{background:#0f766e;border-color:#2dd4bf;color:#fff}
@@ -56,13 +56,14 @@
     }
     .wr-monitor{grid-column:1/-1;border:1px solid #334155;border-radius:12px;padding:10px 12px;background:#0b1322;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}.wr-screen-state{font-weight:900;color:#5eead4;font-size:.9rem}.wr-screen-state[data-state="black"],.wr-screen-state[data-state="clear"]{color:#fcd34d}.wr-display-status{color:#94a3b8;font-size:.75rem;flex:1;min-width:180px}.wr-mode{border:1px solid #475569;border-radius:8px;background:#172235;color:#fff;padding:8px 10px;cursor:pointer;font-weight:700}.is-simple .wr-song-map,.is-simple .wr-follow,.is-simple .wr-help,.is-simple .wr-previous-preview{display:none}.is-simple .wr-neighbors{grid-template-columns:1fr}.is-simple .wr-nav{grid-template-columns:minmax(90px,.65fr) minmax(0,1.35fr)}
     @media(min-width:900px){.wr-shell{grid-template-rows:auto auto minmax(0,1fr)}.wr-monitor{grid-row:2}.wr-output,.wr-controls{grid-row:3}.wr-offline{grid-column:1/-1}}
+  .wr-awake-btn{background:#1e3a5f;border:1px solid #3b82f6;font-weight:800}.wr-awake-btn.is-awake{background:#14532d;border-color:#22c55e;color:#dcfce7}
   </style>
 </head>
 <body class="is-simple">
   <main class="wr-shell">
     <header class="wr-head"><h1 class="wr-title">{{ live.name }}</h1><span class="wr-status" id="wr-status">Connected</span></header>
-    <section class="wr-monitor" aria-label="Audience display status"><span class="wr-screen-state" id="wr-screen-state" role="status">LIVE</span><span class="wr-display-status" id="wr-display-status">Audience (AirPlay) not yet connected</span><button type="button" class="wr-mode" id="wr-mode" aria-pressed="false">Full controls</button></section>
-    <div class="wr-offline" id="wr-offline" role="alert" hidden>Connection lost. Last confirmed slide is still shown. Reconnecting…</div>
+    <section class="wr-monitor" aria-label="Audience display status"><span class="wr-screen-state" id="wr-screen-state" role="status">LIVE</span><span class="wr-display-status" id="wr-display-status">Audience window not yet connected</span><button type="button" class="wr-mode" id="wr-mode" aria-pressed="false">Full controls</button></section>
+    <div class="wr-offline" id="wr-offline" role="alert" hidden>Session connection lost. Controls are paused on the last confirmed slide.</div>
     <div class="wr-output" aria-label="Audience output previews">
     <section class="wr-preview{% if live.blank %} is-blank{% endif %}" id="wr-preview" aria-live="polite" aria-label="Current slide. Swipe left for next or right for previous.">
       <div><div class="wr-kind" id="wr-kind"></div><div class="wr-audience-state" id="wr-audience-state"></div><h2 class="wr-song" id="wr-song"></h2><div class="wr-lines" id="wr-lines"></div><p class="wr-slide-meta" id="wr-slide-meta"></p><p class="wr-note" id="wr-note"></p></div>
@@ -80,7 +81,7 @@
     <div class="wr-smart" aria-label="Quick live controls"><button class="wr-smart-btn" id="wr-chorus" data-smart="chorus">↩ Repeat chorus</button><button class="wr-smart-btn" id="wr-next-item" data-smart="next-item">Next item ⏭</button><button class="wr-smart-btn" id="wr-undo" disabled>↶ Undo jump</button></div></section>
     <div class="wr-follow"><span>Follow along on phones</span><button type="button" class="wr-stage-action" id="wr-follow-copy">Copy link</button><button type="button" class="wr-stage-action" id="wr-follow-share" hidden>Share</button></div>
     <details class="wr-advanced"><summary>More controls</summary><div class="wr-advanced-body">
-    <div class="wr-tools"><button class="wr-tool" id="wr-clear" data-action="toggle_clear">Clear words</button><button class="wr-tool" id="wr-blank" data-action="toggle_blank">Black screen</button><button class="wr-tool" id="wr-awake">Keep awake</button></div>
+    <div class="wr-tools"><button class="wr-tool" id="wr-clear" data-action="toggle_clear">Clear words</button><button class="wr-tool" id="wr-blank" data-action="toggle_blank">Black screen</button><button class="wr-tool wr-awake-btn" id="wr-awake" aria-pressed="false">Keep awake</button></div>
     <details class="wr-quick"><summary>Jump to any slide</summary><div class="wr-quick-body">
       <select class="wr-jump" id="wr-jump" aria-label="Jump to slide">{% for slide in slides %}<option value="{{ loop.index0 }}">{{ loop.index }} · {{ slide.title }}{% if slide.part_label %} — {{ slide.part_label }}{% endif %}</option>{% endfor %}</select>
     </div></details>
@@ -252,7 +253,13 @@
       else if(event.key==='c'||event.key==='C'){event.preventDefault();send('toggle_clear');}
       else if(event.key==='b'||event.key==='B'){event.preventDefault();send('toggle_blank');}
     });
-    awakeBtn.addEventListener('click',function(){if(transport)transport.toggleAwake();});
+    awakeBtn.addEventListener('click',function(){
+      if(transport)transport.toggleAwake();
+      var on = !awakeBtn.classList.contains('is-awake');
+      awakeBtn.classList.toggle('is-awake', on);
+      awakeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      awakeBtn.textContent = on ? 'Awake (on)' : 'Keep awake';
+    });
     var sendMessageBtn=document.getElementById('wr-send-message');stageMessageInput.addEventListener('input',function(){messageDirty=true;});stageMessageInput.addEventListener('blur',function(){if(stageMessageInput.value!==stageMessage)messageDirty=true;});
     sendMessageBtn.addEventListener('pointerdown',function(){pendingStageMessage=stageMessageInput.value;messageDirty=true;});sendMessageBtn.addEventListener('click',function(){var message=pendingStageMessage||stageMessageInput.value;pendingStageMessage='';send('set_message',null,{message:message});});
     stageMessageInput.addEventListener('keydown',function(event){if(event.key==='Enter'){event.preventDefault();send('set_message',null,{message:stageMessageInput.value});}});
