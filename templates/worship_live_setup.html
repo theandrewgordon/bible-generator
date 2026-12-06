@@ -11,6 +11,9 @@
 <body>
 <main>
   <a href="{{ url_for('worship') }}">← Back to Worship</a>
+  
+{% if live.practice %}<div class="status" style="border-color:#f59e0b;background:#422006;margin-bottom:1rem"><strong style="color:#fcd34d">PRACTICE MODE</strong><p>This session is marked as practice. Slides and controls work normally; just end it when done.</p></div>{% endif %}
+
   <h1>{{ live.name }} · Live Setup</h1>
   <p class="intro">Pick the device count that matches how you run house church. All options keep the same slides, remote, and stage features.</p>
 
