@@ -108,16 +108,18 @@
     try{setLayout(localStorage.getItem('worship-stage-layout')||'next');}catch(e){setLayout('next');}
     layoutSelect.addEventListener('change',function(){setLayout(this.value);try{localStorage.setItem('worship-stage-layout',this.value);}catch(e){}});
     
-    // Prefer SSE; fall back to polling.
-    var eventSource = null;
+    // Prefer SSE; fall back to polling after repeated failures.
+    var eventSource = null, sseFailures = 0;
     function startSSE(){
       if(!window.EventSource) return false;
       try {
         eventSource = new EventSource('/worship/live/stream/'+encodeURIComponent(sessionId), {withCredentials: true});
+        sseFailures = 0;
         eventSource.onmessage = function(e){
           try {
             var data = JSON.parse(e.data);
             if(data && data.ok){
+              sseFailures = 0;
               var nextDeckRevision = Number(data.deck_revision)||0;
               if(nextDeckRevision>deckRevision){ window.location.reload(); return; }
               applyState(data);
@@ -125,9 +127,13 @@
           } catch(err){}
         };
         eventSource.onerror = function(){
-          if(eventSource) eventSource.close();
-          eventSource = null;
-          schedulePoll(900);
+          sseFailures++;
+          if(eventSource){ eventSource.close(); eventSource = null; }
+          if(sseFailures >= 3){
+            schedulePoll(900);
+          } else {
+            setTimeout(startSSE, 1500 * sseFailures);
+          }
         };
         return true;
       } catch(err){ return false; }
