@@ -3325,19 +3325,6 @@ def _next_worship_live_state(
         slides[insert_at:insert_at] = new_slides
         slide_count = len(slides)
         deck_revision += 1
-        data["last_added_count"] = len(new_slides)
-        data["last_added_at"] = insert_at
-    elif action == "undo_add_song":
-        count = int(data.get("last_added_count") or 0)
-        at = int(data.get("last_added_at") or 0)
-        if count < 1 or at < 0 or at + count > len(slides):
-            raise ValueError("Nothing recent to undo.")
-        del slides[at:at + count]
-        slide_count = len(slides)
-        if index >= slide_count:
-            index = max(0, slide_count - 1)
-        deck_revision += 1
-        data["last_added_count"] = 0
     else:
         raise ValueError("Unknown live worship action")
     if slides and len(json.dumps(slides, ensure_ascii=False)) > 750_000:
@@ -3431,7 +3418,7 @@ def _update_worship_live_session(
 ) -> dict:
     if db:
         ref = _worship_live_ref_for_scope(scope).document(session_id)
-        deck_action = action in {"edit_slide", "split_slide", "insert_scripture", "add_song", "undo_add_song", "loop_start"}
+        deck_action = action in {"edit_slide", "split_slide", "insert_scripture", "add_song", "loop_start"}
         if _worship_live_hot() and not deck_action:
             return _update_worship_live_session_hot(
                 scope, session_id, ref, action, requested_index,
@@ -7502,6 +7489,39 @@ def worship_live_start():
         live_name = request.form.get("live_name", "").strip() or "Live Worship"
     if not selected_items:
         return jsonify({"ok": False, "error": "Select at least one item to start worship."}), 400
+
+    # Snapshot what went live so last week's set is recoverable
+    try:
+        today = _worship_local_today()
+        song_ids = [str(item.get("id") or "") for item in selected_items if item.get("id")]
+        if song_ids:
+            if setlist:
+                snap_id = setlist.get("id") or _worship_setlist_id(today, live_name)
+                snap_name = setlist.get("name") or live_name
+                created_at = setlist.get("created_at") or _worship_timestamp()
+                created_by = setlist.get("created_by") or session.get("user_email", "")
+            else:
+                snap_name = f"{today} live"
+                snap_id = _make_unique_worship_setlist_id(today, "live")
+                created_at = _worship_timestamp()
+                created_by = session.get("user_email", "")
+            snap = {
+                "id": snap_id,
+                "date": today if not setlist else (setlist.get("date") or today),
+                "name": snap_name[:80],
+                "songs": song_ids,
+                "notes": notes if isinstance(notes, dict) else {},
+                "worship_scope": _current_worship_scope(),
+                "created_at": created_at,
+                "updated_at": _worship_timestamp(),
+                "created_by": created_by,
+                "updated_by": session.get("user_email", ""),
+                "song_count": len(song_ids),
+                "from_live": True,
+            }
+            _persist_worship_setlist(snap, snap_id if setlist else "")
+    except Exception as exc:
+        app.logger.warning("worship live setlist snapshot failed: %s", exc)
 
     slides = _build_worship_mobile_slides(selected_items, notes)
     if not slides:
