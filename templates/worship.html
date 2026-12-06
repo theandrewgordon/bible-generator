@@ -434,15 +434,18 @@
 
   {% if worship_simple_mode %}<div class="ws-set-primary-actions">
     <button type="button" class="ws-btn-primary" id="start-live-btn" disabled>Go live</button>
+    <button type="button" class="ws-btn-ghost" id="practice-btn" disabled>Practice</button>
     <button type="submit" form="build-form" formaction="{{ url_for('worship_build') }}" class="ws-btn-ghost" id="download-btn" disabled>Download slides</button>
   </div>
   <button type="submit" form="build-form" class="ws-link-btn" id="build-btn" disabled>Preview every slide first</button>
   {% else %}<div class="ws-set-primary-actions">
     <button type="submit" form="build-form" class="ws-btn-primary" id="build-btn" disabled>Review slides</button>
     <button type="button" class="ws-btn-ghost" id="start-live-btn" disabled>Go live</button>
+    <button type="button" class="ws-btn-ghost" id="practice-btn" disabled>Practice</button>
   </div>{% endif %}
   <details class="ws-set-options"><summary>Save, share & export</summary>
   <div class="ws-set-secondary">
+    <button type="button" class="ws-btn-ghost" id="set-bg-btn" disabled>Set default background</button>
     <button type="button" class="ws-btn-ghost" id="save-setlist-btn" disabled{% if worship_church.role not in ['owner', 'editor', 'member'] %} style="display:none"{% endif %}>Save service</button>
     <button type="button" class="ws-btn-ghost" id="copy-last-set-btn" {% if not setlists %}disabled{% endif %}>Use last service</button>
     <button type="submit" form="lyric-sheet-form" class="ws-btn-ghost" id="lyric-sheet-btn" disabled>Lyrics PDF</button>
