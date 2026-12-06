@@ -187,7 +187,7 @@
       if(soloControls)soloControls.update();
       queueFit();
     }
-    function connected(ok){if(soloControls)soloControls.setConnection(ok);statusEl.classList.toggle('is-offline',!ok);statusEl.textContent=ok?'Connected':canControl?'Remote offline · keyboard works':'Reconnecting…';}
+    function connected(ok){if(soloControls)soloControls.setConnection(ok);statusEl.classList.toggle('is-offline',!ok);statusEl.textContent=ok?'Connected':canControl?'Remote offline · keyboard works':'Reconnecting…';var badge=document.getElementById('wl-offline-badge');if(badge)badge.style.display=ok?'none':'block';}
     function showHud(){ {% if solo_mode|default(false) %}if(setup.hidden){hud.classList.add('is-idle');footer.classList.add('is-idle');return;}{% endif %}{% if audience_only|default(false) %}if(setup.hidden){hud.classList.add('is-idle');footer.classList.add('is-idle');return;}{% endif %}hud.classList.remove('is-idle');footer.classList.remove('is-idle');clearTimeout(idleTimer);idleTimer=setTimeout(function(){if(setup.hidden){hud.classList.add('is-idle');footer.classList.add('is-idle');}},{% if audience_only|default(false) %}1200{% else %}3000{% endif %});}
     function send(action,index){
       if(!canControl)return;
