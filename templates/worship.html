@@ -1224,10 +1224,21 @@
     setTimeout(function () { if (livePreflightConfirm) livePreflightConfirm.focus(); }, 0);
   }
 
+  function askLiveSaveMode() {
+    if (currentSetlistId) {
+      var update = window.confirm('Update the saved set "' + (currentSetlistName || 'this set') + '" with what you are about to present?\n\nOK = update it. Cancel = ask about a new copy.');
+      if (update) return 'overwrite';
+      var fresh = window.confirm('Save a new dated copy instead?');
+      return fresh ? 'new' : 'skip';
+    }
+    return window.confirm('Save a new dated copy of this set before going live?') ? 'new' : 'skip';
+  }
+
   function startLiveWorship(confirmPreflight) {
     syncOrder();
     var ids = orderInput.value ? orderInput.value.split(',').filter(Boolean) : [];
     if (!ids.length) return;
+    var saveMode = askLiveSaveMode();
     var popup = window.open('about:blank', '_blank');
     var fd = new FormData();
     fd.append('csrf_token', csrfToken);
@@ -1239,6 +1250,7 @@
     ids.forEach(function (id) { fd.append('song_ids', id); });
     fd.append('notes_json', JSON.stringify(collectSetNotes(ids)));
     fd.append('live_name', currentSetlistName || 'Live Worship');
+    fd.append('save_mode', saveMode);
     if (confirmPreflight) fd.append('confirm_preflight', '1');
     startLiveBtn.disabled = true;
     startLiveBtn.textContent = 'Starting…';
