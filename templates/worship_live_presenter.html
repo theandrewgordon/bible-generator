@@ -64,7 +64,7 @@
       {% if slide.kind == 'presentation' %}
         <img class="wl-presentation-image" src="{{ slide.image_url }}" alt="{{ slide.title }} slide {{ slide.source_number }}">
       {% elif slide.kind == 'video' %}
-        <iframe class="wl-video-frame" title="{{ slide.title }}" data-video-frame data-start="{{ slide.video_start or 0 }}" src="https://www.youtube-nocookie.com/embed/{{ slide.video_id }}?enablejsapi=1&origin={{ request.url_root.rstrip('/')|urlencode }}&rel=0&playsinline=1{% if slide.video_start %}&start={{ slide.video_start }}{% endif %}{% if slide.video_end %}&end={{ slide.video_end }}{% endif %}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        <iframe class="wl-video-frame" title="{{ slide.title }}" data-video-frame data-start="{{ slide.video_start or 0 }}" src="https://www.youtube-nocookie.com/embed/{{ slide.video_id }}?enablejsapi=1&amp;origin={{ request.url_root.rstrip('/')|urlencode }}&amp;rel=0&amp;playsinline=1{% if slide.video_start %}&amp;start={{ slide.video_start }}{% endif %}{% if slide.video_end %}&amp;end={{ slide.video_end }}{% endif %}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
       {% elif slide.kind == 'service' %}
         {% if slide.image_url and slide.image_layout == 'split' %}<div class="wl-service-split"><img class="wl-service-photo" src="{{ slide.image_url }}" alt=""><div class="wl-content"><h2 class="wl-title">{{ slide.title }}</h2>{% if slide.lines %}<div class="wl-service-lines">{{ slide.lines|join('\n') }}</div>{% endif %}</div></div>
         {% else %}{% if slide.image_url %}<img class="wl-service-photo" src="{{ slide.image_url }}" alt=""><div class="wl-service-shade"></div>{% endif %}<div class="wl-content"><h2 class="wl-title">{{ slide.title }}</h2>{% if slide.lines %}<div class="wl-service-lines">{{ slide.lines|join('\n') }}</div>{% endif %}</div>{% endif %}
@@ -190,14 +190,18 @@
     function showHud(){ {% if solo_mode|default(false) %}if(setup.hidden){hud.classList.add('is-idle');footer.classList.add('is-idle');return;}{% endif %}{% if audience_only|default(false) %}if(setup.hidden){hud.classList.add('is-idle');footer.classList.add('is-idle');return;}{% endif %}hud.classList.remove('is-idle');footer.classList.remove('is-idle');clearTimeout(idleTimer);idleTimer=setTimeout(function(){if(setup.hidden){hud.classList.add('is-idle');footer.classList.add('is-idle');}},{% if audience_only|default(false) %}1200{% else %}3000{% endif %});}
     function send(action,index){
       if(!canControl)return;
-      if(action==='next')render(current+1,blank,clearWords); else if(action==='previous')render(current-1,blank,clearWords); else if(action==='first')render(0,blank,clearWords); else if(action==='last')render(slides.length-1,blank,clearWords); else if(action==='jump')render(index,blank,clearWords); else if(action==='toggle_blank')render(current,!blank,clearWords); else if(action==='toggle_clear')render(current,blank,!clearWords); else return;
+      if(action==='next')render(current+1,blank,clearWords); else if(action==='previous')render(current-1,blank,clearWords); else if(action==='first')render(0,blank,clearWords); else if(action==='last')render(slides.length-1,blank,clearWords); else if(action==='toggle_blank')render(current,!blank,clearWords); else if(action==='toggle_clear')render(current,blank,!clearWords);
+      activeUntil=Date.now()+1500;
       pendingCommands++;
-      commandQueue=commandQueue.then(function(){return fetch('/worship/live/control/'+encodeURIComponent(sessionId),{method:'POST',headers:{'Content-Type':'application/json','X-Worship-Live':'1'},credentials:'same-origin',body:JSON.stringify({action:action,index:index,revision:revision})}).then(function(r){return r.json();}).then(function(data){if(!data.ok)throw new Error();revision=Number(data.revision)||revision;if(data.current_index!==undefined)render(data.current_index,data.blank,data.clear_words);connected(true);}).catch(function(){connected(false);}).finally(function(){pendingCommands--;});});
+      commandQueue=commandQueue.then(function(){return fetch('/worship/live/control/'+encodeURIComponent(sessionId),{method:'POST',headers:{'Content-Type':'application/json','X-Worship-Live':'1'},body:JSON.stringify({action:action,index:index}),credentials:'same-origin'})
+        .then(function(r){return r.json();}).then(function(data){if(data.ok){revision=Math.max(revision,Number(data.revision)||0);if(pendingCommands===1)render(data.current_index,data.blank,data.clear_words);connected(true);}else connected(false);});}).catch(function(){connected(false);}).finally(function(){pendingCommands=Math.max(0,pendingCommands-1);});
     }
-    function schedulePoll(delay){clearTimeout(pollTimer);if(!ended&&document.visibilityState!=='hidden')pollTimer=setTimeout(poll,delay);}
+    function schedulePoll(delay){clearTimeout(pollTimer);if(document.visibilityState!=='hidden')pollTimer=setTimeout(poll,delay);}
+    function endLocally(){ended=true;canControl=false;clearTimeout(pollTimer);render(current,true,clearWords);statusEl.classList.add('is-offline');statusEl.textContent='Session ended';if(soloControls)soloControls.end();}
     function poll(){fetch('/worship/live/state/'+encodeURIComponent(sessionId)+{{ ('?role=view' if audience_only|default(false) else '')|tojson }},{cache:'no-store',credentials:'same-origin'}).then(function(r){if(r.status===410)throw new Error('ended');return r.json();}).then(function(data){if(data.ok){applyExtras(data);var nextDeckRevision=Number(data.deck_revision)||0;if(nextDeckRevision>deckRevision){window.location.reload();return;}var nextRevision=Number(data.revision)||0;if(!pendingCommands&&nextRevision>revision){revision=nextRevision;render(data.current_index,data.blank,data.clear_words);applyVideoAction(data.video_action,data.video_revision);activeUntil=Date.now()+1500;}connected(true);}else connected(false);schedulePoll(Date.now()<activeUntil?180:{{ live_idle_poll(800) if live_idle_poll is defined else 800 }});}).catch(function(error){connected(false);if(error.message==='ended'){endLocally();return;}schedulePoll(1200);});}
     document.addEventListener('keydown',function(e){if(!setup.hidden&&e.key!=='Escape')return;if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();send('next');}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();send('previous');}if(e.key==='Home')send('first');if(e.key==='End')send('last');if(e.key==='c'||e.key==='C')send('toggle_clear');if(e.key==='b'||e.key==='B')send('toggle_blank');if(e.key==='f'||e.key==='F')document.getElementById('wl-fullscreen-btn').click();showHud();});
     document.addEventListener('mousemove',showHud);document.addEventListener('click',showHud);window.addEventListener('resize',queueFit);document.addEventListener('fullscreenchange',queueFit);
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){activeUntil=Date.now()+1500;poll();}else clearTimeout(pollTimer);});
     document.getElementById('wl-fullscreen-btn').addEventListener('click',function(){if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(function(){});}});
     document.addEventListener('keydown',function(e){if((e.key==='q'||e.key==='Q')&&!e.metaKey&&!e.ctrlKey){showLeaderCodes(false);setup.hidden=!setup.hidden;showHud();}});
     document.getElementById('wl-start-btn').addEventListener('click',function(){showLeaderCodes(false);setup.hidden=true;if(soloControls)soloControls.start();document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(function(){});showHud();});
@@ -215,7 +219,7 @@
         fetch('/worship/live/display/'+encodeURIComponent(sessionId),{method:'POST',headers:{'Content-Type':'application/json','X-Worship-Live':'1'},credentials:'same-origin',body:JSON.stringify(payload)}).then(function(r){if(r.ok)lastReport=signature;}).catch(function(){}).finally(function(){reportPending=false;});
       });});
     }
-    document.getElementById('wl-public-code').addEventListener('click',function(){var figure=document.getElementById('wl-audience-follow');figure.hidden=!figure.hidden;this.textContent=figure.hidden?'Show optional follow-along code':'Hide follow-along code';});
+    document.getElementById('wl-public-code').addEventListener('click',function(){var figure=document.getElementById('wl-audience-follow');figure.hidden=!figure.hidden;this.textContent=figure.hidden?'Show follow-along code':'Hide follow-along code';});
     document.addEventListener('keydown',function(e){if(e.key.toLowerCase()==='q'){document.getElementById('wl-audience-follow').hidden=false;}});
     setInterval(reportDisplay,1000);
     {% endif %}
@@ -232,26 +236,58 @@
     var loopState={seconds:0,started:0,indices:[]},timerState={show:false,mode:'',started:0,duration:0},serverOffset=0;
     function applyExtras(d){
       if(d.server_epoch)serverOffset=Number(d.server_epoch)-Date.now()/1000;
-      loopState.seconds=Number(d.loop_seconds)||0;loopState.started=Number(d.loop_started_epoch)||0;loopState.indices=(d.loop_indices||[]).map(Number);
-      timerState.show=!!d.audience_countdown_visible;timerState.mode=d.stage_timer_mode||'';timerState.started=Number(d.stage_timer_started_epoch)||0;timerState.duration=Number(d.stage_timer_duration)||0;
+      loopState={seconds:Number(d.loop_seconds)||0,started:Number(d.loop_started_epoch)||0,indices:Array.isArray(d.loop_indices)?d.loop_indices.map(Number):[]};
+      timerState={show:!!d.audience_timer,mode:d.stage_timer_mode||'',started:Number(d.stage_timer_started_epoch)||0,duration:Number(d.stage_timer_duration)||0};
+      tick();
     }
-    function formatSeconds(total){total=Math.max(0,Math.floor(Math.abs(total)));var minutes=Math.floor(total/60),seconds=total%60;return String(minutes)+':'+String(seconds).padStart(2,'0');}
-    function updateCountdown(){
-      var el=document.getElementById('wl-countdown');
-      if(!timerState.show||timerState.mode!=='countdown'||!timerState.started){el.hidden=true;return;}
-      var remaining=timerState.duration-(Date.now()/1000+serverOffset-timerState.started);
-      el.hidden=false;el.querySelector('b').textContent=formatSeconds(remaining);el.style.color=remaining<=30?'#fca5a5':'#fff';
+    function serverNow(){return Date.now()/1000+serverOffset;}
+    function loopIndex(){if(!loopState.seconds||!loopState.indices.length||!loopState.started)return null;var elapsed=Math.max(0,serverNow()-loopState.started);return loopState.indices[Math.floor(elapsed/loopState.seconds)%loopState.indices.length];}
+    var countdownEl=document.getElementById('wl-countdown');
+    function tick(){
+      var looped=loopIndex();if(looped!==null&&looped!==current&&!pendingCommands)render(looped,blank,clearWords);
+      var left=0,show=timerState.show&&timerState.mode==='countdown'&&timerState.started>0&&!blank&&!ended;
+      if(show){left=Math.ceil(timerState.started+timerState.duration-serverNow());show=left>0;}
+      countdownEl.hidden=!show;
+      if(show){var m=Math.floor(left/60),s=left%60;countdownEl.lastChild.textContent=m+':'+(s<10?'0':'')+s;}
     }
-    function tickLoop(){
-      if(loopState.seconds&&loopState.indices.length&&loopState.started){
-        var looped=loopState.indices[Math.floor(Math.max(0,Date.now()/1000+serverOffset-loopState.started)/loopState.seconds)%loopState.indices.length];
-        if(looped!==current)render(looped,blank,clearWords);
-      }
-      updateCountdown();
+    setInterval(tick,250);
+    
+    // Prefer SSE for lower-latency state; fall back to polling.
+    var eventSource = null;
+    function startSSE(){
+      if(!window.EventSource) return false;
+      try {
+        var url = '/worship/live/stream/'+encodeURIComponent(sessionId)+{{ ('?role=view' if audience_only|default(false) else '')|tojson }};
+        eventSource = new EventSource(url, {withCredentials: true});
+        eventSource.onmessage = function(e){
+          try {
+            var data = JSON.parse(e.data);
+            if(data && data.ok){
+              applyExtras(data);
+              var nextDeckRevision = Number(data.deck_revision)||0;
+              if(nextDeckRevision>deckRevision){ window.location.reload(); return; }
+              var nextRevision = Number(data.revision)||0;
+              if(!pendingCommands && nextRevision>revision){
+                revision = nextRevision;
+                render(data.current_index, data.blank, data.clear_words);
+                applyVideoAction(data.video_action, data.video_revision);
+                activeUntil = Date.now()+1500;
+              }
+              connected(true);
+            }
+          } catch(err){}
+        };
+        eventSource.onerror = function(){
+          if(eventSource) eventSource.close();
+          eventSource = null;
+          // Fall back to polling
+          schedulePoll(800);
+        };
+        return true;
+      } catch(err){ return false; }
     }
-    setInterval(tickLoop,250);
-    function endLocally(){ended=true;clearTimeout(pollTimer);statusEl.textContent='Session ended';statusEl.classList.add('is-offline');document.getElementById('wl-stage').innerHTML='<div style="padding:4vh;text-align:center;font-size:clamp(1.5rem,4vw,3rem)">Session ended</div>';}
-    render(current,blank,clearWords);showHud();poll();
+
+    if(!startSSE()) { render(current,blank,clearWords);showHud();poll(); } else { render(current,blank,clearWords);showHud(); }
   })();
   </script>
 </body>
