@@ -65,5 +65,24 @@
 <script src="{{ url_for('static', filename='js/worship-display-status.js') }}"></script>
 <script id="live-setup-config" type="application/json">{{ {"sessionId": session_id}|tojson }}</script>
 <script type="module" src="{{ url_for('static', filename='dist/live-setup/live-setup.js', v=static_v) }}"></script>
+
+<script>
+(function(){
+  var key = 'faithsparks-device-mode';
+  try {
+    var last = localStorage.getItem(key);
+    if (last === 'solo') {
+      var el = document.querySelector('.solo-choice');
+      if (el) el.style.outline = '3px solid #5eead4';
+    }
+  } catch(e){}
+  document.querySelectorAll('a.launch').forEach(function(a){
+    a.addEventListener('click', function(){
+      try { localStorage.setItem(key, a.href.indexOf('solo') >= 0 ? 'solo' : 'multi'); } catch(e){}
+    });
+  });
+})();
+</script>
+
 </body>
 </html>
