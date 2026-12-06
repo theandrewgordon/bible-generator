@@ -445,7 +445,11 @@
   </div>{% endif %}
   <details class="ws-set-options"><summary>Save, share & export</summary>
   <div class="ws-set-secondary">
-    <button type="button" class="ws-btn-ghost" id="set-bg-btn" disabled>Set default background</button>
+    <select id="set-bg-select" class="ws-btn-ghost" style="max-width:180px" disabled>
+      <option value="auto">Auto background</option>
+      {% for bg in backgrounds or [] %}<option value="{{ bg }}">{{ bg }}</option>{% endfor %}
+    </select>
+    <button type="button" class="ws-btn-ghost" id="set-bg-btn" disabled>Apply background</button>
     <button type="button" class="ws-btn-ghost" id="save-setlist-btn" disabled{% if worship_church.role not in ['owner', 'editor', 'member'] %} style="display:none"{% endif %}>Save service</button>
     <button type="button" class="ws-btn-ghost" id="copy-last-set-btn" {% if not setlists %}disabled{% endif %}>Use last service</button>
     <button type="submit" form="lyric-sheet-form" class="ws-btn-ghost" id="lyric-sheet-btn" disabled>Lyrics PDF</button>
