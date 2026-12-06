@@ -22,7 +22,7 @@
   </section>
 
   <h2>2 or 3 devices</h2>
-  <p class="intro">Open the audience window and AirPlay (or move) it to the TV for the people. Keep control (and optional stage) on other devices.</p>
+  <p class="intro">Open the audience window and AirPlay or Chromecast (or move) it to the TV for the people. Keep control (and optional stage) on other devices. Chromecast works the same way: cast the audience browser tab.</p>
 
   <section class="status" aria-label="Live session status">
     <strong class="screen-state" id="screen-state">CONNECTING</strong>
@@ -36,8 +36,8 @@
     <section class="card">
       <h2>2-device: Control + AirPlay people</h2>
       <p>Open the audience window, AirPlay it to the TV for the room, then use this device (or a second phone) as the remote.</p>
-      <a class="button primary launch" id="open-audience" href="{{ links.view }}" target="_blank" rel="noopener">Open audience for AirPlay</a>
-      <p class="helper">Only slides appear on the AirPlayed screen. No controls leak to the room.</p>
+      <a class="button primary launch" id="open-audience" href="{{ links.view }}" target="_blank" rel="noopener">Open audience for AirPlay / Chromecast</a>
+      <p class="helper">Only slides appear on the cast screen. AirPlay or Chromecast the audience tab. No controls leak to the room.</p>
     </section>
     <section class="card">
       <h2>Remote (any extra device)</h2>
@@ -61,6 +61,9 @@
     <button class="button" data-copy="{{ follow_url }}">Copy public follow-along link</button>
     <p class="helper">Use this in addition to AirPlay if people want personal screens.</p>
   </details>
+
+  <p class="helper" style="margin-top:1rem">Practice tip: you can open the audience window and AirPlay/Chromecast it without starting a full live session from the planner if you just want to preview slides.</p>
+
 </main>
 <script src="{{ url_for('static', filename='js/worship-display-status.js') }}"></script>
 <script id="live-setup-config" type="application/json">{{ {"sessionId": session_id}|tojson }}</script>
