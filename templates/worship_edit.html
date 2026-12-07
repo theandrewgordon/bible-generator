@@ -120,36 +120,11 @@
     <div class="wa-field">
       <label class="wa-label" for="worship-edit-background">Background</label>
       <select id="worship-edit-background" name="background" class="wa-input">
-        <option value="">Auto — avoid repeats</option>
-        <optgroup label="Christmas">
-          <option value="christmas-snow-night.jpg"{% if song.background == 'christmas-snow-night.jpg' %} selected{% endif %}>Snow night</option>
-          <option value="christmas-snow-night.mp4"{% if song.background == 'christmas-snow-night.mp4' %} selected{% endif %}>Snow night · motion</option>
-          <option value="christmas-tree-lights.jpg"{% if song.background == 'christmas-tree-lights.jpg' %} selected{% endif %}>Tree lights</option>
-          <option value="christmas-tree-lights.mp4"{% if song.background == 'christmas-tree-lights.mp4' %} selected{% endif %}>Tree lights · motion</option>
-          <option value="christmas-burgundy.jpg"{% if song.background == 'christmas-burgundy.jpg' %} selected{% endif %}>Burgundy glow</option>
-          <option value="christmas-candlelight.jpg"{% if song.background == 'christmas-candlelight.jpg' %} selected{% endif %}>Candlelight</option>
-          <option value="christmas-soft-snow.jpg"{% if song.background == 'christmas-soft-snow.jpg' %} selected{% endif %}>Soft snow</option>
-        </optgroup>
-        <optgroup label="Easter">
-          <option value="easter-sunrise.jpg"{% if song.background == 'easter-sunrise.jpg' %} selected{% endif %}>Sunrise</option>
-          <option value="easter-spring.jpg"{% if song.background == 'easter-spring.jpg' %} selected{% endif %}>Spring green</option>
-        </optgroup>
-        <optgroup label="Fall">
-          <option value="fall-amber.jpg"{% if song.background == 'fall-amber.jpg' %} selected{% endif %}>Amber glow</option>
-        </optgroup>
-        <optgroup label="Lent">
-          <option value="lent-purple.jpg"{% if song.background == 'lent-purple.jpg' %} selected{% endif %}>Muted purple</option>
-        </optgroup>
-        <optgroup label="Stills">
-          <option value="dark-gradient.png"{% if song.background == 'dark-gradient.png' %} selected{% endif %}>Dark gradient</option>
-          <option value="forest-mist.png"{% if song.background == 'forest-mist.png' %} selected{% endif %}>Forest mist</option>
-          <option value="ocean-waves.png"{% if song.background == 'ocean-waves.png' %} selected{% endif %}>Ocean</option>
-          <option value="stars-night.png"{% if song.background == 'stars-night.png' %} selected{% endif %}>Stars</option>
-          <option value="parchment-texture.png"{% if song.background == 'parchment-texture.png' %} selected{% endif %}>Parchment</option>
-        </optgroup>
+        {% from "_worship_background_options.html" import background_options %}
+        {{ background_options(backgrounds|default([]), song.background, '', 'Auto — avoid repeats') }}
       </select>
       <span id="song-bg-preview" style="display:inline-flex;width:120px;height:68px;border-radius:8px;overflow:hidden;background:#0f172a;margin-top:6px"></span>
-      <p class="wa-helper">Same groups as the set picker. Sample updates when you change the selection.</p>
+      <p class="wa-helper">Motion plays in Live Worship. Downloads use matching still images.</p>
     </div>
     <div class="wa-field">
       <label class="wa-label" for="worship-edit-type">Type</label>
@@ -316,27 +291,27 @@
 
 <script id="song-editor-config" type="application/json">{{ {"song": song, "previewUrl": url_for('worship_preview_slides'), "csrf": csrf_token()}|tojson }}</script>
 <script type="module" src="{{ url_for('static', filename='dist/song-editor/song-editor.js', v=static_v) }}"></script>
-{% endblock %}
-
 <script>
 (function(){
   var sel = document.getElementById('worship-edit-background');
   var prev = document.getElementById('song-bg-preview');
   function show(){
     if(!sel||!prev) return;
+    prev.querySelectorAll('video').forEach(function(video){video.pause();video.removeAttribute('src');video.load();});
     prev.innerHTML = '';
     var v = sel.value;
     if(!v){ prev.textContent = 'Auto'; prev.style.color='#94a3b8'; prev.style.alignItems='center'; prev.style.justifyContent='center'; prev.style.fontSize='.75rem'; return; }
     var file = v.replace(/\.png$/, '.jpg');
     if(/\.mp4$/i.test(v)){
       var vid = document.createElement('video');
-      vid.src = '/static/worship/backgrounds/' + v;
+      vid.src = '/static/worship/backgrounds/' + v + '?v=' + encodeURIComponent({{ static_v|tojson }});
       vid.muted = true; vid.loop = true; vid.autoplay = true; vid.playsInline = true;
       vid.style.width='100%'; vid.style.height='100%'; vid.style.objectFit='cover';
       prev.appendChild(vid);
     } else {
       var img = document.createElement('img');
-      img.src = '/static/worship/backgrounds/' + file;
+      img.src = '/static/worship/backgrounds/' + file + '?v=' + encodeURIComponent({{ static_v|tojson }});
+      img.alt = 'Selected background';
       img.style.width='100%'; img.style.height='100%'; img.style.objectFit='cover';
       prev.appendChild(img);
     }
@@ -344,3 +319,4 @@
   if(sel){ sel.addEventListener('change', show); show(); }
 })();
 </script>
+{% endblock %}

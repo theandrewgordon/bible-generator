@@ -108,8 +108,8 @@ class WorshipLiveRemoteUiTests(unittest.TestCase):
 
     def test_remote_has_boundary_aware_navigation(self):
         self.assertIn("function updateNavigation()", self.template)
-        self.assertIn("previousBtn.disabled=ended||offlineLocked||atStart", self.template)
-        self.assertIn("nextBtn.disabled=ended||offlineLocked||atEnd", self.template)
+        self.assertIn("previousBtn.disabled=ended||atStart", self.template)
+        self.assertIn("nextBtn.disabled=ended||atEnd", self.template)
         self.assertIn("atStart?'Start of set'", self.template)
         self.assertIn("atEnd?'End of set'", self.template)
 
@@ -146,7 +146,7 @@ class WorshipLiveRemoteUiTests(unittest.TestCase):
     def test_control_previews_match_slide_visuals(self):
         self.assertIn("function previewVisual(slide)", self.template)
         self.assertIn(
-            "video?slide.thumbnail_url:serviceImage?slide.image_url:slide.background_url",
+            "video?slide.thumbnail_url:serviceImage?slide.image_url:(slide.background_poster_url||(!slide.background_is_video?slide.background_url:''))",
             self.template,
         )
         self.assertIn("'--preview-bg',cssUrl", self.template)
@@ -230,7 +230,7 @@ class WorshipLiveRemoteUiTests(unittest.TestCase):
         self.assertIn("id=\"wr-update-slide\"", self.template)
         self.assertIn("id=\"wr-split-slide\"", self.template)
         self.assertIn("id=\"wr-insert-scripture\"", self.template)
-        self.assertIn("['edit_slide','split_slide','insert_scripture'].includes(action)", self.template)
+        self.assertIn("['edit_slide','split_slide','insert_scripture','add_song','undo_add_song'].includes(action)", self.template)
         self.assertIn("nextDeckRevision>deckRevision", self.template)
 
     def test_presenter_supports_split_service_slides(self):

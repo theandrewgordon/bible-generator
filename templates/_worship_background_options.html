@@ -1,0 +1,11 @@
+{% macro background_options(backgrounds, selected, auto_value, auto_label) -%}
+<option value="{{ auto_value }}"{% if not selected or selected == auto_value %} selected{% endif %}>{{ auto_label }}</option>
+{% for group in ['Christmas', 'Easter', 'Fall', 'Lent', 'Advent', 'Motion', 'Stills'] %}
+<optgroup label="{{ group }}">
+{% for name in backgrounds %}
+{% set category = 'Christmas' if name.startswith('christmas-') else 'Easter' if name.startswith('easter-') else 'Fall' if name.startswith('fall-') else 'Lent' if name.startswith('lent-') else 'Advent' if name.startswith('advent-') else 'Motion' if name.endswith('.mp4') else 'Stills' %}
+{% if category == group %}<option value="{{ name }}"{% if selected == name %} selected{% endif %}>{{ name.rsplit('.', 1)[0].replace('-', ' ')|title }}{% if name.endswith('.mp4') %} · motion{% endif %}</option>{% endif %}
+{% endfor %}
+</optgroup>
+{% endfor %}
+{%- endmacro %}

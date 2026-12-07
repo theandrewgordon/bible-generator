@@ -43,7 +43,7 @@ class WorshipLiveSetupTests(unittest.TestCase):
     def test_setup_requires_controller_and_audience_link_contains_only_view_capability(self):
         self.pair("view")
         unauthorized = self.client.get(f"/worship/live/setup/{self.sid}").get_data(as_text=True)
-        self.assertNotIn("Open audience window", unauthorized)
+        self.assertNotIn("Open audience for AirPlay / Chromecast", unauthorized)
         self.pair("control")
         with patch.object(app, "render_template", wraps=app.render_template) as render:
             response = self.client.get(f"/worship/live/setup/{self.sid}")
@@ -68,8 +68,8 @@ class WorshipLiveSetupTests(unittest.TestCase):
             self.assertEqual(capability["session_id"], self.sid)
         html = response.get_data(as_text=True)
         self.assertIn("Present from this phone", html)
-        self.assertIn("Laptop + remote setup", html)
-        self.assertIn("Open audience window", html)
+        self.assertIn("2 or 3 devices", html)
+        self.assertIn("Open audience for AirPlay / Chromecast", html)
 
     def test_one_device_mode_requires_control_and_does_not_expose_leader_codes(self):
         self.pair("view")
@@ -92,7 +92,7 @@ class WorshipLiveSetupTests(unittest.TestCase):
         self.assertIn("var canControl=false", html)
         self.assertNotIn("worship-solo.js", html)
         self.assertNotIn('id="solo-menu"', html)
-        self.assertIn("Ready to present", html)
+        self.assertIn("AirPlay this window for the room", html)
 
     def test_existing_presenter_keeps_keyboard_and_leader_setup(self):
         self.pair("view", "control")
@@ -104,7 +104,7 @@ class WorshipLiveSetupTests(unittest.TestCase):
     def test_audience_window_never_renders_private_controls_with_mixed_cookies(self):
         self.pair("view", "control", "stage")
         html = self.client.get(f"/worship/live/present/{self.sid}?audience=1").get_data(as_text=True)
-        self.assertIn("Ready to present", html)
+        self.assertIn("AirPlay this window for the room", html)
         self.assertNotIn("Show leader codes", re.sub(r"<script\b.*?</script>", "", html, flags=re.S))
         self.assertNotIn("Copy remote", html)
         self.assertIn("var canControl=false", html)

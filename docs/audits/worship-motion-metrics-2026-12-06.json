@@ -1,0 +1,531 @@
+{
+  "baseline": "d9c20c2",
+  "method": "Mean absolute grayscale pixel difference at 160x90 across all 600 decoded frames. Boundary compares the last frame to the first. Ratios are diagnostic, not a perceptual quality score.",
+  "assets": [
+    {
+      "name": "advent-blue.mp4",
+      "before": {
+        "bytes": 260202,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0136,
+        "loop_boundary_change": 1.7773,
+        "boundary_to_mean_ratio": 131.0
+      },
+      "after": {
+        "bytes": 568698,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0352,
+        "loop_boundary_change": 0.2706,
+        "boundary_to_mean_ratio": 7.69
+      }
+    },
+    {
+      "name": "christmas-burgundy.mp4",
+      "before": {
+        "bytes": 323881,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0185,
+        "loop_boundary_change": 1.9995,
+        "boundary_to_mean_ratio": 108.15
+      },
+      "after": {
+        "bytes": 792720,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0579,
+        "loop_boundary_change": 0.3782,
+        "boundary_to_mean_ratio": 6.53
+      }
+    },
+    {
+      "name": "christmas-candlelight.mp4",
+      "before": {
+        "bytes": 345647,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0269,
+        "loop_boundary_change": 4.2576,
+        "boundary_to_mean_ratio": 158.54
+      },
+      "after": {
+        "bytes": 782986,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0609,
+        "loop_boundary_change": 0.4053,
+        "boundary_to_mean_ratio": 6.65
+      }
+    },
+    {
+      "name": "christmas-evergreen.mp4",
+      "before": {
+        "bytes": 393048,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.035,
+        "loop_boundary_change": 5.0632,
+        "boundary_to_mean_ratio": 144.77
+      },
+      "after": {
+        "bytes": 890465,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0694,
+        "loop_boundary_change": 0.4145,
+        "boundary_to_mean_ratio": 5.97
+      }
+    },
+    {
+      "name": "christmas-snow-night.mp4",
+      "before": {
+        "bytes": 410965,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0428,
+        "loop_boundary_change": 4.7494,
+        "boundary_to_mean_ratio": 110.92
+      },
+      "after": {
+        "bytes": 957428,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0914,
+        "loop_boundary_change": 0.4544,
+        "boundary_to_mean_ratio": 4.97
+      }
+    },
+    {
+      "name": "christmas-soft-snow.mp4",
+      "before": {
+        "bytes": 299503,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0188,
+        "loop_boundary_change": 2.0735,
+        "boundary_to_mean_ratio": 110.19
+      },
+      "after": {
+        "bytes": 690592,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0519,
+        "loop_boundary_change": 0.3387,
+        "boundary_to_mean_ratio": 6.53
+      }
+    },
+    {
+      "name": "christmas-tree-lights.mp4",
+      "before": {
+        "bytes": 257416,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0184,
+        "loop_boundary_change": 2.3365,
+        "boundary_to_mean_ratio": 127.0
+      },
+      "after": {
+        "bytes": 530317,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0385,
+        "loop_boundary_change": 0.3028,
+        "boundary_to_mean_ratio": 7.87
+      }
+    },
+    {
+      "name": "deep-purple.mp4",
+      "before": {
+        "bytes": 499316,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0308,
+        "loop_boundary_change": 2.4721,
+        "boundary_to_mean_ratio": 80.39
+      },
+      "after": {
+        "bytes": 1003591,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0831,
+        "loop_boundary_change": 0.4501,
+        "boundary_to_mean_ratio": 5.42
+      }
+    },
+    {
+      "name": "dusk-lavender.mp4",
+      "before": {
+        "bytes": 319758,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0267,
+        "loop_boundary_change": 3.0517,
+        "boundary_to_mean_ratio": 114.31
+      },
+      "after": {
+        "bytes": 787132,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.07,
+        "loop_boundary_change": 0.4437,
+        "boundary_to_mean_ratio": 6.34
+      }
+    },
+    {
+      "name": "easter-spring.mp4",
+      "before": {
+        "bytes": 372658,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0319,
+        "loop_boundary_change": 4.1201,
+        "boundary_to_mean_ratio": 129.03
+      },
+      "after": {
+        "bytes": 892970,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0786,
+        "loop_boundary_change": 0.4674,
+        "boundary_to_mean_ratio": 5.95
+      }
+    },
+    {
+      "name": "easter-sunrise.mp4",
+      "before": {
+        "bytes": 551073,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0458,
+        "loop_boundary_change": 4.6207,
+        "boundary_to_mean_ratio": 100.82
+      },
+      "after": {
+        "bytes": 1569216,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0897,
+        "loop_boundary_change": 0.4995,
+        "boundary_to_mean_ratio": 5.57
+      }
+    },
+    {
+      "name": "fall-amber.mp4",
+      "before": {
+        "bytes": 590929,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0381,
+        "loop_boundary_change": 3.984,
+        "boundary_to_mean_ratio": 104.57
+      },
+      "after": {
+        "bytes": 1369057,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0893,
+        "loop_boundary_change": 0.4837,
+        "boundary_to_mean_ratio": 5.42
+      }
+    },
+    {
+      "name": "forest-green.mp4",
+      "before": {
+        "bytes": 639268,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0441,
+        "loop_boundary_change": 4.6321,
+        "boundary_to_mean_ratio": 105.0
+      },
+      "after": {
+        "bytes": 1173449,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.1113,
+        "loop_boundary_change": 0.4966,
+        "boundary_to_mean_ratio": 4.46
+      }
+    },
+    {
+      "name": "lent-purple.mp4",
+      "before": {
+        "bytes": 499316,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0308,
+        "loop_boundary_change": 2.4721,
+        "boundary_to_mean_ratio": 80.39
+      },
+      "after": {
+        "bytes": 1201796,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0813,
+        "loop_boundary_change": 0.4615,
+        "boundary_to_mean_ratio": 5.68
+      }
+    },
+    {
+      "name": "night-drift.mp4",
+      "before": {
+        "bytes": 661553,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0266,
+        "loop_boundary_change": 0.9271,
+        "boundary_to_mean_ratio": 34.9
+      },
+      "after": {
+        "bytes": 1115170,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0895,
+        "loop_boundary_change": 0.4178,
+        "boundary_to_mean_ratio": 4.67
+      }
+    },
+    {
+      "name": "ocean-teal.mp4",
+      "before": {
+        "bytes": 451207,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0689,
+        "loop_boundary_change": 7.5746,
+        "boundary_to_mean_ratio": 109.88
+      },
+      "after": {
+        "bytes": 1138400,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.1401,
+        "loop_boundary_change": 0.711,
+        "boundary_to_mean_ratio": 5.07
+      }
+    },
+    {
+      "name": "sandstone.mp4",
+      "before": {
+        "bytes": 626142,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0393,
+        "loop_boundary_change": 2.8211,
+        "boundary_to_mean_ratio": 71.73
+      },
+      "after": {
+        "bytes": 1421057,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.1253,
+        "loop_boundary_change": 0.5168,
+        "boundary_to_mean_ratio": 4.13
+      }
+    },
+    {
+      "name": "soft-blue-motion.mp4",
+      "before": {
+        "bytes": 247714,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0161,
+        "loop_boundary_change": 1.8903,
+        "boundary_to_mean_ratio": 117.11
+      },
+      "after": {
+        "bytes": 582340,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0439,
+        "loop_boundary_change": 0.3638,
+        "boundary_to_mean_ratio": 8.29
+      }
+    },
+    {
+      "name": "soft-gold.mp4",
+      "before": {
+        "bytes": 252547,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0183,
+        "loop_boundary_change": 3.1501,
+        "boundary_to_mean_ratio": 172.06
+      },
+      "after": {
+        "bytes": 643857,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0531,
+        "loop_boundary_change": 0.4312,
+        "boundary_to_mean_ratio": 8.12
+      }
+    },
+    {
+      "name": "warm-glow.mp4",
+      "before": {
+        "bytes": 252547,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0183,
+        "loop_boundary_change": 3.1501,
+        "boundary_to_mean_ratio": 172.06
+      },
+      "after": {
+        "bytes": 643857,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0531,
+        "loop_boundary_change": 0.4312,
+        "boundary_to_mean_ratio": 8.12
+      }
+    },
+    {
+      "name": "warm-parchment.mp4",
+      "before": {
+        "bytes": 840097,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.0302,
+        "loop_boundary_change": 1.5887,
+        "boundary_to_mean_ratio": 52.56
+      },
+      "after": {
+        "bytes": 1218938,
+        "width": 1280,
+        "height": 720,
+        "fps": "30/1",
+        "duration": 20.0,
+        "audio": false,
+        "mean_frame_change": 0.1038,
+        "loop_boundary_change": 0.4531,
+        "boundary_to_mean_ratio": 4.36
+      }
+    }
+  ]
+}

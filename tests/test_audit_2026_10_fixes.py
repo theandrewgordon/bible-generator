@@ -62,7 +62,7 @@ class SlideRenderingTests(unittest.TestCase):
 
     def test_backgrounds_resolve_to_small_16x9_jpegs(self):
         for name in app._load_bg_config():
-            path, _ = app._resolve_bg("song", name)
+            path, _ = app._resolve_bg("song", name, still=True)
             self.assertIsNotNone(path, name)
             self.assertEqual(path.suffix, ".jpg")
             self.assertLess(path.stat().st_size, 600_000)

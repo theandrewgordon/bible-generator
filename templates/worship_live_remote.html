@@ -114,6 +114,20 @@
     <div id="live-remote-connection"></div>
   </main>
   <script src="{{ url_for('static', filename='js/worship-display-status.js') }}">
+</script>
+  <script>
+  (function(){
+    var sessionId={{ session_id|tojson }};
+    var followUrl={{ follow_url|tojson }};
+    var slides={{ slides|tojson }};
+    var current={{ live.current_index|int }};
+    var blank={{ live.blank|tojson }};
+    var clearWords={{ live.clear_words|default(false)|tojson }};
+    var stageMessage={{ live.stage_message|default('')|tojson }};
+    var timerMode={{ live.stage_timer_mode|default('')|tojson }},timerStarted=Number({{ live.stage_timer_started_epoch|default(0)|tojson }})||0,timerDuration=Number({{ live.stage_timer_duration|default(0)|tojson }})||0,serverOffset=0,loopSeconds=Number({{ live.loop_seconds|default(0)|tojson }})||0,loopStarted=Number({{ live.loop_started_epoch|default(0)|tojson }})||0,loopIndices=({{ live.loop_indices|default([])|tojson }}||[]).map(Number),audienceTimer={{ live.audience_timer|default(false)|tojson }};
+    var revision={{ live.revision|int }},deckRevision=Number({{ live.deck_revision|default(0)|tojson }})||0;
+    var preview=document.getElementById('wr-preview'),statusEl=document.getElementById('wr-status'),offlineAlert=document.getElementById('wr-offline'),progress=document.getElementById('wr-progress'),slideMeta=document.getElementById('wr-slide-meta'),previousPreview=document.getElementById('wr-previous-preview'),previousTitle=document.getElementById('wr-previous-title'),previousLines=document.getElementById('wr-previous-lines'),nextPreview=document.getElementById('wr-next-preview'),nextTitle=document.getElementById('wr-next-title'),nextLines=document.getElementById('wr-next-lines'),navContext=document.getElementById('wr-nav-context'),jump=document.getElementById('wr-jump'),previousBtn=document.getElementById('wr-previous'),nextBtn=document.getElementById('wr-next'),blankBtn=document.getElementById('wr-blank'),clearBtn=document.getElementById('wr-clear'),awakeBtn=document.getElementById('wr-awake'),chorusBtn=document.getElementById('wr-chorus'),nextItemBtn=document.getElementById('wr-next-item'),undoBtn=document.getElementById('wr-undo'),sectionsEl=document.getElementById('wr-sections'),stageMessageInput=document.getElementById('wr-stage-message'),stageStatus=document.getElementById('wr-stage-status'),videoTools=document.getElementById('wr-video-tools'),editLines=document.getElementById('wr-edit-lines'),splitAfter=document.getElementById('wr-split-after'),editStatus=document.getElementById('wr-edit-status');
+    var transport=null,stageTicker=null,sending=false,ended=false,offlineLocked=true,messageDirty=false,editDirty=false,pendingStageMessage='',jumpHistory=[],lastSectionTarget=-1,commandQueue=Promise.resolve(),pendingCommands=0,swipeStart=null,needsReconcile=false;
     var addSongBtn = document.getElementById('wr-add-song-btn');
     var addSongInput = document.getElementById('wr-add-song-title');
     if (addSongBtn && addSongInput) {
@@ -131,20 +145,6 @@
     var undoAdd = document.getElementById('wr-undo-add');
     if (undoAdd) undoAdd.addEventListener('click', function(){ send('undo_add_song', current); });
 
-</script>
-  <script>
-  (function(){
-    var sessionId={{ session_id|tojson }};
-    var followUrl={{ follow_url|tojson }};
-    var slides={{ slides|tojson }};
-    var current={{ live.current_index|int }};
-    var blank={{ live.blank|tojson }};
-    var clearWords={{ live.clear_words|default(false)|tojson }};
-    var stageMessage={{ live.stage_message|default('')|tojson }};
-    var timerMode={{ live.stage_timer_mode|default('')|tojson }},timerStarted=Number({{ live.stage_timer_started_epoch|default(0)|tojson }})||0,timerDuration=Number({{ live.stage_timer_duration|default(0)|tojson }})||0,serverOffset=0,loopSeconds=Number({{ live.loop_seconds|default(0)|tojson }})||0,loopStarted=Number({{ live.loop_started_epoch|default(0)|tojson }})||0,loopIndices=({{ live.loop_indices|default([])|tojson }}||[]).map(Number),audienceTimer={{ live.audience_timer|default(false)|tojson }};
-    var revision={{ live.revision|int }},deckRevision=Number({{ live.deck_revision|default(0)|tojson }})||0;
-    var preview=document.getElementById('wr-preview'),statusEl=document.getElementById('wr-status'),offlineAlert=document.getElementById('wr-offline'),progress=document.getElementById('wr-progress'),slideMeta=document.getElementById('wr-slide-meta'),previousPreview=document.getElementById('wr-previous-preview'),previousTitle=document.getElementById('wr-previous-title'),previousLines=document.getElementById('wr-previous-lines'),nextPreview=document.getElementById('wr-next-preview'),nextTitle=document.getElementById('wr-next-title'),nextLines=document.getElementById('wr-next-lines'),navContext=document.getElementById('wr-nav-context'),jump=document.getElementById('wr-jump'),previousBtn=document.getElementById('wr-previous'),nextBtn=document.getElementById('wr-next'),blankBtn=document.getElementById('wr-blank'),clearBtn=document.getElementById('wr-clear'),awakeBtn=document.getElementById('wr-awake'),chorusBtn=document.getElementById('wr-chorus'),nextItemBtn=document.getElementById('wr-next-item'),undoBtn=document.getElementById('wr-undo'),sectionsEl=document.getElementById('wr-sections'),stageMessageInput=document.getElementById('wr-stage-message'),stageStatus=document.getElementById('wr-stage-status'),videoTools=document.getElementById('wr-video-tools'),editLines=document.getElementById('wr-edit-lines'),splitAfter=document.getElementById('wr-split-after'),editStatus=document.getElementById('wr-edit-status');
-    var transport=null,stageTicker=null,sending=false,ended=false,offlineLocked=true,messageDirty=false,editDirty=false,pendingStageMessage='',jumpHistory=[],lastSectionTarget=-1,commandQueue=Promise.resolve(),pendingCommands=0,swipeStart=null,needsReconcile=false;
     var confirmed={current:current,blank:blank,clearWords:clearWords};
     function partKey(slide){return String((slide||{}).part||(slide||{}).part_label||'').toLowerCase().replace(/[\s_-]+/g,'');}
     function isChorusSlide(slide){return !!slide&&slide.kind==='lyric'&&/^chorus\d*$/.test(partKey(slide));}
@@ -211,7 +211,7 @@
     function previewVisual(slide){
       if(!slide)return {url:'',overlay:0,contained:false,split:false,imageOnly:false};
       var presentation=slide.kind==='presentation',video=slide.kind==='video',serviceImage=slide.kind==='service'&&slide.image_url,split=!!serviceImage&&slide.image_layout==='split';
-      var url=presentation?slide.image_url:video?slide.thumbnail_url:serviceImage?slide.image_url:slide.background_url;
+      var url=presentation?slide.image_url:video?slide.thumbnail_url:serviceImage?slide.image_url:(slide.background_poster_url||(!slide.background_is_video?slide.background_url:''));
       var overlay=presentation||video||split?0:(serviceImage?0.48:(url?0.28:0));
       return {url:url||'',overlay:overlay,contained:presentation,split:split,imageOnly:presentation||video};
     }
@@ -246,7 +246,7 @@
       pendingCommands++;setSending(true);if(navigator.vibrate)navigator.vibrate(10);
       commandQueue=commandQueue.then(function(){if(ended)return null;return fetch('/worship/live/control/'+encodeURIComponent(sessionId),{method:'POST',headers:{'Content-Type':'application/json','X-Worship-Live':'1'},body:JSON.stringify(body),credentials:'same-origin'})
         .then(function(r){return r.json().then(function(data){if(!r.ok||!data.ok){var error=new Error(data.error||'Remote command failed.');error.commandRejected=true;error.ended=r.status===410;throw error;}return data;});})
-        .then(function(data){if(!data||ended)return;var nextRevision=Number(data.revision)||0;if(nextRevision>=revision){revision=nextRevision;deckRevision=Number(data.deck_revision)||deckRevision;stageMessage=data.stage_message||'';timerMode=data.stage_timer_mode||'';timerStarted=Number(data.stage_timer_started_epoch)||0;timerDuration=Number(data.stage_timer_duration)||0;loopSeconds=Number(data.loop_seconds)||0;loopStarted=Number(data.loop_started_epoch)||0;loopIndices=(data.loop_indices||[]).map(Number);audienceTimer=!!data.audience_timer;if(data.server_epoch)serverOffset=Number(data.server_epoch)-Date.now()/1000;if(action==='set_message'){messageDirty=false;stageMessageInput.value=stageMessage;}else if(!messageDirty)stageMessageInput.value=stageMessage;confirmed={current:Number(data.current_index)||0,blank:!!data.blank,clearWords:!!data.clear_words};if(pendingCommands===1)draw(confirmed.current,confirmed.blank,confirmed.clearWords);}connected(true);if(['edit_slide','split_slide','insert_scripture','add_song'].includes(action)){editStatus.textContent='Live deck updated. Refreshing displays…';setTimeout(function(){window.location.reload();},80);}})
+        .then(function(data){if(!data||ended)return;var nextRevision=Number(data.revision)||0;if(nextRevision>=revision){revision=nextRevision;deckRevision=Number(data.deck_revision)||deckRevision;stageMessage=data.stage_message||'';timerMode=data.stage_timer_mode||'';timerStarted=Number(data.stage_timer_started_epoch)||0;timerDuration=Number(data.stage_timer_duration)||0;loopSeconds=Number(data.loop_seconds)||0;loopStarted=Number(data.loop_started_epoch)||0;loopIndices=(data.loop_indices||[]).map(Number);audienceTimer=!!data.audience_timer;if(data.server_epoch)serverOffset=Number(data.server_epoch)-Date.now()/1000;if(action==='set_message'){messageDirty=false;stageMessageInput.value=stageMessage;}else if(!messageDirty)stageMessageInput.value=stageMessage;confirmed={current:Number(data.current_index)||0,blank:!!data.blank,clearWords:!!data.clear_words};if(pendingCommands===1)draw(confirmed.current,confirmed.blank,confirmed.clearWords);}connected(true);if(['edit_slide','split_slide','insert_scripture','add_song','undo_add_song'].includes(action)){editStatus.textContent='Live deck updated. Refreshing displays…';setTimeout(function(){window.location.reload();},80);}})
         .catch(function(error){if(ended)return;if(error.ended){endLocally();return;}if(error.commandRejected){draw(confirmed.current,confirmed.blank,confirmed.clearWords);editStatus.textContent=error.message;connected(true);return;}needsReconcile=true;draw(confirmed.current,confirmed.blank,confirmed.clearWords);connected(false);})
         .finally(function(){pendingCommands=Math.max(0,pendingCommands-1);setSending(pendingCommands>0);updateSections();updateSmartButtons();if(!pendingCommands&&needsReconcile){needsReconcile=false;poll();}});});
       return commandQueue;

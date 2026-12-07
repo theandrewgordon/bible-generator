@@ -111,7 +111,7 @@
   <div class="wm-stage" id="wm-stage" tabindex="0" aria-label="Worship slides">
     {% for slide in slides %}
       <section class="wm-slide wm-slide--{{ slide.kind }}{% if slide.is_crowded %} is-crowded{% endif %}" data-title="{{ slide.title }}" aria-label="Slide {{ loop.index }} of {{ slides|length }}">
-        <div class="wm-card" style="--wm-bg:{% if slide.background_url %}url('{{ slide.background_url }}'){% else %}none{% endif %};--wm-color:{{ slide.font_color or '#fff' }};--wm-overlay:{{ slide.background_overlay or 0 }}">
+        <div class="wm-card" style="--wm-bg:{% if slide.background_poster_url or slide.background_url %}url('{{ slide.background_poster_url or slide.background_url }}'){% else %}none{% endif %};--wm-color:{{ slide.font_color or '#fff' }};--wm-overlay:{{ slide.background_overlay or 0 }}">
           {% if slide.kind == 'presentation' %}
             <img class="wm-presentation-image" src="{{ slide.image_url }}" alt="{{ slide.title }} slide {{ slide.source_number }}">
           {% elif slide.kind == 'video' %}

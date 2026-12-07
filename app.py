@@ -1469,12 +1469,6 @@ _WORSHIP_LIVE_AUTOMATED_UA_MARKERS = (
 _worship_live_memory: dict[tuple[str, str], dict] = {}
 _worship_live_lock = threading.Lock()
 
-# Short in-memory ring of recent live state events for Last-Event-ID replay (per process).
-_worship_live_sse_buffers: dict[str, list] = {}
-_worship_live_sse_seq: dict[str, int] = {}
-_WORSHIP_SSE_BUFFER_MAX = 32
-
-
 
 def _current_worship_scope() -> str:
     raw = None
@@ -1870,11 +1864,11 @@ def _worship_song_sort_key(song: dict) -> tuple[str, str, str]:
     )
 
 
-def list_worship_songs() -> list[dict]:
+def list_worship_songs(*, scope: str | None = None) -> list[dict]:
     """List all worship songs sorted by title. Cached for _WORSHIP_CACHE_TTL seconds."""
     import time
     now = time.monotonic()
-    scope = _current_worship_scope()
+    scope = _slugify_worship_token(scope) if scope is not None else _current_worship_scope()
     entry = _worship_songs_cache.get(scope)
     if entry and (now - entry["ts"]) < _worship_cache_ttl():
         return entry["data"]
@@ -1882,7 +1876,10 @@ def list_worship_songs() -> list[dict]:
     if db:
         try:
             by_id = {}
-            for ref in _worship_song_refs_for_read():
+            refs = [_worship_songs_ref_for_scope(scope)]
+            if scope == _DEFAULT_WORSHIP_SCOPE:
+                refs.insert(0, _legacy_worship_songs_ref())
+            for ref in refs:
                 for doc in ref.order_by("title").stream():
                     data = doc.to_dict()
                     if data and data.get("id"):
@@ -1903,7 +1900,9 @@ def list_worship_songs() -> list[dict]:
         for fp in sorted(songs_folder.glob("*.json")):
             try:
                 with open(fp, "r", encoding="utf-8") as f:
-                    songs.append(json.load(f))
+                    song = json.load(f)
+                    if (song.get("worship_scope") or _DEFAULT_WORSHIP_SCOPE) == scope:
+                        songs.append(song)
             except Exception:
                 pass
     songs.sort(key=_worship_song_sort_key)
@@ -3001,7 +3000,7 @@ _WORSHIP_LIVE_STATE_FIELDS = (
     "video_action", "video_revision", "deck_revision", "revision", "created_by",
     "created_at", "updated_at", "expires_epoch", "display_ack",
     "audience_timer", "loop_seconds", "loop_started_epoch", "loop_indices",
-    "practice",
+    "practice", "last_added_count", "last_added_at",
 )
 
 
@@ -3159,6 +3158,7 @@ def _next_worship_live_state(
     title: str | None = None,
     version: str | None = None,
     split_after: int | None = None,
+    song_slides: list[dict] | None = None,
 ) -> dict:
     slides = [dict(slide) for slide in data.get("slides", []) if isinstance(slide, dict)]
     slide_count = max(1, len(slides) or int(data.get("slide_count") or 1))
@@ -3302,22 +3302,7 @@ def _next_worship_live_state(
         slide_count = len(slides)
         deck_revision += 1
     elif action == "add_song":
-        raw_payload = request.get_json(silent=True) if request.is_json else request.form
-        song_id = str((raw_payload or {}).get("song_id") or "").strip()
-        song_title = str((raw_payload or {}).get("song_title") or "").strip().lower()
-        song = None
-        if song_id:
-            song = get_worship_song(song_id)
-        elif song_title:
-            matches = [c for c in list_worship_songs() if song_title in str(c.get("title") or "").lower()]
-            if len(matches) == 1:
-                song = matches[0]
-            elif len(matches) > 1:
-                titles = ", ".join(str(m.get("title") or "") for m in matches[:4])
-                raise ValueError(f"Multiple matches: {titles}. Use a more specific title.")
-        if not song:
-            raise ValueError("Song not found in the library.")
-        new_slides = _build_worship_mobile_slides([song])
+        new_slides = [dict(slide) for slide in (song_slides or [])]
         if not new_slides:
             raise ValueError("That song has no slides.")
         # Append after current slide so the leader can advance into it
@@ -3336,10 +3321,16 @@ def _next_worship_live_state(
         slide_count = len(slides)
         if index >= slide_count:
             index = max(0, slide_count - 1)
+        elif index >= at:
+            index = max(0, index - count) if index >= at + count else max(0, at - 1)
         deck_revision += 1
         data["last_added_count"] = 0
     else:
         raise ValueError("Unknown live worship action")
+    if action in {"split_slide", "insert_scripture"}:
+        data["last_added_count"] = 0  # Structural edits invalidate the remembered insertion range.
+    if action in {"add_song", "undo_add_song", "split_slide", "insert_scripture"}:
+        loop_seconds, loop_started_epoch, loop_indices = 0, 0, []
     if slides and len(json.dumps(slides, ensure_ascii=False)) > 750_000:
         raise ValueError("This edit would make the live deck too large.")
     return {
@@ -3389,6 +3380,8 @@ def _worship_live_extra_fields(updated: dict) -> dict:
         "loop_seconds": int(updated.get("loop_seconds") or 0),
         "loop_started_epoch": float(updated.get("loop_started_epoch") or 0),
         "loop_indices": list(updated.get("loop_indices") or []),
+        "last_added_count": int(updated.get("last_added_count") or 0),
+        "last_added_at": int(updated.get("last_added_at") or 0),
     }
 
 
@@ -3428,6 +3421,7 @@ def _update_worship_live_session(
     title: str | None = None,
     version: str | None = None,
     split_after: int | None = None,
+    song_slides: list[dict] | None = None,
 ) -> dict:
     if db:
         ref = _worship_live_ref_for_scope(scope).document(session_id)
@@ -3452,7 +3446,7 @@ def _update_worship_live_session(
                 raise LookupError("Live worship session expired")
             updated = _next_worship_live_state(
                 data, action, requested_index, message=message, duration=duration,
-                lines=lines, title=title, version=version, split_after=split_after,
+                lines=lines, title=title, version=version, split_after=split_after, song_slides=song_slides,
             )
             fields = {
                 "current_index": updated["current_index"],
@@ -3486,7 +3480,7 @@ def _update_worship_live_session(
             raise LookupError("Live worship session expired")
         updated = _next_worship_live_state(
             dict(data), action, requested_index, message=message, duration=duration,
-            lines=lines, title=title, version=version, split_after=split_after,
+            lines=lines, title=title, version=version, split_after=split_after, song_slides=song_slides,
         )
         _worship_live_memory[(scope, session_id)] = updated
         _remember_worship_live_state(scope, session_id, updated)
@@ -3987,7 +3981,7 @@ def _with_effective_worship_backgrounds(selected_items: list[dict]) -> list[dict
     return prepared
 
 
-def _resolve_bg(item_type: str, song_bg: str | None) -> tuple:
+def _resolve_bg(item_type: str, song_bg: str | None, *, still: bool = False) -> tuple:
     """Return (Path | None, config dict) for the best available background."""
     cfg = _load_bg_config()
     for filename in (song_bg, _DEFAULT_BACKGROUNDS.get(item_type), _FALLBACK_BG):
@@ -3995,7 +3989,9 @@ def _resolve_bg(item_type: str, song_bg: str | None) -> tuple:
         if not filename:
             continue
         entry = cfg.get(filename, {})
-        stored_name = str(entry.get("file") or filename)
+        stored_name = entry.get("poster") if still and entry.get("video") else entry.get("file") or filename
+        if not stored_name:
+            continue
         path = (_BG_DIR / stored_name).resolve()
         if path.parent == _BG_DIR.resolve() and path.is_file():
             defaults = {"font_color": [255, 255, 255], "overlay": False, "overlay_opacity": 0}
@@ -4109,7 +4105,7 @@ def create_divider_slide(prs: Presentation, title: str, artist: str, key: str = 
     # ``key`` is accepted for callers but not projected: the key is for the band
     # (stage view, musician packet), not the congregation.
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    img_path, cfg = _resolve_bg(item_type, song_bg)
+    img_path, cfg = _resolve_bg(item_type, song_bg, still=True)
     if img_path:
         _apply_image_background(slide, img_path)
     else:
@@ -4152,7 +4148,7 @@ def create_service_slide(prs: Presentation, item: dict, image_path: str | None =
         if lines:
             add_centered_textbox(slide, "\n".join(lines), 3.05, 2.5, 27, False, left=7.35, width=5.45)
     else:
-        img_path, cfg = _resolve_bg(normalized.get("type", "announcement"), normalized.get("background"))
+        img_path, cfg = _resolve_bg(normalized.get("type", "announcement"), normalized.get("background"), still=True)
         if img_path:
             _apply_image_background(slide, img_path)
         else:
@@ -4214,7 +4210,7 @@ def add_worship_lyric_slides(prs: Presentation, normalized: dict, item_type: str
 
 def create_content_slide(prs: Presentation, lines: list[str], item_type: str = "song", song_bg: str = None, font_size: int = 48, part_label: str = ""):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    img_path, cfg = _resolve_bg(item_type, song_bg)
+    img_path, cfg = _resolve_bg(item_type, song_bg, still=True)
     if img_path:
         _apply_image_background(slide, img_path)
     else:
@@ -7143,10 +7139,10 @@ def _worship_slide_is_crowded(lines: list[str], font_size: int = 48) -> bool:
     )
 
 
-def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None = None, access_token: str = "") -> list[dict]:
+def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None = None, access_token: str = "", *, scope: str | None = None) -> list[dict]:
     notes = notes if isinstance(notes, dict) else {}
     slides: list[dict] = []
-    ccli_license = _worship_ccli_license() if has_request_context() else ""
+    ccli_license = _worship_ccli_license(scope) if scope or has_request_context() else ""
     for item in _with_effective_worship_backgrounds(selected_items):
         normalized = normalize_worship_song(item)
         song_id = normalized.get("id", "")
@@ -7161,8 +7157,13 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
         background_is_video = False
         if bg_path:
             relative_bg = f"worship/backgrounds/{bg_path.name}"
-            background_url = url_for("static", filename=relative_bg) if has_request_context() else f"/static/{relative_bg}"
+            background_url = url_for("static", filename=relative_bg, v=STATIC_VERSION) if has_request_context() else f"/static/{relative_bg}"
             background_is_video = bool(bg_cfg.get("video")) or bg_path.suffix.lower() in {".mp4", ".webm"}
+        poster_name = bg_cfg.get("poster") if background_is_video else (bg_path.name if bg_path else "")
+        background_poster_url = (
+            url_for("static", filename=f"worship/backgrounds/{poster_name}", v=STATIC_VERSION)
+            if poster_name and has_request_context() else f"/static/worship/backgrounds/{poster_name}" if poster_name else ""
+        )
         font_rgb = bg_cfg.get("font_color", [255, 255, 255])
         font_css = "#{:02x}{:02x}{:02x}".format(*font_rgb)
         background_overlay = bg_cfg.get("overlay_opacity", 0.0) if bg_cfg.get("overlay") else 0.0
@@ -7193,6 +7194,7 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
                         "lines": [presentation_slide.get("text", "")],
                         "font_size": 42,
                         "background_url": background_url, "background_is_video": background_is_video,
+                        "background_poster_url": background_poster_url,
                         "font_color": font_css,
                         "background_overlay": background_overlay,
                         "note": song_note,
@@ -7224,6 +7226,7 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
                 "background": song_bg,
                 "background_is_auto": background_is_auto,
                 "background_url": background_url, "background_is_video": background_is_video,
+                "background_poster_url": background_poster_url,
                 "font_color": font_css,
                 "background_overlay": background_overlay,
                 "note": song_note,
@@ -7242,6 +7245,7 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
                 "background": song_bg,
                 "background_is_auto": background_is_auto,
                 "background_url": background_url, "background_is_video": background_is_video,
+                "background_poster_url": background_poster_url,
                 "font_color": font_css,
                 "background_overlay": background_overlay,
                 "note": song_note,
@@ -7253,6 +7257,7 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
             slides.append(
                 {
                     "kind": "lyric",
+                    "credit": _worship_credit_line(normalized, ccli_license),
                     "id": song_id,
                     "title": song_title,
                     "version": song_version,
@@ -7268,6 +7273,7 @@ def _build_worship_mobile_slides(selected_items: list[dict], notes: dict | None 
                     "background": song_bg,
                     "background_is_auto": background_is_auto,
                     "background_url": background_url, "background_is_video": background_is_video,
+                    "background_poster_url": background_poster_url,
                     "font_color": font_css,
                     "background_overlay": background_overlay,
                     "note": song_note,
@@ -7454,15 +7460,19 @@ def _worship_live_preflight_warnings(
 
 @app.route("/worship/set-background", methods=["POST"])
 @login_required
+@worship_editor_required
 def worship_set_background():
     """Apply a default background to the current set items (one-tap)."""
+    scope_changed = _worship_scope_changed_response()
+    if scope_changed is not None:
+        return scope_changed
     bg = str(request.form.get("background") or "auto").strip()
     if bg.lower() == "auto":
         bg = ""
     elif not _valid_worship_background(bg):
         return jsonify({"ok": False, "error": "Unknown background."}), 400
     order = request.form.get("song_order", "")
-    ids = [i for i in order.split(",") if i.strip()]
+    ids = list(dict.fromkeys(i.strip() for i in order.split(",") if i.strip()))
     updated = 0
     for sid in ids:
         song = get_worship_song(sid)
@@ -7473,7 +7483,8 @@ def worship_set_background():
             save_worship_song(song)
             updated += 1
         except Exception:
-            pass
+            app.logger.exception("Could not save worship background")
+            return jsonify({"ok": False, "error": "Some backgrounds could not be saved. Try again.", "updated": updated}), 503
     return jsonify({"ok": True, "updated": updated})
 
 
@@ -7485,7 +7496,7 @@ def worship_live_start():
         return scope_changed
     setlist_id = request.form.get("setlist_id", "").strip()
     setlist = _get_worship_setlist(setlist_id) if setlist_id else None
-    if setlist:
+    if setlist and not (request.form.get("song_order") or request.form.getlist("song_ids")):
         selected_items = _resolve_selected_worship_items("", setlist.get("songs", []), prefer_direct=True)
         notes = setlist.get("notes", {}) if isinstance(setlist.get("notes"), dict) else {}
         live_name = setlist.get("name") or setlist.get("date") or "Live Worship"
@@ -7503,8 +7514,30 @@ def worship_live_start():
     if not selected_items:
         return jsonify({"ok": False, "error": "Select at least one item to start worship."}), 400
 
+    slides = _build_worship_mobile_slides(selected_items, notes)
+    if not slides:
+        return jsonify({"ok": False, "error": "The selected set has no slides."}), 400
+    if len(json.dumps(slides, ensure_ascii=False)) > 750_000:
+        return jsonify({"ok": False, "error": "This set is too large for Live Worship. Use a smaller set."}), 400
+    deck_fingerprint = _worship_deck_fingerprint(slides)
+    preflight_warnings = _worship_live_preflight_warnings(
+        selected_items,
+        slides,
+        exact_deck_reviewed=_worship_deck_was_reviewed(deck_fingerprint),
+    )
+    if preflight_warnings and request.form.get("confirm_preflight") != "1" and not _worship_simple_mode():
+        return jsonify({
+            "ok": False,
+            "preflight_required": True,
+            "warnings": preflight_warnings,
+            "error": "Review the quick service check before going live.",
+        }), 409
     # Optional snapshot. Client asks: new copy, overwrite the loaded set, or skip.
     save_mode = str(request.form.get("save_mode") or "").strip().lower()
+    if save_mode in {"new", "overwrite"} and not _worship_can_edit():
+        return jsonify({"ok": False, "error": "You do not have permission to save services."}), 403
+    if save_mode == "overwrite" and not setlist:
+        return jsonify({"ok": False, "error": "The saved service is no longer available. Save a new copy instead."}), 409
     try:
         today = _worship_local_today()
         song_ids = [str(item.get("id") or "") for item in selected_items if item.get("id")]
@@ -7538,25 +7571,8 @@ def worship_live_start():
             _persist_worship_setlist(snap, previous)
     except Exception as exc:
         app.logger.warning("worship live setlist snapshot failed: %s", exc)
+        return jsonify({"ok": False, "error": "The service could not be saved. Try again or choose to skip saving."}), 503
 
-    slides = _build_worship_mobile_slides(selected_items, notes)
-    if not slides:
-        return jsonify({"ok": False, "error": "The selected set has no slides."}), 400
-    if len(json.dumps(slides, ensure_ascii=False)) > 750_000:
-        return jsonify({"ok": False, "error": "This set is too large for Live Worship. Use a smaller set."}), 400
-    deck_fingerprint = _worship_deck_fingerprint(slides)
-    preflight_warnings = _worship_live_preflight_warnings(
-        selected_items,
-        slides,
-        exact_deck_reviewed=_worship_deck_was_reviewed(deck_fingerprint),
-    )
-    if preflight_warnings and request.form.get("confirm_preflight") != "1" and not _worship_simple_mode():
-        return jsonify({
-            "ok": False,
-            "preflight_required": True,
-            "warnings": preflight_warnings,
-            "error": "Review the quick service check before going live.",
-        }), 409
     scope = _current_worship_scope()
     session_id = secrets.token_urlsafe(18)
     now = datetime.now(timezone.utc)
@@ -8028,71 +8044,26 @@ def worship_live_state(session_id):
 
 @app.route("/worship/live/stream/<session_id>", methods=["GET"])
 def worship_live_stream(session_id):
-    """Server-Sent Events push of live state with Last-Event-ID replay, heartbeats, and clean error handling."""
-    def generate():
-        last_revision = -1
-        last_heartbeat = time.time()
-        # Tell the browser to reconnect after 3s if the connection drops
-        yield "retry: 3000\n\n"
+    """Compatibility snapshot for older displays; never hold a web worker open.
 
-        # Replay missed events if the client sent Last-Event-ID
-        last_id_header = request.headers.get("Last-Event-ID")
-        try:
-            last_id = int(last_id_header) if last_id_header else 0
-        except (TypeError, ValueError):
-            last_id = 0
-        buffer = _worship_live_sse_buffers.get(session_id, [])
-        for evt_id, payload in buffer:
-            if evt_id > last_id:
-                yield f"id: {evt_id}\ndata: {json.dumps(payload)}\n\n"
-                last_revision = int(payload.get("revision") or last_revision)
-
-        while True:
-            try:
-                capability, live = _worship_live_capability_from_cookie(
-                    session_id, "view" if request.args.get("role") == "view" else None, include_slides=False
-                )
-                if not live and not re.fullmatch(r"[A-Za-z0-9_-]{20,48}", session_id):
-                    capability, live = _load_worship_live_request(session_id, include_slides=False)
-                if not live:
-                    yield "event: expired\ndata: {}\n\n"
-                    return
-                rev = int(live.get("revision") or 0)
-                now = time.time()
-                if rev != last_revision:
-                    # Allocate next event id for this session
-                    with _worship_live_lock:
-                        seq = _worship_live_sse_seq.get(session_id, 0) + 1
-                        _worship_live_sse_seq[session_id] = seq
-                        payload = {
-                            "ok": True,
-                            **_public_worship_live_state(
-                                live, include_stage=capability.get("role") in {"control", "stage"}
-                            ),
-                        }
-                        buf = _worship_live_sse_buffers.setdefault(session_id, [])
-                        buf.append((seq, payload))
-                        if len(buf) > _WORSHIP_SSE_BUFFER_MAX:
-                            del buf[:-_WORSHIP_SSE_BUFFER_MAX]
-                    yield f"id: {seq}\ndata: {json.dumps(payload)}\n\n"
-                    last_revision = rev
-                    last_heartbeat = now
-                elif (now - last_heartbeat) > 12:
-                    # Comment heartbeat keeps proxies from closing idle connections
-                    yield ": heartbeat\n\n"
-                    last_heartbeat = now
-                time.sleep(0.4)
-            except GeneratorExit:
-                return
-            except Exception as exc:
-                app.logger.warning("worship_live_stream error: %s", exc)
-                yield "event: error\ndata: {\"ok\": false}\n\n"
-                time.sleep(2)
-
-    response = Response(generate(), mimetype="text/event-stream")
-    response.headers["Cache-Control"] = "no-cache, no-transform"
+    Current displays use short state polls. A shared SSE replay buffer could
+    expose stage-only data to audience clients and long streams exhausted the
+    deployment's fixed thread pool. Every reconnect gets current authorized state.
+    """
+    capability, live = _worship_live_capability_from_cookie(
+        session_id, "view" if request.args.get("role") == "view" else None, include_slides=False
+    )
+    if not live:
+        return jsonify({"ok": False, "error": "expired"}), 410
+    payload = {"ok": True, **_public_worship_live_state(
+        live, include_stage=capability.get("role") in {"control", "stage"}
+    )}
+    response = Response(
+        f"retry: 800\nid: {payload['revision']}\ndata: {json.dumps(payload)}\n\n",
+        mimetype="text/event-stream",
+    )
+    response.headers["Cache-Control"] = "private, no-store, no-transform"
     response.headers["X-Accel-Buffering"] = "no"
-    response.headers["Connection"] = "keep-alive"
     return response
 
 
@@ -8157,6 +8128,23 @@ def worship_live_control(session_id):
             split_after = int((payload or {}).get("split_after"))
         except (TypeError, ValueError):
             return jsonify({"ok": False, "error": "Choose a valid line to split after."}), 400
+    song_slides = None
+    if action == "add_song":
+        song_id = str((payload or {}).get("song_id") or "").strip()
+        song_title = str((payload or {}).get("song_title") or "").strip().casefold()
+        if not song_id and not song_title:
+            return jsonify({"ok": False, "error": "Enter a song title."}), 400
+        try:
+            library = list_worship_songs(scope=capability["scope"])
+            matches = [song for song in library if song.get("id") == song_id] if song_id else [
+                song for song in library if song_title in str(song.get("title") or "").casefold()
+            ]
+            if len(matches) != 1:
+                return jsonify({"ok": False, "error": "Song not found." if not matches else "Multiple matches. Use a more specific title."}), 400
+            song_slides = _build_worship_mobile_slides(matches, scope=capability["scope"])
+        except Exception:
+            app.logger.exception("Could not load a song for live worship")
+            return jsonify({"ok": False, "error": "The song library is temporarily unavailable."}), 503
     try:
         updated = _update_worship_live_session(
             capability["scope"],
@@ -8169,6 +8157,7 @@ def worship_live_control(session_id):
             title=title,
             version=version,
             split_after=split_after,
+            song_slides=song_slides,
         )
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc) or "Unknown command."}), 400
@@ -10311,6 +10300,8 @@ def worship_import_review(token):
                   "success" if validation.get("status") == "verified" else "warning")
         else:
             flash("Song saved. Confirm your church has rights to display these lyrics. Validate against a chord sheet when available.", "success")
+        if request.form.get("action") == "save_and_add":
+            return redirect(url_for("worship", add_song=song["id"]))
         return redirect(url_for("worship_edit", song_id=song["id"]))
 
     return render_template("worship_import_review.html", song=song, token=token, payload=payload,

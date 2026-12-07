@@ -655,7 +655,7 @@ class WorshipLiveTests(unittest.TestCase):
         self.assertIn("Up next", html)
         self.assertIn("Full screen + stay awake", html)
         self.assertIn("requestFullscreen", html)
-        self.assertIn("Audience words are cleared", html)
+        self.assertIn("Audience (AirPlay) words cleared", html)
         self.assertIn("Saved cue ·", html)
         self.assertIn("function fitCards()", html)
         self.assertIn("needsDraw=nextRevision>revision", html)

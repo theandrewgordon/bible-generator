@@ -457,74 +457,17 @@
   <details class="ws-set-options"><summary>Save, share & export</summary>
   <div class="ws-set-secondary">
     <select id="set-bg-select" class="ws-btn-ghost" style="max-width:220px" disabled>
-      <option value="auto">Auto — varied stills</option>
-      <optgroup label="Christmas">
-        <option value="christmas-snow-night.jpg">Snow night</option>
-        <option value="christmas-snow-night.mp4">Snow night · motion</option>
-        <option value="christmas-tree-lights.jpg">Tree lights</option>
-        <option value="christmas-tree-lights.mp4">Tree lights · motion</option>
-        <option value="christmas-burgundy.jpg">Burgundy glow</option>
-        <option value="christmas-burgundy.mp4">Burgundy glow · motion</option>
-        <option value="christmas-candlelight.jpg">Candlelight</option>
-        <option value="christmas-candlelight.mp4">Candlelight · motion</option>
-        <option value="christmas-soft-snow.jpg">Soft snow</option>
-        <option value="christmas-soft-snow.mp4">Soft snow · motion</option>
-        <option value="christmas-evergreen.jpg">Evergreen</option>
-        <option value="christmas-evergreen.mp4">Evergreen · motion</option>
-        <option value="advent-blue.jpg">Advent blue</option>
-        <option value="advent-blue.mp4">Advent blue · motion</option>
-      </optgroup>
-      <optgroup label="Easter">
-        <option value="easter-sunrise.jpg">Sunrise</option>
-        <option value="easter-sunrise.mp4">Sunrise · motion</option>
-        <option value="easter-spring.jpg">Spring green</option>
-        <option value="easter-spring.mp4">Spring green · motion</option>
-      </optgroup>
-      <optgroup label="Fall">
-        <option value="fall-amber.jpg">Amber glow</option>
-        <option value="fall-amber.mp4">Amber glow · motion</option>
-      </optgroup>
-      <optgroup label="Lent">
-        <option value="lent-purple.jpg">Muted purple</option>
-        <option value="lent-purple.mp4">Muted purple · motion</option>
-      </optgroup>
-      <optgroup label="Motion">
-        <option value="soft-blue-motion.mp4">Soft blue</option>
-        <option value="warm-glow.mp4">Warm glow</option>
-        <option value="night-drift.mp4">Night drift</option>
-        <option value="deep-purple.mp4">Deep purple</option>
-        <option value="forest-green.mp4">Forest green</option>
-        <option value="ocean-teal.mp4">Ocean teal</option>
-        <option value="soft-gold.mp4">Soft gold</option>
-        <option value="warm-parchment.mp4">Warm parchment</option>
-        <option value="dusk-lavender.mp4">Dusk lavender</option>
-        <option value="sandstone.mp4">Sandstone</option>
-      </optgroup>
-      <optgroup label="Stills">
-        <option value="dark-gradient.png">Dark gradient</option>
-        <option value="dark-green-abstract.png">Dark green</option>
-        <option value="deep-blue-abstract.png">Deep blue</option>
-        <option value="desert-wilderness.png">Desert</option>
-        <option value="forest-mist.png">Forest mist</option>
-        <option value="mountain-silhouette.png">Mountain</option>
-        <option value="ocean-waves.png">Ocean</option>
-        <option value="stars-night.png">Stars</option>
-        <option value="sunrise-glow.png">Sunrise</option>
-        <option value="soft-clouds.png">Soft clouds</option>
-        <option value="parchment-texture.png">Parchment</option>
-        <option value="parchment-texture2.png">Parchment 2</option>
-        <option value="stone-texture.png">Stone</option>
-        <option value="dusk-lavender.jpg">Dusk lavender</option>
-        <option value="sandstone.jpg">Sandstone</option>
-      </optgroup>
+      {% from "_worship_background_options.html" import background_options %}
+      {{ background_options(backgrounds|default([]), 'auto', 'auto', 'Auto — varied stills') }}
     </select>
     <span id="set-bg-preview" style="display:inline-flex;align-items:center;width:96px;height:54px;border-radius:6px;overflow:hidden;background:#0f172a;border:1px solid #334155"></span>
-    <button type="button" class="ws-btn-ghost" id="set-bg-btn" disabled>Apply background</button>
+    <button type="button" class="ws-btn-ghost" id="set-bg-btn" disabled>Apply to library items</button>
     <button type="button" class="ws-btn-ghost" id="save-setlist-btn" disabled{% if worship_church.role not in ['owner', 'editor', 'member'] %} style="display:none"{% endif %}>Save service</button>
     <button type="button" class="ws-btn-ghost" id="copy-last-set-btn" {% if not setlists %}disabled{% endif %}>Use last service</button>
     <button type="submit" form="lyric-sheet-form" class="ws-btn-ghost" id="lyric-sheet-btn" disabled>Lyrics PDF</button>
     <button type="button" class="ws-btn-ghost" id="musician-packet-btn" disabled>Musician packet</button>
   </div><span id="setlist-status" style="font-size:.82em;color:var(--text-secondary);display:none">Saved!</span>
+  <p class="ws-set-help">Motion plays in Live Worship. Downloads use matching still images. Applying a background updates the selected library items.</p>
   <div id="worship-save-feedback"></div>
   <div class="ws-share-card" data-mobile-share>
     <div class="ws-section-label" style="margin-bottom:.4rem">Mobile slide link</div>
@@ -636,6 +579,7 @@
   function updateBgPreview(){
     if(!bgSelect || !bgPreview) return;
     var val = bgSelect.value;
+    bgPreview.querySelectorAll('video').forEach(function(video){video.pause();video.removeAttribute('src');video.load();});
     bgPreview.innerHTML = '';
     if(!val || val === 'auto'){
       bgPreview.textContent = 'Auto';
@@ -644,17 +588,16 @@
       bgPreview.style.justifyContent = 'center';
       return;
     }
-    var url = '/static/worship/backgrounds/' + val.replace(/\.png$/, '.jpg').replace(/\.mp4$/, '.mp4');
     // Prefer the file as named; videos and jpgs live in the same folder
     if(/\.mp4$/i.test(val)){
       var v = document.createElement('video');
-      v.src = '/static/worship/backgrounds/' + val;
+      v.src = '/static/worship/backgrounds/' + val + '?v=' + encodeURIComponent({{ static_v|tojson }});
       v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
       v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'cover';
       bgPreview.appendChild(v);
     } else {
       var img = document.createElement('img');
-      img.src = '/static/worship/backgrounds/' + val.replace(/\.png$/, '.jpg');
+      img.src = '/static/worship/backgrounds/' + val.replace(/\.png$/, '.jpg') + '?v=' + encodeURIComponent({{ static_v|tojson }});
       img.alt = val;
       img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover';
       bgPreview.appendChild(img);
@@ -705,6 +648,9 @@
   var lyricOrderInput = document.getElementById('lyric-song-order-input');
   var emptyState    = document.getElementById('set-empty');
   var buildBtn      = document.getElementById('build-btn');
+  var practiceBtn = document.getElementById('practice-btn');
+  var bgApplyBtn = document.getElementById('set-bg-btn');
+  var pendingLiveOptions = null;
   var startLiveBtn  = document.getElementById('start-live-btn');
   var lyricBtn      = document.getElementById('lyric-sheet-btn');
   var musicianBtn   = document.getElementById('musician-packet-btn');
@@ -1077,6 +1023,9 @@
     if(nextStep)nextStep.textContent=hasItems?'Next: review the exact slides. Then choose Go live to connect the audience display and remote.':'Next: add an item to prepare your service.';
     buildBtn.disabled = !hasItems;
     if (startLiveBtn) startLiveBtn.disabled = !hasItems;
+    if (practiceBtn) practiceBtn.disabled = !hasItems;
+    if (bgSelect) bgSelect.disabled = !hasItems || !CAN_EDIT;
+    if (bgApplyBtn) bgApplyBtn.disabled = !hasItems || !CAN_EDIT;
     var downloadBtn = document.getElementById('download-btn');
     if (downloadBtn) downloadBtn.disabled = !hasItems;
     if (lyricBtn) lyricBtn.disabled = !hasItems;
@@ -1234,26 +1183,29 @@
     return window.confirm('Save a new dated copy of this set before going live?') ? 'new' : 'skip';
   }
 
-  function startLiveWorship(confirmPreflight) {
+  function startLiveWorship(confirmPreflight, practice) {
     syncOrder();
     var ids = orderInput.value ? orderInput.value.split(',').filter(Boolean) : [];
     if (!ids.length) return;
-    var saveMode = askLiveSaveMode();
+    var options = confirmPreflight && pendingLiveOptions ? pendingLiveOptions : {practice: !!practice, saveMode: practice || !CAN_EDIT ? 'skip' : askLiveSaveMode()};
+    pendingLiveOptions = options;
+    var saveMode = options.saveMode;
     var popup = window.open('about:blank', '_blank');
     var fd = new FormData();
     fd.append('csrf_token', csrfToken);
     fd.append('worship_scope', WORSHIP_SCOPE);
-    if (currentSetlistId && !setDirty) {
-      fd.append('setlist_id', currentSetlistId);
-    }
+    if (currentSetlistId) fd.append('setlist_id', currentSetlistId);
+    if (options.practice) fd.append('practice', '1');
     fd.append('song_order', ids.join(','));
     ids.forEach(function (id) { fd.append('song_ids', id); });
     fd.append('notes_json', JSON.stringify(collectSetNotes(ids)));
     fd.append('live_name', currentSetlistName || 'Live Worship');
     fd.append('save_mode', saveMode);
     if (confirmPreflight) fd.append('confirm_preflight', '1');
+    var launchBtn = options.practice ? practiceBtn : startLiveBtn;
     startLiveBtn.disabled = true;
-    startLiveBtn.textContent = 'Starting…';
+    if (practiceBtn) practiceBtn.disabled = true;
+    launchBtn.textContent = 'Starting…';
     function requestStart() {
       return fetch('/worship/live/start', { method: 'POST', body: fd, credentials: 'same-origin' })
       .then(function (response) {
@@ -1281,8 +1233,9 @@
         if (!error.preflight) alert(error.message || 'Could not start Live Worship.');
       })
       .finally(function () {
-        startLiveBtn.textContent = 'Go live';
+        launchBtn.textContent = options.practice ? 'Practice' : 'Go live';
         startLiveBtn.disabled = !ids.length;
+        if (practiceBtn) practiceBtn.disabled = !ids.length;
       });
   }
 
@@ -1566,6 +1519,19 @@
 
   document.getElementById('build-form').addEventListener('submit', syncOrder);
   if (startLiveBtn) startLiveBtn.addEventListener('click', function () { startLiveWorship(false); });
+  if (practiceBtn) practiceBtn.addEventListener('click', function () { startLiveWorship(false, true); });
+  if (bgApplyBtn) bgApplyBtn.addEventListener('click', function () {
+    syncOrder();
+    var fd = new FormData();
+    fd.append('csrf_token', csrfToken); fd.append('worship_scope', WORSHIP_SCOPE);
+    fd.append('song_order', orderInput.value); fd.append('background', bgSelect.value);
+    bgApplyBtn.disabled = true; bgApplyBtn.textContent = 'Applying…';
+    fetch('/worship/set-background', {method:'POST', body:fd, credentials:'same-origin'})
+      .then(function(r){return r.json().then(function(data){if(!r.ok || !data.ok)throw new Error(data.error || 'Could not apply background.');return data;});})
+      .then(function(){bgApplyBtn.textContent = 'Applied to library items';})
+      .catch(function(error){alert(error.message);bgApplyBtn.textContent = 'Apply background';})
+      .finally(function(){bgApplyBtn.disabled = false;});
+  });
   if (musicianBtn) musicianBtn.addEventListener('click', openMusicianPacket);
   if (document.getElementById('lyric-sheet-form')) {
     document.getElementById('lyric-sheet-form').addEventListener('submit', syncOrder);
@@ -2059,6 +2025,13 @@
   // ── Init ──────────────────────────────────────────────────────────────────
 
   restoreSetDraft();
+  var importedSongId = {{ request.args.get('add_song', '')|tojson }};
+  if (importedSongId && SONGS_BY_ID[importedSongId]) {
+    addToSet(importedSongId);
+    var cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('add_song');
+    window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+  }
   try {
     var savedLibraryFilter = sessionStorage.getItem(LIBRARY_FILTER_KEY);
     if (savedLibraryFilter && libraryFilterButtons.some(function (button) { return button.dataset.libraryFilter === savedLibraryFilter; })) activeLibraryFilter = savedLibraryFilter;

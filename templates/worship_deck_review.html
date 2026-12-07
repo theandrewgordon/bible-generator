@@ -39,7 +39,7 @@
 <div id="deck-review-controls"></div>
 <div class="wdr-grid">
 {% for slide in slides %}
-  <div class="wdr-slide{% if slide.is_crowded %} is-crowded{% endif %}" style="--wdr-bg:{% if slide.background_url %}url('{{ slide.background_url }}'){% else %}none{% endif %};--wdr-color:{{ slide.font_color or '#fff' }};--wdr-overlay:{{ slide.background_overlay or 0 }}">
+  <div class="wdr-slide{% if slide.is_crowded %} is-crowded{% endif %}" style="--wdr-bg:{% if slide.background_poster_url or slide.background_url %}url('{{ slide.background_poster_url or slide.background_url }}'){% else %}none{% endif %};--wdr-color:{{ slide.font_color or '#fff' }};--wdr-overlay:{{ slide.background_overlay or 0 }}">
     <div class="wdr-label">{{ loop.index }} · {% if slide.kind == 'divider' %}Title{% elif slide.kind == 'service' %}{{ slide.type }}{% elif slide.kind == 'presentation' %}Imported slide {{ slide.source_number }}{% elif slide.kind == 'video' %}Video{% else %}{{ slide.part_label }}{% if (slide.repeat_count or 1) > 1 %} · ×{{ slide.repeat_count }} (repeat this slide){% endif %}{% endif %}</div>
     {% if slide.kind == 'presentation' %}<img class="wdr-presentation" src="{{ slide.image_url }}" alt="{{ slide.title }} slide {{ slide.source_number }}">
     {% elif slide.kind == 'video' %}<img class="wdr-video" src="{{ slide.thumbnail_url }}" alt=""><strong>{{ slide.title }}</strong><span class="wdr-video-meta">YouTube{% if slide.video_start %} · starts at {{ slide.video_start }}s{% endif %}{% if slide.video_end %} · ends at {{ slide.video_end }}s{% endif %}</span>

@@ -66,15 +66,18 @@
     </section>
     <footer class="st-footer"><div class="st-tools"><button class="st-focus" id="st-focus">Full screen + stay awake</button><button type="button" class="st-add-remote" id="st-add-remote">Add remote</button><select class="st-layout" id="st-layout" aria-label="Stage layout"><option value="next">Larger next</option><option value="balanced">Balanced</option><option value="current">Larger current</option></select></div><div><div class="st-output" id="st-output" role="status">LIVE</div><div class="st-status" id="st-status"></div><div class="st-display" id="st-display"></div></div><div class="st-timer" id="st-timer"></div></footer>
   </main>
+  <div class="st-remote-panel" id="st-remote-panel" hidden role="dialog" aria-modal="true" aria-label="Connect leader remote">
+    <div class="st-remote-card"><img src="{{ url_for('worship_live_remote_qr', session_id=session_id) }}" alt="Scan to control this service"><p>Leader remote — keep this code private.</p><button class="st-add-remote" id="st-remote-close">Close</button></div>
+  </div>
   <script src="{{ url_for('static', filename='js/worship-display-status.js') }}">
+  </script>
+  <script>
+  (function(){
     var addRemote=document.getElementById('st-add-remote'),remotePanel=document.getElementById('st-remote-panel'),remoteClose=document.getElementById('st-remote-close');
     function setRemotePanel(open){if(!remotePanel)return;remotePanel.hidden=!open;remotePanel.classList.toggle('is-open',open);}
     if(addRemote)addRemote.addEventListener('click',function(){setRemotePanel(true);});
     if(remoteClose)remoteClose.addEventListener('click',function(){setRemotePanel(false);});
 
-  </script>
-  <script>
-  (function(){
     var sessionId={{ session_id|tojson }},slides={{ slides|tojson }},current={{ live.current_index|int }},revision={{ live.revision|int }},deckRevision=Number({{ live.deck_revision|default(0)|tojson }})||0;
     var clearWords={{ live.clear_words|default(false)|tojson }},blank={{ live.blank|tojson }},stageMessage={{ live.stage_message|default('')|tojson }};
     var timerMode={{ live.stage_timer_mode|default('')|tojson }},timerStarted=Number({{ live.stage_timer_started_epoch|default(0)|tojson }})||0,timerDuration=Number({{ live.stage_timer_duration|default(0)|tojson }})||0,serverOffset=0;
@@ -123,32 +126,7 @@
     try{setLayout(localStorage.getItem('worship-stage-layout')||'next');}catch(e){setLayout('next');}
     layoutSelect.addEventListener('change',function(){setLayout(this.value);try{localStorage.setItem('worship-stage-layout',this.value);}catch(e){}});
     
-    // Prefer SSE; fall back to polling.
-    var eventSource = null;
-    function startSSE(){
-      if(!window.EventSource) return false;
-      try {
-        eventSource = new EventSource('/worship/live/stream/'+encodeURIComponent(sessionId), {withCredentials: true});
-        eventSource.onmessage = function(e){
-          try {
-            var data = JSON.parse(e.data);
-            if(data && data.ok){
-              var nextDeckRevision = Number(data.deck_revision)||0;
-              if(nextDeckRevision>deckRevision){ window.location.reload(); return; }
-              applyState(data);
-            }
-          } catch(err){}
-        };
-        eventSource.onerror = function(){
-          if(eventSource) eventSource.close();
-          eventSource = null;
-          schedulePoll(900);
-        };
-        return true;
-      } catch(err){ return false; }
-    }
-
-    if(!startSSE()) { draw();updateTime();setInterval(updateTime,250);poll(); } else { draw();updateTime();setInterval(updateTime,250); }
+    draw();updateTime();setInterval(updateTime,250);poll();
   })();
   </script>
 </body>
