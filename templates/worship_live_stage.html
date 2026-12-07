@@ -45,6 +45,15 @@
     body[data-layout="next"] .st-current-lines{font-size:clamp(1.25rem,2.5vw,2.45rem)}
     .st-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.st-layout{border:1px solid #475569;border-radius:8px;background:#111c2e;color:#fff;padding:8px;font:inherit;max-width:180px}.st-output{font-size:.8rem;color:#5eead4;font-weight:800}.st-output[data-state="black"],.st-output[data-state="clear"]{color:#fcd34d}.st-display{font-size:.75rem;color:#94a3b8}
     @media(max-width:700px){body[data-layout] .st-content{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}body[data-layout="current"] .st-content{grid-template-rows:minmax(0,1.65fr) minmax(0,.75fr)}body[data-layout="next"] .st-content{grid-template-rows:minmax(0,.75fr) minmax(0,1.65fr)}body[data-layout="next"] .st-next-lines{font-size:clamp(1.55rem,7.1vw,3rem)}.st-tools{max-width:100%}.st-layout{max-width:150px}.st-footer{font-size:.7rem}.st-output{font-size:.7rem}}
+  
+    .st-add-remote{border:1px solid #64748b;background:transparent;color:#e2e8f0;border-radius:999px;padding:6px 12px;font:700 .78rem system-ui;cursor:pointer}
+    .st-remote-panel{position:fixed;inset:0;z-index:40;background:rgba(2,6,23,.92);display:none;align-items:center;justify-content:center;padding:24px}
+    .st-remote-panel.is-open{display:flex}
+    .st-remote-card{background:#0f172a;border:1px solid #334155;border-radius:18px;padding:20px;text-align:center;max-width:320px}
+    .st-remote-card img{width:220px;height:220px;background:#fff;border-radius:14px;padding:8px}
+    .st-remote-card p{color:#cbd5e1;margin:.6rem 0 0;font-size:.9rem}
+    .st-remote-card button{margin-top:12px}
+
   </style>
 </head>
 <body data-layout="next">
@@ -55,9 +64,15 @@
       <article class="st-card" id="st-current-card"><div class="st-label" id="st-current-label">Current</div><h1 class="st-current-title" id="st-current-title"></h1><div class="st-current-lines" id="st-current-lines"></div><div class="st-cue" id="st-current-cue"></div></article>
       <article class="st-card st-next" id="st-next-card"><div class="st-label" id="st-next-label">Up next</div><h2 class="st-next-title" id="st-next-title"></h2><div class="st-next-lines" id="st-next-lines"></div></article>
     </section>
-    <footer class="st-footer"><div class="st-tools"><button class="st-focus" id="st-focus">Full screen + stay awake</button><select class="st-layout" id="st-layout" aria-label="Stage layout"><option value="next">Larger next</option><option value="balanced">Balanced</option><option value="current">Larger current</option></select></div><div><div class="st-output" id="st-output" role="status">LIVE</div><div class="st-status" id="st-status"></div><div class="st-display" id="st-display"></div></div><div class="st-timer" id="st-timer"></div></footer>
+    <footer class="st-footer"><div class="st-tools"><button class="st-focus" id="st-focus">Full screen + stay awake</button><button type="button" class="st-add-remote" id="st-add-remote">Add remote</button><select class="st-layout" id="st-layout" aria-label="Stage layout"><option value="next">Larger next</option><option value="balanced">Balanced</option><option value="current">Larger current</option></select></div><div><div class="st-output" id="st-output" role="status">LIVE</div><div class="st-status" id="st-status"></div><div class="st-display" id="st-display"></div></div><div class="st-timer" id="st-timer"></div></footer>
   </main>
-  <script src="{{ url_for('static', filename='js/worship-display-status.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/worship-display-status.js') }}">
+    var addRemote=document.getElementById('st-add-remote'),remotePanel=document.getElementById('st-remote-panel'),remoteClose=document.getElementById('st-remote-close');
+    function setRemotePanel(open){if(!remotePanel)return;remotePanel.hidden=!open;remotePanel.classList.toggle('is-open',open);}
+    if(addRemote)addRemote.addEventListener('click',function(){setRemotePanel(true);});
+    if(remoteClose)remoteClose.addEventListener('click',function(){setRemotePanel(false);});
+
+  </script>
   <script>
   (function(){
     var sessionId={{ session_id|tojson }},slides={{ slides|tojson }},current={{ live.current_index|int }},revision={{ live.revision|int }},deckRevision=Number({{ live.deck_revision|default(0)|tojson }})||0;
