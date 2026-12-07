@@ -8188,7 +8188,10 @@ def worship_live_control(session_id):
 
 @app.route("/worship/live/remote-qr/<session_id>.png", methods=["GET"])
 def worship_live_remote_qr(session_id):
+    # Stage view is a leader screen, so it may also hand out a remote code.
     capability, live = _worship_live_capability_from_cookie(session_id, "control")
+    if not live:
+        capability, live = _worship_live_capability_from_cookie(session_id, "stage")
     if not live and not re.fullmatch(r"[A-Za-z0-9_-]{20,48}", session_id):
         capability, live = _load_worship_live_request(session_id, "control")
     if not live:
