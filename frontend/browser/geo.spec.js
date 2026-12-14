@@ -44,3 +44,28 @@ test('Geo Detectives renders accurate numbered geography choices and zoom contro
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
  expect(errors,info.project.name+' page errors').toEqual([]);
 });
+
+
+test('corrected geographic watercolors load as complete images on both screen sizes',async({page},info)=>{
+ await page.goto('/static/labs/geo-detectives.html');
+ await expect(page.locator('.expedition-board')).toBeVisible();
+ const checks=await page.evaluate(async()=>{
+  const artwork=['art-altitude','art-upstream','art-downstream'];
+  return await Promise.all(artwork.map(async art=>{
+   const tile=document.createElement('div');
+   tile.className='landscape '+art;tile.style.width='320px';
+   document.body.appendChild(tile);
+   const styles=getComputedStyle(tile);
+   const url=styles.backgroundImage.match(/url\(["']?([^"'()]+)["']?\)/)?.[1];
+   let decoded=false;
+   if(url){const image=new Image();image.src=url;try{await image.decode();decoded=image.naturalWidth>=700;}catch{}}
+   const result={art,decoded,size:styles.backgroundSize,url};
+   tile.remove();return result;
+  }));
+ });
+ for(const item of checks){
+  expect(item.url,info.project.name+' '+item.art+' image URL').toBeTruthy();
+  expect(item.decoded,info.project.name+' '+item.art+' image decode').toBe(true);
+  expect(item.size,info.project.name+' '+item.art+' crop prevention').toBe('contain');
+ }
+});
