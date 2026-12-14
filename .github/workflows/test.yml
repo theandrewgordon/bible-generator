@@ -22,6 +22,10 @@ jobs:
           node-version: "22"
       - run: npm ci --prefix frontend
       - run: npm test --prefix frontend
+      # Build the actual Geo Detectives bundle before Playwright checks its desktop and phone views.
+      - run: npm ci --prefix frontend/learning-labs
+      - run: npm test --prefix frontend/learning-labs
+      - run: npm run build --prefix frontend/learning-labs
       - name: Install browser test runtime
         run: npx playwright install --with-deps chromium
         working-directory: frontend
@@ -49,9 +53,6 @@ jobs:
           if-no-files-found: ignore
       - name: Check generated page assets are current
         run: git diff --exit-code -- static/dist
-      - run: npm ci --prefix frontend/learning-labs
-      - run: npm test --prefix frontend/learning-labs
-      - run: npm run build --prefix frontend/learning-labs
       - run: node tests/math_fact_adventure_levels.cjs
       - run: node tests/latin_quest_core.cjs
       - run: node tests/latin_quest_voice.cjs
