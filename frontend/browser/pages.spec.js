@@ -129,7 +129,7 @@ test('setup retries connections and removes all launch, copy, and QR controls af
  status=200;await page.getByRole('button',{name:'Retry connection',exact:true}).click();await expect(page.locator('#screen-state')).toHaveText('BLACK SCREEN');await expect(page.locator('#session-status')).toContainText('Slide 2 of 4');
  status=410;await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));await expect(page.locator('#screen-state')).toHaveText('ENDED');
  expect(await page.locator('.launch[href]').count()).toBe(0);await expect(page.getByRole('button',{name:'Copy remote link',exact:true})).toBeDisabled();await expect(page.locator('.qr')).toBeHidden();
- await page.locator('details.card summary').click();await expect(page.getByRole('button',{name:'Copy public link',exact:true})).toBeDisabled();
+ await page.locator('details.card summary').click();await expect(page.getByRole('button',{name:'Copy public follow-along link',exact:true})).toBeDisabled();
  const final=calls;await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));expect(calls).toBe(final);
 });
 
