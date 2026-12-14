@@ -49,7 +49,7 @@ test('changing political and split-capital special cases remain accurately quali
   ['country-id','Jakarta',/capital of Indonesia/i],
   ['country-za','Pretoria',/executive capital/i],
   ['country-nl','Amsterdam',/constitutional capital/i],
-  ['country-na','Yaren',/no official capital/i],
+  ['country-nr','Yaren',/no official capital/i],
   ['country-bj','Porto-Novo',/capital of Benin/i],
   ['country-lk','Sri Jayawardenepura Kotte',/legislative capital/i],
   ['country-bo','Sucre',/constitutional capital/i],
