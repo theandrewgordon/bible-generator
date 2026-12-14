@@ -1,0 +1,48 @@
+name: Geo Detectives Regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/learning-labs/geo/**'
+      - 'frontend/learning-labs/tests/geo*.test.js'
+      - 'frontend/browser/geo.spec.js'
+      - 'frontend/browser/fixture_server.py'
+      - '.github/workflows/geo-regression.yml'
+  workflow_dispatch:
+
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix frontend
+      - run: npm ci --prefix frontend/learning-labs
+      - name: Verify images, country/state pins, and geography questions
+        run: npm test --prefix frontend/learning-labs
+      - name: Build published Geo Detectives assets
+        run: npm run build --prefix frontend/learning-labs
+      - name: Install Chromium browser runtime
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Test Geo Detectives on desktop and phone
+        run: npx playwright test browser/geo.spec.js --project=desktop --project=phone
+        working-directory: frontend
+      - name: Upload failing screenshots and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-regression-failures
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+          if-no-files-found: ignore
