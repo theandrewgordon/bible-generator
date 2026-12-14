@@ -1,0 +1,60 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+
+// Licensing requirements that can be verified mechanically. Passing does NOT
+// establish copyright originality or the absence of third-party similarities.
+const root=fileURLToPath(new URL('../geo/',import.meta.url));
+const file=relative=>readFileSync(path.join(root,relative),'utf8');
+
+test('Geographic source data and OFL font carry required notices in the game',()=>{
+ const isc=file('licenses/us-atlas-LICENSE.txt');
+ const ofl=file('fonts/Alegreya-OFL.txt');
+ const app=file('main.jsx');
+ assert.match(isc,/Copyright 2013-2019 Michael Bostock/);
+ assert.match(isc,/provided that the above copyright notice/);
+ assert.match(ofl,/SIL OPEN FONT LICENSE Version 1\.1/);
+ assert.match(ofl,/The Alegreya Project Authors/);
+ assert.match(app,/us-atlas ISC copyright and license notice/);
+ assert.match(app,/Natural Earth \(public domain\)/);
+ assert.match(app,/Alegreya font license/);
+});
+
+test('Every Geo Detectives Read Aloud control labels its voice as AI-generated',()=>{
+ const app=file('main.jsx');
+ const narrationCount=(app.match(/<ReadAloud\b/g)||[]).length;
+ const noticeCount=(app.match(/className="geo-ai-narration"/g)||[]).length;
+ assert.equal(narrationCount,3);
+ assert.equal(noticeCount,narrationCount);
+});
+
+test('All current Geo Detectives illustration files are self-contained and byte-distinct',()=>{
+ const dirs=['art','art-replacements','place-art','region-maps'];
+ const hashes=new Map();
+ let count=0;
+ for(const directory of dirs){
+  const folder=path.join(root,directory);
+  for(const filename of readdirSync(folder)){
+   if(!/\.(webp|svg)$/.test(filename))continue;
+   const name=directory+'/'+filename;
+   const raw=readFileSync(path.join(folder,filename));
+   assert.ok(raw.length>1000,name+' empty image');
+   if(filename.endsWith('.svg')){
+    const body=raw.toString('utf8');
+    assert.ok(!/<(?:script|foreignObject)\b/i.test(body),name+' includes executable SVG element');
+    assert.ok(!/\b(?:href|src)=["']https?:\/\//i.test(body),name+' embeds external graphics');
+   } else {
+    assert.equal(raw.toString('ascii',0,4),'RIFF',name);
+    assert.equal(raw.toString('ascii',8,12),'WEBP',name);
+   }
+   const digest=createHash('sha256').update(raw).digest('hex');
+   assert.ok(!hashes.has(digest),'Exact repeated image: '+name+' equals '+hashes.get(digest));
+   hashes.set(digest,name);
+   count++;
+  }
+ }
+ assert.equal(count,274);
+});
