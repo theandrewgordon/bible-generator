@@ -10,6 +10,7 @@ test('Geo Detectives loads, displays a complete watercolor, and plays an answer'
  await expect(page.locator('.expedition-board')).toBeVisible();
  await page.getByRole('button',{name:/Ready to explore/}).first().click();
  await expect(page.locator('.mystery-board')).toBeVisible();
+ await expect(page.getByText('Audio narration uses an AI-generated voice.').first()).toBeVisible();
  const scene=page.locator('.mystery-scene .landscape').first();
  await expect(scene).toBeVisible();
  const background=await scene.evaluate(el=>getComputedStyle(el).backgroundImage);
