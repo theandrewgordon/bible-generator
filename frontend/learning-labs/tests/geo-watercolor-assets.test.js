@@ -25,7 +25,8 @@ test('Geo Detectives watercolor replacements are complete when enabled', t => {
   const data = JSON.parse(fs.readFileSync(path.join(geo,'data.json'),'utf8'));
   const quest = new Map(data.quest.map(q=>[q.answer.toLowerCase(),q]));
   const files = fs.readdirSync(path.join(geo,'art-replacements')).filter(f=>f.endsWith('.webp'));
-  assert.equal(files.length,28,'Expected 28 distinct WebP images');
+  assert.ok(files.length>=expected.length,'Expected all core watercolor replacements');
+  for(const file of files)assert.ok(css.includes('./art-replacements/'+file),'Unreferenced watercolor replacement: '+file);
   const images = new Set(files);
   const arts = new Set();
   for (const name of expected) {
