@@ -177,7 +177,7 @@
     }
     function updateNavigation(){
       var atStart=current<=0,atEnd=current>=slides.length-1;
-      previousBtn.disabled=ended||atStart;nextBtn.disabled=ended||atEnd;previousPreview.disabled=ended||atStart;nextPreview.disabled=ended||atEnd;
+      previousBtn.disabled=ended||offlineLocked||atStart;nextBtn.disabled=ended||offlineLocked||atEnd;previousPreview.disabled=ended||offlineLocked||atStart;nextPreview.disabled=ended||offlineLocked||atEnd;
       previousBtn.textContent=atStart?'Start of set':'← Back';nextBtn.textContent=atEnd?'End of set':'Next →';
       previousPreview.setAttribute('aria-label',atStart?'Start of set':'Show previous slide');
       nextPreview.setAttribute('aria-label',atEnd?'End of set':'Show next slide');
