@@ -34,3 +34,16 @@
   background-color: #f8edd3;
   background-size: contain;
 }
+
+
+/* Visual audit 2026-12-14: show complete geographic evidence, not center-cropped fragments.
+   Place illustrations include panoramas at 2.27:1, much wider than the 3:2
+   card. Contain preserves coastlines, island groups, river direction and landmarks
+   on mobile and desktop without modifying the approved watercolor originals. */
+.landscape.place-landscape,
+.landscape.art-branch {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #f8edd3;
+}
