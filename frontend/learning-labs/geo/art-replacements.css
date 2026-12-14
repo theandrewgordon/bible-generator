@@ -47,3 +47,27 @@
   background-repeat: no-repeat;
   background-color: #f8edd3;
 }
+
+/* Final original-watercolor geography refinements (2026-12-14).
+   Keep the full painted scene and directional cues visible at every viewport. */
+.landscape.art-altitude {
+  background-image: url("./art-replacements/altitude-accurate.webp");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #f8edd3;
+}
+.landscape.art-upstream {
+  background-image: url("./art-replacements/upstream-direction.webp");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #f8edd3;
+}
+.landscape.art-downstream {
+  background-image: url("./art-replacements/downstream-direction.webp");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #f8edd3;
+}
