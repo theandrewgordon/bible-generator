@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {completeLocationRows,locationMaps,pointOnFeature,questionGeography} from '../geo/locations.js';
 import {placeQuestions} from '../geo/places.js';
+import closeups from '../geo/location-insets.json' with {type:'json'};
 
 // This tests the actual polygons and visible numbered marks, rather than only
 // matching a capital/coordinate string in two related data files.
@@ -12,7 +13,10 @@ test('country/state atlas coordinates point to their own geographic outline',()=
  for(const [branch,rows] of Object.entries(completeLocationRows)){
   for(const row of rows){
    const point=locationMaps[branch].points[row.name];
-   if(!point){insetOnly++;continue;}
+   if(!point){
+    assert.ok(closeups[row.name],`No land outline or inset for ${row.name}`);
+    insetOnly++;continue;
+   }
    const [shape,x,y]=point;
    assert.equal(shape,row.code,`Wrong territory outline for ${row.name} in ${branch}`);
    assert.ok(locationMaps[branch].paths[shape],`Missing outline for ${row.name}`);
