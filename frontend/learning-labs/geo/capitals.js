@@ -1,4 +1,5 @@
 import {capitalMapData} from './capital-map-data.js';
+import {capitalMarkerCorrections} from './capital-marker-fixes.js';
 
 export function capitalTrailName(branch) {
  if (branch==='usa') return 'State Capitals';
@@ -10,7 +11,7 @@ export const capitalQuestions = Object.entries(capitalMapData).flatMap(([branch,
  const place = capitalTrailName(branch);
  const answers = [...new Set(rows.map(([, , answer])=>answer))];
  return rows.map(([id, jurisdiction, answer, outline, marker, clues, acceptedAnswers], index) => {
-  const capitalMap = {outline, marker};
+  const capitalMap = {outline, marker: capitalMarkerCorrections[id] || marker};
   if (branch==='antarctica') {
    return {
     id, branch, place, capitalMap, answer:'No countries or capitals',
