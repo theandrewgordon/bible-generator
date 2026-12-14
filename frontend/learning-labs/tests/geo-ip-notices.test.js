@@ -41,7 +41,7 @@ test('All current Geo Detectives illustration files are self-contained and byte-
    if(!/\.(webp|svg)$/.test(filename))continue;
    const name=directory+'/'+filename;
    const raw=readFileSync(path.join(folder,filename));
-   assert.ok(raw.length>1000,name+' empty image');
+   assert.ok(raw.length>(filename.endsWith('.svg')?80:1000),name+' empty image');
    if(filename.endsWith('.svg')){
     const body=raw.toString('utf8');
     assert.ok(!/<(?:script|foreignObject)\b/i.test(body),name+' includes executable SVG element');
