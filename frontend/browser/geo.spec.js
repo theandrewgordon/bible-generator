@@ -1,0 +1,46 @@
+import {test,expect} from '@playwright/test';
+
+// The same bundled game used on the public site is served by the fixture server.
+// Each test runs under the existing Desktop Chrome and 390px phone projects.
+test('Geo Detectives loads, displays a complete watercolor, and plays an answer',async({page},info)=>{
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.goto('/static/labs/geo-detectives.html');
+ await expect(page.getByRole('heading',{name:/Geo Detectives!/})).toBeVisible();
+ await expect(page.locator('.expedition-board')).toBeVisible();
+ await page.getByRole('button',{name:/Ready to explore/}).first().click();
+ await expect(page.locator('.mystery-board')).toBeVisible();
+ const scene=page.locator('.mystery-scene .landscape').first();
+ await expect(scene).toBeVisible();
+ const background=await scene.evaluate(el=>getComputedStyle(el).backgroundImage);
+ expect(background).not.toBe('none');
+ const lens=page.getByRole('button',{name:'Inspect landscape'});
+ await lens.click();
+ await expect(page.getByRole('dialog',{name:'Field lens'})).toBeVisible();
+ await page.getByRole('button',{name:/Close field lens/}).click();
+ await expect(page.getByRole('dialog',{name:'Field lens'})).not.toBeVisible();
+ await page.locator('.answer-choices button').first().click();
+ await expect(page.locator('.discovery')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
+ expect(errors,info.project.name+' page errors').toEqual([]);
+});
+
+test('Geo Detectives renders accurate numbered geography choices and zoom controls',async({page},info)=>{
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.goto('/static/labs/geo-detectives.html');
+ await expect(page.locator('.expedition-board')).toBeVisible();
+ await page.locator('.map-stop-world').click();
+ await page.getByRole('button',{name:'Europe',exact:true}).click();
+ await page.getByLabel('Choose a trail in Europe').selectOption({label:'Find it on the Map'});
+ await page.getByRole('button',{name:/Ready to explore/}).first().click();
+ await expect(page.locator('.mystery-board.map-mystery')).toBeVisible();
+ await expect(page.locator('.location-map').first()).toBeVisible();
+ await expect(page.getByRole('button',{name:'Zoom map in'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Focus on markers'})).toBeVisible();
+ await expect(page.locator('.location-choices button')).toHaveCount(3);
+ await page.locator('.location-choices button').first().click();
+ await expect(page.locator('.discovery')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
+ expect(errors,info.project.name+' page errors').toEqual([]);
+});
