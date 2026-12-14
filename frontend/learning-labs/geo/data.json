@@ -150,7 +150,7 @@
       "level": "easy",
       "answer": "current",
       "clues": [
-        "I am water moving in a steady direction.",
+        "I am water moving in a particular direction; tidal currents can reverse direction.",
         "I can carry a floating leaf or boat along.",
         "I can flow in rivers, lakes, and oceans."
       ],
@@ -161,9 +161,10 @@
       ],
       "art": "art-diagram-current",
       "example": "An ocean current carries water along the coast.",
-      "reviewed": "2026-11-16",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording",
-      "topic": "Water & coasts"
+      "topic": "Water & coasts",
+      "auditSource": "https://oceanservice.noaa.gov/facts/tidescurrents.html"
     },
     {
       "id": "g69",
@@ -253,7 +254,7 @@
       "answer": "island",
       "clues": [
         "I am land with water on every side.",
-        "You cannot walk to a larger piece of land without crossing water.",
+        "Water separates me from the mainland, although bridges, causeways, or low-tide paths may sometimes connect us.",
         "Madagascar and the islands of Hawaii are examples."
       ],
       "choices": [
@@ -263,9 +264,10 @@
       ],
       "art": "art-island",
       "example": "Hawaii has many islands surrounded by ocean.",
-      "reviewed": "2026-11-16",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording",
-      "topic": "Water & coasts"
+      "topic": "Water & coasts",
+      "auditSource": "https://education.nationalgeographic.org/resource/island/"
     },
     {
       "id": "g55",
@@ -396,7 +398,7 @@
       "answer": "reef",
       "clues": [
         "I rise from the seafloor like a ridge or mound.",
-        "My top is close to the surface, where waves sometimes break over me.",
+        "Some of me lie close to the surface where waves break; other reefs lie in deeper water.",
         "I can be made of rock or built by coral, and fish often find shelter around me."
       ],
       "choices": [
@@ -406,9 +408,10 @@
       ],
       "art": "art-reef",
       "example": "Colorful coral reefs grow in warm tropical seas.",
-      "reviewed": "2026-11-16",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording",
-      "topic": "Water & coasts"
+      "topic": "Water & coasts",
+      "auditSource": "https://oceanexplorer.noaa.gov/education/deep-sea-corals/"
     },
     {
       "id": "g3",
@@ -662,7 +665,7 @@
       "level": "easy",
       "answer": "cave",
       "clues": [
-        "I am a natural hollow or passage in rock.",
+        "I am a natural hollow or passage in rock large enough for a person to enter.",
         "Water can slowly dissolve some rock, and flowing lava can leave other kinds.",
         "I may go underground, but not every one of me is fully underground."
       ],
@@ -673,9 +676,10 @@
       ],
       "art": "art-cave",
       "example": "Mammoth Cave has underground passages.",
-      "reviewed": "2026-11-16",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording",
-      "topic": "Land & ice"
+      "topic": "Land & ice",
+      "auditSource": "https://www.govinfo.gov/content/pkg/USCODE-2024-title16/html/USCODE-2024-title16-chap63.htm"
     },
     {
       "id": "g23",
@@ -1709,7 +1713,7 @@
       "level": "explorer",
       "answer": "meander",
       "clues": [
-        "I am a big bend in a river or stream.",
+        "I am a winding bend in a river or stream.",
         "Water may wear away the outside of my curve and leave sand on the inside.",
         "Several of my bends can make a river look winding."
       ],
@@ -1720,9 +1724,10 @@
       ],
       "art": "art-meander",
       "example": "A river curves through its floodplain in a series of sweeping bends.",
-      "reviewed": "2026-11-16",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording",
-      "topic": "Water & coasts"
+      "topic": "Water & coasts",
+      "auditSource": "https://www.nps.gov/articles/meandering-stream.htm"
     },
     {
       "id": "g119",
@@ -2445,7 +2450,7 @@
       "level": "explorer",
       "answer": "aquifer",
       "clues": [
-        "I am rock or loose material underground that can hold and pass along water.",
+        "I am an underground layer of permeable rock or sediment that can supply water to wells or springs.",
         "Water fills tiny spaces or cracks inside me.",
         "A well may draw water from me; I am not usually an underground lake."
       ],
@@ -2456,9 +2461,10 @@
       ],
       "art": "art-diagram-aquifer",
       "example": "A well draws groundwater from water-filled pores in sand or cracks in rock.",
-      "reviewed": "2026-11-16",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording",
-      "topic": "Changing Earth"
+      "topic": "Changing Earth",
+      "auditSource": "https://water.usgs.gov/water-basics_glossary.html"
     },
     {
       "id": "g115",
@@ -3219,8 +3225,8 @@
         "art-longitude"
       ],
       "explanation": "Latitude tells how far north or south a place is from the equator. Longitude tells how far east or west it is from a starting line. Together they locate places.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "On a globe, 20°N is a latitude north of the equator; 30°E is a longitude east of the prime meridian.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3235,8 +3241,8 @@
         "art-weathering"
       ],
       "explanation": "Weathering breaks rock down where it sits. Erosion carries rock and soil away by water, wind, or ice. Both processes can happen at the same spot.",
-      "example": "Freezing water widens a crack in a cliff. Later, runoff washes the loose fragments downhill.",
-      "reviewed": "2026-11-16",
+      "example": "Water freezes in a cliff crack and widens it (weathering); rain later washes the loosened fragments downhill (erosion).",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3251,8 +3257,8 @@
         "art-deposition"
       ],
       "explanation": "Erosion carries soil, sand, or rock pieces away. Deposition happens when that moving material is dropped somewhere else.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "A stream erodes sand from an outer riverbank and deposits that sand on a slower-moving inner bend.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3267,8 +3273,8 @@
         "art-spring"
       ],
       "explanation": "An aquifer is rock or loose material underground that stores and passes along water. A spring is a place where groundwater naturally comes out at the surface.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "Groundwater passes through a permeable sandy aquifer and emerges naturally at a hillside spring.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3283,8 +3289,8 @@
         "art-diagram-geyser"
       ],
       "explanation": "Both have water heated inside Earth. A geyser is a special hot spring that sometimes shoots hot water and steam into the air.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "At Yellowstone, Old Faithful erupts as a geyser, while other hot springs release heated water without geyser-like eruptions.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3299,8 +3305,8 @@
         "art-floodplain"
       ],
       "explanation": "A river is flowing water in a channel. A floodplain is the low land beside it that can be covered with water during a flood.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "The Mississippi River flows in a channel; flat land beside it can flood when the river rises above its banks.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3315,8 +3321,8 @@
         "art-oxbow-lake"
       ],
       "explanation": "A meander is a bend in a flowing river. An oxbow lake can form when a river changes course and leaves an old bend cut off.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "A river meander can be cut off during high water, leaving a curved oxbow lake beside the new channel.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3331,8 +3337,8 @@
         "art-map-key"
       ],
       "explanation": "A map scale tells how a distance on the map compares with real distance. A map key explains what the map's colors and symbols mean.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "On a park map, the key explains a dashed hiking trail, while the scale shows how far one centimeter represents.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3347,8 +3353,8 @@
         "art-longitude"
       ],
       "explanation": "A contour line joins places that are the same height. A line of longitude joins places with the same east-or-west position.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "A contour line labeled 100 m joins places at that elevation; the 30°E meridian joins places at 30° east longitude.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3363,8 +3369,8 @@
         "art-south-pole"
       ],
       "explanation": "The North and South Poles are opposite ends of Earth's spinning axis at the surface. These geographic poles differ from magnetic poles.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "The geographic North Pole lies over the Arctic Ocean at 90°N; the South Pole is on Antarctica at 90°S.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3379,8 +3385,8 @@
         "art-diagram-moraine"
       ],
       "explanation": "A glacier is a large mass of ice slowly moving over land. A moraine is a pile or ridge of stones and soil a glacier carries or leaves behind.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "An Alaskan valley glacier moves ice downhill and may leave a rocky moraine along its sides or at its former end.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3395,8 +3401,8 @@
         "art-marsh"
       ],
       "explanation": "Wetland is the broad name for land where water shapes the soil and living things. A marsh is one type of wetland, usually full of grasses or reeds.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "A grassy marsh in the Everglades is a wetland; a forested swamp is another kind of wetland.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3411,8 +3417,8 @@
         "art-hemisphere"
       ],
       "explanation": "The equator is an imaginary line at 0° latitude around Earth. A hemisphere is half a sphere. The equator divides Earth into northern and southern halves.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "The equator is 0° latitude and divides the globe into the Northern and Southern Hemispheres.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3427,8 +3433,8 @@
         "art-spring"
       ],
       "explanation": "A river's source is where it begins. A spring is where underground water comes out naturally. Some rivers begin at springs, but not all do.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "A spring may be the source of a small stream; other rivers begin at lakes, melting glaciers, or merging headwater streams.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     },
     {
@@ -3443,8 +3449,8 @@
         "art-diagram-moraine"
       ],
       "explanation": "A dune is a mound of sand shaped mainly by wind. A moraine is a pile or ridge of rocks and soil moved or left by a glacier.",
-      "example": "Try explaining the relationship in your own words, then name an example.",
-      "reviewed": "2026-11-16",
+      "example": "A dune is shaped by wind-driven sand; a glacier leaves a moraine of mixed rock pieces and sediment.",
+      "reviewed": "2026-12-14",
       "provenance": "FaithSparks original wording"
     }
   ]
