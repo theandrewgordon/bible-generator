@@ -1,6 +1,6 @@
 import {labsStorage} from './labs-storage.js';
 /* Shared learning-game navigation. Shared links contain no learner data or tracking. */
-export const GAMES=[['geo','Geo Detectives','/labs/learningadventure/geo'],['math','Math Fact Adventure','/labs/learningadventure/math'],['latin','Latin Quest','/labs/learningadventure/latin'],['grammar','Grammar Grove','/labs/learningadventure/grammar']];
+export const GAMES=[['geo','Geo You Know','/labs/learningadventure/geo'],['math','Math Fact Adventure','/labs/learningadventure/math'],['latin','Latin Quest','/labs/learningadventure/latin'],['grammar','Grammar Grove','/labs/learningadventure/grammar']];
 export function rememberLearning(game){if(GAMES.some(([id])=>id===game))try{labsStorage.setItem('faithsparks.learning.lastSubject',game)}catch{}}
 export function gameUrl(game){return 'https://faithsparksprintables.com'+(GAMES.find(([id])=>id===game)?.[2]||'/labs')}
 export async function copyGameLink(game,clipboard=globalThis.navigator?.clipboard){if(!clipboard?.writeText)throw Error('clipboard_unavailable');await clipboard.writeText(gameUrl(game));return gameUrl(game)}

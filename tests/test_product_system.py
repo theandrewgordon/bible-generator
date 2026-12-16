@@ -51,7 +51,7 @@ def test_geo_detectives_is_an_illustrated_guess_first_root_lab(plus_visitor):
         labs = client.get("/labs/learningadventure")
         game = client.get("/labs/geo-detectives")
     assert labs.status_code == 200
-    assert b"Geo Detectives!" in labs.data
+    assert b"Geo You Know" in labs.data
     assert b'href="/labs/learningadventure/geo"' in labs.data
     assert game.status_code == 200
     assert game.mimetype == "text/html"

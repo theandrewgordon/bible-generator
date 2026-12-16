@@ -271,7 +271,7 @@ function latinFixture(){
   assert.match(await page.locator('#lq-roman-journal-turn').textContent(),/Question/);
   await page.locator('#lq-stop').click();
 
-  for(const [game,url,title]of [['geo','/labs/geo-detectives','Geo Detectives'],['math','/labs/math-fact-adventure','Math Fact Adventure'],['latin','/labs/latin-quest','Latin Quest'],['grammar','/labs/grammar-grove','Grammar Grove']]){
+  for(const [game,url,title]of [['geo','/labs/geo-detectives','Geo You Know'],['math','/labs/math-fact-adventure','Math Fact Adventure'],['latin','/labs/latin-quest','Latin Quest'],['grammar','/labs/grammar-grove','Grammar Grove']]){
    await page.goto(base+'/labs/learningadventure/'+game);
    assert.equal(await page.locator('.labs-family a[aria-current="page"]').textContent(),title);
    assert.equal(await page.locator('.labs-family a').count(),5);

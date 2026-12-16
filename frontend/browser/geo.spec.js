@@ -6,7 +6,8 @@ test('Geo Detectives loads, displays a complete watercolor, and plays an answer'
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/static/labs/geo-detectives.html');
- await expect(page.getByRole('heading',{name:/Geo Detectives!/})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Geo You Know',exact:true})).toBeVisible();
+ await expect(page.getByText('Get the Know Your World',{exact:true})).toBeVisible();
  await expect(page.locator('.expedition-board')).toBeVisible();
  await page.getByRole('button',{name:/Ready to explore/}).first().click();
  await expect(page.locator('.mystery-board')).toBeVisible();

@@ -119,7 +119,7 @@ PRODUCTS = (
         "description": "Explore English grammar in a watercolor-inspired garden: identify parts of speech, build traditional sentence diagrams, and create sentences with solo or two-player play.",
     },
     {
-        "id": "geo-detectives", "group": "learning", "name": "Geo Detectives!", "area": "labs",
+        "id": "geo-detectives", "group": "learning", "name": "Geo You Know", "area": "labs",
         "maturity": "sandbox", "path": "/labs/learningadventure/geo", "accent": "gold",
         "description": "The Field Atlas: solve 125 landscape mysteries and explore 55 comparisons, with automatic two-team scoring and watercolor scenes.",
     },
