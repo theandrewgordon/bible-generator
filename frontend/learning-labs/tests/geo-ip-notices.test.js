@@ -56,5 +56,18 @@ test('All current Geo Detectives illustration files are self-contained and byte-
    count++;
   }
  }
- assert.equal(count,274);
+ assert.equal(count,275);
+});
+
+// The lettering remains live HTML in the same Alegreya font, not baked into a duplicate artwork overlay.
+test('Geo You Know masthead uses cleaned watercolor background and editable Alegreya title',()=>{
+ const css=file('identity.css');
+ const app=file('main.jsx');
+ const asset=readFileSync(path.join(root,'art/geo-you-know-masthead.webp'));
+ assert.match(css,/background: url\('\.\/art\/geo-you-know-masthead\.webp'\)/);
+ assert.match(css,/font: italic 800[^;]+Alegreya/);
+ assert.match(app,/<h1><span>Geo<\/span>\{' '\}<span>You Know<\/span><\/h1>/);
+ assert.match(app,/<p>Get the Know Your World<\/p>/);
+ assert.equal(asset.toString('ascii',0,4),'RIFF');
+ assert.equal(asset.toString('ascii',8,12),'WEBP');
 });

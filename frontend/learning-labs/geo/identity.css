@@ -27,7 +27,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url('./art/approved-geo-detectives-masthead.webp') center 32% / cover no-repeat;
+  background: url('./art/geo-you-know-masthead.webp') center 32% / cover no-repeat;
 }
 
 .atlas-title {
