@@ -11,8 +11,22 @@ test('Geo Detectives loads, displays a complete watercolor, and plays an answer'
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/static/labs/geo-detectives.html');
- await expect(page.getByRole('heading',{name:'Geo You Know',exact:true})).toBeVisible();
- await expect(page.getByText('Explore the World, One Clue at a Time',{exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Geo You Know',exact:true})).toBeAttached();
+ await expect(page.getByText('Explore the World, One Clue at a Time',{exact:true})).toBeAttached();
+ const masthead=page.locator('.atlas-hero');
+ await expect(masthead.locator('.atlas-title')).toHaveCSS('clip-path','inset(50%)');
+ const artwork=await masthead.evaluate(async el=>{
+  const style=getComputedStyle(el,'::before');
+  const url=style.backgroundImage.match(/url\(["']?([^"'()]+)["']?\)/)?.[1];
+  if(!url)return null;
+  const image=new Image();image.src=url;await image.decode();
+  const rect=el.getBoundingClientRect();
+  return {ratio:image.naturalWidth/image.naturalHeight,renderedRatio:rect.width/rect.height,size:style.backgroundSize};
+ });
+ expect(artwork).not.toBeNull();
+ expect(artwork.ratio).toBeCloseTo(3,1);
+ expect(artwork.renderedRatio).toBeCloseTo(3,1);
+ expect(artwork.size).toBe('100% 100%');
  await expect(page.locator('.expedition-board')).toHaveCount(0);
  await openExpeditionMap(page);
  await page.getByRole('button',{name:/Ready to explore/}).first().click();

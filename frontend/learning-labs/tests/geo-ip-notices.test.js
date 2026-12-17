@@ -62,11 +62,14 @@ test('All current Geo Detectives illustration files are self-contained and byte-
  assert.equal(count,281);
 });
 
-// The lettering remains live HTML in the same Alegreya font, not baked into a duplicate artwork overlay.
-test('Geo You Know masthead uses cleaned watercolor background and editable Alegreya title',()=>{
+// The approved artwork includes lettering; the semantic title remains accessible.
+test('Geo You Know masthead uses approved watercolor artwork and accessible title',()=>{
  const css=file('identity.css');
  const app=file('main.jsx');
  const asset=readFileSync(path.join(root,'art/geo-you-know-masthead.webp'));
+ const guides=file('guides.css');
+ assert.match(guides,/clip-path:inset\(50%\)/);
+ assert.doesNotMatch(guides,/\.atlas-hero \.atlas-title h1/);
  assert.match(css,/background: url\('\.\/art\/geo-you-know-masthead\.webp'\)/);
  assert.match(css,/font: italic 800[^;]+Alegreya/);
  assert.match(app,/<h1><span>Geo<\/span>\{' '\}<span>You Know<\/span><\/h1>/);
