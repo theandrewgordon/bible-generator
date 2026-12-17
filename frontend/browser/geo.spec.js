@@ -106,3 +106,18 @@ test('All six guide illustrations are high resolution and fully visible over the
  expect(bg).toContain('expedition-page-background');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
 });
+
+
+test('Guide picker has two compact rows of three and no personality descriptions on desktop',async({page})=>{
+ await page.goto('/static/labs/geo-detectives.html');
+ const cards=page.locator('.geo-guide-card');
+ await expect(cards).toHaveCount(6);
+ await expect(cards.locator('.geo-guide-card-name')).toHaveText(['Thea','Mateo','Everett','Bonnie','Rowdy','Millie']);
+ await expect(cards.locator('.geo-guide-card-animal')).toHaveText(['Fox','Quetzal','Eagle','Bunny','Tennessee Walking Horse','Black Labrador']);
+ await expect(page.locator('.geo-guide-card-traits')).toHaveCount(0);
+ const rects=await cards.evaluateAll(elements=>elements.map(el=>({x:Math.round(el.getBoundingClientRect().x),y:Math.round(el.getBoundingClientRect().y),height:el.getBoundingClientRect().height})));
+ const columns=page.viewportSize().width>760?3:2;
+ expect(new Set(rects.slice(0,columns).map(rect=>rect.y)).size).toBe(1);
+ expect(rects[0].y).toBeLessThan(rects[columns].y);
+ expect(Math.max(...rects.map(rect=>rect.height))).toBeLessThan(210);
+});

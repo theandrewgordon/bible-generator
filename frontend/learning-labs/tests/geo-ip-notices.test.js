@@ -94,3 +94,15 @@ test('Every FaithSparks animal has a distinct, selectable watercolor portrait',(
  assert.match(app,/faithsparks.geo.guides.v1/);
  assert.match(app,/<GuidePicker /);
 });
+
+
+test('Guide picker stays compact with names and animal types only',()=>{
+ const picker=file('GuidePicker.jsx');
+ const css=file('guides.css');
+ assert.doesNotMatch(picker,/geo-guide-card-traits|guide\.traits/);
+ assert.match(picker,/geo-guide-card-name/);
+ assert.match(picker,/geo-guide-card-animal/);
+ assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/max-width:112px/);
+ assert.match(css,/object-fit:contain/);
+});
