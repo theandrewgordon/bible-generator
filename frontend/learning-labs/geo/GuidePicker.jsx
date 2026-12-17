@@ -1,10 +1,10 @@
 import React from 'react';
-import thea from './guide-art/thea.webp';
-import mateo from './guide-art/mateo.webp';
-import everett from './guide-art/everett.webp';
-import bonnie from './guide-art/bonnie.webp';
-import rowdy from './guide-art/rowdy.webp';
-import millie from './guide-art/millie.webp';
+import thea from './guide-art/thea.avif';
+import mateo from './guide-art/mateo.avif';
+import everett from './guide-art/everett.avif';
+import bonnie from './guide-art/bonnie.avif';
+import rowdy from './guide-art/rowdy.avif';
+import millie from './guide-art/millie.avif';
 export const GUIDES=[
  ['thea','Thea','Fox','Curious, creative & determined',thea],
  ['mateo','Mateo','Quetzal','Observant, insightful & knowledgeable',mateo],
@@ -19,7 +19,7 @@ export const guideFor=id=>GUIDE_MAP[id]||GUIDE_MAP[DEFAULT_GUIDE];
 export function GuideToken({guideId,compact=false}){
  const guide=guideFor(guideId);
  return <span className="geo-guide-token" title={guide.name+' the '+guide.animal}>
-  <img src={guide.src} alt={guide.name+' the '+guide.animal} width="46" height="32"/>
+  <img src={guide.src} alt={guide.name+' the '+guide.animal} width="42" height="42"/>
   {!compact&&<span>{guide.name}</span>}
  </span>;
 }
@@ -47,7 +47,7 @@ export function GuidePicker({players,choices,focusId,onFocus,onChoose,collapsed,
    <p className="geo-guide-instruction"><strong>{active.name}:</strong> Your current guide is {chosen.name}. Choose anyone below.</p>
    <div className="geo-guide-grid" role="group" aria-label={'Guide choices for '+active.name}>
     {GUIDES.map(guide=><button type="button" key={guide.id} className={'geo-guide-card'+(guide.id===chosen.id?' is-selected':'')} aria-pressed={guide.id===chosen.id} aria-label={'Choose '+guide.name+' the '+guide.animal+' for '+active.name} onClick={()=>onChoose(active.id,guide.id)}>
-      <span className="geo-guide-card-art"><img src={guide.src} alt="" loading="lazy" width="200" height="138"/></span>
+      <span className="geo-guide-card-art"><img src={guide.src} alt="" loading="lazy" width="380" height="380"/></span>
       <span className="geo-guide-card-name">{guide.name}</span>
       <span className="geo-guide-card-animal">THE {guide.animal.toUpperCase()}</span>
       <span className="geo-guide-card-traits">{guide.traits}</span>

@@ -38,7 +38,7 @@ test('All current Geo Detectives illustration files are self-contained and byte-
  for(const directory of dirs){
   const folder=path.join(root,directory);
   for(const filename of readdirSync(folder)){
-   if(!/\.(webp|svg)$/.test(filename))continue;
+   if(!/\.(webp|svg|avif)$/.test(filename))continue;
    const name=directory+'/'+filename;
    const raw=readFileSync(path.join(folder,filename));
    assert.ok(raw.length>(filename.endsWith('.svg')?80:1000),name+' empty image');
@@ -46,6 +46,9 @@ test('All current Geo Detectives illustration files are self-contained and byte-
     const body=raw.toString('utf8');
     assert.ok(!/<(?:script|foreignObject)\b/i.test(body),name+' includes executable SVG element');
     assert.ok(!/\b(?:href|src)=["']https?:\/\//i.test(body),name+' embeds external graphics');
+   } else if(filename.endsWith('.avif')){
+    assert.equal(raw.toString('ascii',4,8),'ftyp',name);
+    assert.equal(raw.toString('ascii',8,12),'avif',name);
    } else {
     assert.equal(raw.toString('ascii',0,4),'RIFF',name);
     assert.equal(raw.toString('ascii',8,12),'WEBP',name);
@@ -78,13 +81,16 @@ test('Every FaithSparks animal has a distinct, selectable watercolor portrait',(
  const app=file('main.jsx');
  for(const name of ['Thea','Mateo','Everett','Bonnie','Rowdy','Millie']){
   assert.match(picker,new RegExp(name));
-  const pathToArt='guide-art/'+name.toLowerCase()+'.webp';
+  const pathToArt='guide-art/'+name.toLowerCase()+'.avif';
   const bytes=readFileSync(path.join(root,pathToArt));
-  assert.equal(bytes.toString('ascii',0,4),'RIFF',name);
-  assert.equal(bytes.toString('ascii',8,12),'WEBP',name);
+  assert.equal(bytes.toString('ascii',4,8),'ftyp',name);
+  assert.equal(bytes.toString('ascii',8,12),'avif',name);
+  assert.ok(bytes.length>7000,'Original high-resolution portrait expected: '+name);
  }
  assert.match(picker,/aria-pressed/);
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/object-fit:contain/);
+ assert.match(css,/expedition-page-background\.webp/);
  assert.match(app,/faithsparks.geo.guides.v1/);
  assert.match(app,/<GuidePicker /);
 });

@@ -86,3 +86,23 @@ test('A child can choose a FaithSparks guide and keep the choice between visits'
  await page.getByRole('button',{name:'Change guides'}).click();
  await expect(page.locator('.geo-guide-card.is-selected .geo-guide-card-name')).toHaveText('Millie');
 });
+
+
+test('All six guide illustrations are high resolution and fully visible over the watercolor mountains',async({page})=>{
+ await page.goto('/static/labs/geo-detectives.html');
+ const cards=page.locator('.geo-guide-card');
+ await expect(cards).toHaveCount(6);
+ const images=await cards.locator('img').evaluateAll(images=>images.map(img=>({
+   ready:img.complete&&img.naturalWidth>=350&&img.naturalHeight>=350,
+   fit:getComputedStyle(img).objectFit,
+   size:[img.clientWidth,img.clientHeight],
+ })));
+ for(const image of images){
+  expect(image.ready).toBe(true);
+  expect(image.fit).toBe('contain');
+  expect(Math.abs(image.size[0]-image.size[1])).toBeLessThanOrEqual(2);
+ }
+ const bg=await page.locator('.geo-guide-picker').evaluate(el=>getComputedStyle(el).backgroundImage);
+ expect(bg).toContain('expedition-page-background');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
+});
