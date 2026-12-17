@@ -7,7 +7,7 @@ test('Geo Detectives loads, displays a complete watercolor, and plays an answer'
  page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/static/labs/geo-detectives.html');
  await expect(page.getByRole('heading',{name:'Geo You Know',exact:true})).toBeVisible();
- await expect(page.getByText('Get the Know Your World',{exact:true})).toBeVisible();
+ await expect(page.getByText('Explore the World, One Clue at a Time',{exact:true})).toBeVisible();
  await expect(page.locator('.expedition-board')).toBeVisible();
  await page.getByRole('button',{name:/Ready to explore/}).first().click();
  await expect(page.locator('.mystery-board')).toBeVisible();
@@ -70,4 +70,19 @@ test('corrected geographic watercolors load as complete images on both screen si
   expect(item.decoded,info.project.name+' '+item.art+' image decode').toBe(true);
   expect(item.size,info.project.name+' '+item.art+' crop prevention').toBe('contain');
  }
+});
+
+test('A child can choose a FaithSparks guide and keep the choice between visits',async({page})=>{
+ await page.goto('/static/labs/geo-detectives.html');
+ await expect(page.getByRole('heading',{name:'Choose Your Guide'})).toBeVisible();
+ await page.getByRole('button',{name:/Choose Millie the Black Labrador for/}).click();
+ await expect(page.locator('.geo-guide-card.is-selected .geo-guide-card-name')).toHaveText('Millie');
+ await page.getByRole('button',{name:/Continue to the Expedition Map/}).click();
+ await page.getByRole('button',{name:/Ready to explore/}).first().click();
+ await expect(page.locator('.geo-guide-active')).toContainText('Millie');
+ await expect(page.locator('.fox-guide img')).toHaveAttribute('alt','Millie the Black Labrador');
+ await page.getByRole('button',{name:'Pause practice'}).click();
+ await page.reload();
+ await page.getByRole('button',{name:'Change guides'}).click();
+ await expect(page.locator('.geo-guide-card.is-selected .geo-guide-card-name')).toHaveText('Millie');
 });

@@ -22,6 +22,8 @@ import './art.css';import './style.css';import './adventure.css';import './board
 import {gamePlayerId, mountPlayers, profiles, selectedPlayers} from '../../../static/js/labs-players.js';
 import '../../../static/js/labs-players.css';
 import './identity.css';
+import {GUIDE_MAP,guideFor,GuidePicker,GuideToken} from './GuidePicker.jsx';
+import './guides.css';
 import './art-replacements.css';
 const DEFAULT_SESSION_LENGTH=20;
 const all=[...data.quest,...data.compare,...placeQuestions],byId=new Map(all.map(q=>[q.id,q])),termTopics=new Map(data.quest.map(q=>[q.answer.toLowerCase(),q.topic]));
@@ -70,6 +72,19 @@ function App(){
  const [inputNotice,setInputNotice]=useState('');
  const [reveal,setReveal]=useState(false),[storage,setStorage]=useState(true),[length,setLength]=useState(DEFAULT_SESSION_LENGTH);
  const [worldOpen,setWorldOpen]=useState(false);
+ const [guideChoices,setGuideChoices]=useState(()=>{
+  try{
+   const values=JSON.parse(labsStorage.getItem('faithsparks.geo.guides.v1')||'{}');
+   return values&&typeof values==='object'&&!Array.isArray(values)?Object.fromEntries(Object.entries(values).filter(([id,guide])=>typeof id==='string'&&GUIDE_MAP[guide])):{};
+  }catch{return {}}
+ });
+ const [guideFocus,setGuideFocus]=useState(null);
+ const [guidesCollapsed,setGuidesCollapsed]=useState(()=>{
+  try{return Object.keys(JSON.parse(labsStorage.getItem('faithsparks.geo.guides.v1')||'{}')).length>0}catch{return false}
+ });
+ const chooseGuide=(id,guide)=>{if(!GUIDE_MAP[guide])return;setGuideChoices(current=>({...current,[id]:guide}))};
+ const chosenGuide=id=>guideFor(guideChoices[id]);
+
  const branch=placeBranches[s.branch];
  const chooseTopic=value=>{
   setWorldOpen(false);
@@ -90,7 +105,7 @@ function App(){
  const roster=playingLearners(s), names=s.playMode==='teams'?s.names:roster.map(label);
  const highScore=Math.max(...s.scores), leaders=names.filter((_,i)=>s.scores[i]===highScore);
  const {verse:wisdomVerse,reference:wisdomReference,connection:wisdomConnection}=wisdomForQuestion(q);
- const foxGuide=<aside className="fox-guide"><div className="guide-portrait" aria-hidden="true"/><div className="guide-speech" aria-live="polite"><small>WISDOM FOR THE JOURNEY</small><p>{wisdomVerse} <span>— {wisdomReference} (KJV)</span> {wisdomConnection}</p></div></aside>;
+ const foxGuide=<aside className="fox-guide" aria-label={chosenGuide(person).name+" accompanies your journey"}><div className="guide-portrait"><img src={chosenGuide(person).src} alt={chosenGuide(person).name+" the "+chosenGuide(person).animal}/></div><div className="guide-speech" aria-live="polite"><small>WISDOM FOR THE JOURNEY · {chosenGuide(person).name.toUpperCase()}</small><p>{wisdomVerse} <span>— {wisdomReference} (KJV)</span> {wisdomConnection}</p></div></aside>;
  const answerChoices=<div className={'answer-choices'+(mapQuestion?' location-choices':'')} aria-label="Answer choices">{q.choices.map((c,i)=><button key={c} disabled={!!result||reveal} className={result&&result.outcome!=='skipped'?(c===q.answer?'correct-answer':result.selected===c?'wrong-answer':''):''} onClick={()=>award(c===q.answer?4-s.clue:0,c===q.answer,c)}>{!mapQuestion&&<span>{String.fromCharCode(65+i)}</span>}{c}</button>)}</div>;
  const resetScores=<button className="text-button" disabled={!s.scores.some(Boolean)} onClick={()=>dispatch({type:'reset-scores'})}>Reset scores to 0</button>;
  const nextSelection=currentPlayerSettings(s);
@@ -119,6 +134,7 @@ function App(){
  const counts=outcomeCounts(Object.values(s.answers).map(a=>a.outcome|| (a.correct?'right':'wrong')));
  const cumulative=Object.values(s.progress[s.learner]||{}).reduce((n,r)=>({independent:n.independent+(r.right||0),helped:n.helped+(r.assisted||0),review:n.review+(r.wrong||0)+(r.skipped||0)}),{independent:0,helped:0,review:0});
  useEffect(()=>{try{labsStorage.setItem('faithsparks.geo.v2',JSON.stringify({...s,history:s.history.slice(-5)}));}catch{setStorage(false)}},[s]);
+ useEffect(()=>{try{labsStorage.setItem('faithsparks.geo.guides.v1',JSON.stringify(guideChoices))}catch{setStorage(false)}},[guideChoices]);
  useEffect(()=>{stopVoice();setInputNotice('');setReveal(false);if(s.screen==='play'){const heading=document.querySelector('.mystery-board h2');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});document.querySelector('.mystery-board')?.scrollIntoView({block:'start',behavior:'auto'})}},[q.id,s.screen]);
  useEffect(()=>{if(s.screen==='summary')document.querySelector('.expedition-results h2')?.focus()},[s.screen]);
  useEffect(()=>{if(result)document.querySelector('.discovery')?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},[q.id,result]);
@@ -129,7 +145,7 @@ function App(){
  const chooseMarker=number=>{if(!result&&!reveal)award(number===q.answer?4-s.clue:0,number===q.answer,number)};
  const next=()=>{if(!result)dispatch({type:'skip',id:q.id,points:0,correct:false});dispatch({type:'next',length:deck.length});setReveal(false)};
  const learnerSelect=(id,value,onChange)=><label className="geo-field" htmlFor={id}>Learner<select id={id} value={value} onChange={e=>onChange(e.target.value)}>{profiles().map(player=>[gamePlayerId(player,'geo'),player.name]).map(([id,name])=><option key={id} value={id}>{name||'Learner'}</option>)}</select></label>;
- return <><Family game="geo"/><main className={"atlas "+(s.screen==='play'?'on-expedition':'')}><header className="atlas-hero"><div className="atlas-title"><h1><span>Geo</span>{' '}<span>You Know</span></h1><p>Get the Know Your World</p></div></header>
+ return <><Family game="geo"/><main className={"atlas "+(s.screen==='play'?'on-expedition':'')}><header className="atlas-hero"><div className="atlas-title"><h1><span>Geo</span>{' '}<span>You Know</span></h1><p>Explore the World, One Clue at a Time</p></div></header>
  {s.screen==='home'?<section className="geo-home expedition-home">
  <div className="expedition-setup">
   <p className="expedition-directions"><strong className="expedition-how-to-title">How To Play:</strong> Prepare for your journey by declaring today's explorer(s) and then choosing a trail on the Expedition Map below. For all trails except Countries &amp; Continents, decide if you'd like to play Vocabulary Quest or Compare mode. For Around the World, choose your destination and trail together in the Expedition Map panel. Click &quot;Ready to explore&quot; to begin exploring the world we live in. (Scroll down past the map to have more say in how you play.)</p>
@@ -140,6 +156,7 @@ function App(){
    dispatch(playerSettings({playMode:e.target.value},selectedPlayers('geo',4,preferred),players));
   }}><option value="players">Individual explorers</option><option value="teams">Two teams</option></select></label>
  </div>
+ <GuidePicker players={nextSelection.ids.map(id=>({id,name:nextSelection.names[id]||label(id)}))} choices={guideChoices} focusId={guideFocus} onFocus={setGuideFocus} onChoose={chooseGuide} collapsed={guidesCollapsed} onToggle={()=>setGuidesCollapsed(open=>!open)} onContinue={()=>{setGuidesCollapsed(true);requestAnimationFrame(()=>document.querySelector('.expedition-board')?.scrollIntoView({block:'start',behavior:'smooth'}))}}/>
  <ExpeditionMap topic={s.topic||'all'} mode={s.mode} onTopic={chooseTopic} onMode={value=>dispatch({type:'filter',key:'mode',value})} onStart={startFresh} onResume={()=>dispatch({type:'resume'})} resume={!!s.session&&s.rounds<s.session.ids.length} pending={pending.length} available={enoughQuestions?eligible.length:0} needsMoreQuestions={eligible.length>0&&!enoughQuestions} startLabel={freshLabel} onReview={()=>start(true)} worldOpen={worldOpen||!!branch} onWorld={()=>setWorldOpen(true)} branch={branch} trail={place} onTrail={value=>dispatch({type:'filter',key:'place',value})} regionPanelRef={regionPanel} regions={Object.entries(placeBranches).map(([id,entry])=><button key={id} aria-pressed={s.branch===id} onClick={()=>{
   dispatch({type:'branch',branch:id});
   requestAnimationFrame(()=>regionPanel.current?.focus());
@@ -149,9 +166,9 @@ function App(){
  {s.playMode==='teams'&&s.names.map((name,i)=><div className="team-edit" key={i}><label>Team {i+1}<input value={name} maxLength="24" onChange={e=>dispatch({type:'name',team:i,value:e.target.value})}/></label>{learnerSelect('geo-team-'+i,s.teamLearners[i],id=>dispatch({type:'team-learner',team:i,id}))}</div>)}
  <button disabled={!eligible.length||!enoughQuestions} onClick={()=>start()}>Start with these options →</button><p className="geo-help">Correct on clue 1 earns 3 points, clue 2 earns 2, clue 3 earns 1. A missed or revealed answer earns 0 and returns for review. Skipping saves a mystery for later without marking it wrong. Comparisons are explained aloud and marked together. Vocabulary questions support multiple choice or fill in the blank. Each learner has their own journal.</p></PracticeOptions>
  {Object.keys(s.progress[s.learner]||{}).length>0?<LearningSummary {...cumulative} title={`${label(s.learner)}’s field notes`} reviewDisabled={!pending.length} onReview={()=>start(true)} notes={[`${Object.keys(s.progress[s.learner]||{}).length} different discoveries visited · ${pending.length} ready for review`,`${Object.values(s.progress[s.learner]||{}).reduce((n,r)=>n+(r.skipped||0),0)} skipped · not counted as mistakes`]}/>:<p className="geo-help">Your field notes will appear here after your first discoveries.</p>}
- </section>:s.screen==='summary'?<section className="case-card geo-home"><section className="expedition-results" aria-label="Expedition scores"><p className="eyebrow">EXPEDITION COMPLETE</p><h2 tabIndex="-1">{multiplayer?(leaders.length>1?'A shared adventure · tied scores!':`${leaders[0]} leads the trail!`):`${s.scores[0]} trail points collected`}</h2><div>{names.map((name,i)=><p key={i}><b>{name}</b><strong>{s.scores[i]} <small>points</small></strong></p>)}</div>{resetScores}<p>{skipped?`${skipped} skipped · no wrong answers recorded for these. Revisit them below.`:'Every mystery on this trail has a field note.'}</p></section><LearningSummary {...counts} notes={Object.entries(s.learnerNames).filter(([id])=>Object.values(s.answers).some(a=>a.learner===id)).map(([id,name])=>`${name}: ${Object.values(s.answers).filter(a=>a.learner===id&&a.outcome==='right').length} on their own`)} onStart={startFresh} onUndo={s.history.length?()=>dispatch({type:'undo'}):undefined}/>{[...new Set(Object.values(s.answers).map(a=>a.learner))].map(id=><button key={id} disabled={!reviewFor(id).length} onClick={()=>start(true,id)}>Review {label(id)}’s discoveries →</button>)}<button className="text-button" onClick={()=>dispatch({type:'reset'})}>Choose learner / home</button></section>:<>
- <div className="expedition-status"><SessionStatus learner={s.playMode==='teams'?`${names[s.team]} · ${label(person)}`:label(person)} current={s.rounds} total={deck.length}/><button className="text-button" onClick={()=>dispatch({type:'home'})}>Pause practice</button></div>
- {multiplayer?<section className="teams" aria-label={s.playMode==='teams'?'Team scores':'Player scores'}>{names.map((name,i)=><button key={i} aria-pressed={s.team===i} disabled={!!result||reveal} className={'team-banner '+(s.team===i?'active':'')} onClick={()=>dispatch({type:'team',team:i})}><span>{name}<small>{s.team===i?'YOUR TURN':i===(s.team+1)%names.length?'UP NEXT':''}</small></span><strong>{s.scores[i]}<small>points</small></strong></button>)}</section>:<p className="geo-solo-score"><strong>{s.scores[0]}</strong> points</p>}
+ </section>:s.screen==='summary'?<section className="case-card geo-home"><section className="expedition-results" aria-label="Expedition scores"><p className="eyebrow">EXPEDITION COMPLETE</p><h2 tabIndex="-1">{multiplayer?(leaders.length>1?'A shared adventure · tied scores!':`${leaders[0]} leads the trail!`):`${s.scores[0]} trail points collected`}</h2><div>{names.map((name,i)=><p key={i}><b><GuideToken guideId={chosenGuide(s.playMode==='teams'?(s.teamLearners[i]||roster[i]):roster[i]).id} compact/> {name}</b><strong>{s.scores[i]} <small>points</small></strong></p>)}</div>{resetScores}<p>{skipped?`${skipped} skipped · no wrong answers recorded for these. Revisit them below.`:'Every mystery on this trail has a field note.'}</p></section><LearningSummary {...counts} notes={Object.entries(s.learnerNames).filter(([id])=>Object.values(s.answers).some(a=>a.learner===id)).map(([id,name])=>`${name}: ${Object.values(s.answers).filter(a=>a.learner===id&&a.outcome==='right').length} on their own`)} onStart={startFresh} onUndo={s.history.length?()=>dispatch({type:'undo'}):undefined}/>{[...new Set(Object.values(s.answers).map(a=>a.learner))].map(id=><button key={id} disabled={!reviewFor(id).length} onClick={()=>start(true,id)}>Review {label(id)}’s discoveries →</button>)}<button className="text-button" onClick={()=>dispatch({type:'reset'})}>Choose learner / home</button></section>:<>
+ <div className="expedition-status"><div className="geo-guide-active"><GuideToken guideId={chosenGuide(person).id}/></div><SessionStatus learner={s.playMode==='teams'?`${names[s.team]} · ${label(person)}`:label(person)} current={s.rounds} total={deck.length}/><button className="text-button" onClick={()=>dispatch({type:'home'})}>Pause practice</button></div>
+ {multiplayer?<section className="teams" aria-label={s.playMode==='teams'?'Team scores':'Player scores'}>{names.map((name,i)=><button key={i} aria-pressed={s.team===i} disabled={!!result||reveal} className={'team-banner '+(s.team===i?'active':'')} onClick={()=>dispatch({type:'team',team:i})}><span><GuideToken guideId={chosenGuide(s.playMode==='teams'?(s.teamLearners[i]||roster[i]):roster[i]).id} compact/> {name}<small>{s.team===i?'YOUR TURN':i===(s.team+1)%names.length?'UP NEXT':''}</small></span><strong>{s.scores[i]}<small>points</small></strong></button>)}</section>:<p className="geo-solo-score"><strong>{s.scores[0]}</strong> points</p>}
  <div className="geo-score-actions">{resetScores}</div>
  <TrailMap deck={deck} index={index} answers={s.answers} rounds={s.rounds} onJump={index=>dispatch({type:'jump',index})}/>
  <nav className="expedition-controls" aria-label="Expedition controls"><button onClick={()=>dispatch({type:'home'})}>🗺 Choose trail</button><button disabled={!!result} onClick={()=>{dispatch({type:'mix-remaining',ids:shuffled(s.session.ids.slice(s.index))});setReveal(false)}}>⤨ Shuffle remaining</button><span>{mapQuestion?'Use the clues to choose a map marker.':isQuest?'Type the geography term or choose the best option.':'Explain a difference aloud, then check it together.'}</span></nav><article className={"case-card mystery-board "+(mapQuestion?'map-mystery ':'')+(result?(result.correct?'mystery-solved':'mystery-learned'):'')}><div className="case-meta"><span>{isQuest?'DISCOVERY':'COMPARISON'} {index+1} / {deck.length}{multiplayer?` · ${names[s.team]}`:''}</span><span>{result?(result.outcome==='skipped'?'Skipped · not marked wrong':'Recorded in your atlas'):isQuest?`${4-s.clue} points to discover`:'2 points · explain aloud'}</span></div>

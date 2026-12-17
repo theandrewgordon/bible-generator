@@ -32,7 +32,7 @@ test('Every Geo Detectives Read Aloud control labels its voice as AI-generated',
 });
 
 test('All current Geo Detectives illustration files are self-contained and byte-distinct',()=>{
- const dirs=['art','art-replacements','place-art','region-maps'];
+ const dirs=['art','art-replacements','place-art','region-maps','guide-art'];
  const hashes=new Map();
  let count=0;
  for(const directory of dirs){
@@ -56,7 +56,7 @@ test('All current Geo Detectives illustration files are self-contained and byte-
    count++;
   }
  }
- assert.equal(count,275);
+ assert.equal(count,281);
 });
 
 // The lettering remains live HTML in the same Alegreya font, not baked into a duplicate artwork overlay.
@@ -67,7 +67,24 @@ test('Geo You Know masthead uses cleaned watercolor background and editable Aleg
  assert.match(css,/background: url\('\.\/art\/geo-you-know-masthead\.webp'\)/);
  assert.match(css,/font: italic 800[^;]+Alegreya/);
  assert.match(app,/<h1><span>Geo<\/span>\{' '\}<span>You Know<\/span><\/h1>/);
- assert.match(app,/<p>Get the Know Your World<\/p>/);
+ assert.match(app,/<p>Explore the World, One Clue at a Time<\/p>/);
  assert.equal(asset.toString('ascii',0,4),'RIFF');
  assert.equal(asset.toString('ascii',8,12),'WEBP');
+});
+
+test('Every FaithSparks animal has a distinct, selectable watercolor portrait',()=>{
+ const picker=file('GuidePicker.jsx');
+ const css=file('guides.css');
+ const app=file('main.jsx');
+ for(const name of ['Thea','Mateo','Everett','Bonnie','Rowdy','Millie']){
+  assert.match(picker,new RegExp(name));
+  const pathToArt='guide-art/'+name.toLowerCase()+'.webp';
+  const bytes=readFileSync(path.join(root,pathToArt));
+  assert.equal(bytes.toString('ascii',0,4),'RIFF',name);
+  assert.equal(bytes.toString('ascii',8,12),'WEBP',name);
+ }
+ assert.match(picker,/aria-pressed/);
+ assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(app,/faithsparks.geo.guides.v1/);
+ assert.match(app,/<GuidePicker /);
 });
