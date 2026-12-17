@@ -106,3 +106,16 @@ test('Guide picker stays compact with names and animal types only',()=>{
  assert.match(css,/max-width:112px/);
  assert.match(css,/object-fit:contain/);
 });
+
+
+test('Geo You Know separates guide setup from the expedition map without resetting the learning journal',()=>{
+ const app=file('main.jsx');
+ const css=file('guides.css');
+ assert.match(app,/setupStage==='guides'/);
+ assert.match(app,/setupStage==='map'/);
+ assert.match(app,/onContinue=\{\(\)=>showSetupStage\('map'\)\}/);
+ assert.match(app,/onClick=\{\(\)=>showSetupStage\('guides'\)\}/);
+ assert.match(app,/popstate/);
+ assert.match(app,/#expedition-map/);
+ assert.match(css,/geo-map-stage-header/);
+});

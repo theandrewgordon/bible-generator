@@ -2,13 +2,19 @@ import {test,expect} from '@playwright/test';
 
 // The same bundled game used on the public site is served by the fixture server.
 // Each test runs under the existing Desktop Chrome and 390px phone projects.
+async function openExpeditionMap(page){
+ await page.getByRole('button',{name:/Continue to the Expedition Map/}).click();
+ await expect(page.locator('.expedition-board')).toBeVisible();
+}
+
 test('Geo Detectives loads, displays a complete watercolor, and plays an answer',async({page},info)=>{
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/static/labs/geo-detectives.html');
  await expect(page.getByRole('heading',{name:'Geo You Know',exact:true})).toBeVisible();
  await expect(page.getByText('Explore the World, One Clue at a Time',{exact:true})).toBeVisible();
- await expect(page.locator('.expedition-board')).toBeVisible();
+ await expect(page.locator('.expedition-board')).toHaveCount(0);
+ await openExpeditionMap(page);
  await page.getByRole('button',{name:/Ready to explore/}).first().click();
  await expect(page.locator('.mystery-board')).toBeVisible();
  await expect(page.getByText('Audio narration uses an AI-generated voice.').first()).toBeVisible();
@@ -31,7 +37,7 @@ test('Geo Detectives renders accurate numbered geography choices and zoom contro
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/static/labs/geo-detectives.html');
- await expect(page.locator('.expedition-board')).toBeVisible();
+ await openExpeditionMap(page);
  await page.locator('.map-stop-world').click();
  await page.getByRole('button',{name:'Europe',exact:true}).click();
  await page.getByLabel('Choose a trail in Europe').selectOption({label:'Find it on the Map'});
@@ -50,7 +56,7 @@ test('Geo Detectives renders accurate numbered geography choices and zoom contro
 
 test('corrected geographic watercolors load as complete images on both screen sizes',async({page},info)=>{
  await page.goto('/static/labs/geo-detectives.html');
- await expect(page.locator('.expedition-board')).toBeVisible();
+ await openExpeditionMap(page);
  const checks=await page.evaluate(async()=>{
   const artwork=['art-altitude','art-upstream','art-downstream'];
   return await Promise.all(artwork.map(async art=>{
@@ -83,7 +89,8 @@ test('A child can choose a FaithSparks guide and keep the choice between visits'
  await expect(page.locator('.fox-guide img')).toHaveAttribute('alt','Millie the Black Labrador');
  await page.getByRole('button',{name:'Pause practice'}).click();
  await page.reload();
- await page.getByRole('button',{name:'Change guides'}).click();
+ await expect(page.locator('.expedition-board')).toBeVisible();
+ await page.getByRole('button',{name:/Back to Choose Your Guide/}).click();
  await expect(page.locator('.geo-guide-card.is-selected .geo-guide-card-name')).toHaveText('Millie');
 });
 
@@ -120,4 +127,28 @@ test('Guide picker has two compact rows of three and no personality descriptions
  expect(new Set(rects.slice(0,columns).map(rect=>rect.y)).size).toBe(1);
  expect(rects[0].y).toBeLessThan(rects[columns].y);
  expect(Math.max(...rects.map(rect=>rect.height))).toBeLessThan(210);
+});
+
+
+test('Guide selection and Expedition Map are distinct pages with working back and forward navigation',async({page})=>{
+ await page.goto('/static/labs/geo-detectives.html');
+ await expect(page.getByRole('heading',{name:'Choose Your Guide'})).toBeVisible();
+ await expect(page.locator('.geo-guide-card')).toHaveCount(6);
+ await expect(page.locator('.expedition-board')).toHaveCount(0);
+ await page.getByRole('button',{name:/Choose Thea the Fox for/}).click();
+ await openExpeditionMap(page);
+ await expect(page).toHaveURL(/#expedition-map$/);
+ await expect(page.locator('.geo-guide-card')).toHaveCount(0);
+ await expect(page.locator('.geo-stage-explorers')).toBeVisible();
+ await page.locator('.map-stop').filter({hasText:'Land & ice'}).first().click();
+ await page.goBack();
+ await expect(page.getByRole('heading',{name:'Choose Your Guide'})).toBeVisible();
+ await expect(page.locator('.geo-guide-card.is-selected .geo-guide-card-name')).toHaveText('Thea');
+ await expect(page.locator('.expedition-board')).toHaveCount(0);
+ await page.goForward();
+ await expect(page.locator('.expedition-board')).toBeVisible();
+ await expect(page.getByRole('button',{name:/Back to Choose Your Guide/})).toBeVisible();
+ await expect(page.locator('.map-stop').filter({hasText:'Land & ice'}).first()).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:/Back to Choose Your Guide/}).click();
+ await expect(page.locator('.geo-guide-card.is-selected .geo-guide-card-name')).toHaveText('Thea');
 });
