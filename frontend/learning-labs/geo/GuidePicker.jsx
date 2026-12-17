@@ -50,7 +50,7 @@ export function GuidePicker({players,choices,focusId,onFocus,onChoose,collapsed,
       <span className="geo-guide-card-check" aria-hidden="true">{guide.id===chosen.id?'✓':'○'}</span>
      </button>)}
    </div>
-   <div className="geo-guide-actions"><button type="button" onClick={onContinue}>Continue to the Expedition Map →</button></div>
   </div>}
+  <div className="geo-guide-actions"><button type="button" onClick={onContinue}>Continue to the Expedition Map →</button></div>
  </section>;
 }

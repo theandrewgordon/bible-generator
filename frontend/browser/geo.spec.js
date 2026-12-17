@@ -166,3 +166,33 @@ test('Guide selection and Expedition Map are distinct pages with working back an
  await page.getByRole('button',{name:/Back to Choose Your Guide/}).click();
  await expect(page.locator('.geo-guide-card.is-selected .geo-guide-card-name')).toHaveText('Thea');
 });
+
+test('Guide setup uses a compact responsive parchment sidebar with live controls',async({page})=>{
+ await page.goto('/static/labs/geo-detectives.html');
+ const side=page.locator('.geo-setup-sidebar'), guides=page.locator('.geo-guide-picker');
+ await expect(side.getByRole('heading',{name:'How to Play'})).toBeVisible();
+ await expect(side.locator('.labs-player-choices input').first()).toBeVisible();
+ await expect(side.getByLabel('Scoring')).toBeVisible();
+ const steps=side.locator('.geo-instructions-list');
+ if(page.viewportSize().width>760){
+  await expect(steps).toBeVisible();
+  const a=await side.boundingBox(),b=await guides.boundingBox();
+  expect(Math.abs(a.y-b.y)).toBeLessThan(3);
+  expect(a.x+a.width).toBeLessThan(b.x);
+ }else{
+  await expect(steps).not.toBeVisible();
+  await side.getByRole('button',{name:'Show steps'}).click();
+  await expect(steps).toBeVisible();
+  await side.getByRole('button',{name:'Hide steps'}).click();
+  await expect(steps).not.toBeVisible();
+  const a=await side.boundingBox(),b=await guides.boundingBox();
+  expect(a.y+a.height).toBeLessThan(b.y);
+ }
+ await expect(side.getByLabel('Scoring')).toHaveValue('players');
+ await guides.getByRole('button',{name:'Hide portraits'}).click();
+ await expect(guides.locator('.geo-guide-card')).toHaveCount(0);
+ await expect(guides.getByRole('button',{name:/Continue to the Expedition Map/})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
+ await openExpeditionMap(page);
+ await expect(page.locator('.geo-map-stage-tip')).toBeVisible();
+});

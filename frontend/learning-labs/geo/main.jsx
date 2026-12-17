@@ -99,9 +99,8 @@ function App(){
   }catch{return {}}
  });
  const [guideFocus,setGuideFocus]=useState(null);
- const [guidesCollapsed,setGuidesCollapsed]=useState(()=>{
-  try{return Object.keys(JSON.parse(labsStorage.getItem('faithsparks.geo.guides.v1')||'{}')).length>0}catch{return false}
- });
+ const [guidesCollapsed,setGuidesCollapsed]=useState(false);
+ const [instructionsOpen,setInstructionsOpen]=useState(false);
  const chooseGuide=(id,guide)=>{if(!GUIDE_MAP[guide])return;setGuideChoices(current=>({...current,[id]:guide}))};
  const chosenGuide=id=>guideFor(guideChoices[id]);
 
@@ -167,23 +166,38 @@ function App(){
  const learnerSelect=(id,value,onChange)=><label className="geo-field" htmlFor={id}>Learner<select id={id} value={value} onChange={e=>onChange(e.target.value)}>{profiles().map(player=>[gamePlayerId(player,'geo'),player.name]).map(([id,name])=><option key={id} value={id}>{name||'Learner'}</option>)}</select></label>;
  return <><Family game="geo"/><main className={"atlas "+(s.screen==='play'?'on-expedition':'')}><header className="atlas-hero"><div className="atlas-title"><h1><span>Geo</span>{' '}<span>You Know</span></h1><p>Explore the World, One Clue at a Time</p></div></header>
  {s.screen==='home'?<section className={"geo-home expedition-home "+(setupStage==='map'?'geo-map-stage':'geo-guides-stage')}>
- {setupStage==='guides'?<>
- <div className="expedition-setup">
-  <p className="expedition-directions"><strong className="expedition-how-to-title">How To Play:</strong> Choose today's explorer(s) and a guide for each player. Then select Continue to the Expedition Map to choose a place, trail and question type. Click &quot;Ready to explore&quot; when you are set. Every guide can explore every trail.</p>
+ {setupStage==='guides'?<div className="geo-setup-layout">
+ <aside className="expedition-setup geo-setup-sidebar" aria-labelledby="geo-how-to-heading">
+  <div className="geo-how-to-header">
+   <span className="geo-guide-compass" aria-hidden="true">✥</span>
+   <h2 id="geo-how-to-heading">How to Play</h2>
+   <button type="button" className="geo-instructions-toggle" aria-expanded={instructionsOpen} aria-controls="geo-instructions" onClick={()=>setInstructionsOpen(open=>!open)}>{instructionsOpen?'Hide steps':'Show steps'}</button>
+  </div>
+  <div id="geo-instructions" className={'geo-instructions'+(instructionsOpen?' is-open':'')}>
+   <ol className="geo-instructions-list">
+    <li><span className="geo-step-number" aria-hidden="true">1</span><span>Choose your explorers and guides.</span></li>
+    <li><span className="geo-step-number" aria-hidden="true">2</span><span>Choose a place, trail and question type on the Expedition Map.</span></li>
+    <li><span className="geo-step-number" aria-hidden="true">3</span><span>Select <strong>Ready to explore</strong> and begin!</span></li>
+   </ol>
+   <p className="geo-instructions-note">Every guide can explore every trail.</p>
+  </div>
+  <div className="geo-explorer-settings">
   <ExpeditionPlayers state={s} dispatch={dispatch}/>
   <label className="geo-field">Scoring<select value={s.playMode==='teams'?'teams':'players'} onChange={e=>{
    const players=profiles();
    const preferred=(s.roundPlayers||[s.learner]).flatMap(id=>players.find(player=>gamePlayerId(player,'geo')===id)?.id||[]);
    dispatch(playerSettings({playMode:e.target.value},selectedPlayers('geo',4,preferred),players));
   }}><option value="players">Individual explorers</option><option value="teams">Two teams</option></select></label>
- </div>
+  </div>
+ </aside>
  <GuidePicker players={nextSelection.ids.map(id=>({id,name:nextSelection.names[id]||label(id)}))} choices={guideChoices} focusId={guideFocus} onFocus={setGuideFocus} onChoose={chooseGuide} collapsed={guidesCollapsed} onToggle={()=>setGuidesCollapsed(open=>!open)} onContinue={()=>showSetupStage('map')}/>
- </>:<>
+ </div>:<>
  <nav className="geo-map-stage-header" aria-label="Expedition map navigation">
   <button type="button" className="geo-stage-back" onClick={()=>showSetupStage('guides')}>← Back to Choose Your Guide</button>
   <div className="geo-stage-context"><span className="geo-stage-step">STEP 2 OF 2 · CHOOSE YOUR TRAIL</span><div className="geo-stage-explorers" aria-label="Your explorers">
    {nextSelection.ids.map(id=><span className="geo-stage-explorer" key={id}><GuideToken guideId={chosenGuide(id).id} compact/>{nextSelection.names[id]||label(id)}</span>)}
   </div></div>
+  <p className="geo-map-stage-tip"><strong>Choose your adventure:</strong> Pick a place or theme, select your question type, and choose Ready to explore.</p>
  </nav>
  <ExpeditionMap topic={s.topic||'all'} mode={s.mode} onTopic={chooseTopic} onMode={value=>dispatch({type:'filter',key:'mode',value})} onStart={startFresh} onResume={()=>dispatch({type:'resume'})} resume={!!s.session&&s.rounds<s.session.ids.length} pending={pending.length} available={enoughQuestions?eligible.length:0} needsMoreQuestions={eligible.length>0&&!enoughQuestions} startLabel={freshLabel} onReview={()=>start(true)} worldOpen={worldOpen||!!branch} onWorld={()=>setWorldOpen(true)} branch={branch} trail={place} onTrail={value=>dispatch({type:'filter',key:'place',value})} regionPanelRef={regionPanel} regions={Object.entries(placeBranches).map(([id,entry])=><button key={id} aria-pressed={s.branch===id} onClick={()=>{
   dispatch({type:'branch',branch:id});
