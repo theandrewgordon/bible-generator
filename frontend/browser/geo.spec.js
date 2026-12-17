@@ -154,6 +154,16 @@ test('Guide selection and Expedition Map are distinct pages with working back an
  await expect(page).toHaveURL(/#expedition-map$/);
  await expect(page.locator('.geo-guide-card')).toHaveCount(0);
  await expect(page.locator('.geo-stage-explorers')).toBeVisible();
+ const guide=page.locator('.geo-stage-explorer');
+ await expect(guide).toHaveCount(1);
+ await expect(guide.getByText('Your Guide',{exact:true})).toBeVisible();
+ await expect(guide.locator('.geo-stage-guide-name')).toHaveText('Thea');
+ await expect(guide.locator('.geo-stage-guide-player')).toHaveText('guiding Guest');
+ await expect(guide.getByRole('img',{name:'Thea the Fox'})).toBeVisible();
+ const portrait=await guide.locator('img').boundingBox();
+ expect(portrait.width).toBeGreaterThanOrEqual(64);
+ expect(portrait.height).toBeGreaterThanOrEqual(64);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
  await page.locator('.map-stop').filter({hasText:'Land & ice'}).first().click();
  await page.goBack();
  await expect(page.getByRole('heading',{name:'Choose Your Guide'})).toBeVisible();

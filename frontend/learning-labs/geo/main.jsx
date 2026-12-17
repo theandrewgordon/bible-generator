@@ -193,10 +193,23 @@ function App(){
  <GuidePicker players={nextSelection.ids.map(id=>({id,name:nextSelection.names[id]||label(id)}))} choices={guideChoices} focusId={guideFocus} onFocus={setGuideFocus} onChoose={chooseGuide} collapsed={guidesCollapsed} onToggle={()=>setGuidesCollapsed(open=>!open)} onContinue={()=>showSetupStage('map')}/>
  </div>:<>
  <nav className="geo-map-stage-header" aria-label="Expedition map navigation">
-  <button type="button" className="geo-stage-back" onClick={()=>showSetupStage('guides')}>← Back to Choose Your Guide</button>
-  <div className="geo-stage-context"><span className="geo-stage-step">STEP 2 OF 2 · CHOOSE YOUR TRAIL</span><div className="geo-stage-explorers" aria-label="Your explorers">
-   {nextSelection.ids.map(id=><span className="geo-stage-explorer" key={id}><GuideToken guideId={chosenGuide(id).id} compact/>{nextSelection.names[id]||label(id)}</span>)}
-  </div></div>
+  <div className="geo-stage-context">
+   <button type="button" className="geo-stage-back" onClick={()=>showSetupStage('guides')}>← Back to Choose Your Guide</button>
+   <span className="geo-stage-step">STEP 2 OF 2 · CHOOSE YOUR TRAIL</span>
+  </div>
+  <div className={'geo-stage-explorers'+(nextSelection.ids.length>1?' geo-stage-multiple':'')} aria-label="Your explorers">
+   {nextSelection.ids.map(id=>{
+    const guide=chosenGuide(id);
+    return <div className="geo-stage-explorer" key={id}>
+     <GuideToken guideId={guide.id} compact/>
+     <div className="geo-stage-guide-details">
+      <span className="geo-stage-guide-ribbon">Your Guide</span>
+      <strong className="geo-stage-guide-name">{guide.name}</strong>
+      <span className="geo-stage-guide-player">guiding {nextSelection.names[id]||label(id)}</span>
+     </div>
+    </div>;
+   })}
+  </div>
   <p className="geo-map-stage-tip"><strong>Choose your adventure:</strong> Pick a place or theme, select your question type, and choose Ready to explore.</p>
  </nav>
  <ExpeditionMap topic={s.topic||'all'} mode={s.mode} onTopic={chooseTopic} onMode={value=>dispatch({type:'filter',key:'mode',value})} onStart={startFresh} onResume={()=>dispatch({type:'resume'})} resume={!!s.session&&s.rounds<s.session.ids.length} pending={pending.length} available={enoughQuestions?eligible.length:0} needsMoreQuestions={eligible.length>0&&!enoughQuestions} startLabel={freshLabel} onReview={()=>start(true)} worldOpen={worldOpen||!!branch} onWorld={()=>setWorldOpen(true)} branch={branch} trail={place} onTrail={value=>dispatch({type:'filter',key:'place',value})} regionPanelRef={regionPanel} regions={Object.entries(placeBranches).map(([id,entry])=><button key={id} aria-pressed={s.branch===id} onClick={()=>{
