@@ -26,6 +26,7 @@ export function GuideToken({guideId,compact=false}){
 export function GuidePicker({players,choices,focusId,onFocus,onChoose,collapsed,onToggle,onContinue}){
  const active=players.find(p=>p.id===focusId)||players[0];
  if(!active)return null;
+ const chosen=guideFor(choices[active.id]);
  return <section className={'geo-guide-picker'+(collapsed?' is-collapsed':'')} aria-labelledby="geo-guide-title">
   <div className="geo-guide-heading">
    <div className="geo-guide-headline"><span className="geo-guide-compass" aria-hidden="true">✥</span>
