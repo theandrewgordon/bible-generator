@@ -172,10 +172,10 @@
 
 /* Gameplay only: one slim brand bar, one scoreboard, one discovery rail.
    Keep the full illustrated masthead for setup and the Expedition Map. */
-.atlas.on-expedition .atlas-hero{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 12px;aspect-ratio:auto;min-height:0;padding:7px 12px;background:#fff2d9;border-color:#b68d50;border-radius:14px;margin:0}
-.atlas.on-expedition .atlas-hero::before{background:linear-gradient(90deg,#fff7e4f5,#fff3d9dc),url('./art/expedition-page-background.webp') center 40%/cover no-repeat}
+.atlas.on-expedition .atlas-hero{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 12px;aspect-ratio:auto;min-height:0;padding:7px 12px;background:#fff2d9;border-color:#c2984e;border-radius:14px;margin:0;box-shadow:inset 0 0 0 1px #e8c77c,0 3px 5px #70532630}
+.atlas.on-expedition .atlas-hero::before{background:linear-gradient(90deg,#fff2d9 0%,#fff3dce8 22%,#fff3dc00 37%,#fff3dc00 65%,#fff3dce8 84%,#fff2d9 100%),url('./art/geo-gameplay-watercolor.webp') center center / auto 100% no-repeat;mask-image:none}
 .atlas.on-expedition .atlas-hero .atlas-title{position:static;clip-path:none;overflow:visible;white-space:normal;width:auto;height:auto;margin:0;padding:0;transform:none;text-align:left;flex:1 1 auto}
-.atlas.on-expedition .atlas-title h1{font:italic 800 clamp(25px,3vw,38px)/1.05 Alegreya,Georgia,serif;letter-spacing:-.025em;color:#17496a;text-shadow:none;white-space:nowrap}
+.atlas.on-expedition .atlas-title h1{font:italic 800 clamp(25px,3vw,38px)/1.05 Alegreya,Georgia,serif;letter-spacing:-.025em;color:#17496a;text-shadow:0 1px #fff9e9;white-space:nowrap}
 .atlas.on-expedition .atlas-title h1 span{display:inline}
 .atlas.on-expedition .atlas-title h1::after{display:none}
 .atlas.on-expedition .atlas-title p{font:italic 700 12px/1.2 Georgia,serif;letter-spacing:0;margin:2px 0 0;color:#53694c}

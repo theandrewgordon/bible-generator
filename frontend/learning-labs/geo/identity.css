@@ -634,21 +634,20 @@
   }
 }
 
-/* Full-width, shallow masthead. Keep the original artwork proportions and
-   anchor the crop to the top so the compass, title and subtitle remain intact.
-   On narrow screens the full illustration retains its original 3:1 ratio. */
+/* The globe-led artwork is composed as a naturally wide, shallow banner.
+   Retain the previous, taller approved composition on small screens where
+   its embedded lettering is easier to read. */
 .atlas .atlas-hero,
 .atlas .atlas-hero.atlas-hero-compact {
   width: 100%;
   max-width: none;
-  aspect-ratio: 4 / 1;
+  aspect-ratio: 1188 / 174;
   min-height: 0;
   padding: 0;
   margin-inline: auto;
 }
 .atlas .atlas-hero::before {
-  background-position: center top;
-  background-size: cover;
+  background: url('./art/geo-globe-masthead.webp') center / cover no-repeat;
   mask-image: none;
 }
 @media (max-width: 680px) {
@@ -657,6 +656,6 @@
     aspect-ratio: 3 / 1;
   }
   .atlas .atlas-hero::before {
-    background-position: center;
+    background-image: url('./art/geo-you-know-masthead.webp');
   }
 }

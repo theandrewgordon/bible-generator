@@ -24,8 +24,9 @@ test('Geo Detectives loads, displays a complete watercolor, and plays an answer'
   return {ratio:image.naturalWidth/image.naturalHeight,renderedRatio:rect.width/rect.height,size:style.backgroundSize};
  });
  expect(artwork).not.toBeNull();
- expect(artwork.ratio).toBeCloseTo(3,1);
- expect(artwork.renderedRatio).toBeCloseTo(page.viewportSize().width>680?4:3,1);
+ const expectedRatio=page.viewportSize().width>680?1188/174:3;
+ expect(artwork.ratio).toBeCloseTo(expectedRatio,1);
+ expect(artwork.renderedRatio).toBeCloseTo(expectedRatio,1);
  expect(artwork.size).toBe('cover');
  await expect(page.locator('.expedition-board')).toHaveCount(0);
  await openExpeditionMap(page);
@@ -214,10 +215,10 @@ test('Guide setup uses a compact responsive parchment sidebar with live controls
  await expect(page.getByRole('button',{name:'Return to Home'})).toBeVisible();
 });
 
-test('Masthead spans the game width with a shallower desktop crop and undistorted artwork',async({page})=>{
+test('Globe-led masthead spans the game width without stretching and keeps the navigation first',async({page})=>{
  await page.goto('/static/labs/geo-detectives.html');
  const masthead=page.locator('.atlas-hero');
- const ratio=page.viewportSize().width>680?4:3;
+ const ratio=page.viewportSize().width>680?1188/174:3;
  const home=await masthead.boundingBox();
  const layout=await page.locator('.geo-setup-layout').boundingBox();
  expect(Math.abs(home.width-layout.width)).toBeLessThan(2);
@@ -227,7 +228,11 @@ test('Masthead spans the game width with a shallower desktop crop and undistorte
   return {size:style.backgroundSize,position:style.backgroundPosition};
  });
  expect(styles.size).toBe('cover');
- expect(styles.position).toBe(page.viewportSize().width>680?'50% 0%':'50% 50%');
+ expect(styles.position).toBe('50% 50%');
+ const family=page.locator('.labs-family');
+ await expect(family).toBeVisible();
+ expect((await family.boundingBox()).y).toBeLessThan(home.y);
+ await expect(family.getByRole('link',{name:'Math Fact Adventure'})).toBeVisible();
  await openExpeditionMap(page);
  const map=await masthead.boundingBox();
  const board=await page.locator('.expedition-board').boundingBox();
@@ -235,6 +240,12 @@ test('Masthead spans the game width with a shallower desktop crop and undistorte
  expect(map.width/map.height).toBeCloseTo(ratio,1);
  await page.getByRole('button',{name:/Ready to explore/}).first().click();
  await expect(masthead).toHaveClass(/atlas-hero-compact/);
+ await expect(masthead).toHaveCSS('aspect-ratio','auto');
+ await expect(masthead.getByRole('button',{name:'Pause practice'})).toBeVisible();
+ await expect(masthead.getByRole('button',{name:'Return to Home'})).toBeVisible();
+ const compactArt=await masthead.evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
+ expect(compactArt).toContain('geo-gameplay-watercolor');
+ expect((await masthead.boundingBox()).height).toBeLessThan(140);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
 });
 

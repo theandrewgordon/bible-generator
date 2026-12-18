@@ -59,7 +59,7 @@ test('All current Geo Detectives illustration files are self-contained and byte-
    count++;
   }
  }
- assert.equal(count,281);
+ assert.equal(count,283);
 });
 
 // The approved artwork includes lettering; the semantic title remains accessible.
@@ -76,6 +76,13 @@ test('Geo You Know masthead uses approved watercolor artwork and accessible titl
  assert.match(app,/<p>Explore the World, One Clue at a Time<\/p>/);
  assert.equal(asset.toString('ascii',0,4),'RIFF');
  assert.equal(asset.toString('ascii',8,12),'WEBP');
+ assert.match(css,/geo-globe-masthead\.webp/);
+ assert.match(guides,/geo-gameplay-watercolor\.webp/);
+ for(const name of ['geo-globe-masthead.webp','geo-gameplay-watercolor.webp']){
+  const bytes=readFileSync(path.join(root,'art',name));
+  assert.equal(bytes.toString('ascii',0,4),'RIFF');
+  assert.equal(bytes.toString('ascii',8,12),'WEBP');
+ }
 });
 
 test('Every FaithSparks animal has a distinct, selectable watercolor portrait',()=>{
