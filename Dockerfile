@@ -6,6 +6,8 @@ RUN npm ci --prefix frontend/learning-labs
 COPY frontend/learning-labs ./frontend/learning-labs
 COPY static/js ./static/js
 COPY static/labs/learning-nav.css ./static/labs/learning-nav.css
+COPY static/learning-header.css ./static/learning-header.css
+COPY static/learning-home/paint/forest.webp ./static/learning-home/paint/forest.webp
 COPY templates/labs_latin_quest.html ./templates/labs_latin_quest.html
 RUN npm run build --prefix frontend/learning-labs
 # Bundle standalone BodyBeat separately so it cannot disturb Learning Adventure.
