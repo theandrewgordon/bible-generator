@@ -27,7 +27,7 @@
   function initial() { return {verses:[],players:[{id:'p1',name:'Explorer 1'},{id:'p2',name:'Explorer 2'}],progress:{},goal:12}; }
   let state=initial(), view='home', mode='solo', playerId='p1', teams=['p1','p2'];
   let verseId=null, editId=null, historyVerseId=null, round=null, outcome=null, turn=0, scores={}, roundsPlayed=0;
-  let roundTicker=null, deadline=null, remaining=0, pending=Promise.resolve(), errorLoading=false;
+  let roundTicker=null, deadline=null, remaining=0, pending=Promise.resolve(), errorLoading=true;
   function h(value) { return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function norm(value) { return String(value||'').toLocaleLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']+/g,' ').trim().replace(/\s+/g,' '); }
   function choice(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
@@ -43,10 +43,10 @@
   function dueReviews(pid) { return state.verses.filter(function(v){let r=state.progress[pid]?.[v.id];return r&&r.mastered&&r.reviewDue&&r.reviewDue<=isoDay();}); }
   function practiceReady(r){return r.correct>=6 && new Set(r.activities||[]).size>=4;}
   function storyBeat(count,goal){
-    if(count===0)return {chapter:'Chapter 1 · A Darkened Laboratory',title:'The First Spark',story:'Professor Atlas has built a remarkable lamp, but the workshop is still dim. Dr. Lumi has discovered that remembering Scripture will help illuminate their research. Your first verse is the first spark.'};
-    if(count===1)return {chapter:'Chapter 2 · The Circuit Awakens',title:'One Bright Beginning',story:'The first lamp is glowing! Dr. Lumi records your discovery and Atlas adjusts the invention. But the great light is far from complete. Many more passages await.'};
-    if(count<goal*.5)return {chapter:'Chapter 3 · Building the Beam',title:'The Workshop Grows Brighter',story:'Each newly remembered verse powers another lamp. Blueprints become easier to read, and the two scientists begin to see a path through the shadows.'};
-    if(count<goal*.85)return {chapter:'Chapter 4 · The Shadows Retreat',title:'A Light Stronger Than Darkness',story:'Brilliant rays now fill the laboratory. Atlas and Lumi discover that Jesus calls himself the Light of the World. Keep learning the Scriptures that point to him.'};
+    if(count===0)return {chapter:'Chapter 1 · A Darkened Laboratory',title:'The First Spark',story:'Six guides gather around an open Bible. How will God’s Word guide your steps today? Your first verse is the first spark.'};
+    if(count===1)return {chapter:'Chapter 2 · The Circuit Awakens',title:'One Bright Beginning',story:'The first lamp is glowing! Your lab partner records your discovery. But the great light is far from complete. Many more passages await.'};
+    if(count<goal*.5)return {chapter:'Chapter 3 · Building the Beam',title:'The Workshop Grows Brighter',story:'Each newly remembered verse powers another lamp. Blueprints become easier to read, and your guides begin to see a path through the shadows.'};
+    if(count<goal*.85)return {chapter:'Chapter 4 · The Shadows Retreat',title:'A Light Stronger Than Darkness',story:'Brilliant rays now fill the laboratory. Your guides discover that Jesus calls himself the Light of the World. Keep learning the Scriptures that point to him.'};
     if(count<goal)return {chapter:'Chapter 5 · The Final Instruments',title:'Almost Dazzling!',story:'The great machine is nearly shining at full strength. The scientists gather their finest discoveries, and every new verse draws the room nearer to its brightest glow.'};
     return {chapter:'Chapter 6 · Light That Never Goes Out',title:'The Quest Continues',story:'The laboratory is radiant! Its brightest discovery is not a machine at all: Jesus is the Light of the World. Keep memorizing, reviewing, and discovering Scripture. This quest never needs to end.'};
   }
@@ -58,9 +58,9 @@
       if(!res.ok)throw new Error('The memory log could not load ('+res.status+').');
       const data=await res.json();
       if(data.state&&Array.isArray(data.state.verses)&&Array.isArray(data.state.players)&&data.state.progress&&typeof data.state.progress==='object')state=data.state;
-      if(!state.players.length){state.players=initial().players;store();}
+      if(!state.players.length)state.players=initial().players;
       if(!Number.isInteger(state.goal))state.goal=12;
-      playerId=state.players[0].id;
+      playerId=savedAdventure()?.pid||state.players[0].id;
       teams=[state.players[0]?.id,state.players[1]?.id||state.players[0].id];
       errorLoading=false;message('✓ Your memory log is saved to your admin account.',false);
       render();
@@ -73,7 +73,7 @@
       const res=await fetch(API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:payload});
       if(!res.ok){let why='Save failed ('+res.status+').';try{why=(await res.json()).error||why;}catch(e){}throw new Error(why);}
       message('✓ Memory log saved to your admin account.',false);
-    }).catch(function(e){message('⚠ '+e.message+' Changes are not saved. Retry after checking your connection.',true);});
+    }).catch(function(e){message('⚠ '+e.message+' Changes are not saved. ',true);const retry=document.createElement('button');retry.dataset.action='retry-save';retry.textContent='Retry save';statusEl.append(retry);});
     return pending;
   }
   function meter(){
@@ -85,9 +85,88 @@
     root.dataset.glow=percent>70?'3':percent>35?'2':percent>0?'1':'0';
     root.style.setProperty('--lab-light',(0.22+percent/125).toFixed(3));
   }
-  function setView(next){stopTimer();round=null;outcome=null;view=next;render();}
+  function setView(next){window.speechSynthesis?.cancel();stopTimer();round=null;outcome=null;view=next;render();}
   function header(title,description){return '<div class="panel"><div class="panel-inner"><h2>'+title+'</h2><p class="lead">'+description+'</p></div></div>';}
-  function home(){
+  const starters = [
+    ['Psalm 119:105','Thy word is a lamp unto my feet, and a light unto my path.'],
+    ['Genesis 1:3','And God said, Let there be light: and there was light.'],
+    ['Psalm 119:130','The entrance of thy words giveth light; it giveth understanding unto the simple.'],
+    ['Psalm 56:3','What time I am afraid, I will trust in thee.'],
+    ['Psalm 119:11','Thy word have I hid in mine heart, that I might not sin against thee.'],
+    ['Matthew 5:14','Ye are the light of the world. A city that is set on an hill cannot be hid.'],
+    ['Psalm 19:1','The heavens declare the glory of God; and the firmament sheweth his handywork.'],
+    ['Proverbs 3:5','Trust in the LORD with all thine heart; and lean not unto thine own understanding.'],
+    ['Proverbs 3:6','In all thy ways acknowledge him, and he shall direct thy paths.'],
+    ['Psalm 119:18','Open thou mine eyes, that I may behold wondrous things out of thy law.'],
+    ['Matthew 5:16','Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.'],
+    ['John 8:12','Then spake Jesus again unto them, saying, I am the light of the world: he that followeth me shall not walk in darkness, but shall have the light of life.']
+  ];
+  const guides = [
+    ['Thea','Tree of Light'],['Mateo','Rainbow prism'],['Everett','Telescope'],
+    ['Bonnie','Lightning globe'],['Rowdy','Solar system'],['Millie','Lantern']
+  ];
+  let sound=true, audioContext;
+  function chime(){
+    if(!sound || !window.AudioContext)return;
+    try {
+      audioContext ??= new AudioContext();
+      const tone=audioContext.createOscillator(), volume=audioContext.createGain();
+      tone.frequency.value=660;
+      volume.gain.setValueAtTime(.07,audioContext.currentTime);
+      volume.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.4);
+      tone.connect(volume).connect(audioContext.destination);
+      tone.start();tone.stop(audioContext.currentTime+.42);
+    } catch { /* Silent browsers can still play. */ }
+  }
+  function portrait(i){
+    const x=[10.1,50.3,89.2][i%3], y=i<3?21:64;
+    return '<span class="portrait" style="background-position:'+x+'% '+y+'%" aria-hidden="true"></span>';
+  }
+  function guidePicker(){
+    return header('Choose your lab partner','Each verse you master brings more light into the workshop.')+
+      '<div class="actions"><button class="btn secondary" data-action="choose-mode">Choose learner or team</button></div><div class="partners">'+guides.map(([name,device],i)=>
+        '<button class="card" data-action="partner" data-value="'+i+'">'+portrait(i)+
+        '<strong>'+name+'</strong><small>'+device+'</small></button>').join('')+'</div>';
+  }
+  function savedAdventure(){
+    const a=state.adventure;
+    return a && findPlayer(a.pid) && findVerse(a.vid) ? a : null;
+  }
+  function landing(){
+    const count=allMasteredIds().length, fraction=Math.min(1,count/Math.max(1,state.goal));
+    const saved=savedAdventure();
+    const resume=saved ? '<button class="resume" data-action="resume">Continue →</button>' : '';
+    const caption=saved ? h(playerName(saved.pid))+' · '+h(findVerse(saved.vid).reference) : 'Choose a guide, memorize Scripture, and watch the lab grow brighter.';
+    const lights=[ [15,9],[84,9],[24,7],[76,7],[4,28],[96,28],[34,81],[66,81],[14,91],[90,77],[43,61],[57,61] ];
+    const glow=lights.map(([x,y],i)=>'<i style="left:'+x+'%;top:'+y+'%;opacity:'+Math.min(1,Math.max(0,fraction*lights.length-i))+'"></i>').join('');
+    return '<section class="welcome"><h1 class="visually-hidden">Light Lab · Discovering the Light of God’s Word</h1>'+
+      '<div role="img" aria-label="Six guides gather around the open Bible in the laboratory" class="scene '+(fraction===1?'complete':'')+'" style="--brightness:'+(.92+fraction*.26)+'">'+(fraction===1?'':glow)+'</div>'+
+      '<div class="paper">'+(fraction===1?
+        '<blockquote>What choice can God’s Word help you make today?</blockquote><p class="visually-hidden">'+starters[0][1]+' Psalm 119:105</p>':
+        '<blockquote>'+starters[0][1]+'</blockquote><cite>Psalm 119:105</cite>')+
+      '<div class="launch"><button data-action="begin"><span aria-hidden="true"></span> Start adventure</button>'+resume+'</div>'+
+      '<p>'+caption+'</p>'+(count?'<p class="tally">'+count+' of '+state.goal+' verses mastered in the lab</p>':'')+'</div></section>';
+  }
+  function beginAdventure(){
+    if(!state.verses.length){
+      state.verses=starters.map(([reference,text],i)=>({id:'kjv-'+i,reference:reference+' (KJV)',text,addedAt:isoDay()}));
+    }
+    setView('guides');
+  }
+  function rememberAdventure(){
+    const pid=mode==='team'?teams[turn%2]:playerId;
+    state.adventure={pid,vid:verseId,mode,teams:teams.slice(),turn,scores:{...scores}};
+  }
+  function resumeAdventure(){
+    const a=savedAdventure();
+    if(!a)return setView('guides');
+    playerId=a.pid;verseId=a.vid;
+    mode=a.mode==='team' && Array.isArray(a.teams) && a.teams.length===2 && a.teams.every(findPlayer)?'team':'solo';
+    if(mode==='team')teams=a.teams.slice();
+    turn=a.turn||0;scores={...a.scores};
+    setView('briefing');
+  }
+  function workshop(){
     const due=dueReviews(playerId),count=allMasteredIds().length,beat=storyBeat(count,Math.max(1,state.goal||12));
     return '<section class="panel lit"><div class="panel-inner"><span class="badge gold">'+h(beat.chapter)+'</span><h2>'+h(beat.title)+'</h2><p class="lead">'+h(beat.story)+'</p><div class="journey-box"><strong>✦ Today’s mission</strong><p>Practice with a different kind of puzzle each round. Build enough confidence to unlock timed challenges. Each <strong>new mastered verse</strong> adds another glow to the lab—and the journey continues!</p><p class="small">Inspired by Psalm 119:105 and Jesus’ words in John 8:12.</p></div>'+
       (due.length?'<div class="review-callout"><div><strong>🔁 '+due.length+' mastered verse'+(due.length===1?'':'s')+' ready for review</strong><div class="small">Keep your discoveries bright with a quick recall round.</div></div><button class="btn secondary" data-action="review-due">Review now</button></div>':'')+
@@ -109,7 +188,7 @@
     return header('Set Up Your Explorers',mode==='team'?'Choose two learners. Each gets a fair turn at the same verse and their own score.':'Choose a learner. Names and progress remain saved in your memory log.')+
     '<section class="panel"><div class="panel-inner"><div class="grid two">'+playerCards+'</div><div class="actions"><button class="btn secondary smallbtn" data-action="add-player" '+(state.players.length>=12?'disabled':'')+'>＋ Add Learner</button><button class="btn smallbtn ghost" data-action="save-names">Save Names</button></div>'+
     (mode==='team'?'<div class="line-fields" style="margin-top:20px"><div class="form-row"><label>Explorer / Team A</label><select id="team-a">'+options+'</select></div><div class="form-row"><label>Explorer / Team B</label><select id="team-b">'+options+'</select></div></div>':'<div class="form-row" style="margin-top:18px"><label>Active explorer</label><select id="solo-player">'+options+'</select></div>')+
-    '<div class="actions"><button class="btn" data-action="players-next">Choose a Verse →</button><button class="btn ghost" data-action="choose-mode">Back</button></div></div></section>';
+    '<div class="actions"><button class="btn" data-action="players-next">Choose a guide →</button><button class="btn ghost" data-action="choose-mode">Back</button></div></div></section>';
   }
   function selectedPlayerOptions(){return state.players.map(function(p){return '<option value="'+h(p.id)+'" '+(p.id===playerId?'selected':'')+'>'+h(p.name)+'</option>';}).join('');}
   function versesHtml(){
@@ -121,16 +200,16 @@
       (r.mastered?'<button class="btn smallbtn secondary" data-action="review-verse" data-value="'+h(v.id)+'">Review</button>':'')+
       '<button class="btn smallbtn ghost" data-action="edit-verse" data-value="'+h(v.id)+'">Edit</button><button class="btn smallbtn ghost" data-action="delete-verse" data-value="'+h(v.id)+'" aria-label="Delete '+h(v.reference)+'">✕</button></div></div>';
     }).join('');
-    return '<section class="panel"><div class="panel-inner"><div class="status-panel"><div><h2>My Verse Library</h2><p>Parents add the exact NLT wording they want their children to memorize. Each passage is kept in your private admin log.</p></div><button class="btn" data-action="add-verse">＋ Add Verse</button></div><div class="form-row" style="max-width:300px"><label for="library-player">Showing progress for</label><select id="library-player">'+selectedPlayerOptions()+'</select></div>'+
+    return '<section class="panel"><div class="panel-inner"><div class="status-panel"><div><h2>My Verse Library</h2><button class="btn secondary smallbtn" data-view="players">Manage learners</button> <button class="btn ghost smallbtn" data-view="log">Memory log</button><p>Parents add the exact wording they want their children to memorize. Each passage is kept in your private admin log.</p></div><button class="btn" data-action="add-verse">＋ Add Verse</button></div><div class="form-row" style="max-width:300px"><label for="library-player">Showing progress for</label><select id="library-player">'+selectedPlayerOptions()+'</select></div>'+
     (due.length?'<div class="chip due">🔁 '+due.length+' review'+(due.length>1?'s':'')+' due</div>':'')+
     (rows?'<div class="log-grid">'+rows+'</div>':'<div class="empty-note">Your verse notebook is empty. Add your first passage to begin the experiment!</div>')+'</div></section>';
   }
   function verseForm(){
     const v=editId?findVerse(editId):null;
-    return '<section class="panel"><div class="panel-inner"><span class="badge">Parent / Admin Verse Entry</span><h2>'+(v?'Edit This Verse':'Add a Verse to Your Lab')+'</h2><p class="lead">Enter the Bible reference and paste the exact NLT wording you want to memorize. The game creates activities from <em>your</em> text, with different missing words on subsequent rounds.</p>'+
+    return '<section class="panel"><div class="panel-inner"><span class="badge">Parent / Admin Verse Entry</span><h2>'+(v?'Edit This Verse':'Add a Verse to Your Lab')+'</h2><p class="lead">Enter the Bible reference and paste the exact wording you want to memorize. The game creates activities from <em>your</em> text, with different missing words on subsequent rounds.</p>'+
     '<form id="verse-form"><div class="form-row"><label for="verse-ref">Scripture reference</label><input id="verse-ref" maxlength="100" placeholder="e.g., Psalm 119:105" required value="'+h(v?.reference||'')+'"></div>'+
-    '<div class="form-row"><label for="verse-text">Scripture text (NLT)</label><textarea id="verse-text" maxlength="1800" required placeholder="Paste your chosen passage here…">'+h(v?.text||'')+'</textarea></div>'+
-    '<div class="admin-disclaimer">Private testing only. NLT Scripture is entered by the parent; a built-in NLT passage library will not be published until the needed permissions are arranged.</div>'+
+    '<div class="form-row"><label for="verse-text">Scripture text</label><textarea id="verse-text" maxlength="1800" required placeholder="Paste your chosen passage here…">'+h(v?.text||'')+'</textarea></div>'+
+    '<div class="admin-disclaimer">Include the translation in the reference. Your verses stay in your private account.</div>'+
     '<div class="actions"><button class="btn" type="submit">✓ '+(v?'Save Changes':'Save Verse')+'</button><button class="btn ghost" type="button" data-view="verses">Cancel</button></div></form></div></section>';
   }
   function logHtml(){
@@ -161,7 +240,7 @@
   }
   function helpHtml(){
     return header('Field Guide: How to Play','The path from first look to lasting recall. It is easy enough to begin right away and challenging enough to keep learning.')+
-    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Stock the Verse Notebook</h3><p>Parents type a Bible reference and its NLT passage. Each learner keeps a separate progress record.</p><h3>2 · Choose Your Scientists</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Work through fourteen rotating activities. Missing words, word tiles, and clues change each time you practice.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
+    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Open the Verse Notebook</h3><p>Start with twelve KJV verses in an empty notebook or add your own in Parent tools. Each learner keeps a separate progress record.</p><h3>2 · Choose Your Lab Partner</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Work through fourteen rotating activities. Missing words, word tiles, and clues change each time you practice.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
   }
   function verseChoose(){
     if(!state.verses.length)return header('The Verse Notebook Is Empty','A parent needs to add a passage before the scientists can begin.')+'<div class="actions"><button class="btn" data-action="add-verse">＋ Add Your First Verse</button></div>';
@@ -185,7 +264,7 @@
     const r=record(pid,v.id),ready=practiceReady(r);
     const team=mode==='team'?'<div class="stat-row"><span class="stat">Team '+h(playerName(teams[0]))+': '+(scores[teams[0]]||0)+' pts</span><span class="stat">Team '+h(playerName(teams[1]))+': '+(scores[teams[1]]||0)+' pts</span></div>':'';
     return '<section class="panel"><div class="panel-inner"><div class="status-panel"><div><span class="badge gold">The Great Experiment · '+h(playerName(pid))+'</span><h2>'+h(v.reference)+'</h2><p>Read the passage, then power up the memory engines. Every attempt helps build recall.</p></div><span class="bulb">💡</span></div>'+
-    team+stageHtml(r)+'<div class="verse-card"><p>'+h(v.text)+'</p><small>'+h(v.reference)+' · NLT (parent entered)</small></div>'+
+    team+stageHtml(r)+'<div class="verse-card"><p>'+h(v.text)+'</p><small>'+h(v.reference)+'</small></div>'+
     '<div class="stat-row" style="margin-top:14px"><span class="stat">✓ '+r.correct+' correct practices</span><span class="stat">⚙ '+new Set(r.activities||[]).size+' activity types</span><span class="stat">🏆 '+r.challengeWins+'/2 challenges</span></div>'+
     (r.mastered?'<div class="response good"><strong>✦ Verse mastered!</strong><p>You made the lab brighter. Keep this verse alive with periodic reviews, or begin another Scripture mission.</p></div>':ready?'<div class="response good"><strong>⚡ Challenge unlocked!</strong><p>You are ready for the 45-second recall rounds. Win two to master this passage.</p></div>':'<div class="response"><strong>🔬 Practice stage</strong><p>Get six correct answers from at least four activity types. Practice rounds give you plenty of time to think and change activities before repeating.</p></div>')+
     '<div class="actions"><button class="btn" data-action="start-practice">'+(r.mastered?'Practice Again':'Start Practice')+'</button>'+
@@ -214,6 +293,7 @@
   }
   function activityBag(r,challenge,words){
     let list=challenge?CHALLENGES.slice():Object.keys(ACTIVITY);
+    if(!sound||!('speechSynthesis' in window))list=list.filter(x=>x!=='audio');
     if(words.length<4)list=list.filter(function(x){return !['next','phrase','order','puzzle','multi','spot','match'].includes(x);});
     if(words.length>90)list=list.filter(function(x){return x!=='recall';});
     const key=challenge?'challengeSeen':'seen';
@@ -229,9 +309,10 @@
   function makeRound(vid,pid,kind,forceActivity){
     const v=findVerse(vid);if(!v)return;
     const w=wordsFor(v),r=record(pid,vid);
-    const activity=forceActivity||activityBag(r,kind==='challenge',w);
+    const activity=forceActivity||(!r.attempts&&kind==='practice'?'choice':activityBag(r,kind==='challenge',w));
+    if(!r.attempts&&activity==='choice'){r.seen=['choice'];r.lastActivity='choice';}
     const candidates=eligibleIndexes(w),fresh=candidates.filter(function(i){return i!==r.lastBlank;});
-    const target=choice(fresh.length?fresh:candidates);
+    const target=(!r.attempts&&w[4]==='lamp')?4:choice(fresh.length?fresh:candidates);
     r.lastBlank=target;
     const q={activity:activity,kind:kind,vid:vid,pid:pid,words:w,selected:[],answer:'',options:[],idx:target,starts:Date.now(),pieces:[],intro:'', prompt:'',missing:[],phase:'answer'};
     const answer=w[target].replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,'');
@@ -258,10 +339,11 @@
       const parts=chunks(w,Math.max(2,Math.ceil(w.length/4)));
       if(activity==='match'){
         q.idx=Math.floor(Math.random()*(w.length-1));
-        q.prompt=w[q.idx];q.answer=w[q.idx+1];q.options=optionsFor(q.answer,w,4);
+        q.prompt=w.slice(0,q.idx+1).join(' ');q.answer=w[q.idx+1];q.options=optionsFor(q.answer,w,4);
       }else{
         q.idx=Math.floor(Math.random()*(parts.length-1));
-        q.prompt=parts[q.idx];q.answer=parts[q.idx+1];
+        q.prompt=parts[activity==='phrase'?q.idx+1:q.idx];
+        q.answer=parts[activity==='phrase'?q.idx:q.idx+1];
         q.options=shuffle([q.answer,...shuffle(parts.filter(function(p){return p!==q.answer;})).slice(0,3)]);
         while(q.options.length<3){q.options.push(distraction(q.answer,w));}
       }
@@ -298,7 +380,7 @@
   }
   function filledMultiple(q){return q.words.map(function(w,i){return q.missing.includes(i)?'<span class="blank-highlight">______</span>':h(w);}).join(' ');}
   function versePanel(text,v){
-    return '<div class="verse-card"><p>'+text+'</p><small>'+h(v.reference)+' · NLT</small></div>';
+    return '<div class="verse-card"><p>'+text+'</p><small>'+h(v.reference)+'</small></div>';
   }
   function choiceButtons(opts){
     return '<div class="answer-options">'+opts.map(function(o,i){return '<button class="choice" data-action="answer-choice" data-value="'+h(o)+'">'+h(o)+'</button>';}).join('')+'</div>';
@@ -325,12 +407,12 @@
       '<div class="assembly">'+(selected||'<span class="muted">Tap the correct first piece…</span>')+'</div><div class="word-bank">'+remaining+'</div><div class="actions center"><button class="btn" data-action="check-pieces" '+(remaining?'disabled':'')+'>Check the Verse</button><button class="btn secondary" data-action="reset-pieces">↶ Start Over</button></div><p class="footnote">Only the first section is used for longer passages. Tap a placed piece to undo it.</p>';
     }
     if(a==='next'||a==='phrase'){
-      const text=a==='phrase'?'<span class="blank-highlight">________</span> '+q.prompt:q.prompt+' <span class="blank-highlight">________</span>';
+      const text=a==='phrase'?'<span class="blank-highlight">________</span> '+h(q.prompt):h(q.prompt)+' <span class="blank-highlight">________</span>';
       return '<p class="lead">'+(a==='phrase'?'Find the phrase that belongs in this broken verse.':'What comes next in the passage? Choose the correct continuation.')+'</p>'+versePanel(text,v)+choiceButtons(q.options);
     }
     if(a==='intruder')return '<p class="lead">One word has slipped into the lab that is <strong>not</strong> in this verse. Spot the intruder!</p>'+versePanel('🔎 '+h(v.reference),v)+choiceButtons(q.options);
     if(a==='spot')return '<p class="lead">The machine changed a word. Choose the word that fixes the verse.</p>'+versePanel(q.display.map(h).join(' '),v)+choiceButtons(q.options);
-    if(a==='match')return '<p class="lead">Find the word that follows the highlighted word in the original passage.</p>'+versePanel('What comes after “<span class="blank-highlight">'+h(q.prompt)+'</span>”?',v)+choiceButtons(q.options);
+    if(a==='match')return '<p class="lead">Which word comes next?</p>'+versePanel('What comes after “<span class="blank-highlight">'+h(q.prompt)+'</span>”?',v)+choiceButtons(q.options);
     if(a==='recall')return '<p class="lead">The laboratory lights have dimmed. Can you recall the passage without seeing it?</p>'+versePanel('🧠 Recall '+h(v.reference)+' from memory',v)+'<form id="answer-form"><div class="form-row"><label for="recall-input">Write the original verse as closely as you remember it</label><textarea class="recall-box" id="recall-input" required spellcheck="false" placeholder="Write what you remember…"></textarea></div><button class="btn" type="submit">Check My Recall</button></form><details class="details" style="margin-top:14px"><summary>Prefer spoken recall?</summary><p>Recite the verse to a parent, then have the parent confirm it was accurate.</p><button class="btn secondary smallbtn" data-action="parent-confirm">✓ Parent Confirms Accurate Recitation</button></details>';
     return '<p>Let’s remember this verse.</p>';
   }
@@ -365,6 +447,12 @@
     if(correct)scores[q.pid]=(scores[q.pid]||0)+(q.kind==='challenge'?150:100);
     roundsPlayed++;
     outcome={correct:!!correct,timedOut:!!timedOut,newlyMastered:newlyMastered,answer:q.answer,activity:q.activity,kind:q.kind,pid:q.pid,vid:q.vid};
+    if(correct)chime();
+    rememberAdventure();
+    if(mode==='team'){
+      state.adventure.turn++;
+      state.adventure.pid=teams[state.adventure.turn%2];
+    }
     view='result';store();render();
   }
   function resultHtml(){
@@ -374,17 +462,22 @@
     const detail=out.newlyMastered?'You mastered '+h(v.reference)+'! The great lamp glows brighter, and the quest continues with more Scripture.':good?'Nicely remembered. Every good recall strengthens your memory.':'Review the verse below and try a fresh puzzle. Each attempt is a chance to learn.';
     return '<section class="panel '+(out.newlyMastered?'lit':'')+'"><div class="panel-inner"><span class="badge '+(good?'green':'')+'">'+(good?'Successful recall':'Practice and learn')+'</span><h2>'+title+'</h2><p class="lead">'+detail+'</p>'+
     '<div class="response '+(good?'good':'try')+'"><strong>'+(good?'✓ Answer accepted':'The correct answer was:')+'</strong> '+(!good?'<span>'+h(out.answer)+'</span>':'')+'</div>'+
-    '<div class="verse-card"><p>'+h(v.text)+'</p><small>'+h(v.reference)+' · NLT</small></div>'+
+    '<div class="verse-card"><p>'+h(v.text)+'</p><small>'+h(v.reference)+'</small></div>'+
     '<div class="stat-row" style="margin-top:16px"><span class="stat">✦ '+h(playerName(out.pid))+'</span><span class="stat">⚙ '+r.correct+' correct practices</span><span class="stat">🏆 '+r.challengeWins+'/2 challenge wins</span><span class="stat">💡 '+allMasteredIds().length+' verses mastered in the lab</span></div>'+
-    '<div class="actions"><button class="btn" data-action="next-round">'+(mode==='team'?'Next Explorer →':out.newlyMastered?'Next Discovery →':'Next Puzzle →')+'</button>'+
+    '<div class="actions">'+(out.newlyMastered?'<button class="btn" data-view="home">See the lab light up</button>':'')+'<button class="btn" data-action="next-round">'+(mode==='team'?'Next Explorer →':out.newlyMastered?'Next Discovery →':'Next Puzzle →')+'</button>'+
     '<button class="btn secondary" data-action="return-briefing">Review This Verse</button><button class="btn ghost" data-view="log">Memory Log</button></div></div></section>';
   }
   function render(){
     meter();
     document.querySelectorAll('[data-view]').forEach(function(link){link.setAttribute('aria-current',link.dataset.view===view?'page':'false');});
     if(errorLoading)return;
-    const pages={home:home,mode:modeHtml,players:playersHtml,verses:versesHtml,form:verseForm,log:logHtml,history:historyHtml,help:helpHtml,choose:verseChoose,briefing:briefing,round:roundHtml,result:resultHtml};
-    screenEl.innerHTML=(pages[view]||home)();
+    root.dataset.page=view;
+    const guide=findPlayer(mode==='team'?teams[turn%2]:playerId)?.guide;
+    document.getElementById('partner').innerHTML=Number.isInteger(guide)&&guides[guide]&&['round','briefing','result','choose'].includes(view)
+      ? portrait(guide)+'<strong>'+guides[guide][0]+' · '+guides[guide][1]+'</strong>' : '';
+    const pages={home:landing,workshop,guides:guidePicker,mode:modeHtml,players:playersHtml,verses:versesHtml,form:verseForm,log:logHtml,history:historyHtml,help:helpHtml,choose:verseChoose,briefing:briefing,round:roundHtml,result:resultHtml};
+    screenEl.innerHTML=(pages[view]||landing)();
+    if(view!=='round'||!round?.selected.length)window.scrollTo(0,0);
     if(view==='players'){
       const a=document.getElementById('team-a'),b=document.getElementById('team-b'),solo=document.getElementById('solo-player');
       if(a)a.value=teams[0];if(b)b.value=teams[1];if(solo)solo.value=playerId;
@@ -403,14 +496,32 @@
   }
   function handle(action,value){
     if(errorLoading&&action!=='retry-load')return;
+    if(action==='retry-save'){store();return;}
     if(action==='retry-load'){load();return;}
+    if(action==='begin'){mode='solo';beginAdventure();return;}
+    if(action==='resume'){resumeAdventure();return;}
+    if(action==='sound'){
+      sound=!sound;
+      const toggle=document.getElementById('sound');
+      toggle.textContent=sound?'Sound on':'Sound off';
+      toggle.setAttribute('aria-pressed',String(sound));
+      if(!sound)window.speechSynthesis?.cancel();
+      chime();return;
+    }
+    if(action==='partner'){
+      turn=0;scores={};
+      if(mode==='team')teams.forEach(pid=>findPlayer(pid).guide=Number(value));
+      else findPlayer(playerId).guide=Number(value);
+      chime();
+      store();setView('choose');return;
+    }
     if(action==='choose-mode'){setView('mode');return;}
     if(action==='set-mode'){mode=value==='team'?'team':'solo';render();return;}
     if(action==='mode-next'){setView('players');return;}
     if(action==='save-names'){saveNames();render();return;}
     if(action==='add-player'){if(state.players.length<12){state.players.push({id:id('p'),name:'Explorer '+(state.players.length+1)});store();render();}return;}
     if(action==='remove-player'){if(state.players.length<=2)return;if(!window.confirm('Remove this learner and their saved progress?'))return;state.players=state.players.filter(function(p){return p.id!==value;});delete state.progress[value];if(playerId===value)playerId=state.players[0].id;teams=[state.players[0].id,state.players[1].id];store();render();return;}
-    if(action==='select-player'){saveNames();playerId=value;setView('choose');return;}
+    if(action==='select-player'){saveNames();mode='solo';playerId=value;beginAdventure();return;}
     if(action==='players-next'){
       saveNames();
       if(mode==='solo'){playerId=document.getElementById('solo-player').value;}
@@ -419,7 +530,7 @@
         if(a===b){window.alert('Choose two different learners for Team Play.');return;}
         teams=[a,b];turn=0;scores={};
       }
-      setView('choose');return;
+      beginAdventure();return;
     }
     if(action==='add-verse'){editId=null;setView('form');return;}
     if(action==='edit-verse'){editId=value;setView('form');return;}
@@ -436,9 +547,10 @@
       if(!Number.isInteger(goal)||goal<3||goal>100){window.alert('Choose a light goal between 3 and 100 verses.');return;}
       state.goal=goal;store();render();return;
     }
-    if(action==='choose-verse'||action==='practice-verse'){verseId=value;setView('briefing');return;}
-    if(action==='review-verse'){verseId=value;startRound('review');return;}
+    if(action==='choose-verse'||action==='practice-verse'){if(action==='practice-verse')mode='solo';verseId=value;rememberAdventure();store();setView('briefing');return;}
+    if(action==='review-verse'){mode='solo';verseId=value;startRound('review');return;}
     if(action==='review-due'){
+      mode='solo';
       const due=dueReviews(playerId);if(due.length){verseId=due[0].id;startRound('review');}else setView('log');
       return;
     }
@@ -452,7 +564,7 @@
     if(action==='reset-pieces'){if(round)round.selected=[];render();return;}
     if(action==='check-pieces'){if(!round)return;const correct=round.selected.length===round.pieces.length && round.selected.every(function(k,i){return k===i;});finishRound(correct,false);return;}
     if(action==='parent-confirm'){if(!round||round.activity!=='recall')return;if(window.confirm('Parent: Was the full passage recited accurately from memory?'))finishRound(true,false);return;}
-    if(action==='speak'){if(!round||!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const speech=new SpeechSynthesisUtterance(findVerse(round.vid).text);speech.rate=.85;window.speechSynthesis.speak(speech);return;}
+    if(action==='speak'){if(!sound){window.alert('Turn sound on to hear the verse.');return;}if(!round||!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const speech=new SpeechSynthesisUtterance(findVerse(round.vid).text);speech.rate=.85;window.speechSynthesis.speak(speech);return;}
     if(action==='next-round'){nextMission();return;}
     if(action==='return-briefing'){setView('briefing');return;}
   }
@@ -463,7 +575,7 @@
   document.addEventListener('click',function(e){
     const el=e.target.closest('[data-action], [data-view]');
     if(!el||!root.contains(el))return;
-    if(el.dataset.view){setView(el.dataset.view);return;}
+    if(el.dataset.view){if(errorLoading)return;if(el.dataset.view==='verses'||el.dataset.view==='log')mode='solo';setView(el.dataset.view);return;}
     handle(el.dataset.action,el.dataset.value);
   });
   document.addEventListener('change',function(e){
