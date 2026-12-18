@@ -1930,6 +1930,28 @@ _LIGHT_LAB_DISCUSSION = {
 }
 _LIGHT_LAB_REFERENCES = tuple(_LIGHT_LAB_DISCUSSION)
 
+# Private preview only. Full NLT verses checked against Bible Gateway (NLT),
+# excluding section headings, verse numbers and footnotes. Confirm publisher
+# permission or replace this edition before any public release.
+_LIGHT_LAB_NLT = {
+    "Psalm 119:105": "Your word is a lamp to guide my feet and a light for my path.",
+    "Genesis 1:3": "Then God said, “Let there be light,” and there was light.",
+    "Psalm 119:130": "The teaching of your word gives light, so even the simple can understand.",
+    "Psalm 56:3": "But when I am afraid, I will put my trust in you.",
+    "Psalm 119:11": "I have hidden your word in my heart, that I might not sin against you.",
+    "Matthew 5:14": "“You are the light of the world—like a city on a hilltop that cannot be hidden.",
+    "Psalm 19:1": "The heavens proclaim the glory of God. The skies display his craftsmanship.",
+    "Proverbs 3:5": "Trust in the LORD with all your heart; do not depend on your own understanding.",
+    "Proverbs 3:6": "Seek his will in all you do, and he will show you which path to take.",
+    "Psalm 119:18": "Open my eyes to see the wonderful truths in your instructions.",
+    "Matthew 5:16": "In the same way, let your good deeds shine out for all to see, so that everyone will praise your heavenly Father.",
+    "John 8:12": "Jesus spoke to the people once more and said, “I am the light of the world. If you follow me, you won’t have to walk in darkness, because you will have the light that leads to life.”",
+    "1 Corinthians 16:14": "And do everything with love.",
+    "Proverbs 15:1": "A gentle answer deflects anger, but harsh words make tempers flare.",
+    "James 1:19": "Understand this, my dear brothers and sisters: You must all be quick to listen, slow to speak, and slow to get angry.",
+    "Galatians 6:2": "Share each other’s burdens, and in this way obey the law of Christ."
+}
+
 
 @bp.get("/labs/light-lab/nlt/<int:index>")
 def light_lab_nlt(index):
@@ -1948,13 +1970,11 @@ def light_lab_nlt(index):
 @bp.get("/labs/light-lab")
 def light_lab_page():
     _light_lab_admin_email()
-    from faithsparks.services.scripture import available_translation_ids
-
     return _light_lab_response(make_response(render_template(
         "labs_light_lab.html",
         references=_LIGHT_LAB_REFERENCES,
         discussion=_LIGHT_LAB_DISCUSSION,
-        nlt_available="nlt" in available_translation_ids(),
+        passages=_LIGHT_LAB_NLT,
     )))
 
 

@@ -17,7 +17,7 @@
     puzzle: 'Puzzle Breaker',
     next: 'Continue the Verse',
     intruder: 'Spot the Intruder',
-    spot: 'Repair the Verse',
+    spot: 'Find the Hidden Word',
     match: 'What Comes Next?',
     phrase: 'Find the Missing Phrase',
     recall: 'Recall from Memory'
@@ -84,47 +84,28 @@
   function setView(next){window.speechSynthesis?.cancel();stopTimer();round=null;outcome=null;view=next;render();}
   function header(title,description){return '<div class="panel"><div class="panel-inner"><h2>'+title+'</h2><p class="lead">'+description+'</p></div></div>';}
   const catalog = JSON.parse(document.getElementById('nlt-catalog').textContent);
-  // Psalm wording from the original Faith Sparks Light Lab footer.
-  const psalm = 'Your word is a lamp to guide my feet and a light for my path.';
+  const psalm = catalog.passages['Psalm 119:105'];
   const nltLabel = ref => ref+' (NLT)';
   function missingStarters(){
     return catalog.references.map((ref,i)=>({ref,i})).filter(({ref})=>
       !state.verses.some(v=>v.reference===nltLabel(ref)));
   }
-  async function openStarter(i){
-    const reference=catalog.references[i];
-    if(!reference || state.verses.length>=80)return;
-    const button=screenEl.querySelector('[data-action="nlt"][data-value="'+i+'"]');
-    if(!button || button.disabled)return;
-    button.disabled=true;
-    button.textContent='Opening '+reference+'…';
-    try {
-      let text=psalm;
-      if(i!==0){
-        const response=await fetch('/labs/light-lab/nlt/'+i,{cache:'no-store'});
-        if(!response.ok)throw Error();
-        const passage=await response.json();
-        if(passage.reference!==reference || !passage.text)throw Error();
-        text=passage.text;
-      }
-      if(!button.isConnected)return;
-      verseId=id('nlt-');
-      state.verses.unshift({id:verseId,reference:nltLabel(reference),text,addedAt:isoDay()});
-      rememberAdventure();
-      store();
-      setView('briefing');
-    } catch {
-      button.disabled=false;
-      button.textContent=reference+' (NLT) · Unavailable. Try again';
-    }
+  function openStarter(i){
+    const reference=catalog.references[i],text=catalog.passages[reference];
+    if(!text || state.verses.length>=80)return;
+    verseId=id('nlt-');
+    state.verses.unshift({id:verseId,reference:nltLabel(reference),text,addedAt:isoDay()});
+    rememberAdventure();
+    store();
+    setView('briefing');
   }
   function starterCards(){
     const missing=missingStarters();
     if(!missing.length || state.verses.length>=80)return '';
-    const cards=missing.filter(({i})=>i===0||catalog.available).map(({ref,i})=>
+    const cards=missing.map(({ref,i})=>
       '<button class="card selectable" data-action="nlt" data-value="'+i+'"><strong>'+h(nltLabel(ref))+'</strong><p>'+
-      (i===0?psalm:'Open passage')+'</p></button>').join('');
-    return '<div class="grid">'+cards+'</div>'+(catalog.available?'':header('NLT preview','Additional NLT passages need a configured Scripture provider. You can add your own verses in Parent tools.'));
+      h(catalog.passages[ref])+'</p></button>').join('');
+    return '<div class="grid">'+cards+'</div>';
   }
   const guides = [
     ['Thea','Circuit Lab','A battery powers three flower lamps through a closed circuit.'],
@@ -170,7 +151,7 @@
     const glow=lights.map(([x,y],i)=>'<i style="left:'+x+'%;top:'+y+'%;opacity:'+Math.min(1,Math.max(0,fraction*lights.length-i))+'"></i>').join('');
     return '<section class="welcome"><h1 class="visually-hidden">Light Lab · Discovering the Light of God’s Word</h1>'+
       '<div class="scene-frame"><div role="img" aria-label="Six guides gather around the open Bible in the laboratory" class="scene '+(fraction===1?'complete':'')+'" style="--brightness:'+(.88+fraction*.12)+'">'+(fraction===1?'':glow)+'</div></div>'+
-      '<div class="paper"><blockquote>'+psalm+'</blockquote><cite>Psalm 119:105 · NLT</cite>'+
+      '<div class="paper"><blockquote>'+h(psalm)+'</blockquote><cite>Psalm 119:105 · NLT</cite>'+
       '<div class="launch"><button data-action="begin"><span aria-hidden="true"></span> Start adventure</button>'+resume+'</div>'+
       '<p>'+caption+'</p></div></section>';
   }
@@ -195,7 +176,7 @@
     return '<section class="panel lit"><div class="panel-inner"><span class="badge gold">'+h(beat.chapter)+'</span><h2>'+h(beat.title)+'</h2><p class="lead">'+h(beat.story)+'</p><div class="journey-box"><strong>✦ Today’s mission</strong><p>Practice with a different kind of puzzle each round. Build enough confidence to unlock timed challenges. Each <strong>new mastered verse</strong> adds another glow to the lab—and the journey continues!</p><p class="small">Inspired by Psalm 119:105 and Jesus’ words in John 8:12.</p></div>'+
       (due.length?'<div class="review-callout"><div><strong>🔁 '+due.length+' mastered verse'+(due.length===1?'':'s')+' ready for review</strong><div class="small">Keep your discoveries bright with a quick recall round.</div></div><button class="btn secondary" data-action="review-due">Review now</button></div>':'')+
       '<div class="actions"><button class="btn" data-action="choose-mode">▶ Start a Mission</button><button class="btn secondary" data-view="verses">＋ Add a Verse</button><button class="btn ghost" data-view="log">▤ See Memory Log</button></div></div></section>'+
-      '<div class="grid two home-grid"><div class="panel blue"><div class="panel-inner"><h3>⚙️ Practice with Variety</h3><p>Fourteen kinds of recall, word puzzles, word order, first-letter clues, word repairs, and more. Activities rotate before repeating; missing words and phrases change each time.</p></div></div><div class="panel blue"><div class="panel-inner"><h3>💡 Light Never Stops Growing</h3><p>One mastered verse is a bright beginning—not the end of the mission. Review old discoveries, add new passages, and keep the lab shining.</p></div></div></div>';
+      '<div class="grid two home-grid"><div class="panel blue"><div class="panel-inner"><h3>⚙️ Practice with Variety</h3><p>Fourteen kinds of recall, word puzzles, word order, first-letter clues, hidden words, and more. Activities rotate before repeating; missing words and phrases change each time.</p></div></div><div class="panel blue"><div class="panel-inner"><h3>💡 Light Never Stops Growing</h3><p>One mastered verse is a bright beginning—not the end of the mission. Review old discoveries, add new passages, and keep the lab shining.</p></div></div></div>';
   }
   function modeHtml(){
     return header('Choose Your Play Mode','Pick an explorer or compete side by side. Every learner has a separate memory log, even when working together.')+
@@ -219,11 +200,56 @@
   function discussionButton(v){
     return '<button class="btn secondary smallbtn" data-action="discuss" data-value="'+h(v.id)+'">Family discussion</button>';
   }
+  // Video IDs come from Seeds Kids Worship's own song pages, linked from
+  // https://seedskidsworship.com/pages/songs-by-scripture. Other tracks
+  // use Apple Music catalog links. Never send learner data to a provider.
+  const seeds=(title,passage,id)=>({
+    artist:'Seeds Kids Worship',title,passage:passage+' · ESV',
+    service:'YouTube',url:'https://www.youtube.com/watch?v='+id
+  });
+  const apple=(artist,title,passage,path)=>({
+    artist,title,passage,service:'Apple Music',url:'https://music.apple.com/us/album/'+path
+  });
+  const lightSong=apple('Steve Green','You Are the Light of the World','Matthew 5:14 & 16','you-are-the-light-of-the-world-mathew-5-14-16/724152127?i=724152232');
+  const trustSong=seeds('Trust','Proverbs 3:5–6','teCBUFf7zvA');
+  const songs={
+    'Psalm 119:105':apple('Steve Green','Your Word Is a Lamp','Psalm 119:105','your-word-is-a-lamp-psalm-119-105/724152127?i=724152399'),
+    'Genesis 1:3':seeds('God Is Creator','Genesis 1:1–3','vM06CcW03oU'),
+    'Psalm 119:130':apple('Joel Piper','The Entrance of Your Word Gives Light','Psalm 119:130','the-entrance-of-your-word-gives-light-psalm-119-130/1554674309?i=1554674526'),
+    'Psalm 56:3':apple('Steve Green','When I Am Afraid','Psalm 56:3–4','when-i-am-afraid-psalm-56-3-4/724152127?i=724152171'),
+    'Psalm 119:11':seeds('Your Word in My Heart','Psalm 119:9–11','OOTGAn3wuGA'),
+    'Matthew 5:14':lightSong,
+    'Psalm 19:1':apple('JumpStart3','The Heavens Declare','Psalm 19:1–2','psalm-19-1-2-the-heavens-declare/1885019809?i=1885019818'),
+    'Proverbs 3:5':trustSong,
+    'Proverbs 3:6':trustSong,
+    'Psalm 119:18':apple('JumpStart3','Open My Eyes','Psalm 119:18','psalm-119-18-open-my-eyes/1596257026?i=1596257033'),
+    'Matthew 5:16':lightSong,
+    'John 8:12':seeds('The Light of Life','John 8:12','lgXj87aiJzA'),
+    '1 Corinthians 16:14':seeds('Act Like Men','1 Corinthians 16:13–14','nEUbbNWjIFo'),
+    'Proverbs 15:1':apple('Dan Larson','A Gentle Answer','Proverbs 15:1','a-gentle-answer-proverbs-15-1/1478967428?i=1478967438'),
+    'James 1:19':apple('Awana','James 1:19','James 1:19 · NIV','james-1-19/376212304?i=376212383'),
+    'Galatians 6:2':apple("Emma's Dad",'Galatians 6:2','Galatians 6:2','galatians-6-2/1527828939?i=1527828963')
+  };
+  function starterKey(v){
+    const ref=v.reference.replace(/\s*\(?(NLT|KJV|ESV|NIV|NKJV)\)?$/i,'').trim().replace(/\s+/g,' ');
+    return catalog.references.find(r=>r.toLowerCase()===ref.toLowerCase());
+  }
+  function familySong(v){
+    const song=songs[starterKey(v)];
+    if(!song)return '';
+    const note=song.service==='YouTube'?'YouTube may show ads and suggested videos.':'Full playback may require an Apple Music subscription.';
+    return `<details class="family-song"><summary>♫ Optional song for families</summary>
+      <strong>${h(song.title)} · ${h(song.artist)}</strong>
+      <div>${h(song.passage)}</div>
+      <p>Listen together for extra practice. The words may differ. Memorize the verse shown in Light Lab.</p>
+      <p>Parents, please preview this song. ${note}</p>
+      <a href="${h(song.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open ${song.service} in a new tab ↗</a>
+    </details>`;
+  }
   function discussionHtml(){
     const v=findVerse(discussionId);
     if(!v)return versesHtml();
-    const ref=v.reference.replace(/\s*\(?(NLT|KJV)\)?$/i,'').trim().replace(/\s+/g,' ');
-    const key=catalog.references.find(r=>r.toLowerCase()===ref.toLowerCase());
+    const key=starterKey(v);
     const questions=catalog.discussion[key] || [
       'Which words in this passage stand out to you? Why?',
       'What does this passage help us understand about God or how we live?',
@@ -231,7 +257,7 @@
     ];
     return '<section class="panel family"><div class="panel-inner"><span class="badge gold">Family discussion</span>'+
       '<h2>'+h(v.reference)+'</h2><div class="verse-card"><p>'+h(v.text)+'</p></div>'+
-      '<h3>Talk together</h3><ol>'+questions.map(q=>'<li>'+h(q)+'</li>').join('')+'</ol>'+
+      '<h3>Talk together</h3><ol>'+questions.map(q=>'<li>'+h(q)+'</li>').join('')+'</ol>'+familySong(v)+
       '<button class="btn" data-view="'+discussionReturn+'">'+(discussionReturn==='verses'?'Back to library':'Back to verse')+'</button></div></section>';
   }
   function versesHtml(){
@@ -277,19 +303,19 @@
     '<p class="lead">Every round is logged for this learner. Review sessions appear alongside normal practice and challenges.</p>'+
     '<div class="stat-row"><span class="stat">⚙ '+r.attempts+' rounds</span><span class="stat">✓ '+r.correct+' correct</span><span class="stat">★ '+(r.streak||0)+' current streak</span><span class="stat">🏆 '+(r.challengeWins||0)+'/2 challenges</span></div>'+
     '<div class="log-grid" style="margin-top:17px"><div class="log-row log-head history-row"><div>Date</div><div>Activity</div><div>Result</div><div>Type</div></div>'+
-    (entries.map(function(entry){return '<div class="log-row history-row"><div>'+h(entry.date||'—')+'</div><div>'+h(ACTIVITY[entry.activity]||entry.activity||'Practice')+'</div><div>'+(entry.correct?'✓ Correct':'Try again')+'</div><div>'+h(entry.kind||'practice')+'</div></div>';}).join('')||'<div class="empty-note">No attempts yet. Open this verse to begin practicing.</div>')+'</div>'+
+    (entries.map(function(entry){return '<div class="log-row history-row"><div>'+h(entry.date||'—')+'</div><div>'+h((entry.activity==='read'?'Read aloud':ACTIVITY[entry.activity])||entry.activity||'Practice')+'</div><div>'+(entry.correct?'✓ Correct':'Try again')+'</div><div>'+h(entry.kind||'practice')+'</div></div>';}).join('')||'<div class="empty-note">No attempts yet. Open this verse to begin practicing.</div>')+'</div>'+
     '<div class="actions"><button class="btn" data-action="practice-verse" data-value="'+h(v.id)+'">Practice This Verse</button><button class="btn ghost" data-view="log">← Back to Memory Log</button></div></div></section>';
   }
   function helpHtml(){
     return header('Field Guide: How to Play','The path from first look to lasting recall. It is easy enough to begin right away and challenging enough to keep learning.')+
-    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Open the Verse Notebook</h3><p>Start with Psalm 119:105 in the New Living Translation (NLT) or add passages in Parent tools. Each learner keeps a separate progress record.</p><h3>2 · Choose Your Lab Partner</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Work through fourteen rotating activities. Missing words, word tiles, and clues change each time you practice.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
+    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Open the Verse Notebook</h3><p>Start with Psalm 119:105 in the New Living Translation (NLT) or add passages in Parent tools. Each learner keeps a separate progress record.</p><h3>2 · Choose Your Lab Partner</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Read the verse aloud, fill in missing words, rebuild the verse, then write it from memory. Choose Mixed Practice for fourteen rotating activities.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
   }
   function verseChoose(){
     const pid=mode==='team'?teams[turn%2]:playerId;
     let rows=state.verses.map(function(v){
       const r=state.progress[pid]?.[v.id]||freshRecord();
       let badge=r.mastered?'Mastered · Keep Reviewing':practiceReady(r)?'Challenge Unlocked':r.correct+' of 6 practices';
-      return '<button class="card selectable" data-action="choose-verse" data-value="'+h(v.id)+'"><strong>'+h(v.reference)+'</strong><p>'+h(v.text).slice(0,180)+'</p><span class="badge">'+h(badge)+'</span></button>';
+      return '<button class="card selectable" data-action="choose-verse" data-value="'+h(v.id)+'"><strong>'+h(v.reference)+'</strong><p>'+h(v.text)+'</p><span class="badge">'+h(badge)+'</span></button>';
     }).join('');
     return header('Select Your Experiment','Choose a verse for '+h(playerName(pid))+'. Each puzzle helps you remember the same passage in a fresh way.')+
     starterCards()+(rows?'<h3>Saved verses</h3><div class="grid">'+rows+'</div>':'')+'<div class="actions"><button class="btn secondary" data-action="add-verse">＋ Add Another Verse</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
@@ -306,11 +332,11 @@
     return '<section class="panel lesson"><div class="panel-inner">'+
       '<div class="scripture-sheet"><span class="lesson-step">'+h(playerName(pid))+' · '+status+'</span>'+
       '<h2>'+h(v.reference)+'</h2><p>'+h(v.text)+'</p></div>'+team+
-      '<div class="actions center"><button class="btn" data-action="start-practice">'+(r.mastered?'Practice Again':'Start Practice')+'</button>'+
+      '<div class="actions center"><button class="btn" data-action="start-practice">'+(r.warmup?'Continue Practice':r.mastered?'Practice Again':'Start Practice')+'</button>'+
       (ready&&!r.mastered?'<button class="btn secondary" data-action="start-challenge">45-Second Challenge</button>':'')+
       (r.mastered?'<button class="btn secondary" data-action="start-review">Review Verse</button>':'')+
-      '</div><div class="lesson-links"><button class="btn ghost" data-view="choose">Choose another verse</button>'+
-      discussionButton(v)+'</div><details class="lesson-progress"><summary>Practice details</summary><p>'+details+'</p></details></div></section>';
+      '</div><div class="lesson-links"><button class="btn ghost" data-action="mixed">Mixed Practice</button><button class="btn ghost" data-view="choose">Choose another verse</button>'+
+      discussionButton(v)+'</div>'+familySong(v)+'<details class="lesson-progress"><summary>Practice details</summary><p>'+details+'</p></details></div></section>';
   }
   function wordsFor(v){return (v.text||'').trim().split(/\s+/).filter(Boolean);}
   function cleanWord(w){return norm(w).replace(/\s+/g,'');}
@@ -359,7 +385,6 @@
     q.answer=answer;
     if(['choice','type','first','lock','audio','spot'].includes(activity)){
       q.options=optionsFor(answer,w,activity==='choice'?3:4);
-      if(activity==='spot'){const bad=distraction(answer,w);q.display=w.slice();q.display[target]=bad;q.prompt=bad;}
     }
     if(activity==='multi'){
       const count=Math.min(kind==='challenge'?4:3,Math.max(1,Math.ceil(w.length/6)));
@@ -370,8 +395,8 @@
       q.answer=q.missing.map(function(i){return w[i];}).join(' / ');
     }
     if(['order','puzzle'].includes(activity)){
-      const size=activity==='puzzle'?Math.max(2,Math.ceil(Math.min(w.length,30)/5)):Math.max(1,Math.ceil(Math.min(w.length,28)/6));
-      const part=chunks(w.slice(0,Math.min(w.length,30)),size);
+      const size=activity==='puzzle'?Math.max(2,Math.ceil(w.length/5)):Math.max(1,Math.ceil(w.length/6));
+      const part=chunks(w,size);
       q.pieces=shuffle(part.map(function(s,i){return {id:i,text:s};}));
       q.answer=part.join(' ');
     }
@@ -379,10 +404,10 @@
       const parts=chunks(w,Math.max(2,Math.ceil(w.length/4)));
       if(activity==='match'){
         q.idx=Math.floor(Math.random()*(w.length-1));
-        q.prompt=w.slice(0,q.idx+1).join(' ');q.answer=w[q.idx+1];q.options=optionsFor(q.answer,w,4);
+        q.answer=w[q.idx+1];q.options=optionsFor(q.answer,w,4);
       }else{
         q.idx=Math.floor(Math.random()*(parts.length-1));
-        q.prompt=parts[activity==='phrase'?q.idx+1:q.idx];
+        q.context=parts;
         q.answer=parts[activity==='phrase'?q.idx:q.idx+1];
         q.options=shuffle([q.answer,...shuffle(parts.filter(function(p){return p!==q.answer;})).slice(0,3)]);
         while(q.options.length<3){q.options.push(distraction(q.answer,w));}
@@ -444,15 +469,16 @@
       const selected=q.selected.map(function(i){const p=q.pieces.find(function(x){return x.id===i;});return '<button class="choice picked" data-action="undo-piece" data-value="'+i+'">'+h(p?.text||'')+' ↶</button>';}).join('');
       const remaining=q.pieces.filter(function(p){return !q.selected.includes(p.id);}).map(function(p){return '<button class="choice" data-action="add-piece" data-value="'+p.id+'">'+h(p.text)+'</button>';}).join('');
       return '<p class="lead">'+(a==='puzzle'?'Snap the broken Scripture puzzle into its proper order.':'Build the verse from shuffled word groups, starting with the first phrase.')+'</p>'+
-      '<div class="assembly">'+(selected||'<span class="muted">Tap the correct first piece…</span>')+'</div><div class="word-bank">'+remaining+'</div><div class="actions center"><button class="btn" data-action="check-pieces" '+(remaining?'disabled':'')+'>Check the Verse</button><button class="btn secondary" data-action="reset-pieces">↶ Start Over</button></div><p class="footnote">Only the first section is used for longer passages. Tap a placed piece to undo it.</p>';
+      '<div class="assembly">'+(selected||'<span class="muted">Tap the correct first piece…</span>')+'</div><div class="word-bank">'+remaining+'</div><div class="actions center"><button class="btn" data-action="check-pieces" '+(remaining?'disabled':'')+'>Check the Verse</button><button class="btn secondary" data-action="reset-pieces">↶ Start Over</button></div><p class="footnote">Tap a placed piece to undo it.</p>';
     }
     if(a==='next'||a==='phrase'){
-      const text=a==='phrase'?'<span class="blank-highlight">________</span> '+h(q.prompt):h(q.prompt)+' <span class="blank-highlight">________</span>';
+      const missing=a==='phrase'?q.idx:q.idx+1;
+      const text=q.context.map((part,i)=>i===missing?'<span class="blank-highlight">________</span>':h(part)).join(' ');
       return '<p class="lead">'+(a==='phrase'?'Find the phrase that belongs in this broken verse.':'What comes next in the passage? Choose the correct continuation.')+'</p>'+versePanel(text,v)+choiceButtons(q.options);
     }
     if(a==='intruder')return '<p class="lead">One word has slipped into the lab that is <strong>not</strong> in this verse. Spot the intruder!</p>'+versePanel('🔎 '+h(v.reference),v)+choiceButtons(q.options);
-    if(a==='spot')return '<p class="lead">The machine changed a word. Choose the word that fixes the verse.</p>'+versePanel(q.display.map(h).join(' '),v)+choiceButtons(q.options);
-    if(a==='match')return '<p class="lead">Which word comes next?</p>'+versePanel('What comes after “<span class="blank-highlight">'+h(q.prompt)+'</span>”?',v)+choiceButtons(q.options);
+    if(a==='spot')return '<p class="lead">Which word fits the first-letter clue?</p>'+versePanel(maskedText(q,q.idx).replace('_______',h(q.answer[0])+'______'),v)+choiceButtons(q.options);
+    if(a==='match')return '<p class="lead">Which word comes next?</p>'+versePanel(maskedText(q,q.idx+1),v)+choiceButtons(q.options);
     if(a==='recall')return '<p class="lead">The laboratory lights have dimmed. Can you recall the passage without seeing it?</p>'+versePanel('🧠 Recall '+h(v.reference)+' from memory',v)+'<form id="answer-form"><div class="form-row"><label for="recall-input">Write the original verse as closely as you remember it</label><textarea class="recall-box" id="recall-input" required spellcheck="false" placeholder="Write what you remember…"></textarea></div><button class="btn" type="submit">Check My Recall</button></form><details class="details" style="margin-top:14px"><summary>Prefer spoken recall?</summary><p>Recite the verse to a parent, then have the parent confirm it was accurate.</p><button class="btn secondary smallbtn" data-action="parent-confirm">✓ Parent Confirms Accurate Recitation</button></details>';
     return '<p>Let’s remember this verse.</p>';
   }
@@ -468,10 +494,148 @@
       '<h2>'+h(ACTIVITY[q.activity])+'</h2>'+activityHtml(q)+
       '<div class="actions"><button class="btn ghost smallbtn" data-action="quit-round">↶ Return to Verse</button></div></div></div></section>';
   }
-  function finishRound(correct,timedOut){
-    if(!round||outcome)return;
-    const q=round,r=record(q.pid,q.vid),v=findVerse(q.vid);
-    stopTimer();
+  // One guided pass gives six practice credits across four activities.
+  // Only the separate timed challenges can light a lamp.
+  const warmSteps=['read','multi','multi','multi','puzzle','recall'];
+  const warmNames=['Read aloud','Fill the blanks','Word puzzle','Write it'];
+  function warmPuzzle(words,step){
+    const puzzle=step===4;
+    const parts=puzzle?chunks(words,words.length>6?Math.max(2,Math.ceil(words.length/16)):1):words;
+    const slots=parts.map((_,i)=>i);
+    let gaps=slots;
+    if(!puzzle){
+      const ranked=slots.filter(i=>cleanWord(parts[i])).sort((a,b)=>cleanWord(parts[b]).length-cleanWord(parts[a]).length);
+      if(!ranked.length)ranked.push(...slots);
+      gaps=Array.from({length:Math.min(step,ranked.length)},(_,i)=>ranked[(step-1+i)%ranked.length]).sort((a,b)=>a-b);
+    }
+    const pieces=gaps.map(i=>parts[i]);
+    const bank=pieces.slice();
+    if(!puzzle){
+      for(let i=0;i<2;i++)bank.push(distraction('',words.concat(bank)));
+    }
+    const tiles=shuffle(bank);
+    if(puzzle&&tiles.join(' ')===parts.join(' '))tiles.reverse();
+    return {parts,gaps,pieces,tiles};
+  }
+  function warmAnswer(text){
+    return text.toLowerCase().replace(/[’‘']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  }
+  function warmHtml(){
+    const pid=mode==='team'?teams[turn%2]:playerId;
+    const v=findVerse(verseId),r=record(pid,verseId);
+    const lesson=r.warmup ??= {step:0,reps:0,clues:0};
+    const {step,reps}=lesson,stage=step===0?0:step<=3?1:step-2;
+    const words=wordsFor(v),starts=Date.now();
+    const button=(id,label,secondary=false)=>'<button class="btn'+(secondary?' secondary':'')+'" id="'+id+'">'+label+'</button>';
+    function advance(){
+      logAttempt({pid,vid:verseId,activity:warmSteps[step],kind:'practice',starts},true);
+      const done=step===5;
+      if(done)r.warmup=null;
+      else lesson.step++;
+      if(mode==='team')turn++;
+      rememberAdventure();
+      store();
+      chime();
+      if(!done)return setView('warm');
+      window.speechSynthesis?.cancel();
+      const next=teams[turn%2];
+      const actions=mode==='team'
+        ? '<button class="btn" data-action="return-briefing">Next explorer · '+h(playerName(next))+' →</button>'
+        : r.mastered ? '<button class="btn" data-action="start-review">Review verse</button>'
+        : '<button class="btn" data-action="start-challenge">45-Second Challenge →</button>';
+      paint('You remembered the words of '+h(v.reference)+'!', '<p>'+h(v.text)+'</p>',actions,'Verse practiced!');
+      window.scrollTo(0,0);
+    }
+    function paint(prompt,body,controls,title=null){
+      screenEl.innerHTML=`<section class="panel lesson warm"><div class="panel-inner">
+        <div class="scripture-sheet">
+          <span class="lesson-step">${h(playerName(pid))} · ${h(v.reference)} · ${stage+1} of 4</span>
+          <h2>${h(title||warmNames[stage])}</h2><div class="warm-prompt">${prompt}</div>
+          ${body}<div id="warm-feedback" role="status"></div>
+        </div>
+        <div class="actions center">${controls}</div>
+        ${step===0||title?familySong(v):''}
+        <div class="lesson-links"><button class="btn ghost" data-action="return-briefing">Return to verse</button></div>
+      </div></section>`;
+    }
+    const get=id=>screenEl.querySelector('#'+id);
+    if(step===0){
+      paint('Read the verse aloud 3 to 5 times.',
+        '<p>'+h(v.text)+'</p>'+
+        (window.speechSynthesis?'<div class="actions center">'+button('listen','Listen to the verse',true)+'</div>':'')+
+        '<div class="warm-stars"><span aria-hidden="true">'+ '★'.repeat(reps)+'☆'.repeat(5-reps)+'</span> · '+reps+' of 5</div>',
+        (reps<5?button('repeat','I said it',reps>=3):'')+(reps>=3?button('advance','Fill the blanks →'):''));
+      if(get('listen'))get('listen').onclick=()=>{
+        if(!sound){get('warm-feedback').textContent='Turn sound on to listen.';return;}
+        window.speechSynthesis?.cancel();
+        const voice=new SpeechSynthesisUtterance(v.text);
+        voice.lang='en-US';voice.rate=.83;
+        window.speechSynthesis.speak(voice);
+      };
+      if(get('repeat'))get('repeat').onclick=()=>{
+        lesson.reps++;store();setView('warm');
+        (get('advance')||get('repeat')).focus();
+      };
+      if(get('advance'))get('advance').onclick=advance;
+      return;
+    }
+    if(step<=4){
+      const {parts,gaps,pieces,tiles}=warmPuzzle(words,step);
+      paint(step===4?'Tap the pieces in order to rebuild the verse.':'Round '+step+' of 3 · Fill the blanks from left to right.',
+        '<p id="restore"></p><div id="bank">'+tiles.map(t=>'<button class="btn secondary">'+h(t)+'</button>').join('')+'</div>',
+        button('advance',step===4?'Write it →':step===3?'Solve the puzzle →':'Next round →'));
+      const next=get('advance'),feedback=get('warm-feedback');
+      next.hidden=true;
+      next.onclick=advance;
+      let count=0;
+      function draw(){
+        get('restore').innerHTML=parts.map((part,i)=>{
+          const place=gaps.indexOf(i);
+          if(place<0)return h(part);
+          return place<count?'<b>'+h(part)+'</b>':'<span class="gap" aria-label="blank">___</span>';
+        }).join(' ');
+      }
+      draw();
+      for(const tile of get('bank').children){
+        tile.onclick=()=>{
+          const answer=pieces[count];
+          if(tile.textContent!==answer){
+            feedback.textContent='Try another piece. It starts with “'+answer[0]+'”.';
+            return;
+          }
+          tile.disabled=true;
+          count++;draw();
+          feedback.textContent='That fits!';
+          if(count===pieces.length){
+            get('bank').hidden=true;
+            next.hidden=false;
+            next.focus();
+          }
+        };
+      }
+      return;
+    }
+    paint('<label for="write-verse">Write the verse from memory. Capital letters and punctuation don’t count.</label>',
+      '<textarea rows="4" maxlength="2000" id="write-verse" autocomplete="off" spellcheck="false"></textarea><div id="clue" aria-live="polite"></div>',
+      button('hint','Give me a clue',true)+button('check','Check my verse'));
+    const field=get('write-verse'),feedback=get('warm-feedback');
+    const hints=['','First word · '+words[0],'First letters · '+words.map(w=>w[0]+'…').join(' '),'Read it again · '+v.text];
+    get('clue').textContent=hints[lesson.clues];
+    get('hint').onclick=()=>{
+      lesson.clues=(lesson.clues+1)%hints.length;
+      get('clue').textContent=hints[lesson.clues];
+      store();field.focus();
+    };
+    field.oninput=()=>{feedback.textContent='';};
+    get('check').onclick=()=>{
+      const answer=warmAnswer(field.value);
+      if(answer&&answer===warmAnswer(v.text))return advance();
+      feedback.textContent=answer?'Compare your words with the verse, then try again. '+v.text:'Write the verse first, or ask for a clue.';
+      field.focus();
+    };
+  }
+  function logAttempt(q,correct){
+    const r=record(q.pid,q.vid);
     r.attempts+=1;
     if(correct){r.correct+=q.kind==='review'?0:1;}
     r.streak=correct?(r.streak||0)+1:0;
@@ -491,6 +655,13 @@
     r.history=[...(r.history||[]),{date:isoDay(),activity:q.activity,correct:!!correct,kind:q.kind,seconds:elapsed}].slice(-100);
     if(correct)scores[q.pid]=(scores[q.pid]||0)+(q.kind==='challenge'?150:100);
     roundsPlayed++;
+    return newlyMastered;
+  }
+  function finishRound(correct,timedOut){
+    if(!round||outcome)return;
+    const q=round;
+    stopTimer();
+    const newlyMastered=logAttempt(q,correct);
     outcome={correct:!!correct,timedOut:!!timedOut,newlyMastered:newlyMastered,answer:q.answer,activity:q.activity,kind:q.kind,pid:q.pid,vid:q.vid};
     if(correct)chime();
     rememberAdventure();
@@ -518,11 +689,13 @@
     if(errorLoading)return;
     root.dataset.page=view;
     const guide=findPlayer(mode==='team'?teams[turn%2]:playerId)?.guide;
-    document.getElementById('partner').innerHTML=Number.isInteger(guide)&&guides[guide]&&['briefing','result','choose'].includes(view)
+    document.getElementById('partner').innerHTML=Number.isInteger(guide)&&guides[guide]&&['briefing','result','choose','warm'].includes(view)
       ? portrait(guide)+'<strong>'+guides[guide][0]+' · '+guides[guide][1]+'</strong><span class="sky-motif" aria-hidden="true">✧　✦　✧</span>' : '';
     const pages={discussion:discussionHtml,home:landing,workshop,guides:guidePicker,mode:modeHtml,players:playersHtml,verses:versesHtml,form:verseForm,log:logHtml,history:historyHtml,help:helpHtml,choose:verseChoose,briefing:briefing,round:roundHtml,result:resultHtml};
-    screenEl.innerHTML=(pages[view]||landing)();
-    if(view!=='round'||!round?.selected.length)window.scrollTo(0,0);
+    if(view==='warm')warmHtml();
+    else screenEl.innerHTML=(pages[view]||landing)();
+    if(view==='warm' && screenEl.getBoundingClientRect().bottom>innerHeight)screenEl.scrollIntoView({block:'start'});
+    else if(view!=='round'||!round?.selected.length)window.scrollTo(0,0);
     if(view==='players'){
       const a=document.getElementById('team-a'),b=document.getElementById('team-b'),solo=document.getElementById('solo-player');
       if(a)a.value=teams[0];if(b)b.value=teams[1];if(solo)solo.value=playerId;
@@ -605,7 +778,8 @@
       const due=dueReviews(playerId);if(due.length){verseId=due[0].id;startRound('review');}else setView('log');
       return;
     }
-    if(action==='start-practice'){startRound('practice');return;}
+    if(action==='start-practice'){rememberAdventure();setView('warm');return;}
+    if(action==='mixed'){startRound('practice');return;}
     if(action==='start-challenge'){startRound('challenge');return;}
     if(action==='start-review'){startRound('review');return;}
     if(action==='quit-round'){stopTimer();round=null;setView('briefing');return;}
@@ -613,7 +787,7 @@
     if(action==='add-piece'){if(!round)return;round.selected.push(Number(value));render();return;}
     if(action==='undo-piece'){if(!round)return;const i=round.selected.lastIndexOf(Number(value));if(i>=0)round.selected.splice(i,1);render();return;}
     if(action==='reset-pieces'){if(round)round.selected=[];render();return;}
-    if(action==='check-pieces'){if(!round)return;const correct=round.selected.length===round.pieces.length && round.selected.every(function(k,i){return k===i;});finishRound(correct,false);return;}
+    if(action==='check-pieces'){if(!round)return;const correct=round.selected.length===round.pieces.length && round.selected.map(id=>round.pieces.find(piece=>piece.id===id).text).join(' ')===round.answer;finishRound(correct,false);return;}
     if(action==='parent-confirm'){if(!round||round.activity!=='recall')return;if(window.confirm('Parent: Was the full passage recited accurately from memory?'))finishRound(true,false);return;}
     if(action==='speak'){if(!sound){window.alert('Turn sound on to hear the verse.');return;}if(!round||!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const speech=new SpeechSynthesisUtterance(findVerse(round.vid).text);speech.rate=.85;window.speechSynthesis.speak(speech);return;}
     if(action==='next-round'){nextMission();return;}
@@ -655,5 +829,6 @@
     }
   });
   window.addEventListener('pagehide',stopTimer);
+  window.addEventListener('pagehide',()=>window.speechSynthesis?.cancel());
   load();
 })();

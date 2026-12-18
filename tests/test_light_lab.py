@@ -215,6 +215,8 @@ def test_each_starter_has_family_discussion(client):
     page = client.get("/labs/light-lab").get_data(as_text=True)
     catalog = json.loads(page.split('id="nlt-catalog">')[1].split("</script>")[0])
     assert len(catalog["references"]) == 16
+    assert set(catalog["passages"]) == set(catalog["references"])
+    assert catalog["passages"]["John 8:12"].endswith("the light that leads to life.”")
     for reference in catalog["references"]:
         questions = catalog["discussion"][reference]
         assert len(set(questions)) >= 2
@@ -228,3 +230,121 @@ def test_mastery_lights_the_room_without_a_counter(client):
     for fragment in ('role="progressbar"', "meter-label", "verses mastered",
                      "mastered by", "unique verses lighting the lab"):
         assert fragment not in page.lower()
+
+
+@pytest.mark.skipif(os.getenv("RUN_LIGHT_LAB_BROWSER_TESTS") != "1", reason="Opt-in Chromium check")
+def test_guided_practice_and_optional_songs(client):
+    from urllib.parse import urlsplit
+    from playwright.sync_api import sync_playwright
+
+    as_user(client, "admin@example.test")
+    path = "/labs/light-lab"
+    external = []
+
+    def serve(route):
+        req = route.request
+        url = urlsplit(req.url)
+        if url.hostname != "lab.test":
+            external.append(req.url)
+            return route.abort()
+        if url.path not in (path, path + "/state"):
+            return route.fulfill(status=204)
+        response = client.open(url.path, method=req.method, data=req.post_data,
+                               content_type="application/json",
+                               headers={"X-CSRF-Token": req.headers.get("x-csrf-token", "")})
+        route.fulfill(status=response.status_code, body=response.data, content_type=response.content_type)
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.route("**/*", serve)
+        page.set_default_timeout(4000)
+        page.goto("https://lab.test" + path)
+
+        def click(action):
+            page.locator(f'[data-action="{action}"]').first.click()
+
+        click("begin")
+        click("partner")
+        click("nlt")
+        page.click(".family-song summary")
+        song = page.locator(".family-song a")
+        assert "724152399" in song.get_attribute("href")
+        assert "noreferrer" in song.get_attribute("rel")
+        assert not page.locator("iframe, audio, video").count()
+        click("start-practice")
+        assert not page.locator("#sing, #advance").count()
+        for _ in range(3):
+            page.click("#repeat")
+        with page.expect_response(lambda r: r.request.method == "POST" and '"step":1' in r.request.post_data):
+            page.click("#advance")
+        page.reload()
+        click("resume")
+        click("start-practice")
+        verse = "Your word is a lamp to guide my feet and a light for my path."
+        words = verse.split()
+        for step in range(1, 5):
+            if step == 4:
+                pieces = [" ".join(words[i:i+2]) for i in range(0, len(words), 2)]
+            else:
+                parts = page.locator("#restore").inner_text().split()
+                pieces = [words[i] for i, part in enumerate(parts) if part == "___"]
+                assert len(pieces) == step
+            for piece in pieces:
+                page.locator("#bank").get_by_text(piece, exact=True).and_(page.locator("button:enabled")).first.click()
+            page.click("#advance")
+        page.click("#hint")
+        page.fill("#write-verse", "An incomplete answer")
+        page.click("#check")
+        assert verse in page.inner_text("#warm-feedback")
+        page.fill("#write-verse", verse.lower().rstrip("."))
+        with page.expect_response(lambda r: r.request.method == "POST" and '"warmup":null' in r.request.post_data):
+            page.click("#check")
+        state = client.get(path + "/state").json["state"]
+        record = state["progress"]["p1"][state["verses"][0]["id"]]
+        assert record["correct"] == 6 and not record["mastered"]
+        assert record["activities"] == ["read", "multi", "puzzle", "recall"]
+        assert "An incomplete answer" not in json.dumps(state)
+        click("start-challenge")
+        assert page.locator("#round-timer").is_visible()
+        assert not external
+        browser.close()
+
+
+def test_full_verses_in_puzzles_and_song_coverage(client):
+    as_user(client, "admin@example.test")
+    page = client.get("/labs/light-lab").get_data(as_text=True)
+    catalog = page.split('id="nlt-catalog">')[1].split("</script>")[0]
+    script = (Path(__file__).resolve().parents[1] / "templates/labs_light_lab_js.html").read_text()
+    # Run the actual activity builders without a browser or network.
+    setup = """
+    const assert = require('node:assert/strict');
+    const document = {
+        querySelector: () => ({}),
+        getElementById: () => ({textContent: process.argv[2]}),
+        addEventListener() {}
+    };
+    const window = {addEventListener() {}};
+    """
+    checks = """
+    for (const reference of catalog.references) {
+      const text = catalog.passages[reference];
+      const verse = {id:'test', reference:nltLabel(reference), text};
+      state.verses = [verse];
+      assert.match(familySong(verse), /https:\\/\\/(www.youtube.com|music.apple.com)\\//);
+      assert.equal(warmPuzzle(wordsFor(verse), 4).pieces.join(' '), text);
+      for (const activity of ['puzzle', 'order']) {
+        const q = makeRound(verse.id, 'p1', 'practice', activity);
+        assert.equal(q.pieces.sort((a,b)=>a.id-b.id).map(p=>p.text).join(' '), text);
+        assert.equal(q.answer, text);
+      }
+      for (const activity of ['spot','phrase','next','match']) {
+        const q = makeRound(verse.id, 'p1', 'practice', activity);
+        assert.equal(q.words.join(' '), text);
+        assert.equal(q.display, undefined);
+      }
+    }
+    assert.equal(familySong({reference:'Unknown 1:1'}), '');
+    """
+    subprocess.run(["node", "-", catalog], input=setup + script.replace("  load();", checks),
+                   text=True, check=True, timeout=15)
