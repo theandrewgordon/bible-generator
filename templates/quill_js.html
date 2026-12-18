@@ -440,7 +440,7 @@ function shuffle(a) {
 function setup(opponent = user === 0 ? 1 : 0) {
   const pair = players.length > 1 ? [user, opponent] : [user];
   reset();
-  screen(`<section><h2>Sentence Showdown</h2>Five rounds · 10 points per correct answer<p>Win a word card with each correct choice.</p>
+  screen(`<section class="showdown"><h2>Sentence Showdown</h2>Five rounds · 10 points per correct answer<p>Win a word card with each correct choice.</p>
   <div class="split">${pair
     .map(i => `<section class="contestant">${avatar(players[i])}<div>${i === user
       ? `<strong>${esc(me().name)}</strong>`
@@ -512,8 +512,17 @@ function round() {
     line = p.level ? q[4] : q[2];
   const options = shuffle([word, ...(p.level ? q[6] : q[5]).split(" ")]);
   const label = (w) => (/(^|[.!?] )___/.test(line) ? w[0].toUpperCase() + w.slice(1) : w);
-  const board = () =>
-    `<h2>Sentence Showdown</h2><div class="row">${team.map((j) => `<div class="score ${id === j ? "active" : ""}">${avatar(players[j])} ${esc(players[j].name)} · ${scores[j]} pts</div>`).join("")}</div>`;
+  const score = j => `<div class="score ${id === j ? "active" : ""}">
+    ${avatar(players[j])}<div><strong>${esc(players[j].name)}</strong>
+    <span>${scores[j]} pts</span></div></div>`;
+  const board = () => `<div class="matchHead">
+    ${score(team[0])}
+    <div class="matchTitle"><h2>Sentence Showdown</h2>
+      <div class="roundCount">Round ${n + 1} of 5</div>
+      <div class="steps" aria-hidden="true">${Array.from({length:5}, (_, k) => `<i class="${k <= n ? "filled" : ""}"></i>`).join("")}</div>
+    </div>
+    ${team.length > 1 ? score(team[1]) : '<div class="soloSkill">' + q[0] + '</div>'}
+  </div>`;
   function answer(w) {
     window.speechSynthesis?.cancel();
     reset();
@@ -525,7 +534,7 @@ function round() {
       save();
     }
     const next = turn + 1;
-    screen(`<section>${board()}<div class="split"><div><h2>${correct ? "Correct! +10 points" : "Good try, " + esc(p.name)}</h2>
+    screen(`<section class="showdown">${board()}<div class="split feedback"><div><h2>${correct ? "Correct! +10 points" : "Good try, " + esc(p.name)}</h2>
       <p>${line.replace("___", "<mark>" + label(word) + "</mark>")}</p>
       <p>${fresh ? "✓ Saved to My Words" : correct ? "Already in your collection" : "The best fit is " + word + ". Try again next time!"}</p>
       ${go(
@@ -540,18 +549,25 @@ function round() {
         },
       )}</div>${card(i)}</div></section>`);
   }
-  screen(`<section>${board()}<p>Round ${n + 1} of 5 · ${q[0]}</p><h3>${esc(p.name)}’s turn</h3><h2>${prompt}</h2><p>${line}</p>
-    <div class="split">${options.map((w) => btn(p.level ? label(w) : line.replace("___", label(w)), () => answer(w), "tile")).join("")}</div>
+  const clue = prompt.replace(/^Which word fits this clue\? /, "");
+  screen(`<section class="showdown">${board()}
+    <div class="challenge">
+      ${team.length > 1 ? `<div class="turn">${esc(p.name)}’s turn · ${q[0]}</div>` : ""}
+      <p class="hint">${clue === prompt ? prompt : "Which word fits this clue?"}</p>
+      ${clue === prompt ? "" : `<h3>${clue}</h3>`}
+      <p class="sentence">${line.replace("___", '<span class="blank" aria-label="blank">___</span>')}</p>
+    </div>
+    <div class="split answers">${options.map((w) => btn(p.level ? label(w) : line.replace("___", "<strong>" + label(w) + "</strong>"), () => answer(w), "tile")).join("")}</div>
     ${
       window.speechSynthesis
-        ? btn("Listen", () => {
+        ? btn('<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg> Listen', () => {
             speechSynthesis.cancel();
             speechSynthesis.speak(
               new SpeechSynthesisUtterance(
                 prompt + " " + options.map((w) => line.replace("___", w)).join(" "),
               ),
             );
-          })
+          }, "listen")
         : ""
     }</section>`);
 }
@@ -561,7 +577,7 @@ function finish() {
   reset();
   const [first, second] = team;
   const winner = scores[first] > scores[second] ? first : second;
-  screen(`<section><h2>★ ${team.length === 1 ? "Five rounds complete" : scores[first] === scores[second] ? "It’s a tie!" : esc(players[winner].name) + " wins!"}</h2>
+  screen(`<section class="showdown"><h2>★ ${team.length === 1 ? "Five rounds complete" : scores[first] === scores[second] ? "It’s a tie!" : esc(players[winner].name) + " wins!"}</h2>
     ${team
       .map(
         (j) =>
