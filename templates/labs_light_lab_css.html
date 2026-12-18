@@ -115,3 +115,45 @@ button:focus-visible{outline:4px solid #459ee7;outline-offset:3px}
   .lab-desk .verse-card{clear:both}
   .lab-desk .choice{font-size:1.1rem;flex-basis:auto}
 }
+
+/* The room stays in place as a long verse library scrolls past it. */
+.workshop-room{
+  --workshop-art:url('/labs/light-lab/workshop.webp');
+  background:#0c2345;display:grid;grid-template-columns:minmax(0,1fr);flex:1;isolation:isolate}
+.workshop-room::before,.workshop-room::after,.workshop-room .main-wrap{grid-area:1/1}
+.workshop-room::before,.workshop-room::after{
+  content:"";position:sticky;top:0;align-self:start;z-index:-1;
+  height:min(56.28vw,788px);
+  pointer-events:none;
+}
+.workshop-room::before{
+  background:linear-gradient(transparent 94%,#0c2345),var(--workshop-art) center top/100% 100% no-repeat;
+  filter:brightness(calc(.68 + var(--lab-light,.22) * .32));
+}
+/* Keep the open Bible illuminated independently of the mastery meter. */
+.workshop-room::after{
+  background:radial-gradient(ellipse 13% 15% at 7% 80%,#ffda6c99,transparent),
+             var(--workshop-art) center top/100% 100% no-repeat;
+  background-blend-mode:screen;
+  mask-image:radial-gradient(ellipse 15% 18% at 7% 81%,black 54%,transparent);
+  filter:brightness(1.14);
+}
+.workshop-room .main-wrap{margin:0 auto;padding-top:min(10.4vw,146px);max-width:min(1100px,76vw)}
+.workshop-room .save-status:not(.error),#partner:not(:empty),.game-screen>h3{
+  background:#082b40ed;color:#fff1ca;border-radius:9px;padding:6px 12px
+}
+.workshop-room .save-status:not(.error){width:fit-content;margin:4px 0 6px auto}
+[data-page=home] .main-wrap{padding:0;max-width:none}
+[data-page=home] .workshop-room::before,[data-page=home] .workshop-room::after{content:none}
+@media(max-width:1050px){
+  .workshop-room .main-wrap{max-width:92vw}
+}
+@media(max-width:720px){
+  .workshop-room::after{content:none}
+  .workshop-room::before{height:90vw;background-size:100% 100%,160% auto}
+  .workshop-room .main-wrap{max-width:100%;padding-top:16vw}
+  [data-page=home] .main-wrap{padding:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .workshop-room::before{transition:filter 1s ease}
+}

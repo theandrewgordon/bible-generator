@@ -142,7 +142,7 @@ def test_light_lab_cards_and_artwork(client, monkeypatch, email, authorized, vis
         assert ('src="/labs/light-lab/opening.webp"' in body) == (visible and path == "/")
 
     for scene in ("opening", "welcome", "guides", "complete",
-                  "thea", "mateo", "everett", "bonnie", "rowdy", "millie"):
+                  "thea", "mateo", "everett", "bonnie", "rowdy", "millie", "workshop"):
         with client.get(f"/labs/light-lab/{scene}.webp") as image:
             assert image.status_code == (200 if visible else 404)
             if visible:
