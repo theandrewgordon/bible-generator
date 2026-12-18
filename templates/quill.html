@@ -19,9 +19,9 @@ nav{justify-content:space-between;padding-top:14px}
 main:focus{outline:none}.home section:first-child .art{max-width:100%}.collection{grid-template-columns:repeat(2,minmax(0,1fr))}.home .art{max-width:158px}.home .tile{padding:4px;font-size:1em}.home section{padding:14px}header{text-align:center;margin:0 auto 14px;position:relative;isolation:isolate;width:min(96%,760px)}
 header::before{content:"";position:absolute;inset:-8% -2%;z-index:-1;background:radial-gradient(ellipse closest-side,#fffdf5 60%,#fffcefcd 80%,transparent)}
 h1{margin:0}
-h1 img{display:block;width:min(90%,48vh);min-width:min(350px,94%);margin:auto}
-body:has(#links:empty) h1 img{width:min(96%,65vh,640px)}
-body:has(#links:empty) header{padding-top:12px}
+h1 img{display:block;width:min(98%,64vh,540px);min-width:min(350px,94%);margin:auto}
+body:has(#links:empty) h1 img{width:min(100%,100vh,820px)}
+body:has(#links:empty) header{width:min(96%,1000px);padding-top:6px;margin-bottom:8px}
 h2,h3,p{margin:0 0 .55em}
 .gold{color:#b87309}
 h2{line-height:1.12;font-size:clamp(27px,3.2vw,44px)}
@@ -64,7 +64,7 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
 @media(min-width:721px) and (max-height:840px){.home .tile .art{max-width:130px}.home h2{font-size:32px}.home .grid{margin:6px auto 10px;gap:8px}}
 @media(min-width:980px){
  body:has(#links:empty) nav{position:absolute;left:3%;width:auto;top:5px;z-index:1;font-size:17px}
- body:has(#links:empty) h1 img{max-width:54vw}
+ body:has(#links:empty) h1 img{max-width:calc(94vw - 380px)}
 }
 @media(max-width:720px){header::before{inset:-8% 0}}
 </style></head>
