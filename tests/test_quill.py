@@ -1,3 +1,5 @@
+import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -36,3 +38,17 @@ def test_quill_admin_preview(monkeypatch):
             assert response.data.count(b"data:image/webp;base64,") == 6
             assert response.data.count(b"data:image/avif;base64,") == 19
             assert b'content="noindex,nofollow,noarchive"' in response.data
+
+
+def test_warm_up_rhymes_include_card_meanings():
+    templates = Path(__file__).resolve().parents[1] / "templates"
+    lesson = (templates / "quill_practice.html").read_text(encoding="utf-8")
+    verses, _ = json.JSONDecoder().raw_decode(lesson.split("const verses = ", 1)[1])
+    game = (templates / "quill_js.html").read_text(encoding="utf-8")
+    deck = game.split("const deck = [", 1)[1].split("];", 1)[0]
+    cards = [json.loads(row.strip().rstrip(",")) for row in deck.splitlines() if row.strip().startswith("[")]
+    assert len(cards) == len(verses) == 100
+    for word, meaning, *_ in cards:
+        rhyme = " ".join(verses[word]).casefold()
+        assert re.search(rf"\b{re.escape(word)}\b", rhyme), word
+        assert meaning.rstrip(".").casefold() in rhyme, word
