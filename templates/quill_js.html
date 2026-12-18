@@ -1,0 +1,479 @@
+"use strict";
+const root = document.querySelector("main"),
+  key = "quill.preview.1." + {{ session.get("user_email", "") | trim | lower | tojson }};
+const buddies = ["Thea", "Mateo", "Everett", "Bonnie", "Rowdy", "Millie"];
+let players = ["Mia", "Leo"].map((name, i) => ({ name, buddy: i, level: i, words: [], entries: [] }));
+const warn = () =>
+  (document.querySelector("#notice").textContent =
+    "Storage unavailable. Changes may be lost when you leave.");
+try {
+  players = JSON.parse(localStorage.getItem(key)) || players;
+} catch {
+  warn();
+}
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(players));
+  } catch {
+    warn();
+  }
+}
+const esc = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+let user = 0,
+  actions = [];
+const me = () => players[user];
+const btn = (label, fn, style = "", pressed = false) =>
+  `<button class="${style}" data-action="${actions.push(fn) - 1}" ${pressed ? 'aria-pressed="true"' : ""}>${label}</button>`;
+const go = (label, fn) => btn(label, fn, "primary");
+document.addEventListener("click", (event) => {
+  const el = event.target.closest("[data-action]");
+  if (el) actions[el.dataset.action]();
+});
+function screen(body, home = false) {
+  root.innerHTML = body;
+  document.querySelector("#links").innerHTML = home
+    ? ""
+    : btn("Home", menu) +
+      btn("My Words", () => collection()) +
+      btn(avatar(me()) + esc(me().name), start);
+  root.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+function reset() {
+  window.speechSynthesis?.cancel();
+  actions = [];
+}
+// Coordinates within the original 1536 × 1024 watercolor sheets.
+function art(sheet, x, y, w, h, cls = "") {
+  return `<span aria-hidden="true" class="art ${cls}" style="aspect-ratio:${w}/${h};background-image:var(--${sheet});background-size:${153600 / w}% auto;background-position:${(100 * x) / (1536 - w)}% ${(100 * y) / (1024 - h)}%"></span>`;
+}
+const face = (i, small = false) =>
+  art("cast", [541, 819, 1095][i % 3], i < 3 ? 369 : 602, 204, 162, small ? "portrait" : "");
+const avatar = (p) => face(p.buddy, true);
+function start() {
+  reset();
+  screen(
+    `<div class="split home"><section><h2>How to Play</h2><ol><li>Choose your writing buddy.</li><li>Win words in a showdown.</li><li>Write a story and earn a star!</li></ol>${art("cast", 115, 670, 337, 195)}</section>
+  <section><h2>Choose Your Writing Buddy</h2><div class="row">${players
+    .map((p, i) =>
+      btn(
+        esc(p.name),
+        () => {
+          user = i;
+          start();
+        },
+        "",
+        user === i,
+      ),
+    )
+    .join("")}</div>
+  <label class="small">Writer <input id="writer" maxlength="18" size="14" value="${esc(me().name)}"></label>
+  <div class="grid">${buddies
+    .map((b, i) =>
+      btn(
+        face(i) + (me().buddy === i ? "✓ " : "") + b,
+        () => {
+          me().buddy = i;
+          save();
+          start();
+        },
+        "tile",
+        me().buddy === i,
+      ),
+    )
+    .join("")}</div>
+  ${go("To the Writing Desk →", menu)}</section></div>`,
+    true,
+  );
+  document.querySelector("#writer").oninput = (e) => {
+    me().name = e.target.value.trim() || "Writer " + (user + 1);
+    root.querySelector("[aria-pressed=true]").textContent = me().name;
+    save();
+  };
+}
+function menu() {
+  reset();
+  screen(`<section><h2>What would you like to do?</h2><div class="grid">${["Play & Practice", "Writer’s Workshop", "My Journal"].map((t, i) => btn(art("menu", [182, 586, 988][i], 292, 364, 292) + t, [setup, () => workshop(), () => journal()][i], "tile")).join("")}</div>
+  ${btn("Change Buddy", start)} ${go("My Words · " + me().words.length, () => collection())}</section>`);
+}
+const deck = [
+  ["tiptoed", "Walked quietly on the tips of the toes.", "The fox tiptoed into the den."],
+  ["bounded", "Leaped forward.", "The hare bounded over the log."],
+  ["sauntered", "Walked in a relaxed, unhurried way.", "The cat sauntered down the lane."],
+  ["misty", "Filled with a light fog.", "The misty valley hid the trail."],
+  ["crackled", "Made small, sharp popping sounds.", "The fire crackled in the grate."],
+  ["however", "Introduces a contrast.", "The trail looked easy. However, it was steep."],
+  ["slipped", "Moved quietly without being noticed.", "The fox slipped into the shadows."],
+  ["darted", "Moved suddenly and quickly.", "The hare darted away."],
+  ["prowled", "Moved stealthily while hunting.", "The cat prowled around the shed."],
+  ["hazy", "Hard to see through.", "The hills looked hazy."],
+  ["hissed", "Made a long, sharp s sound.", "Steam hissed from the kettle."],
+  ["therefore", "Introduces a result.", "It rained. Therefore, we stayed inside."],
+];
+const picture = (i) => art("words", [185, 380, 568][i % 3], i % 6 < 3 ? 409 : 655, 148, 110);
+const card = (i) => `<div class="card">${picture(i)}<h2>${deck[i][0]}</h2>${deck[i][1]}</div>`;
+const questions = [
+  [
+    "Strong Verbs",
+    "Which action sounds quiet?",
+    "The fox ___ into the den.",
+    "Which word shows careful, quiet steps?",
+    "The fox ___ past the sleeping cubs.",
+    "stepped",
+    "sauntered bounded stumbled",
+  ],
+  [
+    "Strong Verbs",
+    "Which word shows a jump?",
+    "The hare ___ over a log.",
+    "Which word suggests an energetic leap?",
+    "The hound ___ over the garden wall.",
+    "looked",
+    "scrambled peered crept",
+  ],
+  [
+    "Strong Verbs",
+    "Which word shows a slow, easy walk?",
+    "The cat ___ down the path.",
+    "Which verb gives a relaxed impression?",
+    "With an hour to spare, Ava ___ toward the station.",
+    "raced",
+    "strode shuffled hurried",
+  ],
+  [
+    "Setting",
+    "Which word means foggy?",
+    "The woods were ___.",
+    "Which word suggests water in the air hides the view?",
+    "The ___ harbor faded into a pale blur.",
+    "sunny",
+    "shaded windswept moonlit",
+  ],
+  [
+    "Sound",
+    "Which word sounds like little pops?",
+    "The campfire ___.",
+    "Which verb suggests a series of sharp snaps?",
+    "Dry leaves ___ beneath my boots.",
+    "glowed",
+    "rustled whispered swished",
+  ],
+  [
+    "Transitions",
+    "Which word shows a change?",
+    "It was sunny. ___, I felt cold.",
+    "Which transition signals a contrast?",
+    "The map showed a bridge. ___, only two posts remained.",
+    "Later",
+    "Therefore Similarly Meanwhile",
+  ],
+  [
+    "Strong Verbs",
+    "Which action sounds quiet?",
+    "The fox ___ away.",
+    "Which verb suggests the fox wants to escape notice?",
+    "At the snap of a twig, the fox ___ into the shadows.",
+    "stomped",
+    "sauntered bounded stumbled",
+  ],
+  [
+    "Strong Verbs",
+    "Which word shows speed?",
+    "The hare ___ away.",
+    "Which verb suggests a sudden burst of speed?",
+    "Startled by a hawk, the hare ___ into the grass.",
+    "walked",
+    "wandered drifted ambled",
+  ],
+  [
+    "Strong Verbs",
+    "Which word shows hunting?",
+    "The cat ___ in the grass.",
+    "Which verb suggests the cat is hunting?",
+    "The cat ___ around the bird feeder.",
+    "slept",
+    "sauntered lounged dozed",
+  ],
+  [
+    "Setting",
+    "Which word means hard to see clearly?",
+    "The hills looked ___.",
+    "Which word suggests an unclear view?",
+    "Smoke made the horizon look ___.",
+    "clear",
+    "bright distant sharp",
+  ],
+  [
+    "Sound",
+    "Which word sounds like a snake?",
+    "The steam ___.",
+    "Which verb mimics the sound of escaping steam?",
+    "The kettle ___ on the stove.",
+    "rose",
+    "rattled clanged thumped",
+  ],
+  [
+    "Transitions",
+    "Which word shows a result?",
+    "It rained. ___, we got wet.",
+    "Which transition signals a consequence?",
+    "The bridge collapsed. ___, the road was closed.",
+    "Yesterday",
+    "However Similarly Meanwhile",
+  ],
+];
+let order, turn, scores, team, variant;
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function setup() {
+  reset();
+  screen(`<section><h2>Sentence Showdown</h2>Five rounds · 10 points per correct answer<p>Win a word card with each correct choice.</p>
+  <div class="split">${players
+    .map(
+      (p, i) => `<section>${avatar(p)} <strong>${esc(p.name)}</strong>
+  <label>Level <select id="level${i}"><option>Starter · 2 choices</option><option>Advanced · 4 choices</option></select></label>
+  <label>Buddy <select id="buddy${i}">${buddies.map((b) => "<option>" + b + "</option>").join("")}</select></label></section>`,
+    )
+    .join("")}</div>
+  <div class="row">${btn("Solo · " + esc(me().name), () => play([user]))}${go("Sibling Showdown →", () => play([0, 1]))}</div></section>`);
+  players.forEach((p, i) =>
+    ["level", "buddy"].forEach((k) => {
+      const el = document.getElementById(k + i);
+      el.selectedIndex = p[k];
+      el.onchange = () => {
+        p[k] = el.selectedIndex;
+        save();
+        setup();
+      };
+    }),
+  );
+}
+function play(ids) {
+  team = ids;
+  variant = (me().matches || 0) % 2;
+  order = [0, ...shuffle([1, 2, 3, 4, 5]).slice(0, 4)];
+  turn = 0;
+  scores = [0, 0];
+  round();
+}
+function round() {
+  reset();
+  const id = team[turn % team.length],
+    p = players[id],
+    n = Math.floor(turn / team.length);
+  // Pair prompts by skill. The other sibling gets a different target word.
+
+  const k = order[n],
+    i = k + 6 * ((id + variant) % 2);
+  const q = questions[i],
+    word = deck[i][0];
+  const prompt = p.level ? q[3] : q[1],
+    line = p.level ? q[4] : q[2];
+  const options = shuffle([word, ...(p.level ? q[6] : q[5]).split(" ")]);
+  const label = (w) => (i % 6 === 5 ? w[0].toUpperCase() + w.slice(1) : w);
+  const board = () =>
+    `<h2>Sentence Showdown</h2><div class="row">${team.map((j) => `<div class="score ${id === j ? "active" : ""}">${avatar(players[j])} ${esc(players[j].name)} · ${scores[j]} pts</div>`).join("")}</div>`;
+  function answer(w) {
+    window.speechSynthesis?.cancel();
+    reset();
+    const correct = w === word,
+      fresh = correct && !p.words.includes(i);
+    if (correct) scores[id] += 10;
+    if (fresh) {
+      p.words.unshift(i);
+      save();
+    }
+    const next = turn + 1;
+    screen(`<section>${board()}<div class="split"><div><h2>${correct ? "Correct! +10 points" : "Good try, " + esc(p.name)}</h2>
+      <p>${line.replace("___", "<mark>" + label(word) + "</mark>")}</p>
+      <p>${fresh ? "✓ Saved to My Words" : correct ? "Already in your collection" : "The best fit is " + word + ". Try again next time!"}</p>
+      ${go(
+        next === 5 * team.length
+          ? "See results"
+          : team.length === 1
+            ? "Next round →"
+            : "Pass to " + esc(players[team[next % 2]].name) + " →",
+        () => {
+          turn++;
+          turn === 5 * team.length ? finish() : round();
+        },
+      )}</div>${card(i)}</div></section>`);
+  }
+  screen(`<section>${board()}<p>Round ${n + 1} of 5 · ${q[0]}</p><h3>${esc(p.name)}’s turn</h3><h2>${prompt}</h2><p>${line}</p>
+    <div class="split">${options.map((w) => btn(p.level ? label(w) : line.replace("___", label(w)), () => answer(w), "tile")).join("")}</div>
+    ${
+      window.speechSynthesis
+        ? btn("Listen", () => {
+            speechSynthesis.cancel();
+            speechSynthesis.speak(
+              new SpeechSynthesisUtterance(
+                prompt + " " + options.map((w) => line.replace("___", w)).join(" "),
+              ),
+            );
+          })
+        : ""
+    }</section>`);
+}
+function finish() {
+  me().matches = (me().matches || 0) + 1;
+  save();
+  reset();
+  const winner = scores[0] > scores[1] ? 0 : 1;
+  screen(`<section><h2>★ ${team.length === 1 ? "Five rounds complete" : scores[0] === scores[1] ? "It’s a tie!" : esc(players[winner].name) + " wins!"}</h2>
+    ${team
+      .map(
+        (j) =>
+          `<p>${avatar(players[j])} ${esc(players[j].name)} · ${scores[j]} / 50 ${btn("My Words", () => {
+            user = j;
+            collection();
+          })}</p>`,
+      )
+      .join("")}
+    ${go("Play again", setup)}</section>`);
+}
+const used = (body, i) => new RegExp("\\b" + deck[i][0] + "\\b", "i").test(body);
+function collection(selected = me().words[0]) {
+  reset();
+  screen(`<div class="split"><section><h2>My Words</h2>${esc(me().name)} · ${me().words.length} of 12 collected
+    <div class="grid collection">${me()
+      .words.map((i) =>
+        btn(
+          picture(i) + deck[i][0] + (me().entries.some((e) => used(e.body, i)) ? " ✓" : ""),
+          () => collection(i),
+          "tile small",
+          selected === i,
+        ),
+      )
+      .join("")}</div>
+    ${go("Play Sentence Showdown", setup)}</section>
+    <section>${selected === undefined ? "Win cards by choosing the best word for each sentence." : card(selected) + "<p>" + deck[selected][2] + "</p>" + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
+}
+const prompts = [
+  ["The Stolen Map", "A pirate must sneak past the sleeping captain. What happens next?"],
+  ["American History", "What does liberty mean to you?"],
+  ["Nature", "Describe a forest after the rain. What can you hear and smell?"],
+  ["My own idea", "Choose your own topic."],
+];
+function workshop(word) {
+  reset();
+  screen(`<section><h2>Writer’s Workshop</h2>${word !== undefined ? "Try using <b>" + deck[word][0] + "</b> in your writing." : ""}
+    <div class="split">${prompts
+      .map(([title, prompt], i) =>
+        btn(title + '<p class="small">' + prompt + "</p>", () => {
+          const entry = { subject: i, title, body: "", plan: ["", "", ""], done: false };
+          me().entries.unshift(entry);
+          save();
+          edit(entry, word);
+        }),
+      )
+      .join("")}</div>${btn("Open My Journal", () => journal())}</section>`);
+}
+function edit(
+  entry,
+  word,
+  mode = word === undefined ? "plan" : "words",
+  draft = structuredClone(entry),
+) {
+  reset();
+  const change = (m, w = word) => edit(entry, w, m, draft);
+  const history = draft.subject === 1;
+  const fields = history
+    ? ["Topic sentence", "Two examples", "Closing sentence"]
+    : ["Beginning", "Middle", "Ending"];
+  const tools =
+    mode === "plan"
+      ? fields
+          .map((t, i) => `<label>${t}<br><input data-plan="${i}" value="${esc(draft.plan[i])}"></label>`)
+          .join("") +
+        (history
+          ? '<p>“Life, Liberty and the pursuit of Happiness”</p><a target="_blank" rel="noopener noreferrer" href="https://www.archives.gov/founding-docs/declaration-transcript">Declaration of Independence · National Archives ↗</a>'
+          : "")
+      : mode === "check"
+        ? ["I answered the prompt.", "I used specific details.", "I checked spelling and punctuation."]
+            .map((t) => '<label><input type="checkbox"> ' + t + "</label>")
+            .join("")
+        : !me().words.length
+          ? "Earn words in Sentence Showdown first."
+          : `<div class="row">${me()
+              .words.map((i) => btn(deck[i][0], () => change("words", i), "small", word === i))
+              .join(
+                "",
+              )}</div>${word === undefined ? "Choose a card" : card(word) + '<div id="status"></div>'}`;
+  screen(`<div class="split"><section><h3>${prompts[draft.subject][1]}</h3><div class="row">${[
+    "Plan",
+    "My Words",
+    "Check",
+  ]
+    .map((t, i) => {
+      const m = ["plan", "words", "check"][i];
+      return btn(t, () => change(m), "small", mode === m);
+    })
+    .join("")}</div><br>${tools}</section>
+    <section><h2>Writer’s Workshop</h2><input aria-label="Title" id="title" maxlength="90" value="${esc(draft.title)}">
+    <label><textarea aria-label="Writing" placeholder="Start writing here…" id="body">${esc(draft.body)}</textarea></label>
+    <p id="info" class="small">${entry.done ? "Your original is safe until you save." : "Draft saved on this device"}</p>
+    <div class="row">${btn(entry.done ? "Cancel" : "Save Draft", () => journal(entry))}
+    ${
+      mode === "check"
+        ? go(entry.done ? "Save Changes" : "Save to My Journal ★", () => {
+            if (!draft.body.trim() || !draft.title.trim()) {
+              document.querySelector("#info").textContent = "Add a title and some writing first.";
+              return;
+            }
+            const fresh = !entry.done;
+            Object.assign(entry, draft, { done: true });
+            save();
+            journal(entry, fresh);
+          })
+        : go("Review →", () => change("check"))
+    }</div></section></div>`);
+  function update() {
+    draft.title = document.querySelector("#title").value;
+    draft.body = document.querySelector("#body").value;
+    document.querySelectorAll("[data-plan]").forEach((el) => (draft.plan[el.dataset.plan] = el.value));
+    if (!entry.done) {
+      Object.assign(entry, draft);
+      save();
+    }
+    const status = document.querySelector("#status");
+    if (status)
+      status.textContent = used(draft.body, word)
+        ? "✓ Used in this draft"
+        : "Try this word in your own sentence.";
+  }
+  root.querySelectorAll("input,textarea").forEach((el) => (el.oninput = update));
+  update();
+}
+function journal(entry = me().entries[0], fresh = false) {
+  reset();
+  screen(`<div class="split"><section class="noprint"><h2>My Journal</h2><h3 class="gold">${fresh ? "You earned a star! " : ""}★ ${me().entries.filter((e) => e.done).length}</h3>
+  ${me()
+    .entries.map(
+      (e) =>
+        "<p>" +
+        btn(
+          (e.done ? "★ " : "Draft · ") + esc(e.title || "Untitled"),
+          () => journal(e),
+          "",
+          entry === e,
+        ) +
+        "</p>",
+    )
+    .join("")}
+  ${go("New Writing +", () => workshop())}</section>
+  <section>${entry ? `<h2>${esc(entry.title)}</h2><p class="copy">${esc(entry.body)}</p>${btn(entry.done ? "Edit" : "Continue", () => edit(entry))} ${btn("Print", () => window.print())}` : "Your writing will appear here."}</section></div>`);
+}
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
+start();
