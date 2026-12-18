@@ -167,6 +167,7 @@ const LEVEL = {
     'David said the battle belonged to the LORD.'
   ]},
   readingShot(api,page){
+    if(page.scene==='victory'&&HILLS.endT===undefined)return [-1.5,HILLS.david.position.y+1.7,-24,18,.26];
     if(page.scene==='champion')return [1,HILLS.giant.position.y+2,-31,7,.18];
     if(['trust','victory'].includes(page.scene) || page.ref==='1 Samuel 17:47' || page.ref==='1 Samuel 17:40'){
       return [-4,HILLS.david.position.y+1,-18,page.scene==='victory'?6:4.3,.28];
@@ -277,6 +278,8 @@ const LEVEL = {
     [[-2, -19.4, 0x934e37], [1.6, -19.6, 0x4d6479], [3.4, -18.6, 0x657249]].forEach(([x, z, r]) => { const b = person(r, 0xd6c9ad, 1, { beard: true }); b.position.set(x, api.terrain(x, z), z); b.userData.hillsActor.brother=true; api.add(b);HILLS.brothers.push(b); });
     [[-8, -33], [6, -33], [14, -33]].forEach(([x,z])=>hillsTent(api,x,z,0x81544a,true));
     const giant=hillsChampion(api);HILLS.giant=giant;
+    HILLS.flight=new api.THREE.Mesh(new api.THREE.SphereGeometry(.18,10,8),api.mat(0xc1ae89));
+    HILLS.flight.visible=false;api.add(HILLS.flight);
     api.rockBox({ x: 0, z: -28.5, w: 42, d: 0.8, h: 1.2, color: 0x9c8b6e });  // the edge of the valley floor (stay on Israel's side)
     // five smooth stones in the brook (shown after the giant's challenge)
     [[-8, -14], [-4, -13.6], [0, -14.3], [4, -13.8], [8, -14.2]].forEach(([x, z]) => {
@@ -360,7 +363,27 @@ const LEVEL = {
   },
 
   // Story views use the existing reading layout; no player moves or extra page/task is added.
+  animateReading(api,page,t,gentle){
+    if(page.scene!=='victory'||HILLS.endT!==undefined||gentle||window.innerWidth<1100||window.innerHeight<600)return;
+    const giant=HILLS.giant,d=HILLS.david,stone=HILLS.flight;
+    const f=Math.max(0,Math.min(1,(t-.52)/.66)),drop=Math.max(0,Math.min(1,(t-1.18)/.68));
+    giant.visible=t<2.6;giant.rotation.x=drop*drop*1.53;
+    d.rotation.y=2.76;
+    stone.visible=f>0&&f<1;
+    stone.position.set(-4+5*f,d.position.y+1.42+(giant.position.y+3.5-d.position.y-1.42)*f+Math.sin(Math.PI*f)*1.25,-18-13*f);
+    d.userData.storyActor.arms[1].rotation.x=-2.5*Math.max(0,1-Math.abs(t-.52)/.52);
+  },
   storyScene(api,page) {
+    if(HILLS.flight){
+      HILLS.flight.visible=false;
+      if(HILLS.readingScene==='victory'){
+        HILLS.giant.visible=false;HILLS.giant.rotation.x=0;
+        HILLS.david.rotation.y=HILLS.oldFacing;HILLS.david.userData.storyActor.arms[1].rotation.x=HILLS.oldArm;
+      }
+      if(page?.scene==='victory'){
+        HILLS.oldFacing=HILLS.david.rotation.y;HILLS.oldArm=HILLS.david.userData.storyActor.arms[1].rotation.x;
+      }
+    }
     if(!HILLS.campView)return;
     const scene=page&&page.scene;
     HILLS.readingScene=scene||null;

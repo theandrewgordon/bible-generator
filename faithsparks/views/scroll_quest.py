@@ -1,9 +1,10 @@
 """Serve the verified standalone Scroll Quest bundle under the shared Labs gate."""
 from functools import lru_cache
 import json
+import secrets
 from pathlib import Path
 
-from flask import Blueprint, abort, current_app, make_response, render_template, send_file, url_for
+from flask import Blueprint, abort, current_app, make_response, render_template, send_file, session, url_for
 
 bp = Blueprint('scroll_quest', __name__, url_prefix='/labs/scroll-quest')
 BUNDLE = Path(__file__).resolve().parents[1] / 'content' / 'scroll_quest'
@@ -29,8 +30,17 @@ def index():
     return render_template('labs_scroll_quest.html', version=release_manifest()['version'], noindex=True)
 
 
+def _learning_token():
+    if not session.get('_csrf_token'):
+        session['_csrf_token'] = secrets.token_urlsafe(32)
+    return session['_csrf_token']
+
+
 @bp.get('/play')
 def play():
+    # Start the session before the iframe and study panel issue concurrent requests.
+    # A late asset response must not replace the new session with a tokenless cookie.
+    _learning_token()
     return render_template('labs_scroll_quest_play.html')
 
 
@@ -124,10 +134,9 @@ def _learning_payload(allowed):
 
 @bp.get('/learning/session')
 def learning_session():
-    import secrets
-    from flask import g, jsonify, session
+    from flask import g, jsonify
     from faithsparks.services.scroll_quest_learning import catalog, LANGUAGES
-    return jsonify(csrf=session.setdefault('_csrf_token',secrets.token_urlsafe(32)),owner=getattr(g,'labs_owner',''),
+    return jsonify(csrf=_learning_token(),owner=getattr(g,'labs_owner',''),
                    languages=LANGUAGES,chapters=[{'id':ch['id'],'title':ch['title']} for ch in catalog()['chapters'].values()],version=1)
 
 

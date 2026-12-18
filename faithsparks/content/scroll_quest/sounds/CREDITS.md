@@ -10,3 +10,4 @@
 - Splash and sheep: built into the game (synthesized).
 
 - Distant thunder: original filtered-noise synthesis for Scroll Quest, rendered by `tools/compose-sinai-thunder.py`. No recordings or third-party samples.
+- Eight original chapter map pieces (journey-1 through journey-8) composed and synthesized for Scroll Quest by tools/compose-journeys.py. The harp, reed, horn, strings and bass sounds are synthesized without third-party samples. The 32 short gameplay variations are generated separately by the engine.

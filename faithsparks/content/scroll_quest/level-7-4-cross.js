@@ -156,8 +156,21 @@ const LEVEL = {
     if (next && !next.zone.visible) next.zone.show(true);
   },
 
+  readingShot(api,page){
+    if(page.scene==='cross')return [0,7,-64,15,.13];
+    if(page.scene==='veil')return [0,6.35,-58,10,.08];
+    if(page.scene==='burial')return [0,5,-57,11,.18];
+    return null;
+  },
+  animateReading(api,page,age,gentle){
+    if(page.scene!=='burial'||!CROSS.burial)return;
+    const stone=CROSS.burial.children.at(-1);
+    const f=gentle?1:Math.min(1,age/2.4);
+    stone.position.x=3.2*(1-f*f*(3-2*f));stone.rotation.y=-stone.position.x/1.65;
+  },
   storyScene(api,page) {
     if(!CROSS.gathered)return;
+    const stone=CROSS.burial.children.at(-1);stone.position.x=0;stone.rotation.y=0;
     const scene=page&&page.scene||'garden';CROSS.readingScene=page?scene:null;
     CROSS.cross.visible=scene==='cross'||!page;
     CROSS.otherCrosses.visible=scene==='cross';

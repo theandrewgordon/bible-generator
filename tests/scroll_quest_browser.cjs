@@ -26,6 +26,19 @@ const root=path.resolve(__dirname,'..');
   let frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));
   await frame.waitForFunction(()=>window.SQSave);
   if(process.env.SCROLL_QUEST_SCREENSHOT)await page.screenshot({path:process.env.SCROLL_QUEST_SCREENSHOT+'-play.png'});
+  // Verify the real embedded map under the website's asset and save policies.
+  await frame.click('#atlas-open');
+  await frame.waitForSelector('#atlas-view[open]');
+  assert.match(await frame.textContent('#atlas-name'),/^1-1/);
+  assert.equal(await frame.isEnabled('#atlas-play'),true);
+  await frame.click('#atlas-next');
+  await frame.waitForFunction(()=>document.querySelector('#atlas-name').textContent.startsWith('1-2'));
+  assert.equal(await frame.isDisabled('#atlas-play'),true);
+  await frame.click('#atlas-music');
+  await frame.waitForFunction(()=>document.querySelector('#atlas-music').getAttribute('aria-pressed')==='true');
+  await page.keyboard.press('Escape');
+  await frame.waitForSelector('#atlas-view',{state:'hidden'});
+  await frame.waitForFunction(()=>document.querySelector('#atlas-music').getAttribute('aria-pressed')==='false');
   const first=await frame.evaluate(()=>{
    localStorage.setItem('scrollquest.order','all');localStorage.setItem('scrollquest.challenge','practice');
    SQSave.write({levels:{'1-1':{done:true,stars:2}},last:'1-1'});
@@ -54,6 +67,9 @@ const root=path.resolve(__dirname,'..');
   await page.goto(base+'/labs/scroll-quest/play');await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.SQSave);
   frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));await frame.waitForFunction(()=>window.SQSave);
   assert.equal(await frame.evaluate(()=>Object.keys(SQSave.read().levels).length),0);
+  // The live account-change case was exercised above. Leave the second account's
+  // page before switching back, so its cookie-change reload cannot cancel goto.
+  await page.goto('about:blank');
   await context.addCookies([{name:'sq_test_account',value:'first@example.test',url:base}]);
   await page.goto(base+'/labs/scroll-quest/play');await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.SQSave);
   frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));await frame.waitForFunction(()=>window.SQSave);
