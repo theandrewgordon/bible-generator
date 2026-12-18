@@ -7,7 +7,7 @@
 <title>Wonder of Writing</title>
 <style>
 :root {
-{% for sheet in ['room','menu','words','cast'] %}
+{% for sheet in ['room','menu','words','book'] %}
 --{{ sheet }}:url("data:image/webp;base64,{% include 'quill_art/' ~ sheet ~ '.html' %}");
 {% endfor %}
 }
@@ -39,7 +39,17 @@ button:focus-visible,a:focus-visible{outline:4px solid #235fb4}
 li{padding:.45em 0}
 .tile{padding:6px 6px 10px;overflow:hidden;font-size:1.17em}
 .art{display:block;width:100%;border-radius:10px;background-repeat:no-repeat;margin:auto auto 6px}
-.portrait{display:inline-block;width:2.4em;vertical-align:middle;border-radius:50%;aspect-ratio:1!important;background-size:600% auto!important;margin:0 6px 0 0;border:2px solid #c08a32}
+.portrait{display:inline-block;width:2.4em;height:2.4em;vertical-align:middle;border-radius:50%;margin:0 6px 0 0;border:2px solid #c08a32}
+.buddy{display:block;max-width:100%;height:clamp(96px,16vh,172px);object-fit:contain;margin:0 auto 3px;border-radius:12px}
+.buddy,.portrait{filter:saturate(.78) brightness(1.04)}
+.notebook{width:100%;aspect-ratio:337/195;background:var(--book) center/contain no-repeat}
+.home .row{font-size:.9em}
+.home label{margin:0}
+.home .tile{background:#fff9e8;position:relative}
+.home .tile[aria-pressed=true]{background:#e5f6ef;color:#005753;outline:3px solid #007367;outline-offset:0}
+.home .tile[aria-pressed=true]::after{content:"✓";position:absolute;right:5px;top:5px;border-radius:50%;width:1.4em;background:#007367;color:white;border:2px solid white}
+@media(max-width:720px){.buddy{height:clamp(80px,26vw,132px)}}
+@media(min-width:721px) and (max-height:840px){.buddy{height:14vh}}
 footer{width:fit-content;max-width:94%;margin:24px auto;font:15px system-ui;padding:9px 17px}
 label{display:block;margin:.5em 0}
 input:not([type=checkbox]),textarea,select{padding:.5em;border:1px solid #b98745;border-radius:10px;background-color:#fffdf6;max-width:100%}

@@ -52,13 +52,19 @@ function reset() {
 function art(sheet, x, y, w, h, cls = "") {
   return `<span aria-hidden="true" class="art ${cls}" style="aspect-ratio:${w}/${h};background-image:var(--${sheet});background-size:${153600 / w}% auto;background-position:${(100 * x) / (1536 - w)}% ${(100 * y) / (1024 - h)}%"></span>`;
 }
+// Preserve the original player indices. Portraits come from Geo You Know's guide-art.
+const portraits = [
+  {% for name in ['thea','mateo','everett','bonnie','rowdy','millie'] %}
+  "data:image/avif;base64,{% include 'quill_art/' ~ name ~ '.html' %}",
+  {% endfor %}
+];
 const face = (i, small = false) =>
-  art("cast", [541, 819, 1095][i % 3], i < 3 ? 369 : 602, 204, 162, small ? "portrait" : "");
+  `<img class="${small ? 'portrait' : 'buddy'}" src="${portraits[i]}" alt="">`;
 const avatar = (p) => face(p.buddy, true);
 function start() {
   reset();
   screen(
-    `<div class="split home"><section><h2>How to Play</h2><ol><li>Choose your writing buddy.</li><li>Win words in a showdown.</li><li>Write a story and earn a star!</li></ol>${art("cast", 115, 670, 337, 195)}</section>
+    `<div class="split home"><section><h2>How to Play</h2><ol><li>Choose your writing buddy.</li><li>Win words in a showdown.</li><li>Write a story and earn a star!</li></ol><div class="notebook"></div></section>
   <section><h2>Choose Your Writing Buddy</h2><div class="row">${players
     .map((p, i) =>
       btn(
@@ -71,12 +77,12 @@ function start() {
         user === i,
       ),
     )
-    .join("")}</div>
-  <label class="small">Writer <input id="writer" maxlength="18" size="14" value="${esc(me().name)}"></label>
+    .join("")}
+  <label>Writer <input id="writer" maxlength="18" size="14" value="${esc(me().name)}"></label></div>
   <div class="grid">${buddies
     .map((b, i) =>
       btn(
-        face(i) + (me().buddy === i ? "✓ " : "") + b,
+        face(i) + b,
         () => {
           me().buddy = i;
           save();
