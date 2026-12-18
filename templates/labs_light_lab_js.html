@@ -166,10 +166,10 @@
     const saved=savedAdventure();
     const resume=saved ? '<button class="resume" data-action="resume">Continue →</button>' : '';
     const caption=saved ? h(playerName(saved.pid))+' · '+h(findVerse(saved.vid).reference) : 'Choose a guide, memorize Scripture, and watch the lab grow brighter.';
-    const lights=[ [13,10],[87,10],[23,10],[77,10],[3,28],[96,91],[8,4],[92,4],[4,49],[96,46],[43,69],[57,69] ];
+    const lights=[ [49,76],[40,79],[58,79],[18,22],[82,22],[13,22],[87,22],[97,82],[8,5],[92,5],[4,45],[96,45] ];
     const glow=lights.map(([x,y],i)=>'<i style="left:'+x+'%;top:'+y+'%;opacity:'+Math.min(1,Math.max(0,fraction*lights.length-i))+'"></i>').join('');
     return '<section class="welcome"><h1 class="visually-hidden">Light Lab · Discovering the Light of God’s Word</h1>'+
-      '<div role="img" aria-label="Six guides gather around the open Bible in the laboratory" class="scene '+(fraction===1?'complete':'')+'" style="--brightness:'+(.92+fraction*.26)+'">'+(fraction===1?'':glow)+'</div>'+
+      '<div role="img" aria-label="Six guides gather around the open Bible in the laboratory" class="scene '+(fraction===1?'complete':'')+'" style="--brightness:'+(.98+fraction*.08)+'">'+(fraction===1?'':glow)+'</div>'+
       '<div class="paper"><blockquote>'+psalm+'</blockquote><cite>Psalm 119:105 · NLT</cite>'+
       '<div class="launch"><button data-action="begin"><span aria-hidden="true"></span> Start adventure</button>'+resume+'</div>'+
       '<p>'+caption+'</p></div></section>';
