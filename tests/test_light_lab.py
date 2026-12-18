@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from flask import Flask
+from flask import Flask, g
 
 from faithsparks.views import public
 
@@ -108,3 +108,42 @@ def test_bundled_javascript_syntax():
     path = Path(__file__).resolve().parents[1] / "templates" / "labs_light_lab_js.html"
     check = subprocess.run(["node", "--check"], input=path.read_text(), capture_output=True, text=True, timeout=15)
     assert check.returncode == 0, check.stderr
+
+
+@pytest.mark.parametrize("email,authorized,visible", [
+    (None, False, False),
+    ("viewer@example.test", True, False),
+    ("admin@example.test", False, False),
+    ("Admin@example.test", True, True),
+])
+def test_light_lab_cards_and_artwork(client, monkeypatch, email, authorized, visible):
+    app = client.application
+    app.testing = True
+    app.jinja_env.globals.update(env=lambda key, default=None: default, theme={}, site_content={}, static_v="test")
+    for endpoint in ("google.login", "pwa_manifest", "service_worker", "plus_pricing", "prints"):
+        app.add_url_rule("/" + endpoint, endpoint, lambda: "")
+
+    @app.before_request
+    def learning_host():
+        g.site_kind = "learning"
+
+    monkeypatch.setattr(public.google, "authorized", authorized)
+    monkeypatch.setattr(public, "_get_game_of_week", lambda: None)
+    monkeypatch.setattr(public, "get_proverb_of_day", lambda: None)
+    if email:
+        as_user(client, email)
+
+    for path in ("/", "/labs"):
+        response = client.get(path)
+        assert response.status_code == 200
+        head, body = response.get_data(as_text=True).split("</head>", 1)
+        assert "Light Lab" not in head
+        assert ('href="/labs/light-lab"' in body) == visible
+        assert ('src="/labs/light-lab/opening.webp"' in body) == (visible and path == "/")
+
+    with client.get("/labs/light-lab/opening.webp") as image:
+        assert image.status_code == (200 if visible else 404)
+        if visible:
+            assert image.mimetype == "image/webp"
+            assert image.data[8:12] == b"WEBP"
+            assert image.headers["Cache-Control"] == "private, no-store"

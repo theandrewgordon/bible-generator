@@ -28,6 +28,19 @@
     </div>
   </section>
 
+  {% if is_learning_admin %}
+  <a class="lh-light-lab" href="{{ url_for('public.light_lab_page') }}">
+    <img src="{{ url_for('public.light_lab_opening') }}" width="1200" height="675"
+         alt="Six guides gather around an open Bible in the moonlit laboratory.">
+    <div>
+      <span>Admin-only preview</span>
+      <h2>Light Lab</h2>
+      <p>Practice Scripture from memory and watch the lab grow brighter with every verse you learn.</p>
+      <strong>Open Light Lab <span aria-hidden="true">→</span></strong>
+    </div>
+  </a>
+  {% endif %}
+
   <section class="lh-games" id="learning-games" aria-labelledby="lh-games-title">
     <div class="lh-section-heading">
       <div>
