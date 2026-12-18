@@ -17,6 +17,8 @@ const root=path.resolve(__dirname,'..');
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/.test(m.text()))errors.push(m.text());});
   await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
+  // The owner must be recognized even when another cookie precedes it.
+  await context.addCookies([{name:'sq_test_account',value:'first@example.test',url:base}]);
   await page.goto(base+'/labs/scroll-quest');
   if(process.env.SCROLL_QUEST_SCREENSHOT)await page.screenshot({path:process.env.SCROLL_QUEST_SCREENSHOT+'-landing.png',fullPage:true});
   await page.getByRole('link',{name:'Play Scroll Quest',exact:true}).click();
@@ -28,8 +30,9 @@ const root=path.resolve(__dirname,'..');
    localStorage.setItem('scrollquest.order','all');localStorage.setItem('scrollquest.challenge','practice');
    SQSave.write({levels:{'1-1':{done:true,stars:2}},last:'1-1'});
    const scope=document.cookie.match(/faithsparks_labs_owner=([a-f0-9]{64})/)[1];
-   return {scope,progress:SQSave.read()};
+   return {scope,progress:SQSave.read(),key:FaithSparksLabsStorage.labsStorageKey('scrollquest.progress.v1')};
   });
+  assert.equal(first.key,'faithsparks.labs.account.'+first.scope+'.scrollquest.progress.v1');
   assert.equal(first.progress.levels['1-1'].stars,2);
   for(const level of ['1-1-eden','3-2-bush','8-1-pentecost','8-9-tree-of-life']){
    await frame.goto(base+'/labs/scroll-quest/bundle/world-'+level+'.html');

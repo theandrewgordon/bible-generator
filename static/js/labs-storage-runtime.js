@@ -4,7 +4,7 @@ const cookieName = 'faithsparks_labs_owner';
 const syncMetaKey = 'faithsparks.labs.syncmeta.v1';
 
 function ownerScope() {
-  return globalThis.document?.cookie?.match(/(?:^|;\\s*)faithsparks_labs_owner=([a-f0-9]{64})(?:;|$)/)?.[1];
+  return globalThis.document?.cookie?.match(/(?:^|;\s*)faithsparks_labs_owner=([a-f0-9]{64})(?:;|$)/)?.[1];
 }
 
 const scope = ownerScope();
