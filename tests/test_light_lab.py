@@ -272,16 +272,39 @@ def test_guided_practice_and_optional_songs(client):
         assert "724152399" in song.get_attribute("href")
         assert "noreferrer" in song.get_attribute("rel")
         assert not page.locator("iframe, audio, video").count()
+        verse = "Your word is a lamp to guide my feet and a light for my path."
+        page.evaluate("""() => {
+            window.readings = [];
+            window.speechSynthesis.speak = voice => readings.push(voice);
+            window.speechSynthesis.cancel = () => {};
+        }""")
         click("start-practice")
         assert not page.locator("#sing, #advance").count()
-        for _ in range(3):
+        assert "Computer-generated voice" in page.inner_text("#screen")
+        assert "computer-generated voice" in page.inner_text("footer")
+        assert page.is_disabled("#repeat")
+        page.evaluate("readings.at(-1).onerror()")
+        assert page.is_enabled("#repeat")
+        page.click("#listen")
+        click("sound")
+        assert page.is_enabled("#repeat") and "Sound is off" in page.inner_text("#warm-feedback")
+        click("sound")
+        for i in range(3):
+            assert page.evaluate("readings.at(-1).text") == verse
+            assert page.is_disabled("#repeat")
+            page.evaluate("readings.at(-1).onend()")
+            assert "Your turn" in page.inner_text("#warm-feedback")
+            if i == 0:
+                page.click("#listen")
+                assert page.is_disabled("#repeat")
+                page.evaluate("readings.at(-1).onend()")
+                assert "0 of 5" in page.inner_text(".warm-stars")
             page.click("#repeat")
         with page.expect_response(lambda r: r.request.method == "POST" and '"step":1' in r.request.post_data):
             page.click("#advance")
         page.reload()
         click("resume")
         click("start-practice")
-        verse = "Your word is a lamp to guide my feet and a light for my path."
         words = verse.split()
         for step in range(1, 5):
             if step == 4:

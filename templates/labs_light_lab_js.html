@@ -308,7 +308,7 @@
   }
   function helpHtml(){
     return header('Field Guide: How to Play','The path from first look to lasting recall. It is easy enough to begin right away and challenging enough to keep learning.')+
-    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Open the Verse Notebook</h3><p>Start with Psalm 119:105 in the New Living Translation (NLT) or add passages in Parent tools. Each learner keeps a separate progress record.</p><h3>2 · Choose Your Lab Partner</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Read the verse aloud, fill in missing words, rebuild the verse, then write it from memory. Choose Mixed Practice for fourteen rotating activities.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
+    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Open the Verse Notebook</h3><p>Start with Psalm 119:105 in the New Living Translation (NLT) or add passages in Parent tools. Each learner keeps a separate progress record.</p><h3>2 · Choose Your Lab Partner</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Listen to the verse and repeat it aloud, fill in missing words, rebuild the verse, then write it from memory. Choose Mixed Practice for fourteen rotating activities.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
   }
   function verseChoose(){
     const pid=mode==='team'?teams[turn%2]:playerId;
@@ -520,6 +520,21 @@
   function warmAnswer(text){
     return text.toLowerCase().replace(/[’‘']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   }
+  // Keep narration independent of repetition counts and the learner's saved record.
+  function readVerse(text,done,failed){
+    try{
+      const voice=new SpeechSynthesisUtterance(text);
+      voice.lang='en-US';
+      voice.rate=.83;
+      voice.onend=done;
+      voice.onerror=failed;
+      window.speechSynthesis.speak(voice);
+      return ()=>{voice.onend=voice.onerror=null;window.speechSynthesis.cancel();};
+    }catch{
+      failed();
+      return ()=>{};
+    }
+  }
   function warmHtml(){
     const pid=mode==='team'?teams[turn%2]:playerId;
     const v=findVerse(verseId),r=record(pid,verseId);
@@ -560,21 +575,41 @@
     }
     const get=id=>screenEl.querySelector('#'+id);
     if(step===0){
-      paint('Read the verse aloud 3 to 5 times.',
+      const canListen=sound && window.speechSynthesis && window.SpeechSynthesisUtterance;
+      paint('Listen, then repeat the verse aloud 3 times. You can try twice more.',
         '<p>'+h(v.text)+'</p>'+
-        (window.speechSynthesis?'<div class="actions center">'+button('listen','Listen to the verse',true)+'</div>':'')+
+        '<div id="narration" class="actions center">'+
+        (canListen?button('listen','Listen again',true):'')+'</div>'+
+        (canListen?'<small>Computer-generated voice · Pronunciation may vary.</small>':'')+
         '<div class="warm-stars"><span aria-hidden="true">'+ '★'.repeat(reps)+'☆'.repeat(5-reps)+'</span> · '+reps+' of 5</div>',
         (reps<5?button('repeat','I said it',reps>=3):'')+(reps>=3?button('advance','Fill the blanks →'):''));
-      if(get('listen'))get('listen').onclick=()=>{
-        if(!sound){get('warm-feedback').textContent='Turn sound on to listen.';return;}
-        window.speechSynthesis?.cancel();
-        const voice=new SpeechSynthesisUtterance(v.text);
-        voice.lang='en-US';voice.rate=.83;
-        window.speechSynthesis.speak(voice);
-      };
-      if(get('repeat'))get('repeat').onclick=()=>{
+      const listen=get('listen'),repeat=get('repeat'),cue=get('warm-feedback');
+      const ready=reps===5?'Great work! Try filling the blanks.':'Your turn! Say the whole verse aloud.';
+      function prompt(message){
+        if(!cue.isConnected)return;
+        cue.textContent=message;
+        if(repeat)repeat.disabled=false;
+        if(listen){listen.textContent='Listen again';listen.onclick=play;}
+      }
+      function play(){
+        cue.textContent='Listen and follow along.';
+        if(repeat)repeat.disabled=true;
+        listen.textContent='Stop reading';
+        listen.onclick=()=>{stop();prompt(ready);};
+        const stop=readVerse(v.text,()=>prompt(ready),
+          ()=>prompt('The voice couldn’t play. Read the verse aloud or ask someone to read it to you.'));
+      }
+      if(!canListen){
+        prompt((sound?'No reading voice is available. ':'Sound is off. ')+
+          (reps===5?ready:'Read the verse aloud or repeat after a grown-up.'));
+      }else if(reps<3){
+        play();
+      }else{
+        prompt(reps===5?ready:'You did it! Move on or listen and repeat again.');
+      }
+      if(repeat)repeat.onclick=()=>{
         lesson.reps++;store();setView('warm');
-        (get('advance')||get('repeat')).focus();
+        (get('advance')||get('listen')||get('repeat')).focus({preventScroll:true});
       };
       if(get('advance'))get('advance').onclick=advance;
       return;
@@ -729,6 +764,7 @@
       const toggle=document.getElementById('sound');
       toggle.textContent=sound?'Sound on':'Sound off';
       toggle.setAttribute('aria-pressed',String(sound));
+      if(view==='warm' && screenEl.querySelector('#narration')){setView('warm');return;}
       if(!sound)window.speechSynthesis?.cancel();
       chime();return;
     }
