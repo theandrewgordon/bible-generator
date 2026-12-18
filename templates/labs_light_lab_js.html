@@ -76,12 +76,8 @@
     }).catch(function(e){message('⚠ '+e.message+' Changes are not saved. ',true);const retry=document.createElement('button');retry.dataset.action='retry-save';retry.textContent='Retry save';statusEl.append(retry);});
     return pending;
   }
-  function meter(){
+  function updateLighting(){
     const count=allMasteredIds().length,goal=Math.max(1,state.goal||12),percent=Math.min(100,Math.round(100*count/goal));
-    document.getElementById('meter-label').textContent=count+' of '+goal+' verses mastered';
-    const bar=document.getElementById('meter-fill');bar.style.width=percent+'%';
-    const box=document.getElementById('light-meter');box.setAttribute('aria-valuenow',String(percent));
-    document.getElementById('meter-hint').textContent=count===0?'Each newly mastered verse will make the lab brighter.':count<goal?'The lab is growing brighter! '+(goal-count)+' more unique verses until the next discovery.':'Brilliant discovery! Keep adding verses: the quest and its light continue.';
     root.dataset.glow=percent>70?'3':percent>35?'2':percent>0?'1':'0';
     root.style.setProperty('--lab-light',(0.22+percent/125).toFixed(3));
   }
@@ -176,7 +172,7 @@
       '<div role="img" aria-label="Six guides gather around the open Bible in the laboratory" class="scene '+(fraction===1?'complete':'')+'" style="--brightness:'+(.92+fraction*.26)+'">'+(fraction===1?'':glow)+'</div>'+
       '<div class="paper"><blockquote>'+psalm+'</blockquote><cite>Psalm 119:105 · NLT</cite>'+
       '<div class="launch"><button data-action="begin"><span aria-hidden="true"></span> Start adventure</button>'+resume+'</div>'+
-      '<p>'+caption+'</p>'+(count?'<p class="tally">'+count+' of '+state.goal+' verses mastered in the lab</p>':'')+'</div></section>';
+      '<p>'+caption+'</p></div></section>';
   }
   function beginAdventure(){
     setView('guides');
@@ -266,10 +262,9 @@
       const status=r.mastered?'<span class="badge green">✓ Mastered</span>':r.attempts?'<span class="badge">'+(practiceReady(r)?'Challenge '+(r.challengeWins||0)+'/2':'Practicing '+Math.min(6,r.correct)+'/6')+'</span>':'<span class="badge">Not started</span>';
       return '<div class="log-row"><div><button type="button" class="text-link" data-action="view-history" data-value="'+h(v.id)+'">'+h(v.reference)+'</button></div><div>'+status+'</div><div class="small">'+h(r.lastPracticed||'—')+'</div><div class="small">'+(r.streak||0)+' correct</div><div class="small">'+(r.mastered?(r.reviewDue<=isoDay()?'🔁 Due now':h(r.reviewDue||'—')):'—')+'</div></div>';
     }).join('');
-    const mastered=state.verses.filter(function(v){return !!state.progress[pid]?.[v.id]?.mastered;}).length;
     return '<section class="panel"><div class="panel-inner"><div class="status-panel"><div><h2>📖 Your Memory Log</h2><p>Saved verses, mastery, and review dates. Mastered passages return for spaced review so they stay bright.</p></div><button class="btn secondary" data-action="add-verse">＋ New Verse</button></div>'+
     '<div class="line-fields"><div class="form-row"><label for="log-player">Learner</label><select id="log-player">'+selectedPlayerOptions()+'</select></div><div class="form-row"><label for="mastery-goal">Light Lab goal (unique verses)</label><input type="number" id="mastery-goal" min="3" max="100" value="'+h(state.goal)+'"></div></div>'+
-    '<div class="stat-row"><span class="stat">✦ '+mastered+' mastered by '+h(playerName(pid))+'</span><span class="stat">💡 '+allMasteredIds().length+' unique verses lighting the lab</span><span class="stat">🔁 '+due.length+' reviews due</span></div>'+
+    '<div class="stat-row"><span class="stat">🔁 '+due.length+' reviews due</span></div>'+
     '<div class="log-grid" style="margin-top:17px"><div class="log-row log-head"><div>Verse / History</div><div>Status</div><div>Last Practiced</div><div>Streak</div><div>Next Review</div></div>'+ (rows||'<div class="empty-note">Add a verse to start your memory log.</div>') +'</div>'+
     '<div class="actions"><button class="btn" data-action="review-due" '+(due.length?'':'disabled')+'>Review Due Verses</button><button class="btn secondary" data-action="save-goal">Save Light Goal</button><button class="btn ghost" data-view="verses">Manage Verses</button></div>'+
     '<p class="footnote">Reviews use increasing intervals of 1, 3, 7, 14, 30, 60, and 90 days after successful recall. A missed review returns the verse sooner without erasing its history.</p></div></section>';
@@ -299,24 +294,23 @@
     return header('Select Your Experiment','Choose a verse for '+h(playerName(pid))+'. Each puzzle helps you remember the same passage in a fresh way.')+
     starterCards()+(rows?'<h3>Saved verses</h3><div class="grid">'+rows+'</div>':'')+'<div class="actions"><button class="btn secondary" data-action="add-verse">＋ Add Another Verse</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
   }
-  function stageHtml(r){
-    const current=r.mastered?5:practiceReady(r)?4:Math.min(3,Math.floor(r.correct/2));
-    const stages=[['📖','Read'],['⚙️','Remember'],['🧩','Rebuild'],['🧠','Recall'],['⏱️','Challenge'],['💡','Mastered']];
-    return '<div class="stage-map">'+stages.map(function(s,i){return '<div class="stage '+(i<current?'done ':i===current?'active':'')+'"><span class="stage-icon">'+s[0]+'</span>'+s[1]+'</div>';}).join('<span class="stage-arrow">›</span>')+'</div>';
-  }
   function briefing(){
     const v=findVerse(verseId),pid=mode==='team'?teams[turn%2]:playerId;
     if(!v)return verseChoose();
     const r=record(pid,v.id),ready=practiceReady(r);
     const team=mode==='team'?'<div class="stat-row"><span class="stat">Team '+h(playerName(teams[0]))+': '+(scores[teams[0]]||0)+' pts</span><span class="stat">Team '+h(playerName(teams[1]))+': '+(scores[teams[1]]||0)+' pts</span></div>':'';
-    return '<section class="panel"><div class="panel-inner"><div class="status-panel"><div><span class="badge gold">The Great Experiment · '+h(playerName(pid))+'</span><h2>'+h(v.reference)+'</h2><p>Read the passage, then power up the memory engines. Every attempt helps build recall.</p></div><span class="bulb">💡</span></div>'+
-    team+stageHtml(r)+'<div class="verse-card"><p>'+h(v.text)+'</p><small>'+h(v.reference)+'</small></div>'+
-    '<div class="stat-row" style="margin-top:14px"><span class="stat">✓ '+r.correct+' correct practices</span><span class="stat">⚙ '+new Set(r.activities||[]).size+' activity types</span><span class="stat">🏆 '+r.challengeWins+'/2 challenges</span></div>'+
-    (r.mastered?'<div class="response good"><strong>✦ Verse mastered!</strong><p>You made the lab brighter. Keep this verse alive with periodic reviews, or begin another Scripture mission.</p></div>':ready?'<div class="response good"><strong>⚡ Challenge unlocked!</strong><p>You are ready for the 45-second recall rounds. Win two to master this passage.</p></div>':'<div class="response"><strong>🔬 Practice stage</strong><p>Get six correct answers from at least four activity types. Practice rounds give you plenty of time to think and change activities before repeating.</p></div>')+
-    '<div class="actions"><button class="btn" data-action="start-practice">'+(r.mastered?'Practice Again':'Start Practice')+'</button>'+
-    '<button class="btn plum" data-action="start-challenge" '+(!ready||r.mastered?'disabled':'')+'>⏱ 45-Second Challenge</button>'+
-    (r.mastered?'<button class="btn secondary" data-action="start-review">🔁 Review Verse</button>':'')+
-    '<button class="btn ghost" data-view="choose">Choose Another Verse</button>'+discussionButton(v)+'</div></div></section>';
+    const status=r.mastered?'Verse mastered':ready?'Challenge unlocked':'Read aloud';
+    const details=r.mastered?'Keep this verse fresh with regular review.':ready?
+      (r.challengeWins||0)+' of 2 challenges won. Win both to master this verse.':
+      Math.min(6,r.correct)+' of 6 correct answers · '+Math.min(4,new Set(r.activities||[]).size)+' of 4 activity types. Reach both goals to unlock the challenge.';
+    return '<section class="panel lesson"><div class="panel-inner">'+
+      '<div class="scripture-sheet"><span class="lesson-step">'+h(playerName(pid))+' · '+status+'</span>'+
+      '<h2>'+h(v.reference)+'</h2><p>'+h(v.text)+'</p></div>'+team+
+      '<div class="actions center"><button class="btn" data-action="start-practice">'+(r.mastered?'Practice Again':'Start Practice')+'</button>'+
+      (ready&&!r.mastered?'<button class="btn secondary" data-action="start-challenge">45-Second Challenge</button>':'')+
+      (r.mastered?'<button class="btn secondary" data-action="start-review">Review Verse</button>':'')+
+      '</div><div class="lesson-links"><button class="btn ghost" data-view="choose">Choose another verse</button>'+
+      discussionButton(v)+'</div><details class="lesson-progress"><summary>Practice details</summary><p>'+details+'</p></details></div></section>';
   }
   function wordsFor(v){return (v.text||'').trim().split(/\s+/).filter(Boolean);}
   function cleanWord(w){return norm(w).replace(/\s+/g,'');}
@@ -514,18 +508,18 @@
     return '<section class="panel '+(out.newlyMastered?'lit':'')+'"><div class="panel-inner"><span class="badge '+(good?'green':'')+'">'+(good?'Successful recall':'Practice and learn')+'</span><h2>'+title+'</h2><p class="lead">'+detail+'</p>'+
     '<div class="response '+(good?'good':'try')+'"><strong>'+(good?'✓ Answer accepted':'The correct answer was:')+'</strong> '+(!good?'<span>'+h(out.answer)+'</span>':'')+'</div>'+
     '<div class="verse-card"><p>'+h(v.text)+'</p><small>'+h(v.reference)+'</small></div>'+
-    '<div class="stat-row" style="margin-top:16px"><span class="stat">✦ '+h(playerName(out.pid))+'</span><span class="stat">⚙ '+r.correct+' correct practices</span><span class="stat">🏆 '+r.challengeWins+'/2 challenge wins</span><span class="stat">💡 '+allMasteredIds().length+' verses mastered in the lab</span></div>'+
+    '<div class="stat-row" style="margin-top:16px"><span class="stat">✦ '+h(playerName(out.pid))+'</span><span class="stat">⚙ '+r.correct+' correct practices</span><span class="stat">🏆 '+r.challengeWins+'/2 challenge wins</span></div>'+
     '<div class="actions">'+(out.newlyMastered?'<button class="btn" data-view="home">See the lab light up</button>':'')+'<button class="btn" data-action="next-round">'+(mode==='team'?'Next Explorer →':out.newlyMastered?'Next Discovery →':'Next Puzzle →')+'</button>'+
     '<button class="btn secondary" data-action="return-briefing">Review This Verse</button><button class="btn ghost" data-view="log">Memory Log</button></div></div></section>';
   }
   function render(){
-    meter();
+    updateLighting();
     document.querySelectorAll('[data-view]').forEach(function(link){link.setAttribute('aria-current',link.dataset.view===view?'page':'false');});
     if(errorLoading)return;
     root.dataset.page=view;
     const guide=findPlayer(mode==='team'?teams[turn%2]:playerId)?.guide;
     document.getElementById('partner').innerHTML=Number.isInteger(guide)&&guides[guide]&&['briefing','result','choose'].includes(view)
-      ? portrait(guide)+'<strong>'+guides[guide][0]+' · '+guides[guide][1]+'</strong>' : '';
+      ? portrait(guide)+'<strong>'+guides[guide][0]+' · '+guides[guide][1]+'</strong><span class="sky-motif" aria-hidden="true">✧　✦　✧</span>' : '';
     const pages={discussion:discussionHtml,home:landing,workshop,guides:guidePicker,mode:modeHtml,players:playersHtml,verses:versesHtml,form:verseForm,log:logHtml,history:historyHtml,help:helpHtml,choose:verseChoose,briefing:briefing,round:roundHtml,result:resultHtml};
     screenEl.innerHTML=(pages[view]||landing)();
     if(view!=='round'||!round?.selected.length)window.scrollTo(0,0);

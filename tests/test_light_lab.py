@@ -219,3 +219,12 @@ def test_each_starter_has_family_discussion(client):
         questions = catalog["discussion"][reference]
         assert len(set(questions)) >= 2
         assert all(question.endswith("?") for question in questions)
+
+
+def test_mastery_lights_the_room_without_a_counter(client):
+    as_user(client, "admin@example.test")
+    page = client.get("/labs/light-lab").get_data(as_text=True)
+    assert "--lab-light" in page
+    for fragment in ('role="progressbar"', "meter-label", "verses mastered",
+                     "mastered by", "unique verses lighting the lab"):
+        assert fragment not in page.lower()
