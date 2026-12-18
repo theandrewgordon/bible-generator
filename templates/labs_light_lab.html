@@ -32,7 +32,23 @@
     <div id="save-status" class="save-status" role="status" aria-live="polite"></div>
     <div id="screen" class="game-screen" aria-live="polite"><div class="intro-message">Opening your laboratory…</div></div>
   </main>
-  <footer>Faith Sparks Learning · Light Lab · Admin preview</footer>
+  <footer class="lab-notices" aria-label="Light Lab credits and notices">
+    <p><strong>Scripture.</strong> Scripture quotations marked (NLT) are taken from the
+      <cite>Holy Bible, New Living Translation</cite>, copyright © 1996, 2004, 2015 by
+      Tyndale House Foundation. All rights reserved. KJV refers to the King James Version.</p>
+    <p><strong>AI disclosure.</strong> We used AI to create the illustrations and help write the game.
+      Game content may contain errors. Some puzzles deliberately change or omit words.
+      Check the complete verse in your Bible before memorizing it.</p>
+    <p><strong>For parents.</strong> Review passages you add. Learner names and progress are saved
+      to the signed-in admin account.</p>
+    <nav aria-label="Faith Sparks policies">
+      <a href="/scripture-attribution">Scripture attribution</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/copyright">Copyright &amp; takedowns</a>
+    </nav>
+    <p>© {{ current_year }} Faith Sparks · Light Lab · Admin-only preview</p>
+  </footer>
 </div>
 <script type="application/json" id="nlt-catalog">{{ {"references": references, "available": nlt_available}|tojson }}</script>
 <script>{% include 'labs_light_lab_js.html' %}</script>

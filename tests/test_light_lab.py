@@ -191,3 +191,19 @@ def test_nlt_is_private_and_never_substitutes_another_translation(client, monkey
     page = client.get("/labs/light-lab").data
     assert b"Your word is a lamp to guide my feet" in page
     assert b"Thy word is a lamp" not in page
+
+
+def test_notices_stay_outside_the_dynamic_game_screen(client):
+    as_user(client, "admin@example.test")
+    page = client.get("/labs/light-lab").get_data(as_text=True)
+    main, after_main = page.split("</main>", 1)
+    assert 'id="screen"' in main
+    assert page.count("<footer") == 1
+    footer = after_main.split("</footer>", 1)[0]
+    for notice in ("Tyndale House Foundation", "New Living Translation", "AI disclosure",
+                   "Admin-only preview", "Learner names and progress"):
+        assert notice in footer
+    for path in ("scripture-attribution", "privacy", "terms", "copyright"):
+        assert f'href="/{path}"' in footer
+    assert "used by permission" not in footer.lower()
+    assert "nlt-credit" not in page

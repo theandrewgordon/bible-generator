@@ -500,8 +500,7 @@
     document.getElementById('partner').innerHTML=Number.isInteger(guide)&&guides[guide]&&['round','briefing','result','choose'].includes(view)
       ? portrait(guide)+'<strong>'+guides[guide][0]+' · '+guides[guide][1]+'</strong>' : '';
     const pages={home:landing,workshop,guides:guidePicker,mode:modeHtml,players:playersHtml,verses:versesHtml,form:verseForm,log:logHtml,history:historyHtml,help:helpHtml,choose:verseChoose,briefing:briefing,round:roundHtml,result:resultHtml};
-    screenEl.innerHTML=(pages[view]||landing)()+
-      '<div class="nlt-credit">NLT · Holy Bible, New Living Translation. Copyright © 1996, 2004, 2015 by Tyndale House Foundation. All rights reserved. Private preview.</div>';
+    screenEl.innerHTML=(pages[view]||landing)();
     if(view!=='round'||!round?.selected.length)window.scrollTo(0,0);
     if(view==='players'){
       const a=document.getElementById('team-a'),b=document.getElementById('team-b'),solo=document.getElementById('solo-player');
