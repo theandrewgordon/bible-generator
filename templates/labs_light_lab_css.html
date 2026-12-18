@@ -69,12 +69,8 @@ button:focus-visible{outline:4px solid #459ee7;outline-offset:3px}
 }
 .scene-frame{
   container-type:size;display:grid;place-items:center;position:relative;overflow:hidden;
-  flex:1 0 112px;width:100%;background:#081e42;
-}
-.scene-frame::before{
-  content:"";position:absolute;inset:-32px;
-  background:url('/labs/light-lab/welcome.webp') center/cover;
-  filter:blur(24px) brightness(.45);
+  flex:1 0 112px;width:100%;
+  background:#fffbf2 url("/static/learning-home/paint/paper.webp") center/cover no-repeat;
 }
 .scene-frame .scene{width:min(100cqw,calc(100cqh * 1672 / 941))}
 [data-page=home] .paper{flex:none;display:flex;flex-direction:column;justify-content:center}
