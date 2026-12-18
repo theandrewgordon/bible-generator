@@ -44,7 +44,11 @@ li{padding:.45em 0}
 .buddy,.portrait{filter:saturate(.78) brightness(1.04)}
 .notebook{width:100%;aspect-ratio:337/195;background:var(--book) center/contain no-repeat}
 .home .row{font-size:.9em}
-.home label{margin:0}
+.home label{margin:0;max-width:100%}
+.home .row[hidden],#writerForm:not([hidden]) + #buddyChoices{display:none}
+#writerSelect,#opponent{width:10em}
+#writerForm{padding:1em 0}
+.score,section{overflow-wrap:anywhere}
 .home .tile{background:#fff9e8;position:relative}
 .home .tile[aria-pressed=true]{background:#e5f6ef;color:#005753;outline:3px solid #007367;outline-offset:0}
 .home .tile[aria-pressed=true]::after{content:"✓";position:absolute;right:5px;top:5px;border-radius:50%;width:1.4em;background:#007367;color:white;border:2px solid white}

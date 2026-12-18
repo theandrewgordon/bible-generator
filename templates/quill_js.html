@@ -52,7 +52,7 @@ function reset() {
 function art(sheet, x, y, w, h, cls = "") {
   return `<span aria-hidden="true" class="art ${cls}" style="aspect-ratio:${w}/${h};background-image:var(--${sheet});background-size:${153600 / w}% auto;background-position:${(100 * x) / (1536 - w)}% ${(100 * y) / (1024 - h)}%"></span>`;
 }
-// Preserve the original player indices. Portraits come from Geo You Know's guide-art.
+// Keep the writing-room portraits in saved buddy order.
 const portraits = [
   {% for name in ['thea','mateo','everett','bonnie','rowdy','millie'] %}
   "data:image/avif;base64,{% include 'quill_art/' ~ name ~ '.html' %}",
@@ -61,24 +61,56 @@ const portraits = [
 const face = (i, small = false) =>
   `<img class="${small ? 'portrait' : 'buddy'}" src="${portraits[i]}" alt="">`;
 const avatar = (p) => face(p.buddy, true);
+function writerOptions(selected, exclude) {
+  return players.map((p, i) => i === exclude ? "" :
+    `<option value="${i}" ${selected === i ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+}
+
+function editWriter(adding) {
+  const form = document.querySelector("#writerForm");
+  const input = form.elements.writer;
+  document.querySelector("#writers").hidden = true;
+  form.hidden = false;
+  form.querySelector("span").textContent = adding ? "New writer" : "Writer name";
+  input.value = adding ? "" : me().name;
+  input.focus();
+  input.select();
+  input.oninput = () => input.setCustomValidity("");
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const name = input.value.trim();
+    if (!name || players.some((p, i) => (adding || i !== user) && p.name.toLowerCase() === name.toLowerCase())) {
+      input.setCustomValidity(name ? "That name is taken. Try adding an initial." : "Enter a writer’s name.");
+      input.reportValidity();
+      return;
+    }
+    if (adding) {
+      user = players.length;
+      players.push({ name, buddy: user % buddies.length, level: 0, words: [], entries: [] });
+    } else {
+      me().name = name;
+    }
+    save();
+    start();
+    root.querySelector(".tile[aria-pressed=true]").focus();
+  };
+}
+
 function start() {
   reset();
   screen(
     `<div class="split home"><section><h2>How to Play</h2><ol><li>Choose your writing buddy.</li><li>Win words in a showdown.</li><li>Write a story and earn a star!</li></ol><div class="notebook"></div></section>
-  <section><h2>Choose Your Writing Buddy</h2><div class="row">${players
-    .map((p, i) =>
-      btn(
-        esc(p.name),
-        () => {
-          user = i;
-          start();
-        },
-        "",
-        user === i,
-      ),
-    )
-    .join("")}
-  <label>Writer <input id="writer" maxlength="18" size="14" value="${esc(me().name)}"></label></div>
+  <section><h2>Choose Your Writing Buddy</h2><div class="row" id="writers">
+    <label>Writer <select id="writerSelect">${writerOptions(user)}</select></label>
+    ${btn("Rename", () => editWriter(false))}
+    ${go("+ Add Writer", () => editWriter(true))}
+  </div>
+  <form class="row" id="writerForm" hidden>
+    <label><span>New writer</span> <input name="writer" maxlength="18" size="14" required autocomplete="off"></label>
+    <button type="submit" class="primary">Save</button>
+    <button type="button" id="cancelWriter">Cancel</button>
+  </form>
+  <div id="buddyChoices">
   <div class="grid">${buddies
     .map((b, i) =>
       btn(
@@ -93,19 +125,20 @@ function start() {
       ),
     )
     .join("")}</div>
-  ${go("To the Writing Desk →", menu)}</section></div>`,
+  ${go("To the Writing Desk →", menu)}</div></section></div>`,
     true,
   );
-  document.querySelector("#writer").oninput = (e) => {
-    me().name = e.target.value.trim() || "Writer " + (user + 1);
-    root.querySelector("[aria-pressed=true]").textContent = me().name;
-    save();
+  document.querySelector("#writerSelect").onchange = (event) => {
+    user = Number(event.target.value);
+    start();
+    document.querySelector("#writerSelect").focus();
   };
+  document.querySelector("#cancelWriter").onclick = start;
 }
 function menu() {
   reset();
   screen(`<section><h2>What would you like to do?</h2><div class="grid">${["Play & Practice", "Writer’s Workshop", "My Journal"].map((t, i) => btn(art("menu", [182, 586, 988][i], 292, 364, 292) + t, [setup, () => workshop(), () => journal()][i], "tile")).join("")}</div>
-  ${btn("Change Buddy", start)} ${go("My Words · " + me().words.length, () => collection())}</section>`);
+  ${btn("Change Writer or Buddy", start)} ${go("My Words · " + me().words.length, () => collection())}</section>`);
 }
 const deck = [
   ["tiptoed", "Walked quietly on the tips of the toes.", "The fox tiptoed into the den."],
@@ -241,25 +274,29 @@ function shuffle(a) {
   }
   return a;
 }
-function setup() {
+function setup(opponent = user === 0 ? 1 : 0) {
+  const pair = [user, opponent];
   reset();
   screen(`<section><h2>Sentence Showdown</h2>Five rounds · 10 points per correct answer<p>Win a word card with each correct choice.</p>
-  <div class="split">${players
-    .map(
-      (p, i) => `<section>${avatar(p)} <strong>${esc(p.name)}</strong>
+  <div class="split">${pair
+    .map(i => `<section>${avatar(players[i])} ${i === user
+      ? `<strong>${esc(me().name)}</strong>`
+      : `<label>Opponent <select id="opponent">${writerOptions(opponent, user)}</select></label>`}
   <label>Level <select id="level${i}"><option>Starter · 2 choices</option><option>Advanced · 4 choices</option></select></label>
   <label>Buddy <select id="buddy${i}">${buddies.map((b) => "<option>" + b + "</option>").join("")}</select></label></section>`,
     )
     .join("")}</div>
-  <div class="row">${btn("Solo · " + esc(me().name), () => play([user]))}${go("Sibling Showdown →", () => play([0, 1]))}</div></section>`);
-  players.forEach((p, i) =>
+  <div class="row">${btn("Solo · " + esc(me().name), () => play([user]))}${go("Sibling Showdown →", () => play(pair))}</div></section>`);
+  document.querySelector("#opponent").onchange = (e) => setup(Number(e.target.value));
+  pair.forEach((i) =>
     ["level", "buddy"].forEach((k) => {
+      const p = players[i];
       const el = document.getElementById(k + i);
       el.selectedIndex = p[k];
       el.onchange = () => {
         p[k] = el.selectedIndex;
         save();
-        setup();
+        setup(opponent);
       };
     }),
   );
@@ -269,7 +306,7 @@ function play(ids) {
   variant = (me().matches || 0) % 2;
   order = [0, ...shuffle([1, 2, 3, 4, 5]).slice(0, 4)];
   turn = 0;
-  scores = [0, 0];
+  scores = Object.fromEntries(team.map(id => [id, 0]));
   round();
 }
 function round() {
@@ -280,7 +317,7 @@ function round() {
   // Pair prompts by skill. The other sibling gets a different target word.
 
   const k = order[n],
-    i = k + 6 * ((id + variant) % 2);
+    i = k + 6 * ((turn % team.length + variant) % 2);
   const q = questions[i],
     word = deck[i][0];
   const prompt = p.level ? q[3] : q[1],
@@ -334,8 +371,9 @@ function finish() {
   me().matches = (me().matches || 0) + 1;
   save();
   reset();
-  const winner = scores[0] > scores[1] ? 0 : 1;
-  screen(`<section><h2>★ ${team.length === 1 ? "Five rounds complete" : scores[0] === scores[1] ? "It’s a tie!" : esc(players[winner].name) + " wins!"}</h2>
+  const [first, second] = team;
+  const winner = scores[first] > scores[second] ? first : second;
+  screen(`<section><h2>★ ${team.length === 1 ? "Five rounds complete" : scores[first] === scores[second] ? "It’s a tie!" : esc(players[winner].name) + " wins!"}</h2>
     ${team
       .map(
         (j) =>
@@ -345,7 +383,7 @@ function finish() {
           })}</p>`,
       )
       .join("")}
-    ${go("Play again", setup)}</section>`);
+    ${go("Play again", () => setup(second))}</section>`);
 }
 const used = (body, i) => new RegExp("\\b" + deck[i][0] + "\\b", "i").test(body);
 function collection(selected = me().words[0]) {
