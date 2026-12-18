@@ -7,8 +7,11 @@
 <title>The World I Write</title>
 <style>
 :root {
-{% for sheet in ['room','menu','words','book'] %}
+{% for sheet in ['room','menu','book'] %}
 --{{ sheet }}:url("data:image/webp;base64,{% include 'quill_art/' ~ sheet ~ '.html' %}");
+{% endfor %}
+{% for sheet in ['words','words2','words3'] %}
+--{{ sheet }}:url("data:image/avif;base64,{% include 'quill_art/' ~ sheet ~ '.html' %}");
 {% endfor %}
 }
 *{box-sizing:border-box}
@@ -67,7 +70,32 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
 .score{padding:12px;background:#883f2e;color:white;border-radius:16px;flex:1}
 .active{background:#006a64;box-shadow:0 0 0 4px #edb732}
 .copy{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;line-height:1.65}
-.card{width:min(100%,280px);margin:14px auto;background:#fff6df;box-shadow:0 5px 13px #5c391f44;border:6px double #c88d15;border-radius:20px;padding:9px}
+/* Watercolor word cards */
+.wordCard{display:block;position:relative;width:min(100%,360px);margin:6px auto 20px;padding:7px 7px 12px;text-align:center;color:#172f43;background:linear-gradient(115deg,#f5dfad,#fffdf4 29%,#fff9e6 68%,#f3d69c);border:5px solid var(--ink);border-radius:19px;box-shadow:inset 0 0 0 2px #edc574,inset 0 0 0 4px var(--ink),0 2px 0 #bd8a39,0 9px 18px #5a371e40;font-size:clamp(17px,1.35vw,20px)}
+.scene{display:block;aspect-ratio:3/2;background-size:204% auto;border-radius:9px 9px 2px 2px;box-shadow:0 0 0 1px #bc893c}
+.ribbon{position:relative;display:table;margin:-1em auto 0;padding:.32em 1.4em;color:#fff9de;background:var(--ink);border:2px solid #eac16c;box-shadow:0 2px 4px #51321042;border-radius:5px;font:bold .73em/1.2 Georgia,serif;text-transform:uppercase;letter-spacing:.09em}
+.headword{display:block;font:700 2.15em/1.16 Georgia,serif;color:var(--ink);margin:.12em 0}
+.meaning,.example{display:block;margin:0 5%;text-wrap:balance;line-height:1.28}
+.example{font-style:italic}.example strong{color:var(--ink)}
+.flourish,.edition{display:flex;align-items:center;justify-content:center;gap:.55em}
+.flourish{color:#b87e24;line-height:1.2;margin:.2em 0}
+.flourish:before,.flourish:after{content:"";width:23%;height:1px;background:linear-gradient(90deg,transparent,#ba812b)}
+.flourish:after{transform:scaleX(-1)}
+.edition{margin-top:.8em;color:var(--ink);font:bold 12px Georgia,serif;letter-spacing:.1em}
+.edition:before,.edition:after{content:"◆";font-size:8px;color:#ba812b}
+.album progress{display:block;width:80%;margin:10px auto 20px;accent-color:#00766c;height:12px}
+.album .collection{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.collectible,.collectible[aria-pressed=true]{background:none;border:0;box-shadow:none;padding:0;position:relative;border-radius:12px;outline-offset:3px}
+.collectible[aria-pressed=true]{outline:3px solid #00887b}
+.mini{margin:0;width:100%;padding:4px 4px 7px;border-width:3px;border-radius:12px;box-shadow:inset 0 0 0 1px #e8b357,inset 0 0 0 2px var(--ink),0 3px 6px #633d2438}
+.mini .headword{font-size:clamp(15px,1.42vw,21px);margin:.3em 0 .15em}
+.mini .ribbon{display:none}.mini .edition{font-size:10px;margin-top:0}
+.written{position:absolute;right:5px;top:5px;background:#006961;color:white;border-radius:50%;width:1.4em}
+.cardBack{display:grid;place-items:center;aspect-ratio:1;color:#ffe2a0;font-size:1.6em;border:6px double #e8c481;border-radius:12px;background:repeating-linear-gradient(45deg,#ffffff09 0 2px,transparent 2px 8px),radial-gradient(#386d75,#14394a);box-shadow:0 3px 6px #633d2438}
+.album section{align-self:start}
+.displayCard{position:sticky;top:10px}
+@media(max-width:1040px){.album .collection{grid-template-columns:repeat(2,minmax(0,1fr))}.cardBack:last-child{display:none}}
+@media(max-width:720px){.displayCard{position:static;grid-row:1}.album .collection{max-height:44vh;overflow:auto;padding:7px}}
 .small{font-size:.83em}
 @media(max-width:720px){.home .tile .art{width:100%}.split{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{font-size:1em}.home section:first-child{display:none}nav{justify-content:center}.score{min-width:110px}}
 @media print{body,section{background:white;color:black;border:none;box-shadow:none}header,nav,footer,button,.noprint{display:none!important}.split{display:block}}

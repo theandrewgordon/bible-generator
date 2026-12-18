@@ -169,8 +169,27 @@ const deck = [
   ["hissed", "Made a long, sharp s sound.", "Steam hissed from the kettle."],
   ["therefore", "Introduces a result.", "It rained. Therefore, we stayed inside."],
 ];
-const picture = (i) => art("words", [185, 380, 568][i % 3], i % 6 < 3 ? 409 : 655, 148, 110);
-const card = (i) => `<div class="card">${picture(i)}<h2>${deck[i][0]}</h2>${deck[i][1]}</div>`;
+// Each painting occupies one quadrant of a 1200 × 800 illustration sheet.
+function picture(i) {
+  const sheet = ["words", "words2", "words3"][Math.floor(i / 4)];
+  const x = i % 2 ? 99 : 1;
+  const y = i % 4 >= 2 ? 99 : 1;
+  return `<span aria-hidden="true" class="scene" style="background-image:var(--${sheet});background-position:${x}% ${y}%"></span>`;
+}
+function card(i, mini = false) {
+  const [word, meaning, example] = deck[i];
+  const ink = ["#11594e", "#11594e", "#11594e", "#354c83", "#903e26", "#674080"][i % 6];
+  const sentence = example.replace(new RegExp(word, "i"), "<strong>$&</strong>");
+  return `<span class="wordCard${mini ? " mini" : ""}" style="--ink:${ink}">
+    ${picture(i)}
+    <span class="ribbon">${questions[i][0]}</span>
+    <b class="headword">${word}</b>
+    ${mini ? "" : `<span class="meaning">${meaning}</span>
+      <span class="flourish" aria-hidden="true">✦</span>
+      <span class="example">${sentence}</span>`}
+    <span class="edition">№ ${String(i + 1).padStart(2, "0")} / ${deck.length}</span>
+  </span>`;
+}
 const questions = [
   [
     "Strong Verbs",
@@ -405,19 +424,27 @@ function finish() {
 const used = (body, i) => new RegExp("\\b" + deck[i][0] + "\\b", "i").test(body);
 function collection(selected = me().words[0]) {
   reset();
-  screen(`<div class="split"><section><h2>My Words</h2>${esc(me().name)} · ${me().words.length} of 12 collected
-    <div class="grid collection">${me()
-      .words.map((i) =>
-        btn(
-          picture(i) + deck[i][0] + (me().entries.some((e) => used(e.body, i)) ? " ✓" : ""),
-          () => collection(i),
-          "tile small",
-          selected === i,
-        ),
-      )
-      .join("")}</div>
+  const {name, words, entries} = me();
+  const slots = words.map(i => btn(
+    card(i, true) + (entries.some(e => used(e.body, i)) ? '<span class="written" aria-label="Used in writing">✓</span>' : ""),
+    () => {
+      selected = i;
+      root.querySelectorAll(".collectible").forEach((button, index) => {
+        button.setAttribute("aria-pressed", words[index] === i);
+      });
+      const display = root.querySelector(".displayCard");
+      display.querySelector(".wordCard").outerHTML = card(i);
+      display.scrollIntoView({ block: "nearest" });
+    }, "collectible", selected === i,
+  ));
+  screen(`<div class="split album"><section><h2>My Words</h2>
+    ${esc(name)} · ${words.length} of ${deck.length} collected
+    <progress aria-label="Word cards collected" value="${words.length}" max="${deck.length}"></progress>
+    <div class="grid collection">${slots.join("")}
+      ${'<span class="cardBack" aria-hidden="true">✦</span>'.repeat(Math.max(0, 3 - slots.length))}
+    </div>
     ${go("Play Sentence Showdown", setup)}</section>
-    <section>${selected === undefined ? "Win cards by choosing the best word for each sentence." : card(selected) + "<p>" + deck[selected][2] + "</p>" + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
+    <section class="displayCard" aria-live="polite">${selected === undefined ? "Win cards by choosing the best word for each sentence." : card(selected) + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
 }
 const prompts = [
   ["The Stolen Map", "A pirate must sneak past the sleeping captain. What happens next?"],
