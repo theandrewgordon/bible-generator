@@ -169,3 +169,67 @@
 @keyframes geo-star-spark{0%{opacity:0;transform:translateY(15px) scale(.35)}65%{opacity:.9;transform:translateY(-5px) scale(1.15)}100%{opacity:.55;transform:translateY(0) scale(1)}}
 @media(max-width:760px){.geo-team-setup-grid{grid-template-columns:minmax(0,1fr)}.geo-team-avatar-option img{max-width:68px}.atlas .geo-team-score .geo-guide-token img{width:42px;height:42px}.geo-score-identity{gap:5px}.atlas .geo-team-score{padding:8px;gap:6px}.atlas .geo-team-score .geo-score-name{font-size:19px}.geo-point-celebration .geo-guide-token img{width:58px;height:58px}}
 @media(prefers-reduced-motion:reduce){.geo-score-celebrate,.geo-celebration-stars span,.geo-celebration-message>span{animation:none}}
+
+/* Gameplay only: one slim brand bar, one scoreboard, one discovery rail.
+   Keep the full illustrated masthead for setup and the Expedition Map. */
+.atlas.on-expedition .atlas-hero{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 12px;aspect-ratio:auto;min-height:0;padding:7px 12px;background:#fff2d9;border-color:#b68d50;border-radius:14px;margin:0}
+.atlas.on-expedition .atlas-hero::before{background:linear-gradient(90deg,#fff7e4f5,#fff3d9dc),url('./art/expedition-page-background.webp') center 40%/cover no-repeat}
+.atlas.on-expedition .atlas-hero .atlas-title{position:static;clip-path:none;overflow:visible;white-space:normal;width:auto;height:auto;margin:0;padding:0;transform:none;text-align:left;flex:1 1 auto}
+.atlas.on-expedition .atlas-title h1{font:italic 800 clamp(25px,3vw,38px)/1.05 Alegreya,Georgia,serif;letter-spacing:-.025em;color:#17496a;text-shadow:none;white-space:nowrap}
+.atlas.on-expedition .atlas-title h1 span{display:inline}
+.atlas.on-expedition .atlas-title h1::after{display:none}
+.atlas.on-expedition .atlas-title p{font:italic 700 12px/1.2 Georgia,serif;letter-spacing:0;margin:2px 0 0;color:#53694c}
+.geo-play-navigation{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.geo-play-navigation .geo-return-home,.geo-play-navigation .geo-stage-back{font-size:14px;min-height:38px;padding:6px 11px}
+.geo-play-navigation .geo-return-home svg{width:17px;height:17px}
+.atlas.on-expedition .geo-play-scoreboard{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 8px}
+.atlas.on-expedition .geo-play-scoreboard .team-banner{min-width:0;min-height:74px;padding:8px 12px;gap:9px;border:2px solid #bca061;border-radius:13px;box-shadow:0 2px 0 #5c492d66;color:#fff9e8;opacity:1}
+.atlas.on-expedition .geo-play-scoreboard .team-banner.active{border:3px solid #e4b849;box-shadow:0 0 0 2px #fff1af,0 4px 0 #87663755}
+.atlas.on-expedition .geo-play-scoreboard .team-banner:not(.active){opacity:.82}
+.atlas.on-expedition .geo-play-scoreboard .geo-score-identity{display:flex;align-items:center;gap:9px;min-width:0}
+.atlas.on-expedition .geo-play-scoreboard .geo-guide-token img{width:48px;height:48px;border:2px solid #d9bb75}
+.atlas.on-expedition .geo-play-scoreboard .team-banner.active .geo-guide-token img{width:54px;height:54px;border-color:#ffe1a0}
+.atlas.on-expedition .geo-play-scoreboard .geo-score-name{display:grid;justify-items:start;gap:4px;min-width:0;font:italic 800 clamp(18px,2.4vw,27px)/1.03 Alegreya,Georgia,serif;color:#fff9e8}
+.atlas.on-expedition .geo-play-scoreboard .geo-turn-badge{font:800 10px/1.15 system-ui;letter-spacing:.07em;opacity:1;color:#fff9e8;margin:0}
+.atlas.on-expedition .geo-play-scoreboard .active .geo-turn-badge{background:#ffe39a;color:#163e56;font:900 13px/1.2 system-ui;letter-spacing:.035em;padding:4px 9px;border-radius:6px;box-shadow:0 2px 0 #172e3944}
+.atlas.on-expedition .geo-play-scoreboard .team-banner strong{flex:none;min-width:52px;padding:3px 6px;font-size:25px;line-height:1.05}
+.atlas.on-expedition .geo-play-scoreboard .team-banner strong small{font:600 10px/1.15 system-ui;color:#5d4e39;margin-top:3px}
+.geo-play-solo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:6px 12px;border:1px solid #b68d50;border-radius:12px;background:#fff4d9;color:#17496a}
+.geo-play-solo .geo-guide-active{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.geo-play-solo strong{font:800 24px/1 Alegreya,Georgia,serif;white-space:nowrap}
+.geo-play-solo strong small{font:700 12px/1 system-ui}
+.atlas.on-expedition .discovery-map{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin:8px 0;padding:4px 12px;border-radius:12px}
+.atlas.on-expedition .trail-caption{display:grid;gap:3px;font:800 10px/1.2 system-ui;letter-spacing:.07em;padding:0}
+.atlas.on-expedition .trail-caption b{font-size:11px;letter-spacing:0}
+.atlas.on-expedition .trail-steps{min-height:44px;padding:0;gap:0}
+.atlas.on-expedition .trail-steps>svg{top:0;bottom:0;height:44px}
+.atlas.on-expedition .trail-steps button{min-height:44px;min-width:0!important;gap:0;padding:0 2px!important}
+.atlas.on-expedition .trail-steps button>span{width:28px;height:28px;font-size:14px}
+.atlas.on-expedition .trail-steps button small{display:none}
+.atlas.on-expedition .mystery-board{margin-top:8px;padding:14px 16px!important}
+.atlas.on-expedition .mystery-board .case-meta{margin:0 0 9px;padding-bottom:7px;font-size:13px}
+.atlas.on-expedition .mystery-board .clues{padding:12px 15px}
+.atlas.on-expedition .mystery-board .clues h2{margin-top:5px;margin-bottom:8px}
+.geo-play-tools{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+@media(max-width:760px){
+ .atlas.on-expedition .atlas-hero{padding:6px 9px;gap:5px}
+ .atlas.on-expedition .atlas-title h1{font-size:25px}
+ .atlas.on-expedition .atlas-title p{font-size:10px}
+ .geo-play-navigation{gap:5px}
+ .geo-play-navigation .geo-return-home,.geo-play-navigation .geo-stage-back{min-height:40px;font-size:12px;padding:5px 8px}
+ .atlas.on-expedition .geo-play-scoreboard{gap:7px;margin:8px 0}
+ .atlas.on-expedition .geo-play-scoreboard .team-banner{padding:6px;gap:4px;min-height:68px}
+ .atlas.on-expedition .geo-play-scoreboard .geo-score-identity{gap:5px}
+ .atlas.on-expedition .geo-play-scoreboard .geo-guide-token img,.atlas.on-expedition .geo-play-scoreboard .team-banner.active .geo-guide-token img{width:32px;height:32px}
+ .atlas.on-expedition .geo-play-scoreboard .geo-score-name{font-size:17px}
+ .atlas.on-expedition .geo-play-scoreboard .active .geo-turn-badge{font-size:9px;padding:3px 4px}
+ .atlas.on-expedition .geo-play-scoreboard .geo-turn-badge{font-size:8px;letter-spacing:0}
+ .atlas.on-expedition .geo-play-scoreboard .team-banner strong{min-width:34px;font-size:20px;padding:3px 4px}
+ .atlas.on-expedition .geo-play-scoreboard .team-banner strong small{font-size:8px}
+ .atlas.on-expedition .discovery-map{gap:5px;padding:3px 7px}
+ .atlas.on-expedition .trail-caption{font-size:8px;max-width:95px}
+ .atlas.on-expedition .trail-caption b{font-size:9px}
+ .atlas.on-expedition .trail-steps button>span{width:25px;height:25px;font-size:12px}
+ .atlas.on-expedition .mystery-board{padding:11px 10px!important}
+ .atlas.on-expedition .mystery-board .case-meta{font-size:11px}
+}
