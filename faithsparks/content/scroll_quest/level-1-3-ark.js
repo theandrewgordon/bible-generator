@@ -73,6 +73,15 @@ const LEVEL = {
     message: 'Everyone is safe inside the ark. God Himself shut the door!'
   },
 
+  recall: {kind:'ark',place:'Noah and the ark',answers:[
+    'God judged the wickedness and violence on the earth.', 'The clean animals came by sevens.',
+    'Noah obeyed God. The LORD shut him in.'
+  ]},
+  readingShot(api,page){
+    if(page.ref==='Genesis 7:16')return [0,ARK.DECK+2.4,ARK.Z+6,8,.16];
+    if(page.scene==='shelter')return [0,ARK.DECK+1,ARK.Z,28,.5];
+    return null;
+  },
   quiz: [
     { q: 'Why did God send the flood?', ref: 'Genesis 6:5–7', options: ['To make a lake for boating', 'To judge the wickedness of mankind', 'Because Noah wanted rain'], answer: 1 },
     { q: 'How did the clean animals come into the ark?', ref: 'Genesis 7:2', options: ['By sevens', 'One at a time', 'By tens'], answer: 0 },
@@ -504,7 +513,7 @@ const LEVEL = {
       if (t > 3.5 && !ARK.doorCard) {
         ARK.doorCard = true;
         api.story([
-          { art: '🚪', title: 'One door', text: 'The flood was God\'s judgment on sin. The people and land animals outside the ark died; Noah and those with him in the ark survived (Genesis 7:21–23). God Himself shut the door. Jesus said He is the door through whom we are saved.' },
+          { scene:'shelter', art: '🚪', title: 'One door', text: 'The flood was God\'s judgment on sin. The people and land animals outside the ark died; Noah and those with him in the ark survived (Genesis 7:21–23). God Himself shut the door. Jesus said He is the door through whom we are saved.' },
           { art: '✝️', text: 'I am the door: by me if any man enter in, he shall be saved, and shall go in and out, and find pasture.', ref: 'John 10:9' }
         ], () => { ARK.endT = t; });
       }
@@ -553,6 +562,21 @@ function buildArk(api) {
   const doorPivot = new T.Group();
   const door = new T.Mesh(new T.BoxGeometry(4, 5, 0.3), api.texMat(0x4a3525, 'wood'));
   door.position.y = 2.5;
+  // Wood rails and pegs move with the door, clear of the playable deck.
+  const joinery=new T.Group(), oak=api.texMat(0x996039,'wood'),peg=api.mat(0x382117);
+  for(const y of [-1.8,1.8]){
+    const rail=new T.Mesh(new T.BoxGeometry(3.94,.28,.12),oak);
+    rail.position.set(0,y,.2);joinery.add(rail);
+    for(const x of [-1.65,1.65]){
+      const pin=new T.Mesh(new T.SphereGeometry(.08,7,5),peg);
+      pin.position.set(x,y,.27);joinery.add(pin);
+    }
+  }
+  for(let i=-2;i<=2;i++){
+    const plank=new T.Mesh(new T.BoxGeometry(.77,4.96,.04),api.texMat(i%2?0x674226:0x754d2f,'wood'));
+    plank.position.set(i*.79,0,.165);joinery.add(plank);
+  }
+  door.add(joinery);
   doorPivot.add(door);
   doorPivot.position.set(0, D, Z + 6.1);
   doorPivot.rotation.x = Math.PI / 2 - 0.25;   // lying open over the stairs

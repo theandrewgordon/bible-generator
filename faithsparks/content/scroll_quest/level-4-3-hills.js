@@ -162,6 +162,17 @@ const LEVEL = {
     message: 'David killed Goliath. The LORD gave Israel the victory. God looks at the heart, and we can trust Him.'
   },
 
+  recall: {kind:'stones',place:'David in the valley of Elah',answers:[
+    'People see the outside. The LORD looks at the heart.', 'David struck Goliath with a stone from his sling and killed him.',
+    'David said the battle belonged to the LORD.'
+  ]},
+  readingShot(api,page){
+    if(page.scene==='champion')return [1,HILLS.giant.position.y+2,-31,7,.18];
+    if(['trust','victory'].includes(page.scene) || page.ref==='1 Samuel 17:47' || page.ref==='1 Samuel 17:40'){
+      return [-4,HILLS.david.position.y+1,-18,page.scene==='victory'?6:4.3,.28];
+    }
+    return null;
+  },
   quiz: [
     { q: 'What does the LORD look at?', ref: '1 Samuel 16:7', options: ['How tall you are', 'The heart', 'Your clothes'], answer: 1 },
     { q: 'What does the Bible say David did to Goliath?', ref: '1 Samuel 17:50', options: ['Only frightened him', 'Killed him with a sling and a stone', 'Made friends with him'], answer: 1 },
@@ -270,6 +281,10 @@ const LEVEL = {
     // five smooth stones in the brook (shown after the giant's challenge)
     [[-8, -14], [-4, -13.6], [0, -14.3], [4, -13.8], [8, -14.2]].forEach(([x, z]) => {
       const m = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), api.mat(0xd6d3d1)); m.scale.y = 0.6; m.position.set(x, api.terrain(x, z) + 0.12, z); m.visible = false; api.add(m);
+      // A pale seam and a glint separate each stone from the ground.
+      const seam=new T.Mesh(new T.TorusGeometry(.218,.014,5,18),api.mat(0xfff2cf));
+      seam.rotation.x=1.12;m.add(seam);
+      api.addGlow(m,0xffebb0,1.35,.36);
       const st = { m, x, z, got: false };
       st.inter = api.interact({ x, z, r: 1.8, label: 'Choose a smooth stone',
         can: () => (api.taskDone('food') ? true : 'A smooth stone in the brook.'),

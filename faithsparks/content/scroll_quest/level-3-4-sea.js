@@ -79,6 +79,16 @@ const LEVEL = {
     message: 'God made a way through the sea when there was no way.'
   },
 
+  recall: {kind:'sea',place:'Israel at the Red Sea',answers:[
+    'The LORD drove the sea back with a strong east wind all night.',
+    'Israel walked on dry ground with water on both sides.', 'Moses told them to stand still and see the LORD save them.'
+  ]},
+  readingShot(api,page){
+    if(page.ref==='Exodus 14:21' && SEA.opened)return [-3.4,2,28,11,.27];
+    if(page.ref==='Exodus 14:22' && SEA.opened)return [0,SEA.BED+2,-10,23,.19];
+    if(page.scene==='safe-shore' && SEA.mosesAcross)return [-2.6,SEA.moses.position.y+1,-66.4,5];
+    return null;
+  },
   quiz: [
     { q: 'What did God use to push back the sea?', ref: 'Exodus 14:21', options: ['An earthquake', 'A strong east wind', 'A giant boat'], answer: 1 },
     { q: 'How did Israel cross the sea?', ref: 'Exodus 14:22', options: ['On dry ground', 'By swimming', 'On a bridge'], answer: 0 },
@@ -278,7 +288,11 @@ const LEVEL = {
       g.add(rider);
       api.add(g); return g;
     };
-    for (let k = 0; k < 6; k++) SEA.army.push({ mesh: chariot(k), x: -7.5 + k * 3, dz: (k % 2) * 2.2, bob: k });
+    for(let k=0;k<6;k++){
+      const mesh=chariot(k),x=-7.5+k*3,dz=(k%2)*2.2,z=SEA.ARMY_START+6+dz;
+      mesh.position.set(x,api.terrain(x,z),z);
+      SEA.army.push({mesh,x,dz,bob:k});
+    }
     // the pillar of cloud: between the army and the people (dark to them, light to Israel: Exodus 14:20)
     const cloud = new T.Group();
     for (let k = 0; k < 9; k++) { const c = new T.Mesh(new T.SphereGeometry(2.2 + (k % 3) * 0.5, 12, 10), new T.MeshLambertMaterial({ color: 0x9ca3af, emissive: 0x3b3b3b, transparent: true, opacity: 0.55, depthWrite: false })); c.position.set(-8 + k * 2, 2 + (k % 2) * 1.5, 0); cloud.add(c); }
@@ -296,6 +310,14 @@ const LEVEL = {
     geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     const face = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: T.DoubleSide, emissive: 0x08204f }));
     face.userData.baseOpacity = 0.72; face.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; face.position.set(-side * 5.1, 0, 0); wall.add(face);
+    // Pale ripples pick out the foot of each wall. They rise and fade with the sea.
+    const lace=new T.PlaneGeometry(89,.48,90,1), vertices=lace.attributes.position;
+    for(let j=0;j<vertices.count;j++){
+      const x=vertices.getX(j);
+      vertices.setY(j,vertices.getY(j)+.11*Math.sin(2*x)+.06*Math.sin(.72*x));
+    }
+    const rim=new T.Mesh(lace,new T.MeshBasicMaterial({color:0xa1eceb,side:T.DoubleSide,transparent:true,opacity:.64,depthWrite:false}));
+    rim.rotation.y=face.rotation.y;rim.position.set(-side*5.42,-6.22,0);rim.userData.baseOpacity=.64;wall.add(rim);
     face.userData.base = Float32Array.from(pos.array);
     const foam = new T.Group(), fm = new T.MeshLambertMaterial({ color: 0xe8f6ff, emissive: 0x6c8aa8, transparent: true, opacity: 0.85 });
     for (let i = 0; i < 30; i++) { const b = new T.Mesh(new T.SphereGeometry(0.55 + (i % 3) * 0.15, 8, 6), fm); b.position.set(-side * (4.6 + (i % 2) * 0.4), 6.5, -44 + i * 3.05); b.scale.y = 0.5; foam.add(b); }
@@ -493,7 +515,7 @@ const LEVEL = {
       if (t > 3.5 && !SEA.toldEnd) {
         SEA.toldEnd = true;
         api.story([
-          { art: '✝️', title: 'God makes a way', text: 'The LORD saved Israel. When the sea returned, Pharaoh\'s pursuing army drowned; none of that army survived (Exodus 14:28–30). God judged Egypt and rescued His people. Through Jesus, God makes the way for us back to Him.' },
+          { scene:'safe-shore', art: '✝️', title: 'God makes a way', text: 'The LORD saved Israel. When the sea returned, Pharaoh\'s pursuing army drowned; none of that army survived (Exodus 14:28–30). God judged Egypt and rescued His people. Through Jesus, God makes the way for us back to Him.' },
           { art: '📜', text: 'Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me.', ref: 'John 14:6' }
         ], () => { SEA.endT = api.time; });
       }

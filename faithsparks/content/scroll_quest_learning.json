@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "6636154ce177cd9f240f050c8b213d07be4b27d8f7d3a825fb52fbbc81ce2818",
+  "engineSha256": "1eb24f89b1b5b42350e9b1f25c394c4d667954c821195d3405778d49ce1c9647",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -493,6 +493,13 @@
           "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
           "ref": "Ephesians 6:14",
           "kind": "scripture"
+        },
+        "0d347beb093d772a": {
+          "title": "The story so far",
+          "text": "Cain killed his brother Abel. Generations passed. Wickedness spread across the earth.",
+          "ref": "",
+          "passage": "Genesis 4:8; Genesis 6:5–8",
+          "kind": "narration"
         },
         "569e4a7e826e488e": {
           "title": "Game dialogue",
@@ -2677,6 +2684,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "61b86277a342a93d": {
+          "title": "The story so far",
+          "text": "After the firstborn died in Egypt, Pharaoh let Israel go. The LORD led them by cloud and fire.",
+          "ref": "",
+          "passage": "Exodus 12:29–33; Exodus 13:21–22",
+          "kind": "narration"
+        },
         "b37d70788d40c12d": {
           "title": "Game dialogue",
           "text": "Stand still and watch what the LORD will do.",
@@ -4101,6 +4115,13 @@
           "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
           "ref": "Ephesians 6:14",
           "kind": "scripture"
+        },
+        "e1a1a099da602a46": {
+          "title": "The story so far",
+          "text": "Saul disobeyed the LORD. God sent Samuel to Bethlehem to anoint one of Jesse’s sons.",
+          "ref": "",
+          "passage": "1 Samuel 15:26; 1 Samuel 16:1",
+          "kind": "narration"
         },
         "deefcd6e59fad7ec": {
           "title": "Game dialogue",
@@ -8190,6 +8211,13 @@
           "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
           "ref": "Ephesians 6:14",
           "kind": "scripture"
+        },
+        "7c3b7e0d9de0529d": {
+          "title": "The story so far",
+          "text": "Jesus died on the cross. Joseph of Arimathaea buried Him. The women saw the tomb and prepared spices.",
+          "ref": "",
+          "passage": "Luke 23:46–56",
+          "kind": "narration"
         },
         "425575b07796385f": {
           "title": "Bible passage",

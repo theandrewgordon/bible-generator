@@ -77,6 +77,12 @@ const LEVEL = {
     message: 'Jesus is alive! He beat sin and death, and anyone who trusts Him is forgiven, forever.'
   },
 
+  recall: {kind:'tomb',place:'The empty tomb'},
+  readingShot(api,page){
+    if(page.scene==='tomb')return [-8.5,api.terrain(-9,16)+1.25,21,page.ref==='Luke 24:2–3'?12:10,.34];
+    if(page.scene==='house')return [0,1.4,-33,15,.5];
+    return null;
+  },
   quiz: [
     { q: 'What did the women find at the tomb?', ref: 'Luke 24:2–3', options: ['The tomb was still closed', 'The stone rolled away, and Jesus was not there', 'A sleeping soldier'], answer: 1, explain: 'The stone was already rolled away, and the tomb was empty. Jesus had risen.' },
     { q: 'What is the good news about Jesus?', ref: '1 Corinthians 15:3–4', options: ['He died for our sins, was buried, and rose again the third day', 'He only pretended to die', 'His friends earned His resurrection'], answer: 0, explain: 'Jesus truly died for our sins, was buried and rose bodily on the third day.' },
@@ -351,6 +357,15 @@ function risenTomb(api) {
   [[-2,3.25,-.9,.65,.65,.38],[1.9,3.35,-.9,.65,.6,.38],[-1.3,4.15,-2,.65,.6,.38],[1.25,4.25,-2,.6,.55,.38],[0,4.8,-2.05,1.4,.55,.45]].forEach(([x,y,z,a,b,c])=>{const m=new T.Mesh(new T.DodecahedronGeometry(1,1),rock);m.scale.set(a,b,c);m.position.set(x,y,z);g.add(m);});
   // A small visible linen fold points to the empty tomb without showing a body.
   const cloth=new T.Group();cloth.name='grave-clothes';cloth.position.copy(g.position);for(const[x,y,z,w,h,d,c]of [[.22,.22,.08,1.15,.18,.15,0xd9d1bc],[.48,.33,.11,.45,.08,.19,0xe9e1ce]]){const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.texMat(c,'cloth'));m.position.set(x,y,z);cloth.add(m);}api.scenery(cloth);cloth.visible=false;RISEN.cloth=cloth;
+  // Small flowering shoots grow from the limestone shoulders, leaving the entrance clear.
+  const foliage=api.mat(0x587544),petal=api.mat(0xffefcf);
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+    const x=side*(1.83+i*.22),y=2.9-.096*i+.09*Math.sin(i*3);
+    const leaf=new T.Mesh(new T.SphereGeometry(1,6,4),foliage);
+    leaf.position.set(x,y,.34);leaf.scale.set(.13,.3,.11);leaf.rotation.z=side*Math.sin(i);g.add(leaf);
+    const flower=new T.Mesh(new T.DodecahedronGeometry(.096),petal);
+    flower.position.set(x,y+.16,.46);g.add(flower);
+  }
   api.scenery(g);RISEN.tombDress=g;
   const stone=new T.Mesh(new T.CylinderGeometry(1.5,1.5,.5,28),api.texMat(0xb3a58b,'stone'));stone.rotation.x=Math.PI/2;stone.position.set(-5.6,1.5,20.6);stone.name='rolled-tomb-stone';stone.userData.landmark='rolled-stone';stone.castShadow=true;api.add(stone);RISEN.stone=stone;
   const rim=new T.Mesh(new T.TorusGeometry(1.27,.025,5,32),api.mat(0x93856f));rim.position.set(-5.6,1.5,20.86);api.add(rim);

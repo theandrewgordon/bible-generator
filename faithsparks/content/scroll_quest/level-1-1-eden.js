@@ -72,6 +72,19 @@ const LEVEL = {
     message: 'God made everything very good. He gave Adam good work in His garden.'
   },
 
+  recall: {kind:'garden',place:'The garden of Eden',answers:[
+    'God brought the animals to Adam to see what he would name them.',
+    'God gave Adam the garden to tend and keep.', 'God looked at all He had made and called it very good.'
+  ]},
+  readingShot(api,page){
+    if(page.ref==='Genesis 1:31')return [0,api.terrain(0,-45)+5.4,-45,22,.46];
+    if(page.ref==='Genesis 2:19')return [-4.5,EDEN.adam.position.y+.95,37,4.6];
+    if(page.ref==='Genesis 2:15'){
+      const bed=EDEN.plants.find(p=>p.done);
+      if(bed)return [bed.x,bed.y+.8,bed.z,5.5,.72];
+    }
+    return null;
+  },
   quiz: [
     { q: 'Who gave names to the animals?', ref: 'Genesis 2:19–20', options: ['Noah', 'Adam', 'Moses'], answer: 1 },
     { q: 'Why did God put the man in the garden?', ref: 'Genesis 2:15', options: ['To dress it and to keep it', 'To build a city', 'To sail a boat'], answer: 0 },
@@ -171,8 +184,16 @@ const LEVEL = {
         const stem = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1.2, 5), api.mat(0x22c55e));
         const a = (i / 6) * Math.PI * 2;
         stem.position.set(Math.cos(a) * 0.6, 0.6, Math.sin(a) * 0.6); bloom.add(stem);
-        const fl = new T.Mesh(new T.DodecahedronGeometry(0.28), api.mat([0xf43f5e, 0xfacc15, 0xa855f7, 0xf97316][i % 4]));
-        fl.position.set(Math.cos(a) * 0.6, 1.25, Math.sin(a) * 0.6); bloom.add(fl);
+        // Keep one mesh and one geometry per flower so seeded animal paths stay stable.
+        const bud=new T.SphereGeometry(1,36,10),v=bud.attributes.position;
+        for(let j=0;j<v.count;j++){
+          const u=v.getX(j),w=v.getZ(j),radius=.25+.095*Math.cos(6*Math.atan2(w,u));
+          v.setXYZ(j,u*radius,v.getY(j)*.052+.105*(u*u+w*w),w*radius);
+        }
+        bud.computeVertexNormals();
+        const flower=new T.Mesh(bud,api.mat([0xf16a78,0xfff8df,0xb086ee,0xffa461][i%4]));
+        flower.position.set(stem.position.x,1.25,stem.position.z);
+        flower.rotation.set(.68,a,.18*Math.sin(a));flower.name='garden-flower';bloom.add(flower);
       }
       bloom.position.set(x, api.terrain(x, z), z);
       bloom.visible = false;
@@ -181,6 +202,11 @@ const LEVEL = {
         x, z, r: 1.9, time: 0.28, color: 0x22c55e,
         onDone(helpers) {
           sprout.visible = false; bloom.visible = true;
+          const center=new T.SphereGeometry(.096,8,5);
+          for(const flower of bloom.children)if(flower.name==='garden-flower'){
+            const heart=new T.Mesh(center,api.mat(0xf7b628));
+            heart.position.y=.068;flower.add(heart);
+          }
           api.puff(x, api.terrain(x, z) + 1, z, 0xf9a8d4, 14);
           api.sfx('build');
           api.task('tend');
@@ -273,6 +299,28 @@ const LEVEL = {
       if(pair)return {text:'God brought the animals to me to name. Look for the next pair beside the path.',at:[pair.a.pos.x,pair.a.pos.y+1,pair.a.pos.z]};
       return {text:'God made His creation very good. Meet at the great tree.',at:[0,api.terrain(0,-45)+1,-45]};
     }});
+    // Build the distant clearing once the family enters the meadow, after seeded placement.
+    EDEN.dressTree=()=>{
+      trunk.material=api.texMat(0x795638,'wood');
+      // Keep the clearing open. Tapered roots and layered leaf clusters frame the family.
+      const grove=new T.Group(), bark=trunk.material;
+      for(let i=0;i<9;i++){
+        const a=i*2*Math.PI/9;
+        const root=new T.Mesh(new T.CylinderGeometry(.18,.62,2.8,7),bark);
+        const start=new T.Vector3(Math.sin(a),ty+.74,tz+Math.cos(a));
+        const end=new T.Vector3(3.4*Math.sin(a),ty-.23,tz+3.4*Math.cos(a));
+        root.position.lerpVectors(start,end,.5);
+        root.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize());grove.add(root);
+        const branch=new T.Mesh(new T.CylinderGeometry(.21,.57,4.3,7),bark);
+        branch.position.set(1.55*Math.sin(a),ty+5.45+(i%2)*.55,tz+1.55*Math.cos(a));
+        branch.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(Math.sin(a),.88,Math.cos(a)).normalize());
+        grove.add(branch);
+        const tuft=new T.Mesh(new T.IcosahedronGeometry(1,1),api.mat([0x477847,0x83ad51,0x629945][i%3]));
+        tuft.scale.set(1.95,1.4,1.9);tuft.position.set(3.35*Math.sin(a),ty+7.2+(i%2)*.55,tz+3.35*Math.cos(a));grove.add(tuft);
+      }
+      api.scenery(grove);
+      EDEN.dressTree=null;
+    };
     EDEN.finalView=api.camZone({minX:-13,maxX:13,minZ:-56,maxZ:-36,yaw:.15,height:13,back:20,focus:[0,3,-45],pull:.15});
 
   },
@@ -282,6 +330,7 @@ const LEVEL = {
     api.posePerson(EDEN.adam,{dt,expression:'listen'});
     if(EDEN.brook.material.map)EDEN.brook.material.map.offset.x+=dt*.012;
     const ps = api.activePlayers();
+    if(EDEN.dressTree && ps.some(p=>p.pos.z<12))EDEN.dressTree();
     EDEN.pairs.forEach((pr, i) => {
       // God brings them: when the family comes near, the pair walks to meet them beside the path
       if (!pr.coming && ps.some((p) => Math.hypot(p.pos.x - pr.a.pos.x, p.pos.z - pr.a.pos.z) < 13)) pr.coming = true;

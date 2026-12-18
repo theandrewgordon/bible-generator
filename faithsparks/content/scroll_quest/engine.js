@@ -426,6 +426,7 @@
   .sq-overlay.hidden{display:none}
   @media(min-width:1100px) and (min-height:600px){
     .sq-overlay.sq-scene-reading{justify-content:flex-end;padding:24px;background:linear-gradient(90deg,rgba(12,15,20,.12),rgba(12,15,20,.25) 52%,rgba(12,15,20,.68))}
+    body:has(.sq-scene-reading:not(.hidden)) :is(#sq-hud,#sq-labels,#sq-help){visibility:hidden}
     .sq-scene-reading>.sq-scroll{max-width:500px!important;width:43%}
   }
   .sq-scroll{max-width:860px;width:96%;max-height:94vh;overflow-y:auto;background:linear-gradient(180deg,#f6e7c1,#ebd59d 50%,#dec07c);border-top:16px solid #8c5828;border-bottom:16px solid #8c5828;border-radius:12px;padding:18px 24px;text-align:center;color:#2f1d0b;box-shadow:0 18px 45px rgba(0,0,0,.65)}
@@ -3458,7 +3459,7 @@
         const capGeo = new THREE.PlaneGeometry(Math.max(0.1, o.w - rr * 2), Math.max(0.1, o.d - rr * 2)); scaleUV(capGeo, Math.max(0.1, o.w - rr * 2) / 1.6, Math.max(0.1, o.d - rr * 2) / 1.6);
         const cap = new THREE.Mesh(capGeo, tk ? texMat(c.getHex(), tk === 'stone' ? 'paving' : tk) : mat(c.getHex()));
         cap.rotation.x = -Math.PI / 2; cap.position.y = o.h / 2 + 0.006; cap.receiveShadow = true; cap.name = 'cap'; mesh.add(cap);
-        if(S.level.recall && o.house===false && o.w>=1.2 && o.d>=1.2 && o.w<9 && !o.hidden){
+        if(['grain','lamp','harvest'].includes(S.level.recall?.kind) && o.house===false && o.w>=1.2 && o.d>=1.2 && o.w<9 && !o.hidden){
           // A dark woven hem and a light lip stay attached to the landing.
           for(const [drop,color] of [[.18,0x633e28],[.105,0xffe1a0]]){
             const hem=new THREE.Mesh(new THREE.BoxGeometry(o.w-.16,.068,.025),mat(color));
@@ -4293,7 +4294,7 @@
       const g=new THREE.Group();g.name='checkpoint';
       const post=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,2.2,8),mat(0x806244));post.position.y=1.1;g.add(post);
       const flag=new THREE.Mesh(new THREE.PlaneGeometry(.85,.5),mat(0x38bdf8,{side:THREE.DoubleSide}));flag.position.set(.45,1.85,0);g.add(flag);
-      const sign=S.level.artDirection&&S.level.artDirection.checkpointSigns===false?null:worldSign(['Checkpoint'],2.8);if(sign){sign.position.y=2.8;g.add(sign);}S.scene.add(g);S.checkpointFlag=g;
+      const sign=S.level.artDirection&&S.level.artDirection.checkpointSigns===false?null:worldSign(['Checkpoint'],2.8);if(sign){sign.position.y=2.8;g.add(sign);}g.traverse(m=>m.layers.set(GUIDE_LAYER));S.scene.add(g);S.checkpointFlag=g;
       S.recovery=api.interact({x:at.x,z:at.z,y:at.y,r:1.4,vRange:.85,priority:1,label:'Reclaim earned equipment',available:p=>p.lifeEpoch>1&&p.recoveryUsed!==p.lifeEpoch&&recoveryStock(p).length>0,use:p=>{
         const stock=recoveryStock(p);stock.forEach(pk=>{pk.claimed[p.slot]=p.lifeEpoch;p.armor[pk.type]=true;});p.recoveryUsed=p.lifeEpoch;syncArmor(p);Audio.sfx('pickup');toast('P'+(p.slot+1)+' reclaimed earned equipment. One recovery pack this life.',2600);
       }});
@@ -5658,6 +5659,8 @@
   // Group nearby rewards so four pieces on a ship do not become four overlapping puzzles.
   const SEALS = ['Circle', 'Triangle', 'Square'];
   const SEAL_GLYPHS = ['●', '▲', '■'];
+  // Only the main play camera needs gameplay signs. Keep them out of reading shots.
+  const GUIDE_LAYER=1;
   function worldSign(lines, width) {
     if (/jsdom/.test(navigator.userAgent || '')) return null;
     const c = document.createElement('canvas'); c.width = 512; c.height = 192;
@@ -5763,7 +5766,7 @@
       const base = new THREE.Mesh(new THREE.BoxGeometry(1.3,.7,.9), texMat(0x997044,'wood')); base.position.y=.35; g.add(base);
       q.lid = new THREE.Group(); q.lid.position.set(0,.7,-.45); g.add(q.lid);
       const top = new THREE.Mesh(new THREE.BoxGeometry(1.4,.17,1),texMat(0xe4c895,'wood'));top.position.z=.45;q.lid.add(top);
-      const sign = worldSign(['Supply cache', 'Read clue · ACTION'], 4.1); if(sign){sign.position.set(0,1.9,0);g.add(sign);}
+      const sign = worldSign(['Supply cache', 'Read clue · ACTION'], 4.1); if(sign){sign.layers.set(GUIDE_LAYER);sign.position.set(0,1.9,0);g.add(sign);}
       q.inspect = api.interact({x:q.x,z:q.z,y:q.y,r:1.25,vRange:.8,priority:0,label:'Read supply clue',use(){inspectSupply(q);}});
       // Search only along a safe walk from this cache; no new platforms, holiness-boundary rewards, or pit crossings.
       const spots=[];
@@ -5862,7 +5865,7 @@
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.1,8),mat(0x675242));pole.position.set(1.1,1.05,0);g.add(pole);
     const lamp=new THREE.Mesh(new THREE.BoxGeometry(.35,.5,.35),mat(0xb4a184).clone());lamp.position.set(1.1,1.9,0);g.add(lamp);
     const ref=S.level.memoryVerse&&S.level.memoryVerse.ref||'';
-    const label=worldSign([S.level.solemn?'Gather quietly':'Gather here',ref],4.6);if(label){label.position.set(0,2.9,0);label.visible=false;g.add(label);}
+    const label=worldSign([S.level.solemn?'Gather quietly':'Gather here',ref],4.6);if(label){label.layers.set(GUIDE_LAYER);label.position.set(0,2.9,0);label.visible=false;g.add(label);}
     S.finishMarker=Object.assign(at,{mesh:g,ring,lamp,label,ready:false});
   }
   function updateFinishMarker() {
@@ -6139,7 +6142,7 @@
       { const lx = lanes[1] !== undefined ? lanes[1] : lanes[0], off = pit ? (pit.b - pit.a) / 2 + 0.7 : 3.5;   // (on solid ground either side of a pit, never down in it)
         api.leaves([[lx, zc + off], [lx, zc - off]]); }
     });
-    if(L.recall) dressBanks(L.recall.kind,A,hAt);
+    if(['grain','harvest'].includes(L.recall?.kind)) dressBanks(L.recall.kind,A,hAt);
     A.route.push(['walk', lanes[0], A.oldSpawn[1]], ['walk', A.oldSpawn[0], A.oldSpawn[1]]);   // (down the lane first: some levels have a building at their old edge)
   }
   function crossApproach(at) {
@@ -6804,6 +6807,10 @@
   }
   // Chapter bridges use narration with passage pointers, never quotation marks or new progress gates.
   const CHAPTER_BRIDGES = {
+    '1-3': {title:'After Eden',passage:'Genesis 4:8; Genesis 6:5–8',text:'Cain killed his brother Abel. Generations passed. Wickedness spread across the earth.'},
+    '3-4': {title:'Out of Egypt',passage:'Exodus 12:29–33; Exodus 13:21–22',text:'After the firstborn died in Egypt, Pharaoh let Israel go. The LORD led them by cloud and fire.'},
+    '4-3': {title:'A new king',passage:'1 Samuel 15:26; 1 Samuel 16:1',text:'Saul disobeyed the LORD. God sent Samuel to Bethlehem to anoint one of Jesse’s sons.'},
+    '7-5': {title:'After the cross',passage:'Luke 23:46–56',text:'Jesus died on the cross. Joseph of Arimathaea buried Him. The women saw the tomb and prepared spices.'},
     '2-6': {title:'A family in need',passage:'Genesis 41:56–57; Genesis 42:1–8',text:'The grain Joseph stored fed hungry people. Now his own brothers came to Egypt for food. They did not recognize him.'},
     '4-2': {title:'A child at Shiloh',passage:'1 Samuel 1:20–28; 1 Samuel 2:18–19',text:'Hannah prayed for a son. She brought Samuel to serve the LORD with Eli. Each year she made him a little coat.'},
     '2-1': { title: 'The Promise Road', passage: 'Genesis 11:8–9; Genesis 12:1–3', text: 'After Babel, God called Abram to leave his country. God promised to bless all families of the earth through him.' },
@@ -6817,6 +6824,11 @@
   // Small hand-drawn chapter illustrations also fit a phone's centered reading card.
   function chapterEmblem(kind){
     const art={
+      garden:'<path fill="#9adbd6" d="M0 0H96V56H0Z"/><circle cx="74" cy="13" r="9" fill="#fff1be"/><path fill="#648744" d="M0 29Q48 43 96 25V56H0Z"/><path fill="#94e2ef" d="M50 33Q80 39 49 56H26Q68 41 50 33"/><path fill="#784222" d="M24 44L26 18H32L35 44Z"/><path fill="#285d43" d="M15 31C0 27 6 9 19 12C23 -3 47 5 44 16C60 29 40 37 30 30Z"/>',
+      ark:'<path fill="#506783" d="M0 0H96V56H0Z"/><path stroke="#c3dbe6" d="M14 4L7 16M31 2L25 13M62 3L59 9M85 5L76 20M92 23L87 31"/><path fill="#ba7e44" d="M22 27V13H74V27Z"/><path fill="#5f341d" d="M17 14L25 8H71L79 14M7 25H89L74 45H22Z"/><path stroke="#f6bf6a" stroke-width="4" stroke-dasharray="8 4" d="M28 19H70"/><path fill="#48899b" d="M0 39Q25 47 49 40T96 40V56H0Z"/>',
+      sea:'<path fill="#ffdf94" d="M0 0H96V56H0Z"/><path fill="#c38a48" d="M45 22H51L85 56H11Z"/><path stroke="#ddffff" stroke-width="3" fill="#217e9a" d="M-3 4Q33 36 38 3Q48 27 16 59H-3M99 4Q63 36 58 3Q48 27 80 59H99"/><path fill="none" stroke="#8cd6e0" d="M0 29Q15 45 28 32M96 29Q81 45 68 32"/>',
+      stones:'<path fill="#82b6bc" d="M0 0H96V56H0Z"/><path fill="#887346" d="M0 10Q32 32 96 4V56H0Z"/><path fill="#356d79" d="M0 30Q48 15 96 25V56H0Z"/>'+[[16,39],[31,30],[46,44],[62,31],[80,39]].map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="8" ry="6" fill="#efe2c5" stroke="#4c3d31"/>').join(''),
+      tomb:'<path fill="#ffd485" d="M0 0H96V56H0Z"/><circle cx="75" cy="14" r="11" fill="#fff5ce"/><path fill="#8d735c" d="M0 46L10 17L36 5L61 15L75 46Z"/><path fill="#2d2837" d="M23 46V31A13 13 0 0 1 49 31V46Z"/><circle cx="67" cy="33" r="15" stroke="#75614f" stroke-width="3" fill="#c4ad8b"/><path fill="#75884a" d="M0 45L96 47V56H0Z"/>',
       lamp:'<path fill="#394068" d="M0 0h96v56H0z"/><circle cx="48" cy="23" r="20" fill="#ffcc64" opacity=".16"/><path fill="#ffc75a" d="M44 31Q35 23 49 6Q48 16 53 20Q58 30 44 31"/><path fill="#fff4ae" d="M46 30Q42 26 49 19L51 29Z"/><path fill="#cc7643" d="M19 29L67 29Q84 23 77 37L65 42Q56 52 34 46Z"/><path stroke="#ffda91" stroke-width="3" d="M24 32H67M34 40H63"/>',
       harvest:'<path fill="#eab765" d="M0 0h96v56H0z"/><circle cx="70" cy="16" r="10" fill="#fff2bd"/><path fill="#788454" d="M0 29Q40 17 96 40V56H0Z"/><path fill="#b57840" d="M0 45Q46 27 96 29V56H0Z"/>'+[-18,0,18].map(a=>'<g transform="rotate('+a+' 46 46)" stroke="#fff0aa" stroke-width="2"><path d="M46 48V10"/>'+[14,21,28].map(y=>'<path d="M40 '+(y-4)+'l6 7 6-7" fill="none"/>').join('')+'</g>').join(''),
       grain:'<path fill="#93c2c6" d="M0 0h96v56H0z"/><circle cx="73" cy="13" r="9" fill="#ffedb5"/><path fill="#d69d5c" d="M0 32H96V56H0Z"/>'+[10,36,62].map(x=>'<g transform="translate('+x+' 0)"><path fill="#f5d19a" d="M0 45V27Q11 3 22 27V45Z"/><path fill="#874835" d="M0 27H22V31H0ZM8 45V35H14V45Z"/></g>').join('')
@@ -6842,7 +6854,7 @@
     if (st.spokenI !== st.i) { st.spokenI = st.i; if (Speech.on()) speakPage(pg); S.stats.pages++; S.stats.chars += ((pg.title || '') + (pg.text || '') + (pg.connection ? pg.connection.text : '') + (pg.bridge ? pg.bridge.text : '')).length; S.stats.cards.push(pg.ref || pg.title || (pg.text || '').slice(0, 30)); }
     UI.story.classList.toggle('sq-scene-reading',!!(S.readingShot || (pg.scene&&S.level.storyScene)));
     UI.story.innerHTML = '<div class="sq-scroll' + (turned ? ' sq-turn' : '') + '" style="max-width:640px">' +
-      chapterBridgeHTML(pg.bridge) + (S.level.recall && (pg.scene || pg.bridge) ? chapterEmblem(S.level.recall.kind) : pg.art ? '<div style="font-size:64px;line-height:1.2">' + pg.art + '</div>' : '') +
+      chapterBridgeHTML(pg.bridge) + (S.level.recall && (S.readingShot || pg.scene || pg.bridge || pg.connection) ? chapterEmblem(S.level.recall.kind) : pg.art ? '<div style="font-size:64px;line-height:1.2">' + pg.art + '</div>' : '') +
       (pg.title ? '<div class="sq-h">' + esc(pg.title) + '</div>' : '') + body + bibleConnectionHTML(pg.connection) +
       '<div style="margin-top:12px"><button class="sq-big" data-act="next">' + (st.i < st.pages.length - 1 ? 'Next ▶' : 'Continue ▶') +
       '</button><button class="sq-big sq-say" data-act="speak" title="Read it to me (RT / Q)">🔊</button></div>' + readyChips() + '<div class="sq-tag" style="margin-top:6px">' + (st.again ? 'Reading again • ' : '') + (st.i + 1) + ' / ' + st.pages.length +
@@ -7099,12 +7111,20 @@
   function updateCamera(dt, snap) {
     // Hold an authored shot only while its page is open. Leave the follow camera's target intact.
     if(S.phase==='story' && S.readingShot && window.innerWidth>=1100 && window.innerHeight>=600){
-      const [x,y,z,d]=S.readingShot, offset=d*S.camera.aspect*.21;
-      S.camera.position.set(x+offset,y+d*.42,z+d);
-      S.camera.lookAt(x+offset,y,z);
+      // Shift the picture to the left without moving the lens into walls or the water.
+      const [x,y,z,d,rise=.42]=S.readingShot;
+      const width=1000*S.camera.aspect;
+      if(!S.readingWidth || S.readingWidth!==width){
+        S.camera.layers.disable(GUIDE_LAYER);
+        S.camera.setViewOffset(width,1000,width*.21,0,width,1000);
+        S.readingWidth=width;
+      }
+      S.camera.position.set(x,y+d*rise,z+d);
+      S.camera.lookAt(x,y,z);
       S.camera.updateMatrixWorld();
       return;
     }
+    if(S.readingWidth){S.camera.layers.enable(GUIDE_LAYER);S.camera.clearViewOffset();S.readingWidth=0;snap=true;}
     const act = S.players.filter((p) => p.joined && !p.bubble);
     const list = act.length ? act : S.players.filter((p) => p.joined);
     if (!list.length) return;
@@ -7405,7 +7425,7 @@
       else if (o === oi) b.classList.add('wrong');
     });
     const fb = document.getElementById('sq-fb-' + qi);
-    const explanation=q.explain || S.level.recall?.answers[qi] || '';
+    const explanation=q.explain || S.level.recall?.answers?.[qi] || '';
     if (oi === q.answer) { fb.textContent = '✅ Correct! ' + explanation; Audio.sfx('coin'); quizState.answered[qi] = true; if (qi < S.level.quiz.length - 1) { quizState.q = qi + 1; quizState.o = 0; } }
     else { fb.textContent = 'Not quite — look at ' + (q.ref || 'the verse') + ' again!' + (S.level.recall?' '+explanation:''); Audio.sfx('error'); }
     focusQuiz();
@@ -7841,6 +7861,7 @@
       S.scene.background = new THREE.Color(sky);
       S.scene.fog = new THREE.Fog(sky, TC.fog[0], TC.fog[1]);
       S.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 400);
+      S.camera.layers.enable(GUIDE_LAYER);
       S.scene.add(new THREE.HemisphereLight(TC.hemi[0], TC.hemi[1], L.ambient || TC.ambient));
       S.sun = new THREE.DirectionalLight(TC.sun, L.sunlight || TC.sunI);
       { const fill = new THREE.DirectionalLight(TC.fill || 0xcfe3ff, TC.fillI !== undefined ? TC.fillI : 0.28); fill.position.set(-30, 25, -20); S.scene.add(fill); }   // soft fill: no harsh dark sides
