@@ -44,12 +44,11 @@
 @media(prefers-reduced-motion:reduce){.geo-guide-card{transition:none}}
 
 /* Two-step setup: guides on the first screen; map and quest choices on the next. */
-.geo-map-stage-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,auto);grid-template-areas:"context guides" "tip guides";align-items:center;gap:8px 16px;margin:12px 0 18px;padding:11px 15px;border:2px solid #b68d50;border-radius:19px 14px 20px 16px;background:linear-gradient(145deg,#fff7dfed,#f0d6a7e8);box-shadow:0 3px 0 #805c2d44}
+.geo-map-stage-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);grid-template-areas:"context guides home";align-items:center;gap:8px 16px;margin:12px 0 18px;padding:11px 15px;border:2px solid #b68d50;border-radius:19px 14px 20px 16px;background:linear-gradient(145deg,#fff7dfed,#f0d6a7e8);box-shadow:0 3px 0 #805c2d44}
 .geo-stage-back{border:2px solid #bc975b;border-radius:21px 16px 22px 16px;padding:9px 12px;background:#fff9e9;color:#235473;font:700 15px/1.2 Alegreya,Georgia,serif;cursor:pointer;max-width:100%;text-align:center}
 .geo-stage-back:hover{background:#fff1ce}
 .geo-stage-back:focus-visible{outline:3px solid #205e83;outline-offset:3px}
 .geo-stage-context{grid-area:context;display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;min-width:0}
-.geo-stage-step{font:800 11px/1.35 system-ui,sans-serif;letter-spacing:.1em;color:#745c2e}
 .geo-stage-explorers{grid-area:guides;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;width:clamp(240px,26vw,300px)}
 .geo-stage-explorers.geo-stage-multiple{grid-template-columns:repeat(2,minmax(0,1fr));width:clamp(350px,43vw,510px)}
 .geo-stage-explorer{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 12px;border:2px solid #b88d49;border-radius:18px 14px 19px 15px;background:radial-gradient(ellipse at 20% 15%,#fffdf0,#f6e5bc);color:#244c61;box-shadow:0 3px 0 #98713e44}
@@ -65,11 +64,10 @@
 .geo-stage-multiple .geo-stage-guide-ribbon{font-size:12px;padding-inline:9px}
 .geo-stage-multiple .geo-stage-guide-player{font-size:12px}
 @media(max-width:760px){
- .geo-map-stage-header{grid-template-columns:minmax(0,1fr);grid-template-areas:"context" "guides" "tip";gap:9px;padding:10px 11px}
+ .geo-map-stage-header{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"context home" "guides guides";gap:9px;padding:10px 11px}
  .geo-stage-context{gap:6px}
  .geo-stage-back{padding:8px 11px;font-size:14px}
- .geo-stage-step{font-size:10px}
- .geo-stage-explorers,.geo-stage-explorers.geo-stage-multiple{width:100%}
+  .geo-stage-explorers,.geo-stage-explorers.geo-stage-multiple{width:100%}
  .geo-stage-explorer .geo-guide-token img{width:64px;height:64px}
  .geo-stage-guide-name{font-size:26px}
 }
@@ -104,7 +102,6 @@
 .geo-setup-layout .geo-guide-card-art{width:min(100%,112px)}
 .geo-setup-layout .geo-guide-card-labels{align-items:center;padding:0;gap:2px}
 .geo-setup-layout .geo-guide-card-name{font-size:clamp(20px,2.2vw,26px)}
-.geo-map-stage-tip{grid-area:tip;min-width:0;margin:0;padding-top:8px;border-top:1px dashed #b99658;font:14px/1.35 Georgia,serif;color:#24475b}
 @media(max-width:760px){
  .geo-setup-layout{grid-template-columns:minmax(0,1fr);gap:10px}
  .atlas .geo-setup-layout>.geo-setup-sidebar{gap:8px;padding:8px 10px 10px}
@@ -116,3 +113,21 @@
  .geo-setup-layout .geo-guide-card-art{width:min(100%,88px)}
 }
 @media(max-width:340px){.geo-explorer-settings{grid-template-columns:minmax(0,1fr)}}
+
+/* Balanced navigation: original guide centered between two equal side tracks. */
+.geo-map-stage-header .geo-stage-context{justify-content:flex-start}
+.geo-map-stage-header .geo-stage-explorers{justify-self:center;max-width:100%}
+.geo-map-stage-header .geo-return-home{grid-area:home;justify-self:end}
+.geo-return-home{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:8px 15px;border:2px solid #c8a15b;border-radius:25px;background:linear-gradient(#205c7b,#164862);color:#fff8e5;text-decoration:none;text-align:center;font:italic 800 18px/1.2 Alegreya,Georgia,serif;box-shadow:0 2px 0 #83613155}
+.geo-return-home svg{flex:none}
+.geo-return-home:hover{background:#286d88;color:#fff8e5}
+.geo-return-home:focus-visible{outline:3px solid #205e83;outline-offset:3px}
+.geo-home-navigation{display:flex;justify-content:flex-end;margin:9px 0 6px}
+@media(min-width:761px) and (max-width:1000px){
+ .geo-map-stage-header:has(.geo-stage-multiple){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"context home" "guides guides"}
+}
+@media(max-width:760px){
+ .geo-map-stage-header .geo-stage-explorers:not(.geo-stage-multiple){width:min(100%,300px)}
+ .geo-map-stage-header .geo-return-home,.geo-home-navigation .geo-return-home{font-size:15px;padding:7px 10px}
+ .geo-map-stage-header .geo-stage-back{font-size:13px;min-height:44px}
+}

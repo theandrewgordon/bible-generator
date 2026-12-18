@@ -31,6 +31,7 @@ test('Geo Detectives loads, displays a complete watercolor, and plays an answer'
  await openExpeditionMap(page);
  await page.getByRole('button',{name:/Ready to explore/}).first().click();
  await expect(page.locator('.mystery-board')).toBeVisible();
+ await expect(page.getByRole('link',{name:'Return to Home'})).toHaveAttribute('href','/labs/learningadventure');
  await expect(page.getByText('Audio narration uses an AI-generated voice.').first()).toBeVisible();
  const scene=page.locator('.mystery-scene .landscape').first();
  await expect(scene).toBeVisible();
@@ -156,6 +157,10 @@ test('Guide selection and Expedition Map are distinct pages with working back an
  await expect(page.locator('.geo-stage-explorers')).toBeVisible();
  const guide=page.locator('.geo-stage-explorer');
  await expect(guide).toHaveCount(1);
+ const headerBox=await page.locator('.geo-map-stage-header').boundingBox();
+ const guideBox=await guide.boundingBox();
+ expect(Math.abs((headerBox.x+headerBox.width/2)-(guideBox.x+guideBox.width/2))).toBeLessThan(3);
+ await expect(page.getByRole('link',{name:'Return to Home'})).toHaveAttribute('href','/labs/learningadventure');
  await expect(guide.getByText('Your Guide',{exact:true})).toBeVisible();
  await expect(guide.locator('.geo-stage-guide-name')).toHaveText('Thea');
  await expect(guide.locator('.geo-stage-guide-player')).toHaveText('guiding Guest');
@@ -180,6 +185,7 @@ test('Guide selection and Expedition Map are distinct pages with working back an
 test('Guide setup uses a compact responsive parchment sidebar with live controls',async({page})=>{
  await page.goto('/static/labs/geo-detectives.html');
  const side=page.locator('.geo-setup-sidebar'), guides=page.locator('.geo-guide-picker');
+ await expect(page.getByRole('link',{name:'Return to Home'})).toHaveAttribute('href','/labs/learningadventure');
  await expect(side.getByRole('heading',{name:'How to Play'})).toBeVisible();
  await expect(side.locator('.labs-player-choices input').first()).toBeVisible();
  await expect(side.getByLabel('Scoring')).toBeVisible();
@@ -204,5 +210,6 @@ test('Guide setup uses a compact responsive parchment sidebar with live controls
  await expect(guides.getByRole('button',{name:/Continue to the Expedition Map/})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
  await openExpeditionMap(page);
- await expect(page.locator('.geo-map-stage-tip')).toBeVisible();
+ await expect(page.locator('.geo-map-stage-tip')).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Return to Home'})).toHaveAttribute('href','/labs/learningadventure');
 });
