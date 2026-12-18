@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-18T15:33:14.089Z",
-  "sourceSha256": "c1dd64f21069b3f42c94858ad18b06490ba7303d1dcf011a397b7360964eec9c",
-  "engineSha256": "020c5af93c21f75e514a902000f56b24e12b4393b251f7957f6557c094f1a515",
+  "builtAt": "2026-12-18T16:10:10.694Z",
+  "sourceSha256": "22ee67b37b6e727c04f5714b49997379fd20aac0b322b8e1548e2e4584be6ef6",
+  "engineSha256": "baee40c4b788dba4916f9c08a9e59c8c136d26d7631c8f038048030ef7d7fdb7",
   "edition": "full",
   "version": "0.2.1",
   "levels": 54,
@@ -14,17 +14,17 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "b91a66bf847ead0bee477a8ba5339e3b171e766b1deb653d2d2568b37034a507"
+      "sha256": "c388867fee97ff89e4a754ea003d1a1f48531fa43a0fef1eaa3294467fd40187"
     },
     {
       "file": "engine.js",
-      "bytes": 583545,
-      "sha256": "020c5af93c21f75e514a902000f56b24e12b4393b251f7957f6557c094f1a515"
+      "bytes": 605322,
+      "sha256": "baee40c4b788dba4916f9c08a9e59c8c136d26d7631c8f038048030ef7d7fdb7"
     },
     {
       "file": "index.html",
-      "bytes": 44136,
-      "sha256": "b8ca430f52fe4e0e0c096664572b88afe392fd7f3c841feaaf69cb16e8a9c298"
+      "bytes": 53104,
+      "sha256": "ab8cec3d5c404e374d38ecb306712e9f94df5cd189e9bc4177e24c483eee334e"
     },
     {
       "file": "level-1-1-eden.js",
@@ -138,8 +138,8 @@
     },
     {
       "file": "level-4-3-hills.js",
-      "bytes": 27606,
-      "sha256": "d0ad2d29cd23addf9ae0c3bf005ed28ba7fa88e115de4ab0c33b6ba6a0729081"
+      "bytes": 28934,
+      "sha256": "c7ffc796130635bf0f5f7bd020a6ad1811ab66ca3f9b8c53c825d0a7d29b31ea"
     },
     {
       "file": "level-4-4-cave.js",
@@ -243,8 +243,8 @@
     },
     {
       "file": "level-7-4-cross.js",
-      "bytes": 17831,
-      "sha256": "18dcff8a981df95606d2253be6bc90656eceb80d0add21ceec670753921d8bfa"
+      "bytes": 18390,
+      "sha256": "7718bc33c995616dc558ac14871132c0d721d791153604ead0479c995c3f858c"
     },
     {
       "file": "level-7-5-risen.js",
@@ -333,8 +333,8 @@
     },
     {
       "file": "sounds/CREDITS.md",
-      "bytes": 1131,
-      "sha256": "b8a4f944c37bdbb00098a58afb64d7e5f0204ed2c62f8e7d81962b27648e47b3"
+      "bytes": 1433,
+      "sha256": "de5a0e915f46383b4fa61ec3f64e18c4dc37a544196e269294a4b6d196e7e202"
     },
     {
       "file": "sounds/ambience-courtyard.ogg",
@@ -427,6 +427,46 @@
       "sha256": "5bbd177bdf2c460fea720eae0c41ef0974ee617ba3eadc715d9dd4299e6c4741"
     },
     {
+      "file": "sounds/journey-1.mp3",
+      "bytes": 615456,
+      "sha256": "d98ab4a9ed85d2e34d444613e2c5407b6f29a8ccbc301c4f9eacf6f177332045"
+    },
+    {
+      "file": "sounds/journey-2.mp3",
+      "bytes": 732385,
+      "sha256": "4992724a09b422ff1dfcd02bb47ae6aac6731f24e40f851313feb1eea0b95de9"
+    },
+    {
+      "file": "sounds/journey-3.mp3",
+      "bytes": 550434,
+      "sha256": "3ec43f429d94f120d237ec0cf7ccc6cba749a1b179aea97df1e02f21a0ee9015"
+    },
+    {
+      "file": "sounds/journey-4.mp3",
+      "bytes": 603362,
+      "sha256": "a0c25afd498f5c941b712912c8bcf254de7709db21ae9bd27daf0318fade4016"
+    },
+    {
+      "file": "sounds/journey-5.mp3",
+      "bytes": 769682,
+      "sha256": "20edd54183c0bdc5e33abe4b98bc33192c93f69881995ac7f7e742b554e2142b"
+    },
+    {
+      "file": "sounds/journey-6.mp3",
+      "bytes": 654272,
+      "sha256": "ac9b7471f436c639d59d86e1ddb225632639aec3eaae6f19a536c46b79374cbe"
+    },
+    {
+      "file": "sounds/journey-7.mp3",
+      "bytes": 811515,
+      "sha256": "3786e93bba563957feb81b74cf34d6a44779f7b0fdfd22c796a5bc09dc3c595b"
+    },
+    {
+      "file": "sounds/journey-8.mp3",
+      "bytes": 540873,
+      "sha256": "de90858a0fa42ea9213a6b75aa37c7f89ce62db2e1cc07d93c27bc5a6aa42eb3"
+    },
+    {
       "file": "sounds/jump.mp3",
       "bytes": 3493,
       "sha256": "9aaea994f1ead0a00790af68402f19ad6f12f02cbe61c8530feff9d59df164c2"
@@ -438,8 +478,8 @@
     },
     {
       "file": "sounds/list.js",
-      "bytes": 5824,
-      "sha256": "7848904cdbc8cbb86d589d9fb64b57af93a99a0b841557bb0e4325ac34dbc805"
+      "bytes": 5952,
+      "sha256": "4ed0f0088bf0417a1dc1e35bc9ce8c2db4ec6a0c6825cf83a78addd2327b0640"
     },
     {
       "file": "sounds/music-1-1-drum.ogg",

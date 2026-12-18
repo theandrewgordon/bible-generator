@@ -16,7 +16,9 @@ def test_verified_release_is_complete():
     manifest = release_manifest()
     assert manifest['version'] == '0.2.1'
     assert manifest['edition'] == 'full' and manifest['levels'] == 54
-    assert len(manifest['files']) == 425
+    paths = {item['file'] for item in manifest['files']}
+    assert len(paths) == len(manifest['files']) == 433
+    assert {f'sounds/journey-{i}.mp3' for i in range(1, 9)} <= paths
     for item in manifest['files']:
         contents = (BUNDLE / item['file']).read_bytes()
         assert len(contents) == item['bytes'], item['file']
