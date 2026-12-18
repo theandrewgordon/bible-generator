@@ -149,6 +149,9 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
 .warm p{margin:12px auto;max-width:42ch;text-wrap:pretty}
 .warm .row[hidden]{display:none}
 .warm .lessonTop{justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #b58a4b77;color:#005d58}
+.warm .lessonTop .targetWord{display:grid;gap:3px;margin:0;font-size:clamp(30px,3vw,40px);line-height:1.25;color:#005d58}
+.targetWord span{font-size:15px;color:#112f42;font-weight:500}
+.verse strong{background:#ffecab;border-radius:5px;padding:0 .1em}
 .lessonGrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(18px,3vw,42px);align-items:center;margin:18px auto}
 .lessonGrid .wordCard{max-width:300px;margin:auto;font-size:16px}
 .lessonGrid .headword{font-size:1.65em}
@@ -190,7 +193,7 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
  .lessonGrid .mini .headword{font-size:19px}
  .lessonGrid .wordCard:not(.mini) .scene{max-width:165px;margin:auto}
  .warm .lessonTop{font-size:14px;gap:5px}
- .warm .lessonTop strong{order:-1;width:100%}
+ .warm .lessonTop .targetWord{order:-1;width:100%}
 }
 </style><link rel="stylesheet" href="{{ url_for('static', filename='learning-header.css', v=static_v|default(1)) }}">
 </head>
