@@ -498,6 +498,25 @@
   #sq-toasts{position:fixed;top:12px;right:12px;width:min(360px,calc(100vw - 24px));z-index:12;pointer-events:none}
   .sq-toast{background:rgba(25,20,14,.92);border:2px solid #f3d266;color:#fff6df;padding:9px 12px;border-radius:12px;font:bold 15px/1.35 sans-serif;text-align:left;transition:opacity .3s;overflow-wrap:anywhere}.sq-toast[hidden]{display:none}
   #sq-hud .t{font-size:15px;margin-bottom:4px}#sq-hud .small{margin-top:3px;font-size:12px}#sq-hud .sq-task-summary{font:11px sans-serif;color:#dbcda8;margin-top:4px}
+  @media(min-width:1600px) and (min-height:900px){
+    #sq-hud{width:365px;padding:12px 15px}
+    #sq-hud .t{font-size:21px}#sq-hud .row{font-size:19px}
+    #sq-hud .row span{font-size:18px!important}
+    #sq-hud .small,#sq-hud .sq-task-summary{font-size:16px}
+    #sq-toasts{width:430px}.sq-toast{font-size:19px}
+  }
+  @media(max-height:520px) and (orientation:landscape){
+    body:not(.sq-bigtext) #sq-hud{width:min(265px,35vw);padding:5px 8px}
+    body:not(.sq-bigtext) #sq-hud .t{font-size:14px;margin:0}
+    body:not(.sq-bigtext) #sq-hud :is(.sq-task-summary,.checkpoint){display:none}
+    body:not(.sq-bigtext) #sq-hud .small{display:inline-block;margin:2px 8px 1px 0}
+    body:not(.sq-bigtext) #sq-hud .row{margin:1px 0;font-size:14px}
+    body:not(.sq-bigtext) #sq-toasts{width:min(340px,40vw)}
+    body:not(.sq-bigtext) .sq-toast{font-size:14px;padding:6px 9px}
+  }
+  @media(max-width:400px) and (orientation:portrait){
+    body:not(.sq-bigtext) #sq-hud{width:calc(100vw - 135px)}
+  }
   @media(max-width:700px){#sq-hud{width:min(260px,calc(100vw - 24px));padding:6px 8px}#sq-hud .t{font-size:14px}#sq-hud .row{font-size:14px}#sq-hud .checkpoint{display:none}#sq-toasts{width:min(310px,calc(100vw - 24px))}#sq-help{max-width:180px;font-size:11px}}
   #sq-verse{position:fixed;top:16%;left:50%;transform:translateX(-50%);max-width:640px;width:90%;z-index:15;padding:14px 22px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
   #sq-verse.show{opacity:1}
@@ -3043,7 +3062,7 @@
   let playerSkinCache;
   function playerSkinMaterial() {
     if(!playerSkinCache){
-      const skin=playerSkinCache=new THREE.MeshPhongMaterial({color:0xf1c9a0,specular:0x17120e,shininess:9,emissive:0x19130d});
+      const skin=playerSkinCache=new THREE.MeshPhongMaterial({vertexColors:true,color:0xf1c9a0,specular:0x17120e,shininess:9,emissive:0x19130d});
       skin.onBeforeCompile=sh=>{
         sh.uniforms.sqSkyPower=S.daylight.strength;
         sh.fragmentShader='uniform float sqSkyPower;\n'+sh.fragmentShader.replace('#include <envmap_fragment>',`#include <envmap_fragment>
@@ -3145,11 +3164,27 @@
           }
         }
         if(id==='builder'||id==='scribe'){
-          for(let i=-3;i<=3;i++)o(i*.079,.274+.033*Math.sin(i*1.7),.327-.012*i*i,
-            .078,.073,.057,hair,.3);
+          for(let i=-4;i<=4;i++){
+            const a=i*.196;
+            o(.39*Math.sin(a),.248+.022*Math.sin(1.4*i),.356*Math.cos(a),
+              .077,.079,.065,i%3?hair:0x60341f,.38);
+          }
         }
       });
       const jacket=details(o=>{
+        // Weave the diagonal satchel straps around the back and sides of the torso.
+        const leather=id==='scribe'?0x654133:id==='fisherman'?0xc5a379:0x754328;
+        if(id==='builder'||id==='fisherman'||id==='scribe'){
+          const width={builder:.485,scribe:.371,fisherman:.402}[id];
+          for(let j=0;j<=32;j++){
+            const t=j/32,a=(t-.5)*2.8;
+            const y=.61+t*.59;
+            const x=Math.sin(a)*width,z=-Math.cos(a)*width*.98;
+            o(x,y,z,.056,.048,.036,leather,.43);
+            if(j%2===0)o(x,y+.021,z-.03,.009,.009,.01,0xffdda4);
+          }
+        }
+
         const trim=id==='builder'?0x693c29:0xffdc87;
         const r=rig.profile[1]-.01;
         const y=rig.profile[3]-rig.profile[2]/2+.04;
@@ -3174,6 +3209,47 @@
     const face=proto.face.clone(),jacket=proto.jacket.clone();
     face.name='ear-and-hair-detail';jacket.name='embroidered-robe';
     rig.head.add(face);jacket.position.y=-rig.robe.position.y;rig.robe.add(jacket);rig.trim={face,jacket};
+  }
+  // Cross sections from chin to temple. Leave the eye plane fixed for expressions and helmets.
+  function portrait(id){
+    const [jaw,cheek,chin,temple,brow]={
+      shepherd:[.93,1.035,.97,.99,.008], fisherman:[1.05,1.01,1.02,1,.016],
+      builder:[1.13,1.045,1.10,1.018,.018], scribe:[.9,.98,.94,.975,.011],
+      apostle:[1,1.02,1.06,.99,.015]
+    }[id]||[1,1,1,1,.01];
+    const shape=new THREE.SphereGeometry(.42,40,32),v=shape.attributes.position;
+    const bell=(d,w)=>Math.exp(-((d/w)**2));
+    const pigments=[];
+    for(let i=0;i<v.count;i++){
+      let x=v.getX(i),y=v.getY(i),z=v.getZ(i);
+      const cheekbone=bell(Math.abs(x)-.234,.097)*bell(y+.063,.083)*Math.max(0,z/.42);
+      x*=1+(jaw-1)*bell(y+.257,.104)+(cheek-1)*bell(y+.054,.102)+(temple-1)*bell(y-.178,.12);
+      if(z>0){
+        const rim=bell(Math.abs(x)-.152,.102);
+        z+=.021*cheekbone+(brow*bell(y-.157,.04)-.016*bell(y-.065,.064))*rim
+          +.014*bell(x,.067)*bell(y-.017,.092)+.022*bell(y+.25,.08)*bell(x,.15);
+      }
+      if(y<-.17)y+=(y+.17)*(chin-1);
+      v.setXYZ(i,x,y,z);
+      const warmth=.25*cheekbone+.105*Math.max(0,-y/.42);
+      pigments.push(1,1-warmth,1-warmth*.85);
+    }
+    shape.setAttribute('color',new THREE.Float32BufferAttribute(pigments,3));
+    shape.computeVertexNormals();shape.userData.portrait=id;
+    return shape;
+  }
+  // Shape a soft edge, hand-set gathers and asymmetric drape into a single cloth surface.
+  function gathered(mesh,style){
+    const v=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv;
+    for(let i=0;i<v.count;i++){
+      const u=uv.getX(i),f=1-uv.getY(i),x=v.getX(i),z=v.getZ(i);
+      const a=(u-.5)*Math.PI*2;
+      const folds=.052*Math.cos(8*a+.74*f)+.024*Math.sin(13*a-.45*f);
+      const k=1+folds*(.25+f*.75)+.04*Math.sin(f*Math.PI);
+      const dip=style==='mantle'? .05*Math.cos(a)+.019*Math.sin(a*3) : .06*Math.sin(a*2+.83)+.024*Math.cos(a*7);
+      v.setXYZ(i,x*k,v.getY(i)-dip*f,z*k);
+    }
+    mesh.geometry.computeVertexNormals();return mesh;
   }
   function buildPlayerMesh(role) {
     const g = new THREE.Group();
@@ -3215,7 +3291,7 @@
     const belt = new THREE.Mesh(new THREE.CylinderGeometry(waist+.033,waist+.045,.115,24),mat(0x5c3d22));
     belt.name='waist-belt';belt.scale.z=.955;
     belt.position.y = 0.75; body.add(belt);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 16), skin);
+    const head = new THREE.Mesh(portrait(role.id), skin);
     head.position.y = 1.55; head.castShadow = true; head.name='player-head';body.add(head);
     let fabric=null;const headParts=[head];const headwearStart=body.children.length;
     // headwear: each role has its own, so kids can tell them apart at a glance
@@ -3258,8 +3334,8 @@
     const panel=(x,y,z,w,h,d,c)=>{const m=new THREE.Mesh(roundedBox(w,h,d,.025),c||cloth);m.position.set(x,y,z);clothing.add(m);return m;};
     if(role.id==='shepherd'){
       // Open shoulder mantle leaves the face, hands and blue robe clear.
-      const mantle=new THREE.Mesh(new THREE.CylinderGeometry(.39,.55,.36,18,1,true,.65,Math.PI*2-1.3),charMat(0xd8ceb2,'cloth'));
-      mantle.position.set(0,1.14,-.03);clothing.add(mantle);
+      const mantle=new THREE.Mesh(new THREE.CylinderGeometry(.39,.55,.36,54,8,true,.65,Math.PI*2-1.3),charMat(0xd8ceb2,'cloth'));
+      mantle.position.set(0,1.14,-.03);clothing.add(gathered(mantle,'mantle'));
       panel(-.47,.75,.12,.17,.44,.15,charMat(0x8b6b42,'cloth'));
     }else if(role.id==='fisherman'){
       [-1,1].forEach(sd=>panel(sd*.4,1,.19,.18,.43,.12,charMat(0xe6d5ad,'cloth')));
@@ -3271,24 +3347,32 @@
       [-1,1].forEach(sd=>panel(sd*.28,1.13,.47,.12,.36,.055,charMat(0x8b5a2b,'cloth')));
       panel(-.49,.63,.06,.2,.32,.18,mat(0x67462b));
     }else if(role.id==='apostle'){
-      const cloak=new THREE.Mesh(new THREE.CylinderGeometry(.43,.68,1.05,20,1,true,.72,Math.PI*2-1.44),cloth);
-      cloak.position.set(0,.77,-.04);clothing.add(cloak);
+      const cloak=new THREE.Mesh(new THREE.CylinderGeometry(.43,.68,1.05,54,10,true,.72,Math.PI*2-1.44),cloth);
+      cloak.position.set(0,.77,-.04);clothing.add(gathered(cloak,'cloak'));
       panel(.2,1.2,.44,.12,.36,.055,charMat(0xe5d5b7,'cloth'));
     }
     mergeStatic(clothing,[]);
     const faceStart=body.children.length;
     const eyeM = glossy(0x1c1c1c), shineM = new THREE.MeshBasicMaterial({ color: 0xffffff }), browM = mat(0x4a3020);
     [-0.15, 0.15].forEach((x) => {
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 12), eyeM); e.scale.set(1, 1.18, 0.7);
+      const eyeShape=new THREE.SphereGeometry(.082,24,18);
+      const iris=[],points=eyeShape.attributes.position;
+      for(let k=0;k<points.count;k++){
+        const r=Math.hypot(points.getX(k),points.getY(k))/.082;
+        const light=Math.max(0,1-Math.abs(r-.72)*5)*(.53-4*points.getY(k));
+        iris.push(.56+light*3.7,.46+light*1.7,.45+light*.38);
+      }
+      eyeShape.setAttribute('color',new THREE.Float32BufferAttribute(iris,3));
+      eyeM.vertexColors=true;
+      const e = new THREE.Mesh(eyeShape, eyeM); e.scale.set(1, 1.18, 0.7);
       e.position.set(x, 1.6, 0.37); e.name = 'eye'; body.add(e);
       const sh = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), shineM);
       sh.position.set(x + 0.024, 1.635, 0.43); sh.name = 'eye'; body.add(sh);
       const sh2 = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), shineM);
       sh2.position.set(x - 0.022, 1.575, 0.43); sh2.name = 'eye'; body.add(sh2);
-      const brow = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 6), browM); brow.rotation.z = Math.PI / 2 + (x < 0 ? -0.15 : 0.15);
+      const brow = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-.058,0,-.006),new THREE.Vector3(0,.035,.008),new THREE.Vector3(.058,0,-.006)),8,role.id==='builder' ? .018:.013,6,false), browM); brow.rotation.z = (x < 0 ? -0.15 : 0.15);
       brow.position.set(x, 1.73, 0.36); brow.name = 'brow'; brow.userData.side = x < 0 ? -1 : 1; body.add(brow);
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf4a3a3, transparent: true, opacity: 0.7 }));
-      cheek.scale.set(1, 0.6, 0.4); cheek.position.set(x * 1.65, 1.5, 0.35); body.add(cheek);
+
     });
     const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 6, 12, Math.PI), mat(0x5b2a1a));
     smile.rotation.z = Math.PI; smile.position.set(0, 1.46, 0.4); smile.name = 'smile'; body.add(smile);
@@ -6825,7 +6909,7 @@
     const B=L.bounds;
     if(!B||!/^\d+-\d+$/.test(L.id))return;
     const w=Number(L.id.split('-')[0]),night=!!S.timeCfg.lamps;
-    const root=new THREE.Group(),pieces=[[],[],[],[]],dummy=new THREE.Object3D();
+    const root=new THREE.Group(),pieces=[[],[],[],[],[]],dummy=new THREE.Object3D();
     root.name='valley';S.art.detail.add(root);
     const V=S.valley={root,waterfalls:[],spray:[],ripples:[],clock:0,next:0,sun:S.sun.intensity,fill:S.daylight.fill.intensity,light:S.daylight.fill.color.clone(),cool:new THREE.Color(0xa3d5ff)};
     const add=(kind,x,y,z,a,b,c,color,roll=0)=>pieces[kind].push([x,y,z,a,b,c,color,roll]);
@@ -6916,6 +7000,158 @@
         paintSector(region[side<0?0:1][i],x,z,7+Math.sin(i*5+side)*3,side,i);
       }
     }
+    // Hand-placed horizon silhouettes. Coordinates are local to the end of the path.
+    // Keep the centre low for the camera, and all decorative ground beyond the island.
+    const scenes={
+      '1-1':'grove -18 12 1.2 | falls 13 17 1.1 | grove 23 14 .8',
+      '1-2':'falls -20 15 .8 | grove -10 19 1 | peak 21 25 .9',
+      '1-3':'ship -14 19 1.15 | peak 17 22 1.2 | pine 9 14 .7',
+      '1-4':'peak -18 23 1.1 | bow 0 27 1.05 | pine 14 15 .96',
+      '1-5':'zig -14 19 1.34 | town 12 20 .83 | clay 23 24 1.1',
+      '2-1':'camp -14 17 1.2 | camp -23 22 .85 | peak 17 18 .84',
+      '2-4':'peak -16 19 1.21 | grove 19 19 .82 | peak 10 25 .61',
+      '2-2':'palm -13 15 1 | palm -20 19 .71 | town 16 21 .84',
+      '2-3':'cliff -17 22 .77 | peak 14 26 1 | pine 19 13 .8',
+      '2-5':'grain -20 17 1 | grain -10 20 .76 | egypt 16 21 1',
+      '2-6':'egypt -20 23 .85 | palm -9 15 .7 | camp 17 20 1.13',
+      '3-1':'palm -15 15 1.1 | ship 9 23 .79 | egypt 19 26 .78',
+      '3-2':'peak -13 20 1.28 | cliff 18 21 1.15 | camp 9 13 .63',
+      '3-9':'egypt -15 18 1.16 | grain 14 20 .8 | palm 20 14 .8',
+      '3-3':'town -16 16 1 | egypt 23 27 .78 | town 12 19 .85',
+      '3-4':'cliff -20 23 1.2 | peak 16 19 1.25',
+      '3-5':'camp -19 18 1.18 | camp -10 21 .85 | camp 14 16 .93 | camp 22 23 .79',
+      '3-6':'peak -10 19 1.5 | peak -23 24 1.04 | cliff 17 20 .99',
+      '3-7':'camp -19 20 .75 | linen -9 19 1 | camp 17 16 1.05',
+      '3-8':'cliff -18 26 1 | town 19 25 .67 | palm 14 16 .78',
+      '4-1':'field -17 13 1.1 | field 14 16 .83 | town 19 24 .92',
+      '4-2':'linen -14 20 1.04 | pine -23 16 .81 | town 15 21 .81',
+      '4-3':'pine -19 19 1 | peak -10 24 .92 | field 16 15 1',
+      '4-4':'cliff -16 17 1.12 | cliff 17 21 .88 | pine 10 13 .77',
+      '4-5':'field -14 18 .94 | grove 15 17 .78 | town 21 26 .86',
+      '4-6':'portico -16 23 1.21 | pine 9 17 .93 | pine 17 19 1.13',
+      '5-1':'town -15 18 .98 | grain 19 20 .66 | pine 11 16 .74',
+      '5-2':'peak -15 20 1.29 | cliff 14 20 .94 | pine -23 16 .73',
+      '5-3':'ship -19 16 .81 | ship -8 22 .57 | town 15 22 1.02',
+      '5-4':'pine -15 18 .69 | peak 18 26 .88',
+      '5-5':'zig -15 23 1 | gate 17 19 1.14 | palm 9 17 .65',
+      '5-6':'gate -14 18 1.02 | zig 19 24 .98 | palm 12 15 .72',
+      '5-7':'palm -13 17 .8 | palm -19 19 1.13 | portico 15 22 1.16',
+      '5-8':'gate -17 19 1 | town 10 22 .71 | gate 22 21 .88',
+      '6-1':'town -14 20 .94 | field 16 18 .94 | pine 23 21 .76',
+      '6-2':'camp -17 19 .85 | palm 10 15 .94 | egypt 21 26 .68',
+      '6-4':'ship -13 17 .97 | ship 8 24 .67 | town 21 24 .8',
+      '6-3':'town -19 18 1.17 | town 14 19 .91 | palm 22 15 .87',
+      '6-5':'field -16 19 .76 | ship 13 24 .66 | grove 21 18 .87',
+      '6-6':'cliff -21 24 .78 | town 19 26 .55',
+      '7-1':'cliff -16 19 1.12 | town 15 20 .75 | palm 21 16 .88',
+      '7-2':'grove -13 17 1.05 | town 17 19 .94 | gate 24 23 .69',
+      '7-3':'gate -18 23 .82 | town -10 17 .82 | portico 17 26 .85',
+      '7-4':'cliff -21 25 .65 | town 22 29 .6',
+      '7-5':'grove -16 21 1 | cliff 20 23 .78 | pine 11 15 .84',
+      '8-1':'town -18 17 1.12 | portico 13 23 1 | town 24 20 .87',
+      '8-2':'portico -19 24 1.12 | town 12 17 1 | field 23 16 .75',
+      '8-3':'cliff -19 22 .86 | palm -10 14 .76 | peak 20 26 .85',
+      '8-4':'gate -15 18 1.21 | palm 13 14 .73 | town 21 23 .9',
+      '8-5':'town -15 19 1.08 | gate 18 22 .87 | pine 11 15 .66',
+      '8-6':'gate -19 18 .88 | portico 15 21 .87 | town 24 26 .72',
+      '8-7':'portico -14 19 1.29 | portico 19 25 .83 | pine 11 17 .79',
+      '8-8':'peak -22 27 .92 | cliff 16 25 .76',
+      '8-9':'falls -18 17 1.1 | grove -10 23 .95 | portico 18 24 1.1 | falls 24 16 .84'
+    };
+    V.scenery=[];
+    for(const row of (scenes[L.id]||'').split(' | ')){
+      if(!row)continue;
+      const [key,X,D,K]=row.split(' '),s=+K,x=(B.minX+B.maxX)/2+Number(X),z=B.minZ-D;
+      // Seat the hull in the actual water, including the lower sea beneath cliff levels.
+      const base=key==='ship'?(S.islandSeaY??S.waterY??0):0;
+      V.scenery.push({key,x,z,s,base});
+      const limestone=night?0xa49495:0xe4c59b,tile=0xb75d39,shade=night?0x5a5067:0x926456;
+      const shape=(kind,u,v,d,a,b,c,color,roll=0)=>add(kind,x+s*u,base+s*v,z+s*d,s*a,s*b,s*c,color,roll);
+      const block=(...args)=>shape(0,...args),rock=(...args)=>shape(1,...args),post=(...args)=>shape(2,...args);
+      if(key!=='ship'&&key!=='bow'){
+        const depth=Math.max(10,(2-(S.islandFloor??-17))/s);
+        // A broad foothill and a shelf under the soil prevent pedestal-shaped outcrops.
+        const bank=desert?0xa57859:0x4b7669, grass=desert?0xd09960:0x79a151;
+        shape(4,0,.5-depth/2,-1,13.7,depth+1,9.8,bank);
+        shape(4,0,-.2,-.7,10.1,3.4,7.2,grass);
+        for(let j=-3;j<=3;j++){
+          const u=j*2.52,lip=5.1-Math.abs(j)*.52;
+          rock(u,-1.8,lip,2.68,2.66+.56*Math.cos(j*4),1.88,bank);
+          rock(u,.29,lip-.19,2.44,1.17+.42*Math.sin(j*2),1.49,grass);
+          if(!desert&&key!=='falls'&&key!=='field')
+            rock(u+.43,1.31,lip-.55,1.34,.85+.56*Math.sin(j*3.44),1.21,green[(j+3)%4]);
+        }
+      }
+      switch(key){
+        case 'grove':case 'pine':
+          for(let j=-1;j<=1;j++){
+            const h=j===0?11:7;
+            post(j*4,h*.46,0,.57,h,.57,0x774833);
+            if(key==='pine')for(let k=0;k<4;k++)rock(j*4,h*.5+k*h*.19,0,2.5-k*.47,3.6-k*.3,2.6-k*.53,green[(k+j+2)%4]);
+            else for(let k=0;k<5;k++)rock(j*4+Math.sin(k*5)*2,h+Math.cos(k*4)*1.7,Math.cos(k*5),2.8,2.65,2.7,green[(k+j+1)%4]);
+          }break;
+        case 'falls':
+          for(const d of [-1,1])rock(d*3,2,0,4.4,10+d,4.7,0x627565);
+          block(0,2,3.8,4.1,17,.8,0x57b6cc);
+          for(let i=-2;i<=2;i++)block(i*.8,2,4.24,.36,16-i*i,.13,i%2?0xa9e9ea:0x83d4de);
+          rock(0,10,3.7,2.6,.67,1,0xc0edf0);break;
+        case 'peak':case 'cliff':
+          for(let i=-2;i<=2;i++){
+            const h=key==='peak'?16-4*Math.abs(i):11+2*Math.cos(i*3);
+            rock(i*3,0,0,4.84,h,5.2,desert?sand[(i+2)%3]:[0x767b89,0x646d77,0x87898a][(i+2)%3]);
+          }break;
+        case 'bow':
+          for(let k=0;k<5;k++)for(let i=0;i<=30;i++){
+            const a=(i/30*1.32-.16)*Math.PI,r=16-k*.79;
+            shape(3,r*Math.cos(a),r*Math.sin(a),0,.84,2.3,.48,[0xe99c81,0xf4c474,0xb3da82,0x70bace,0xb397cd][k],a);
+          }break;
+        case 'palm':
+          for(const d of [-1,1]){
+            post(d*2,6,0,.55,11,.56,0x805035,-d*.12);
+            for(let k=-3;k<=3;k++)rock(d*2.7+k,11.6-Math.abs(k)*.5,k%3,2.7,.79,1.2,green[(k+3)%4],-k*.24);
+          }break;
+        case 'ship':
+          rock(0,.48,0,8.7,2.9,2.35,0x744632);
+          post(0,6,0,.24,15,.24,0x654536);
+          block(0,11,.2,12,.28,.3,0x795238,-.1);
+          for(let k=-4;k<=4;k++)block(k*1.14,7.26-k*.09,1-k*k*.051,1.18,7.18-k*k*.071,.52,k%2?0xe7cf9f:0xf4e1b1);
+          break;
+        case 'camp':case 'linen':
+          for(const d of [-1,1])block(d*3.1,5.1,0,8,.44,8,key==='linen'?0xf0cb98:0x97503a,-d*.62);
+          for(let i=-2;i<=2;i++)post(i*2.34,3,3.78,.17,5,.17,0x78492b);
+          block(0,3.7,-2,9.5,5,1,key==='linen'?0x954e69:0xb67752);break;
+        case 'field':
+          for(let k=0;k<5;k++){
+            shape(4,0,.64+k*.67,4-2*k,7.64-k*.49,3.1,2.58,k%2?0xba8c38:0xe3b33d);
+            for(let j=-2;j<=2;j++)rock(j*2.23,2+k*.67+Math.sin(j*7)*.16,4-2*k,1.43,.69,1.06,j%2?0xe4b13b:0xefcb71);
+          }break;
+        case 'grain':
+          for(let j=-1;j<=1;j++){
+            post(j*4,5,0,2.25,9,2.25,0xc48859);rock(j*4,9.6,0,1.76,.84,1.76,0xe7b667);
+            block(j*4,7,1.84,.86,1.51,.29,shade);
+          }break;
+        case 'zig':
+          for(let j=0;j<6;j++){block(0,2+j*2,0,14-j*2,2.42,10-j*1.5,0xbd7c4a);block(0,3+j*2,0,14.4-j*2,.42,10.44-j*1.5,0xe6b675);}
+          break;
+        case 'town':
+          for(let j=-2;j<=2;j++){
+            const h=5+3*Math.cos(j*2.61+x);
+            block(j*3,1+h*.5,0,3.46,h,4,limestone);block(j*3,1+h,0,3.89,.54,4.49,tile);
+            for(let k=-1;k<=1;k+=2)shape(3,j*3+k*.74,h-.45,2.09,.72,1.43,.23,night?0xffcc79:shade);
+          }break;
+        case 'gate':case 'egypt':case 'portico':
+          for(const d of [-1,1]){
+            if(key==='egypt')post(d*4,6,0,3.82,11,3.77,0xd49859);
+            if(key==='gate')block(d*5.1,5,0,4,11,5,limestone);
+            for(let j=-1;j<=1;j++)post(d*(4+j*2.17),5,2.62,.59,9.5,.59,limestone);
+            block(d*5.2,10.6,0,4.35,.88,5.55,shade);
+          }
+          block(0,10,2,14.8,1.45,3.6,key==='egypt'?0x438289:limestone);
+          block(0,10.84,2,15.3,.42,4,tile);
+          if(key==='portico')for(const d of [-1,1])block(d*3.68,12.41,2,8.42,.64,4,tile,-.354*d);
+          break;
+      }
+    }
     if(L.id==='1-1'||L.id==='1-2'){
       for(const z of [-40,12,32]){
         const x=z<0?-7:6;
@@ -6948,7 +7184,7 @@
         drops.position.copy(flow.position);drops.frustumCulled=false;root.add(drops);V.spray.push(drops);
       }
     }
-    const shapes=[new THREE.BoxGeometry(),new THREE.DodecahedronGeometry(1),new THREE.CylinderGeometry(.73,1,1,8),new THREE.BoxGeometry()];
+    const shapes=[new THREE.BoxGeometry(),new THREE.DodecahedronGeometry(1),new THREE.CylinderGeometry(.73,1,1,8),new THREE.BoxGeometry(),new THREE.CylinderGeometry(.64,1,1,16)];
     pieces.forEach((rows,k)=>{
       if(!rows.length)return;
       const mesh=new THREE.InstancedMesh(shapes[k],k===3?new THREE.MeshBasicMaterial():new THREE.MeshLambertMaterial(),rows.length);
@@ -7337,11 +7573,12 @@
     const ridge = (R, hMin, hMax, mix, seed, mesa) => {
       const N = 144, pos = [], col = [], idx = [];
       const night = TC === TIMES.night, base = horizon&&horizon.color!==undefined?new THREE.Color(horizon.color):night ? gc.clone().multiplyScalar(0.3) : gc;      // at night: dark hills against the sky
-      const hiC = base.clone().multiplyScalar(desert && !night ? 1.08 : 0.9).lerp(sky, mix);
-      const lo = night ? hiC.clone().multiplyScalar(0.75) : base.clone().lerp(sky, Math.min(1, mix + 0.12));   // hazy feet by day, dark by night
+      const haze=night?sky:sky.clone().lerp(new THREE.Color(0x93c8e4),.38);
+      const hiC = base.clone().multiplyScalar(desert && !night ? 1.08 : 0.9).lerp(haze, mix);
+      const lo = night ? hiC.clone().multiplyScalar(0.75) : base.clone().lerp(haze, Math.min(1, mix + 0.24));   // hazy feet by day, dark by night
       for (let i = 0; i <= N; i++) {
         const a = i / N * Math.PI * 2;
-        let n = 0.5 + 0.5 * (0.55 * Math.sin(a * 3 + seed) + 0.3 * Math.sin(a * 7.3 + seed * 2.1) + 0.15 * Math.sin(a * 13.1 + seed * 0.7));
+        let n = 0.5 + 0.5 * (0.55 * Math.sin(a * 3 + seed) + 0.25 * Math.sin(a * 9 + seed * 2.1) + 0.13 * Math.sin(a * 17 + seed * 0.7) + 0.07*Math.sin(a*32+seed));
         if (mesa) n = n > 0.52 ? 0.78 + (n - 0.52) * 0.25 : n * 0.7;          // flat-topped desert mesas
         const x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R, top = edge + (hMin + (hMax - hMin) * n)*(horizon&&horizon.heightScale!==undefined?Math.max(.25,Math.min(2,horizon.heightScale)):1);
         pos.push(x, edge - 80, z, x, top, z);
@@ -7354,8 +7591,8 @@
       const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
       m.renderOrder = -0.5; S.scene.add(m); S.horizon.push(m);
     };
-    ridge(R0 + 85, 16, 36, TC === TIMES.night ? 0.55 : 0.66, 4.1, desert);
-    ridge(R0 + 32, 6, 15, TC === TIMES.night ? 0.3 : 0.38, 1.3, desert);
+    ridge(R0 + 85, 9, 27, TC === TIMES.night ? 0.55 : 0.66, 4.1, desert);
+    ridge(R0 + 32, 2, 12, TC === TIMES.night ? 0.3 : 0.38, 1.3, desert);
     // the sun, a haze or the moon, low over the hills ahead (the camera looks along -z)
     S.skyGlows = [];
     const at = (az, el, d) => new THREE.Vector3(Math.sin(az) * Math.cos(el) * d, edge + Math.sin(el) * d, -Math.cos(az) * Math.cos(el) * d);
