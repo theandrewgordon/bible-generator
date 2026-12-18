@@ -74,8 +74,8 @@ def test_admin_can_see_private_game_with_noindex_and_inline_assets(client):
     response = client.get("/labs/light-lab")
     assert response.status_code == 200
     assert b"Light Lab" in response.data
-    assert b"Professor Atlas" in response.data
-    assert b"Dr. Lumi" in response.data
+    assert b"Start adventure" in response.data
+    assert b"Choose your lab partner" in response.data
     assert b"Fourteen" in response.data
     assert b"noindex" in response.data
     assert response.headers["Cache-Control"] == "private, no-store"
@@ -141,9 +141,27 @@ def test_light_lab_cards_and_artwork(client, monkeypatch, email, authorized, vis
         assert ('href="/labs/light-lab"' in body) == visible
         assert ('src="/labs/light-lab/opening.webp"' in body) == (visible and path == "/")
 
-    with client.get("/labs/light-lab/opening.webp") as image:
-        assert image.status_code == (200 if visible else 404)
-        if visible:
-            assert image.mimetype == "image/webp"
-            assert image.data[8:12] == b"WEBP"
-            assert image.headers["Cache-Control"] == "private, no-store"
+    for scene in ("opening", "welcome", "guides", "complete"):
+        with client.get(f"/labs/light-lab/{scene}.webp") as image:
+            assert image.status_code == (200 if visible else 404)
+            if visible:
+                assert image.mimetype == "image/webp"
+                assert image.data[8:12] == b"WEBP"
+                assert image.headers["Cache-Control"] == "private, no-store"
+
+
+def test_artwork_allowlist_and_saved_adventure(client):
+    as_user(client, "admin@example.test")
+    assert client.get("/labs/light-lab/unknown.webp").status_code == 404
+    state = {
+        "goal": 12,
+        "players": [{"id": "p1", "name": "Explorer", "guide": 0}],
+        "verses": [{"id": "kjv-0", "reference": "Psalm 119:105 (KJV)",
+                    "text": "Thy word is a lamp unto my feet, and a light unto my path."}],
+        "progress": {"p1": {"kjv-0": {"mastered": True, "challengeWins": 2}}},
+        "adventure": {"pid": "p1", "vid": "kjv-0", "mode": "solo"},
+    }
+    uri = "/labs/light-lab/state"
+    result = client.post(uri, json={"state": state}, headers={"X-CSRF-Token": "csrf-test"})
+    assert result.status_code == 200
+    assert client.get(uri).get_json()["state"] == state

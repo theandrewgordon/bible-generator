@@ -1839,10 +1839,12 @@ def _light_lab_response(response):
     return response
 
 
-@bp.get("/labs/light-lab/opening.webp")
-def light_lab_opening():
+@bp.get("/labs/light-lab/<scene>.webp")
+def light_lab_art(scene):
     _light_lab_admin_email()
-    artwork = Path(__file__).resolve().parents[1] / "content" / "light_lab" / "opening.webp"
+    if scene not in {"opening", "welcome", "complete", "guides"}:
+        abort(404)
+    artwork = Path(__file__).resolve().parents[1] / "content" / "light_lab" / f"{scene}.webp"
     return _light_lab_response(send_file(artwork, mimetype="image/webp"))
 
 
