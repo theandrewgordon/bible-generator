@@ -180,8 +180,19 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
  .practiceIcon{grid-row:span 2;margin:0}
  .gameIcons small{font-size:15px}
 }
-.verse,.restore{font-size:clamp(18px,1.6vw,23px);line-height:1.7;background:#fffdf2bd;border-block:1px solid #b58a4b77;padding:16px 6px;margin:16px auto;text-wrap:balance}
-.verse div + div{margin-top:.45em}
+.restore{font-size:clamp(18px,1.6vw,23px);line-height:1.7;background:#fffdf2bd;border-block:1px solid #b58a4b77;padding:16px 6px;margin:16px auto;text-wrap:balance}
+.warm .studyWord h3,.memoryAid h4{color:#00685e;font-size:17px;margin:0}
+.warm .studyWord .studyMeaning{font-size:clamp(22px,2vw,28px);font-weight:700;line-height:1.4;margin:6px auto 12px;text-wrap:balance}
+.memoryAid{border-block:1px solid #b58a4b77;margin:16px auto;padding:12px 0}
+.warm .studyExample{font-size:16px;margin-bottom:0}
+.memoryAid h4{color:#684720;font-size:16px}
+.verse{font-size:clamp(16px,1.25vw,18px);line-height:1.55;margin:7px auto;text-wrap:balance}
+.warm .repeatPrompt{font-size:16px}
+@media(max-width:720px){
+ .lessonGrid.studyWord{margin-top:10px;gap:10px}
+ .studyWord .mini{max-width:128px}
+ .studyWord .mini .headword,.studyWord .mini .edition,.studyWord .studyExample{display:none}
+}
 .verse strong,.restore b,.warm [role=status]{color:#00685e}
 .gap{display:inline-block;min-width:3em;border-bottom:2px solid #087973;color:transparent}
 .bank button{min-height:46px;border-radius:10px;box-shadow:0 3px #bf883e}

@@ -30,7 +30,8 @@ def test_quill_admin_preview(monkeypatch):
             assert response.status_code == 200
             assert b"Sentence Showdown" in response.data
             assert b"Word Warm-Up" in response.data
-            assert b"Read & Rhyme" in response.data
+            assert b"Memory rhyme" in response.data
+            assert b"I said the definition" in response.data
             assert b"Sing along" not in response.data
             assert b"<title>The World I Write</title>" in response.data
             assert b'alt="The World I Write"' in response.data
@@ -48,7 +49,10 @@ def test_warm_up_rhymes_include_card_meanings():
     deck = game.split("const deck = [", 1)[1].split("];", 1)[0]
     cards = [json.loads(row.strip().rstrip(",")) for row in deck.splitlines() if row.strip().startswith("[")]
     assert len(cards) == len(verses) == 100
+    lines = [line.strip().casefold() for couplet in verses.values() for line in couplet]
+    assert len(set(lines)) == 2 * len(cards)
     for word, meaning, *_ in cards:
+        assert len(verses[word]) == 2
         rhyme = " ".join(verses[word]).casefold()
         assert re.search(rf"\b{re.escape(word)}\b", rhyme), word
         assert meaning.rstrip(".").casefold() in rhyme, word
