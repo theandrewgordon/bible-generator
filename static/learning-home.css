@@ -174,15 +174,18 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
   .lh-light-lab {grid-template-columns:1fr}
 }
 
-/* Keep the valley visible around the cards and below the footer links. */
+/* A quiet paper wash behind the illustrations. */
 body:has(.learning-home) #maincontent.container {
   display: flow-root;
-  background: #fff9eb url("learning-home/valley.webp") center top / 100% 100% no-repeat;
+  background:
+    linear-gradient(155deg, rgba(237,246,241,.64), rgba(255,253,246,.74) 52%, rgba(233,243,241,.61)),
+    var(--lh-neutral-wash) center / 100% 100% no-repeat,
+    #f5f5ed;
 }
 .learning-home {
   width: min(1320px, 90%);
   margin: clamp(18px, 3vw, 48px) auto 0;
-  padding-bottom: clamp(240px, 23vw, 450px);
+  padding-bottom: clamp(24px, 3vw, 48px);
 }
 .lh-hero {
   min-height: 0;
@@ -220,13 +223,6 @@ body:has(.learning-home) #maincontent.container {
 @media (max-width: 1000px) {
   .lh-game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .lh-actions { align-items: flex-start; flex-direction: column; gap: 0 }
-  body:has(.learning-home) #maincontent.container {
-  display: flow-root;
-    background: linear-gradient(transparent, #fff9eb 80vw, #fff9eb calc(100% - 55vw), transparent calc(100% - 28vw)),
-      url("learning-home/valley.webp") center top / 100% auto no-repeat,
-      url("learning-home/valley.webp") center bottom / 100% auto no-repeat, #fff9eb;
-  }
-  .learning-home { padding-bottom: 30vw }
 }
 @media (max-width: 760px) {
   .learning-home { width: 92% }
