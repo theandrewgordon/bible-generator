@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quill &amp; Wonder</title>
+<title>Wonder of Writing</title>
 <style>
 :root {
 {% for sheet in ['room','menu','words','cast'] %}
@@ -16,10 +16,14 @@ body{margin:0;background:#e4cca1 var(--room) center/cover fixed;color:#112f42;fo
 main,nav,footer{width:min(94%,1090px);margin:auto;text-align:center}
 nav,footer,.row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 nav{justify-content:space-between;padding-top:14px}
-main:focus{outline:none}.home section:first-child .art{max-width:100%}.collection{grid-template-columns:repeat(2,minmax(0,1fr))}.home .art{max-width:158px}.home .tile{padding:4px;font-size:1em}.home section{padding:14px}header{text-align:center;margin:0 auto .35em;background:radial-gradient(ellipse closest-side,#fffcef 60%,transparent);padding:4px}
-h1,h2,h3,p{margin:0 0 .55em}
-h1{font-size:clamp(40px,6vw,70px);line-height:1.14;margin:0;letter-spacing:-.045em;text-shadow:0 1px white}
-h1 span,.gold{color:#b87309}
+main:focus{outline:none}.home section:first-child .art{max-width:100%}.collection{grid-template-columns:repeat(2,minmax(0,1fr))}.home .art{max-width:158px}.home .tile{padding:4px;font-size:1em}.home section{padding:14px}header{text-align:center;margin:0 auto 14px;position:relative;isolation:isolate;width:min(96%,760px)}
+header::before{content:"";position:absolute;inset:-8% -2%;z-index:-1;background:radial-gradient(ellipse closest-side,#fffdf5 60%,#fffcefcd 80%,transparent)}
+h1{margin:0}
+h1 img{display:block;width:min(90%,48vh);min-width:min(350px,94%);margin:auto}
+body:has(#links:empty) h1 img{width:min(96%,65vh,640px)}
+body:has(#links:empty) header{padding-top:12px}
+h2,h3,p{margin:0 0 .55em}
+.gold{color:#b87309}
 h2{line-height:1.12;font-size:clamp(27px,3.2vw,44px)}
 section,.paper,nav a,footer{background:linear-gradient(115deg,#fff2d6,#fffdf4 46%,#ffedcc);border:2px solid #bf883e;border-radius:21px;box-shadow:0 5px 0 #95602e,0 11px 22px #57331044;padding:clamp(14px,2.2vw,30px)}
 button,a,select,input,textarea{font:inherit;color:inherit}
@@ -47,11 +51,17 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
 .small{font-size:.83em}
 @media(max-width:720px){.home .tile .art{width:100%}.split{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{font-size:1em}.home section:first-child{display:none}nav{justify-content:center}.score{min-width:110px}}
 @media print{body,section{background:white;color:black;border:none;box-shadow:none}header,nav,footer,button,.noprint{display:none!important}.split{display:block}}
-@media(min-width:721px) and (max-height:840px){.home .tile .art{max-width:130px}.home h2{font-size:32px}.home .grid{margin:6px auto 10px;gap:8px}h1{font-size:50px}}
+@media(min-width:721px) and (max-height:840px){.home .tile .art{max-width:130px}.home h2{font-size:32px}.home .grid{margin:6px auto 10px;gap:8px}}
+@media(min-width:980px){
+ body:has(#links:empty) nav{position:absolute;left:3%;width:auto;top:5px;z-index:1;font-size:17px}
+ body:has(#links:empty) h1 img{max-width:54vw}
+}
+@media(max-width:720px){header::before{inset:-8% 0}}
 </style></head>
 <body>
 <nav><a href="/labs/admin">← Learning Admin</a><div class="row" id="links"></div></nav>
-<header><h1>Quill <span>&amp;</span> Wonder</h1><i>crafting a love of writing</i></header>
+<header>
+<h1><img src="data:image/webp;base64,{% include 'quill_art/masthead.html' %}" alt="Wonder of Writing"></h1></header>
 <main tabindex="-1"></main>
 <footer id="notice">Admin preview · Saved only in this browser · Use sample writing</footer>
 <script>

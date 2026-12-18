@@ -27,5 +27,8 @@ def test_quill_admin_preview(monkeypatch):
                 continue
             assert response.status_code == 200
             assert b"Sentence Showdown" in response.data
-            assert response.data.count(b"data:image/webp;base64,") == 4
+            assert b"<title>Wonder of Writing</title>" in response.data
+            assert b'alt="Wonder of Writing"' in response.data
+            assert b"crafting a love of writing" not in response.data
+            assert response.data.count(b"data:image/webp;base64,") == 5
             assert b'content="noindex,nofollow,noarchive"' in response.data
