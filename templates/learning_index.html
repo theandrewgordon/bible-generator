@@ -2,7 +2,7 @@
 {% block title %}Faith Sparks Learning | Learning Games for Families{% endblock %}
 {% set description = "Friendly learning games for homeschool families. Explore math, grammar, geography, and Latin with shared learner profiles and progress." %}
 {% set og_description = description %}
-{% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/trail.webp', v=static_v) %}
+{% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/millie-rowdy.webp', v=static_v) %}
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', filename='learning-home.css', v=static_v) }}">
 {% endblock %}
@@ -13,10 +13,9 @@
 {% set card_subjects = {'math-fact-rally': 'Math practice in a discovery journal', 'grammar-grove': 'Grammar puzzles in the grove', 'geo-detectives': 'Geography clues in the field atlas', 'latin-quest': 'Build Latin vocabulary'} %}
 <div class="learning-home">
   <section class="lh-hero" aria-labelledby="lh-title">
-    <img class="lh-hero-art" src="{{ url_for('static', filename='learning-home/trail.webp', v=static_v) }}" alt="" fetchpriority="high">
+    <img class="lh-hero-art" src="{{ url_for('static', filename='learning-home/millie-rowdy.webp', v=static_v) }}" alt="Millie the black Labrador and Rowdy the horse walk toward us along the path from the hillside village." fetchpriority="high">
     <div class="lh-hero-copy">
       <h1 id="lh-title">Choose your<br>next adventure.</h1>
-      <p>Short practice. Big discoveries. Pick a subject and jump in.</p>
       <div class="lh-actions">
         <a class="lh-button lh-button-primary" href="#learning-games">Explore the games</a>
         {% if session.user_info %}

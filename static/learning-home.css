@@ -318,3 +318,21 @@ body:has(.learning-home) .main-header .nav-link { color: #fff }
 .lh-hero-copy > p { text-wrap: balance }
 .lh-play-card:nth-child(odd) { background-position: left center }
 .lh-play-card:nth-child(even) { background-position: right center }
+
+.lh-hero-art { left: auto; right: 0; width: 60%; object-position: 26% center }
+.lh-hero::before { mask-image: linear-gradient(95deg, black 0 40%, transparent 50%) }
+@media (min-width:761px) and (max-width:1150px) {
+  .lh-hero {min-height: 0; aspect-ratio: 3.12}
+  .lh-hero-copy {width:46%;padding-block:1%}
+  .lh-actions {flex-direction:row; align-items:center;gap:6px}
+  .lh-actions .lh-button {min-height:38px;padding:.5rem;font-size:clamp(12px,1.45vw,15px)}
+  .lh-actions .lh-button-text {padding-inline:0}
+}
+@media(max-width:760px){
+  .lh-hero-art {width:100%;aspect-ratio:2;object-position:center}
+}
+@media(min-width:761px){
+  .lh-hero-art {mask-image:linear-gradient(90deg,transparent,black 13%)}
+}
+@media(max-width:760px){.lh-hero-art{mask-image:linear-gradient(transparent,black 5%)}}
+.lh-hero-copy > .lh-actions {margin-top: clamp(1rem, 1.8vw, 2rem)}
