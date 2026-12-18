@@ -54,6 +54,9 @@ const root=path.resolve(__dirname,'..');
   await page.goto(base+'/labs/scroll-quest/play');await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.SQSave);
   frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));await frame.waitForFunction(()=>window.SQSave);
   assert.equal(await frame.evaluate(()=>Object.keys(SQSave.read().levels).length),0);
+  // The live account-change case was exercised above. Leave the second account's
+  // page before switching back, so its cookie-change reload cannot cancel goto.
+  await page.goto('about:blank');
   await context.addCookies([{name:'sq_test_account',value:'first@example.test',url:base}]);
   await page.goto(base+'/labs/scroll-quest/play');await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.SQSave);
   frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));await frame.waitForFunction(()=>window.SQSave);
