@@ -165,7 +165,7 @@ function App(){
  const next=()=>{if(!result)dispatch({type:'skip',id:q.id,points:0,correct:false});dispatch({type:'next',length:deck.length});setReveal(false)};
  const homeLink=<a className="geo-return-home" href="/labs/learningadventure"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M2 11 12 2l10 9h-3v10h-5v-6h-4v6H5V11z"/></svg>Return to Home</a>;
  const learnerSelect=(id,value,onChange)=><label className="geo-field" htmlFor={id}>Learner<select id={id} value={value} onChange={e=>onChange(e.target.value)}>{profiles().map(player=>[gamePlayerId(player,'geo'),player.name]).map(([id,name])=><option key={id} value={id}>{name||'Learner'}</option>)}</select></label>;
- return <><Family game="geo"/><main className={"atlas "+(s.screen==='play'?'on-expedition':'')}><header className="atlas-hero"><div className="atlas-title"><h1><span>Geo</span>{' '}<span>You Know</span></h1><p>Explore the World, One Clue at a Time</p></div></header>
+ return <><Family game="geo"/><main className={"atlas "+(s.screen==='play'?'on-expedition':'')}><header className={'atlas-hero'+(s.screen==='home'&&setupStage==='guides'?'':' atlas-hero-compact')}><div className="atlas-title"><h1><span>Geo</span>{' '}<span>You Know</span></h1><p>Explore the World, One Clue at a Time</p></div></header>
  {!(s.screen==='home'&&setupStage==='map')&&<nav className="geo-home-navigation" aria-label="Return to Learning Adventure">{homeLink}</nav>}
  {s.screen==='home'?<section className={"geo-home expedition-home "+(setupStage==='map'?'geo-map-stage':'geo-guides-stage')}>
  {setupStage==='guides'?<div className="geo-setup-layout">

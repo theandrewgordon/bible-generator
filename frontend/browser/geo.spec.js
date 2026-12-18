@@ -213,3 +213,21 @@ test('Guide setup uses a compact responsive parchment sidebar with live controls
  await expect(page.locator('.geo-map-stage-tip')).toHaveCount(0);
  await expect(page.getByRole('link',{name:'Return to Home'})).toHaveAttribute('href','/labs/learningadventure');
 });
+
+test('Masthead is compact on desktop and preserves the original artwork proportions',async({page})=>{
+ await page.goto('/static/labs/geo-detectives.html');
+ const masthead=page.locator('.atlas-hero');
+ const home=await masthead.boundingBox();
+ expect(home.width/home.height).toBeCloseTo(3,1);
+ expect(home.width).toBeLessThanOrEqual(780);
+ await openExpeditionMap(page);
+ await expect(masthead).toHaveClass(/atlas-hero-compact/);
+ const map=await masthead.boundingBox();
+ expect(map.width/map.height).toBeCloseTo(3,1);
+ expect(map.width).toBeLessThanOrEqual(660);
+ expect(map.height).toBeLessThanOrEqual(home.height+1);
+ if(home.width>660)expect(map.height).toBeLessThan(home.height);
+ await page.getByRole('button',{name:/Ready to explore/}).first().click();
+ await expect(masthead).toHaveClass(/atlas-hero-compact/);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
+});

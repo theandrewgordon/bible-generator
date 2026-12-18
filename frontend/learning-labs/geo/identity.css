@@ -657,3 +657,20 @@
     background-size: 100% 100%;
   }
 }
+
+/* Preserve the approved 3:1 artwork and all its lettering. Scale the whole
+   composition instead of cropping the compass, globe, or landscape. */
+.atlas .atlas-hero {
+  width: 100%;
+  max-width: 780px;
+  margin-inline: auto;
+}
+.atlas .atlas-hero.atlas-hero-compact {
+  max-width: 660px;
+}
+@media (max-width: 680px) {
+  .atlas .atlas-hero,
+  .atlas .atlas-hero.atlas-hero-compact {
+    max-width: 100%;
+  }
+}
