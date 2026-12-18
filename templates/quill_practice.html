@@ -1,0 +1,382 @@
+const verses = {
+  tiptoed: ["On my toes, as soft as snow", "I tiptoed past the fox below"],
+  bounded: ["Up went the hare, over the hay", "He bounded forward all the way"],
+  sauntered: ["No need to hurry down the street", "I sauntered along on easy feet"],
+  misty: ["A little fog, a silver veil", "A misty morning on the trail"],
+  crackled: ["Snap, pop, a spark of light", "The fire crackled through the night"],
+  however: ["I hoped for sun to sail today", "However, rain came out to play"],
+  slipped: ["No one saw, no one knew", "I slipped behind the tree with you"],
+  darted: ["Quick as a flash, a streak of blue", "A bird darted past and out of view"],
+  prowled: ["Soft on the ground, nose down low", "The fox prowled where the mice might go"],
+  hazy: ["A blurry hill, a fuzzy view", "The hazy air was hard to see through"],
+  hissed: ["A long, sharp sound beside the lake", "Who hissed like that? A little snake"],
+  therefore: ["The stream was deep, the current wide", "Therefore we stayed on our side"],
+  galloped: ["Long, strong strides across the sand", "Rowdy galloped over the land"],
+  waddled: ["Side to side on little feet", "A duck waddled down the street"],
+  crept: ["Slow and quiet, step by step", "We crept around as Grandpa slept"],
+  soared: ["High in the sky, the eagle soared", "His wings spread wide as the wild wind roared"],
+  fluttered: ["Quick little flaps above the roses", "Wings fluttered past our noses"],
+  dived: ["Headfirst down in water blue", "The turtle dived and I did too"],
+  scrambled: ["Paws on rocks, up in a hurry", "We scrambled high with a skitter and scurry"],
+  trudged: ["Heavy feet that need a rest", "We trudged uphill to reach the crest"],
+  glided: ["Smooth as silk, without a sound", "A feather glided to the ground"],
+  whispered: ["Close to my ear, so soft and low", "She whispered what I longed to know"],
+  shouted: ["Across the field, I used my voice", "I shouted loud above the noise"],
+  gasped: ["A sudden breath, a big surprise", "I gasped to see the fireflies"],
+  giggled: ["Little laughs, a funny wiggle", "We giggled at the piglet’s jiggle"],
+  replied: ["A question came from far and wide", "I knew the answer and replied"],
+  asked: ["How do birds fly? What do they eat?", "I asked the owl across the street"],
+  warned: ["The ice was thin, the wind was strong", "I warned my friends what could go wrong"],
+  cheered: ["We called with joy as friends came near", "We cheered so loud that all could hear"],
+  explained: ["She told us how the river drained", "It all made sense when she explained"],
+  bubbled: ["Air came up, pop after pop", "The pond bubbled right to the top"],
+  rustled: ["Dry leaves brushed along the ground", "They rustled with a gentle sound"],
+  roared: ["Deep and loud across the shore", "The ocean roared a rolling roar"],
+  jingled: ["Little bells in silver rows", "They jingled as we shook our toes"],
+  pattered: ["Tap, tap, tap on window glass", "Rain pattered as we watched it pass"],
+  cawed: ["A crow sat high above the farm", "It cawed a harsh and loud alarm"],
+  creaked: ["The old door moved, the hinges squeaked", "A long high note each time it creaked"],
+  boomed: ["A deep, strong sound that shook my room", "The thunder boomed a mighty boom"],
+  buzzed: ["A steady hum around my knees", "The garden buzzed with busy bees"],
+  velvety: ["Soft and smooth against my nose", "A velvety petal on a rose"],
+  rough: ["Bump after bump along the bark", "A rough old tree stood in the park"],
+  sleek: ["Smooth and shiny in the light", "A sleek brown otter dives from sight"],
+  fragile: ["Handle with care, a little shake", "A fragile shell can crack and break"],
+  sticky: ["Honey clings to every paw", "Sticky drops upon my straw"],
+  fluffy: ["Soft and light and full of air", "A fluffy tail on Bonnie Hare"],
+  icy: ["Cold to the touch, a frosty slide", "An icy pond is far and wide"],
+  tangled: ["Twisted loops are all I’ve got", "My tangled yarn is one big knot"],
+  muddy: ["Wet brown dirt from head to toe", "Muddy paws wherever I go"],
+  gloomy: ["Dark and dim, a little gray", "A gloomy cave hid light away"],
+  brilliant: ["Bright, bright light across the bay", "A brilliant beam showed us the way"],
+  narrow: ["Side to side, just room for one", "A narrow path, a single-file run"],
+  vast: ["Far and wide, beyond our sight", "A vast blue sea of stars at night"],
+  ancient: ["Long before our tales were told", "An ancient tree grew tall and old"],
+  peaceful: ["Calm and quiet by the stream", "A peaceful place to sit and dream"],
+  bustling: ["Busy paws and moving feet", "A bustling crowd along the street"],
+  abandoned: ["Left behind, no boats in sight", "An abandoned dock at night"],
+  towering: ["High above the trees in town", "A towering peak looks down"],
+  curious: ["How does it work? I want to know", "A curious mind will grow and grow"],
+  nervous: ["What if I slip? What if I fall?", "I’m nervous as I catch the ball"],
+  proud: ["Look what we built, a boat for two", "I’m proud of me and proud of you"],
+  relieved: ["My missing friend came home today", "I’m relieved, my worry flew away"],
+  lonely: ["I wish a friend would come to play", "I feel so lonely here today"],
+  furious: ["So very angry, cheeks aglow", "I’m furious, I’ll breathe out slow"],
+  delighted: ["My heart is happy, light and bright", "I’m delighted by the sight"],
+  brave: ["I feel afraid but face the wave", "I paddle on, I’m being brave"],
+  eager: ["I’m ready now, let’s start the show", "I’m eager, set and glad to go"],
+  peeked: ["A quick little look, a tiny peek", "I peeked while playing hide and seek"],
+  gazed: ["My eyes stayed still as minutes passed", "I gazed until the sun set at last"],
+  examined: ["Each little line, each little spot", "I examined every dot"],
+  spotted: ["Hard to see among the trees", "I spotted two small bumblebees"],
+  searched: ["Under the rug, behind the door", "I searched for what I’d lost before"],
+  imagined: ["A purple sky, a moon of gold", "I imagined worlds in stories told"],
+  remembered: ["A day gone by came back to me", "I remembered climbing up that tree"],
+  compared: ["Alike or different, big or small", "I compared the shells to study them all"],
+  chose: ["So many flowers in pretty rows", "I chose just one, a little rose"],
+  first: ["Before the rest, before the fun", "First comes step number one"],
+  next: ["One step done, my boots are tied", "Next I take my pack outside"],
+  then: ["I packed my bag, I found my pen", "Then I set off down the glen"],
+  finally: ["After waiting night and day", "Finally the train came our way"],
+  meanwhile: ["I read a book beneath the pine", "Meanwhile you drew a twisty line"],
+  suddenly: ["Without a warning, quick as light", "Suddenly a kite took flight"],
+  until: ["I’ll wait right here beside the hill", "Until the air is calm and still"],
+  during: ["While the raindrops danced in May", "During the storm we stayed to play"],
+  before: ["The stars were out, the sky was gray", "Before the sun began the day"],
+  because: ["Why did we stop beside the lake?", "Because we saw a little snake"],
+  instead: ["I skipped the blue and picked the red", "I chose a different shade instead"],
+  together: ["Side by side in sunny weather", "We walked with one another, together"],
+  although: ["Although the wind was strong and cold", "We still went out to look for gold"],
+  also: ["I brought a book, a pencil too", "I also brought a pen for you"],
+  beneath: ["Under my paws, below my feet", "Beneath the snow the seeds sleep sweet"],
+  including: ["We packed some fruit to share in pairs", "Including apples, plums and pears"],
+  so: ["The creek was high, the water wide", "So we walked along the side"],
+  despite: ["The hill was steep, the trail was long", "Despite the climb we sang a song"],
+  evidence: ["Paw prints show who wandered through", "Evidence helps us see what’s true"],
+  observe: ["Watch with care, what do you see?", "Observe the buds upon the tree"],
+  research: ["Find trusted facts, read and search", "Study a topic, do research"],
+  reason: ["Why did the little bird fly by?", "A reason tells the answer why"],
+  opinion: ["I think the finest color is blue", "That’s my opinion, what about you?"],
+  plan: ["How shall we build? How shall we start?", "A plan shows how to make each part"],
+  conclusion: ["At the end, bring thoughts in tight", "A conclusion ties up what we write"],
+};
+// Word Warm-Up uses stable deck IDs. Keep practice separate from cards won in matches.
+let tune;
+function stopTune() {
+  if (!tune) return;
+  clearTimeout(tune.timer);
+  tune.audio.close();
+  tune = null;
+}
+function sing() {
+  window.speechSynthesis?.cancel();
+  const control = root.querySelector("#sing");
+  const tokens = [...root.querySelectorAll(".verse span")];
+  tokens.forEach((t) => t.classList.remove("beat"));
+  if (tune) {
+    stopTune();
+    control.textContent = "♫ Sing along";
+    return;
+  }
+  const audio = new AudioContext();
+  control.textContent = "■ Stop tune";
+  const rhythm = [0, 2, 4, 7, 4, 2, 0, 2, 4, 5, 7, 9, 7, 4, 2, 0];
+  let elapsed = 0;
+  const beats = tokens.map((token, i) => {
+    const start = elapsed,
+      last = !token.nextElementSibling;
+    const duration = last ? 0.85 : 0.32 + 0.045 * token.textContent.length;
+    elapsed += duration;
+    const note = audio.createOscillator(),
+      gain = audio.createGain();
+    const pitch = last ? (i === tokens.length - 1 ? 0 : 7) : rhythm[i % rhythm.length];
+    note.frequency.value = 293.66 * 2 ** (pitch / 12);
+    const at = audio.currentTime + start;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(0.15, at + 0.035);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + duration * 0.97);
+    note.connect(gain).connect(audio.destination);
+    note.start(at);
+    note.stop(at + duration);
+    return duration;
+  });
+  tune = { audio };
+  function highlight(i) {
+    tokens[i - 1]?.classList.remove("beat");
+    if (!tokens[i]) {
+      stopTune();
+      control.textContent = "♫ Sing along";
+      return;
+    }
+    tokens[i].classList.add("beat");
+    tune.timer = setTimeout(() => highlight(i + 1), beats[i] * 1000);
+  }
+  highlight(0);
+}
+function practice() {
+  reset();
+  const p = me(),
+    done = p.studied || [],
+    pending = p.lessons?.[p.lastLesson];
+  const next = pending?.id ?? deck.findIndex((_, i) => !done.includes(i));
+  const index = next < 0 ? 0 : next;
+  screen(`<section class="showdown warm"><h2>Play &amp; Practice</h2>
+    <div class="lessonGrid">
+      <div>${card(index, true)}</div>
+      <div><h3>1 · Word Warm-Up</h3>
+        <p>Sing it, fill the gaps, solve the puzzle and write the meaning.</p>
+        <progress aria-label="Words practiced" max="${deck.length}" value="${done.length}"></progress>
+        <p>${done.length} of ${deck.length} practiced</p>
+        <div class="row">${go((pending ? "Continue" : next < 0 ? "Review" : "Start") + " · " + deck[index][0], () => lesson(index))}
+        <select aria-label="Choose a word" id="pickWord"><option value="">Choose a word</option>
+          ${deck.map(([w], i) => `<option value="${i}">${done.includes(i) ? "✓ " : ""}${w}</option>`).join("")}</select></div>
+      </div>
+    </div>
+    <div class="matchLink"><b>2 · Sentence Showdown</b>
+      <p>${done.length >= 5 ? "Use your last five practiced words in a solo game." : "Practice five words to play a solo game with just those words."}</p>
+      <div class="row">${done.length >= 5 ? go("Play practiced words", () => play([user], true)) : ""}
+      ${btn("Full deck · Solo or siblings", () => setup())}</div></div>
+  </section>`);
+  root.querySelector("#pickWord").onchange = (e) => {
+    if (e.target.value !== "") lesson(Number(e.target.value));
+  };
+}
+const cleanWords = (s) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9’']+/g, " ")
+    .trim();
+function lesson(id) {
+  reset();
+  const p = me(),
+    [word, meaning] = deck[id],
+    words = cleanWords(meaning).split(" ");
+  const history = (p.lessons ??= {});
+  p.lastLesson = id;
+  const state = (history[id] ??= { id, step: 0, reps: 0, answer: "", clues: 0 });
+  save();
+  const { step, reps } = state;
+  const advance = () => {
+    state.step++;
+    lesson(id);
+  };
+  const names = ["Read & sing", "Fill the blanks", "Word puzzle", "Write it"];
+  const stage = step === 0 ? 0 : step <= 3 ? 1 : step - 2;
+  function paint(content) {
+    screen(`<section class="showdown warm">
+      <div class="row lessonTop">${btn("‹ All words", practice)}<strong>Word Warm-Up</strong><span>${stage + 1} of 4</span></div>
+      <div class="lessonGrid">
+        <div>${card(id, step !== 0)}</div>
+        <div><h2>${names[stage]}</h2>${content}</div>
+      </div></section>`);
+    if (root.getBoundingClientRect().bottom > innerHeight) root.scrollIntoView({ block: "start" });
+  }
+  if (!step) {
+    const verse = verses[word];
+    const listen = () => {
+      stopTune();
+      const button = root.querySelector("#sing");
+      if (button) button.textContent = "♫ Sing along";
+      root.querySelectorAll(".beat").forEach((t) => t.classList.remove("beat"));
+      speechSynthesis.cancel();
+      const voice = new SpeechSynthesisUtterance([word, meaning, ...verse].join(". "));
+      voice.lang = "en-US";
+      voice.rate = 0.83;
+      speechSynthesis.speak(voice);
+    };
+    paint(`<p>Read the meaning aloud. Say or sing the rhyme 3 to 5 times.</p>
+      <div class="verse">${verse
+        .map(
+          (line) =>
+            "<div>" +
+            line
+              .split(" ")
+              .map((w) => "<span>" + w + "</span>")
+              .join(" ") +
+            "</div>",
+        )
+        .join("")}</div>
+      <div class="row">${window.speechSynthesis ? btn("Listen", listen) : ""}
+      ${window.AudioContext ? '<button id="sing">♫ Sing along</button>' : ""}</div>
+      <p>${"★".repeat(reps)}${"☆".repeat(5 - reps)} · ${reps} of 5</p>
+      <div class="row">${
+        reps < 5
+          ? btn(
+              "I said or sang it",
+              () => {
+                state.reps++;
+                lesson(id);
+              },
+              reps < 3 ? "primary" : "",
+            )
+          : ""
+      }
+      ${reps >= 3 ? go("Fill the blanks →", advance) : ""}</div>`);
+    const button = root.querySelector("#sing");
+    if (button) button.onclick = sing;
+    return;
+  }
+  if (step <= 4) {
+    const puzzle = step === 4;
+    // Favor content words, rotating the first missing word each pass.
+    const indices = words.map((_, i) => i).sort((a, b) => words[b].length - words[a].length);
+    const gaps = indices.slice(step - 1, 2 * step - 1);
+    if (gaps.length < step) gaps.push(...indices.slice(0, step - gaps.length));
+    gaps.sort((a, b) => a - b);
+    const pieces = [];
+    if (puzzle) {
+      // Keep repeated words interchangeable, as in “side to side”.
+      const size = words.length > 6 && new Set(words).size === words.length ? 2 : 1;
+      for (let i = 0; i < words.length; i += size) pieces.push(words.slice(i, i + size).join(" "));
+    } else pieces.push(...gaps.map((i) => words[i]));
+    const extra = puzzle
+      ? []
+      : shuffle(
+          ["quietly", "bright", "jumped", "without", "behind", "quickly", "soft", "under"].filter(
+            (w) => !words.includes(w),
+          ),
+        ).slice(0, 2);
+    const bank = shuffle([...pieces, ...extra]);
+    if (bank.join(" ") === pieces.join(" ")) bank.reverse();
+    paint(`<p>${puzzle ? "Tap the pieces in order to rebuild the meaning." : "Round " + step + " of 3 · Fill the gaps from left to right."}</p>
+      <div class="restore" aria-live="polite"></div>
+      <div class="row bank">${bank.map((w) => `<button>${w}</button>`).join("")}</div>
+      <p role="status"></p><div id="continue" hidden>${go(step === 3 ? "Solve the puzzle →" : puzzle ? "Write it →" : "Next round →", advance)}</div>`);
+    let count = 0;
+    const message = root.querySelector('[role="status"]');
+    const draw = () => {
+      root.querySelector(".restore").innerHTML =
+        (puzzle ? pieces : words)
+          .map((w, i) => {
+            const place = puzzle ? i : gaps.indexOf(i);
+            return place < 0
+              ? w
+              : place < count
+                ? "<b>" + w + "</b>"
+                : '<span class="gap" aria-label="blank">___</span>';
+          })
+          .join(" ") + ".";
+    };
+    draw();
+    const buttons = root.querySelectorAll(".bank button");
+    for (const button of buttons)
+      button.onclick = () => {
+        if (button.textContent !== pieces[count]) {
+          message.textContent = "Try another piece. It starts with “" + pieces[count][0] + "”.";
+          return;
+        }
+        button.disabled = true;
+        count++;
+        draw();
+        message.textContent = "That fits!";
+        if (count === pieces.length) {
+          root.querySelector(".bank").hidden = true;
+          root.querySelector("#continue").hidden = false;
+          message.textContent = "✓ " + word + " — " + meaning;
+          root.querySelector("#continue button").focus();
+        }
+      };
+    return;
+  }
+  function complete() {
+    const done = (p.studied ??= []);
+    if (done.includes(id)) done.splice(done.indexOf(id), 1);
+    done.push(id);
+    delete history[id];
+    delete p.lastLesson;
+    save();
+    reset();
+    const next = deck.findIndex((_, i) => !done.includes(i));
+    screen(`<section class="showdown warm"><div class="lessonGrid"><div>${card(id)}</div>
+      <div><h2>★ Word practiced!</h2><p>${esc(p.name)} · ${done.length} of ${deck.length} words</p>
+      <div class="row">${next >= 0 ? go("Next word · " + deck[next][0], () => lesson(next)) : ""}
+      ${done.length >= 5 ? go("Play practiced words", () => play([user], true)) : ""}
+      ${btn("All words", practice)}</div></div></div></section>`);
+  }
+  function hint() {
+    return [
+      "",
+      "First word · " + words[0],
+      "First letters · " + words.map((w) => w[0] + "…").join(" "),
+      "Read it again · " + meaning,
+    ][state.clues];
+  }
+  paint(`<label for="recall">What does <b>${word}</b> mean? Write it from memory.</label>
+    <textarea id="recall" maxlength="500" autocomplete="off">${esc(state.answer)}</textarea>
+    <div class="row">${btn("Give me a clue", () => {
+      state.clues = (state.clues + 1) % 4;
+      save();
+      root.querySelector("#hint").textContent = hint();
+      field.focus();
+    })}${go("Check my meaning", compare)}</div>
+    <p id="hint" aria-live="polite">${hint()}</p>
+    <div id="review" aria-live="polite"></div>`);
+  const field = root.querySelector("#recall"),
+    review = root.querySelector("#review");
+  field.oninput = () => {
+    state.answer = field.value;
+    review.innerHTML = "";
+    save();
+  };
+  function compare() {
+    const typed = cleanWords(field.value);
+    if (!/[a-z]/.test(typed) || typed === word) {
+      review.textContent = "Try writing the meaning. Ask for a clue if you need one.";
+      return;
+    }
+    if (typed === cleanWords(meaning)) {
+      complete();
+      return;
+    }
+    review.innerHTML = `<p>Card meaning · <b>${meaning}</b></p>
+      <p>Read both aloud. Do they mean the same thing?</p>
+      <div class="row"><button id="retry">Try again</button><button id="agree">Yes, in my own words</button></div>`;
+    review.querySelector("#retry").onclick = () => {
+      state.clues = 0;
+      state.answer = "";
+      lesson(id);
+      root.querySelector("#recall").focus();
+    };
+    review.querySelector("#agree").onclick = complete;
+  }
+}

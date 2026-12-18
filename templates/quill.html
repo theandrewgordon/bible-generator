@@ -145,6 +145,32 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
  body:has(#links:empty) h1 img{max-width:calc(94vw - 380px)}
 }
 @media(max-width:720px){header::before{inset:-8% 0}}
+.warm{padding:clamp(14px,2.2vw,28px)}
+.warm p{margin:12px auto;max-width:42ch;text-wrap:pretty}
+.warm .row[hidden]{display:none}
+.warm .lessonTop{justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #b58a4b77;color:#005d58}
+.lessonGrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(18px,3vw,42px);align-items:center;margin:18px auto}
+.lessonGrid .wordCard{max-width:300px;margin:auto;font-size:16px}
+.lessonGrid .headword{font-size:1.65em}
+.lessonGrid .mini{display:block;max-width:260px}
+.warm h3{font-size:1.45em;margin:0}
+.warm .matchLink{border-top:1px solid #b58a4b77;padding-top:16px}
+.warm .matchLink p{max-width:60ch;font-size:16px}
+.verse,.restore{font-size:clamp(18px,1.6vw,23px);line-height:1.7;background:#fffdf2bd;border-block:1px solid #b58a4b77;padding:16px 6px;margin:16px auto;text-wrap:balance}
+.beat{background:#ffdf86;border-radius:5px}
+.restore b,.warm [role=status]{color:#00685e}
+.gap{display:inline-block;min-width:3em;border-bottom:2px solid #087973;color:transparent}
+.bank button{min-height:46px;border-radius:10px;box-shadow:0 3px #bf883e}
+.bank button:disabled{opacity:.45;box-shadow:none}
+.warm textarea{min-height:125px;margin:12px auto}
+@media(max-width:720px){
+ .lessonGrid{grid-template-columns:minmax(0,1fr);gap:14px}
+ .lessonGrid .mini{max-width:150px}
+ .lessonGrid .mini .headword{font-size:19px}
+ .lessonGrid .wordCard:not(.mini) .scene{max-width:165px;margin:auto}
+ .warm .lessonTop{font-size:14px;gap:5px}
+ .warm .lessonTop strong{order:-1;width:100%}
+}
 </style><link rel="stylesheet" href="{{ url_for('static', filename='learning-header.css', v=static_v|default(1)) }}">
 </head>
 <body>

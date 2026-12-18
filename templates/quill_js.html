@@ -57,6 +57,7 @@ function screen(body, home = false) {
   window.scrollTo(0, 0);
 }
 function reset() {
+  stopTune();
   window.speechSynthesis?.cancel();
   actions = [];
 }
@@ -80,7 +81,7 @@ function writerOptions(selected, exclude) {
 
 function welcome(content) {
   screen(`<div class="split home"><section><h2>How to Play</h2><ol>
-    <li>Choose your writing buddy.</li><li>Win words in a showdown.</li>
+    <li>Choose your writing buddy.</li><li>Learn words, then win cards.</li>
     <li>Write a story and earn a star!</li></ol><div class="notebook"></div></section>
     <section>${content}</section></div>`, true);
 }
@@ -152,22 +153,22 @@ function editWriter(editing = false, forMatch = false) {
 }
 function menu() {
   reset();
-  screen(`<section><h2>What would you like to do?</h2><div class="grid">${["Play & Practice", "Writer’s Workshop", "My Journal"].map((t, i) => btn(art("menu", [182, 586, 988][i], 292, 364, 292) + t, [setup, () => workshop(), () => journal()][i], "tile")).join("")}</div>
+  screen(`<section><h2>What would you like to do?</h2><div class="grid">${["Play & Practice", "Writer’s Workshop", "My Journal"].map((t, i) => btn(art("menu", [182, 586, 988][i], 292, 364, 292) + t, [practice, () => workshop(), () => journal()][i], "tile")).join("")}</div>
   ${btn("Switch Writer", start)} ${btn("Edit Profile", () => editWriter(true))} ${go("My Words · " + me().words.length, () => collection())}</section>`);
 }
 const deck = [
   ["tiptoed", "Walked quietly on the tips of the toes.", "The fox tiptoed into the den."],
-  ["bounded", "Leaped forward.", "The hare bounded over the log."],
+  ["bounded", "Leaped forward in a big jump.", "The hare bounded over the log."],
   ["sauntered", "Walked in a relaxed, unhurried way.", "The cat sauntered down the lane."],
   ["misty", "Filled with a light fog.", "The misty valley hid the trail."],
   ["crackled", "Made small, sharp popping sounds.", "The fire crackled in the grate."],
-  ["however", "Introduces a contrast.", "The trail looked easy. However, it was steep."],
+  ["however", "Introduces an idea that contrasts with another.", "The trail looked easy. However, it was steep."],
   ["slipped", "Moved quietly without being noticed.", "The fox slipped into the shadows."],
   ["darted", "Moved suddenly and quickly.", "The hare darted away."],
   ["prowled", "Moved stealthily while hunting.", "The cat prowled around the shed."],
   ["hazy", "Hard to see through.", "The hills looked hazy."],
   ["hissed", "Made a long, sharp s sound.", "Steam hissed from the kettle."],
-  ["therefore", "Introduces a result.", "It rained. Therefore, we stayed inside."],
+  ["therefore", "Introduces the result of something.", "It rained. Therefore, we stayed inside."],
   // Movement
   ["galloped","Ran fast with long, powerful strides, like a horse.","The mare galloped along the shore.","Movement"],
   ["waddled","Walked with short steps, rocking from side to side.","A duckling waddled down the path.","Movement"],
@@ -183,7 +184,7 @@ const deck = [
   ["shouted","Called out in a loud voice.","“Hello!” Rowdy shouted across the canyon.","Dialogue"],
   ["gasped","Drew in a quick breath of surprise.","Bonnie gasped as a butterfly flew close.","Dialogue"],
   ["giggled","Laughed in little bursts.","Millie and Thea giggled in their blanket tent.","Dialogue"],
-  ["replied","Gave an answer.","“I can show you,” Mateo replied.","Dialogue"],
+  ["replied","Gave an answer to someone.","“I can show you,” Mateo replied.","Dialogue"],
   ["asked","Spoke to find something out.","“Where will you sail?” Bonnie asked Everett.","Dialogue"],
   ["warned","Told someone about possible danger.","“The ice is thin!” Thea warned the otter.","Dialogue"],
   ["cheered","Called out to show support or joy.","Everett cheered as Millie crossed the finish line.","Dialogue"],
@@ -201,7 +202,7 @@ const deck = [
   // Texture
   ["velvety","Soft and smooth like velvet.","I touched a velvety rose petal.","Texture"],
   ["rough","Uneven and bumpy to the touch.","The bark felt rough against my palm.","Texture"],
-  ["sleek","Smooth and shiny.","Sunlight gleamed on the horse’s sleek coat.","Texture"],
+  ["sleek","Smooth and shiny on the surface.","Sunlight gleamed on the horse’s sleek coat.","Texture"],
   ["fragile","Easy to break or damage.","One touch popped the fragile bubble.","Texture"],
   ["sticky","Likely to cling to whatever touches it.","The honey left my fingers sticky.","Texture"],
   ["fluffy","Light, soft, and full of air.","The lamb had a fluffy white coat.","Texture"],
@@ -210,11 +211,11 @@ const deck = [
   ["muddy","Covered with wet dirt.","I left my muddy boots outside.","Texture"],
   // Setting
   ["gloomy","Dark and a little sad or scary.","A gloomy tower stood against the storm clouds.","Setting"],
-  ["brilliant","Shining very brightly.","A brilliant sunrise lit up the waves.","Setting"],
+  ["brilliant","Shining with a very bright light.","A brilliant sunrise lit up the waves.","Setting"],
   ["narrow","Only a short distance from side to side.","The narrow lane barely fit a cart.","Setting"],
   ["vast","Stretching over a huge space.","The desert seemed as vast as the sky.","Setting"],
-  ["ancient","Very, very old.","Vines covered the ancient temple.","Setting"],
-  ["peaceful","Calm and quiet.","Our canoe drifted across the peaceful lake.","Setting"],
+  ["ancient","Very old, from long ago.","Vines covered the ancient temple.","Setting"],
+  ["peaceful","Calm and quiet, with little disturbance.","Our canoe drifted across the peaceful lake.","Setting"],
   ["bustling","Full of busy activity and movement.","The market was bustling with animal shoppers.","Setting"],
   ["abandoned","Left behind and no longer used.","Wildflowers grew inside the abandoned cottage.","Setting"],
   ["towering","Rising high above everything nearby.","We looked up at the towering redwoods.","Setting"],
@@ -224,7 +225,7 @@ const deck = [
   ["proud","Pleased with something you or someone else did.","Thea was proud of her handmade vase.","Feelings"],
   ["relieved","Happy that a worry has gone away.","Bonnie was relieved to find Millie safe.","Feelings"],
   ["lonely","Sad because you wish you had company.","The lonely penguin longed for a friend.","Feelings"],
-  ["furious","Extremely angry.","Everett was furious when the storm ruined his nest.","Feelings"],
+  ["furious","Feeling very, very angry.","Everett was furious when the storm ruined his nest.","Feelings"],
   ["delighted","Very happy about something.","Thea was delighted to see the seeds fly.","Feelings"],
   ["brave","Ready to face something even when afraid.","Rowdy took a brave step into the cave.","Feelings"],
   ["eager","Excited and ready to do something.","Millie was eager to go for a walk.","Feelings"],
@@ -251,7 +252,7 @@ const deck = [
   // Connections
   ["because","Gives the reason something happened.","Thea stopped because a tree blocked the path.","Connections"],
   ["instead","In place of another choice.","The bridge was out. Bonnie hopped on stones instead.","Connections"],
-  ["together","With one another.","Thea and Bonnie walked together under one umbrella.","Connections"],
+  ["together","With one another as a group.","Thea and Bonnie walked together under one umbrella.","Connections"],
   ["although","Shows that something is true despite another fact.","Although the socks didn’t match, Millie wore them both.","Connections"],
   ["also","Adds another fact or item.","Thea packed a pencil and also tucked in a book.","Connections"],
   ["beneath","In a lower position, directly under something.","Millie found a bone beneath the soil.","Connections"],
@@ -429,7 +430,8 @@ deck.slice(12).forEach(([word, meaning, example, skill]) => {
   const clue = "Which word fits this clue? " + meaning;
   questions.push([skill, clue, line, clue, line, choices.split(" ")[0], choices]);
 });
-let order, turn, scores, team;
+{% include 'quill_practice.html' %}
+let order, turn, scores, team, practicedMatch;
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -466,8 +468,13 @@ function setup(opponent = user === 0 ? 1 : 0) {
     }),
   );
 }
-function play(ids) {
+function play(ids, practiced = false) {
   team = ids;
+  practicedMatch = practiced;
+  if (practiced) {
+    order = shuffle(me().studied.slice(-5));
+    return startRounds();
+  }
   // Pair different words from the same skill. Prefer unseen cards for both writers.
   const pools = new Map();
   questions.forEach(([skill], i) => {
@@ -496,6 +503,9 @@ function play(ids) {
     skills.add(questions[pick[0]][0]);
     order.push(...pick);
   }
+  startRounds();
+}
+function startRounds() {
   turn = 0;
   scores = Object.fromEntries(team.map(id => [id, 0]));
   round();
@@ -587,7 +597,7 @@ function finish() {
           })}</p>`,
       )
       .join("")}
-    ${go("Play again", () => setup(second))}</section>`);
+    ${go("Play again", () => practicedMatch ? play([user], true) : setup(second))}</section>`);
 }
 const used = (body, i) => new RegExp("\\b" + deck[i][0] + "\\b", "i").test(body);
 function collection(selected = me().words[0]) {
@@ -616,7 +626,7 @@ function collection(selected = me().words[0]) {
     <div class="grid collection">${slots.join("")}
       ${'<span class="cardBack" aria-hidden="true">✦</span>'.repeat(Math.max(0, 3 - slots.length))}
     </div>
-    ${go("Play Sentence Showdown", setup)}</section>
+    ${btn("Word Warm-Up", practice)} ${go("Play Sentence Showdown", setup)}</section>
     <section class="displayCard" aria-live="polite">${selected === undefined ? "Win cards by choosing the best word for each sentence." : card(selected) + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
   if (!words.length) return;
   const find = root.querySelector("#findWord"), skill = root.querySelector("#skill");
