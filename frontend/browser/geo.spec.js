@@ -185,7 +185,7 @@ test('Guide selection and Expedition Map are distinct pages with working back an
 test('Guide setup uses a compact responsive parchment sidebar with live controls',async({page})=>{
  await page.goto('/static/labs/geo-detectives.html');
  const side=page.locator('.geo-setup-sidebar'), guides=page.locator('.geo-guide-picker');
- await expect(page.getByRole('link',{name:'Return to Home'})).toHaveAttribute('href','/labs/learningadventure');
+ await expect(page.getByRole('link',{name:'Return to Home'})).toHaveCount(0);
  await expect(side.getByRole('heading',{name:'How to Play'})).toBeVisible();
  await expect(side.locator('.labs-player-choices input').first()).toBeVisible();
  await expect(side.getByLabel('Scoring')).toBeVisible();
