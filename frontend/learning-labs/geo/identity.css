@@ -634,43 +634,29 @@
   }
 }
 
-/* Show the complete approved 3:1 watercolor masthead rather than cropping its
-   upper/lower edges inside the old, shallow game-header dimensions. */
-.atlas-hero,
-.on-expedition .atlas-hero {
-  aspect-ratio: 3 / 1;
+/* Full-width, shallow masthead. Keep the original artwork proportions and
+   anchor the crop to the top so the compass, title and subtitle remain intact.
+   On narrow screens the full illustration retains its original 3:1 ratio. */
+.atlas .atlas-hero,
+.atlas .atlas-hero.atlas-hero-compact {
+  width: 100%;
+  max-width: none;
+  aspect-ratio: 4 / 1;
   min-height: 0;
   padding: 0;
-}
-.atlas-hero::before {
-  background-position: center;
-  background-size: 100% 100%;
-}
-@media (max-width: 680px) {
-  .atlas-hero,
-  .on-expedition .atlas-hero {
-    min-height: 0;
-    padding: 0;
-  }
-  .atlas-hero::before {
-    background-position: center;
-    background-size: 100% 100%;
-  }
-}
-
-/* Preserve the approved 3:1 artwork and all its lettering. Scale the whole
-   composition instead of cropping the compass, globe, or landscape. */
-.atlas .atlas-hero {
-  width: 100%;
-  max-width: 780px;
   margin-inline: auto;
 }
-.atlas .atlas-hero.atlas-hero-compact {
-  max-width: 660px;
+.atlas .atlas-hero::before {
+  background-position: center top;
+  background-size: cover;
+  mask-image: none;
 }
 @media (max-width: 680px) {
   .atlas .atlas-hero,
   .atlas .atlas-hero.atlas-hero-compact {
-    max-width: 100%;
+    aspect-ratio: 3 / 1;
+  }
+  .atlas .atlas-hero::before {
+    background-position: center;
   }
 }
