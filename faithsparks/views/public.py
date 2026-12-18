@@ -163,9 +163,7 @@ def index():
             return redirect(nxt)
     game_of_week = _get_game_of_week()
     learning_home = getattr(g, "site_kind", "printables") == "learning"
-    admin_email = str(session.get("user_email") or "").strip().casefold()
-    admins = {value.strip().casefold() for value in os.getenv("ADMIN_EMAILS", "").split(",") if value.strip()}
-    is_learning_admin = bool(google.authorized and admin_email and admin_email in admins)
+    is_learning_admin = bool(_learning_admin_email())
     return render_template(
         "learning_index.html" if learning_home else "index.html",
         user_info=session.get("user_info"),
@@ -346,6 +344,7 @@ def chess_coach_voice():
 def labs():
     return render_template(
         'labs.html',
+        is_learning_admin=bool(_learning_admin_email()),
         products=tuple(product for product in products_for('labs') if product.get('group') != 'learning'),
         maturity_labels=MATURITY,
         noindex=True,
@@ -1820,10 +1819,15 @@ def learning_adventure_latin():
 
 # Light Lab stays entirely outside public navigation and is available only to
 # explicit ADMIN_EMAILS users. Never place its UI or data under /static/.
-def _light_lab_admin_email():
+def _learning_admin_email():
     email = str(session.get("user_email") or "").strip().casefold()
     admins = {value.strip().casefold() for value in os.getenv("ADMIN_EMAILS", "").split(",") if value.strip()}
-    if not (email and email in admins and google.authorized):
+    return email if email and email in admins and google.authorized else None
+
+
+def _light_lab_admin_email():
+    email = _learning_admin_email()
+    if not email:
         abort(404)
     return email
 
@@ -1833,6 +1837,13 @@ def _light_lab_response(response):
     response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+@bp.get("/labs/light-lab/opening.webp")
+def light_lab_opening():
+    _light_lab_admin_email()
+    artwork = Path(__file__).resolve().parents[1] / "content" / "light_lab" / "opening.webp"
+    return _light_lab_response(send_file(artwork, mimetype="image/webp"))
 
 
 @bp.get("/labs/light-lab")
