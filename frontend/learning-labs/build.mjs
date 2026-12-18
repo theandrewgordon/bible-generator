@@ -20,6 +20,10 @@ for(const game of ['geo','math','latin']){
 const mathOut=path.join(repo,'static/labs/learning/math');
 let offline=fs.readFileSync(path.join(mathOut,'index.html'),'utf8');
 offline=offline.replace(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/g,(_,url)=>'<script type="module">'+fs.readFileSync(path.join(mathOut,path.basename(url)),'utf8').replaceAll('</script','<\\/script')+'</script>');
+// Keep the shared Learning header available in the take-home game.
+const header=fs.readFileSync(path.join(repo,'static/learning-header.css'),'utf8');
+const forest=fs.readFileSync(path.join(repo,'static/learning-home/paint/forest.webp'),'base64');
+offline=offline.replace('<link rel="stylesheet" href="/static/learning-header.css">', '<style>'+header.replace('learning-home/paint/forest.webp','data:image/webp;base64,'+forest)+'</style>');
 offline=offline.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g,(_,url)=>'<style>'+fs.readFileSync(path.join(mathOut,path.basename(url)),'utf8')+'</style>');
 offline=offline.replace(/\/static\/labs\/learning\/math\/[A-Za-z0-9_-]+\.(?:webp|png|jpg|svg|avif)/g,url=>{const file=path.join(mathOut,path.basename(url));const ext=path.extname(file).slice(1);return 'data:image/'+(ext==='svg'?'svg+xml':ext)+';base64,'+fs.readFileSync(file).toString('base64')});
 fs.writeFileSync(path.join(repo,'static/labs/learning/math-offline.html'),offline);

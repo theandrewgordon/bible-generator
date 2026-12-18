@@ -1,0 +1,64 @@
+/* One forest wash for the Learning homepage and game navigation. */
+:root {
+  --lh-forest-wash: linear-gradient(#103e35a3, #0d3b3599), url("learning-home/paint/forest.webp");
+}
+
+body :is(.main-header, nav.labs-family, .bee-header, .game-bar, .masthead,
+          .page-shell .topbar, .quill-nav, .transparent-lobby > .subtitle:first-child) {
+  --header-bg: #204f40;
+  background: var(--lh-forest-wash) center 39% / cover no-repeat #20513e;
+  color: white;
+}
+
+.main-header .nav-link,
+.bee-header :is(.bee-brand, .bee-home-link, .read-mode-control),
+.masthead a,
+.transparent-lobby > .subtitle:first-child a {
+  color: white;
+}
+
+body nav.labs-family {
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: max(16px, (100% - 1140px) / 2);
+  border: 0;
+  border-radius: 0;
+}
+nav.labs-family .labs-brand > span { color: #ffd379 }
+nav.labs-family a { color: white; font-weight: 800 }
+nav.labs-family a:hover, .bee-header .bee-home-link:hover { background: #ffffff24 }
+nav.labs-family a[aria-current=page], nav.labs-family .labs-share {
+  background: #fff7e6;
+  color: #204f40;
+}
+nav.labs-family .labs-share-fallback input { background: white; color: #204f40 }
+nav.labs-family :is(a, button):focus-visible { outline-color: #ffdb88 }
+
+.bee-header { flex-wrap: wrap }
+.bee-header .faithsparks-wordmark span { color: #ffda83 }
+.bee-header .read-mode-control select { color: var(--bee-navy); background-color: white }
+.bee-body .bee-brand.centered {
+  background: var(--lh-forest-wash) center 39% / cover #20513e;
+  color: white;
+  padding: .8rem;
+  border-radius: 12px;
+}
+.quill-nav, .transparent-lobby > .subtitle:first-child {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 3%;
+}
+.quill-nav a { color: #112f42 }
+
+/* Latin Quest mounts its subject links inside the site's content column. */
+#maincontent.container:has(> #labs-family[data-game="latin"]) {
+  max-width: none;
+  padding: 0;
+}
+nav.labs-family .labs-brand { flex-shrink: 0 }
+nav.labs-family > div { justify-content: center; min-width: 0 }
+nav.labs-family > div a { font-size: 14px }
+@media (max-width: 990px) {
+  body nav.labs-family { flex-direction: column; gap: 4px; padding: 6px 10px }
+  nav.labs-family > div a { font-size: 12px; padding-inline: 8px }
+}

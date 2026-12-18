@@ -141,13 +141,14 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
 @media print{body,section{background:white;color:black;border:none;box-shadow:none}header,nav,footer,button,.noprint{display:none!important}.split{display:block}}
 @media(min-width:721px) and (max-height:840px){.home .tile .art{max-width:130px}.home h2{font-size:28px}.home .grid{margin:6px auto 10px;gap:8px}}
 @media(min-width:980px){
- body:has(#links:empty) nav{position:absolute;left:3%;width:auto;top:5px;z-index:1;font-size:17px}
+ body:has(#links:empty) nav{font-size:17px}
  body:has(#links:empty) h1 img{max-width:calc(94vw - 380px)}
 }
 @media(max-width:720px){header::before{inset:-8% 0}}
-</style></head>
+</style><link rel="stylesheet" href="{{ url_for('static', filename='learning-header.css', v=static_v|default(1)) }}">
+</head>
 <body>
-<nav><a href="/labs/admin">← Learning Admin</a><div class="row" id="links"></div></nav>
+<nav class="quill-nav"><a href="/labs/admin">← Learning Admin</a><div class="row" id="links"></div></nav>
 <header>
 <h1><img src="data:image/webp;base64,{% include 'quill_art/masthead.html' %}" alt="The World I Write"></h1></header>
 <main tabindex="-1"></main>

@@ -8,9 +8,11 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Light Lab · Discovering the Light of God’s Word</title>
   <style>{% include 'labs_light_lab_css.html' %}</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='learning-header.css', v=static_v|default(1)) }}">
 </head>
 <body>
 <div class="page-shell" id="light-lab">
+  <div class="game-viewport">
   <header class="topbar">
     <a class="small-brand" href="/" aria-label="Faith Sparks Learning Labs">✦ <strong>Faith Sparks Learning</strong></a>
     <nav class="top-actions" aria-label="Light Lab">
@@ -28,6 +30,7 @@
     <div id="save-status" class="save-status" role="status" aria-live="polite"></div>
     <div id="screen" class="game-screen" aria-live="polite"><div class="intro-message">Opening your laboratory…</div></div>
   </main>
+  </div>
   </div>
   <footer class="lab-notices" aria-label="Light Lab credits and notices">
     <p><strong>Scripture.</strong> Scripture quotations marked (NLT) are taken from the

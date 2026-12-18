@@ -392,6 +392,9 @@
     </script>
     <!-- End Meta Pixel Code -->
     {% endif %} {% block head_extra %}{% endblock %}
+    {% if g.site_kind == 'learning' or request.path.startswith(('/labs/learningadventure', '/labs/latin-quest', '/labs/reading-quest', '/labs/scroll-quest', '/labs/games', '/play', '/family-game-night')) %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='learning-header.css', v=static_v|default(1)) }}">
+    {% endif %}
   </head>
 
   <!-- Utilities: mobile nav + sticky header (+ usage chip refresh) -->

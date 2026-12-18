@@ -257,14 +257,12 @@ body:has(.learning-home) {
   --lh-muted: #374e45;
   --lh-green: #1e533f;
   --lh-neutral-wash: url("learning-home/paint/paper.webp");
-  --lh-forest-wash: linear-gradient(#103e35a3, #0d3b3599), url("learning-home/paint/forest.webp");
 }
-body:has(.learning-home) .main-header, .lh-family, .lh-button-primary {
+.lh-family, .lh-button-primary {
   background: var(--lh-forest-wash);
   background-color: #20513e; background-size: cover; background-position: center;
   color: white;
 }
-body:has(.learning-home) .main-header { background-position: center 39%; --header-bg: #204f40 }
 body:has(.learning-home) .brand-name, .learning-home :is(h1,h2,h3,.lh-play-card strong,.lh-footer-brand) {
   font-family: var(--lh-font-display);
   font-variation-settings: "SOFT" 85, "WONK" 1;
@@ -311,7 +309,6 @@ body:has(.learning-home) .nav-links a, .lh-button, .lh-card-link { font-weight: 
   .lh-hero-art { mask-image: linear-gradient(transparent, black 19%) }
   body:has(.learning-home) .brand-name { font-size: clamp(.92rem, 4.4vw, 1.12rem) }
 }
-body:has(.learning-home) .main-header .nav-link { color: #fff }
 .lh-card-copy, .lh-play-card, .lh-footer, .lh-plus-note span, .lh-together .lh-section-heading > div {
   background-image: linear-gradient(#fffdf439, #fffdf439), var(--lh-neutral-wash);
 }
