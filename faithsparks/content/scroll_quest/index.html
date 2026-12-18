@@ -179,7 +179,14 @@
     body:has(#home:not([hidden])) .tip{margin:16px auto 0;max-width:780px;line-height:1.5}
     @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   </style>
-</head>
+<style>
+    #outings-open{display:block;color:#ffe5a6;font:bold 18px Georgia;text-decoration:none;margin:10px auto 0;padding:10px;border:1px solid #daa652;border-radius:14px;background:#153f3c}
+    #outing-tabs{justify-content:center}
+    .outing{display:flex;gap:14px;align-items:center;border:2px solid #efba61;background:linear-gradient(110deg,#fff1c8,#f0d79c);color:#4a301c;text-decoration:none;padding:10px;border-radius:15px;margin:10px auto;box-shadow:0 4px #432c1a}
+    .outing svg{width:20%;max-width:104px;border-radius:9px;flex-shrink:0}
+    .outing b{font:700 20px Georgia}.outing small{display:block;font:14px/1.35 system-ui;margin-top:4px}
+    .outing.waiting{background:#194344;color:#e5dbbf;border-color:#668782;box-shadow:none}.waiting svg{filter:saturate(.35)}
+    </style></head>
 <body>
   <h1>Scroll Quest</h1>
   <p class="sub">“Thy word is a lamp unto my feet, and a light unto my path.” — Psalm 119:105</p>
@@ -198,8 +205,12 @@
     <a id="continue" class="big" hidden>▶ Continue</a>
     <a id="again" class="big small" hidden>🔁 Play again</a>
     <button hidden id="atlas-open">Explore the islands · M / Y</button>
-    <button id="list" hidden aria-expanded="false" aria-controls="catalog">Chapter list</button></div></div>
+    <button id="list" hidden aria-expanded="false" aria-controls="catalog">Chapter list</button><a hidden id="outings-open" href="#outings">Family outings</a></div></div>
     <div id="catalog" hidden></div><div id="tiles"></div>
+  </div>
+  <div id="outings" class="panel" hidden>
+    <a class="big small nav back" href="#">◀ Back</a>
+    <div class="ptitle">Family outings</div><div id="outing-tabs" class="tabs"></div><div id="outing-list"></div>
   </div>
   <div id="shelf" class="panel" hidden>
     <a class="big small nav back" href="#">◀ Back</a>
@@ -511,6 +522,9 @@
             const note=document.createElement('p');
             note.textContent='Discoveries '+(record.discovered||[]).length+' / '+(record.discoveryTotal||0)+'   ·   Scroll pieces '+(record.frags||0)+' / '+(record.fragTotal||0);
             if(record.discoveryTotal||record.fragTotal)d.appendChild(note);
+            if(Array.isArray(all.curios?.[d.dataset.id])){
+              const finds=document.createElement('p');finds.textContent='Field notes · '+all.curios[d.dataset.id].join(' · ');d.appendChild(finds);
+            }
             if(Array.isArray(record.discovered)&&record.discovered.length){
               const names=document.createElement('p');
               names.textContent=record.discovered.map(id=>Object.hasOwn(discoveryNames,id)?discoveryNames[id]:String(id).replace(/[-_]/g,' ')).join(' · ');
@@ -609,11 +623,47 @@
       function showBig(v) { big.querySelector('.bvt').textContent = '“' + v.text + '”'; big.querySelector('.bvr').textContent = v.ref; big.hidden = false; }
       big.onclick = function () { big.hidden = true; };
 
+      let outingPage=0;
+      function outings(){
+        const host=document.getElementById('outing-list'),tab=document.getElementById('outing-tabs');
+        tabs(tab,['Camp','Team games','Secret trails'],outingPage,j=>{outingPage=j;outings();});
+        host.innerHTML='';
+        const chapters=SQ.chapters();
+        function card(url,name,text,art,allowed=true){
+          const a=document.createElement(allowed?'a':'div');
+          a.className=allowed?'nav outing':'outing waiting';
+          if(allowed)a.href=url;
+          a.innerHTML=illustration(art)+'<div><b></b><small></small></div>';
+          a.querySelector('b').textContent=name;a.querySelector('small').textContent=text;
+          host.appendChild(a);
+        }
+        if(outingPage===0){
+          const count=Object.values(all.trails||{}).filter(t=>t?.done).length;
+          card('practice.html?camp=1','Visit our campsite',count+' / '+chapters.length+' keepsakes · Music, friends, outfits and a climbing yard',4);
+          card('practice.html','Practice yard','Try the lift, rope swing and spring pads.',1);
+          const tip=document.createElement('p');tip.className='psub';
+          tip.textContent='Double tap X, press V or tap Trick. Move to roll. Jump during a roll to leap. Try Trick in the air to pound, or stand still to help a friend climb.';
+          host.appendChild(tip);return;
+        }
+        if(outingPage===1){
+          for(const [key,name,id,rule] of SQ.games){
+            const open=SQ.canVisit(id,all),r=all.games?.[key];
+            const times=Object.entries(r?.best||{}).map(([n,s])=>n+'P '+Number(s).toFixed(2)+' s');
+            card('practice.html?game='+key,name,open?rule+(r?.done?' · Finished '+r.plays+'×':'')+(times.length?' · '+times.join(' / '):''):'Finish '+chapters.find(c=>c.id===id).name,+id[0],open);
+          }
+          return;
+        }
+        const note=document.createElement('p');note.className='psub';note.textContent='Each completed chapter opens a new trail. Find the hidden room and bring a keepsake to camp.';host.appendChild(note);
+        chapters.forEach(({id,name})=>{
+          const open=SQ.canVisit(id,all);
+          card('practice.html?trail='+id,name,open?(all.trails?.[id]?.done?'Keepsake at camp · Play again':'Find the hidden keepsake'):'Finish the chapter to open',+id[0],open);
+        });
+      }
       function openPanel(name) {
         showHome(true);
         panel = name; home.hidden = true;
         document.getElementById(name).hidden = false;
-        if (name === 'shelf') renderShelf(); else if (name === 'settings') renderSettings();
+        if(name==='outings')outings();else if (name === 'shelf') renderShelf(); else if (name === 'settings') renderSettings();
         focus(Math.max(1,items().findIndex(b=>b.getAttribute('aria-pressed')==='true'))); window.scrollTo(0, 0);
       }
       document.querySelectorAll('.panel .back').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); showHome(); }; });
@@ -750,7 +800,7 @@
 
       // choosing with a controller (D-pad / stick, A, B, LB / RB) or the keyboard (arrows, Enter, Esc)
       var i = -1, prev = {}, held = 0;
-      function items() { return Array.prototype.slice.call(document.querySelectorAll(panel ? '#' + panel + ' .nav' : current ? '#back, #worldview a.level' : '#continue, #again, #atlas-open, #list, .tile')).filter(function (a) { return !a.closest('[hidden]'); }); }
+      function items() { return Array.prototype.slice.call(document.querySelectorAll(panel ? '#' + panel + ' .nav' : current ? '#back, #worldview a.level' : '#continue, #again, #atlas-open, #list, #outings-open, .tile')).filter(function (a) { return !a.closest('[hidden]'); }); }
       function focus(k) {
         var list = items(); if (!list.length) return;
         i = (k + list.length) % list.length;
@@ -850,6 +900,9 @@
       }
       if(window.SQAtlas&&window.SQ){
         const list=document.getElementById('list'),catalog=document.getElementById('catalog');
+        const trips=document.getElementById('outings-open');
+        trips.hidden=false;trips.onclick=e=>{e.preventDefault();openPanel('outings');};
+        trips.innerHTML=SQ.icon('star')+' Family outings';
         list.hidden=false;
         if(!cont.hidden)cont.innerHTML=cont.innerHTML.replace('▶',SQ.icon('play','#82441d'));
         tiles.querySelector('[href="#shelf"] .nm').textContent='Bible journal';
@@ -861,7 +914,7 @@
         document.getElementById('atlas-open').onclick=openAtlas;
       }
       var start = (location.hash.match(/^#w(\d)/) || [])[1];
-      if (start) openWorld(start); else if (location.hash === '#shelf' || location.hash === '#settings' || location.hash === '#credits') openPanel(location.hash.slice(1)); else showHome();
+      if(start)openWorld(start);else if(window.SQ&&['#outings','#games','#trails'].includes(location.hash)){outingPage=['#outings','#games','#trails'].indexOf(location.hash);openPanel('outings');}else if (location.hash === '#shelf' || location.hash === '#settings' || location.hash === '#credits') openPanel(location.hash.slice(1)); else showHome();
 
       var btn = document.getElementById('reset');
       if (any && !window.SQ) btn.hidden = false; // Family saves owns reset in the full menu.

@@ -296,7 +296,14 @@ const LEVEL = {
     }
   },
 
+  animateReading(api,page,age,gentle){
+    if(page.scene!=='tomb'||!RISEN.doorLight)return;
+    const k=gentle?1:Math.min(1,age/2.8);
+    RISEN.doorLight.intensity=.3+1.2*k*k*(3-2*k);
+    RISEN.doorLight.position.y=3+1.8*k;
+  },
   storyScene(api,page) {
+    if(RISEN.doorLight){RISEN.doorLight.intensity=.3;RISEN.doorLight.position.y=3;}
     RISEN.readingScene=page&&page.scene||null;
     if(RISEN.tombView)Object.assign(RISEN.tombView,page&&page.scene==='tomb'?{yaw:-.18,height:8,back:18,focus:[0,1.8,20.8],pull:.45}:{yaw:-.18,height:8,back:16,focus:[-9,1.8,20.8],pull:.3});
   },
@@ -369,7 +376,7 @@ function risenTomb(api) {
   api.scenery(g);RISEN.tombDress=g;
   const stone=new T.Mesh(new T.CylinderGeometry(1.5,1.5,.5,28),api.texMat(0xb3a58b,'stone'));stone.rotation.x=Math.PI/2;stone.position.set(-5.6,1.5,20.6);stone.name='rolled-tomb-stone';stone.userData.landmark='rolled-stone';stone.castShadow=true;api.add(stone);RISEN.stone=stone;
   const rim=new T.Mesh(new T.TorusGeometry(1.27,.025,5,32),api.mat(0x93856f));rim.position.set(-5.6,1.5,20.86);api.add(rim);
-  const light=new T.PointLight(0xffe9ba,.3,7,2);light.position.set(-9,3,23);api.add(light);
+  const light=new T.PointLight(0xffe9ba,.3,7,2);light.position.set(-9,3,23);api.add(light);RISEN.doorLight=light;
 }
 function risenJarDetail(api,g) {
   const T=api.THREE,details=new T.Group(),mat=api.texMat(0xb88d61,'clay');

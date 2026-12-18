@@ -60,13 +60,13 @@
   const ARMOR = {
     sandals: { name: 'Sandals of Peace', icon: '👟', ref: 'Ephesians 6:15',
       verse: 'And your feet shod with the preparation of the gospel of peace;',
-      desc: 'Run faster and stride through mud!' },
+      desc: 'Sprint over mud and crumbling ledges!' },
     shield: { name: 'Shield of Faith', icon: '🛡️', ref: 'Ephesians 6:16',
       verse: 'Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.',
-      desc: 'Blocks one falling hit, then is lost.' },
+      desc: 'Slide downhill, deflect logs while rolling, or absorb one hit.' },
     helmet: { name: 'Helmet of Salvation', icon: '⛑️', ref: 'Ephesians 6:17',
       verse: 'And take the helmet of salvation, and the sword of the Spirit, which is the word of God:',
-      desc: 'Protects you from one bump!' },
+      desc: 'Break cracked blocks on secret trails or absorb one hit.' },
     sword: { name: 'Sword of the Spirit', icon: '📖', ref: 'Ephesians 6:17',
       verse: 'And take the helmet of salvation, and the sword of the Spirit, which is the word of God:',
       desc: 'The Word of God cuts through thorns!' },
@@ -75,7 +75,7 @@
       desc: 'Reveals hidden paths of truth for the whole team!' },
     breastplate: { name: 'Breastplate of Righteousness', icon: '🦺', ref: 'Ephesians 6:14',
       verse: 'Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;',
-      desc: 'Stops wind while equipped. Blocks one bump, then is lost.' }
+      desc: 'Resist wind, push trail blocks or absorb one hit.' }
   };
   const ARMOR_TYPES = Object.keys(ARMOR);
 
@@ -131,8 +131,8 @@
       const breeze=Math.sin(D.clock.value*.4)*.5+Math.sin(D.clock.value*.83)*.5;
       const weather=S.timeCfg===TIMES.storm||S.rain;
       const shade=S.gentleMotion||S.quality>=2?0:weather ? .12+.06*breeze:.034*(breeze+1);
-      S.sun.intensity=v.sun*(1-shade);
-      D.fill.intensity=v.fill+shade*.42;
+      S.sun.intensity=v.sun*(1-shade)*(1-.72*(S.campNight||0));
+      D.fill.intensity=(v.fill+shade*.42)*(1-.6*(S.campNight||0));
       D.fill.color.copy(v.light).lerp(v.cool,weather ? .42:0);
       if(v.windows)v.windows.material.color.setScalar(.94+.06*breeze);
     }
@@ -485,6 +485,7 @@
   #sq-help{position:fixed;bottom:14px;right:12px;max-width:220px;z-index:10;padding:6px 12px;font:12px/1.45 sans-serif;color:#ddd2be;pointer-events:none;transition:opacity 1.2s}#sq-help.gone{opacity:0}
   #sq-actions{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:11;display:grid;gap:8px;grid-template-columns:repeat(var(--sq-action-columns,1),minmax(0,1fr));pointer-events:none}
   .sq-edge{position:fixed;z-index:13;transform:translate(-50%,-50%);border:2px solid var(--player-color);background:#251d17ed;color:#fff4d6;border-radius:20px;padding:4px 9px;font:bold 13px sans-serif;pointer-events:none;white-space:nowrap}.sq-edge[hidden]{display:none}
+  body:has(#sq-actions:not(.hidden)) #sq-help{visibility:hidden}
   #sq-actions.hidden{display:none}.sq-action-card{padding:9px 14px;min-width:0;font:15px/1.4 sans-serif;border-color:var(--player-color,#d4af37)}
   .sq-action-player{font:bold 12px sans-serif;color:#fff;margin-bottom:4px}.sq-action-line{color:#fff6df}.sq-action-key{display:inline-block;min-width:28px;padding:0 5px;border:1px solid #f3d266;border-radius:5px;background:#493a1c;text-align:center;color:#fde68a}
   .sq-action-hint{font:13px/1.35 sans-serif;color:#e8d9b2;margin-top:4px}.sq-action-progress{height:5px;background:#514b37;border-radius:3px;margin-top:7px;overflow:hidden}.sq-action-progress>div{height:100%;background:#86efac}
@@ -725,6 +726,7 @@
     });
     if(tasks.length)h+='<div class="sq-task-summary">Tasks '+tasks.filter(t=>taskComplete(t.id)).length+'/'+tasks.length+' · Pause for all</div>';
     const fr = '●'.repeat(S.fragCount) + '○'.repeat(Math.max(0, S.fragments.length - S.fragCount));
+    if(L.outing?.turn)h+='<div class="row">P'+L.outing.turn+' · Take the next ring</div>';
     if (S.waiting) h += '<div class="row" style="color:#fde68a">🐾 ' + S.waiting + ' waiting behind <span style="font-weight:normal;font-size:12px">(look for the light)</span></div>';
     h += '<div class="small">' + SQ.icon('leaf','#96d978') + ' ' + S.leafCount + ' &nbsp; ' + SQ.icon('scroll') + ' '+fr + (S.gold ? ' &nbsp; ' + SQ.icon('star',S.goldGot?'#ffd553':'#aaa') : '') + '</div>';
     if(S.runStarted) {
@@ -767,7 +769,7 @@
       '<div class="sq-slots"></div><div class="sq-phones" style="display:none;gap:14px;align-items:center;margin:8px 0;font-size:14px"></div>' +
       '<details class="sq-help"><summary>Controls and how to join</summary><b>Join:</b> press A on a controller (the first controller becomes Player 1). Keyboard players join with <b>E</b> (WASD) or <b>Enter</b> (arrows). <b>Change character:</b> ◀ ▶ (A/D, ←/→ or D-pad). ' +
       '<b>In game:</b> A jumps. Hold X to run. Y uses nearby puzzles and character actions. B picks up / puts down items; with nothing to pick up, B calls the animals near you (or lifts / throws a friend). LT cheers; RT shares equipment. Keyboard / phone ACTION still does the nearest job. ' +
-      'Solve supply-cache clues for equipment: one copy per player. Gather at the scroll-and-lantern marker to finish. '+
+      '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll, jump during a roll to leap, or use Trick in the air to pound. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net.<br>Solve supply-cache clues for equipment: one copy per player. Gather at the scroll-and-lantern marker to finish. '+
       'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. '+
       'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</details>' +
       '<div class="sq-tag" style="text-transform:none;letter-spacing:0;margin:8px 0">Adventure: 2 hearts, 5 shared lives + 1 per teammate. Hits use up equipment; pits cost a life. Checkpoints restore hearts. Practice gives unlimited retries.</div>'+
@@ -899,7 +901,7 @@
   function leave(url) { if (UI.fade) UI.fade.classList.remove('out'); setTimeout(() => { if (url) location.href = url; else location.reload(); }, 380); }   // a soft fade, then go
   SQ.restart = function () {saveSetup();leave();};
   function goMenu() { leave('index.html'); }
-  function goNext() { saveSetup(); leave(window.SQ_BUILD&&SQ_BUILD.edition==='demo'?'index.html':'index.html?next=' + encodeURIComponent(S.level.id)); }
+  function goNext() { saveSetup();if(S.level.excursion)return leave(S.level.excursion==='trail'?'index.html#trails':'index.html#games'); leave(window.SQ_BUILD&&SQ_BUILD.edition==='demo'?'index.html':'index.html?next=' + encodeURIComponent(S.level.id)); }
   // the family's player setup carries over to the next level in this browser tab
   function saveSetup() {
     try { sessionStorage.setItem('scrollquest.setup', JSON.stringify(S.players.map((p) => (p.joined ? { device: p.device, role: p.roleIdx } : null)))); } catch (e) { /* storage blocked */ }
@@ -964,13 +966,13 @@
     const r = { mx: 0, mz: 0, cameraX: 0, cameraY: 0, cameraReset: false, jump: false, jumpP: false, act: false, call: false, carry: false, run: false, cheer: false, split: false, share: false, swap: false, swapBack: false, left: false, right: false, pause: false, up: false, down: false };
     if (dev === 'kb1') {
       if (keys.KeyA) r.mx -= 1; if (keys.KeyD) r.mx += 1; if (keys.KeyW) r.mz -= 1; if (keys.KeyS) r.mz += 1;
-      r.jump = !!keys.Space; r.jumpP = !!pressedKeys.Space; r.run = !!(keys.ShiftLeft || keys.ShiftRight);
+      r.jump = !!keys.Space; r.jumpP = !!pressedKeys.Space; r.run = !!(keys.ShiftLeft || keys.ShiftRight);r.trick=!!pressedKeys.KeyV;r.runTap=!!pressedKeys.ShiftLeft;
       r.act = !!(pressedKeys.KeyE || pressedKeys.KeyF); r.share = !!pressedKeys.KeyQ; r.swapBack = !!pressedKeys.Tab && !!(keys.ShiftLeft || keys.ShiftRight); r.swap = !!pressedKeys.Tab && !r.swapBack;
       r.left = !!pressedKeys.KeyA; r.right = !!pressedKeys.KeyD; r.up = !!pressedKeys.KeyW; r.down = !!pressedKeys.KeyS;
       r.pause = !!pressedKeys.Escape; r.reread = !!pressedKeys.KeyR; r.catchup = !!pressedKeys.KeyC;
     } else if (dev === 'kb2') {
       if (keys.ArrowLeft) r.mx -= 1; if (keys.ArrowRight) r.mx += 1; if (keys.ArrowUp) r.mz -= 1; if (keys.ArrowDown) r.mz += 1;
-      r.jump = !!keys.Enter; r.jumpP = !!pressedKeys.Enter; r.run = !!keys.ControlRight;
+      r.jump = !!keys.Enter; r.jumpP = !!pressedKeys.Enter; r.run = !!keys.ControlRight;r.trick=!!pressedKeys.Comma;r.runTap=!!pressedKeys.ControlRight;
       r.act = !!pressedKeys.ShiftRight; r.share = !!pressedKeys.Slash; r.catchup = !!pressedKeys.Period;
       r.left = !!pressedKeys.ArrowLeft; r.right = !!pressedKeys.ArrowRight; r.up = !!pressedKeys.ArrowUp; r.down = !!pressedKeys.ArrowDown;
     } else if (isPad(dev)) {
@@ -989,10 +991,10 @@
         r.mz = az + (gpDown(i, 13) ? 1 : 0) - (gpDown(i, 12) ? 1 : 0);
         r.jump = gpDown(i, 0); r.jumpP = gpPressed(i, 0);
         if (dev.indexOf('gp') === 0) {
-          r.split = true; r.run = gpDown(i, 2); r.act = gpPressed(i, 3); r.carry = gpPressed(i, 1);   // hold X to run; Y = main action; B = pick up or call animals
+          r.split = true; r.run = gpDown(i, 2);r.runTap=gpPressed(i,2); r.act = gpPressed(i, 3); r.carry = gpPressed(i, 1);   // hold X to run; Y = main action; B = pick up or call animals
           r.swapBack = gpPressed(i, 4); r.swap = gpPressed(i, 5); r.cheer = gpPressed(i, 6); r.share = gpPressed(i, 7); r.catchup = gpPressed(i, 10);
         } else { // Compact touch/phone controllers retain their single contextual ACT button.
-          r.run = dev==='vpt'&&gpDown(i,6); r.act = gpPressed(i, 2) || gpPressed(i, 1); r.share = gpPressed(i, 3); r.swap = gpPressed(i, 5); r.catchup = gpPressed(i, 4);
+          r.trick=dev==='vpt'&&gpPressed(i,7);r.run = dev==='vpt'&&gpDown(i,6); r.act = gpPressed(i, 2) || gpPressed(i, 1); r.share = gpPressed(i, 3); r.swap = gpPressed(i, 5); r.catchup = gpPressed(i, 4);
         }
         r.pause = gpPressed(i, 9); r.reread = gpPressed(i, 8);
         const pl = gpPrev[i] ? gpPrev[i].ax[0] : 0;
@@ -1022,7 +1024,7 @@
     if (v === 'tap' || v === 'stick') return v;
     return Math.min(window.screen ? screen.width : 800, window.screen ? screen.height : 800) >= 600 ? 'tap' : 'stick';   // tablets tap, phones use the stick
   }
-  const TB = { jump: 0, act: 2, cheer: 3, catch: 4, swap: 5, run:6,pause:9,recenter:11 };
+  const TB = { jump: 0, act: 2, cheer: 3, catch: 4, swap: 5, run:6,trick:7,pause:9,recenter:11 };
   let touchUI = null;
   const tap = { target: null, act: false, jumpT: 0, stuckT: 0, lastD: 0, actT: 0 };
   function touchOwner() {
@@ -1108,6 +1110,7 @@
       #sq-touch .pause{right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));font-size:21px}
       #sq-touch .mode{right:calc(20px + max(44px,48px*var(--touch-scale)) + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));font-size:21px}
       #sq-touch .run{left:calc(20px + env(safe-area-inset-left,0px));bottom:min(calc(150px*var(--touch-scale)),calc(100vh - max(165px,var(--touch-hud-bottom,150px)) - max(44px,48px*var(--touch-scale))));width:calc(64px*var(--touch-scale));height:max(44px,calc(48px*var(--touch-scale)));border-radius:16px;font-size:13px}
+      #sq-touch .trick{left:calc(30px + max(64px*var(--touch-scale),44px) + env(safe-area-inset-left,0px));bottom:min(calc(148px*var(--touch-scale)),calc(100vh - 182px))}
       #sq-touch .look{position:fixed;right:calc(40px*var(--touch-scale));bottom:calc(224px*var(--touch-scale));color:#fff8e7;background:rgba(28,25,23,.35);border-radius:12px;padding:5px 9px;font:12px sans-serif;pointer-events:none}
       #sq-touch .base,#sq-touch .knob{position:fixed;border-radius:50%;pointer-events:none;display:none}
       #sq-touch .base{width:120px;height:120px;margin:-60px 0 0 -60px;border:2px solid #fff8e780;background:#1c19172e}
@@ -1118,6 +1121,7 @@
     const root=el('div',{id:'sq-touch'});
     root.innerHTML='<div class="base"></div><div class="knob"></div>'+
       '<button class="tb jump" data-b="jump" aria-label="Jump">JUMP</button><button class="tb act" data-b="act" aria-label="Use nearby things">Use</button>'+
+      '<button class="tb sm trick" data-b="trick" aria-label="Roll, brace or ground pound">Trick</button>'+
       '<button class="tb run" data-b="run" aria-label="Toggle running" aria-pressed="false">RUN</button>'+
       '<button class="tb sm swap" data-b="swap" aria-label="Change character">Role</button><button class="tb sm cheer" data-b="cheer" aria-label="Share equipment or cheer">Share</button>'+
       '<button class="tb sm recenter" data-b="recenter" aria-label="Recenter camera">CENTER</button>'+
@@ -2529,6 +2533,11 @@
   function updateJars(dt) {
     const act = S.players.filter((q) => q.joined && !q.bubble);
     for (const j of S.jars) {
+      const roller=!j.tipped&&j.kind!=='basket'&&!S.level.solemn&&act.find(p=>p.rollT&&Math.hypot(p.pos.x-j.x,p.pos.y-j.y,p.pos.z-j.z)<1.55);
+      if(roller){
+        tipJar(j,roller);j.mesh.visible=false;
+        if(j.blob)j.blob.visible=false;spawnPuff(j.x,j.y+.55,j.z,0xc37443,10);
+      }
       if (j.tipped) { if (j.t < 1) { j.t = Math.min(1, j.t + dt * 4); j.body.rotation.x = j.t * 1.45; j.body.position.y = Math.sin(j.t * Math.PI) * 0.15; } continue; }
       for (const p of act) if (Math.hypot(p.pos.x - j.x, p.pos.z - j.z) < 0.95 && Math.abs(p.pos.y - j.y) < 1.5) { tipJar(j, p); break; }
     }
@@ -4543,6 +4552,7 @@
       const t = (!special && modelTree(x, z, scale, round)) || treeMesh(scale, leafColor, round || special);   // (special trees are round and leafy)
       t.position.set(x, terrain(x, z), z);
       S.scene.add(t);
+      if(!S.level.solemn)(S.shakeTrees||(S.shakeTrees=[])).push({tree:t,x,z,ground:t.position.y,angle:t.rotation.z});
       groundBlob(x, z, 1.5 * scale, terrain(x, z));
       S.circles.push({ x, z, r: 0.6 * scale, top: terrain(x, z) + 99, on: true });
       S.fadeables.push({ obj: t, x, y: terrain(x, z) + 3.5 * scale, z, r: 2.4 * scale, a: 1 });
@@ -4948,9 +4958,9 @@
     const post=new THREE.Mesh(new THREE.BoxGeometry(.18,2,.18),texMat(0x795735,'wood'));post.position.set(o.from[0],o.from[1]+1,o.from[2]+.85);S.scene.add(post);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.28,.07,6,18),mat(0xe4b957));ring.position.set(o.from[0],o.from[1]+1.5,o.from[2]+.85);S.scene.add(ring);a.ring=ring;
     a.inter=api.interact({x:o.from[0],y:o.from[1],z:o.from[2],r:1.6,vRange:.75,whileHolding:true,label:o.label||'Swing across with your rope',
-      can:p=>!p.tools||!p.tools.rope?'Take your rope coil from the timber stand.':p.carriedBy||p.carrying||p.riding||p.seat?'Stand on foot to use the rope.':!p.onGround?'Land beside the rope marker.':!safeStanding(p,{x:a.to.x,y:a.to.y,z:a.to.z})?'The landing is not clear.':true,
+      can:p=>!p.armor.belt&&!p.tools?.rope?'Take your rope coil from the timber stand.':p.carriedBy||p.carrying||p.riding||p.seat?'Stand on foot to use the rope.':!p.onGround?'Land beside the rope marker.':!safeStanding(p,{x:a.to.x,y:a.to.y,z:a.to.z})?'The landing is not clear.':true,
       use(p){
-        if(p.ropeSwing||!p.tools||!p.tools.rope||!p.onGround||p.carriedBy||p.carrying||p.riding||p.seat)return;
+        if(p.ropeSwing||(!p.armor.belt&&!p.tools?.rope)||!p.onGround||p.carriedBy||p.carrying||p.riding||p.seat)return;
         const offset=api.players().length>1?[(p.slot%2-.5)*.85,(Math.floor(p.slot/2)-.5)*.85]:[0,0];
         const end=safeStanding(p,{x:a.to.x+offset[0],y:a.to.y,z:a.to.z+offset[1]})||safeStanding(p,{x:a.to.x,y:a.to.y,z:a.to.z});if(!end)return;
         p.ropeSwing={anchor:a,start:p.pos.clone(),end,t:0};p.vel.set(0,0,0);p.onGround=false;p.standingOn=null;
@@ -5070,7 +5080,7 @@
     if (!t) { showError('api.task: unknown task id "' + id + '"'); return; }
     if (t.count >= t.total) return;
     t.count = Math.min(t.total, t.count + n);
-    if (t.count >= t.total) {Audio.cue('task');S.checkpointRequest={at:S.objective&&S.objective.slice(),label:t.label};}                       // (the board ticks it off)
+    if (t.count >= t.total) {if(!S.level.solemn)api.activePlayers().forEach(p=>p.happyT=1.2);Audio.cue('task');S.checkpointRequest={at:S.objective&&S.objective.slice(),label:t.label};}                       // (the board ticks it off)
     renderHUD();
   }
   function addServant(p, pts, why) {
@@ -5175,7 +5185,7 @@
 
   function hitPlayer(p, fx, fz, kind, msg) {
     if (!p || p.bubble || p.hitCd > 0 || S.phase==='gameover') return;
-    p.hitCd = 1.2;stopRope(p,true);
+    resetTricks(p);p.hitCd = 1.2;stopRope(p,true);
     if (p.riding && kind !== 'landing') {
       const f = p.riding; dismount(p); Audio.sfx('bleat');
       const dx = p.pos.x - fx, dz = p.pos.z - fz, d = Math.hypot(dx, dz) || 1;
@@ -5300,7 +5310,7 @@
 
   function enterBubble(p, hazard, msg) {
     if (p.bubble || S.phase==='gameover') return;
-    stopRope(p,!!hazard);
+    resetTricks(p);stopRope(p,!!hazard);
     const fatal=hazard&&S.lifeMode!=='practice'&&S.runStarted&&S.phase==='play';
     const safe=safeReturn(p,fatal?S.checkpoint:p.lastSafe);
     if(hazard){const keep=S.lifeMode==='practice'?Object.keys(p.armor):(S.level.keepArmor||[]),kept={};keep.forEach(t=>{if(p.armor[t])kept[t]=true;});p.armor=kept;syncArmor(p);p.lifeEpoch=(p.lifeEpoch||1)+1;p.health=0;S.stats.deaths=(S.stats.deaths||0)+1;}
@@ -5592,6 +5602,7 @@
     renderLobby();
   }
   function leaveSlot(i) {
+    if(S.players[i])resetTricks(S.players[i]);
     const p = S.players[i];
     if (!p || !p.joined || i === 0) return;
     dropHeld(p);
@@ -5785,7 +5796,128 @@
     head.rotation.z+=((quiet?0:-m.bank*.62*amplitude)-head.rotation.z)*follow;
   }
 
+  // Tricks are deliberate. A double tap of Run is separate from holding it.
+  function resetTricks(p){
+    p.rollT=p.braceT=p.longT=p.popT=p.wallT=p.chain=0;
+    p.slam=false;p.perch=null;p.lastRun=null;p.lastSpring=null;
+    if(p.catchNet)p.catchNet.visible=false;
+  }
+  function launchHelper(p,power){
+    p.vel.y=power;p.sprung=true;p.onGround=false;p.standingOn=null;
+    p.jumpBuf=p.coyote=0;p.squash=1.18;p.perch=null;
+    Audio.sfx('jump');spawnPuff(p.pos.x,p.pos.y,p.pos.z,0xffd67c,5);
+  }
+  function stuntInput(p,i,dt){
+    for(const k of ['rollT','braceT','longT','popT','wallT','dustT','giggleT'])p[k]=Math.max(0,(p[k]||0)-dt);
+    if(i.runTap){
+      if(p.lastRun!=null&&S.time-p.lastRun<.32){i.trick=true;p.lastRun=null;}
+      else p.lastRun=S.time;
+    }
+    if(S.level.solemn||p.holding||p.carrying||p.riding||p.stun>0||p.ropeSwing||p.seat){
+      resetTricks(p);return;
+    }
+    const push=Math.hypot(i.mx,i.mz),moving=push>.28;
+    if(moving||i.jumpP)p.braceT=0;
+    if(i.trick){
+      if(!p.onGround&&!p.perch){
+        p.slam=true;p.sprung=false;p.vel.y=-22;p.vel.x*=.22;p.vel.z*=.22;
+        p.rollT=p.longT=p.jumpBuf=p.coyote=0;
+      }else if(moving){
+        p.rollT=.5;p.rollX=i.mx/push;p.rollZ=i.mz/push;
+        p.dustT=0;Audio.sfx('pop');
+      }else{
+        p.braceT=3.5;
+        if(p.role.id==='fisherman'&&!p.catchNet){
+          const net=p.catchNet=new THREE.Group();S.scene.add(net);
+          const hoop=new THREE.Mesh(new THREE.TorusGeometry(1.44,.067,6,24),mat(0xe2ac44));
+          hoop.rotation.x=Math.PI/2;net.add(hoop);
+          for(let j=-3;j<=3;j++)for(let d=0;d<2;d++){
+            const cord=new THREE.Mesh(new THREE.BoxGeometry(2*Math.sqrt(2.07-j*j*.16),.024,.026),mat(0xfff2c2));
+            cord.rotation.y=d*Math.PI/2;cord.position.set(d*j*.4,0,(1-d)*j*.4);net.add(cord);
+          }
+        }
+        if(api.players().length>1)toast(p.role.id==='fisherman'?'Jump onto my net!':'Climb onto my shoulders!',1500);
+      }
+    }
+    if(p.catchNet){
+      p.catchNet.visible=p.braceT>0&&p.role.id==='fisherman';
+      p.catchNet.position.copy(p.pos);p.catchNet.position.y+=1.28;
+    }
+    if(p.perch){
+      const b=p.perch;
+      if(!b.joined||!b.braceT||b.bubble||moving||i.jumpP){
+        p.perch=null;if(i.jumpP)launchHelper(p,p.role.jump+1.5);
+      }
+    }
+    if(i.jumpP&&!p.onGround&&p.wallT&&!p.slam){
+      launchHelper(p,12);p.vel.x=p.wallX*9;p.vel.z=p.wallZ*9;
+      p.wallSide=-p.wallX;p.wallT=0;p.longT=.23;i.jumpP=false;
+    }
+    if(p.onGround&&p.dustT<=0&&Math.hypot(p.vel.x,p.vel.z)>7&&
+      (p.rollT||p.vel.x*i.mx+p.vel.z*i.mz<-4)){
+      p.dustT=.14;spawnPuff(p.pos.x,p.pos.y+.15,p.pos.z,surfacePuff(p),3);
+      if(!p.rollT)p.popT=.18;
+    }
+  }
+  function stuntLanding(p,prevY){
+    if(S.level.solemn||p.holding||p.carrying||p.stun||p.riding||p.seat)return;
+    if(p.perch){
+      p.pos.copy(p.perch.pos);p.pos.y+=1.65;p.onGround=false;p.vel.set(0,0,0);p.standingOn=null;return;
+    }
+    if(!p.onGround&&p.vel.y<0){
+      for(const b of S.players){
+        if(b===p||!b.joined||!b.braceT||b.bubble||(!b.onGround&&!b.perch))continue;
+        const net=b.role.id==='fisherman',y=b.pos.y+(net?1.28:1.65);
+        if(prevY<y-.05||p.pos.y>y||Math.hypot(p.pos.x-b.pos.x,p.pos.z-b.pos.z)>(net?1.95:1.1))continue;
+        p.pos.y=y;p.fallPeak=y;p.slam=false;b.happyT=p.happyT=1;
+        if(net){launchHelper(p,17);b.braceT=0;b.catchNet.visible=false;}
+        else{p.perch=b;p.vel.set(0,0,0);p.pos.x=b.pos.x;p.pos.z=b.pos.z;Audio.sfx('bubble');}
+        break;
+      }
+    }
+    if(p.slam&&p.onGround){
+      p.slam=false;p.popT=.18;p.squash=.6;
+      spawnPuff(p.pos.x,p.pos.y+.22,p.pos.z,0xffd987,10);Audio.sfx('land');
+      p.impactAt=S.time;
+      for(const j of S.jars)if(!j.tipped&&Math.hypot(j.x-p.pos.x,j.y-p.pos.y,j.z-p.pos.z)<3.1){
+        tipJar(j,p);if(j.kind!=='basket'){j.mesh.visible=false;if(j.blob)j.blob.visible=false;}
+      }
+    }
+  }
+  function playPose(p,rig,dt,spd){
+    if(S.level.solemn||p.seat||p.riding||p.holding||p.ropeSwing||p.stun)return;
+    const m=rig.motion,gentle=S.gentleMotion,body=rig.body;
+    const edge=p.onGround&&spd<2&&p.pos.y-groundAt(p.pos.x+Math.sin(p.facing)*.68,p.pos.z+Math.cos(p.facing)*.68,p.pos.y)>1;
+    m.balance=(m.balance||0)+((edge?1:0)-(m.balance||0))*Math.min(1,dt*10);
+    const open=p.braceT?1.75:m.balance*1.18;
+    rig.arms[0].rotation.z-=open;rig.arms[1].rotation.z+=open;
+    if(p.slam){body.rotation.x=.66;rig.arms.forEach(a=>a.rotation.x=-1.8);}
+    else if(p.rollT){
+      const u=1-p.rollT*2;
+      p.mesh.rotation.x=0;
+      body.rotation.x=(gentle||p.armor.shield) ? .46 : .85;
+      // Rotate about the center of the whole silhouette, including the hat.
+      if(!gentle&&!p.armor.shield){
+        const a=Math.PI*2*u;
+        p.mesh.rotation.order='YXZ';p.mesh.rotation.x=a;
+        p.mesh.position.y+=1-Math.cos(a);
+        p.mesh.position.x-=Math.sin(a)*Math.sin(p.facing);p.mesh.position.z-=Math.sin(a)*Math.cos(p.facing);
+        rig.roleTool.visible=false;
+      }
+    }else if(p.popT||p.giggleT)body.rotation.z+=.19*Math.sin(S.time*25);
+    else if(!gentle&&p.idleT>2){
+      const t=S.time+p.slot,look=Math.sin(t*2);
+      switch(p.role.id){
+        case 'shepherd':rig.head.rotation.z=.09*look;break;
+        case 'builder':body.rotation.z+=.065*Math.sin(3*t);break;
+        case 'scribe':rig.head.rotation.x=.15*(1+look);break;
+        case 'fisherman':body.position.y+=.065*Math.abs(Math.sin(t*4));break;
+        case 'apostle':rig.arms[0].rotation.x-=.5+.3*look;break;
+      }
+    }
+  }
   function updatePlayer(p, inp, dt) {
+    p.mesh.rotation.x=0;
     const L = S.level;
     resetPlayerArms(p);
     p.inp = inp;                                                         // (a level can read the stick, e.g. to steer a ride)
@@ -5889,6 +6021,7 @@
     if (inp.share) doShare(p, !inp.split);
     if (inp.catchup) catchUp(p);
 
+    stuntInput(p,inp,dt);
     const dragging = p.holding && p.holding.heavy && !p.role.strong;
     const wasGround=p.onGround;
     let gi=groundInfo(p.pos.x,p.pos.z,p.pos.y),g=gi.h;
@@ -5906,9 +6039,15 @@
     if (inp.run && !dragging) speed *= T.runBoost || 1.45;       // hold X (or Shift) to run
     p.running = !!inp.run && Math.hypot(inp.mx, inp.mz) > 0.3;
     if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
-    const tx = p.stun > 0 ? p.vel.x : inp.mx * speed;
-    const tz = p.stun > 0 ? p.vel.z : inp.mz * speed;
-    const k = Math.min(1, dt * (p.onGround ? T.accelGround : T.accelAir));
+    if(p.rollT){
+      const drop=g-groundAt(p.pos.x+p.rollX,p.pos.z+p.rollZ,p.pos.y);
+      const slope=drop>.06&&drop<1.3;
+      speed=16+(slope?Math.min(drop*10,4):0)+(p.armor.shield?3:0);
+      if(slope&&p.armor.shield&&inp.run)p.rollT=Math.max(.18,p.rollT);
+    }
+    const tx=p.stun>0?p.vel.x:p.rollT?p.rollX*speed:p.slam?0:inp.mx*speed;
+    const tz=p.stun>0?p.vel.z:p.rollT?p.rollZ*speed:p.slam?0:inp.mz*speed;
+    const k = Math.min(1, dt * (p.onGround ? T.accelGround : p.longT ? 1.6 : T.accelAir));
     p.vel.x += (tx - p.vel.x) * k;
     p.vel.z += (tz - p.vel.z) * k;
     if (Math.abs(inp.mx) + Math.abs(inp.mz) > 0.1) {
@@ -5923,6 +6062,9 @@
     if (inp.jumpP) p.jumpBuf = T.jumpBuffer; else p.jumpBuf -= dt;
     if (p.onGround) p.coyote = T.coyote; else p.coyote -= dt;
     if (p.jumpBuf > 0 && p.coyote > 0 && !dragging) {
+      if(p.rollT){
+        p.longT=.55;p.vel.x=p.rollX*18;p.vel.z=p.rollZ*18;p.rollT=0;
+      }
       p.vel.y = p.role.jump; p.onGround = false; p.coyote = 0; p.jumpBuf = 0;
       p.squash = 1.25; Audio.sfx('jump');
       spawnPuff(p.pos.x, p.pos.y, p.pos.z, surfacePuff(p), 4);
@@ -5968,7 +6110,8 @@
     // snap down small steps when walking
     if (wasGround && !p.onGround && p.vel.y <= 0 && p.pos.y - g < T.stepUp) { p.pos.y = g; p.onGround = true; }
     p.standingOn = p.onGround ? gi.pl : null;
-
+    stuntLanding(p,prevY);
+    if(p.onGround){p.longT=0;p.wallSide=null;p.wallT=0;}
     }
     // ---- hazards ----
     let hazMsg = null;
@@ -6073,6 +6216,7 @@
     animateGesture(p,dt,spd);
     stanceDetails(p,dt,quiet,amplitude);trailCloth(p.mesh.userData,amplitude);
     poseRoleTool(p,amplitude);
+    playPose(p,rig,dt,spd);
     if (p.riding) { p.mesh.position.y += p.riding.seat || 1.1; body.position.y = Math.abs(Math.sin(p.walkT * 0.5)) * Math.min(0.12, Math.hypot(p.vel.x, p.vel.z) * 0.02); }
     p.shadow.position.set(p.pos.x, groundAt(p.pos.x, p.pos.z, p.pos.y) + 0.04, p.pos.z);
     p.shadow.scale.setScalar(Math.max(0.35, 1 - (p.pos.y - g) * 0.12));
@@ -7144,7 +7288,7 @@
     const act = S.players.filter((p) => p.joined && !p.bubble);
     for (const c of S.crumbles) {
       if (c.state === 'idle') {
-        if (act.some((p) => p.standingOn === c.platform)) { c.state = 'shake'; c.t = 0; Audio.sfx('drop'); }
+        if (act.some((p) => p.standingOn === c.platform&&!(p.armor.sandals&&p.running))) { c.state = 'shake'; c.t = 0; Audio.sfx('drop'); }
       } else if (c.state === 'shake') {
         c.t += dt;
         c.mesh.position.x = c.o.x + Math.sin(c.t * 60) * 0.06;
@@ -7165,7 +7309,11 @@
       sp.pad.scale.y = 1 - sp.squash * 0.6;
       for (const p of act) {
         if (p.standingOn === sp.platform && p.vel.y <= 0.1) {
-          p.vel.y = sp.power; p.onGround = false; p.coyote = 0; p.standingOn = null; p.sprung = true;
+          const chain=p.lastSpring&&sp!==p.lastSpring&&S.time-p.springAt<2.5&&p.inp?.jump;
+          p.chain=chain?Math.min(3,(p.chain||0)+1):0;
+          p.lastSpring=sp;p.springAt=S.time;
+          if(p.chain)spawnPuff(p.pos.x,p.pos.y,p.pos.z,0xfce074,8);
+          p.vel.y=sp.power+p.chain*.85; p.onGround = false; p.coyote = 0; p.standingOn = null; p.sprung = true;
           sp.squash = 1; Audio.sfx('jump'); Audio.sfx('bubble');
         }
       }
@@ -7181,6 +7329,10 @@
         const along = Math.max(-sw.L / 2, Math.min(sw.L / 2, rx * dx + rz * dz));
         const px = rx - along * dx, pz = rz - along * dz;
         if (Math.hypot(px, pz) < 0.3 + T.playerRadius && Math.abs(along) > 0.5) {
+          if(p.armor.shield&&p.rollT){
+            if(!(sw.deflectedUntil>S.time)){sw.speed*=-1;sw.deflectedUntil=S.time+.6;Audio.sfx('block');spawnPuff(p.pos.x,p.pos.y+.45,p.pos.z,0xffcc68,5);}
+            continue;
+          }
           hitPlayer(p, p.pos.x - px, p.pos.z - pz, 'bump', 'P' + (p.slot + 1) + ' got swept! Jump over the spinning log.');
         }
       }
@@ -7211,8 +7363,9 @@
     const before=m.onBeforeCompile, cacheKey=m.customProgramCacheKey.bind(m);
     m.onBeforeCompile = (sh, renderer) => {
       before.call(m,sh,renderer);
+      sh.uniforms.sqWalkers=walkers;
       sh.uniforms.sqTime = SWAY; sh.uniforms.sqAmp = { value: amp }; sh.uniforms.sqBase = { value: base || 0 };
-      sh.vertexShader = 'uniform float sqTime;\nuniform float sqAmp;\nuniform float sqBase;\n' + sh.vertexShader.replace('#include <begin_vertex>', [
+      sh.vertexShader = 'uniform vec3 sqWalkers[4];\nuniform float sqTime;\nuniform float sqAmp;\nuniform float sqBase;\n' + sh.vertexShader.replace('#include <begin_vertex>', [
         '#include <begin_vertex>',
         '#ifdef USE_INSTANCING',
         'vec2 sqP = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);',
@@ -7220,6 +7373,13 @@
         'vec2 sqP = vec2(modelMatrix[3][0], modelMatrix[3][2]);',
         '#endif',
         'float sqH = max(position.y + sqBase, 0.0) * sqAmp;',
+        '#ifdef USE_INSTANCING',
+        'for(int j=0;j<4;j++){',
+        'vec3 delta=instanceMatrix[3].xyz-sqWalkers[j];',
+        'float bend=(1.-smoothstep(.18,1.22,length(delta)))*clamp(sqH*9.,0.,.7);',
+        'transformed.xz+=delta.xz*bend;transformed.y-=bend*.22;',
+        '}',
+        '#endif',
         'transformed.x += sin(sqTime * 1.7 + sqP.x * 0.35 + sqP.y * 0.21) * sqH;',
         'transformed.z += cos(sqTime * 1.3 + sqP.y * 0.31 + sqP.x * 0.13) * sqH * 0.6;'].join('\n'));
     };
@@ -8769,12 +8929,12 @@
     const ps = api.players().slice().sort((a, b) => a.slot - b.slot);
     const teamTowel = ps.reduce((t, p) => t + p.servant, 0);
     const tm = S.finishTime===undefined?(S.runTime||0):S.finishTime, prevBest = S.prevBestTime;
-    const timeLine = '<div style="margin-top:4px">Time: <b>' + fmtTime(tm) + '</b>' + (prevBest ? (tm < prevBest ? ' 🎉 new best! (was ' + fmtTime(prevBest) + ')' : ' (best ' + fmtTime(prevBest) + ')') : '') + '</div>';
+    const timeLine = '<div style="margin-top:4px">⏱️ Time: <b>' + fmtTime(tm) + '</b>' + (prevBest ? (tm < prevBest ? ' 🎉 new best! (was ' + fmtTime(prevBest) + ')' : ' (best ' + fmtTime(prevBest) + ')') : '') + '</div>';
     const done = (L.tasks || []).map((t) => '<div>' + (api.taskCount(t.id) >= t.total ? '✅ ' : '▫️ ') + t.icon + ' ' + esc(t.label) + ' <b>' + api.taskCount(t.id) + '/' + t.total + '</b></div>').join('');
     const extra = (S.team.rescues ? '<div>'+SQ.icon('heart')+' Friends rescued from bubbles: <b>' + S.team.rescues + '</b></div>' : '') +
       (S.team.shares ? '<div>'+SQ.icon('gear')+' Armor shared with a friend: <b>' + S.team.shares + '</b></div>' : '');
     const helpers = ps.map((p) => '<span style="white-space:nowrap"><b style="color:' + p.role.css + '">P' + (p.slot + 1) + ' ' + p.role.name + '</b> ' + p.servant + '</span>').join(' · ');
-    const found=(S.discoveries||[]).filter(d=>d.found);
+    const found=(S.discoveries||[]).filter(d=>d.found).concat(S.fieldPlay?.collect||[]);
     const discoveries=found.length?'<div>🔎 Discoveries: '+found.map(d=>esc(d.name)).join(' · ')+'</div>':'';
     const category=setting('records')==='1'&&!L.solemn&&!L.practice?'<div style="font-size:12px">Team record · '+Object.keys(S.lifeJoined||{}).length+(Object.keys(S.lifeJoined||{}).length===1?' player · ':' players · ')+(S.lifeMode==='practice'?'Practice':'Adventure')+'</div>':'';
     const scores = '<div style="font-size:17px;font-weight:bold">'+SQ.icon('heart','#ef7461')+' What we did together</div>' + done + extra + discoveries + category +
@@ -8792,19 +8952,22 @@
       '<div class="sq-tag">' + esc(L.world) + (L.solemn ? ': remember' : ' complete!') + '</div></div>' +
       (E.verse ? '<div class="sq-h" style="font-size:22px">“' + esc(E.verse.text) + '”</div><div class="sq-r">— ' + esc(E.verse.ref) + ' (KJV)</div>' : '') +
       (E.message ? '<div class="sq-v">' + esc(E.message) + '</div>' : '') + bibleConnectionHTML(L.bibleConnection) +
-      nextIsland(L) +
-      (L.solemn ? '' : starsHTML() +
+      (L.excursion?SQ.outing.finish(L):nextIsland(L)) +
+      (L.solemn||L.excursion ? '' : starsHTML() +
       '<div class="sq-scores">' + scores +
       '<div style="font-size:12px;font-style:italic;margin-top:4px">“And whosoever of you will be the chiefest, shall be servant of all.” (Mark 10:44)</div>' +
       '<div style="margin-top:6px">' + SQ.icon('leaf','#87bd73') + ' ' + S.leafCount + '/' + S.leaves.length + ' &nbsp; ' + SQ.icon('scroll')+' ' + S.fragCount + '/' + S.fragments.length + ' fragments</div></div>') +
       (quiz ? '<div><button class="sq-big" data-act="review">'+SQ.icon('book')+' Scroll Review · A / Space</button></div>'+quiz : '') +
-      '<div style="margin-top:12px"><button class="sq-big" data-act="next">'+(window.SQ_BUILD&&SQ_BUILD.edition==='demo'?'Demo menu':'Continue ▶')+'</button><button class="sq-big" data-act="again">Play again</button><button class="sq-big" data-act="menu">Menu</button></div></div>';
+      (!L.practice&&!L.solemn&&window.SQ_BUILD?.edition!=='demo'&&loadProgress().levels[L.id]?.done?'<button class="sq-big" data-act="trail">Explore the secret trail</button>':'')+
+      '<div style="margin-top:12px"><button class="sq-big" data-act="next">'+(L.excursion?'Family outings':window.SQ_BUILD&&SQ_BUILD.edition==='demo'?'Demo menu':'Continue ▶')+'</button><button class="sq-big" data-act="again">Play again</button><button class="sq-big" data-act="menu">Menu</button></div></div>';
     UI.results.classList.remove('hidden');
     quizState = { q: 0, o: 0, answered: {}, reading:true };
+    if(L.excursion)UI.results.querySelector('[data-act="again"]').classList.add('sq-focus');
     UI.results.querySelector('.sq-scroll').scrollTop=0;
     UI.results.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
+      if(b.dataset.act==='trail'){saveSetup();leave('practice.html?trail='+encodeURIComponent(L.id));return;}
       if (b.dataset.act==='review'){quizState.reading=false;focusQuiz();return;}
       if (b.classList.contains('sq-opt')) answerQuiz(+b.getAttribute('data-q'), +b.getAttribute('data-o'));
       else if (b.getAttribute('data-act') === 'again') { saveSetup(); leave(); }
@@ -8841,13 +9004,23 @@
     focusQuiz();
   }
   function quizInput(inp) {
+    if(S.level.excursion||quizState&&S.level.quiz?.length&&Object.keys(quizState.answered).length>=S.level.quiz.length){
+      const buttons=[...UI.results.querySelectorAll('button[data-act]:not([data-act="review"])')];
+      const old=buttons.findIndex(b=>b.classList.contains('sq-focus'));
+      if(inp.left||inp.right||inp.up||inp.down){
+        const next=(Math.max(0,old)+(inp.left||inp.up?-1:1)+buttons.length)%buttons.length;
+        buttons.forEach((b,j)=>b.classList.toggle('sq-focus',j===next));
+        buttons[next].scrollIntoView?.({block:'nearest'});
+      }else if(inp.jumpP)buttons[Math.max(0,old)]?.click();
+      return;
+    }
     if (!quizState || !S.level.quiz || !S.level.quiz.length) return;
     if(quizState.reading){
       if(inp.jumpP){quizState.reading=false;focusQuiz();}
       else if(inp.down||inp.up)UI.results.querySelector('.sq-scroll').scrollTop+=inp.down?135:-135;
       return;
     }
-    if (Object.keys(quizState.answered).length >= S.level.quiz.length) { if (inp.jumpP) goNext(); return; }
+
     const n = S.level.quiz[quizState.q].options.length;
     if (inp.up) { quizState.o = (quizState.o + n - 1) % n; focusQuiz(); }
     if (inp.down) { quizState.o = (quizState.o + 1) % n; focusQuiz(); }
@@ -8955,6 +9128,10 @@
         time: Math.round(Math.min(prev.time || 1e9,tm)),
         teamRecords:records,lastTeamKey:setting('records')==='1'?key:prev.lastTeamKey,discovered,discoveryTotal:Math.max(prev.discoveryTotal||0,(S.discoveries||[]).length,discovered.length)
       });
+      if(S.fieldPlay?.collect.length){
+        const curios=all.curios||(all.curios={});
+        curios[L.id]=[...new Set([...(Array.isArray(curios[L.id])?curios[L.id]:[]),...S.fieldPlay.collect.map(c=>c.name)])];
+      }
       all.last = L.id;                                                   // the menu's Continue / Play again
       const before = totalStars();
       persistProgress(all);
@@ -8962,6 +9139,59 @@
       if (fresh.length) { S.newOutfit = fresh[fresh.length - 1]; setTimeout(() => toast('👘 New outfit: ' + S.newOutfit.icon + ' ' + S.newOutfit.name + '! Choose it in Family settings.', 4000), 1500); }
     } catch (e) { /* private window or blocked storage: just don't save */ }
   }
+  // Family outings have their own records. No chapter, verse or star is awarded.
+  SQ.games=[
+    ['pots','Clay Pot Pop','1-1','Roll or land a ground pound to pop the painted pots.'],
+    ['flock','Sheep Roundup','1-3','Call the sheep and bring them into the green pen.'],
+    ['caravan','Camel Slalom','2-2','Mount a camel and ride through each gold arch.'],
+    ['vault','Cliffside Climb','3-6','Jump between the striped cliffs to collect the pennants.'],
+    ['harvest','Harvest Sprint','4-1','Run through the barley and jump over the sweepers.'],
+    ['treasure','Lantern Seekers','5-7','Search the tent village for six hidden lanterns.'],
+    ['relay','Rooftop Relay','6-3','Take turns touching the gold rings above the awnings.'],
+    ['fish','Cast Away','6-4','Stand by the pool and press Use when a fish enters the gold ring.']
+  ];
+  SQ.chapters=()=>CAMPAIGN_ORDER.map(([id,,name])=>({id,name}));
+  SQ.canVisit=(id,save)=>!!save.levels[id]?.done||setting('order')==='all';
+  SQ.outing={
+    sign:worldSign,saveSetup,
+    outfit(){
+      const options=OUTFITS.filter(o=>o.stars<=totalStars());
+      const next=options[(options.findIndex(o=>o.id===currentOutfit())+1)%options.length];
+      setSetting('outfit',next.id);
+      api.players().forEach(p=>setRole(p,p.roleIdx));
+      toast(options.length===1?'Earn three stars to unlock the flower garland.':next.name,2300);
+    },
+    equip(p,piece){p.armor[piece]=true;syncArmor(p);renderHUD();},
+    tune(n){
+      if(this.song)this.song.pause();
+      Audio.stopMusic();
+      if(!n||setting('sound')==='off'||!channelVolume('music'))return;
+      this.song=new window.Audio('sounds/journey-'+n+'.mp3');
+      this.song.loop=true;this.song.volume=Audio.fileVol('music')*.65;
+      this.song.play()?.catch(()=>toast('Music unavailable',1800));
+    },
+    updateSong(){
+      if(this.song)this.song.volume=S.phase==='play'&&!Speech.active?Audio.fileVol('music')*.65:0;
+    },
+    finish(L){
+      if(!L.excursion||L.excursion==='camp')return '';
+      const a=loadProgress(),run=L.excursion==='game',k=run?'games':'trails';
+      const list=a[k]||(a[k]={}),key=L.key;
+      const entry=list[key]||(list[key]={});
+      const seconds=Math.max(.01,Math.round(100*(S.finishTime??S.runTime))/100);
+      const players=api.players().length;
+      const best=entry.best||(entry.best={});
+      const record=setting('records')==='1'&&run;
+      const fresh=record&&(!best[players]||seconds<best[players]);
+      if(fresh)best[players]=seconds;
+      entry.done=true;entry.plays=(entry.plays||0)+1;
+      let stored=false;
+      try{stored=persistProgress(a)!==false;}catch(e){}
+      const reward=run?'Team challenge complete':L.keepsake+' · Added to camp';
+      return '<div class="island-open">'+(stored?esc(reward):'Finished · Could not save')+'</div>'+
+        (record?'<p>'+seconds.toFixed(2)+' s · '+players+' playing · '+(fresh?'New best!':'Best '+Number(best[players]).toFixed(2)+' s')+'</p>':'');
+    }
+  };
   SQ.loadProgress = loadProgress;
   window.addEventListener('sq-save-status',e=>{if(e.detail.code==='unavailable'&&S.phase==='play')toast('Saving is unavailable. Save a backup from the menu before closing.',6000);});
   window.addEventListener('sq-desktop-pause',()=>{if(S.phase==='play')togglePause();});
@@ -8982,13 +9212,14 @@
     initRun();
     updateCamera(0, true);
     Audio.startMusic(S.level.music);
-    const go = () => { if (S.level.startMessage) toast(S.level.startMessage, 4500); };
+    const go = () => { if(S.level.onPlay)S.level.onPlay(api);if (S.level.startMessage) toast(S.level.startMessage, 4500); };
     if (S.level.introStory) showStory(S.level.introStory.map((pg,i)=>i===0?Object.assign({},pg,{connection:S.level.bibleConnection,bridge:CHAPTER_BRIDGES[S.level.id]}):pg), go); else go();
   }
 
   function frame(dt) {
+    if(SQ.outing.song)SQ.outing.updateSong();
     S.time += dt;
-    S.gentleMotion=setting('gentle')==='1';
+    S.gentleMotion=setting('gentle')==='1'||!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     updateTouch(dt);
     pollGamepads();
     routeTouchDevices();
@@ -9049,6 +9280,9 @@
           const A = act[a], B = act[b];
           const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, d = Math.hypot(dx, dz);
           if (d < 1.0 && d > 1e-4 && Math.abs(A.pos.y - B.pos.y) < 1.5) {
+            if(!S.level.solemn&&!A.giggleT&&!B.giggleT&&Math.hypot(A.vel.x-B.vel.x,A.vel.z-B.vel.z)>12){
+              A.giggleT=B.giggleT=.42;A.happyT=B.happyT=.65;Audio.sfx('pop');
+            }
             const push = (1.0 - d) / 2 / d;
             A.pos.x -= dx * push; A.pos.z -= dz * push; B.pos.x += dx * push; B.pos.z += dz * push;
           }
@@ -9058,6 +9292,7 @@
         updateZones(dt);
         updatePickups(dt); updateWater(); updateJars(dt); updateRoleSpots(dt); updateTeamPads(dt); updateLights(dt); updatePeople(dt);
         if (S.level.update) S.level.update(api, dt);
+        if(S.phase==='play')updateFieldPlay(dt);
         updateTrials(dt);
         updateCheckpoints();
         updateFinale(dt);
@@ -9109,6 +9344,10 @@
     }
     updateFade(dt);
     updateGhosts();
+    walkers.value.forEach((v,k)=>{
+      const p=S.players[k];
+      if(p?.joined&&!p.bubble&&!S.gentleMotion)v.copy(p.pos);else v.set(9999,0,9999);
+    });
     updateDecor(dt);updateValley(dt);walkNeighbor(dt);
     ScrollQuestGFX.update(S.scene, dt);
     if (S.skyDome) S.skyDome.position.copy(S.camera.position);
@@ -9123,6 +9362,244 @@
   // screen resolution one step; if there is plenty of headroom for a while, step back up.
   // Steps: 0 full · 1 pixel ratio 1 · 2 small shadows · 3 no shadows, lower resolution
   // gentle waves near the camera so the water glints in the sun (a few thousand points: cheap)
+  // Scenery reacts to visitors without altering the level's collision surfaces.
+  const walkers={value:Array.from({length:4},()=>new THREE.Vector3(9999,0,9999))};
+  function setupFieldPlay(){
+    const L=S.level;
+    if(L.solemn)return;
+    const fx=S.fieldPlay={loose:[],fruit:[],birds:[],collect:[],scenes:[]};
+    const put=(geo,c,x,y,z)=>{
+      const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);S.scene.add(m);return m;
+    };
+    const spawn=L.spawn||[0,0];
+    const safe=(x,z)=>clearSpot(x,z,[])&&Math.abs(groundAt(x,z)-groundAt(x+.5,z+.5))<.48;
+    if(['1-1','1-3','4-1','4-3','6-3','outing-camp','outing-harvest'].includes(L.id)){
+      for(let j=0;j<4;j++){
+        const x=spawn[0]+4+1.18*j,z=spawn[1]-4-j%2*2;
+        if(!safe(x,z))continue;
+        const bird=new THREE.Group();bird.position.set(x,terrain(x,z),z);S.scene.add(bird);
+        function shape(c,X,Y,Z,r){
+          const m=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),mat(c));m.position.set(X,Y,Z);bird.add(m);return m;
+        }
+        shape(0xffefc6,0,.34,0,.31).scale.z=1.4;
+        shape(0xfff6d5,0,.64,.28,.22);shape(0xcf3e2b,0,.86,.28,.095);
+        shape(0xed9b36,0,.6,.5,.08).scale.z=1.5;
+        for(const side of [-1,1]){
+          shape(0x24170f,.145*side,.68,.414,.035);
+          shape(0xe7b869,.265*side,.38,0,.14).scale.z=1.65;
+          shape(0xef9e26,.106*side,.067,.045,.064).scale.z=2;
+        }
+        fx.birds.push({bird,x,z,phase:j*1.55});
+      }
+    }
+    // Light slatted boxes are hollow props, separate from solid lift-and-carry puzzles.
+    if(['1-3','2-2','4-1','6-3','outing-camp','outing-harvest'].includes(L.id)){
+      for(const side of [-1,1]){
+        const x=spawn[0]+side*5,z=spawn[1]-8;
+        if(!safe(x,z))continue;
+        const y=terrain(x,z),crate=new THREE.Group();
+        crate.position.set(x,y,z);S.scene.add(crate);
+        for(let i=0;i<4;i++){
+          const plank=new THREE.Mesh(new THREE.BoxGeometry(1.16,.24,1.08),mat(i%2?0xca8746:0xb76c34));
+          plank.position.y=.14+.27*i;crate.add(plank);
+        }
+        for(const d of [-1,1]){
+          const bar=new THREE.Mesh(new THREE.BoxGeometry(.13,1.27,.08),mat(0xffd478));
+          bar.position.set(.16*d,.55,.56);bar.rotation.z=d*.46;crate.add(bar);
+        }
+        fx.scenes.push((team,t)=>{
+          if(!crate.visible)return;
+          const p=team.find(p=>(p.rollT||p.impactAt===t)&&Math.hypot(p.pos.x-x,p.pos.z-z,p.pos.y-y)<(p.rollT?1.45:2.5));
+          if(!p)return;
+          crate.visible=false;Audio.sfx('drop');spawnPuff(x,y+.4,z,0xffdb80,6);
+          for(let i=0;i<4;i++){
+            const m=put(new THREE.BoxGeometry(.6,.14,.21),0xcf8e4c,x,y+.4,z);
+            fx.loose.push({m,x,y:y+.4,z,t,dx:Math.cos(i*1.6)*2,dz:Math.sin(i*1.6)*2});
+          }
+          fx.fruit.push({m:put(new THREE.SphereGeometry(.2,8,6),0xd84234,x,y+1,z),x,y:y+1,z,t,dx:side,dz:-1});
+        });
+      }
+    }
+    // A loose stone above a bright shard. Pick a spot that is reachable directly from a trail leaf.
+    if(!L.practice){
+      const bounds=L.bounds;
+      const candidates=S.leaves.filter(a=>!a.hidden&&Math.hypot(a.x-spawn[0],a.z-spawn[1])>5&&Math.abs(terrain(a.x,a.z)-a.y)<1.8);
+      for(const a of candidates){
+        const x=a.x+(a.x>0?-1:1)*1.25,z=a.z+.4;
+        if(!bounds||!safe(x,z)||!safe((a.x+x)*.5,z)||Math.abs(terrain(x,z)-terrain(a.x,a.z))>.47)continue;
+        const y=terrain(x,z),stone=put(new THREE.DodecahedronGeometry(.67,0),0x8f886b,x,y+.22,z);
+        stone.scale.set(1,.45,.84);
+        const shard=put(new THREE.OctahedronGeometry(.25),0x73ead7,x,y+.54,z);
+        fx.cache={stone,shard,x,y,z};break;
+      }
+    }
+    // Eight signature routes use the level's own ground, goals and story triggers.
+    function route(points,colors,label,eligible){
+      const rings=points.map(([x,y,z],j)=>{
+        const o=put(new THREE.TorusGeometry(1.08,.065,6,32),colors[j%colors.length],x,y+1.12,z);
+        o.material=new THREE.MeshBasicMaterial({color:colors[j%colors.length],transparent:true,opacity:.78});
+        return o;
+      });
+      let index=0;
+      fx.scenes.push((team,t)=>{
+        for(let j=index;j<rings.length;j++){
+          const o=rings[j];o.visible=eligible(null);
+          o.material.opacity=j===index ? .85+.14*Math.sin(t*5):.29;
+        }
+        const o=rings[index];if(!o||!o.visible)return;
+        const p=team.find(p=>eligible(p)&&Math.hypot(o.position.x-p.pos.x,o.position.z-p.pos.z)<1.8&&Math.abs(p.pos.y+1.1-o.position.y)<2.3);
+        if(!p)return;
+        o.visible=false;spawnPuff(o.position.x,o.position.y,o.position.z,colors[index%colors.length],7);
+        Audio.tone(392*Math.pow(2,index/7),.19,'sine',.1);index++;
+        if(index===rings.length){
+          team.forEach(q=>q.happyT=1.3);Audio.cue('find');
+          fx.collect.push({id:'route-'+L.id,name:label});toast(label+' · Team discovery!',2300);
+        }
+      });
+    }
+    const onGround=(x,z)=>[x,terrain(x,z),z];
+    const rainbow=[0xf36856,0xffa541,0xffe965,0x88dc64,0x51cbea,0x637bea,0xbc72ea];
+    switch(L.id){
+      case '1-1':
+        route([[0,terrain(0,56)+.65,56],[3,terrain(3,52)+1.25,52],[0,terrain(0,48)+.65,48]],rainbow,'The garden canopy',()=>true);
+        break;
+      case '1-3':{
+        const pair=S.followers.slice(0,2);
+        fx.scenes.push((team,t)=>{
+          if(!fx.parade&&S.followers.filter(f=>f.state==='follow').length>=4){
+            fx.parade=true;team.forEach(p=>p.happyT=1);
+            pair.forEach(f=>spawnPuff(f.pos.x,f.pos.y+.6,f.pos.z,0xffe5a3,6));Audio.sfx('call');
+          }
+        });break;
+      }
+      case '1-4':
+        route([29,25,21,17,13,9,5].map(z=>onGround(5*Math.sin((z-2)*.2),z)),rainbow,'Ridge of seven colors',()=>true);
+        break;
+      case '2-2':
+        route([[9,12],[10,4],[10,-4],[7,-10],[1,-16],[-5,-22]].map(a=>onGround(...a)),[0xffbd46,0xfff0bf],'Caravan bells',p=>p?!!p.riding:api.players().some(a=>a.riding));
+        break;
+      case '3-9':{
+        // Temporary sunshades fold away as the hail begins, outside the palace route.
+        const awnings=[];
+        for(const d of [-1,1])for(const z of [27,18]){
+          const x=d*11,y=terrain(x,z);
+          for(const side of [-1,1])put(new THREE.CylinderGeometry(.06,.09,2.45,7),0x83502e,x+side*1.5,y+1.22,z);
+          for(let j=-2;j<=2;j++){
+            const m=put(new THREE.BoxGeometry(.72,.1,2.5),j%2?0xbd6639:0xffe0a2,x+j*.72,y+2.48,z);
+            awnings.push({m,y:y+2.48,j});
+          }
+        }
+        fx.scenes.push((team,t)=>{
+          if(!api.taskDone('lead'))return;
+          if(!fx.hailAt){fx.hailAt=t;Audio.sfx('thunder');}
+          const u=Math.min(1,(t-fx.hailAt)*.75);
+          awnings.forEach(({m,y,j})=>{m.rotation.x=u*(.85+j*.05);m.position.y=y-1.5*u*u;m.scale.z=1-.74*u;});
+        });
+        route([onGround(0,33),onGround(-4,26),onGround(4,19),onGround(0,12)],[0xfac465,0x9cf39d],'Frog alley',()=>!api.taskDone('lead'));
+        break;
+      }
+      case '5-3':
+      case '8-8':{
+        const crests=[];
+        for(const d of [-1,1])for(let j=0;j<4;j++){
+          const wave=new THREE.Group();S.scene.add(wave);
+          for(let i=0;i<5;i++){
+            const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),mat(i===4?0xd8f8fe:0x4785a0));
+            m.position.set(d*i*.26,i*.65,0);m.scale.set(2-i*.27,1,4-i*.3);wave.add(m);
+          }
+          crests.push({d,j,wave});
+        }
+        const voyage=L.id==='5-3';
+        fx.scenes.push((team,t)=>{
+          const calm=api.taskDone(voyage?'wake':'shore');
+          for(const {d,j,wave} of crests){
+            const u=(t*.33+j*.25)%1;
+            wave.position.set(d*(18-u*6),S.waterY> -40?S.waterY-1.35:-1,(voyage?-1:1)*(5+j*9));
+            wave.scale.y=(calm ? .25 : 1)*(.7+.43*Math.sin(Math.PI*u));
+            wave.rotation.z=d*(u-.5)*.64;
+          }
+          if(!voyage&&api.taskDone('gather')&&api.taskDone('lighten')&&!fx.splinter){
+            fx.splinter=t;
+            for(let j=0;j<8;j++)fx.loose.push({m:put(new THREE.BoxGeometry(1.6,.14,.23),0x956539,0,2,11),x:0,y:2,z:11,t,dx:(j-3.5)*2,dz:-3-j%3});
+          }
+          if(voyage&&team[0]?.seat&&t-(fx.spray||0)>.26){
+            fx.spray=t;const p=team[0];spawnPuff(p.pos.x,p.pos.y-.2,p.pos.z,0x9adcff,4);
+          }
+        });break;
+      }
+      case '6-3':
+        route([[3,4.1,52.5],[0,3.3,46],[0,2.1,40],[0,1,37]],[0xffb844,0xffe699],'Market skylights',()=>!S.trials?.some(a=>a.active));
+        break;
+    }
+  }
+  function updateFieldPlay(dt){
+    const fx=S.fieldPlay;if(!fx)return;
+    const team=api.activePlayers(),t=S.time;
+    for(const fn of fx.scenes)fn(team,t);
+    const cache=fx.cache;
+    if(cache&&!cache.done){
+      const near=team.some(p=>Math.hypot(p.pos.x-cache.x,p.pos.z-cache.z)<3.5&&Math.abs(p.pos.y-cache.y)<2);
+      if(near&&cache.hint===undefined){
+        cache.hint=worldSign(['Loose stone','Roll or pound'],3.4);
+        if(cache.hint){
+          cache.hint.position.set(cache.x,cache.y+1.7,cache.z);
+          S.scene.add(cache.hint);
+        }
+      }
+      if(cache.hint)cache.hint.visible=near;
+    }
+    for(const {bird,x,z,phase} of fx.birds){
+      const b=bird.position,p=team.find(p=>b.distanceTo(p.pos)<2.65);
+      const dx=p?b.x-p.pos.x:x-b.x,dz=p?b.z-p.pos.z:z-b.z;
+      const d=Math.hypot(dx,dz)||1,v=p?4.9:.86;
+      const nx=b.x+dx/d*v*dt,nz=b.z+dz/d*v*dt;
+      if((p||d>.2)&&Math.hypot(nx-x,nz-z)<4.5&&safeFieldFoot(nx,nz,b.y)){b.x=nx;b.z=nz;bird.rotation.y=Math.atan2(dx,dz);}
+      b.y=terrain(b.x,b.z)+(p ? .21 : .018)*Math.abs(Math.sin(t*11+phase));
+      bird.children[4].rotation.x=p ? .46 : 0;
+    }
+    for(const p of team){
+      if(p.seat||p.carriedBy)continue;
+      const {x,y,z}=p.pos;
+      if(y<S.waterY+.08&&Math.hypot(p.vel.x,p.vel.z)>1&&t-(p.splashAt||0)>.32){
+        p.splashAt=t;spawnPuff(x,S.waterY+.13,z,0xace5ec,5);if(!p.wet)Audio.sfx('splash');p.wet=true;
+      }else if(y>S.waterY+.16)p.wet=false;
+      if(p.rollT||p.impactAt===t){
+        for(const b of S.shakeTrees||[]){
+          if(b.used||Math.hypot(b.x-x,b.z-z)>2.85||Math.abs(b.ground-y)>1.7)continue;
+          b.used=true;b.start=t;
+          for(let n=0;n<3;n++){
+            const m=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),mat(n%2?0xe0b833:0xc8402c));
+            S.scene.add(m);fx.fruit.push({m,x:b.x,y:b.ground+2.8,z:b.z,t,dx:Math.sin(n*2)*1.75,dz:Math.cos(n*2)*1.75});
+          }
+          Audio.sfx('drop');
+        }
+      }
+      const c=fx.cache;
+      if(c&&!c.done){
+        c.shard.rotation.y=t*2;
+        if(Math.hypot(c.x-x,c.z-z)<2.2&&Math.abs(c.y-y)<1.6){
+
+          if(p.impactAt===t||p.rollT||p.armor.helmet){
+            c.done=true;c.stone.rotation.z=1.2;c.stone.position.x+=.72;c.shard.visible=false;if(c.hint)c.hint.visible=false;
+            fx.collect.push({id:'shard-'+S.level.id,name:'Hidden turquoise'});p.happyT=1;Audio.cue('find');spawnPuff(x,y+.5,z,0x9fffd4,8);
+          }
+        }
+      }
+    }
+    for(const b of S.shakeTrees||[])if(b.used&&t-b.start<1.1)b.tree.rotation.z=b.angle+.12*Math.sin((t-b.start)*18)*Math.max(0,1-t+b.start);
+    for(const list of [fx.loose,fx.fruit])for(let j=list.length-1;j>=0;j--){
+      const a=list[j],age=t-a.t,fruit=list===fx.fruit;
+      a.m.position.set(a.x+a.dx*Math.min(1,age),a.y+age*4-9*age*age,a.z+a.dz*Math.min(1,age));
+      a.m.rotation.x=age*4;
+      if(fruit){
+        const pt=a.m.position;pt.y=Math.max(pt.y,terrain(pt.x,pt.z)+.18);
+        const p=team.find(q=>pt.distanceTo(q.pos)<1.4);
+        if(p){p.happyT=.7;Audio.sfx('pickup');a.got=true;}
+      }
+      if(a.got||age>(fruit?5:1.3)){S.scene.remove(a.m);a.m.geometry.dispose();list.splice(j,1);}
+    }
+  }
+  function safeFieldFoot(x,z,y){return clearSpot(x,z,[])&&Math.abs(terrain(x,z)-y)<.65;}
   function updateWater() {
     const W = S.waterMesh; if (!W || !W.visible || (S.quality || 0) >= 3) return;
     W.position.x = Math.round(S.camera.position.x / 6.67) * 6.67; W.position.z = Math.round(S.camera.position.z / 6.67) * 6.67;
@@ -9438,7 +9915,7 @@
       S.gfxReady=false;
       S.level = L;
       setupApproach(L);
-      if (isNewTestament(L) && !ROLES.some((r) => r.id === 'apostle')) ROLES.push(APOSTLE);
+      if ((isNewTestament(L)||L.allowApostle) && !ROLES.some((r) => r.id === 'apostle')) ROLES.push(APOSTLE);
       buildUI(L);
 
       S.renderer = SQ.makeRenderer ? SQ.makeRenderer(UI.canvas) : new THREE.WebGLRenderer({ canvas: UI.canvas, antialias: true });
@@ -9547,6 +10024,7 @@
       initTouch();
       initNet();
       autoGuides();
+      setupFieldPlay();
       renderLobby();
       renderHUD();
       updateCamera(0, true);

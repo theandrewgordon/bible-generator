@@ -163,6 +163,21 @@ const LEVEL = {
     return null;
   },
   animateReading(api,page,age,gentle){
+    if(page.scene==='veil'&&CROSS.panels){
+      for(const {mesh,sd,rest} of CROSS.panels){
+        const pos=mesh.geometry.attributes.position;
+        for(let i=0;i<pos.count;i++){
+          const height=rest[3*i+1];
+          const u=gentle?1:Math.max(0,Math.min(1,(age-(5.7-height)*.19)*2.25));
+          const x=rest[3*i],inside=1-Math.min(1,Math.abs(x)/2.8);
+          pos.setX(i,x*(1-inside*(1-u))+sd*inside*u*.66);
+        }
+        pos.needsUpdate=true;
+      }
+    }
+    if(CROSS.sceneLight&&page.scene==='cross'){
+      CROSS.sceneLight.intensity=page.title==='Jesus died on the cross'?(gentle ? .35:1.3-.95*Math.min(1,age/2.2)):1.3;
+    }
     if(page.scene!=='burial'||!CROSS.burial)return;
     const stone=CROSS.burial.children.at(-1);
     const f=gentle?1:Math.min(1,age/2.4);
@@ -170,6 +185,8 @@ const LEVEL = {
   },
   storyScene(api,page) {
     if(!CROSS.gathered)return;
+    CROSS.sceneLight.intensity=1.3;
+    for(const {mesh,rest} of CROSS.panels||[]){mesh.geometry.attributes.position.array.set(rest);mesh.geometry.attributes.position.needsUpdate=true;}
     const stone=CROSS.burial.children.at(-1);stone.position.x=0;stone.rotation.y=0;
     const scene=page&&page.scene||'garden';CROSS.readingScene=page?scene:null;
     CROSS.cross.visible=scene==='cross'||!page;
@@ -253,7 +270,7 @@ function crossTableaux(api) {
   // The veil and sealed tomb are symbolic story views beyond the playable garden, never new tasks.
   const veil=new T.Group();veil.name='torn-temple-veil';veil.position.set(0,3.4,-58);
   for(const sd of [-1,1]){const pillar=new T.Mesh(new T.BoxGeometry(.8,6,.8),stone);pillar.position.set(sd*3.2,3,0);veil.add(pillar);
-    const sh=new T.Shape(),pts=sd<0?[[-2.8,5.7],[-.02,5.7],[-.38,4.7],[-.06,3.8],[-.5,2.7],[-.15,1.6],[-.75,.35],[-2.8,.35]]:[[.03,5.7],[2.8,5.7],[2.8,.35],[.75,.35],[.2,1.7],[.56,2.8],[.12,3.8],[.4,4.7]];sh.moveTo(...pts[0]);pts.slice(1).forEach(p=>sh.lineTo(...p));sh.closePath();const m=new T.Mesh(new T.ShapeGeometry(sh),api.texMat(sd<0?0x6f536e:0x795b77,'cloth').clone());m.material.side=T.DoubleSide;m.position.z=.5;veil.add(m);
+    const sh=new T.Shape(),pts=sd<0?[[-2.8,5.7],[-.02,5.7],[-.38,4.7],[-.06,3.8],[-.5,2.7],[-.15,1.6],[-.75,.35],[-2.8,.35]]:[[.03,5.7],[2.8,5.7],[2.8,.35],[.75,.35],[.2,1.7],[.56,2.8],[.12,3.8],[.4,4.7]];sh.moveTo(...pts[0]);pts.slice(1).forEach(p=>sh.lineTo(...p));sh.closePath();const m=new T.Mesh(new T.ShapeGeometry(sh),api.texMat(sd<0?0x6f536e:0x795b77,'cloth').clone());m.material.side=T.DoubleSide;m.position.z=.5;veil.add(m);(CROSS.panels||(CROSS.panels=[])).push({mesh:m,sd,rest:m.geometry.attributes.position.array.slice()});
   }
   const lintel=new T.Mesh(new T.BoxGeometry(7.2,.6,1),stone);lintel.position.y=6;veil.add(lintel);api.scenery(veil);veil.visible=false;CROSS.veil=veil;
   const burial=new T.Group();burial.name='sealed-burial-tomb';burial.position.set(0,3.4,-58);

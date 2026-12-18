@@ -131,7 +131,8 @@ const LEVEL = {
     ROOF.marketLift=api.teamLift({x:-2,z:59,bottom:2.4,top:4.8,w:5,d:4.2,control:[-4,2.4,62],release:[3,4.8,59],releaseLabel:'Unhook the market stairway',
       onLatch(){ROOF.liftShortcut.forEach(h=>h.show(true));ROOF.marketGate.show(false);api.checkpoint({x:3,y:4.8,z:59,label:'Market rooftop'});}
     });
-    api.box({x:3,z:52.5,w:4,d:5,y:3.8,h:.3,color:0xa45772,tex:'cloth',house:false});
+    const canopy=api.box({x:3,z:52.5,w:4,d:5,y:3.8,h:.3,color:0xa45772,tex:'cloth',house:false});
+    canopy.platform.bouncy=.23;
     step(0,46,3.3,5,5);step(0,40,2.1,5,3);step(0,37,1,5,2.5);
     for(const x of [-12,12])api.box({x,z:38.5,w:14,d:.5,h:5.5,color:0xc9b38d,tex:'brick',house:false});
     ROOF.marketGate=api.box({x:0,z:38.5,w:10,d:.4,h:5.5,color:0x956b3f,tex:'wood',house:false});

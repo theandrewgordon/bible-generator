@@ -364,6 +364,18 @@ const LEVEL = {
 
   // Story views use the existing reading layout; no player moves or extra page/task is added.
   animateReading(api,page,t,gentle){
+    if(page.scene==='champion'&&!gentle){
+      const u=Math.min(1,t/1.65),giant=HILLS.giant;
+      giant.rotation.y=.16*Math.sin(u*Math.PI*2);
+      giant.position.z=-31+u*.78;
+      giant.position.y=api.terrain(1,-31)+Math.abs(Math.sin(u*Math.PI*2))*.16;
+      HILLS.brothers.forEach((b,j)=>{
+        const d=Math.min(1,Math.max(0,t-j*.18)/1.1);
+        b.position.z=b.userData.challengeZ+d*.85;
+        api.posePerson(b,{dt:1/60,stride:d<1?-1:0,expression:'worry',headPitch:-.2});
+      });
+      return;
+    }
     if(page.scene!=='victory'||HILLS.endT!==undefined||gentle||window.innerWidth<1100||window.innerHeight<600)return;
     const giant=HILLS.giant,d=HILLS.david,stone=HILLS.flight;
     const f=Math.max(0,Math.min(1,(t-.52)/.66)),drop=Math.max(0,Math.min(1,(t-1.18)/.68));
@@ -374,6 +386,11 @@ const LEVEL = {
     d.userData.storyActor.arms[1].rotation.x=-2.5*Math.max(0,1-Math.abs(t-.52)/.52);
   },
   storyScene(api,page) {
+    if(HILLS.readingScene==='champion'){
+      HILLS.giant.position.z=-31;HILLS.giant.position.y=api.terrain(1,-31);HILLS.giant.rotation.y=0;
+      HILLS.brothers.forEach(b=>b.position.z=b.userData.challengeZ);
+    }
+    if(page?.scene==='champion')HILLS.brothers.forEach(b=>b.userData.challengeZ=b.position.z);
     if(HILLS.flight){
       HILLS.flight.visible=false;
       if(HILLS.readingScene==='victory'){

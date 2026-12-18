@@ -295,7 +295,7 @@ const LEVEL = {
     api.story([
       { art: '🐟', title: 'Jonah said the storm was his fault, and they put him in the sea', text: 'Now the LORD had prepared a great fish to swallow up Jonah. And Jonah was in the belly of the fish three days and three nights.', ref: 'Jonah 1:17' }
       ,{ art: '🎮', title: 'Just for our game', text: "Jonah prayed inside the fish (Jonah 2:1). Our ride on its back is imagined. Steer through the golden rings. God guided the real fish." }
-    ], () => { api.toast('🐟 Everyone climb on the fish\'s back. When the whole team is on, steer it together through the golden rings to the shore!', 4500);
+    ], () => { api.toast('🐟 Everyone climb on the fish\'s back. Steer together through the rings. Hold Run for speed!', 4500);
       JONAH.calm = true; api.rain(false);
       JONAH.sleeper.visible = false;
       api.puff(8, 0, -28, 0xbfdbfe, 16); api.sfx('drop');
@@ -314,7 +314,8 @@ const LEVEL = {
     let ix = 0, iz = 0; ps.forEach((p) => { if (p.inp) { ix += p.inp.mx; iz += p.inp.mz; } });
     const held = Math.hypot(ix, iz) > 0.25;
     if (held) { let d = Math.atan2(ix, iz) - W.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; W.h += Math.max(-2.4 * dt, Math.min(2.4 * dt, d)); }
-    W.sp += ((held ? 6.5 : 3) - W.sp) * Math.min(1, dt * 2);
+    const surge=held&&ps.some(p=>p.inp?.run)&&W.next>0;
+    W.sp += ((surge?8.7:held ? 6.5 : 3) - W.sp) * Math.min(1, dt * 2);
     W.bumpT = Math.max(0, W.bumpT - dt); W.glT = Math.max(0, (W.glT || 0) - dt);
     let nx = W.x + Math.sin(W.h) * W.sp * dt, nz = W.z + Math.cos(W.h) * W.sp * dt;
     const R = 2.4, bump = (msg) => { if (W.bumpT <= 0) { W.bumpT = 0.8; api.sfx('splash'); api.puff(nx, 0, nz, 0xe0f2fe, 8); if (msg && !W.told.bump) { W.told.bump = true; api.toast('🪨 Bonk! Nobody is hurt. Steer round the rocks and the ship.', 2600); } } W.sp = 1.5; };
