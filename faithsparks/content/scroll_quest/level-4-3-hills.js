@@ -379,6 +379,16 @@ const LEVEL = {
     if(page.scene!=='victory'||HILLS.endT!==undefined||gentle||window.innerWidth<1100||window.innerHeight<600)return;
     const giant=HILLS.giant,d=HILLS.david,stone=HILLS.flight;
     const f=Math.max(0,Math.min(1,(t-.52)/.66)),drop=Math.max(0,Math.min(1,(t-1.18)/.68));
+    if(!HILLS.impact){
+      const T=api.THREE;
+      HILLS.impact=new T.Mesh(new T.RingGeometry(.87,1,36),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,color:0xe8bf86,side:T.DoubleSide}));
+      HILLS.impact.rotation.x=-Math.PI/2;api.add(HILLS.impact);
+    }
+    const u=Math.max(0,Math.min(1,(t-1.8)*1.65));
+    const dust=HILLS.impact;
+    dust.visible=u>0&&u<1;dust.position.set(1,api.terrain(1,-29)+.11,-29);
+    dust.scale.setScalar(.6+u*3.4);dust.material.opacity=.62*(1-u);
+    if(dust.visible&&!HILLS.struck){HILLS.struck=true;api.sfx('land');api.puff(1,dust.position.y+.28,-29,0xd7ab78,10);}
     giant.visible=t<2.6;giant.rotation.x=drop*drop*1.53;
     d.rotation.y=2.76;
     stone.visible=f>0&&f<1;
@@ -386,6 +396,8 @@ const LEVEL = {
     d.userData.storyActor.arms[1].rotation.x=-2.5*Math.max(0,1-Math.abs(t-.52)/.52);
   },
   storyScene(api,page) {
+    if(HILLS.impact)HILLS.impact.visible=false;
+    HILLS.struck=false;
     if(HILLS.readingScene==='champion'){
       HILLS.giant.position.z=-31;HILLS.giant.position.y=api.terrain(1,-31);HILLS.giant.rotation.y=0;
       HILLS.brothers.forEach(b=>b.position.z=b.userData.challengeZ);

@@ -122,6 +122,40 @@ const LEVEL = {
   },
 
   /* ---------- build ---------- */
+  // Each bed sends a wave of flowers outward. The last wave carries petals to the tree.
+  landscape(k){
+    const beds=EDEN.plants.map(({x,z})=>({x,z}));
+    const flowers=k.instances(new k.T.SphereGeometry(1,6,4),beds.length*48);
+    const buds=[];
+    beds.forEach((b,i)=>{
+      for(let j=0;j<48;j++){
+        const angle=j*2.4,r=1+Math.sqrt(j/48)*3.5;
+        const x=b.x+r*Math.cos(angle),z=b.z+r*Math.sin(angle);
+        buds.push({i,x,z,y:k.floor(x,z),r});
+      }
+    });
+    const petals=k.instances(new k.T.CircleGeometry(1,5),36);
+    k.tick((team,t)=>{
+      let changed=false;
+      for(const [i,b] of beds.entries()){
+        if(EDEN.plants[i].done&&b.at==null){b.at=t;k.play(i);}
+        if(!b.settled)changed=true;
+      }
+      if(changed){
+        buds.forEach(({i,x,y,z,r},j)=>{
+          const b=beds[i],u=b.at==null?0:k.clamp((t-b.at)*1.6-r*.31);
+          const size=.036+.15*u;
+          k.place(flowers,j,x,y+.06+u*.16,z,size,size*.8,size,0,[0xffedba,0xff9582,0xffcf53,0xf7bddd][j%4]);
+          if(t-b.at>1.65)b.settled=true;
+        });
+      }
+      petals.visible=beds.every(b=>b.at!=null)&&!k.still();
+      if(petals.visible)for(let i=0;i<36;i++){
+        const u=(t*.085+i*.618)%1;
+        k.place(petals,i,6+Math.cos(i*4+t*.43)*4,1+7*(1-u),-45+Math.sin(i+t*.48)*4,.095,.17,.08,t+i,i%2?0xffcea6:0xffedc1);
+      }
+    });
+  },
   build(api) {
     const T = api.THREE;
     // A gentle imagined garden trail replaces the generic pit course. Misses land on grass.

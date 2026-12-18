@@ -639,24 +639,28 @@
         }
         if(outingPage===0){
           const count=Object.values(all.trails||{}).filter(t=>t?.done).length;
-          card('practice.html?camp=1','Visit our campsite',count+' / '+chapters.length+' keepsakes · Music, friends, outfits and a climbing yard',4);
+          card('practice.html?camp=1','Visit our campsite',count+' / '+chapters.length+' keepsakes · Try Story steps past the garden, play music or visit the trophy gallery',4);
           card('practice.html','Practice yard','Try the lift, rope swing and spring pads.',1);
           const tip=document.createElement('p');tip.className='psub';
           tip.textContent='Double tap X, press V or tap Trick. Move to roll. Jump during a roll to leap. Try Trick in the air to pound, or stand still to help a friend climb.';
           host.appendChild(tip);return;
         }
         if(outingPage===1){
+          const pick=SQ.pickGame(all);
+          const note=document.createElement('p');note.className='psub';
+          note.textContent=pick?'Try this week’s family pick. Team records add solo ghosts to the camel, pottery, climb and harvest games.':'Complete the first chapter to unlock a game.';
+          host.appendChild(note);
           for(const [key,name,id,rule] of SQ.games){
             const open=SQ.canVisit(id,all),r=all.games?.[key];
-            const times=Object.entries(r?.best||{}).map(([n,s])=>n+'P '+Number(s).toFixed(2)+' s');
-            card('practice.html?game='+key,name,open?rule+(r?.done?' · Finished '+r.plays+'×':'')+(times.length?' · '+times.join(' / '):''):'Finish '+chapters.find(c=>c.id===id).name,+id[0],open);
+            const times=Object.entries(SQ.outing.records()?r?.best||{}:{}).map(([n,s])=>n+'P '+Number(s).toFixed(2)+' s');
+            card('practice.html?game='+key,(key===pick?(r?.week===SQ.week?'✓ Played this week · ':'★ This week · '):'')+name,open?rule+(r?.done?' · Finished '+r.plays+'×':'')+(times.length?' · '+times.join(' / '):''):'Finish '+chapters.find(c=>c.id===id).name,+id[0],open);
           }
           return;
         }
-        const note=document.createElement('p');note.className='psub';note.textContent='Each completed chapter opens a new trail. Find the hidden room and bring a keepsake to camp.';host.appendChild(note);
+        const note=document.createElement('p');note.className='psub';note.textContent='Each completed chapter opens a new trail. Bring a keepsake to camp. Touch all eight steps without landing on the ground for a ribbon. Find a team star by the side bridge.';host.appendChild(note);
         chapters.forEach(({id,name})=>{
           const open=SQ.canVisit(id,all);
-          card('practice.html?trail='+id,name,open?(all.trails?.[id]?.done?'Keepsake at camp · Play again':'Find the hidden keepsake'):'Finish the chapter to open',+id[0],open);
+          card('practice.html?trail='+id,name,open?(all.trails?.[id]?.done?'Keepsake at camp'+(all.trails[id].ribbon?' · Ribbon':'')+(all.trails[id].teamStar?' · Team star':'')+' · Play again':'Find the hidden keepsake'):'Finish the chapter to open',+id[0],open);
         });
       }
       function openPanel(name) {

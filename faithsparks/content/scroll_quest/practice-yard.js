@@ -45,10 +45,43 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
   const palette=[0,0x94bd63,0xe4bd79,0xcf995d,0x9fb958,0xb7b083,0x9abb71,0xb7a374,0x8bb798];
   const colors=[0xd85440,0xe49d32,0x339c92,0x557ac1,0x9a649d];
   const keepsakes=['Carved dove','Brass compass','Blue tassel','Little harp','Clay lamp','Woven net','Olive branch','Ship in a bottle'];
+  // Individual routes keyed by permanent chapter ID (the visible chapter order can change).
+  // One column per landing, 3 is the centre. Each crossing has its own line and scenery.
+  const paths={
+    '1-1':['35432123','Orchid Canopy','grove'],'1-2':['32123454','Fig Tree Bend','grove'],
+    '1-3':['33553311','Shipwright’s Scaffold','wharf'],'1-4':['34565432','Mist Falls','falls'],
+    '1-5':['31234565','Brickmaker’s Spiral','arch'],
+    '2-1':['35313531','Constellation Walk','night'],'2-2':['32101353','Well of Echoes','falls'],
+    '2-3':['33445566','Stairway at Dusk','night'],'2-4':['31012345','Mountain Pass','cave'],
+    '2-5':['35533113','Under the Granary','arch'],'2-6':['32464213','Palace Garden','grove'],
+    '3-1':['32131234','Papyrus Pools','falls'],'3-2':['34654210','Ember Ridge','cave'],
+    '3-3':['31335543','Doorway Lanterns','night'],'3-4':['35311353','Under the Waves','reef'],
+    '3-5':['34202453','Windblown Dunes','arch'],'3-6':['33101235','Thunder Caves','cave'],
+    '3-7':['34531345','Woven Courtyard','arch'],'3-8':['35421346','Watchtower Run','arch'],
+    '3-9':['32453542','Reed Rafts','wharf'],
+    '4-1':['32012353','Gleaner’s Garden','grove'],'4-2':['33542102','Lamp in the Night','night'],
+    '4-3':['34321024','Five Stone Canyon','cave'],'4-4':['31024313','Crystal Hollow','cave'],
+    '4-5':['35342354','Vineyard Pass','grove'],'4-6':['34664202','Cedar Beams','arch'],
+    '5-1':['32245654','Olive Terrace','grove'],'5-2':['35543202','Whispering Gorge','cave'],
+    '5-3':['32024564','Deep Sea Grotto','reef'],'5-4':['31345642','Marble Hall','arch'],
+    '5-5':['35321013','Blazing Kilns','cave'],'5-6':['31013421','Den of Shadows','night'],
+    '5-7':['34642135','Queen’s Courtyard','grove'],'5-8':['32466421','Rampart Run','arch'],
+    '6-1':['33201346','Moonlit Pasture','night'],'6-2':['35653101','Oasis Springs','falls'],
+    '6-3':['35423531','Awning Alley','roof'],'6-4':['31245643','Fishermen’s Wharf','wharf'],
+    '6-5':['32453113','Picnic Hill','grove'],'6-6':['33564642','Whitecaps','reef'],
+    '7-1':['35313432','Innkeeper’s Road','arch'],'7-2':['33134532','Sycamore Branches','grove'],
+    '7-3':['34532310','Lamplit Rooftops','roof'],'7-4':['32345644','Olive Grove','grove'],
+    '7-5':['32102464','Morning Garden','falls'],
+    '8-1':['33531356','Sunrise Stairs','roof'],'8-2':['31235321','Bread Market','roof'],
+    '8-3':['32113464','Desert Spring','falls'],'8-4':['35642131','Basket Makers','roof'],
+    '8-5':['31202464','Iron Gate','arch'],'8-6':['34645310','Midnight Song','night'],
+    '8-7':['33464231','Aqueduct','arch'],'8-8':['35321246','Broken Mast','wharf'],
+    '8-9':['34210246','The River Garden','falls']
+  };
   const complete=chapters.filter(c=>save.levels[c.id]?.done);
   const unlocked=Array.from(new Set([1,...complete.map(c=>+c.id[0])]));
   const actions=[],goals=[],l=LEVEL;
-  const state=l.outing={goals,actions,key,world,found:0};
+  const state=l.outing={goals,actions,key,world,found:0,theme:!camp&&!game?paths[key][2]:null};
   const roleReady=complete.some(c=>+c.id[0]>=6)||world>=6;
   Object.assign(l,{
     id:'outing-'+key,world:camp?'Family campsite':game?'Family games':'Secret trails',
@@ -61,6 +94,10 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
     introStory:null,finale:{},keepsake:keepsakes[world-1],
     groundColor(x,z){
       if(camp)return Math.hypot(x,z-4)<6||Math.abs(x)<2.5||Math.abs(z-4)<2.5?0xd5ab6c:0x749f64;
+      if(state.theme==='reef')return Math.abs(x)<10?0x9ebfb9:0x287794;
+      if(state.theme==='cave')return Math.abs(x)<10?0x98827c:0x75647b;
+      if(state.theme==='night')return Math.abs(x)<10?0x807b91:0x535880;
+      if(state.theme==='roof')return Math.abs(x)<10?0xdebb8b:0xa87a5e;
       return Math.abs(x)<10?palette[world]:0x6d9759;
     },
     isComplete(api){return !camp&&api.taskDone('outing');},
@@ -77,6 +114,12 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
       function orb(x,y,z,r,c,parent){return mesh(new T.SphereGeometry(r,12,9),c,x,y,z,parent);}
       function sign(x,y,z,title,hint){
         const a=SQ.outing.sign([title,hint],4.3);
+        // Only nearby signs need text. Distant landmarks retain the colored flags.
+        if(camp&&a)actions.push((dt,t,team)=>{
+          const distance=Math.min(...team.map(p=>Math.hypot(p.pos.x-x,p.pos.z-z)));
+          const threshold=title==='Story steps'||title==='Family gallery'?5.4:1.25;
+          a.visible=distance<21&&distance>threshold;a.material.opacity=Math.max(0,Math.min(1,(21-distance)/5,(distance-threshold)*1.9));
+        });
         if(a){a.position.set(x,y+2.2,z);api.add(a);}
         disc(x,y+.9,z,.065,1.8,0x775334);
       }
@@ -243,8 +286,134 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           SQ.outing.equip(p,piece);api.sfx('pickup');api.toast(title,1700);
         });
       }
-      for(let j=0;j<7;j++)for(const d of [-1,1])api.tree(d*(18+j%2),19-j*7,.86+.12*(j%3));
+      if(!['reef','cave','roof','arch'].includes(state.theme))for(let j=0;j<(camp?6:7);j++)for(const d of [-1,1])api.tree(d*(18+j%2),19-j*7,.86+.12*(j%3));
       if(camp){
+        // The village changes with the family's progress. All four colors are local save data.
+        state.tents=[];
+        for(let j=0;j<4;j++){
+          const x=(j-1.5)*5.5,z=23;
+          let color=Number.isInteger(save.tentColors?.[j])&&colors[save.tentColors[j]]?save.tentColors[j]:j;
+          const cloth=mesh(new T.ConeGeometry(2.15,2.25,4),colors[color],x,1.15,z);cloth.rotation.y=.785;
+          box(x,.67,z-1.22,1.03,1.32,.09,0x5f3f33).rotation.x=.43;
+          state.tents.push(cloth);
+          spot(x,z-1.65,'Dye tent '+(j+1),()=>{
+            color=(color+1)%colors.length;cloth.material.color.setHex(colors[color]);api.sfx('build');
+            if(!SQ.outing.decorate(j,color))api.toast('Color changed for this visit.',1800);
+          },1.24);
+        }
+        for(const d of [-1,1]){
+          const x=d*15;
+          box(x,.13,16,5.6,.26,5,0x90522c);
+          for(const dx of [-2.8,2.8])box(x+dx,.24,16,.19,.46,5.3,0x70412c);
+        }
+        complete.forEach((chapter,j)=>{
+          const x=(j%2?15:-15)+(Math.floor(j/2)%6-2.5)*.81,z=14.3+Math.floor(j/12)*.83;
+          const plant=orb(x,.48,z,.27,0x448547);plant.scale.y=1.4;
+          orb(x,.87,z,.2,colors[+chapter.id[0]%5]);
+        });
+        sign(-15,0,19,'Memory garden',complete.length+' of '+chapters.length+' blooms');
+        const earned=SQ.games.filter(([id])=>save.games?.[id]?.done).length;
+        const ribbons=chapters.filter(c=>save.trails?.[c.id]?.ribbon).length;
+        sign(15,0,19,earned+' games won',ribbons+' perfect crossings');
+        // Musical pavilion. Each pad plays the motif of whoever lands on it.
+
+        sign(13,0,-8,'Music steps','Jump to play a tune');
+        for(let i=0;i<4;i++){
+          const x=10.5+(i%2)*3.3,z=-11-Math.floor(i/2)*3;
+          const a=platform(x,.52,z,2.7,2.4,colors[i]);
+          disc(x,.56,z,.65,.085,0xffe5a8);
+          let held=false;
+          actions.push((dt,t,team)=>{
+            const p=team.find(p=>p.standingOn===a.platform&&p.onGround);
+            if(p&&!held){SQ.outing.playPhrase(p.role.id,i,true);api.puff(x,1,z,colors[i],5);p.happyT=.8;}
+            held=!!p;
+          });
+        }
+        // Answer by walking to a side and pressing Use. Only already-finished accounts appear here.
+        const deck=[
+          ['1-1','Who tended Eden?','Adam','Noah',0,'Genesis 2:15','God put Adam in the garden to tend and keep it.'],
+          ['1-3','Who shut Noah in?','Noah','The LORD',1,'Genesis 7:16','The LORD shut him in.'],
+          ['3-4','Who divided the sea?','The LORD','Pharaoh',0,'Exodus 14:21','Moses stretched out his hand. The LORD drove the sea back.'],
+          ['4-3','How many stones did David choose?','One','Five',1,'1 Samuel 17:40','David chose five smooth stones from the brook.'],
+          ['6-3','Where did the friends lower the bed?','Through the roof','Through a gate',0,'Mark 2:4','They opened the roof and lowered the bed to Jesus.']
+        ].filter(([id])=>save.levels[id]?.done);
+        const quiz=state.quiz={deck,index:0,correct:0,until:0};
+        const page=()=>deck[quiz.index];
+        if(deck.length){
+          const panels=deck.map(q=>{
+            const signs=[];
+            for(const [txt,hint,x,y,z,w] of [[q[1],q[5],-15,3.75,-28.2,7.6],[q[2],'Use',-17,1.9,-26,3.45],[q[3],'Use',-13,1.9,-26,3.45]]){
+              const board=SQ.outing.sign([txt,hint],w);
+              if(board){board.visible=false;board.position.set(x,y,z);api.add(board);signs.push(board);}
+            }
+            return signs;
+          });
+          for(const i of [0,1]){
+            const x=i?-13:-17;
+            disc(x,.09,-25,1.47,.18,i?0x467eae:0xc4853c);
+            disc(x,.87,-26,.075,1.74,0x83512a);
+            const it=spot(x,-25,()=>page()[1]+' · '+page()[2+i],p=>{
+              if(S.time<quiz.until)return;
+              const row=page(),right=i===row[4];
+              quiz.until=S.time+(right?2.35:.85);
+              if(!right){api.toast('Try the other answer. '+row[5],1800);api.sfx('pop');return;}
+              p.happyT=1;api.sfx('coin');api.toast(row[6]+' '+row[5],4300);
+              if(SQ.Speech.on())SQ.Speech.say(row[6]);
+              api.puff(x,1,-25,0xffd46b,8);quiz.correct++;
+              quiz.index=(quiz.index+1)%deck.length;
+              if(!quiz.index){
+                SQ.outing.playPhrase('garden',3,true);
+                for(const q of api.activePlayers())q.happyT=1.6;
+              }
+            },1.65);
+            it.available=()=>S.time>=quiz.until;
+          }
+          disc(-15,1.68,-28.2,.1,3.36,0x765136);
+          actions.push((dt,t,team)=>{
+            const near=team.some(p=>Math.hypot(p.pos.x+15,p.pos.z+25)<10);
+            if(near&&!quiz.near&&SQ.Speech.on())SQ.Speech.say(page()[1]+' '+page()[2]+' or '+page()[3]+'?');
+            quiz.near=near;
+            panels.forEach((row,j)=>row.forEach(m=>m.visible=near&&quiz.index===j));
+          });
+        }
+        sign(-17,0,-17.6,'Story steps',deck.length?'Choose your answer':'Finish Eden to play');
+        // Walk-in gallery stays in the same scene so a sibling can play outside.
+        const gallery=api.secretPocket({id:'camp-gallery',name:'The family gallery',x:13,z:-25,y:.28,w:10,d:8});
+        sign(16.7,0,-19.8,'Family gallery','Walk in to see finds');
+        state.gallery=gallery;
+        const roof=box(13,3.55,-25,10.6,.35,8.4,0xab5544);
+        roof.material.transparent=true;
+        actions.push((dt,t,team)=>{
+          const cut=team.some(p=>Math.abs(p.pos.x-13)<6.4&&Math.abs(p.pos.z+25)<6.6);
+          roof.material.opacity+=(Number(!cut)-roof.material.opacity)*Math.min(1,dt*10);
+          roof.visible=roof.material.opacity>.02;
+        });
+        for(let j=0;j<8;j++){
+          const x=9.5+j%4*2.32,z=-27.5+Math.floor(j/4)*3.6;
+          const won=save.games?.[SQ.games[j][0]]?.done;
+          disc(x,.53,z,.58,.5,won?0xbf8032:0x76685e);
+          if(won)carving(j+1,x,1.54,z,.94);
+          spot(x,z,won?'See trophy':'See challenge',()=>{
+            const [id,name,gate,rule]=SQ.games[j];
+            api.toast(name+' · '+(won?'Won '+(save.games[id].plays||1)+' times':SQ.canVisit(gate,save)?rule:'Finish '+chapters.find(c=>c.id===gate).name),2900);
+          },1.14,.28);
+        }
+        for(let i=0;i<unlocked.length;i++){
+          const x=-16+(i%4)*2.7,z=-10-Math.floor(i/4)*3.7;
+          box(x,1.15,z,2.4,2.3,2.9,0xedc487);
+          mesh(new T.ConeGeometry(2.2,1.68,4),colors[unlocked[i]%5],x,3.1,z).rotation.y=.785;
+          box(x,.74,z+1.46,.86,1.47,.12,0x613b29);
+          for(const d of [-1,1])box(x+d*.78,1.5,z+1.47,.38,.42,.09,0xffdf86);
+        }
+        if(complete.length===chapters.length){
+          bunting(0,14,17,5);
+          sign(5,0,16,'Every chapter!','Celebrate by the fire');
+          spot(0,9,'Play the family finale',()=>{
+            SQ.outing.playPhrase('garden',0,true);
+            for(let i=0;i<10;i++)api.puff((i-5)*1.2,4+i%3,6,colors[i%5],8);
+            api.players().forEach(p=>p.happyT=2);
+          },1.6);
+        }
         // Each completed trail adds a colored bead around the hearth.
         bunting(0,-4,15,4.6);
         const kept=chapters.filter(c=>save.trails?.[c.id]?.done);
@@ -333,6 +502,30 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         return;
       }
       if(game){
+        state.weekly=key===SQ.pickGame(save);
+        // Bounded, local 5 Hz samples. Records are opt-in, and a team never races a solo ghost.
+        if(SQ.outing.records()&&['caravan','vault','harvest','pots'].includes(key)){
+          const track=state.track=[],past=save.games?.[key]?.pace;
+          const valid=Array.isArray(past)&&past.length<=1500&&past.every(row=>Array.isArray(row)&&row.length===3&&row.every(n=>Number.isFinite(n)&&Math.abs(n)<1000));
+          let ghost;
+          if(valid&&past.length>1){
+            ghost=new T.Group();api.add(ghost);ghost.visible=false;
+            const coat=mesh(new T.CylinderGeometry(.29,.53,1.1,12),0xbafaff,0,.65,0,ghost);
+            const head=orb(0,1.48,0,.41,0xe1ffff,ghost);
+            for(const m of [coat,head]){m.material.transparent=true;m.material.depthWrite=false;m.material.opacity=.38;m.castShadow=m.receiveShadow=false;}
+            state.ghost=ghost;
+          }
+          actions.push((dt,t,team)=>{
+            const frame=(S.runTime||0)*5,i=Math.floor(frame);
+            if(api.players().length!==1){if(ghost)ghost.visible=false;state.track=null;return;}
+            if(!state.track)return;
+            const p=api.players()[0];
+            while(track.length<=i&&track.length<1500)track.push([p.pos.x,p.pos.y+(p.riding?.seat||0),p.pos.z].map(n=>Math.round(n*10)));
+            if(!ghost)return;
+            ghost.visible=i+1<past.length&&!S.gentleMotion;
+            if(ghost.visible)ghost.position.set(...past[i].map((n,k)=>(n+(past[i+1][k]-n)*(frame-i))*.1));
+          });
+        }
         if(key!=='treasure')bunting(0,-22,14,4.8);
         if(key==='pots'){
           for(let j=0;j<12;j++){
@@ -413,14 +606,96 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         // The chapter number controls the turns, spacing and obstacle pattern.
         // Each route has a solid ground return and is jumpable by the Builder.
         const dir=number%2?-1:1;
-        const variant=number%4;
-        const offsets=[[0,2,3,1,-1,-3,-2,0],[0,-2,0,2,0,-2,0,2],[0,1,3,2,0,1,3,1],[0,-1,-3,-2,0,2,3,2]][variant];
+        const [line,title,theme]=paths[key];
+        const offsets=Array.from(line,c=>Number(c)-3);
+        state.theme=theme;l.title=title;
+        l.keepsake=title+' · '+keepsakes[world-1];
+        l.startMessage=title+' · Find three lights, then look behind the cloth.';
+        const dark=theme==='night'||theme==='cave'||theme==='reef';
+        const tones={grove:0x84b06d,wharf:0x57909a,falls:0x78b6b9,cave:0x70617b,night:0x464979,arch:0xb49b71,reef:0x418799,roof:0xc27753};
+        const accent=tones[theme];
+        if(dark){S.scene.fog?.color.setHex(theme==='reef'?0x2e6580:0x334465);}
+        // Keep the sides readable as scenery. The ground along the entire route remains safe.
+        if(theme==='reef'){
+          // Branching coral and schooling fish are behind the playable edges.
+          const school=[];
+          for(const d of [-1,1]){
+            for(let j=0;j<9;j++){
+              const x=d*(14.7+j%3),z=17-5*j;
+              const color=[0xf47d68,0xf8bb6b,0xd16f97][j%3];
+              for(const s of [-1,0,1]){
+                const pts=[[0,0,0],[s*.22,.64,0],[s*.64,1.25,.2],[s*.67,1.84+.52*Math.cos(j+s),.28]].map(a=>new T.Vector3(...a));
+                mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),10,.125,6),color,x,.03,z);
+                orb(x+pts[3].x,pts[3].y,z+.28,.145,color);
+              }
+              const fish=new T.Group();api.add(fish);
+              const c=j%2?0xffc369:0x6cdade;
+              orb(0,0,0,.38,c,fish).scale.set(1.72,.92,.55);
+              const tail=mesh(new T.ConeGeometry(.33,.46,3),0xe46f4a,-.7,0,0,fish);tail.rotation.z=-Math.PI/2;
+              for(const side of [-1,1])orb(.36,.09,.16*side,.061,0x1e3644,fish);
+              school.push({fish,d,j});
+            }
+          }
+          actions.push((dt,t)=>{
+            for(const {fish,d,j} of school){
+              const u=j*.61+(S.gentleMotion?0:t*.29);
+              fish.position.set(d*(13+Math.cos(u+j)*1.66),2.95+j%3+.33*Math.sin(3*u),-3+16*Math.sin(u));
+              fish.rotation.y=Math.atan2(-16*Math.cos(u),-d*1.66*Math.sin(u+j));
+              fish.children[1].rotation.y=S.gentleMotion?0:.29*Math.sin(8*t+j);
+            }
+          });
+        }
+        if(theme==='wharf'||theme==='falls'||theme==='reef'){
+          for(const d of [-1,1]){
+            const water=box(d*17,.055,-4,7,.085,51,accent);
+            water.material.transparent=true;water.material.opacity=.82;
+            if(theme==='falls'){
+              for(let j=0;j<6;j++){
+                const H=9+Math.sin(j)*1.2,z=-8-j*1.5;
+                box(18*d,H*.5,z,2.3,H,1.6,0x695e52);
+                box(16.8*d,H*.5,z,.28,H,1.47,j%2?0x74c4da:0x9ee1ed);
+                const pool=orb(16.3*d,.24,z,.74,0xe9ffff);
+                actions.push((dt,t)=>{if(!S.gentleMotion)pool.scale.y=.54+.23*Math.sin(j+t*4);});
+              }
+            }
+          }
+        }
+        for(let i=0;i<8;i++){
+          const d=i%2?1:-1,x=d*16,z=13-i*4.5;
+          if(theme==='grove'){
+            api.tree(x,z,1.25,0x56824a);
+            for(let a=0;a<3;a++)orb(x+Math.cos(a*2)*1.3,2.7+.45*a,z+Math.sin(a*2),.23,0xd65e32);
+          }else if(theme==='cave'||theme==='night'){
+            for(let j=0;j<3;j++){
+              const h=1.5+(i+j)%4;
+              const rock=mesh(new T.ConeGeometry(.6+j*.14,h,5),[0x8377c8,0x50bbbc,0xe48590][(j+i)%3],x+j*.82*d,h/2,z+j*.5);
+              rock.rotation.z=.22*(j-1);rock.material.emissive.setHex(0x21172e);
+            }
+          }else if(theme==='arch'||theme==='roof'){
+            box(x,2.1,z,3.3,4.2,3.5,0xd5ab7b);
+            box(x,4.3,z,3.72,.36,3.92,accent);
+            box(x,2.4,z+1.77,.66,1,.08,0x613e32);
+            if(theme==='arch'){
+              mesh(new T.TorusGeometry(1.1,.33,6,16,Math.PI),0xffe4ad,x,6.3,z);
+              for(const a of [-1,1])disc(x+1.1*a,5.3,z,.32,2,0xe8c890);
+            }
+          }else if(theme==='wharf'){
+            disc(x,3,z,.13,6,0x8d4f38);box(x+1,5,z,2,1.34,.06,0xffeabc);
+          }
+        }
+        if(dark){
+          const dots=[];
+          for(let i=0;i<250;i++)dots.push(18*Math.sin(i*2.4),2+i*11%13,20-i*17%49);
+          const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(dots,3));
+          const motes=new T.Points(g,new T.PointsMaterial({color:theme==='reef'?0x9cdfee:0xffec9c,size:.12}));api.add(motes);
+          actions.push((dt,t)=>{motes.position.y=S.gentleMotion?0:.65*Math.sin(t*.7);});
+        }
         const piece=['helmet','belt','sandals','shield','breastplate'][number%5];
         const names={helmet:'Helmet · Break cracks',belt:'Belt · Swing',sandals:'Sandals · Run fast',shield:'Shield · Slide',breastplate:'Breastplate · Push'};
         supply(-5,17,piece,names[piece]);
         bunting(0,-19,15,6.7);
         // The ground and skyline vary by region, while the return under the route stays open.
-        for(let j=0;j<5;j++){
+        if(!['reef','arch','cave','roof','falls'].includes(theme))for(let j=0;j<5;j++){
           const x=(j%2?1:-1)*(14+j%3),z=15-j*8;
           if(world===1||world===4)api.tree(x,z,.7+j*.09,world===4?0xbcb043:0x428959);
           if(world===2||world===5)tent(x,z,colors[(number+j)%5]);
@@ -444,10 +719,57 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
             if(j%2===1)disc(d*(w*.5-.22),-y/2,0,.14,Math.max(.3,y-.34),0x8e6040,a.mesh);
           }
           box(0,.19,0,.35,.04,3.22,0xffdf89,a.mesh);
-          if((j+number)%5===2)a.platform.bouncy=.26;
+          if((j+number)%5===2||theme==='roof'&&j%3===1)a.platform.bouncy=.26;
+          if(theme==='roof'){
+            for(let k=-2;k<=2;k++)box(k*w/5,.19,0,w/5,.05,3.22,k%2?0xffedb2:0x368b91,a.mesh);
+          }
+          if(theme==='wharf'){
+            for(const side of [-1,1])disc(side*(w/2-.18),-.43,0,.16,.97,0x97512d,a.mesh);
+          }
+          if(theme==='cave'||theme==='night'){
+            const lamp=orb(w/2-.24,.45,-1.36,.16,0xffda73,a.mesh);lamp.material.emissive.setHex(0xffad33);
+          }
           route.push({x,y,z,w});
+          a.platform.ribbonBit=1<<j;
+          const seal=disc(0,.227,.95,.27,.028,0x694c29,a.mesh);
+          actions.push(()=>{
+            if(!seal.lit&&(state.landed&(1<<j))){
+              seal.lit=true;seal.material.color.setHex(0xffda65);seal.material.emissive.setHex(0xd48519);
+            }
+          });
           if([1,4,7].includes(j))add(x,y,z,prize(x,y+1,z),p=>inside(p,x,y,z,1.73,.94));
         }
+        state.clean=true;state.landed=0;
+        // Once a player starts the crossing, falls cost only the optional ribbon.
+        actions.push((dt,t,team)=>{
+          for(const p of team){
+            if(p.onRibbon&&p.onGround&&p.pos.y<.35&&state.landed!==255)state.clean=false;
+          }
+        });
+        // A cooperative detour. One Builder or a pair on the two plates can extend the span.
+        const posts=[-1,1].map(d=>disc(-9+d*1.55,.08,-2,.92,.16,0xffba51));
+        const span=[0,1,2].map(i=>platform(-9,.9+i*1.05,-5.2-i*3.25,2.8,2.66,0xa37046));
+        span.forEach(a=>a.show(false));
+        const star=prize(-9,4.1,-11.7,0x86f5e9);star.visible=false;
+        sign(-12,0,-2,'Team star','Builder or two friends');
+        state.span=span;
+        const open=p=>{
+          if(state.open)return;
+          state.open=true;span.forEach(a=>a.show(true));star.visible=true;
+          posts.forEach(o=>o.material.color.setHex(0x56c795));
+          api.sfx('build');SQ.outing.playPhrase('builder',0,true);
+        };
+        spot(-9,-2,'Build the side bridge',p=>{
+          if(p.role.id==='builder')open(p);
+          else api.toast('Switch to Builder or stand on both gold circles together.',2300);
+        },3).available=()=>!state.open;
+        actions.push((dt,t,team)=>{
+          if(!state.open&&team.some(p=>p.role.id==='builder'&&p.braceT>0&&inside(p,-9,0,-2,3)))open();
+          if(!state.open&&posts.every(o=>team.some(p=>p.onGround&&o.position.distanceTo(p.pos)<1.22)))open();
+          if(state.open&&!state.star&&team.some(p=>inside(p,-9,3,-11.7,1.62,.86))){
+            state.star=true;star.visible=false;api.puff(-9,4,-11.7,0x7cfff1,8);api.toast('Team star! Finish the trail to keep it.',1900);
+          }
+        });
         wallPair(-10,5);
         springBoard(9,12);
         api.spring({x:9,z:7,power:15});api.spring({x:9,z:2,power:16});
@@ -524,5 +846,10 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
       }
     }
   });
+  if(chapter&&!camp&&!game){
+    const [,name,theme]=paths[key];
+    l.title=name;
+    if(['night','cave','reef'].includes(theme))l.time='night';
+  }
   if(game)l.tasks[0].total=({pots:12,flock:6,caravan:8,vault:8,harvest:7,treasure:6,relay:8,fish:6})[key];
 })();

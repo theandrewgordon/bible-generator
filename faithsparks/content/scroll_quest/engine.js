@@ -179,11 +179,18 @@
   const Speech = {
     ok() { return typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'; },
     on() { return setting('speak') === '1'; },
-    say(text) {
+    say(text,character) {
       S.lastSpoken = text;
       const serial=this.serial=(this.serial||0)+1;this.active=false;
       if (!this.ok()) return;
       try {window.speechSynthesis.cancel();if(!channelVolume('voice'))return;const u=new window.SpeechSynthesisUtterance(text);u.rate=.9;u.pitch=1.05;u.volume=channelVolume('voice');
+        // Bind English voices consistently, with pitch and pacing fallbacks on single-voice devices.
+        const cast={David:[1,1.15,.99],Moses:[2,.85,.86],Jesus:[3,.94,.85],Keeper:[4,.97,.93],Adam:[1,1.03,.94],Noah:[2,.83,.86],Jesse:[3,.9,.9],'A family elder':[4,.87,.88],'A neighbor':[1,1.08,.96],'A listener':[2,1.02,.94]};
+        const speaker=character||/(?:^|[.!?] )(David|Moses|Jesus|Keeper):/.exec(text)?.[1];
+        const [idx,pitch,rate]=cast[speaker]||[0,1.05,.9];
+        const voices=(window.speechSynthesis.getVoices?.()||[]).filter(v=>/^en(-|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService)-Number(a.localService)||a.name.localeCompare(b.name));
+        if(voices.length)u.voice=voices[idx%voices.length];
+        u.lang=u.voice?.lang||'en-US';u.pitch=pitch;u.rate=rate;
         const end=()=>{if(this.serial===serial)this.active=false;};u.onstart=()=>{if(this.serial===serial)this.active=true;};u.onend=end;u.onerror=end;window.speechSynthesis.speak(u);
       } catch (e) {this.active=false;}
     },
@@ -392,7 +399,7 @@
       const roots=[0,60,62,57,62,59,65,60,62],base=L.id==='2-1'?57:roots[w]+(n%3-1)*2;
       const tempo={'1-5':88,'2-1':80,'3-1':88,'3-2':84,'3-5':96,'3-6':80,'4-1':100,'4-2':68,'4-6':92,'6-4':96,'7-5':108};
       const bpm=tempo[L.id]||[0,94,98,102,96,86,100,80,104][w]+(n%3-1)*4-(L.time==='night'?14:0);
-      const phrase=[[],[0,7,14],[7,12,7],[0,2,7],[12,7,2],[7,5,0],[12,14,19],[5,2,0],[0,12,14]][w];
+      const phrase=L.id==='8-9'?[0,7,14,12]:[[],[0,7,14],[7,12,7],[0,2,7],[12,7,2],[7,5,0],[12,14,19],[5,2,0],[0,12,14]][w];
       const answer={find:[19,14],help:[5,7,12],task:[7,12],finish:[7,14,19,24]}[event];
       const seq=phrase.concat(answer),step=15/bpm;
       this.tailUntil=this.ctx.currentTime+seq.length*step;
@@ -769,6 +776,7 @@
       '<div class="sq-slots"></div><div class="sq-phones" style="display:none;gap:14px;align-items:center;margin:8px 0;font-size:14px"></div>' +
       '<details class="sq-help"><summary>Controls and how to join</summary><b>Join:</b> press A on a controller (the first controller becomes Player 1). Keyboard players join with <b>E</b> (WASD) or <b>Enter</b> (arrows). <b>Change character:</b> ◀ ▶ (A/D, ←/→ or D-pad). ' +
       '<b>In game:</b> A jumps. Hold X to run. Y uses nearby puzzles and character actions. B picks up / puts down items; with nothing to pick up, B calls the animals near you (or lifts / throws a friend). LT cheers; RT shares equipment. Keyboard / phone ACTION still does the nearest job. ' +
+      '<b>Stand still and use Trick.</b> Shepherd jumps higher on the next jump. Fisherman opens a net. Scribe points to a scroll. Apostle shares a heart once per outing. Builder opens the trail bridge.<br>'+
       '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll, jump during a roll to leap, or use Trick in the air to pound. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net.<br>Solve supply-cache clues for equipment: one copy per player. Gather at the scroll-and-lantern marker to finish. '+
       'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. '+
       'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</details>' +
@@ -1437,6 +1445,7 @@
     m.onBeforeCompile=sh=>{
       sh.uniforms.sqTextureStrength=textureStrength; sh.uniforms.sqGroundDetail=TERRAIN_DETAIL; sh.uniforms.sqSoil={value:soil}; sh.uniforms.sqGrass={value:grass}; sh.uniforms.sqRock={value:rock};
       // Broad, low-contrast pools of shade. Vertex work only, with no texture lookups.
+      sh.uniforms.sqSurf={value:S.level.id==='3-4'?1:S.level.outing?.theme==='reef'?2:0};
       sh.uniforms.sqBreeze=S.daylight.clock;sh.uniforms.sqCover=S.daylight.amount;
       sh.vertexShader='uniform float sqBreeze,sqCover; varying float sqShade; varying vec3 sqWorld; varying vec3 sqWorldNormal;\n'+sh.vertexShader;
       sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsqWorld=(modelMatrix*vec4(transformed,1.0)).xyz; sqWorldNormal=normalize(mat3(modelMatrix)*normal);');
@@ -1448,7 +1457,7 @@
           sqShade=sqCover*smoothstep(-.55,1.38,curl);
         }
         #include <project_vertex>`);
-      sh.fragmentShader='varying float sqShade; varying vec3 sqWorld; varying vec3 sqWorldNormal; uniform sampler2D sqSoil; uniform sampler2D sqGrass; uniform sampler2D sqRock; uniform float sqGroundDetail; uniform float sqTextureStrength;\n'+sh.fragmentShader;
+      sh.fragmentShader='uniform float sqBreeze,sqSurf; varying float sqShade; varying vec3 sqWorld; varying vec3 sqWorldNormal; uniform sampler2D sqSoil; uniform sampler2D sqGrass; uniform sampler2D sqRock; uniform float sqGroundDetail; uniform float sqTextureStrength;\n'+sh.fragmentShader;
       sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
         vec3 sqW=pow(abs(normalize(sqWorldNormal)),vec3(4.0)); sqW/=max(dot(sqW,vec3(1.0)),.001);
         vec3 sqSo=texture2D(sqSoil,sqWorld.zy/5.0).rgb*sqW.x+texture2D(sqSoil,sqWorld.xz/5.0).rgb*sqW.y+texture2D(sqSoil,sqWorld.xy/5.0).rgb*sqW.z;
@@ -1461,7 +1470,21 @@
           sqGreen=smoothstep(.98,1.18,vColor.g/max(vColor.r,.01))*smoothstep(1.0,1.2,vColor.g/max(vColor.b,.01));
         #endif
         float sqSlope=smoothstep(.2,.65,1.0-abs(normalize(sqWorldNormal).y));
-        sqTexture=mix(mix(sqSo,sqGr,sqGreen),sqSt,sqSlope*.65);
+        // Break up tiled textures using a second, rotated grain. Favor warm ridges,
+        // cool crevices and fine sunlit flecks on the up-facing parts of the meadow.
+        vec2 sqPatch=mat2(.8,.6,-.6,.8)*sqWorld.xz*.072;
+        vec3 sqWash=texture2D(sqSoil,sqPatch).rgb;
+        float sqDry=clamp((sqWash.g-.74)*3.,0.,1.);
+        vec3 sqMeadow=sqGr*mix(vec3(.82,.91,1.02),vec3(1.12,1.045,.88),sqDry);
+        float sqStrata=.5+.5*sin(sqWorld.y*6.+sqWash.r*7.+sqWorld.x*.42);
+        vec3 sqCliff=sqSt*mix(vec3(.83,.81,.84),vec3(1.1,1.02,.93),sqStrata);
+        sqTexture=mix(mix(sqSo,sqMeadow,sqGreen),sqCliff,sqSlope*.82);
+        if(sqSurf>.5){
+          vec2 uv=sqWorld.xz;
+          float dist=sqSurf>1.5?1.:smoothstep(3.,8.6,abs(uv.x))*smoothstep(-62.,-56.,uv.y)*(1.-smoothstep(18.,25.,uv.y));
+          float beam=sin(uv.x*2.3+sin(uv.y+sqBreeze*.72))+sin(uv.y*1.7+sin(uv.x*1.6+sqBreeze));
+          sqTexture=mix(sqTexture,sqTexture*vec3(.67,.92,1.09)+vec3(.10,.24,.29)*smoothstep(1.44,1.94,beam),dist);
+        }
         }
         diffuseColor.rgb*=mix(vec3(1.0),sqTexture,sqTextureStrength);
         diffuseColor.rgb*=vec3(1.0)-sqShade*vec3(1.0,.79,.44);
@@ -4717,6 +4740,7 @@
             S.hint={at:at.slice(),t:18,route:true,getRoute:()=>o.clue(api,p)};S.objectiveTimer=0;
           }
           Audio.sfx('page');toast('💬 '+(o.speaker||'Neighbor')+' · Just for our game\n“'+clue.text+'”',5200);
+          if(Speech.on())Speech.say((o.speaker||'Neighbor')+'. Just for our game. '+clue.text,o.speaker);
           person.talked=true;it.spoken=true;
           const actor=person.g.userData.storyActor;if(actor){actor.talkUntil=S.time+3.5;actor.listener=p;}
         }
@@ -5799,7 +5823,7 @@
   // Tricks are deliberate. A double tap of Run is separate from holding it.
   function resetTricks(p){
     p.rollT=p.braceT=p.longT=p.popT=p.wallT=p.chain=0;
-    p.slam=false;p.perch=null;p.lastRun=null;p.lastSpring=null;
+    p.slam=false;p.perch=null;p.vaultT=0;p.lastRun=null;p.lastSpring=null;
     if(p.catchNet)p.catchNet.visible=false;
   }
   function launchHelper(p,power){
@@ -5813,10 +5837,13 @@
       if(p.lastRun!=null&&S.time-p.lastRun<.32){i.trick=true;p.lastRun=null;}
       else p.lastRun=S.time;
     }
-    if(S.level.solemn||p.holding||p.carrying||p.riding||p.stun>0||p.ropeSwing||p.seat){
+    if(S.level.solemn||p.holding||p.carrying||p.riding||p.stun>0||p.ropeSwing||p.seat||p.carriedBy){
       resetTricks(p);return;
     }
     const push=Math.hypot(i.mx,i.mz),moving=push>.28;
+
+    if(p.braceT&&i.jumpP&&p.onGround&&p.role.id==='shepherd'&&!p.holding)p.vaultT=.2;
+    else p.vaultT=Math.max(0,(p.vaultT||0)-dt);
     if(moving||i.jumpP)p.braceT=0;
     if(i.trick){
       if(!p.onGround&&!p.perch){
@@ -5827,6 +5854,16 @@
         p.dustT=0;Audio.sfx('pop');
       }else{
         p.braceT=3.5;
+        // Optional field skills share the existing stationary Trick. They never complete story tasks.
+        if(p.role.id==='scribe'&&!S.level.excursion){
+          const scroll=S.fragments.filter(f=>!f.hidden&&!f.got&&f.mesh?.visible)
+            .sort((a,b)=>Math.hypot(p.pos.x-a.x,p.pos.z-a.z)-Math.hypot(p.pos.x-b.x,p.pos.z-b.z))[0];
+          if(scroll){S.hint={at:[scroll.x,scroll.y+.5,scroll.z],t:7};Audio.sfx('page');}
+        }
+        if(p.role.id==='apostle'&&!p.hospitality){
+          const guest=api.activePlayers().find(q=>q.health===1&&q.pos.distanceTo(p.pos)<5);
+          if(guest){guest.health=2;guest.happyT=1;p.hospitality=true;renderHUD();playPhrase('apostle');}
+        }
         if(p.role.id==='fisherman'&&!p.catchNet){
           const net=p.catchNet=new THREE.Group();S.scene.add(net);
           const hoop=new THREE.Mesh(new THREE.TorusGeometry(1.44,.067,6,24),mat(0xe2ac44));
@@ -6065,7 +6102,9 @@
       if(p.rollT){
         p.longT=.55;p.vel.x=p.rollX*18;p.vel.z=p.rollZ*18;p.rollT=0;
       }
-      p.vel.y = p.role.jump; p.onGround = false; p.coyote = 0; p.jumpBuf = 0;
+      p.vel.y = p.role.jump+(p.vaultT?2.2:0);
+      if(p.vaultT){p.sprung=true;p.vaultT=0;playPhrase('shepherd');}
+      p.onGround = false; p.coyote = 0; p.jumpBuf = 0;
       p.squash = 1.25; Audio.sfx('jump');
       spawnPuff(p.pos.x, p.pos.y, p.pos.z, surfacePuff(p), 4);
     }
@@ -6100,6 +6139,10 @@
         const pl = gi.pl;
         p.pos.x = Math.max(pl.minX + 0.05, Math.min(pl.maxX - 0.05, p.pos.x));
         p.pos.z = Math.max(pl.minZ + 0.05, Math.min(pl.maxZ - 0.05, p.pos.z));
+      }
+      if(gi.pl&&S.level.excursion==='trail'&&gi.pl.ribbonBit){
+        const run=S.level.outing;
+        run.landed|=gi.pl.ribbonBit;p.onRibbon=true;
       }
       if (!wasGround && gi.pl && gi.pl.bouncy && p.vel.y < -7.5) {        // a striped canopy: one gentle rebound, then you settle
         p.pos.y = g; gi.pl.flexT = 0.4;
@@ -6217,6 +6260,31 @@
     stanceDetails(p,dt,quiet,amplitude);trailCloth(p.mesh.userData,amplitude);
     poseRoleTool(p,amplitude);
     playPose(p,rig,dt,spd);
+    if(!S.gentleMotion&&!S.level.solemn&&free&&!seated&&!p.rollT&&!p.braceT&&!p.stun&&p.onGround){
+      // A shared landing earns a glance and a mirrored palm salute.
+      const friend=S.players.find(q=>q!==p&&q.joined&&!q.bubble&&q.pos.distanceTo(p.pos)<2.25);
+      if(!friend&&spd<.5&&p.idleT>1&&!p.visualGesture){
+        // Follow a nearby animal's head with the eyes first, then the chin.
+        const pet=S.followers.find(f=>f.mesh?.visible&&f.pos.distanceTo(p.pos)<3.6);
+        if(pet){
+          const angle=Math.atan2(pet.pos.x-p.pos.x,pet.pos.z-p.pos.z)-p.facing;
+          rig.head.rotation.y+=.38*Math.sin(angle);
+          rig.head.rotation.x+=.13*Math.max(0,Math.cos(angle));
+        }
+      }
+      if(friend&&spd<2&&!p.workT&&!p.cheerT){
+        const a=Math.atan2(friend.pos.x-p.pos.x,friend.pos.z-p.pos.z)-p.facing;
+        rig.head.rotation.y+=Math.max(-.46,Math.min(.46,Math.atan2(Math.sin(a),Math.cos(a))))*.74;
+        if(p.happyT>0||friend.happyT>0){
+          const arm=rig.arms[Math.sin(a)>0?1:0];
+          arm.rotation.x=-2.12+.16*Math.sin(S.time*15);rig.head.rotation.z=.11*Math.sin(S.time*7);
+        }
+      }
+      if(spd>4&&rig.feet.length===2){
+        const lean=Math.max(-.16,Math.min(.16,(p.vel.x*Math.cos(p.facing)-p.vel.z*Math.sin(p.facing))*.025));
+        rig.body.rotation.z-=lean;rig.head.rotation.z+=lean*.55;
+      }
+    }
     if (p.riding) { p.mesh.position.y += p.riding.seat || 1.1; body.position.y = Math.abs(Math.sin(p.walkT * 0.5)) * Math.min(0.12, Math.hypot(p.vel.x, p.vel.z) * 0.02); }
     p.shadow.position.set(p.pos.x, groundAt(p.pos.x, p.pos.z, p.pos.y) + 0.04, p.pos.z);
     p.shadow.scale.setScalar(Math.max(0.35, 1 - (p.pos.y - g) * 0.12));
@@ -8644,6 +8712,21 @@
     const owner=S.players.find(p=>p.joined&&present(p)&&p.device&&p.device.indexOf('gp')===0)||S.players.find(p=>p.joined&&present(p)&&p.device==='vpt');
     S.cameraOwner=owner?owner.slot:null;
     S.camSteerT=Math.max(0,(S.camSteerT||0)-dt);
+    if(S.dual){
+      // One stick per group. Do not change the shared follow heading while apart.
+      for(const view of S.dual){
+        const driver=view.members.find(p=>p.joined&&present(p)&&/^(gp|vpt)/.test(p.device));
+        const stick=driver&&inputs[driver.slot];
+        view.steer=Math.max(0,(view.steer||0)-dt);
+        if(!stick)continue;
+        if(stick.cameraReset){view.orbit=view.pitch=0;view.steer=.7;}
+        else if(stick.cameraX||stick.cameraY){
+          view.orbit=((view.orbit||0)-stick.cameraX*dt*1.8+Math.PI*3)%(Math.PI*2)-Math.PI;
+          view.pitch=Math.max(-.28,Math.min(.52,(view.pitch||0)+stick.cameraY*dt*.8));view.steer=.7;
+        }
+      }
+      return;
+    }
     if(!owner)return;
     const i=inputs[owner.slot];if(!i)return;
     if(i.cameraReset){S.camOrbitYaw=0;S.camOrbitPitch=0;S.camSteerT=.7;}
@@ -8744,10 +8827,11 @@
 
     // regroup: players split into groups that are too far apart (even two pairs) -> the groups behind
     // float to the group with whoever is furthest ahead (closest to the next goal). No penalty.
-    if (act.length > 1 && S.phase === 'play') {
+    // Two independently framed groups may use the full course. Retain catch-up in shared view.
+    if (act.length > 1 && S.phase === 'play'&&!canFramePair()) {
       const groups = [];
       act.forEach((p) => {
-        const near = groups.filter((gr) => gr.some((q) => q.pos.distanceTo(p.pos) <= (S.dual?48:T.regroupDist)));
+        const near = groups.filter((gr) => gr.some((q) => q.pos.distanceTo(p.pos) <= T.regroupDist));
         const merged = [p].concat(...near);
         near.forEach((gr) => groups.splice(groups.indexOf(gr), 1));
         groups.push(merged);
@@ -9152,8 +9236,21 @@
   ];
   SQ.chapters=()=>CAMPAIGN_ORDER.map(([id,,name])=>({id,name}));
   SQ.canVisit=(id,save)=>!!save.levels[id]?.done||setting('order')==='all';
+  // Freeze the weekly choice at launch. A change of date never relocks a chapter.
+  SQ.week=Math.floor((Date.now()-Date.UTC(2024,0,1))/604800000);
+  SQ.pickGame=save=>{
+    const pool=SQ.games.filter(row=>SQ.canVisit(row[2],save));
+    return pool.length?pool[SQ.week%pool.length][0]:null;
+  };
   SQ.outing={
-    sign:worldSign,saveSetup,
+    records:()=>setting('records')==='1',
+    decorate(slot,color){
+      const a=loadProgress();
+      if(!Array.isArray(a.tentColors))a.tentColors=[0,1,2,3];
+      a.tentColors[slot]=color;
+      try{return persistProgress(a)!==false;}catch(e){return false;}
+    },
+    sign:worldSign,saveSetup,playPhrase,
     outfit(){
       const options=OUTFITS.filter(o=>o.stars<=totalStars());
       const next=options[(options.findIndex(o=>o.id===currentOutfit())+1)%options.length];
@@ -9183,11 +9280,21 @@
       const best=entry.best||(entry.best={});
       const record=setting('records')==='1'&&run;
       const fresh=record&&(!best[players]||seconds<best[players]);
-      if(fresh)best[players]=seconds;
+      if(fresh){
+        best[players]=seconds;
+        if(players===1){
+          delete entry.pace;
+          if(L.outing.track?.length>=2&&L.outing.track.length<1500)entry.pace=L.outing.track;
+        }
+      }
+      if(run&&L.outing.weekly)entry.week=SQ.week;
+      if(!run&&L.outing.clean&&L.outing.landed===255)entry.ribbon=true;
+      if(!run&&L.outing.star)entry.teamStar=true;
       entry.done=true;entry.plays=(entry.plays||0)+1;
       let stored=false;
       try{stored=persistProgress(a)!==false;}catch(e){}
-      const reward=run?'Team challenge complete':L.keepsake+' · Added to camp';
+      const reward=run?(L.outing.weekly?'Weekly game complete!':'Team challenge complete'):L.keepsake+' · Added to camp'+
+        (L.outing.clean&&L.outing.landed===255?' · Perfect crossing!':'')+(L.outing.star?' · Team star!':'');
       return '<div class="island-open">'+(stored?esc(reward):'Finished · Could not save')+'</div>'+
         (record?'<p>'+seconds.toFixed(2)+' s · '+players+' playing · '+(fresh?'New best!':'Best '+Number(best[players]).toFixed(2)+' s')+'</p>':'');
     }
@@ -9267,7 +9374,9 @@
           if (S.homeInterior||S.phase==='gameover'||!p.joined || !inputs[i]) return;            // joined this frame: starts next frame
           if (inputs[i].swapBack) swapRole(p,-1);
           else if (inputs[i].swap) swapRole(p,1);
-          if ((!inputs[i].mx && !inputs[i].mz) || S.camSteerT > 0) p.ctlYaw = yaw;          // authored camera changes preserve a held direction; manual orbit follows the view
+          const lens=S.dual?.find(v=>v.members.includes(p));
+          if (lens||p.hadLens||(!inputs[i].mx&&!inputs[i].mz)||S.camSteerT>0) p.ctlYaw=yaw+(lens?.orbit||0)*(S.splitMix||0);
+          p.hadLens=!!lens;          // authored camera changes preserve a held direction; manual orbit follows the view
           camRelative(inputs[i], p.ctlYaw === undefined ? yaw : p.ctlYaw);   // so holding a direction never curves as the camera turns
           updatePlayer(p, inputs[i], dt);
         });
@@ -9364,10 +9473,78 @@
   // gentle waves near the camera so the water glints in the sun (a few thousand points: cheap)
   // Scenery reacts to visitors without altering the level's collision surfaces.
   const walkers={value:Array.from({length:4},()=>new THREE.Vector3(9999,0,9999))};
+  // Use one instanced draw per family of details, even for a whole meadow.
+  function landscapeKit(fx){
+    const temp=new THREE.Object3D(),color=new THREE.Color();
+    return {T:THREE,floor:terrain,mat,add:o=>S.scene.add(o),still:()=>S.gentleMotion||S.quality>=3,
+      clamp:x=>Math.max(0,Math.min(1,x)),tick:f=>fx.scenes.push(f),
+      play:j=>playPhrase('garden',j),
+      instances(g,n,opacity=1){
+        const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({side:THREE.DoubleSide,transparent:opacity<1,opacity,depthWrite:opacity===1}),n);
+        m.count=0;m.frustumCulled=false;S.scene.add(m);return m;
+      },
+      place(m,i,x,y,z,w,h,d,yaw,c,roll=0,pitch=0){
+        temp.position.set(x,y,z);temp.rotation.set(pitch,yaw,roll,'YXZ');temp.scale.set(w,h,d);temp.updateMatrix();
+        m.setMatrixAt(i,temp.matrix);m.instanceMatrix.needsUpdate=true;
+        if(i>=m.count){m.count=i+1;m.setColorAt(i,color.setHex(c));m.instanceColor.needsUpdate=true;}
+      }
+    };
+  }
+  // Short answers to the score. Every part uses the existing music volume and narration ducking.
+  function playPhrase(voice,step=0,manual=false){
+    if(S.level.solemn||Audio.muted||!Audio.ctx||Speech.active||!channelVolume('music')||(!manual&&!Audio.wantMusic))return;
+    const w=Number(S.level.id[0])||1,n=Number(S.level.id.split('-')[1])||1;
+    const key=S.level.id==='2-1'?57:[0,60,62,57,62,59,65,60,62][w]+(n%3-1)*2;
+    const lines={garden:[0,7,14,12],shepherd:[12,14,19],fisherman:[7,2,0],builder:[-12,-5,0],scribe:[14,19,14,12],apostle:[0,5,7,12]};
+    const line=lines[voice]||lines.garden;
+    line.forEach((semi,i)=>{
+      const f=440*Math.pow(2,(key+semi+[0,5,7,12][step%4]-69)/12);
+      Audio.scoreTone(f,.44,voice==='builder'?'triangle':'sine',.059,null,i*.135);
+      Audio.scoreTone(f*2,.19,'triangle',.016,null,i*.135+.011);
+    });
+  }
+  // One short, orchestrated response for each showcase. Attack and release are driven
+  // by game time so pausing never accumulates queued notes or timers.
+  function sceneScore(team,t){
+    const fx=S.fieldPlay,L=S.level;
+    if(!fx||fx.scored||S.phase!=='play'||!Audio.wantMusic||!Audio.ctx||Audio.muted||Speech.active||!channelVolume('music'))return;
+    if(!['1-1','1-3','3-4','4-3','6-3','8-9'].includes(L.id))return;
+    const trigger={
+      '1-1':()=>api.taskDone('tend'),
+      '1-3':()=>S.followers.filter(f=>f.state==='follow').length>=4,
+      '3-4':()=>team.some(p=>p.pos.z<18),
+      '4-3':()=>api.taskDone('food'),
+      '6-3':()=>team.some(p=>p.pos.y>=4&&p.pos.z<-25),
+      '8-9':()=>team.some(p=>p.pos.z<S.level.spawn[1]-4)
+    }[L.id];
+    if(!trigger||(!fx.bar&&!trigger()))return;
+    const [key,bpm,notes]={
+      '1-1':[60,94,[0,7,14,12,16,14,7,12]],
+      '1-3':[64,98,[0,0,7,12,7,2,7,0]],
+      '3-4':[57,102,[0,7,12,14,15,14,7,12]],
+      '4-3':[64,100,[0,-5,0,7,2,0,-5,0]],
+      '6-3':[67,104,[7,12,14,19,16,14,12,7]],
+      '8-9':[64,108,[0,7,14,12,19,16,14,24]]
+    }[L.id];
+    const bar=fx.bar||(fx.bar={next:t,n:0});
+    if(t<bar.next)return;
+    const i=bar.n++,beat=30/bpm;
+    bar.next=t+beat;fx.scored=bar.n===notes.length;
+    const hz=n=>440*Math.pow(2,(key+n-69)/12);
+    // Plucked high strings, a sustained open fifth and a soft low drum.
+    Audio.scoreTone(hz(notes[i]),beat*2.4,'triangle',.049);
+    Audio.scoreTone(hz(notes[i]+12),beat,'sine',.021,null,.014);
+    if(i%2===0){
+      Audio.scoreTone(hz(-12),beat*4,'sine',.064);
+      Audio.scoreTone(hz(-5),beat*3,'triangle',.024,null,.031);
+    }
+    if(i%4===0&&L.id!=='1-1')Audio.scoreTone(116,.36,'sine',.061,49);
+  }
   function setupFieldPlay(){
     const L=S.level;
     if(L.solemn)return;
     const fx=S.fieldPlay={loose:[],fruit:[],birds:[],collect:[],scenes:[]};
+    if(L.landscape)L.landscape(landscapeKit(fx));
     const put=(geo,c,x,y,z)=>{
       const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);S.scene.add(m);return m;
     };
@@ -9535,6 +9712,7 @@
   function updateFieldPlay(dt){
     const fx=S.fieldPlay;if(!fx)return;
     const team=api.activePlayers(),t=S.time;
+    if(!S.level.practice)sceneScore(team,t);
     for(const fn of fx.scenes)fn(team,t);
     const cache=fx.cache;
     if(cache&&!cache.done){
@@ -9691,11 +9869,14 @@
   }
   // Follow two clusters, always keeping the first active player's group on the left.
   // From the shared camera each lens starts with its own half of the same projection.
+  function canFramePair(){
+    return S.phase==='play'&&!S.homeInterior&&window.innerWidth>=960&&
+      window.innerWidth/window.innerHeight>=1.3&&!!S.renderer.setScissorTest&&setting('split')==='1';
+  }
   function followPair(dt){
     const live=S.players.filter(p=>p.joined&&!p.bubble);
-    const allowed=S.phase==='play'&&!S.homeInterior&&live.length>=2&&window.innerWidth>=960&&
-      window.innerWidth/window.innerHeight>=1.3&&S.renderer.setScissorTest&&setting('split')==='1';
-    if(!allowed){S.dual=null;S.splitWait=0;return;}
+    const allowed=live.length>=2&&canFramePair();
+    if(!allowed){S.dual=null;S.splitWait=S.splitMix=0;return;}
     let far=0,a,b;
     for(const p of live)for(const q of live){
       const dist=p.pos.distanceTo(q.pos);
@@ -9711,7 +9892,7 @@
     S.splitMix=Math.min(1,Math.max(0,S.splitMix+(apart?1:-1)*(S.gentleMotion?1:dt*3)));
     if(!S.splitMix){S.dual=null;return;}
     const mix=S.splitMix*S.splitMix*(3-2*S.splitMix);
-    if(apart){
+    if(apart||S.dual.some(v=>!v.members.length||v.members.some(p=>!live.includes(p)))){
       const groups=[[],[]];
       const prior=S.dual.find(v=>v.members.includes(a));
       for(const p of live){
@@ -9733,7 +9914,9 @@
       const spread=Math.max(...v.members.map(p=>p.pos.distanceTo(v.focus)));
       c.fov=S.camera.fov+(55-S.camera.fov)*mix;
       c.setViewOffset(W,H,(i*(1-mix)+mix*.5)*W/2,0,W/2,H);
-      c.position.copy(v.focus).addScaledVector(offset,19+Math.max(0,spread-3)*2.7);
+      const ray=offset.clone().applyAxisAngle(new THREE.Vector3(0,1,0),v.orbit||0);
+      ray.y=Math.max(.19,ray.y+(v.pitch||0));ray.normalize();
+      c.position.copy(v.focus).addScaledVector(ray,19+Math.max(0,spread-3)*2.7);
       for(let k=0;k<5&&lineBlocked(v.focus.x,v.focus.y+1.6,v.focus.z,c.position.x,c.position.y,c.position.z);k++)c.position.y+=3;
       c.lookAt(v.focus.x,v.focus.y+1,v.focus.z);
       c.position.lerp(S.camera.position,1-mix);

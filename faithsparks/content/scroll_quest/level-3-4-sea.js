@@ -126,6 +126,23 @@ const LEVEL = {
   },
 
   /* ---------- build ---------- */
+  landscape(k){
+    // Refracted ribbons run down both faces, then turn to foam along the dry path.
+    const foam=k.instances(new k.T.SphereGeometry(1,6,4),168);
+    const rays=k.instances(new k.T.PlaneGeometry(1,1),56,.17);
+    k.tick((team,t)=>{
+      const u=k.clamp((t-SEA.openT)/3);
+      foam.visible=rays.visible=SEA.openT>=0&&SEA.closing<0;
+      if(!foam.visible)return;
+      const time=k.still()?0:t;
+      for(let i=0;i<168;i++){
+        const d=i%2?1:-1,z=23-(i>>1)*.99,phase=i*3.77+time*1.8;
+        const y=SEA.BED+Math.max(0,13*u-1.4)+Math.sin(phase)*.33;
+        k.place(foam,i,d*(9.28+.35*Math.cos(phase)),y,z,.7,.31,.84,0,i%3?0xbff6fa:0x79ddef);
+        if(i<56)k.place(rays,i,d*8.97,SEA.BED+5.6*u,22-(i>>1)*3+.7*Math.sin(phase),.48+.3*Math.sin(phase),10*u,1,Math.PI/2,0xafffff,.24*Math.sin(phase*.45));
+      }
+    });
+  },
   build(api) {
     const T = api.THREE;
 

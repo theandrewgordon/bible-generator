@@ -121,6 +121,58 @@ const LEVEL = {
   },
 
   /* ---------- build ---------- */
+  readingShot(api,page){
+    if(page.ref==='Mark 2:4')return [0,4.4,-30,8,1.12];
+    if(page.ref==='Mark 2:12')return [0,1.4,-23,12,.44];
+    return null;
+  },
+  // Replay the lowering in close-up without advancing the friends or opening a path.
+  storyScene(api,page){
+    if(ROOF.closeUp){
+      const {bed,man}=ROOF.closeUp;
+      ROOF.mat.mesh.position.copy(bed);ROOF.patient.position.copy(man);
+      ROOF.mat.mesh.visible=ROOF.patient.visible=false;
+      ROOF.lowerRopes.forEach(line=>line.visible=false);
+      ROOF.closeUp=null;
+    }
+    if(page?.ref==='Mark 2:4'&&ROOF.lowerT!==undefined){
+      ROOF.closeUp={bed:ROOF.mat.mesh.position.clone(),man:ROOF.patient.position.clone()};
+    }
+  },
+  animateReading(api,page,t,still){
+    if(!ROOF.closeUp)return;
+    const u=still?.32:Math.min(1,t/3),y=.86-1.04*u*u*(3-2*u);
+    ROOF.mat.mesh.visible=ROOF.patient.visible=true;
+    ROOF.mat.mesh.position.y=y;ROOF.patient.position.y=y+.25;
+    ROOF.lowerRopes.forEach(line=>{
+      line.visible=true;
+      const a=line.geometry.attributes.position;
+      a.setY(1,y);a.needsUpdate=true;line.geometry.computeBoundingSphere();
+    });
+  },
+  landscape(k){
+    // Baked-clay water jars and striped laundry over the two outside streets.
+    const pots=k.instances(new k.T.LatheGeometry([[.22,0],[.44,.28],[.37,.64],[.19,.77],[.24,.85],[.16,.85],[.15,.68]].map(([x,y])=>new k.T.Vector2(x,y)),12),24);
+    const fabric=k.instances(new k.T.PlaneGeometry(1,1),32);
+    for(let i=0;i<24;i++){
+      const x=(i%2?1:-1)*(15+i%3*.7),z=28-Math.floor(i/2)*4.8;
+      k.place(pots,i,x,k.floor(x,z),z,1,.82+i%3*.18,1,0,i%3?0xb96843:0xd5965f);
+    }
+    for(let i=0;i<4;i++){
+      const d=i%2?1:-1,z=24-(i>>1)*31;
+      const cord=new k.T.Line(new k.T.BufferGeometry().setFromPoints(Array.from({length:17},(_,j)=>new k.T.Vector3(d*(9+j*.53),8-.66*Math.sin(j*Math.PI/16),z))),new k.T.LineBasicMaterial({color:0x73512f}));
+      k.add(cord);
+      for(const x of [9,17.48]){
+        const pole=new k.T.Mesh(new k.T.CylinderGeometry(.06,.09,8,6),k.mat(0x8c603a));pole.position.set(x*d,4,z);k.add(pole);
+      }
+    }
+    k.tick((team,t)=>{
+      for(let j=0;j<32;j++){
+        const i=j>>3,u=(j%8+.5)/8,h=1+.25*(j%3),a=k.still()?0:.24*Math.sin(j+t*2);
+        k.place(fabric,j,(i%2?1:-1)*(9+8.48*u),8-.66*Math.sin(u*Math.PI)-h*.5*Math.cos(a),24-(i>>1)*31-h*.5*Math.sin(a),.91,h,1,0,[0xefb054,0xffebc4,0x41928b,0xba554b,0xf4d9b3][j%5],0,a);
+      }
+    });
+  },
   build(api) {
     const T = api.THREE;
     // A forward market-roof approach: climb, operate the lift, jump the awnings, explore a pantry.

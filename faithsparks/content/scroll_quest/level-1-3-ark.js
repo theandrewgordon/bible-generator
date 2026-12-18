@@ -77,6 +77,31 @@ const LEVEL = {
     'God judged the wickedness and violence on the earth.', 'The clean animals came by sevens.',
     'Noah obeyed God. The LORD shut him in.'
   ]},
+  // Move only the visible deck assembly during the held illustration. Solids stay in world space.
+  storyScene(api,page){
+    if(ARK.lift){
+      for(const [m,y] of ARK.lift)m.position.y=y;
+      ARK.lift=null;ARK.swell.visible=false;
+    }
+    if(page?.scene!=='shelter')return;
+    const T=api.THREE;
+    if(!ARK.swell){
+      const m=ARK.swell=new T.Mesh(new T.PlaneGeometry(130,120,52,48),new T.MeshPhongMaterial({color:0x317789,shininess:52,flatShading:true}));
+      m.rotation.x=-Math.PI/2;m.position.set(0,9,-82);api.add(m);
+    }
+    ARK.swell.visible=true;
+    const set=new Set([ARK.upper,...ARK.family,...ARK.timbers,...api.players().flatMap(p=>[p.mesh,p.shadow]),...SQ.state.followers.filter(f=>f.pos.z<-75).map(f=>f.mesh)]);
+    ARK.lift=Array.from(set).filter(m=>m&&m.parent===SQ.state.scene).map(m=>[m,m.position.y]);
+  },
+  animateReading(api,page,t,still){
+    if(!ARK.lift)return;
+    const u=still?1:Math.min(1,t*.38),rise=1.65*u*u*(3-2*u);
+    const g=ARK.swell.geometry,a=g.attributes.position;
+    ARK.swell.position.y=9.1+rise;
+    for(let i=0;i<a.count;i++)a.setZ(i,.14*Math.sin(a.getX(i)*.8+t*2)+.16*Math.cos(a.getY(i)*.66+t*1.8));
+    a.needsUpdate=true;g.computeVertexNormals();
+    for(const [m,y] of ARK.lift)m.position.y=y+rise+.09*Math.sin(t*1.8);
+  },
   readingShot(api,page){
     if(page.ref==='Genesis 7:16')return [0,ARK.DECK+2.4,ARK.Z+6,8,.16];
     if(page.scene==='shelter')return [0,ARK.DECK+1,ARK.Z,28,.5];
@@ -286,7 +311,9 @@ const LEVEL = {
     api.leaves([[0, -50], [-4, -54], [4, -58], [0, -62], [-13, -60]]);
 
     // --- THE ARK ---
+    const start=SQ.state.scene.children.length;
     buildArk(api);
+    ARK.timbers=SQ.state.scene.children.slice(start).filter(m=>m.position.z<-75);
     api.camZone({ minX: -6, maxX: 6, minZ: -40, maxZ: -31, yaw: 0, height: 13, back: 13, focus: [0, ARK.PLATEAU, -47], pull: 0.4 });   // across the ravine: see the far side
   },
 
@@ -436,7 +463,7 @@ const LEVEL = {
     [[15.6, -74.2], [-15.8, -77.2]].forEach(([x, z]) => { for (let i = 0; i < 6; i++) { const l = M(new T.CylinderGeometry(0.22, 0.22, 3, 8), api.texMat(0x8a6338, 'bark'), x + (i % 3) * 0.46 - 0.46, P + 0.22 + Math.floor(i / 3) * 0.4, z); l.rotation.x = Math.PI / 2; } });
     M(new T.CylinderGeometry(0.45, 0.38, 0.6, 12), api.texMat(0x2b211a, 'clay'), 14.6, P + 0.3, -71.2);
     M(new T.CylinderGeometry(0.38, 0.38, 0.05, 12), new T.MeshLambertMaterial({ color: 0x0d0a08 }), 14.6, P + 0.6, -71.2);
-    api.scenery(g);
+    ARK.upper=g;api.scenery(g);
 
     // Noah's household: eight people went into the ark (Genesis 7:13; 1 Peter 3:20)
     const look = [[0x8a6d4a, 0xf5f0e6, { beard: true, age: 'elder', staff: true }], [0x9b5c4a, 0xe9d8b4, { age: 'elder' }],
@@ -495,6 +522,9 @@ const LEVEL = {
     message: '🌧️ The rain begins! Everyone get onto the ark deck!',
     beacon: [0, 11, -80],
     onStart(api) {
+      // Bring the two guides in from the yard before the door closes.
+      ARK.family[0].position.set(4.5,ARK.DECK,-78);
+      ARK.family[1].position.set(-4.5,ARK.DECK,-78);
       api.rain(true);
       ARK.floodStart = api.time;                                        // (the rain and the rising water tell it: no card here)
     },
