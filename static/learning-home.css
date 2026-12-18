@@ -242,3 +242,83 @@ body:has(.learning-home) #maincontent.container {
   .lh-game-grid { grid-template-columns: 1fr }
 }
 
+/* Locally hosted variable fonts under SIL OFL 1.1. */
+@font-face {
+  font-family: "Fraunces";
+  src: url("learning-home/paint/fraunces.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("learning-home/paint/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+body:has(.learning-home) {
+  --lh-font-display: "Fraunces", Georgia, serif;
+  --lh-font-body: "Nunito", system-ui, sans-serif;
+  --lh-muted: #374e45;
+  --lh-green: #1e533f;
+  --lh-neutral-wash: url("learning-home/paint/paper.webp");
+  --lh-forest-wash: linear-gradient(#103e35a3, #0d3b3599), url("learning-home/paint/forest.webp");
+}
+body:has(.learning-home) .main-header, .lh-family, .lh-button-primary {
+  background: var(--lh-forest-wash);
+  background-color: #20513e; background-size: cover; background-position: center;
+  color: white;
+}
+body:has(.learning-home) .main-header { background-position: center 39%; --header-bg: #204f40 }
+body:has(.learning-home) .brand-name, .learning-home :is(h1,h2,h3,.lh-play-card strong,.lh-footer-brand) {
+  font-family: var(--lh-font-display);
+  font-variation-settings: "SOFT" 85, "WONK" 1;
+  font-weight: 710;
+  letter-spacing: -.025em;
+}
+body:has(.learning-home) .nav-links a, .lh-button, .lh-card-link { font-weight: 800 }
+.learning-home { font-weight: 550 }
+.learning-home .lh-hero h1 {
+  font-size: min(4.36vw, 64px);
+  line-height: 1.035;
+  letter-spacing: -.042em;
+  color: #193f32;
+}
+.lh-hero-copy > p { font-weight: 600; max-width: 31ch }
+.lh-hero, .lh-light-lab, .lh-card-copy, .lh-play-card, .lh-footer,
+.lh-plus-note span, .lh-together .lh-section-heading > div {
+  background: #fffbf2 var(--lh-neutral-wash) center / cover;
+}
+.lh-hero::before {
+  background: var(--lh-neutral-wash) left center / 57% 100% no-repeat;
+  mask-image: linear-gradient(90deg, black 0 33%, transparent 48%);
+}
+.lh-game-card:nth-child(1) .lh-card-copy { background-position: left center }
+.lh-game-card:nth-child(2) .lh-card-copy { background-position: right center }
+.lh-game-card:nth-child(3) .lh-card-copy { background-position: 66% center }
+.lh-game-card:nth-child(4) .lh-card-copy { background-position: 27% center }
+.lh-card-copy p { font-size: .98rem; line-height: 1.48 }
+.lh-card-subject { font-size: .86rem; font-weight: 750 }
+.lh-card-copy h3 { line-height: 1.14 }
+.lh-light-lab { background-position: right center; background-size: 76% 100% }
+.lh-light-lab div > span { letter-spacing: .09em; font-weight: 800 }
+.lh-play-card small { font-size: .91rem }
+.lh-footer-brand span { color: #72501e }
+.lh-family { background-position: center 72%; --lh-family-copy: #fffef9 }
+.lh-button-primary:hover { background: #184936 }
+@media (max-width: 1150px) {
+  .lh-hero::before { mask-image: linear-gradient(90deg, black 0 39%, transparent 54%) }
+}
+@media (max-width: 760px) {
+  .learning-home .lh-hero h1 { font-size: clamp(30px, 9.8vw, 52px) }
+  .lh-light-lab { background-size: cover }
+  .lh-hero { background-position: 35% top }
+  .lh-hero-art { mask-image: linear-gradient(transparent, black 19%) }
+  body:has(.learning-home) .brand-name { font-size: clamp(.92rem, 4.4vw, 1.12rem) }
+}
+body:has(.learning-home) .main-header .nav-link { color: #fff }
+.lh-card-copy, .lh-play-card, .lh-footer, .lh-plus-note span, .lh-together .lh-section-heading > div {
+  background-image: linear-gradient(#fffdf439, #fffdf439), var(--lh-neutral-wash);
+}
+.lh-hero-copy > p { text-wrap: balance }
+.lh-play-card:nth-child(odd) { background-position: left center }
+.lh-play-card:nth-child(even) { background-position: right center }
