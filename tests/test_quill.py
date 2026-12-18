@@ -30,6 +30,6 @@ def test_quill_admin_preview(monkeypatch):
             assert b"<title>The World I Write</title>" in response.data
             assert b'alt="The World I Write"' in response.data
             assert b"crafting a love of writing" not in response.data
-            assert response.data.count(b"data:image/webp;base64,") == 4
+            assert response.data.count(b"data:image/webp;base64,") == 5
             assert response.data.count(b"data:image/avif;base64,") == 19
             assert b'content="noindex,nofollow,noarchive"' in response.data
