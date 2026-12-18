@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-18T17:12:38.249Z",
-  "sourceSha256": "ba22ca5b9e4a5fa3031669a99f3e188c301869d602c6dc8ef60da676340442b7",
-  "engineSha256": "45dc98317ade00c96551eee6a9a9d5b1608cec55a0b7626ce2726a7f29854c30",
+  "builtAt": "2026-12-18T17:33:55.885Z",
+  "sourceSha256": "6b9be47118bf47bbc0ecd2913589d7a3cbf727c2c852f9a84a79180a732d4a77",
+  "engineSha256": "f73a8b7d79269892e0a55ca87e3b01c42b0f34a79649198b70e2226c881b2eef",
   "edition": "full",
   "version": "0.2.1",
   "levels": 54,
@@ -13,23 +13,23 @@
     },
     {
       "file": "atlas.js",
-      "bytes": 22886,
-      "sha256": "8208969ca4219f4504f0820872557f8bc4007d99cf8a8fdfa167a61a15b57246"
+      "bytes": 26360,
+      "sha256": "5151b681445fb9f40051c5bd526a51e395e77d6a8363d1e28f894b0062a7e2f2"
     },
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "ff61f2faba7da69d82d683ea94884464816d5eec0334b92867139d86de5573ed"
+      "sha256": "7f978f82d09a12c3a276ddfe157c958b64986a7120418d8871bcd81542196097"
     },
     {
       "file": "engine.js",
-      "bytes": 643323,
-      "sha256": "45dc98317ade00c96551eee6a9a9d5b1608cec55a0b7626ce2726a7f29854c30"
+      "bytes": 654507,
+      "sha256": "f73a8b7d79269892e0a55ca87e3b01c42b0f34a79649198b70e2226c881b2eef"
     },
     {
       "file": "index.html",
-      "bytes": 57480,
-      "sha256": "89d7b772427db8559c455ee842280a03d77ad57dc989fb006880665b1f998d0a"
+      "bytes": 72074,
+      "sha256": "05f642226b64f401a467a3d65bc9ce14f83c6393de658c3d55e31bf0b1cc9724"
     },
     {
       "file": "level-1-1-eden.js",

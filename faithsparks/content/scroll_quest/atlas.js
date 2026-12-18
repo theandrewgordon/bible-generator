@@ -304,11 +304,65 @@
       renderer.render(scene,camera);
     };
   }
-  function connect(links,title,music,stopMusic){
+  function welcome(canvas,a){
+    SQ.state.daylight={strength:{value:1},edge:{value:new T.Color(0xffdc9d)},amount:{value:0},clock:{value:0}};
+    const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
+    const scene=new T.Scene(),camera=new T.OrthographicCamera(-5,5,3.2,-3.2,.1,50);
+    const sun=new T.DirectionalLight(0xffefcc,.88);
+    sun.position.set(-5,8,6);
+    scene.add(sun,new T.HemisphereLight(0xfffaff,0xffd7bf,.8));
+    const land=island(a.dataset.id,false,false,shapes(),new T.MeshPhongMaterial({shininess:5}));
+    scene.add(land);
+    const cast=[1,2,0,3,4].map((index,j)=>{
+      const role=SQ.ROLES[index],g=SQ.traveler(role);
+      g.scale.setScalar(.76);
+      g.position.set((j-2)*1.35,.16,2.05-Math.abs(j-2)*.26);
+      const shadow=new T.Mesh(new T.CircleGeometry(.52,24),new T.MeshBasicMaterial({color:0x243322,opacity:.24,transparent:true}));
+      shadow.rotation.x=-Math.PI/2;shadow.position.copy(g.position);shadow.position.y=.152;
+      land.add(g,shadow);
+      return g;
+    });
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    let last=-100,w=0,h=0;
+    function tick(now){
+      requestAnimationFrame(tick);
+      if(!canvas.clientWidth||document.getElementById('atlas-view').open||now-last<55)return;
+      const changed=w!==canvas.clientWidth||h!==canvas.clientHeight;
+      if(!changed&&motion.matches)return;
+      last=now;
+      if(changed){
+        w=canvas.clientWidth;h=canvas.clientHeight;
+        renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(w,h,false);
+        const scale=Math.max(3.88,5.35*h/w);
+        camera.top=scale;camera.bottom=-scale;camera.right=scale*w/h;camera.left=-camera.right;
+        camera.position.set(.3,6.7,14);camera.lookAt(0,.86,.24);camera.updateProjectionMatrix();
+      }
+      const t=motion.matches?0:now/1000;
+      land.rotation.y=Math.sin(t*.38)*.108;land.position.y=Math.sin(t*1.4)*.055;
+      cast.forEach((g,j)=>SQ.poseTraveler(g,null,t+j*1.4,'home'));
+      renderer.render(scene,camera);
+    }
+    requestAnimationFrame(tick);
+  }
+  function connect(links,title,music,stopMusic,records,next){
     const get=id=>document.getElementById('atlas-'+id);
     const dialog=get('view'),canvas=get('sea'),open=get('open'),play=get('play');
     if(!window.WebGLRenderingContext||!dialog.showModal)return;
     open.hidden=false;
+    const travel=get('world'),marker=get('marker');
+    const stops=links.filter((a,i)=>!i||links[i-1].dataset.id.split('-')[0]!==a.dataset.id.split('-')[0]);
+    stops.forEach(a=>{
+      const n=a.dataset.id.split('-')[0],option=new Option('World '+n,n);
+      option.disabled=a.classList.contains('locked');travel.add(option);
+    });
+    function jump(a){
+      if(!a||a.classList.contains('locked'))return;
+      clear();x=links.indexOf(a)*gap;z=0;dirty=true;describe(links.indexOf(a));canvas.focus();
+    }
+    travel.onchange=()=>jump(stops[travel.selectedIndex]);
+    get('dest').hidden=!next;get('dest').onclick=()=>jump(next);
+    try{welcome(document.getElementById('welcome'),next||links[0]);}
+    catch(err){console.warn('Cast preview unavailable',err);document.getElementById('welcome').hidden=true;}
     let render,x,z,selected,target,last,frame,padTime=0,px=0,pz=0,dirty=true;
     const keys=new Set(),motion=matchMedia('(prefers-reduced-motion: reduce)');
     const limit=i=>clamp(i,0,links.length-1);
@@ -323,6 +377,11 @@
       get('number').textContent='World '+a.dataset.id.split('-')[0]+'   •   '+(i+1)+' / '+links.length;
       get('name').textContent=title(a);
       get('task').textContent=locked?a.querySelector('.prog').textContent:a.querySelector('small').textContent;
+      travel.value=world;
+      const r=records[a.dataset.id]||{};
+      marker.classList.toggle('goal',a===next);
+      marker.textContent=(a===next?'Next adventure · ':locked?'Locked · ':'')+title(a);
+      if(r.done)marker.textContent+=r.solemn?' · Remembered':' · ★ '+(r.stars||1)+' · Scroll '+(r.frags||0)+'/'+(r.fragTotal||0);
       play.disabled=locked||!a.hasAttribute('href');
       play.textContent=locked?'Locked':a.classList.contains('done')?'Replay':'Play';
       get('prev').disabled=!i;get('next').disabled=i===links.length-1;
@@ -376,6 +435,8 @@
     canvas.onpointercancel=()=>down=null;
     dialog.addEventListener('keydown',e=>{
       const k=e.key.toLowerCase();
+      if(e.target===travel)return;
+      if(k==='n')jump(next);
       if(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].includes(k)){
         e.preventDefault();keys.add(k);canvas.focus();
       }else if(k==='x'&&!e.repeat)get('music').click();
@@ -388,6 +449,9 @@
       if(st.back&&!was.back)return dialog.close();
       if(st.a&&!was.a)return enter();
       if(st.music&&!was.music)get('music').click();
+      if(st.atlas&&!was.atlas)jump(next);
+      if(st.lt&&!was.lt)jump(stops[travel.selectedIndex-1]);
+      if(st.rt&&!was.rt)jump(stops[travel.selectedIndex+1]);
       if(st.lb&&!was.lb)walk(-1);
       if(st.rb&&!was.rb)walk(1);
       if(st.left||st.right||st.up||st.down){

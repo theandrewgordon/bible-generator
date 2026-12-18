@@ -578,6 +578,44 @@
   .sq-opt.wrong{background:#fecaca;border-color:#ef4444}
   .sq-fb{font-size:13px;font-style:italic;color:#5c330a;min-height:18px;text-align:left}
   .sq-scores{background:rgba(255,250,235,.85);border:2px solid #b5894c;border-radius:10px;padding:10px;font:14px/1.6 sans-serif;margin:8px 0}
+  .sq-slot:not(.on) canvas{filter:saturate(.55);opacity:.72}
+  .sq-slot .dv{max-height:4.5em;overflow:auto}
+  .sq-scroll:has(.sq-slots){padding:12px 14px}
+  @media(max-width:540px){.sq-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.sq-slot canvas[data-traveler]{max-width:94px}.sq-slot .dv{display:none}.sq-slot .sq-btn{min-height:36px}.sq-slot .tr{min-height:44px}}
+  .sq-slot .r{text-shadow:0 1px 0 white;filter:brightness(.72)}
+  .sq-slot :is(.n,.r,.tr){line-height:1.15}
+  .sq-slot .tr{font-size:13px!important}
+  .sq-slot .sq-btn{margin:2px;padding:7px 9px}
+  .sq-slot .sq-btn[data-act=join]{background:#206057}
+  .sq-slot .sq-btn[data-act=leave]{font-size:12px}
+  .sq-scroll .sq-help summary{cursor:pointer}
+  .sq-tagline{display:flex;gap:12px;justify-content:center;align-items:center;margin:6px auto;flex-wrap:wrap;font:bold 16px Georgia}
+  .island-open{border-radius:14px;color:#194b41;background:#e0efcb;display:inline-flex;gap:8px;align-items:center;padding:6px 12px;font:bold 15px Georgia}
+  .island-open svg{width:62px;height:41px}
+  .unroll .island-open svg{animation:salute .6s .65s both}
+  @media(prefers-reduced-motion:reduce){.sq-star.on,.unroll .island-open svg{animation:none}}
+  @media(max-height:540px){.sq-slot canvas[data-traveler]{max-width:90px}.sq-slot .dv{display:none}}
+  canvas[data-traveler]{display:block;width:100%;max-width:145px;height:auto;margin:auto}
+  .sq-scroll .sq-slot.on{background:linear-gradient(#fffcdf,#f3dfb2);box-shadow:0 4px 0 #79552f33}
+  .sq-slot .tr,.sq-slot .dv{font-size:12px}
+  .sq-scroll .sq-big,.sq-scroll .sq-btn{background:linear-gradient(#9a5827,#693516);color:#fff7d8;border:2px solid #daa553;box-shadow:0 3px #492815;transition:transform .16s}
+  .sq-scroll :is(button:focus-visible,.sq-focus,.focus){outline:3px solid #14746a;outline-offset:2px;transform:translateY(-2px)}
+  .sq-scroll button:active{transform:translateY(2px)}
+  .party,.party span,.reunion{display:flex;align-items:center;gap:3px;justify-content:center;flex-wrap:wrap}
+  .party{justify-content:start;margin-top:4px;font:bold 11px system-ui}
+  .party span{background:#162b2e;border-radius:20px;padding-right:5px}
+  .sq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #sq-hud{background:linear-gradient(115deg,#132e32f5,#213d3bdf);border:2px solid #dcb45d;border-radius:16px}
+  #sq-hud .row{color:#fff8cf}
+  .reunion{align-items:start;font:13px system-ui}
+  .reunion>div{width:23%;min-width:98px}
+  @media(prefers-reduced-motion:no-preference){
+    .unroll{animation:unfold .55s ease-out}
+    .sq-star.on,.party .pulse{animation:salute .48s both}
+    .sq-star.on:nth-child(2){animation-delay:.23s}.sq-star.on:nth-child(3){animation-delay:.46s}
+  }
+  @keyframes unfold{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
+  @keyframes salute{50%{transform:scale(1.21) rotate(-6deg)}}
   `;
 
   const UI = {};
@@ -682,15 +720,15 @@
       const st = S.tasks[t.id];
       const locked = t.lockedUntil && !taskComplete(t.lockedUntil);
       const done = st.count >= st.total;
-      h += '<div class="row ' + (done ? 'done' : locked ? 'locked' : '') + '"><span class="sq-task-count">' + t.icon + ' ' +
+      h += '<div class="row ' + (done ? 'done' : locked ? 'locked' : '') + '"><span class="sq-task-count">' + SQ.icon('scroll') + ' ' +
         (locked ? '🔒' : st.count + '/' + st.total) + '</span><span style="font-weight:normal;font-size:13px">' + esc(t.label) + '</span></div>';
     });
     if(tasks.length)h+='<div class="sq-task-summary">Tasks '+tasks.filter(t=>taskComplete(t.id)).length+'/'+tasks.length+' · Pause for all</div>';
     const fr = '●'.repeat(S.fragCount) + '○'.repeat(Math.max(0, S.fragments.length - S.fragCount));
     if (S.waiting) h += '<div class="row" style="color:#fde68a">🐾 ' + S.waiting + ' waiting behind <span style="font-weight:normal;font-size:12px">(look for the light)</span></div>';
-    h += '<div class="small">' + (L.leafIcon || '🌿') + ' ' + S.leafCount + ' &nbsp; 📜 ' + fr + (S.gold ? ' &nbsp; ' + (S.goldGot ? '🌟' : '☆') : '') + '</div>';
+    h += '<div class="small">' + SQ.icon('leaf','#96d978') + ' ' + S.leafCount + ' &nbsp; ' + SQ.icon('scroll') + ' '+fr + (S.gold ? ' &nbsp; ' + SQ.icon('star',S.goldGot?'#ffd553':'#aaa') : '') + '</div>';
     if(S.runStarted) {
-      h += '<div class="small">'+(S.lifeMode==='practice'?'🌱 Practice · unlimited retries':'♥ Team lives: '+S.teamLives)+' · '+api.players().map(p=>'P'+(p.slot+1)+' '+(S.lifeMode==='practice'?'':('♥'.repeat(Math.max(0,p.health))+'♡'.repeat(Math.max(0,2-p.health))))+(p.tools&&p.tools.rope?' 🪢':'')).join(' · ')+'</div>';
+      h += '<div class="small">'+SQ.icon('heart','#ff766c')+' '+(S.lifeMode==='practice'?'🌱 Practice · unlimited retries':'Team lives: '+S.teamLives)+'<span class="sq-sr"> · '+api.players().map(p=>'P'+(p.slot+1)+' '+(S.lifeMode==='practice'?'':('♥'.repeat(Math.max(0,p.health))+'♡'.repeat(Math.max(0,2-p.health))))+(p.tools&&p.tools.rope?' 🪢':'')).join(' · ')+'</span></div>';
       if(S.checkpointLabel)h+='<div class="small checkpoint">⚑ '+esc(S.checkpointLabel)+'</div>';
     }
     h += supplyHUD();
@@ -698,7 +736,19 @@
       const ps = api.players(), n = ps.filter((p) => !p.bubble && L.finale.inZone(p)).length;
       h += '<div class="row">📜 Gather at the scroll: ' + n + '/' + ps.length + '</div>';
     }
+    const old=UI.hud.querySelector('.party');
     UI.hud.innerHTML = h;
+    if(S.runStarted){
+      const party=el('div',{class:'party'});
+      api.players().forEach(p=>{
+        const hp=Math.max(0,p.health);
+        const chip=el('span',{'data-slot':p.slot,'data-health':hp},badge(p)+' P'+(p.slot+1)+(S.lifeMode==='practice'?'':[1,2].map(j=>SQ.icon('heart',j<=hp?'#ff6962':'#8c7d72')).join(''))+(p.tools?.rope?SQ.icon('rope'):''));
+        const prior=old?.querySelector('[data-slot="'+p.slot+'"]');
+        if(prior&&Number(prior.dataset.health)!==hp)chip.className='pulse';
+        party.appendChild(chip);
+      });
+      UI.hud.appendChild(party);
+    }
   }
 
   // ---- Lobby ----
@@ -715,11 +765,11 @@
     UI.lobby.innerHTML =
       '<div class="sq-scroll"><div class="sq-tag">Scroll Quest • ' + esc(L.world) + '</div><div class="sq-h">' + esc(L.title) + '</div>' + intro +
       '<div class="sq-slots"></div><div class="sq-phones" style="display:none;gap:14px;align-items:center;margin:8px 0;font-size:14px"></div>' +
-      '<div class="sq-help"><b>Join:</b> press A on a controller (the first controller becomes Player 1). Keyboard players join with <b>E</b> (WASD) or <b>Enter</b> (arrows). <b>Change character:</b> ◀ ▶ (A/D, ←/→ or D-pad). ' +
+      '<details class="sq-help"><summary>Controls and how to join</summary><b>Join:</b> press A on a controller (the first controller becomes Player 1). Keyboard players join with <b>E</b> (WASD) or <b>Enter</b> (arrows). <b>Change character:</b> ◀ ▶ (A/D, ←/→ or D-pad). ' +
       '<b>In game:</b> A jumps. Hold X to run. Y uses nearby puzzles and character actions. B picks up / puts down items; with nothing to pick up, B calls the animals near you (or lifts / throws a friend). LT cheers; RT shares equipment. Keyboard / phone ACTION still does the nearest job. ' +
       'Solve supply-cache clues for equipment: one copy per player. Gather at the scroll-and-lantern marker to finish. '+
       'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. '+
-      'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</div>' +
+      'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</details>' +
       '<div class="sq-tag" style="text-transform:none;letter-spacing:0;margin:8px 0">Adventure: 2 hearts, 5 shared lives + 1 per teammate. Hits use up equipment; pits cost a life. Checkpoints restore hearts. Practice gives unlimited retries.</div>'+
       '<button class="sq-big" data-act="challenge" '+(L.practice?'disabled':'')+'>'+(L.practice||setting('challenge')==='practice'?'🌱 Practice: unlimited retries':'♥ Adventure: hearts and shared lives')+'</button><br>'+
       '<button class="sq-big" data-act="start">▶ Start (Space / Start)</button> <button class="sq-big" data-act="menu">Menu</button></div>';
@@ -745,9 +795,9 @@
       const r = p.role;
       return '<div class="sq-slot ' + (p.joined ? 'on' : '') + '" style="' + (p.joined ? 'border-color:' + r.css : '') + '">' +
         '<div><div class="n">Player ' + (i + 1) + (p.joined ? ' ✓' : '') + '</div>' +
-        '<div class="r" style="color:' + r.css + '">' + r.name + '</div><div class="tr">' + r.trait + '</div></div>' +
+        castCard(p)+'<div class="r" style="color:' + r.css + '">' + r.name + '</div><div class="tr">' + r.trait + '</div></div>' +
         '<div><div class="dv">' + deviceName(p.joined ? p.device : null) + '</div>' +
-        '<button class="sq-btn" data-act="prev" data-i="' + i + '">◀</button><button class="sq-btn" data-act="next" data-i="' + i + '">▶</button>' +
+        '<button class="sq-btn" aria-label="Previous character" data-act="prev" data-i="' + i + '">◀</button><button class="sq-btn" aria-label="Next character" data-act="next" data-i="' + i + '">▶</button>' +
         (i > 0 ? (p.joined ? '<button class="sq-btn" data-act="leave" data-i="' + i + '">Leave</button>' : '<button class="sq-btn" data-act="join" data-i="' + i + '">Join</button>') : '') +
         '</div></div>';
     }).join('');
@@ -874,6 +924,7 @@
   const gpPrev = {};
   const gpNow = {};
   window.addEventListener('keydown', (e) => {
+    if(!S.level)return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].indexOf(e.code) >= 0) e.preventDefault();
     if (!keys[e.code]) pressedKeys[e.code] = true;
     keys[e.code] = true;
@@ -5025,6 +5076,7 @@
   function addServant(p, pts, why) {
     if (!p || !pts) return;
     p.servant += pts;
+    if(why)p.lastHelp=why;
     if (why && p.label) {                                            // a little "+5 🤝" over the helper's head, not a pop-up
       if (!p.labelCheer) { p.labelCheer = el('div', { class: 'sq-cheer' }); p.label.insertBefore(p.labelCheer, p.label.firstChild); }
       p.labelCheer.textContent = '+' + pts + ' 🤝'; p.labelCheer.style.display = ''; p.cheerT = Math.max(p.cheerT || 0, 1.4);
@@ -8695,7 +8747,17 @@
   }
   function starsHTML() {
     const st = starsEarned(), names = ['Finished', 'All ' + S.fragments.length + ' scroll fragments', S.gold ? 'Golden Scroll' : 'No Golden Scroll here'];
-    return '<div class="sq-stars">' + st.map((on, i) => '<span class="sq-star' + (on ? ' on' : '') + '" title="' + names[i] + '">' + (on ? '⭐' : '☆') + '<small>' + names[i] + '</small></span>').join('') + '</div>';
+    return '<div class="sq-stars">' + st.map((on, i) => '<span class="sq-star' + (on ? ' on' : '') + '" title="' + names[i] + '">' + SQ.icon('star',on?'#ffca36':'#d9c8a4') + '<small>' + names[i] + '</small></span>').join('') + '</div>';
+  }
+  function nextIsland(L){
+    if(L.practice||window.SQ_BUILD?.edition==='demo')return '';
+    const k=CAMPAIGN_ORDER.findIndex(row=>row[0]===L.id);
+    if(k<0)return '';
+    const dest=CAMPAIGN_ORDER[k+1];
+    if(!dest)return '<p class="island-open">The last island · Visit your Bible journal</p>';
+    if(lockedBy(dest[0]))return '';
+    const art='<svg viewBox="0 0 90 60" aria-hidden="true"><ellipse cx="45" cy="48" rx="44" ry="10" fill="#56b3ba"/><ellipse cx="45" cy="42" rx="35" ry="10" fill="#cb883f"/><ellipse cx="45" cy="38" rx="35" ry="9" fill="#82af52"/><path stroke="#704020" stroke-width="4" d="M45 40V3"/><path d="M47 4L76 13L47 23" fill="#bd462b"/></svg>';
+    return '<div class="island-open">'+art+' Next island open · '+esc(dest[2])+'</div>';
   }
   function showResults() {
     if(S.phase==='gameover')return;
@@ -8707,16 +8769,16 @@
     const ps = api.players().slice().sort((a, b) => a.slot - b.slot);
     const teamTowel = ps.reduce((t, p) => t + p.servant, 0);
     const tm = S.finishTime===undefined?(S.runTime||0):S.finishTime, prevBest = S.prevBestTime;
-    const timeLine = '<div style="margin-top:4px">⏱️ Time: <b>' + fmtTime(tm) + '</b>' + (prevBest ? (tm < prevBest ? ' 🎉 new best! (was ' + fmtTime(prevBest) + ')' : ' (best ' + fmtTime(prevBest) + ')') : '') + '</div>';
+    const timeLine = '<div style="margin-top:4px">Time: <b>' + fmtTime(tm) + '</b>' + (prevBest ? (tm < prevBest ? ' 🎉 new best! (was ' + fmtTime(prevBest) + ')' : ' (best ' + fmtTime(prevBest) + ')') : '') + '</div>';
     const done = (L.tasks || []).map((t) => '<div>' + (api.taskCount(t.id) >= t.total ? '✅ ' : '▫️ ') + t.icon + ' ' + esc(t.label) + ' <b>' + api.taskCount(t.id) + '/' + t.total + '</b></div>').join('');
-    const extra = (S.team.rescues ? '<div>🫧 Friends rescued from bubbles: <b>' + S.team.rescues + '</b></div>' : '') +
-      (S.team.shares ? '<div>🛡️ Armor shared with a friend: <b>' + S.team.shares + '</b></div>' : '');
+    const extra = (S.team.rescues ? '<div>'+SQ.icon('heart')+' Friends rescued from bubbles: <b>' + S.team.rescues + '</b></div>' : '') +
+      (S.team.shares ? '<div>'+SQ.icon('gear')+' Armor shared with a friend: <b>' + S.team.shares + '</b></div>' : '');
     const helpers = ps.map((p) => '<span style="white-space:nowrap"><b style="color:' + p.role.css + '">P' + (p.slot + 1) + ' ' + p.role.name + '</b> ' + p.servant + '</span>').join(' · ');
     const found=(S.discoveries||[]).filter(d=>d.found);
     const discoveries=found.length?'<div>🔎 Discoveries: '+found.map(d=>esc(d.name)).join(' · ')+'</div>':'';
     const category=setting('records')==='1'&&!L.solemn&&!L.practice?'<div style="font-size:12px">Team record · '+Object.keys(S.lifeJoined||{}).length+(Object.keys(S.lifeJoined||{}).length===1?' player · ':' players · ')+(S.lifeMode==='practice'?'Practice':'Adventure')+'</div>':'';
-    const scores = '<div style="font-size:17px;font-weight:bold">🤝 What we did together</div>' + done + extra + discoveries + category +
-      '<div style="margin-top:6px">🧺 Team Servant\'s Towel: <b>' + teamTowel + '</b> points</div>' + timeLine +
+    const scores = '<div style="font-size:17px;font-weight:bold">'+SQ.icon('heart','#ef7461')+' What we did together</div>' + done + extra + discoveries + category +
+      '<div style="margin-top:6px">Team Servant\'s Towel: <b>' + teamTowel + '</b> points</div>' + timeLine +
       (ps.length > 1 ? '<div style="font-size:12px;margin-top:2px">Thank you, helpers! ' + helpers + '</div>' : '');
     const E = L.ending || {};
     const quiz = (L.quiz || []).map((q, qi) =>
@@ -8724,22 +8786,26 @@
       '<div class="sq-q">' + (qi + 1) + '. ' + esc(q.q) + (q.ref ? ' <span style="font-weight:normal;font-size:12px">(' + esc(q.ref) + ')</span>' : '') + '</div>' +
       q.options.map((o, oi) => '<button class="sq-opt" data-q="' + qi + '" data-o="' + oi + '">' + 'ABCD'[oi] + ') ' + esc(o) + '</button>').join('') +
       '<div class="sq-fb" id="sq-fb-' + qi + '"></div>').join('');
-    UI.results.innerHTML = '<div class="sq-scroll">' +
-      '<div class="sq-tag">' + esc(L.world) + (L.solemn ? ': remember' : ' complete!') + '</div>' +
+    const tableau=L.solemn?'':'<div class="reunion">'+ps.map(p=>'<div>'+castCard(p)+'<b>P'+(p.slot+1)+' · '+p.role.name+'</b><br>'+esc(p.lastHelp?'Thanks '+p.lastHelp:p.servant?p.servant+' teamwork points':'Reached the finish')+'</div>').join('')+'</div>';
+    UI.results.innerHTML = '<div class="sq-scroll '+(L.solemn?'quiet':'unroll')+'">' + tableau +
+      '<div class="sq-tagline">'+chapterEmblem(L.recall?.kind||(['','garden','grain','sea','harvest','lamp','sea','lamp','lamp'][Number(L.id.split('-')[0])]||'lamp'))+
+      '<div class="sq-tag">' + esc(L.world) + (L.solemn ? ': remember' : ' complete!') + '</div></div>' +
       (E.verse ? '<div class="sq-h" style="font-size:22px">“' + esc(E.verse.text) + '”</div><div class="sq-r">— ' + esc(E.verse.ref) + ' (KJV)</div>' : '') +
       (E.message ? '<div class="sq-v">' + esc(E.message) + '</div>' : '') + bibleConnectionHTML(L.bibleConnection) +
+      nextIsland(L) +
       (L.solemn ? '' : starsHTML() +
       '<div class="sq-scores">' + scores +
       '<div style="font-size:12px;font-style:italic;margin-top:4px">“And whosoever of you will be the chiefest, shall be servant of all.” (Mark 10:44)</div>' +
-      '<div style="margin-top:6px">' + (L.leafIcon || '🌿') + ' ' + S.leafCount + '/' + S.leaves.length + ' &nbsp; 📜 ' + S.fragCount + '/' + S.fragments.length + ' fragments</div></div>') +
-      (quiz ? '<div style="font-weight:bold;font-size:17px;margin-top:10px">📜 Scroll Review</div>' + quiz : '') +
+      '<div style="margin-top:6px">' + SQ.icon('leaf','#87bd73') + ' ' + S.leafCount + '/' + S.leaves.length + ' &nbsp; ' + SQ.icon('scroll')+' ' + S.fragCount + '/' + S.fragments.length + ' fragments</div></div>') +
+      (quiz ? '<div><button class="sq-big" data-act="review">'+SQ.icon('book')+' Scroll Review · A / Space</button></div>'+quiz : '') +
       '<div style="margin-top:12px"><button class="sq-big" data-act="next">'+(window.SQ_BUILD&&SQ_BUILD.edition==='demo'?'Demo menu':'Continue ▶')+'</button><button class="sq-big" data-act="again">Play again</button><button class="sq-big" data-act="menu">Menu</button></div></div>';
     UI.results.classList.remove('hidden');
-    quizState = { q: 0, o: 0, answered: {} };
-    focusQuiz();
+    quizState = { q: 0, o: 0, answered: {}, reading:true };
+    UI.results.querySelector('.sq-scroll').scrollTop=0;
     UI.results.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.act==='review'){quizState.reading=false;focusQuiz();return;}
       if (b.classList.contains('sq-opt')) answerQuiz(+b.getAttribute('data-q'), +b.getAttribute('data-o'));
       else if (b.getAttribute('data-act') === 'again') { saveSetup(); leave(); }
       else if (b.getAttribute('data-act') === 'next') goNext();
@@ -8751,7 +8817,7 @@
     UI.results.querySelectorAll('.sq-opt').forEach((b) => {
       const on = !done && +b.getAttribute('data-q') === quizState.q && +b.getAttribute('data-o') === quizState.o;
       b.classList.toggle('focus', on);
-      if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (on && b.scrollIntoView) b.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     const menuBtn = UI.results.querySelector('[data-act="next"]');
     if (menuBtn) {
@@ -8760,6 +8826,7 @@
     }
   }
   function answerQuiz(qi, oi) {
+    quizState.reading=false;
     const q = S.level.quiz[qi];
     UI.results.querySelectorAll('.sq-opt[data-q="' + qi + '"]').forEach((b) => {
       const o = +b.getAttribute('data-o');
@@ -8775,6 +8842,11 @@
   }
   function quizInput(inp) {
     if (!quizState || !S.level.quiz || !S.level.quiz.length) return;
+    if(quizState.reading){
+      if(inp.jumpP){quizState.reading=false;focusQuiz();}
+      else if(inp.down||inp.up)UI.results.querySelector('.sq-scroll').scrollTop+=inp.down?135:-135;
+      return;
+    }
     if (Object.keys(quizState.answered).length >= S.level.quiz.length) { if (inp.jumpP) goNext(); return; }
     const n = S.level.quiz[quizState.q].options.length;
     if (inp.up) { quizState.o = (quizState.o + n - 1) % n; focusQuiz(); }
@@ -8990,7 +9062,7 @@
         updateCheckpoints();
         updateFinale(dt);
         S.runTime = (S.runTime || 0) + dt;
-        if (UI.help) UI.help.classList.toggle('gone', S.runTime > 20);     // the controls fade after a while (they're in the pause menu)
+        if (UI.help) UI.help.classList.toggle('gone', S.runTime > 10);     // the controls fade after a while (they're in the pause menu)
         const cd = S.countdown;
         if (cd && !cd.over) { cd.left -= dt; if (cd.left <= 0) { cd.left = 0; cd.over = true; if (cd.onEnd) cd.onEnd(); } }
         if ((S.timerTick = (S.timerTick || 0) + dt) > 0.25) { S.timerTick = 0; renderTimer(); }
@@ -9205,7 +9277,107 @@
       R.setScissorTest(false);R.setViewport(0,0,w,h);R.setScissor(0,0,w,h);
     }
   }
+  // One display rig per visible slot. These never join the simulation.
+  SQ.traveler = role => buildPlayerMesh(role || APOSTLE).group;
+  SQ.poseTraveler = (g,id,t,mode) => {
+    const {head,arms,roleTool,pack}=g.userData;
+    const wave=Math.sin(t*3), beat=(1-Math.cos(t*3))*.5;
+    g.rotation.y=Math.sin(t*.88)*(mode==='select'?1.05:.28);
+    head.rotation.z=.065*wave;
+    arms[0].rotation.z=-.16;
+    arms[1].rotation.z=.16;
+    if(pack)pack.visible=false;
+    roleTool.visible=true;
+    if(mode==='win'){
+      arms[0].rotation.z=-2.1-.22*wave;
+      g.position.y=.12+.23*Math.abs(wave);
+    }else if(mode==='select'){
+      const lift={builder:1.3,fisherman:1,shepherd:.55,scribe:.23,apostle:.32}[id]*beat;
+      arms[1].rotation.x=-lift;
+      roleTool.position.y=.61+.53*(1-Math.cos(lift));
+      roleTool.position.z=.14+.53*Math.sin(lift);
+      roleTool.rotation.x=(id==='builder'?1.4:id==='fisherman'?.85:-.35)*wave;
+      if(id==='scribe')g.position.y=.12+.44*Math.max(0,wave);
+      if(id==='apostle'||id==='shepherd')arms[0].rotation.z=-.3-beat*1.8;
+    }else arms[0].rotation.z=-.28-.45*beat;
+  };
+  let studio;
+  function drawTravelers(){
+    if(!window.WebGLRenderingContext||!['lobby','results'].includes(S.phase)||S.level.solemn&&S.phase==='results')return;
+    const host=S.phase==='lobby'?UI.lobby:UI.results;
+    const cards=host.querySelectorAll('canvas[data-traveler]');
+    if(!cards.length)return;
+    if(studio===false)return;
+    if(!studio){
+      try{
+        const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+        renderer.setSize(240,204,false);
+        const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-1.79,1.79,1.52,-1.52,.1,20);
+        camera.position.set(0,3,8);camera.lookAt(0,1.32,0);
+        const key=new THREE.DirectionalLight(0xfff3de,.9);key.position.set(-3,5,4);
+        scene.add(key,new THREE.HemisphereLight(0xfffaff,0xffdfcf,.88));
+        const base=new THREE.Mesh(new THREE.CylinderGeometry(1.06,1,.14,40),new THREE.MeshPhongMaterial());
+        base.position.y=.04;scene.add(base);
+        studio={renderer,scene,camera,base,rigs:{},still:matchMedia('(prefers-reduced-motion: reduce)').matches};
+      }catch(e){studio=false;return;}
+    }
+    const now=performance.now();
+    if(cards[0]===studio.card&&(studio.still||now-studio.last<60))return;
+    studio.card=cards[0];studio.last=now;
+    const {renderer,scene,camera,base,rigs}=studio;
+    cards.forEach(canvas=>{
+      const p=S.players[+canvas.dataset.traveler],id=p.role.id;
+      if(!p.joined&&canvas.dataset.painted)return;
+      canvas.dataset.painted='1';
+      const g=rigs[id]||(rigs[id]=SQ.traveler(p.role));
+      const t=studio.still||!p.joined?0:now*.001+p.slot;
+      base.material.color.set(['#4384df','#e95155','#23ae91','#bb72df'][p.slot]);
+      g.position.y=.12;
+      SQ.poseTraveler(g,id,t,S.phase==='results'?'win':'select');
+      scene.add(g);renderer.render(scene,camera);scene.remove(g);
+      const ctx=canvas.getContext('2d');
+      ctx.clearRect(0,0,240,204);
+      ctx.drawImage(renderer.domElement,0,0);
+      if(S.phase==='lobby'&&p.joined){
+        const phase=(1-Math.cos(t*3))/2;
+        ctx.strokeStyle='#8e5423';ctx.fillStyle='#fff6cb';ctx.lineWidth=4;
+        ctx.lineCap='round';
+        if(id==='shepherd'){
+          for(let j=0;j<3;j++){
+            ctx.beginPath();ctx.arc(64,83,9+9*j+phase*5,2.46,3.85);ctx.stroke();
+          }
+        }else if(id==='apostle'){
+          ctx.beginPath();if(ctx.roundRect)ctx.roundRect(8,23,56,32,12);else ctx.rect(8,23,56,32);ctx.fill();ctx.stroke();
+          ctx.fillStyle='#55302a';ctx.font='bold 26px Georgia';ctx.fillText('…',22,44);
+        }else if(id==='builder'){
+          for(let j=0;j<3;j++){
+            const y=168-18*j-(j===2?22*phase:0);
+            ctx.fillRect(172,y,48,16);ctx.strokeRect(172,y,48,16);
+          }
+        }else if(id==='fisherman'){
+          ctx.strokeStyle='#138f95';ctx.beginPath();ctx.ellipse(185,177,12+32*phase,9*phase,0,0,Math.PI*2);ctx.stroke();
+        }
+      }
+    });
+  }
+  const castCard=(p)=>'<canvas width="240" height="204" data-traveler="'+p.slot+'" aria-label="'+p.role.name+'"></canvas>';
+  const glyphs={
+    heart:'M12 21L3 12C-2 3 8 0 12 7C16 0 26 3 21 12Z',
+    scroll:'M6 3H20Q24 4 22 9H18V18Q18 22 14 22H4Q0 21 2 16H6ZM6 16H14Q12 21 16 21M18 9V5Q18 3 20 3M9 8H15M9 12H14',
+    star:'M12 1L15 8L23 9L17 15L19 23L12 19L5 23L7 15L1 9L9 8Z',
+    leaf:'M4 19Q-1 4 22 2Q21 23 4 19L1 22L16 8',
+    rope:'M12 17C-1 16 1 2 12 2S25 16 12 17L5 22M12 13C5 13 5 6 12 6S19 13 12 13L20 22',
+    book:'M12 6Q7 2 1 4V19Q7 17 12 21Q17 17 23 19V4Q17 2 12 6V21',
+    gear:'M4 20L14 10L10 6L13 3L22 12L19 15L16 12L6 22Z',
+    play:'M5 2L22 12L5 22Z'
+  };
+  SQ.icon=(name,color='#ffe18b')=>'<svg aria-hidden="true" width="1.2em" height="1.2em" style="vertical-align:middle" viewBox="0 0 24 24"><path fill="'+color+'" stroke="#693b24" stroke-width="1.4" stroke-linejoin="round" d="'+glyphs[name]+'"/></svg>';
+  function badge(p){
+    const hat={shepherd:'M3 15Q4 -4 26 7L30 17Q16 11 3 15',builder:'M1 14Q4 0 15 3Q28 2 30 15Z',scribe:'M5 14L13 1L26 5L29 16Z',apostle:'M2 15Q6 -5 26 6L30 16Z',fisherman:'M0 13L6 10L10 3H22L26 10L32 13V16H0Z'};
+    return '<svg width="23" height="23" viewBox="0 0 32 32" aria-label="'+p.role.name+'"><circle cx="16" cy="16" r="16" fill="'+p.role.css+'"/><ellipse cx="16" cy="18" rx="11" ry="12" fill="#603621"/><ellipse cx="16" cy="19" rx="9" ry="8" fill="#edb57c"/><path fill="'+(p.role.id==='fisherman'?'#ffdf82':p.role.css)+'" stroke="#fff1c2" d="'+hat[p.role.id]+'"/><path stroke="#402629" stroke-width="2" d="M12 17v3M20 17v3M13 23q3 2 6 0" fill="none"/></svg>';
+  }
   function renderFrame() {
+    drawTravelers();
     if(S.dual&&S.phase==='play'&&!S.homeInterior)return drawPair(S.renderer);
     const O=S.occlusion,R=S.renderer,scene=S.homeInterior?S.homeInterior.scene:S.scene,camera=S.homeInterior?S.homeInterior.camera:S.camera;
     if(!O||!O.supported||(S.quality||0)>=2){R.render(scene,camera);return;}
