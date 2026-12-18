@@ -141,7 +141,8 @@ def test_light_lab_cards_and_artwork(client, monkeypatch, email, authorized, vis
         assert ('href="/labs/light-lab"' in body) == visible
         assert ('src="/labs/light-lab/opening.webp"' in body) == (visible and path == "/")
 
-    for scene in ("opening", "welcome", "guides", "complete"):
+    for scene in ("opening", "welcome", "guides", "complete",
+                  "thea", "mateo", "everett", "bonnie", "rowdy", "millie"):
         with client.get(f"/labs/light-lab/{scene}.webp") as image:
             assert image.status_code == (200 if visible else 404)
             if visible:
@@ -181,7 +182,7 @@ def test_nlt_is_private_and_never_substitutes_another_translation(client, monkey
     as_user(client, "viewer@example.test")
     assert client.get(url + "1").status_code == 404
     as_user(client, "admin@example.test")
-    assert client.get(url + "12").status_code == 404
+    assert client.get(url + str(len(public._LIGHT_LAB_REFERENCES))).status_code == 404
     assert not calls
     response = client.get(url + "1")
     assert response.json["text"] == "Test passage from provider"
@@ -207,3 +208,14 @@ def test_notices_stay_outside_the_dynamic_game_screen(client):
         assert f'href="/{path}"' in footer
     assert "used by permission" not in footer.lower()
     assert "nlt-credit" not in page
+
+
+def test_each_starter_has_family_discussion(client):
+    as_user(client, "admin@example.test")
+    page = client.get("/labs/light-lab").get_data(as_text=True)
+    catalog = json.loads(page.split('id="nlt-catalog">')[1].split("</script>")[0])
+    assert len(catalog["references"]) == 16
+    for reference in catalog["references"]:
+        questions = catalog["discussion"][reference]
+        assert len(set(questions)) >= 2
+        assert all(question.endswith("?") for question in questions)

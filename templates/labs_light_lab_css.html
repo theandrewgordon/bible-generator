@@ -44,7 +44,7 @@ button:focus-visible{outline:4px solid #459ee7;outline-offset:3px}
 .partners{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
 .partners button{padding:8px;text-align:center;font-size:1.35rem}
 .partners small{display:block;font-size:1rem}
-.portrait{display:block;background-image:url('/labs/light-lab/guides.webp');background-size:422% auto;width:100%;aspect-ratio:364/251;border-radius:11px;margin-bottom:6px}
+.portrait{display:block;object-fit:cover;object-position:center 36%;width:100%;aspect-ratio:364/251;border-radius:11px;margin-bottom:6px}
 #partner .portrait{width:110px;margin:0}
 @media(max-width:700px){
   .partners{grid-template-columns:repeat(2,1fr);gap:8px}
@@ -85,3 +85,33 @@ button:focus-visible{outline:4px solid #459ee7;outline-offset:3px}
 .lab-notices a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
 .lab-notices a:focus-visible{outline:2px solid white;outline-offset:2px}
 .lab-notices p:last-child{border-top:1px solid #507076;padding-top:.65rem}
+
+/* Keep Scripture and answer controls readable independently of the artwork. */
+.experiment{padding:0;outline:none;background:#fff6df}
+.lab-title{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:12px 20px;gap:8px;background:#063942;color:#fff4cd;
+  border-bottom:3px double #dfa952;overflow-wrap:anywhere
+}
+.lab-title strong{font-size:clamp(1.25rem,3vw,2rem)}
+.lab-desk{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:center}
+.lab-desk .portrait{margin:0;border-radius:0;aspect-ratio:556/509}
+.lab-desk .panel-inner{padding:clamp(14px,2vw,26px);overflow-wrap:anywhere;min-width:0}
+.lab-desk h2{font-size:1.25rem;text-align:center;margin:0 0 12px}
+.lab-desk .verse-card{padding:18px 12px;background:#fffcf3}
+.lab-desk .verse-card small{color:#045256;font:bold 1.18rem Georgia,serif}
+.lab-desk .verse-card p{margin:12px 0 0;font-size:clamp(1.45rem,2.7vw,2.15rem);line-height:1.24}
+.lab-desk .choice{font:700 1.3rem Georgia,serif;flex:1 1 25%;min-width:70px;padding:12px 6px;overflow-wrap:anywhere}
+.lab-desk .actions{justify-content:center}
+.family{max-width:800px;margin-inline:auto;overflow-wrap:anywhere}
+.family h3{margin-top:24px}
+.family li{padding:6px;font-size:1.2rem;line-height:1.45}
+@media(max-width:720px){
+  .lab-desk{display:block}
+  .experiment .lab-title{padding:10px 12px}
+  .lab-desk .portrait{float:left;width:82px;margin:12px;border-radius:12px}
+  .lab-desk .panel-inner{overflow:visible}
+  .lab-desk h2{min-height:72px;display:grid;align-items:center}
+  .lab-desk .verse-card{clear:both}
+  .lab-desk .choice{font-size:1.1rem;flex-basis:auto}
+}
