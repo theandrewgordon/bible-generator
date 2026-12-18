@@ -86,10 +86,65 @@
     night: { sky: 0x1a2550, skyTop: 0x05081a, hemi: [0x8a9ae8, 0x262b40], ambient: 0.53, sun: 0xb4c0ff, sunI: 0.48, fog: [50, 140], stars: true, lamps: true, fill: 0x6d5bd0, fillI: 0.18 },
     storm: { sky: 0x6b7480, skyTop: 0x2f3640, hemi: [0xa3acb9, 0x2f3a2f], ambient: 0.7, sun: 0xd1d5db, sunI: 0.45, fog: [30, 110] }
   };
+  // A fixed direction in each setting keeps shadows independent of the controller camera.
+  // The existing sun and fill are the only directional lights. No extra render pass.
+  const lightSettings={
+    day:    {axis:[34,55,21],haze:0xffe8bb,edge:0xffebbf,shade:.15},
+    sunset: {axis:[-51,31,28],haze:0xffc476,edge:0xffbe79,shade:.11},
+    storm:  {axis:[-24,61,19],haze:0xbac9de,edge:0xc9e8ff,shade:.18},
+    night:  {axis:[25,44,-31],haze:0x7a92d4,edge:0xb3d6ff,shade:0}
+  };
+  function setupDaylight(TC){
+    const preset=lightSettings[S.level.time]||lightSettings.day;
+    const axis=new THREE.Vector3(...preset.axis).normalize();
+    const right=new THREE.Vector3(axis.z,0,-axis.x).normalize();
+    const up=new THREE.Vector3().crossVectors(axis,right);
+    const sky=new THREE.HemisphereLight(TC.hemi[0],TC.hemi[1],S.level.ambient??TC.ambient);
+    const sun=S.sun=new THREE.DirectionalLight(TC.sun,S.level.sunlight??TC.sunI);
+    const fill=new THREE.DirectionalLight(TC.fill??0xd0e3ff,TC.fillI ?? .32);
+    // The moon is a backlight. A cool forward fill keeps expressions readable.
+    if(TC.lamps){fill.color.setHex(0xb2c4ff);fill.intensity=.36;}
+    fill.position.set(-axis.x,.48,-axis.z).normalize().multiplyScalar(35);
+    S.daylight={preset,axis,right,up,sky,fill,clock:{value:0},amount:{value:preset.shade},
+      edge:{value:new THREE.Color(preset.edge)},strength:{value:1}};
+    S.scene.add(sky,fill);
+  }
+  function aimSun(x,y,z){
+    const {axis,right,up}=S.daylight,sun=S.sun,origin=sun.target.position;
+    const sc=sun.shadow.camera,unit=(sc.right-sc.left)/sun.shadow.mapSize.x;
+    // Snap in light space, including on diagonals, so standing scenery doesn't shimmer.
+    origin.set(x,y,z);
+    const dx=origin.dot(right),dy=origin.dot(up);
+    origin.addScaledVector(right,Math.round(dx/unit)*unit-dx);
+    origin.addScaledVector(up,Math.round(dy/unit)*unit-dy);
+    sun.position.copy(origin).addScaledVector(axis,74);
+    sun.target.updateMatrixWorld();
+  }
+  function updateDaylight(dt){
+    const D=S.daylight;
+    if(!D||S.phase!=='play'||S.homeInterior)return;
+    if(!S.gentleMotion)D.clock.value+=dt;
+    D.strength.value=1-.85*(S.dark||0);
+    if(!S.timeCfg.lamps)return;
+    for(const p of S.players){
+      const lamp=p.mesh.userData.lamp;
+      if(!p.joined||!lamp)continue;
+      // Keep clustered players from adding four full-strength lights to one face.
+      let overlap=1;
+      for(const other of S.players){
+        if(other===p||!other.joined||other.bubble)continue;
+        const proximity=Math.max(0,1-p.pos.distanceToSquared(other.pos)/36);
+        overlap+=proximity*proximity;
+      }
+      const target=(p.bubble ? .42:1.28)/Math.sqrt(overlap);
+      lamp.intensity+=(target-lamp.intensity)*(1-Math.exp(-dt*7));
+    }
+  }
   function playerLamp(group) {
     if (!S.timeCfg || !S.timeCfg.lamps) return;
     const l = new THREE.PointLight(0xffe2b0, 1.35, 12, 2);
-    l.position.y = 1.8; l.name = 'lamp'; group.add(l);
+    l.position.set(.38,2.05,1.05); l.name='lamp'; group.add(l);
+    group.userData.lamp=l;
   }
   SQ.ARMOR = ARMOR;
 
@@ -406,7 +461,7 @@
   @media(max-width:700px){#sq-actions{bottom:18px;gap:5px}#sq-actions.sq-touch-space{bottom:138px}.sq-action-card{padding:6px 8px;font-size:14px}.sq-action-chip{font-size:12px}.sq-action-utility{flex-wrap:wrap}}
   #sq-tilt{position:fixed;left:0;right:0;top:0;height:30%;pointer-events:none;z-index:4;-webkit-backdrop-filter:blur(0.65px);backdrop-filter:blur(0.65px);-webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.55) 45%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.55) 45%,transparent 100%)}#sq-tilt.off{display:none}
   #sq-vignette{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(20,10,0,.28) 100%)}
-  canvas.sq-graded{filter:saturate(1.28) contrast(1.07)}
+  canvas.sq-graded{filter:saturate(1.17) contrast(1.055)}
   #sq-toasts{position:fixed;top:12px;right:12px;width:min(360px,calc(100vw - 24px));z-index:12;pointer-events:none}
   .sq-toast{background:rgba(25,20,14,.92);border:2px solid #f3d266;color:#fff6df;padding:9px 12px;border-radius:12px;font:bold 15px/1.35 sans-serif;text-align:left;transition:opacity .3s;overflow-wrap:anywhere}.sq-toast[hidden]{display:none}
   #sq-hud .t{font-size:15px;margin-bottom:4px}#sq-hud .small{margin-top:3px;font-size:12px}#sq-hud .sq-task-summary{font:11px sans-serif;color:#dbcda8;margin-top:4px}
@@ -1272,9 +1327,19 @@
     },256), rock=TEX.stone();
     m.onBeforeCompile=sh=>{
       sh.uniforms.sqTextureStrength=textureStrength; sh.uniforms.sqGroundDetail=TERRAIN_DETAIL; sh.uniforms.sqSoil={value:soil}; sh.uniforms.sqGrass={value:grass}; sh.uniforms.sqRock={value:rock};
-      sh.vertexShader='varying vec3 sqWorld; varying vec3 sqWorldNormal;\n'+sh.vertexShader;
+      // Broad, low-contrast pools of shade. Vertex work only, with no texture lookups.
+      sh.uniforms.sqBreeze=S.daylight.clock;sh.uniforms.sqCover=S.daylight.amount;
+      sh.vertexShader='uniform float sqBreeze,sqCover; varying float sqShade; varying vec3 sqWorld; varying vec3 sqWorldNormal;\n'+sh.vertexShader;
       sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsqWorld=(modelMatrix*vec4(transformed,1.0)).xyz; sqWorldNormal=normalize(mat3(modelMatrix)*normal);');
-      sh.fragmentShader='varying vec3 sqWorld; varying vec3 sqWorldNormal; uniform sampler2D sqSoil; uniform sampler2D sqGrass; uniform sampler2D sqRock; uniform float sqGroundDetail; uniform float sqTextureStrength;\n'+sh.fragmentShader;
+      sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>',`
+        sqShade=0.;
+        if(sqCover>0.){
+          vec2 p=sqWorld.xz*vec2(.19,.13)+sqBreeze*vec2(.048,-.026);
+          float curl=sin(p.x+.84*sin(p.y))+.57*cos(p.y-.4*p.x)+.32*sin(2.3*p.y+p.x);
+          sqShade=sqCover*smoothstep(-.55,1.38,curl);
+        }
+        #include <project_vertex>`);
+      sh.fragmentShader='varying float sqShade; varying vec3 sqWorld; varying vec3 sqWorldNormal; uniform sampler2D sqSoil; uniform sampler2D sqGrass; uniform sampler2D sqRock; uniform float sqGroundDetail; uniform float sqTextureStrength;\n'+sh.fragmentShader;
       sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
         vec3 sqW=pow(abs(normalize(sqWorldNormal)),vec3(4.0)); sqW/=max(dot(sqW,vec3(1.0)),.001);
         vec3 sqSo=texture2D(sqSoil,sqWorld.zy/5.0).rgb*sqW.x+texture2D(sqSoil,sqWorld.xz/5.0).rgb*sqW.y+texture2D(sqSoil,sqWorld.xy/5.0).rgb*sqW.z;
@@ -1290,9 +1355,10 @@
         sqTexture=mix(mix(sqSo,sqGr,sqGreen),sqSt,sqSlope*.65);
         }
         diffuseColor.rgb*=mix(vec3(1.0),sqTexture,sqTextureStrength);
+        diffuseColor.rgb*=vec3(1.0)-sqShade*vec3(1.0,.79,.44);
       `);
     };
-    m.customProgramCacheKey=()=> 'painted-triplanar-v2'; return m;
+    m.customProgramCacheKey=()=> 'painted-triplanar-v3'; return m;
   }
   SQ._paintedGround=paintedGround; SQ._surfaceQuality=surfaceQuality;
 
@@ -1531,6 +1597,9 @@
     if(tex) registerSurface(m,tex);
     m.userData.illustrated=true;
     m.onBeforeCompile = (sh) => {
+      sh.uniforms.sqEdgeTint=S.daylight.edge;
+      sh.uniforms.sqSkyPower=S.daylight.strength;
+      sh.fragmentShader='uniform vec3 sqEdgeTint; uniform float sqSkyPower;\n'+sh.fragmentShader;
       sh.fragmentShader=sh.fragmentShader.replace('#include <envmap_fragment>',`#include <envmap_fragment>
         float sqLight=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.2126,.7152,.0722))/max(.05,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
         float sqBand=.68+.18*smoothstep(.32,.46,sqLight)+.20*smoothstep(.75,.95,sqLight);
@@ -1538,10 +1607,11 @@
         float sqEdge=1.0-max(dot(normalize(vViewPosition),normal),0.0);
         float sqInk=smoothstep(.78,.97,sqEdge)*.32;
         outgoingLight*=1.0-sqInk;
-        outgoingLight+=vec3(1.0,.94,.81)*pow(sqEdge,3.0)*.055;
+        float sqRim=smoothstep(.34,.92,sqEdge)*smoothstep(-.55,.45,normal.y);
+        outgoingLight+=sqEdgeTint*sqRim*.15*sqSkyPower;
       `);
     };
-    m.customProgramCacheKey=()=> 'illustrated-soft-bands-v1';
+    m.customProgramCacheKey=()=> 'illustrated-soft-bands-v2';
     charCache[key] = m;
     return m;
   }
@@ -2600,7 +2670,10 @@
         r.blinkT = (r.blinkT === undefined ? 1 + (S.people.indexOf(r) % 7) * 0.6 : r.blinkT) - dt;
         if (r.blinkT < 0) r.blinkT = 2.5 + vrand() * 3.5;
         const asleep = Math.abs(r.g.rotation.z) > 1 || r.g.rotation.x > 0.25;         // (someone lying down or nodding off keeps them shut)
-        r.eyes.scale.y = asleep || r.blinkT < 0.12 ? 0.15 : 1;
+        const actor=r.g.userData.storyActor;
+        const lid=asleep ? .12 : lidHeight(r.blinkT);
+        if(actor)actor.lid=lid;
+        r.eyes.scale.y=lid*(actor?.eyeHeight||1);
       }
     }
     for (const f of S.followers) {
@@ -2620,13 +2693,25 @@
       g.getWorldPosition(v);
       let near = null, nd = 4.5;
       for (const p of act) { const d = Math.hypot(p.pos.x - v.x, p.pos.z - v.z); if (d < nd) { nd = d; near = p; } }
+      // The child who asked a question keeps the speaker's attention in co-op.
+      const actor=g.userData.storyActor;
+      if(actor?.talkUntil>S.time && actor.listener?.joined && !actor.listener.bubble &&
+        actor.listener.pos.distanceToSquared(v)<25)near=actor.listener;
       if (near && !r.greeted) { r.greeted = true; r.hopT = 0.5; }
       if (!near && r.greeted && Math.hypot(act[0] ? act[0].pos.x - v.x : 99, act[0] ? act[0].pos.z - v.z : 99) > 8) r.greeted = false;
       const want = near ? Math.atan2(near.pos.x - v.x, near.pos.z - v.z) : r.ry;
       let d = want - g.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
       g.rotation.y += d * Math.min(1, dt * 4);
       r.hopT = Math.max(0, (r.hopT || 0) - dt);
-      r.hop = r.hopT > 0 ? Math.sin((0.5 - r.hopT) / 0.5 * Math.PI) * 0.3 : 0;
+      const greeting=Math.sin(r.hopT*Math.PI*2);
+      // Jointed characters acknowledge visitors with their head. Older figures keep their hop.
+      r.hop=actor||S.gentleMotion ? 0 : greeting*.25;
+      if(actor){
+        actor.greeting=S.gentleMotion ? 0 : greeting*.125;
+        actor.glance=near ? Math.sin(d)*.17 : 0;
+        // Authored poses own walking, gestures, grips and timing. Idle visitors get the shared pose.
+        if(!actor.authoredPose)poseStoryPerson(g,{dt,ambient:true,expression:actor.expression||'calm'});
+      }
       g.position.y = r.by + r.hop;
     }
     // idle animals: a little hop when someone comes close (not too often)
@@ -2825,7 +2910,17 @@
   }
   let playerSkinCache;
   function playerSkinMaterial() {
-    if(!playerSkinCache)playerSkinCache=new THREE.MeshPhongMaterial({color:0xf1c9a0,specular:0x17120e,shininess:9,emissive:0x19130d});
+    if(!playerSkinCache){
+      const skin=playerSkinCache=new THREE.MeshPhongMaterial({color:0xf1c9a0,specular:0x17120e,shininess:9,emissive:0x19130d});
+      skin.onBeforeCompile=sh=>{
+        sh.uniforms.sqSkyPower=S.daylight.strength;
+        sh.fragmentShader='uniform float sqSkyPower;\n'+sh.fragmentShader.replace('#include <envmap_fragment>',`#include <envmap_fragment>
+          float sqFront=max(0.,dot(normalize(vViewPosition),normal));
+          float sqShadow=1.-smoothstep(.12,.79,outgoingLight.r);
+          outgoingLight+=diffuseColor.rgb*vec3(.27,.21,.16)*sqFront*sqShadow*sqSkyPower;`);
+      };
+      skin.customProgramCacheKey=()=> 'warm-face-bounce-v1';
+    }
     return playerSkinCache;
   }
   function buildPlayerMesh(role) {
@@ -2837,14 +2932,36 @@
     // Readable role profiles, including at low quality. Physics keeps its shared capsule.
     const profiles={shepherd:[.4,.64,1.25,.62],fisherman:[.4,.55,1.05,.73],scribe:[.33,.49,1.28,.64],builder:[.49,.65,1.2,.64],apostle:[.39,.58,1.25,.62]};
     const profile=profiles[role.id]||profiles.shepherd;
-    const robeGeometry=new THREE.CylinderGeometry(profile[0],profile[1],profile[2],28,4),rp=robeGeometry.attributes.position;
-    for(let i=0;i<rp.count;i++){const fall=.5-rp.getY(i)/profile[2],fold=1+Math.cos(Math.atan2(rp.getZ(i),rp.getX(i))*12)*.022*fall;rp.setX(i,rp.getX(i)*fold);rp.setZ(i,rp.getZ(i)*fold);}robeGeometry.computeVertexNormals();
+    // Cut the robe above the ankle. Keep the neckline at its original height.
+    const top=profile[3]+profile[2]/2, clearance=role.id==='fisherman' ? .345 : .287;
+    profile[1]*=.93;
+    profile[2]=top-clearance;profile[3]=(top+clearance)/2;
+    const robeGeometry=new THREE.CylinderGeometry(profile[0],profile[1],profile[2],32,10);
+    const rp=robeGeometry.attributes.position;
+    const waist=role.id==='builder' ? .465 : role.id==='scribe' ? .35 : .40;
+    for(let i=0;i<rp.count;i++){
+      const x=rp.getX(i),z=rp.getZ(i),radius=Math.hypot(x,z);
+      if(radius<.01)continue; // end cap centre
+      const y=rp.getY(i)+profile[3],fall=(top-y)/profile[2];
+      const taper=Math.exp(-Math.pow((y-.765)/.185,2));
+      const fold=1+Math.cos(Math.atan2(z,x)*10)*.038*fall;
+      const k=fold*(1+(waist/radius-1)*taper);
+      rp.setXYZ(i,x*k,rp.getY(i),z*k*(1-.105*fall));
+    }
+    robeGeometry.computeVertexNormals();
     const robe = new THREE.Mesh(robeGeometry, charMat(role.color, 'cloth'));
     robe.position.y = profile[3]; robe.castShadow = true; body.add(robe);
     const hemC = new THREE.Color(role.color).multiplyScalar(0.72).getHex();
     const hem = new THREE.Mesh(new THREE.TorusGeometry(profile[1]-.01, 0.035, 6, 28), charMat(hemC)); hem.rotation.x = Math.PI / 2; hem.position.y = profile[3]-profile[2]/2+.035; body.add(hem);
-    addOutfit(body, role, currentOutfit(), profile);
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.12, 14), mat(0x5c3d22));
+    hem.scale.y=.895;
+    // Tilt the trim with the cloth, including the optional tassels.
+    const outfit=currentOutfit();
+    addOutfit(body, role, outfit, profile);
+    const skirt=body.children.slice(1,outfit==='tassels'?undefined:2).map(part=>({
+      part,x:part.position.x,y:part.position.y-robe.position.y,angle:part.rotation.z
+    }));
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(waist+.033,waist+.045,.115,24),mat(0x5c3d22));
+    belt.name='waist-belt';belt.scale.z=.955;
     belt.position.y = 0.75; body.add(belt);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 16), skin);
     head.position.y = 1.55; head.castShadow = true; head.name='player-head';body.add(head);
@@ -2871,7 +2988,7 @@
     } else {                                                       // the Builder: a work headband and a leather apron
       const band = new THREE.Mesh(new THREE.CylinderGeometry(.37,.425,.12,24,1,true), mat(0x7c4a1e)); band.position.y = 1.76;band.name='builder-headband';body.add(band);
       const hair = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.32), mat(0x3b2412)); hair.position.y = 1.57; body.add(hair);
-      const apron = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 0.9, 20, 1, true, -0.9, 1.8), mat(0x8b5a2b)); apron.position.y = 0.55;apron.name='builder-apron';body.add(apron);
+      const apron = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.625, 1-clearance, 20, 1, true, -0.9, 1.8), mat(0x8b5a2b)); apron.position.y = (1+clearance)/2;apron.name='builder-apron';body.add(apron);
     }
     if (role.id !== 'builder') {                                   // hair showing under the hat or head cloth: locks by the temples, and at the back
       const hM = mat({ shepherd: 0x5a3a1e, fisherman: 0x7a4a22, scribe: 0x2a1a0e }[role.id] || 0x3b2412);
@@ -2944,12 +3061,16 @@
       arm.position.set(sd * 0.48, 1.2, 0); arm.rotation.z = sd * 0.18;
       arm.name = sd < 0 ? 'armL' : 'armR';
       body.add(arm);
-      const foot = new THREE.Mesh(roundedBox(0.2, 0.1, 0.36, 0.04), mat(0x6b4a2b));
+      const foot = new THREE.Mesh(roundedBox(.249,.14,.465,.06), mat(0x6b4a2b));
       const step=new THREE.Group();step.name=sd<0?'footL':'footR';step.position.set(sd*.2,0,.1);g.add(step);
-      foot.position.y=.05;step.add(foot);
-      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.03, 0.05), mat(0x3f2a16)); strap.position.set(0,.1,.08);step.add(strap);
-      if(role.id==='fisherman'){const calf=new THREE.Mesh(new THREE.CylinderGeometry(.1,.085,.23,10),skin);calf.position.y=.22;step.add(calf);}
-      feet.push({group:step,side:sd});
+      foot.position.set(0,.07,.04);step.add(foot);
+      // Ankle and cuff share one tapered piece, replacing the flat shoe strap.
+      const ankle=new THREE.LatheGeometry([[.108,.07],[.111,.155],[.125,.16],[.125,.192],[.103,.2],
+        [.088,role.id==='fisherman' ? .205 : .49]].map(([x,y])=>new THREE.Vector2(x,y)),10);
+      const boot=new THREE.Mesh(ankle,mat(0x3f2a16));
+      boot.position.z=-.04;step.add(boot);
+      if(role.id==='fisherman'){const calf=new THREE.Mesh(new THREE.CylinderGeometry(.106,.09,.35,10),skin);calf.position.set(0,.35,-.04);step.add(calf);}
+      feet.push({group:step,side:sd,boot,calf:role.id==='fisherman'?step.children[2]:null});
     });
     // see-through silhouette: drawn only where a wall or hill hides the player
     // shown (drawn on top) only while something really hides the player: see updateGhosts()
@@ -2965,7 +3086,7 @@
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.0, 6), mat(0x6e4720));
       st.position.set(0.62, 1.0, 0.1); roleTool.add(st);
       const hook = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 6, 10, Math.PI), mat(0x6e4720));
-      hook.position.set(0.62, 2.0, 0.1); roleTool.add(hook);
+      hook.position.set(.78, 2.0, .1); roleTool.add(hook);
     } else if (role.id === 'fisherman') {
       const h = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 6), mat(0x9c6b36));
       h.position.set(0.6, 1.0, 0.15); roleTool.add(h);
@@ -2984,6 +3105,14 @@
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.6), mat(0x6e4720));
       m.position.set(0.6, 1.5, 0.15); roleTool.add(m);
     }
+    // Use the right palm as the pivot. The Apostle's shoulder bag belongs to the outfit.
+    if(role.id==='apostle'){
+      for(const accessory of roleTool.children.slice(1))clothing.add(accessory);
+    }
+    const grip=roleTool.children[0].position.clone();
+    grip.y=role.id==='scribe' ? 1 : role.id==='shepherd'||role.id==='apostle' ? .53 : role.id==='fisherman' ? .74 : .78;
+    for(const part of roleTool.children)part.position.sub(grip);
+    roleTool.position.set(.61,.61,.14);
     // armor pieces (hidden until equipped)
     const gold = mat(0xfacc15, { emissive: 0x6b4f00 });
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.4), gold);
@@ -3011,7 +3140,7 @@
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), softShadowMaterial({ map: contactMap(), color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2;
     headRig.updateWorldMatrix(true,true);const headBounds=new THREE.Box3().setFromObject(headRig).applyMatrix4(headRig.matrixWorld.clone().invert());
-    g.userData = { body, head:headRig, headBounds, arms, hands, motion:{weight:0}, feet, roleTool, profile:profile.slice(), armor: { helmet, shield, sandals, sword: book, belt: beltG, breastplate: plate }, bubble };
+    g.userData = { body, head:headRig, headBounds, arms, hands, motion:{weight:0,pace:0,bank:0,cloth:0,breath:0,impact:0,air:0,otherHand:new THREE.Vector3()}, robe, skirt, feet, roleTool, profile:profile.slice(), armor: { helmet, shield, sandals, sword: book, belt: beltG, breastplate: plate }, bubble };
     Object.values(g.userData.armor).forEach((m) => (m.visible = false));
     return { group: g, shadow };
   }
@@ -3316,7 +3445,9 @@
     mesh(hand,new T.CylinderGeometry(.025,.03,length,8),wood,.035,center,.08);
     if(look.staff){const crook=mesh(hand,new T.TorusGeometry(.11,.027,6,12,Math.PI),wood,-.075,center+length/2,.08);crook.rotation.z=.12;}
   }
-  const actor={g,rig,body,head,arms,feet,hands,eyes,brows,smile,mouthOpen,phase:(S.people.length-1)*1.17,talkUntil:0};g.userData.storyActor=actor;
+  const actor={g,rig,body,head,arms,feet,hands,eyes,brows,smile,mouthOpen,phase:(S.storyIndex||0)*1.17,talkUntil:0,
+    registered:look.register!==false,eyeHeight:1,glance:0,greeting:0};
+  S.storyIndex=(S.storyIndex||0)+1;g.userData.storyActor=actor;
   return g;
 }
 
@@ -3348,25 +3479,53 @@
   // Opt-in body pose. World position, facing and every gameplay rule remain with the level.
   function poseStoryPerson(g,o={}) {
     const a=g.userData.storyActor;if(!a)return false;
-    const t=S.time,blend=Math.min(1,Math.max(0,o.dt||0)*6),stride=o.stride||0,talk=o.talking===undefined?a.talkUntil>t:o.talking;
-    a.body.position.y=Math.sin(t*1.8+a.phase)*.012;
-    a.body.rotation.z=Math.sin(t*7)*Math.abs(stride)*.025;
-    const pitch=o.headPitch||0;
-    a.head.rotation.x+=((pitch+(talk?Math.sin(t*5)*.045:Math.sin(t*1.3+a.phase)*.02))-a.head.rotation.x)*blend;
-    a.feet.forEach((f,i)=>{f.position.z=.08+Math.sin(t*7+i*Math.PI)*Math.abs(stride)*.17;f.position.y=.04+Math.max(0,Math.sin(t*7+i*Math.PI))*.09*Math.abs(stride);});
+    const t=S.time,blend=Math.min(1,Math.max(0,o.dt||0)*6),stride=o.stride||0;
+    const talk=o.talking===undefined ? a.talkUntil>t : o.talking;
+    if(!o.ambient)a.authoredPose=true;
+    if(a.poseTime!==t){
+      a.poseTime=t;
+      a.walkCycle=(a.walkCycle??(-Math.PI/2))+Math.min(.05,o.dt||0)*7*Math.min(1,Math.abs(stride)*1.3);
+    }
+    const amount=S.gentleMotion ? .35 : 1;
+    const cadence=a.walkCycle,walk=Math.abs(stride);
+    const speaking=talk&&!S.level.solemn;
+    a.body.position.y=amount*(Math.sin(t*1.8+a.phase)*.012+walk*.028*Math.abs(Math.sin(cadence)));
+    a.body.rotation.z=Math.cos(cadence)*walk*.025*amount;
+    const nod=speaking ? Math.sin(t*5+a.phase)*.05 : Math.sin(t*1.3+a.phase)*.017;
+    const pitch=(o.headPitch||0)+(nod+a.greeting)*amount;
+    a.head.rotation.x+=(pitch-a.head.rotation.x)*blend;
+    a.head.rotation.y+=(a.glance*amount-a.head.rotation.y)*blend;
+    a.feet.forEach((f,i)=>{
+      const phase=cadence+i*Math.PI;
+      f.position.z=.08+Math.cos(phase)*walk*.2;
+      f.position.y=.04+Math.max(0,-Math.sin(phase))*.11*walk;
+    });
     a.arms.forEach((arm,i)=>{
       const grip=o.grip&&o.grip[i];
       if(Array.isArray(grip)&&grip.length===3&&grip.every(Number.isFinite)){
         const v=new THREE.Vector3(...grip).sub(arm.position),length=v.length();
         if(length>.01){const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,-1,0),v.normalize());arm.quaternion.slerp(q,blend);arm.scale.y+=(Math.max(.65,Math.min(1.4,length/.4))-arm.scale.y)*blend;}
       }else{
-        const sd=i?1:-1,x=o.cheer?-.95+Math.sin(t*5+a.phase)*.12:talk&&i===1?-.6+Math.sin(t*4)*.12:Math.sin(t*7+i*Math.PI)*Math.abs(stride)*.25,z=o.cheer?-sd*.6:talk&&i===1?-.55:sd*.22;
+        const sd=i?1:-1,x=o.cheer ? -.95+Math.sin(t*5+a.phase)*.12:talk&&i===1 ? -.6+Math.sin(t*4)*.12:Math.cos(cadence+i*Math.PI)*walk*.29,z=o.cheer?-sd*.6:talk&&i===1 ? -.55:sd*.22;
         arm.rotation.x+=(x-arm.rotation.x)*blend;arm.rotation.y+=(0-arm.rotation.y)*blend;arm.rotation.z+=(z-arm.rotation.z)*blend;arm.scale.y+=(1-arm.scale.y)*blend;
       }
     });
     const expression=o.expression||'calm';a.expression=expression;
     a.brows.forEach((b,i)=>{const sd=i?1:-1,y=expression==='wonder'?.40:expression==='listen'?.365:.34,angle=Math.PI/2+sd*(expression==='worry'?-.28:expression==='wonder'?.04:.12);b.position.y+=(y-b.position.y)*blend;b.rotation.z+=(angle-b.rotation.z)*blend;});
-    a.smile.visible=expression!=='wonder';a.mouthOpen.visible=expression==='wonder';
+    const wonder=expression==='wonder',worry=expression==='worry';
+    const listening=expression==='listen'||S.level.solemn;
+    const syllable=speaking ? Math.max(0,Math.sin(t*16+a.phase)*.64+Math.sin(t*9)*.4+.25) : 0;
+    a.eyeHeight+=( (wonder?1.19:worry ? .88:speaking ? .94:1)-a.eyeHeight )*blend;
+    // Unregistered travellers have no townsperson record, so use their own blink cycle.
+    const lid=a.registered ? (a.lid??1) : lidHeight((t+a.phase)%4.25);
+    a.eyes.scale.y=lid*a.eyeHeight;
+    a.eyes.position.x=a.glance*.075;
+    a.smile.visible=!wonder&&syllable<.34;
+    a.smile.rotation.z=worry?0:Math.PI;
+    a.smile.position.y=worry ? .064:.10;
+    a.smile.scale.set(worry ? .83:1,listening ? .27:worry ? .5:.92,1);
+    a.mouthOpen.visible=!a.smile.visible;
+    a.mouthOpen.scale.y=wonder?1.2:.35+syllable*.56;
     return true;
   }
 
@@ -4831,6 +4990,103 @@
     }
   }
 
+  // Presentation state stays on the current character rig. Changing roles starts a fresh pose.
+  function animateStride(p,dt,seated,free,quiet,amplitude,beat,stepLift){
+    const rig=p.mesh.userData,m=rig.motion,body=rig.body;
+    const gait=p.visualGait=seated?'ride':p.ropeSwing?'rope':!p.onGround?'air':m.weight?'walk':'idle';
+    const walking=gait==='walk',air=gait==='air';
+    const stride=(free ? .5 : .32)*m.pace;
+    const landing=m.impact*amplitude;
+    for(let i=0;i<rig.feet.length;i++){
+      const f=rig.feet[i],side=f.side;
+      // The supporting sole stays flat. The other heel lifts, then the toes settle.
+      const swing=walking?Math.max(0,stepLift*side):0;
+      const bend=air?Math.max(0,-side*m.air):0;
+      const lift=seated ? .22:air ? .035+.19*bend:gait==='rope' ? .12:swing*(.12+.14*m.pace)*m.weight;
+      const reach=seated ? .24:air ? -.21*side*m.air:gait==='rope'?side*.14:-side*beat*stride;
+      f.group.position.set(side*((seated ? .32:.205)+.045*landing),lift,.065+reach);
+      const tilt=seated ? -.65:air ? .18+.32*bend:gait==='rope' ? .32:swing*(.28-.28*side*beat)*m.weight;
+      f.group.rotation.set(tilt,side*(seated ? .18:.06),seated?-side*.18:0);
+      // Keep the upper part of the boot under the knee during the forward swing.
+      f.boot.rotation.x=-reach*.94-tilt*.65;
+      if(f.calf){
+        f.calf.rotation.x=f.boot.rotation.x;
+        f.calf.position.z=-.04+.35*Math.sin(f.boot.rotation.x);
+      }
+      const gold=rig.armor.sandals.children[i];
+      if(gold){gold.position.copy(f.group.position);gold.position.y+=.06;gold.position.z+=.02;gold.rotation.copy(f.group.rotation);}
+    }
+    const rest=free&&!quiet&&gait==='idle'&&!p.workT&&!p.gesture;
+    m.breath+=((rest ? .011*(1+Math.sin(S.time*2.9+p.slot*1.67)):0)-m.breath)*(1-Math.exp(-dt*7));
+    body.position.y=amplitude*(m.breath+(walking?(.025+.065*stepLift*stepLift)*m.weight:0));
+    // Delay the hem slightly through turns. Keep its bands attached at every angle.
+    const sway=walking?stepLift*m.pace*.065-m.bank*.32:air ? -.055*m.air:0;
+    m.cloth+=(sway*amplitude-m.cloth)*(1-Math.exp(-dt*13));
+    const c=Math.cos(m.cloth),sn=Math.sin(m.cloth);
+    rig.robe.rotation.z=m.cloth;
+    for(const {part,x,y,angle} of rig.skirt){
+      part.position.x=x*c-y*sn;part.position.y=rig.robe.position.y+y*c+x*sn;
+      part.rotation.order='ZXY';part.rotation.z=angle+m.cloth;
+    }
+  }
+
+  // Eyelids close quickly and ease open. Move both catchlights with their pupil.
+  function lidHeight(seconds){
+    if(seconds>=.16||seconds<0)return 1;
+    const u=Math.min(1,seconds/.10,(.16-seconds)/.06);
+    return 1-.9*u*u*(3-2*u);
+  }
+  function animatePlayerFace(p,dt,mood,quiet,amplitude){
+    const rig=p.mesh.userData,m=rig.motion,head=rig.head;
+    if(!m.face){
+      const eyes=p.eyes=[],brows=p.brows=[];
+      head.traverse(o=>{
+        if(o.name==='eye'){
+          o.userData.rest=[o.scale.x,o.scale.y,o.position.x,o.position.y];
+          o.userData.catchlight=o.material.isMeshBasicMaterial===true;eyes.push(o);
+        }else if(o.name==='brow'){
+          o.userData.z0=o.rotation.z;o.userData.y0=o.position.y;brows.push(o);
+        }
+      });
+      m.face={smile:head.getObjectByName('smile'),oh:head.getObjectByName('oh'),opening:1,width:1};
+    }
+    if(p.blinkT===undefined)p.blinkT=2+p.slot;
+    if(!p.bubble&&!p.carriedBy&&!p.seat)p.blinkT-=dt;
+    if(p.blinkT<0)p.blinkT=2.5+Math.random()*3;
+    const face=m.face,joy=mood==='joy',wide=mood==='surprise',worried=mood==='worried',sleepy=mood==='sleepy';
+    const blend=1-Math.exp(-dt*17),look=quiet?0:(p.lookS||0)*amplitude;
+    const opening=joy ? .30:sleepy ? .46+Math.sin(S.time*1.3)*.08:wide?1.22:worried ? .86:1;
+    face.opening+=(opening-face.opening)*(joy?1:blend);
+    face.width+=((wide?1.16:1)-face.width)*blend;
+    const lid=p.bubble||p.carriedBy||p.seat ? lidHeight((S.time+p.slot)%3.6) : lidHeight(p.blinkT),h=face.opening*lid;
+    for(const eye of p.eyes){
+      const [sx,sy,x,y]=eye.userData.rest,axis=x<0 ? -.15:.15;
+      eye.scale.x=sx*face.width;eye.scale.y=sy*h;
+      eye.position.x=axis+(x-axis)*face.width+look*.027;
+      eye.position.y=.05+(y-.05)*h+(joy ? .012:0);
+      if(eye.userData.catchlight)eye.visible=h>.35;
+    }
+    for(const brow of p.brows){
+      const data=brow.userData;
+      const tilt=worried ? .43:joy ? -.1:sleepy ? -.18:0;
+      brow.rotation.z+=(data.z0+data.side*tilt-brow.rotation.z)*blend;
+      brow.position.y+=(data.y0+(wide ? .04:sleepy ? -.026:joy ? .012:0)+look*data.side*.011-brow.position.y)*blend;
+    }
+    const {smile,oh}=face;
+    smile.visible=!wide;oh.visible=wide;
+    smile.rotation.z=worried?0:Math.PI;
+    smile.position.y=worried ? -.15:-.09;
+    const speaking=p.callT>0&&!quiet;
+    smile.scale.set(joy?1.29:worried ? .73:1,quiet ? .29:worried ? .62:joy?1.18:1,1);
+    if(speaking){smile.visible=false;oh.visible=true;}
+    oh.scale.y=speaking ? .85+.45*Math.sin(p.callT*23):1.2;
+    const nod=quiet?0:(p.holding ? .045:sleepy ? .075:m.impact*.15-.085*m.air)*amplitude;
+    const follow=1-Math.exp(-dt*8);
+    head.rotation.x+=(nod-head.rotation.x)*follow;
+    head.rotation.y+=(look*.19-head.rotation.y)*follow;
+    head.rotation.z+=((quiet?0:-m.bank*.62*amplitude)-head.rotation.z)*follow;
+  }
+
   function updatePlayer(p, inp, dt) {
     const L = S.level;
     resetPlayerArms(p);
@@ -4849,9 +5105,21 @@
     } else p.callRing.material.opacity = 0;
 
     if(p.bubble||p.seat||p.carriedBy){
-      p.gesture=null;p.visualGesture=null;const b=p.mesh.userData.body;b.rotation.y=0;if(p.mesh.userData.head)p.mesh.userData.head.rotation.set(0,0,0);if(p.mesh.userData.motion)p.mesh.userData.motion.weight=0;
+      p.gesture=null;p.visualGesture=null;
+      const rig=p.mesh.userData,m=rig.motion;
+      rig.body.rotation.set(0,0,0);rig.body.scale.setScalar(1);
+      rig.head.rotation.set(0,0,0);
+      m.weight=m.pace=m.impact=m.air=m.bank=m.cloth=0;
+      m.wasAir=false;p.squash=1;
+      animateStride(p,dt,true,false,true,1,0,0);
+      p.visualGait=p.bubble?'bubble':p.carriedBy?'carried':'ride';
+      p.mood=p.bubble?'surprise':S.level.solemn?'listen':'';
+      animatePlayerFace(p,dt,p.mood,true,0);
       if(p.mesh.userData.roleTool)p.mesh.userData.roleTool.visible=false;
-      for(const name of ['armL','armR']){const a=b.getObjectByName(name);if(a){a.rotation.y=0;a.rotation.z=a.userData.z0===undefined?(name==='armL'?-.18:.18):a.userData.z0;a.rotation.x=-.5;}}
+      for(const arm of rig.arms){
+        const sd=arm.name==='armL' ? -1 : 1;
+        arm.rotation.set(-.5,0,arm.userData.z0??sd*.18);
+      }
     }
     // ---- bubble ----
     if (p.bubble) {
@@ -5027,59 +5295,63 @@
     if (p.onGround && p.safeT <= 0 && safeStanding(p,p.pos)) { p.lastSafe.copy(p.pos); p.safeT = 0.3; }
 
     // ---- visuals ----
-    p.squash += (1 - p.squash) * Math.min(1, dt * 10);
+    const rig=p.mesh.userData,motion=rig.motion;
+    const gentle=S.gentleMotion,amplitude=gentle ? .42 : 1;
+    const seated=!!(p.riding||p.seat),quiet=!!(L.solemn||p.bubble||p.stun>0);
+    const free=!seated&&!p.holding&&!p.carrying&&!p.ropeSwing;
+    const landed=p.onGround&&motion.wasAir;
+    if(landed)motion.impact=Math.min(1,Math.max(0,-motion.airSpeed-3)/12);
+    motion.wasAir=!p.onGround&&!seated&&!p.ropeSwing;
+    motion.airSpeed=p.vel.y;
+    motion.impact*=Math.exp(-dt*11);
+    p.squash += (1 - p.squash) * (1-Math.exp(-dt*12));
     const body = p.mesh.userData.body;
-    body.scale.set(1 / Math.sqrt(p.squash), p.squash, 1 / Math.sqrt(p.squash));
+    const compression=1+(p.squash-1)*amplitude;
+    body.scale.set(1/Math.sqrt(compression),compression,1/Math.sqrt(compression));
     const spd = Math.hypot(p.vel.x, p.vel.z);
     const wt0 = p.walkT || 0;
-    p.walkT = wt0 + dt * Math.min(12, spd * 1.3);
-    if (p.onGround && spd > 2 && Math.floor(p.walkT / Math.PI) !== Math.floor(wt0 / Math.PI)) Audio.stepSound(surfaceAt(p));
-    if (p.onGround && spd > 1) footprint(p);
+    // Each half-cycle begins at foot contact. Hold that phase in the air.
+    const moving=spd>1&&p.onGround&&!seated&&!p.ropeSwing;
+    motion.weight+=((moving?1:0)-motion.weight)*(1-Math.exp(-dt*13));
+    if(motion.weight<.001)motion.weight=0;
+    motion.pace+=((moving?Math.min(1,spd/9):0)-motion.pace)*(1-Math.exp(-dt*10));
+    p.walkT=wt0+(moving||seated?dt*Math.min(15,spd*2.8):0);
+    const beat=Math.cos(p.walkT),stepLift=Math.sin(p.walkT);
+    motion.air+=((motion.wasAir?Math.max(-1,Math.min(1,p.vel.y/8)):0)-motion.air)*(1-Math.exp(-dt*19));
+    if (moving && spd > 2 && Math.floor(p.walkT / Math.PI) !== Math.floor(wt0 / Math.PI)) Audio.stepSound(surfaceAt(p));
+    if (moving) footprint(p);
     p.workT = Math.max(0, (p.workT || 0) - dt);
     const bracing = p.workT > 0 && !L.solemn && p.onGround && spd < 1.5 && !p.holding && !p.carrying;
-    const swing = p.onGround ? Math.sin(p.walkT) * Math.min(0.7, spd * 0.08) : -0.5;
+    const swing=p.onGround?beat*motion.pace*.78:-.55-.32*motion.air;
     const aL = body.getObjectByName('armL'), aR = body.getObjectByName('armR');
     if (aL) {
       aL.rotation.y=0;aR.rotation.y=0;
       const inHands = p.holding && !dragging && holdInHands(p.holding);
       if (p.carrying || (p.holding && !inHands && !dragging)) { aL.rotation.x = -2.8; aR.rotation.x = -2.8; }   // arms straight up: a friend or a big load overhead
       else if (p.holding) { aL.rotation.x = -1.1; aR.rotation.x = -1.1; }                // arms forward, holding it in front
-      else { aL.rotation.x = swing; aR.rotation.x = p.onGround ? -swing : -0.5; }
+      else { aL.rotation.x = swing; aR.rotation.x = p.onGround ? -swing : -.55+.21*motion.air; }
       if (bracing) { aL.rotation.x = -0.9 + Math.sin(S.time * 9) * 0.12; aR.rotation.x = -0.9 - Math.sin(S.time * 9) * 0.12; }
       if(p.ropeSwing){aR.rotation.x=-2.7;if(!p.holding)aL.rotation.x=-2.7;}
       // idle for a while: a friendly wave now and then; cheering: both arms up
       const still = p.onGround && spd < 0.3 && !p.holding && !p.carrying && Math.abs(inp.mx) + Math.abs(inp.mz) < 0.1;
       p.idleT = still ? (p.idleT || 0) + dt : 0;
       if (aR.userData.z0 === undefined) { aR.userData.z0 = aR.rotation.z; aL.userData.z0 = aL.rotation.z; }
-      const waving = !L.solemn&&p.idleT > 5 && (p.idleT % 6) < 1.4, cheering = !L.solemn&&p.cheerT > 0.5;
+      const waving = !gentle&&!L.solemn&&p.idleT > 5 && (p.idleT % 6) < 1.4, cheering = !L.solemn&&p.cheerT > 0.5;
       aR.rotation.z = waving || cheering ? aR.userData.z0 - 2.5 + Math.sin(S.time * 14) * 0.35 : aR.userData.z0;
       aL.rotation.z = cheering ? aL.userData.z0 + 2.5 - Math.sin(S.time * 14) * 0.35 : aL.userData.z0;
       if(!p.onGround&&!p.holding&&!p.carrying&&!p.riding&&!p.ropeSwing){const open=Math.max(0,Math.min(.22,(-p.vel.y-2)*.015));aL.rotation.z-=open;aR.rotation.z+=open;}
+      if(p.callT>0&&free&&!quiet){
+        // A cupped hand makes the call visible even with sound off.
+        const k=Math.min(1,p.callT/.12,(.6-p.callT)/.08);
+        aR.rotation.x+=(-2.15-aR.rotation.x)*k;
+        aR.rotation.z+=(-.48-aR.rotation.z)*k;
+      }
       if (waving || cheering) aR.rotation.x = 0;
       if (cheering) aL.rotation.x = 0;
     }
     if (p.cheerT > 0) { p.cheerT -= dt; if (p.cheerT <= 0 && p.labelCheer) p.labelCheer.style.display = 'none'; }
-    // the face: blinks, looks at nearby things and shows a mood (see faceMood)
-    p.blinkT = (p.blinkT === undefined ? 2 + p.slot : p.blinkT) - dt;
-    if (p.blinkT < 0) p.blinkT = 2.5 + Math.random() * 3;
-    p.happyT = Math.max(0, (p.happyT || 0) - dt);
-    const mood = p.mood = faceMood(p);
-    const blink = p.blinkT < 0.12;
-    const eyeY = mood === 'joy' ? 0.3 : blink ? 0.15 : mood === 'sleepy' ? 0.42 + Math.sin(S.time * 1.3) * 0.08 : mood === 'surprise' ? 1.25 : 1;
-    const eyeX = mood === 'surprise' && !blink ? 1.18 : 1;
-    const smileM = body.getObjectByName('smile'), oh = body.getObjectByName('oh');
-    if (smileM && oh) {
-      smileM.visible = mood !== 'surprise'; oh.visible = mood === 'surprise';
-      smileM.rotation.z = mood === 'worried' ? 0 : Math.PI;                     // a little frown when worried
-      smileM.position.y = mood === 'worried' ? -.15 : -.09;
-      smileM.scale.setScalar(mood === 'joy' ? 1.3 : mood === 'worried' ? 0.7 : 1);if(mood==='listen')smileM.scale.y=.3;
-    }
-    if (!p.brows) { p.brows = []; body.traverse((o) => { if (o.name === 'brow') { o.userData.z0 = o.rotation.z; o.userData.y0 = o.position.y; p.brows.push(o); } }); }
-    p.brows.forEach((b) => {                                      // brows: up in surprise, tilted when worried
-      const sd = b.userData.side;
-      b.rotation.z = b.userData.z0 + (mood === 'worried' ? sd * 0.45 : mood === 'joy' ? -sd * 0.1 : 0);
-      b.position.y = b.userData.y0 + (mood === 'surprise' ? 0.05 : mood === 'sleepy' ? -0.025 : 0);
-    });
+    p.happyT=Math.max(0,(p.happyT||0)-dt);
+    const mood=p.mood=faceMood(p);
     // where to look: the nearest thing to do, or a friend, now and then
     p.lookT = (p.lookT || 0) - dt;
     if (p.lookT <= 0) { p.lookT = 0.35; p.lookX = eyeLook(p); }
@@ -5088,37 +5360,19 @@
     p.prevFacing = p.prevFacing === undefined ? p.facing : p.prevFacing;
     let turn = p.facing - p.prevFacing; while (turn > Math.PI) turn -= Math.PI * 2; while (turn < -Math.PI) turn += Math.PI * 2;
     p.prevFacing = p.facing;
-    const lean = Math.max(-0.22, Math.min(0.22, -turn / Math.max(dt, 1e-3) * 0.02 * Math.min(1, spd / 6)));
-    body.rotation.z += (lean - body.rotation.z) * Math.min(1, dt * 8);
-    body.rotation.x += ((bracing ? 0.22 : p.holding && p.holding.heavy ? 0.12 + Math.min(0.08, spd * 0.008) : Math.min(0.12, spd * 0.011)) - body.rotation.x) * Math.min(1, dt * 8);
-    if(!p.onGround&&!p.riding&&!p.seat&&!p.ropeSwing)body.rotation.x+=((p.vel.y>0?-.08:.08)-body.rotation.x)*Math.min(1,dt*5);
-    if(p.holding&&p.onGround)body.rotation.z+=Math.sin(p.walkT)*Math.min(.025,spd*.002);
-    const rb = body.getObjectByName('robe');
-    if (rb) { const sw = p.onGround ? Math.sin(p.walkT * 0.5) * Math.min(0.06, spd * 0.006) : -0.05; rb.rotation.z = sw; }
-    if (!p.eyes) { p.eyes = []; body.traverse((o) => { if (o.name === 'eye') p.eyes.push(o); }); }
-    p.eyes.forEach((e) => {
-      if (!e.userData.s0) e.userData.s0 = [e.scale.x, e.scale.y, e.position.x];
-      const s0 = e.userData.s0; e.scale.x = s0[0] * eyeX; e.scale.y = s0[1] * eyeY; e.position.x = s0[2] + p.lookS * 0.035;
-    });
-    const moving = Math.hypot(p.vel.x, p.vel.z) > 1 && p.onGround;
-    const motion=p.mesh.userData.motion;motion.weight+=((moving?1:0)-motion.weight)*Math.min(1,dt*12);if(motion.weight<.001)motion.weight=0;
-    const headRig=p.mesh.userData.head,quiet=L.solemn||p.bubble||p.stun>0,lookScale=setting('gentle')==='1'?.55:1;
-    if(headRig){headRig.rotation.y+=((quiet?0:(p.lookS||0)*.15*lookScale)-headRig.rotation.y)*Math.min(1,dt*7);headRig.rotation.x+=((quiet?0:p.holding?.045:mood==='sleepy'?.025:0)-headRig.rotation.x)*Math.min(1,dt*7);}
-    // Feet stay outside the leaning/squashing body so a planted sole meets its deck.
-    // This is presentation only: feet never write player position, velocity or collision state.
-    const seated=!!(p.riding||p.seat),stride=Math.min((p.holding||p.carrying) ? .22 : .34,spd*.027);
-    const gait=seated?'ride':p.ropeSwing?'rope':!p.onGround?'air':moving||motion.weight>0?'walk':'idle';
-    p.visualGait=gait;
-    (p.mesh.userData.feet||[]).forEach((f,i)=>{
-      const phase=p.walkT+(i?Math.PI:0),lift=gait==='walk'?Math.max(0,Math.sin(phase))*.16*motion.weight:0;
-      f.group.position.set(f.side*(seated?.32:.2),seated?.22:lift,.1+(gait==='walk'?Math.cos(phase)*stride*motion.weight:seated?.24:gait==='air'?f.side*.08:0));
-      f.group.rotation.set(seated?-.65:gait==='air'||gait==='rope'?.32:gait==='walk'?-Math.max(0,Math.sin(phase))*.24*motion.weight:0,0,seated?-f.side*.18:0);
-      const gold=p.mesh.userData.armor.sandals.children[i];if(gold){gold.position.copy(f.group.position);gold.position.y+=.06;gold.position.z+=.02;gold.rotation.copy(f.group.rotation);}
-    });
-    body.position.y = p.onGround&&!seated ? (.035+Math.abs(Math.sin(p.walkT))*.065)*motion.weight : 0;
+    const bank=Math.max(-.22,Math.min(.22,-turn/Math.max(dt,.001)*.02*motion.pace));
+    motion.bank+=(bank-motion.bank)*(1-Math.exp(-dt*9));
+    const weightShift=(p.holding ? .02:.035)*beat*motion.weight;
+    body.rotation.z=(motion.bank+weightShift)*amplitude;
+    const pitch=bracing ? .22:p.holding&&p.holding.heavy ? .13+.07*motion.pace:
+      motion.wasAir ? -.102*motion.air:motion.pace*.14+motion.impact*.16;
+    body.rotation.x+=(pitch*amplitude-body.rotation.x)*(1-Math.exp(-dt*10));
+    animatePlayerFace(p,dt,mood,quiet,amplitude);
+    animateStride(p,dt,seated,free,quiet,amplitude,beat,stepLift);
     p.mesh.position.copy(p.pos);
     p.mesh.rotation.y = p.facing;
     animateGesture(p,dt,spd);
+    poseRoleTool(p,amplitude);
     if (p.riding) { p.mesh.position.y += p.riding.seat || 1.1; body.position.y = Math.abs(Math.sin(p.walkT * 0.5)) * Math.min(0.12, Math.hypot(p.vel.x, p.vel.z) * 0.02); }
     p.shadow.position.set(p.pos.x, groundAt(p.pos.x, p.pos.z, p.pos.y) + 0.04, p.pos.z);
     p.shadow.scale.setScalar(Math.max(0.35, 1 - (p.pos.y - g) * 0.12));
@@ -5288,6 +5542,8 @@
   }
   const CLUES = ['I saw something shining over that way!', 'A scroll piece? Try over there, friend.', 'My children found a golden scroll near there.', 'Look that way. Peace be with you!'];
   function askPerson(p, r) {
+    const speaker=r.g.userData.storyActor;
+    if(speaker){speaker.listener=p;speaker.talkUntil=S.time+3.5;}
     const near = (list) => list.filter((f) => !f.got && !f.hidden).sort((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z))[0];
     const f = near(S.fragments) || near(S.leaves);
     if (!r.talked) { r.talked = true; p.servant += 1; }
@@ -5448,6 +5704,31 @@
     const G=p.gesture;if(G&&G.t>0&&G.kind===kind&&Math.hypot(...at.map((v,i)=>v-G.at[i]))<.4){G.at=at.slice();G.t=duration;return;}
     p.gesture={kind,at:at.slice(),t:duration,duration,age:0};
   }
+  function poseRoleTool(p,amount){
+    const rig=p.mesh.userData,tool=rig.roleTool;
+    if(!tool.visible)return;
+    const reading=p.visualGesture==='read',scribe=p.role.id==='scribe';
+    if((reading&&!scribe)||p.cheerT>.5||p.callT>0||Math.abs(rig.arms[1].rotation.z)>1){
+      tool.visible=false;
+      return;
+    }
+    const arm=rig.arms[1],m=rig.motion;
+    if(!reading){
+      // Keep long handles outside the robe and clear of the face during the backswing.
+      const spread=S.level.solemn ? .235 : scribe ? .31 : p.role.id==='builder' ? .40 : .30;
+      arm.rotation.z=Math.max(spread,arm.rotation.z);
+      arm.rotation.x=arm.rotation.x*.62-(scribe ? .38 : .20);
+    }
+    tool.position.copy(rig.hands[1].position).applyQuaternion(arm.quaternion).add(arm.position);
+    if(reading){
+      // The scroll lies between the two hands.
+      const left=rig.arms[0];
+      tool.position.add(m.otherHand.copy(rig.hands[0].position).applyQuaternion(left.quaternion).add(left.position)).multiplyScalar(.5);
+    }
+    const swing=amount*(Math.cos(p.walkT)*m.pace*.18+m.air*.13);
+    tool.rotation.set(reading?0:.05+swing,scribe&&!reading?Math.PI/2:0,reading?0:-.11);
+  }
+
   function animateGesture(p,dt,spd) {
     const body=p.mesh.userData.body,tool=p.mesh.userData.roleTool,G=p.gesture;
     if(G){G.t=Math.max(0,G.t-dt);G.age+=dt;}
@@ -7119,6 +7400,7 @@
         S.camera.setViewOffset(width,1000,width*.21,0,width,1000);
         S.readingWidth=width;
       }
+      aimSun(x,y,z);
       S.camera.position.set(x,y+d*rise,z+d);
       S.camera.lookAt(x,y,z);
       S.camera.updateMatrixWorld();
@@ -7190,9 +7472,7 @@
     if (snap) S.camera.position.copy(want); else S.camera.position.lerp(want, k);
     { const hl = Math.hypot(offX, offZ) || 1; S.camera.lookAt(S.camTarget.x - offX / hl * 2, S.camTarget.y + 1.5, S.camTarget.z - offZ / hl * 2); }
     // keep sun shadows around the action
-    S.sun.position.set(S.camTarget.x + 30, S.camTarget.y + 60, S.camTarget.z + 25);
-    S.sun.target.position.set(S.camTarget.x, S.camTarget.y, S.camTarget.z);
-    S.sun.target.updateMatrixWorld();
+    aimSun(S.camTarget.x,S.camTarget.y,S.camTarget.z);
 
     // regroup: players split into groups that are too far apart (even two pairs) -> the groups behind
     // float to the group with whoever is furthest ahead (closest to the next goal). No penalty.
@@ -7573,6 +7853,7 @@
 
   function frame(dt) {
     S.time += dt;
+    S.gentleMotion=setting('gentle')==='1';
     updateTouch(dt);
     pollGamepads();
     routeTouchDevices();
@@ -7679,6 +7960,7 @@
     updateParticles(dt);
     updateRain(dt);
     updateWeather(dt);
+    updateDaylight(dt);
     updateBeacon(dt);
     updateCamera(dt, false);
     updateFade(dt);
@@ -7805,6 +8087,7 @@
     S.quality = q;
     if(UI.canvas) UI.canvas.setAttribute('data-render-quality',String(q));
     surfaceQuality(q);
+    if(S.daylight)S.daylight.amount.value=q>=2?0:S.daylight.preset.shade;
     if(q>=2) releaseOcclusion();
     if (UI.canvas && UI.canvas.classList) UI.canvas.classList.add('sq-graded');
     if (UI.tilt) UI.tilt.classList.toggle('off', q >= 2 || setting('tilt') === '0');      // the miniature blur goes first when a computer struggles
@@ -7862,15 +8145,20 @@
       S.scene.fog = new THREE.Fog(sky, TC.fog[0], TC.fog[1]);
       S.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 400);
       S.camera.layers.enable(GUIDE_LAYER);
-      S.scene.add(new THREE.HemisphereLight(TC.hemi[0], TC.hemi[1], L.ambient || TC.ambient));
-      S.sun = new THREE.DirectionalLight(TC.sun, L.sunlight || TC.sunI);
-      { const fill = new THREE.DirectionalLight(TC.fill || 0xcfe3ff, TC.fillI !== undefined ? TC.fillI : 0.28); fill.position.set(-30, 25, -20); S.scene.add(fill); }   // soft fill: no harsh dark sides
+      setupDaylight(TC);
       {                                                  // gradient sky: horizon colour to a deeper top
         const top = new THREE.Color(TC.skyTop !== undefined && L.sky === undefined ? TC.skyTop : sky).lerp(new THREE.Color(0x1e3a8a), L.sky === undefined && TC.skyTop !== undefined ? 0 : 0.35);
         const hor = new THREE.Color(sky);
         const geo = new THREE.SphereGeometry(300, 24, 12);
         const cols = [], pa = geo.attributes.position, c = new THREE.Color();
-        for (let i = 0; i < pa.count; i++) { const k = Math.max(0, Math.min(1, pa.getY(i) / 300 * 1.6)); c.copy(hor).lerp(top, k); cols.push(c.r, c.g, c.b); }
+        const haze=new THREE.Color(S.daylight.preset.haze),axis=S.daylight.axis;
+        for(let i=0;i<pa.count;i++){
+          const elevation=pa.getY(i)/300,k=Math.max(0,Math.min(1,elevation*1.48));
+          const toward=Math.max(0,(pa.getX(i)*axis.x+pa.getZ(i)*axis.z)/300+elevation*axis.y);
+          const glow=Math.pow(toward,8)*(TC.lamps ? .21:.46);
+          c.copy(hor).lerp(top,k).lerp(haze,glow);
+          cols.push(c.r,c.g,c.b);
+        }
         geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
         S.skyDome = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
         S.skyDome.renderOrder = -1;
