@@ -1842,16 +1842,108 @@ def _light_lab_response(response):
 @bp.get("/labs/light-lab/<scene>.webp")
 def light_lab_art(scene):
     _light_lab_admin_email()
-    if scene not in {"opening", "welcome", "complete", "guides"}:
+    if scene not in {"opening", "welcome", "complete", "guides",
+                     "thea", "mateo", "everett", "bonnie", "rowdy", "millie", "workshop"}:
         abort(404)
     artwork = Path(__file__).resolve().parents[1] / "content" / "light_lab" / f"{scene}.webp"
     return _light_lab_response(send_file(artwork, mimetype="image/webp"))
 
 
+# Keep the translation tied to its source. Never substitute the copywork AI fallback.
+_LIGHT_LAB_DISCUSSION = {
+    "Psalm 119:105": (
+        "What can you see when you hold a lamp near your feet?",
+        "What choice could God’s Word help our family make this week?",
+    ),
+    "Genesis 1:3": (
+        "What happened when God spoke?",
+        "What part of God’s creation would you like to thank him for today?",
+    ),
+    "Psalm 119:130": (
+        "How can learning the meaning of a verse be like turning on a light?",
+        "Which part of the Bible could we explore together?",
+    ),
+    "Psalm 56:3": (
+        "What does the writer choose to do when fear comes?",
+        "What could you tell God when you feel scared?",
+    ),
+    "Psalm 119:11": (
+        "Why does the writer treasure God’s Word in his heart?",
+        "Which verse could help us when we are tempted to do wrong?",
+    ),
+    "Matthew 5:14": (
+        "Why is a city on a hill hard to hide?",
+        "How might a newcomer see Jesus’ love in the way we welcome them?",
+    ),
+    "Psalm 19:1": (
+        "What do the skies tell us about God?",
+        "What did you notice in the sky today that made you wonder about its Creator?",
+    ),
+    "Proverbs 3:5": (
+        "What does it mean to trust the Lord with your whole heart?",
+        "When has it been hard to trust God without knowing what would happen next?",
+    ),
+    "Proverbs 3:6": (
+        "What does this verse say God will do?",
+        "How could we seek God’s will before making plans together?",
+    ),
+    "Psalm 119:18": (
+        "What does the writer ask God to help him see?",
+        "What could we pray together before we read the Bible?",
+    ),
+    "Matthew 5:16": (
+        "Who does Jesus want people to praise when they see our good deeds?",
+        "What could you do today that points someone to God?",
+    ),
+    "John 8:12": (
+        "How does Jesus describe himself?",
+        "What would following Jesus look like during a disagreement at home?",
+    ),
+    "1 Corinthians 16:14": (
+        "Which part of your day is hardest to do with love?",
+        "Who could you invite to play at recess?",
+    ),
+    "Proverbs 15:1": (
+        "How can the way we answer change a conversation?",
+        "What could you say when a friend is upset?",
+    ),
+    "James 1:19": (
+        "What does James tell us to be quick to do and slow to do?",
+        "How can you make room for a friend to talk?",
+    ),
+    "Galatians 6:2": (
+        "What kinds of burdens might someone carry that we cannot see?",
+        "How could you help a tired neighbor?",
+    ),
+}
+_LIGHT_LAB_REFERENCES = tuple(_LIGHT_LAB_DISCUSSION)
+
+
+@bp.get("/labs/light-lab/nlt/<int:index>")
+def light_lab_nlt(index):
+    _light_lab_admin_email()
+    if index >= len(_LIGHT_LAB_REFERENCES):
+        abort(404)
+    from faithsparks.services.scripture import fetch_verse_text
+
+    reference = _LIGHT_LAB_REFERENCES[index]
+    text = fetch_verse_text(reference, "nlt")
+    if not text:
+        return _light_lab_response(make_response(jsonify(error="NLT passage unavailable"), 503))
+    return _light_lab_response(jsonify(reference=reference, text=text))
+
+
 @bp.get("/labs/light-lab")
 def light_lab_page():
     _light_lab_admin_email()
-    return _light_lab_response(make_response(render_template("labs_light_lab.html")))
+    from faithsparks.services.scripture import available_translation_ids
+
+    return _light_lab_response(make_response(render_template(
+        "labs_light_lab.html",
+        references=_LIGHT_LAB_REFERENCES,
+        discussion=_LIGHT_LAB_DISCUSSION,
+        nlt_available="nlt" in available_translation_ids(),
+    )))
 
 
 @bp.route("/labs/light-lab/state", methods=["GET", "POST"])
