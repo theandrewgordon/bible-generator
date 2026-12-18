@@ -10,7 +10,7 @@
   <a class="button primary" href="{{ url_for('public.light_lab_page') }}">Open Light Lab</a>
 </section>
 {% endif %}
-<section class="journey-panel"><p class="product-kicker">Learning</p><h2>Learning Adventure</h2><p>Grammar, Math, Latin, and Geo in one home. Pick a subject and continue a learner’s practice.</p><a class="button primary" href="/labs/learningadventure">Open Learning Adventure</a></section>
+<section class="journey-panel"><p class="product-kicker">Learning</p><h2>Learning Adventure</h2><p>Pick a subject and continue a learner’s practice.</p><a class="button primary" href="/labs/learningadventure">Open Learning Adventure</a></section>
 <h2>Family planning</h2><section class="product-grid" aria-label="Family planning">{% for product in products if product.id == 'weekflow' %}{% include '_product_card.html' %}{% endfor %}</section>
 <h2>Other experiments</h2><p class="muted">Optional tools we’re still refining. Features can change.</p><section class="product-grid" aria-label="Experiments">{% for product in products if product.id not in ['weekflow', 'learning-adventure'] %}{% include '_product_card.html' %}{% endfor %}</section>
 {% endblock %}

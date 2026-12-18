@@ -41,10 +41,20 @@ def test_learning_routes_keep_legacy_links_and_private_scope(monkeypatch):
         session['user_info']={'email':'journey@example.test'}
     monkeypatch.setitem(website.app.before_request_funcs, None, [login,website.require_labs_access])
     client=website.app.test_client()
+    from faithsparks.views import public
+    monkeypatch.setattr(public, 'google', website.google)
+    monkeypatch.setenv('ADMIN_EMAILS', 'admin@example.test')
     hub=client.get('/labs/learningadventure')
     assert hub.status_code == 200 and len(learning_adventures()) == 4
     assert 'no-store' in hub.headers['Cache-Control']
     assert 'faithsparks_labs_owner' in hub.headers['Set-Cookie']
+    for product in learning_adventures():
+        assert (product['path'].encode() in hub.data) == (product['subject'] in ('Math', 'Latin'))
+    for path in ('/labs/learningadventure/grammar', '/labs/grammar-grove',
+                 '/labs/learningadventure/geo', '/labs/geo-detectives'):
+        assert client.get(path).status_code == 404
+    monkeypatch.setenv('ADMIN_EMAILS', 'journey@example.test')
+    hub=client.get('/labs/learningadventure')
     for product in learning_adventures():
         assert product['path'].encode() in hub.data
     for suffix,legacy in [('math','math-fact-adventure'),('grammar','grammar-grove'),('geo','geo-detectives')]:

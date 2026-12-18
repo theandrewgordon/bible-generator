@@ -40,9 +40,10 @@ def test_bodybeat_is_listed_and_serves_the_scoped_bundle(plus_visitor, monkeypat
     assert "noindex" in response.headers["X-Robots-Tag"]
 
 
-def test_geo_detectives_is_an_illustrated_guess_first_root_lab(plus_visitor):
+def test_geo_detectives_is_an_illustrated_guess_first_root_lab(plus_visitor, monkeypatch):
     from faithsparks.products import products_for
 
+    monkeypatch.setenv("ADMIN_EMAILS", "member@example.test")
     item = next(product for product in products_for("labs") if product["id"] == "geo-detectives")
     assert item["path"] == "/labs/learningadventure/geo"
 
@@ -308,3 +309,11 @@ def test_weekflow_medical_is_private_and_not_cacheable():
     assert response.headers["Cache-Control"] == "private, no-store"
     assert response.headers["Referrer-Policy"] == "no-referrer"
     assert "noindex" in response.headers["X-Robots-Tag"]
+
+
+def test_member_cannot_open_preview_files(plus_visitor, monkeypatch):
+    monkeypatch.setenv("ADMIN_EMAILS", "other@example.test")
+    with app.test_client() as client:
+        for path in ("/static/labs/grammar-grove.html", "/static/labs/grammar-grove.js",
+                     "/static/labs/geo-detectives.html", "/labs/admin?preview=quill"):
+            assert client.get(path).status_code == 404

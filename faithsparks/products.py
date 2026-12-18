@@ -218,10 +218,10 @@ def products_for_audience(audience: str) -> tuple[dict, ...]:
     )
 
 LEARNING_DETAILS = {
-    "grammar-grove": {"subject": "Grammar", "level": "Words through sentence diagrams", "description": "Practice parts of speech, sentence building, and sentence diagrams."},
+    "grammar-grove": {"admin_only": True, "subject": "Grammar", "level": "Words through sentence diagrams", "description": "Practice parts of speech, sentence building, and sentence diagrams."},
     "math-fact-rally": {"subject": "Math", "level": "Five skill stages; choose by readiness", "description": "Practice number sentences, missing numbers, or story problems at your learner’s level."},
     "latin-quest": {"subject": "Latin", "level": "Beginning vocabulary and translation", "description": "Build vocabulary, translate, listen, or review flashcards."},
-    "geo-detectives": {"subject": "Geography", "level": "Maps, capitals, and landscape clues", "description": "Explore places and landscape mysteries at your learner’s pace."},
+    "geo-detectives": {"admin_only": True, "subject": "Geography", "level": "Maps, capitals, and landscape clues", "description": "Explore places and landscape mysteries at your learner’s pace."},
 }
 
 

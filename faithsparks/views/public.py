@@ -276,9 +276,20 @@ def math_fact_rally():
     return _serve_account_scoped_labs_html(game_file)
 
 
+@bp.before_app_request
+def protect_learning_preview_files():
+    # Flask can also serve the games directly, outside their page routes.
+    if request.endpoint != "static":
+        return
+    filename = os.path.normpath(request.view_args["filename"])
+    if filename in {"labs/grammar-grove.html", "labs/grammar-grove.js", "labs/geo-detectives.html"} or filename.startswith("labs/learning/geo/"):
+        _light_lab_admin_email()
+
+
 @bp.get('/labs/learningadventure/grammar')
 @bp.get('/labs/grammar-grove')
 def grammar_grove():
+    _light_lab_admin_email()
     game_file = Path(__file__).resolve().parents[2] / 'static' / 'labs' / 'grammar-grove.html'
     return _serve_account_scoped_labs_html(game_file)
 
@@ -286,6 +297,7 @@ def grammar_grove():
 @bp.get('/labs/learningadventure/geo')
 @bp.get('/labs/geo-detectives')
 def geo_detectives():
+    _light_lab_admin_email()
     game_file = Path(__file__).resolve().parents[2] / 'static' / 'labs' / 'geo-detectives.html'
     return _serve_account_scoped_labs_html(game_file)
 

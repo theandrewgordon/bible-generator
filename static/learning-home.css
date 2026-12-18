@@ -198,7 +198,7 @@ body:has(.learning-home) #maincontent.container {
 .lh-hero h1 { max-width: none; font-size: min(4.6vw, 66px); line-height: 1.02 }
 .lh-hero-copy > p { max-width: 30ch; color: #354d3c }
 .lh-games { padding-top: clamp(18px, 2vw, 32px) }
-.lh-game-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.lh-previews { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1rem }
 .lh-game-card { display: flex; flex-direction: column }
 .lh-card-art { aspect-ratio: 5 / 4; width: 100% }
 .lh-card-art img { min-height: 0 }
@@ -221,7 +221,7 @@ body:has(.learning-home) #maincontent.container {
   .lh-actions .lh-button-text { padding-inline: 0 }
 }
 @media (max-width: 1000px) {
-  .lh-game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .lh-subjects { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .lh-actions { align-items: flex-start; flex-direction: column; gap: 0 }
 }
 @media (max-width: 760px) {
@@ -333,3 +333,14 @@ body:has(.learning-home) .nav-links a, .lh-button, .lh-card-link { font-weight: 
 }
 @media(max-width:760px){.lh-hero-art{mask-image:linear-gradient(transparent,black 5%)}}
 .lh-hero-copy > .lh-actions {margin-top: clamp(1rem, 1.8vw, 2rem)}
+
+@media (min-width: 1001px) {
+  .lh-subjects .lh-game-card { flex-direction: row }
+  .lh-subjects .lh-card-art { width: 43%; aspect-ratio: 1 }
+}
+@media (max-width: 760px) {
+  .lh-previews { grid-template-columns: 1fr }
+}
+.lh-previews .lh-card-art { position: relative; flex: none }
+.lh-previews .lh-card-art img { position: absolute; inset: 0 }
+.lh-writing .lh-card-art img { object-position: center 35% }

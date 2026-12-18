@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Faith Sparks Learning | Learning Games for Families{% endblock %}
-{% set description = "Friendly learning games for homeschool families. Explore math, grammar, geography, and Latin with shared learner profiles and progress." %}
+{% set description = "Friendly learning games for homeschool families. Explore math and Latin with shared learner profiles and progress." %}
 {% set og_description = description %}
 {% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/millie-rowdy.webp', v=static_v) %}
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', filename='learning-home.css', v=static_v) }}">
 {% endblock %}
 {% block content %}
-{% set order = ['math-fact-rally', 'grammar-grove', 'geo-detectives', 'latin-quest'] %}
+{% set order = ['math-fact-rally', 'latin-quest', 'grammar-grove', 'geo-detectives'] %}
 {% set card_titles = {'math-fact-rally': 'Math Fact Adventure', 'grammar-grove': 'Grammar Grove', 'geo-detectives': 'Geo You Know', 'latin-quest': 'Latin Quest'} %}
 {% set art_files = {'math-fact-rally': 'math-fact-adventure.webp', 'grammar-grove': 'grammar-grove.webp', 'geo-detectives': 'geo-you-know.webp', 'latin-quest': 'latin-quest.webp'} %}
 {% set card_subjects = {'math-fact-rally': 'Math practice in a discovery journal', 'grammar-grove': 'Grammar puzzles in the grove', 'geo-detectives': 'Geography clues in the field atlas', 'latin-quest': 'Build Latin vocabulary'} %}
@@ -41,15 +41,16 @@
   {% endif %}
 
   <section class="lh-games" id="learning-games" aria-label="Learning games">
-    <div class="lh-game-grid">
+    {% for preview in ([false, true] if is_learning_admin else [false]) %}
+    <div class="lh-game-grid {{ 'lh-previews' if preview else 'lh-subjects' }}">
       {% for wanted_id in order %}
-        {% for game in learning_adventures if game.id == wanted_id %}
+        {% for game in learning_adventures if game.id == wanted_id and game.get("admin_only", false) == preview %}
         <a class="lh-game-card lh-{{ game.id }}" href="{{ game.path }}" aria-label="Open {{ card_titles[game.id] }}">
           <div class="lh-card-art">
             <img src="{{ url_for('static', filename='learning-home/' ~ art_files[game.id], v=static_v) }}" alt="" loading="lazy" decoding="async">
           </div>
           <div class="lh-card-copy">
-            <span class="lh-card-subject">{{ card_subjects[game.id] }}</span>
+            <span class="lh-card-subject">{{ 'Admin-only preview' if preview else card_subjects[game.id] }}</span>
             <h3>{{ card_titles[game.id] }}</h3>
             <p>{{ game.description }}</p>
             <span class="lh-card-link">Explore {{ game.subject|lower }}</span>
@@ -57,7 +58,21 @@
         </a>
         {% endfor %}
       {% endfor %}
+      {% if preview %}
+      <a class="lh-game-card lh-writing" href="{{ url_for('public.labs_admin', preview='quill') }}">
+        <div class="lh-card-art">
+          <img src="data:image/avif;base64,{% include 'quill_art/mateo.html' %}" alt="" loading="lazy" decoding="async">
+        </div>
+        <div class="lh-card-copy">
+          <span class="lh-card-subject">Admin-only preview</span>
+          <h3>The World I Write</h3>
+          <p>Join Mateo at the writing desk and try your hand at Sentence Showdown.</p>
+          <span class="lh-card-link">Explore writing</span>
+        </div>
+      </a>
+      {% endif %}
     </div>
+    {% endfor %}
     <p class="lh-plus-note"><span>Learning Adventure is currently included with Plus.</span></p>
   </section>
 
