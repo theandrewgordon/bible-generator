@@ -173,3 +173,72 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 @media (max-width:800px) {
   .lh-light-lab {grid-template-columns:1fr}
 }
+
+/* Keep the valley visible around the cards and below the footer links. */
+body:has(.learning-home) #maincontent.container {
+  display: flow-root;
+  background: #fff9eb url("learning-home/valley.webp") center top / 100% 100% no-repeat;
+}
+.learning-home {
+  width: min(1320px, 90%);
+  margin: clamp(18px, 3vw, 48px) auto 0;
+  padding-bottom: clamp(240px, 23vw, 450px);
+}
+.lh-hero {
+  min-height: 0;
+  aspect-ratio: 3.24;
+  background: #ffedc7;
+}
+.lh-hero-art { object-position: 39% center }
+.lh-hero::before { background: linear-gradient(90deg, #fff3d9aa, #fff1d4cc 34%, transparent 50%) }
+.lh-hero-copy { padding: 2% 0 2% 4%; width: 48% }
+.lh-hero h1 { max-width: none; font-size: min(4.6vw, 66px); line-height: 1.02 }
+.lh-hero-copy > p { max-width: 30ch; color: #354d3c }
+.lh-games { padding-top: clamp(18px, 2vw, 32px) }
+.lh-game-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.lh-game-card { display: flex; flex-direction: column }
+.lh-card-art { aspect-ratio: 5 / 4; width: 100% }
+.lh-card-art img { min-height: 0 }
+.lh-card-copy { flex: 1; padding: clamp(16px, 1.4vw, 22px) }
+.lh-card-copy h3 { font-size: clamp(21px, 1.8vw, 27px) }
+.lh-games .lh-plus-note { text-align: center; margin: 1.2rem auto 0; color: #654816 !important }
+.lh-plus-note span, .lh-together .lh-section-heading > div, .lh-footer {
+  background: #fffdf5f7;
+  border-radius: 14px;
+}
+.lh-plus-note span { display: inline-block; padding: .55rem 1rem }
+.lh-together .lh-section-heading > div { padding: 1rem 1.4rem }
+.lh-footer { margin-top: 1.5rem; padding: 1rem 1.4rem }
+@media (max-width: 1150px) {
+  .lh-hero { aspect-ratio: auto; min-height: 320px }
+  .lh-hero-copy { width: 52%; padding-left: 3% }
+  .lh-hero::before { background: linear-gradient(90deg, #ffefcfbb, #ffefcf 38%, transparent 55%) }
+  .lh-hero-art { object-position: 60% center }
+  .lh-actions .lh-button { font-size: .86rem; padding: .6rem .7rem }
+  .lh-actions .lh-button-text { padding-inline: 0 }
+}
+@media (max-width: 1000px) {
+  .lh-game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .lh-actions { align-items: flex-start; flex-direction: column; gap: 0 }
+  body:has(.learning-home) #maincontent.container {
+  display: flow-root;
+    background: linear-gradient(transparent, #fff9eb 80vw, #fff9eb calc(100% - 55vw), transparent calc(100% - 28vw)),
+      url("learning-home/valley.webp") center top / 100% auto no-repeat,
+      url("learning-home/valley.webp") center bottom / 100% auto no-repeat, #fff9eb;
+  }
+  .learning-home { padding-bottom: 30vw }
+}
+@media (max-width: 760px) {
+  .learning-home { width: 92% }
+  .lh-hero { flex-direction: column-reverse; align-items: stretch }
+  .lh-hero-copy { width: auto; text-align: center; padding: 24px 10px 14px }
+  .lh-hero-art { position: relative; opacity: 1; height: auto; aspect-ratio: 2.08; object-position: 96% center; mask-image: linear-gradient(transparent, black 14%) }
+  .lh-hero::before { display: none }
+  .lh-hero h1 { font-size: clamp(32px, 10vw, 52px) }
+  .lh-hero-copy > p { margin: 12px auto 16px }
+  .lh-actions { flex-direction: row; align-items: center; justify-content: center; gap: 4px 14px }
+}
+@media (max-width: 560px) {
+  .lh-game-grid { grid-template-columns: 1fr }
+}
+

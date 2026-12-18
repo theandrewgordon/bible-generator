@@ -2,20 +2,20 @@
 {% block title %}Faith Sparks Learning | Learning Games for Families{% endblock %}
 {% set description = "Friendly learning games for homeschool families. Explore math, grammar, geography, and Latin with shared learner profiles and progress." %}
 {% set og_description = description %}
-{% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/adventure-hero.svg', v=static_v) %}
+{% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/trail.webp', v=static_v) %}
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', filename='learning-home.css', v=static_v) }}">
 {% endblock %}
 {% block content %}
 {% set order = ['math-fact-rally', 'grammar-grove', 'geo-detectives', 'latin-quest'] %}
 {% set card_titles = {'math-fact-rally': 'Math Fact Adventure', 'grammar-grove': 'Grammar Grove', 'geo-detectives': 'Geo You Know', 'latin-quest': 'Latin Quest'} %}
-{% set art_files = {'math-fact-rally': 'math-adventure.svg', 'grammar-grove': 'grammar-grove-art.svg', 'geo-detectives': 'geo-detectives.svg', 'latin-quest': 'latin-quest.svg'} %}
+{% set art_files = {'math-fact-rally': 'math-fact-adventure.webp', 'grammar-grove': 'grammar-grove.webp', 'geo-detectives': 'geo-you-know.webp', 'latin-quest': 'latin-quest.webp'} %}
 {% set card_subjects = {'math-fact-rally': 'Math practice in a discovery journal', 'grammar-grove': 'Grammar puzzles in the grove', 'geo-detectives': 'Geography clues in the field atlas', 'latin-quest': 'Build Latin vocabulary'} %}
 <div class="learning-home">
   <section class="lh-hero" aria-labelledby="lh-title">
-    <img class="lh-hero-art" src="{{ url_for('static', filename='learning-home/adventure-hero.svg', v=static_v) }}" alt="" fetchpriority="high">
+    <img class="lh-hero-art" src="{{ url_for('static', filename='learning-home/trail.webp', v=static_v) }}" alt="" fetchpriority="high">
     <div class="lh-hero-copy">
-      <h1 id="lh-title">Choose your next adventure.</h1>
+      <h1 id="lh-title">Choose your<br>next adventure.</h1>
       <p>Short practice. Big discoveries. Pick a subject and jump in.</p>
       <div class="lh-actions">
         <a class="lh-button lh-button-primary" href="#learning-games">Explore the games</a>
@@ -41,14 +41,7 @@
   </a>
   {% endif %}
 
-  <section class="lh-games" id="learning-games" aria-labelledby="lh-games-title">
-    <div class="lh-section-heading">
-      <div>
-        <h2 id="lh-games-title">Pick a path</h2>
-        <p>Four subjects to explore, each with a world of its own.</p>
-        <p class="lh-plus-note">Learning Adventure is currently included with Plus.</p>
-      </div>
-    </div>
+  <section class="lh-games" id="learning-games" aria-label="Learning games">
     <div class="lh-game-grid">
       {% for wanted_id in order %}
         {% for game in learning_adventures if game.id == wanted_id %}
@@ -66,6 +59,7 @@
         {% endfor %}
       {% endfor %}
     </div>
+    <p class="lh-plus-note"><span>Learning Adventure is currently included with Plus.</span></p>
   </section>
 
   <section class="lh-family" aria-labelledby="lh-family-title">
