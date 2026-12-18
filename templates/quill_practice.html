@@ -101,70 +101,36 @@ const verses = {
   conclusion: ["At the end, bring thoughts in tight", "A conclusion ties up what we write"],
 };
 // Word Warm-Up uses stable deck IDs. Keep practice separate from cards won in matches.
-let tune;
-function stopTune() {
-  if (!tune) return;
-  clearTimeout(tune.timer);
-  tune.audio.close();
-  tune = null;
-}
-function sing() {
-  window.speechSynthesis?.cancel();
-  const control = root.querySelector("#sing");
-  const tokens = [...root.querySelectorAll(".verse span")];
-  tokens.forEach((t) => t.classList.remove("beat"));
-  if (tune) {
-    stopTune();
-    control.textContent = "♫ Sing along";
-    return;
-  }
-  const audio = new AudioContext();
-  control.textContent = "■ Stop tune";
-  const rhythm = [0, 2, 4, 7, 4, 2, 0, 2, 4, 5, 7, 9, 7, 4, 2, 0];
-  let elapsed = 0;
-  const beats = tokens.map((token, i) => {
-    const start = elapsed,
-      last = !token.nextElementSibling;
-    const duration = last ? 0.85 : 0.32 + 0.045 * token.textContent.length;
-    elapsed += duration;
-    const note = audio.createOscillator(),
-      gain = audio.createGain();
-    const pitch = last ? (i === tokens.length - 1 ? 0 : 7) : rhythm[i % rhythm.length];
-    note.frequency.value = 293.66 * 2 ** (pitch / 12);
-    const at = audio.currentTime + start;
-    gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(0.15, at + 0.035);
-    gain.gain.exponentialRampToValueAtTime(0.001, at + duration * 0.97);
-    note.connect(gain).connect(audio.destination);
-    note.start(at);
-    note.stop(at + duration);
-    return duration;
-  });
-  tune = { audio };
-  function highlight(i) {
-    tokens[i - 1]?.classList.remove("beat");
-    if (!tokens[i]) {
-      stopTune();
-      control.textContent = "♫ Sing along";
-      return;
-    }
-    tokens[i].classList.add("beat");
-    tune.timer = setTimeout(() => highlight(i + 1), beats[i] * 1000);
-  }
-  highlight(0);
-}
 function practice() {
+  reset();
+  screen(`<section class="showdown gameChoice"><h2>Play &amp; Practice</h2>
+    <div class="gameIcons">
+      ${btn('<span class="practiceIcon" aria-hidden="true"></span>Word Warm-Up<small>Learn what words mean</small>', warmUp)}
+      ${btn('<span class="practiceIcon trophy" aria-hidden="true"></span>Sentence Showdown<small>Choose the word that fits</small>', () => setup())}
+    </div></section>`);
+}
+function warmUp() {
   reset();
   const p = me(),
     done = p.studied || [],
     pending = p.lessons?.[p.lastLesson];
   const next = pending?.id ?? deck.findIndex((_, i) => !done.includes(i));
   const index = next < 0 ? 0 : next;
-  screen(`<section class="showdown warm"><h2>Play &amp; Practice</h2>
-    <div class="lessonGrid">
-      <div>${card(index, true)}</div>
-      <div><h3>1 · Word Warm-Up</h3>
-        <p>Sing it, fill the gaps, solve the puzzle and write the meaning.</p>
+  screen(`<div class="split warmStart">
+    <section class="warmGuide">
+      <h2>How to Play</h2>
+      <p>Word Warm-Up helps you remember what a word means before you use it in a sentence.</p>
+      <ol>
+        <li>Read the meaning. Say the rhyme <b>3 to 5 times</b>.</li>
+        <li>Fill in the missing words. Each round adds a blank.</li>
+        <li>Tap the puzzle pieces to put the meaning back together.</li>
+        <li>Write the meaning from memory. Ask for a clue if you get stuck.</li>
+      </ol>
+    </section>
+    <section class="showdown warm"><h2>Word Warm-Up</h2>
+      <div class="lessonGrid">
+        <div>${card(index, true)}</div>
+        <div>
         <progress aria-label="Words practiced" max="${deck.length}" value="${done.length}"></progress>
         <p>${done.length} of ${deck.length} practiced</p>
         <div class="row">${go((pending ? "Continue" : next < 0 ? "Review" : "Start") + " · " + deck[index][0], () => lesson(index))}
@@ -172,11 +138,9 @@ function practice() {
           ${deck.map(([w], i) => `<option value="${i}">${done.includes(i) ? "✓ " : ""}${w}</option>`).join("")}</select></div>
       </div>
     </div>
-    <div class="matchLink"><b>2 · Sentence Showdown</b>
-      <p>${done.length >= 5 ? "Use your last five practiced words in a solo game." : "Practice five words to play a solo game with just those words."}</p>
-      <div class="row">${done.length >= 5 ? go("Play practiced words", () => play([user], true)) : ""}
-      ${btn("Full deck · Solo or siblings", () => setup())}</div></div>
-  </section>`);
+      <p>${done.length >= 5 ? "Try your last five words in Sentence Showdown." : "Practice five words to use them in Sentence Showdown."}</p>
+      <div class="row">${btn("‹ Games",practice)}${done.length >= 5 ? go("Play practiced words", () => play([user], true)) : ""}</div>
+    </section></div>`);
   root.querySelector("#pickWord").onchange = (e) => {
     if (e.target.value !== "") lesson(Number(e.target.value));
   };
@@ -200,11 +164,11 @@ function lesson(id) {
     state.step++;
     lesson(id);
   };
-  const names = ["Read & sing", "Fill the blanks", "Word puzzle", "Write it"];
+  const names = ["Read & Rhyme", "Fill the blanks", "Word puzzle", "Write it"];
   const stage = step === 0 ? 0 : step <= 3 ? 1 : step - 2;
   function paint(content) {
     screen(`<section class="showdown warm">
-      <div class="row lessonTop">${btn("‹ All words", practice)}<strong>Word Warm-Up</strong><span>${stage + 1} of 4</span></div>
+      <div class="row lessonTop">${btn("‹ All words", warmUp)}<strong>Word Warm-Up</strong><span>${stage + 1} of 4</span></div>
       <div class="lessonGrid">
         <div>${card(id, step !== 0)}</div>
         <div><h2>${names[stage]}</h2>${content}</div>
@@ -214,35 +178,20 @@ function lesson(id) {
   if (!step) {
     const verse = verses[word];
     const listen = () => {
-      stopTune();
-      const button = root.querySelector("#sing");
-      if (button) button.textContent = "♫ Sing along";
-      root.querySelectorAll(".beat").forEach((t) => t.classList.remove("beat"));
       speechSynthesis.cancel();
-      const voice = new SpeechSynthesisUtterance([word, meaning, ...verse].join(". "));
+      const voice = new SpeechSynthesisUtterance([word, meaning.replace(/\.$/, ""), ...verse].join(". "));
       voice.lang = "en-US";
       voice.rate = 0.83;
       speechSynthesis.speak(voice);
     };
-    paint(`<p>Read the meaning aloud. Say or sing the rhyme 3 to 5 times.</p>
-      <div class="verse">${verse
-        .map(
-          (line) =>
-            "<div>" +
-            line
-              .split(" ")
-              .map((w) => "<span>" + w + "</span>")
-              .join(" ") +
-            "</div>",
-        )
-        .join("")}</div>
-      <div class="row">${window.speechSynthesis ? btn("Listen", listen) : ""}
-      ${window.AudioContext ? '<button id="sing">♫ Sing along</button>' : ""}</div>
+    paint(`<p>Read the meaning aloud. Say the rhyme 3 to 5 times.</p>
+      <div class="verse">${verse.map(line => "<div>" + esc(line) + "</div>").join("")}</div>
+      ${window.speechSynthesis ? btn("Read aloud", listen) : ""}
       <p>${"★".repeat(reps)}${"☆".repeat(5 - reps)} · ${reps} of 5</p>
       <div class="row">${
         reps < 5
           ? btn(
-              "I said or sang it",
+              "I said the rhyme",
               () => {
                 state.reps++;
                 lesson(id);
@@ -252,8 +201,6 @@ function lesson(id) {
           : ""
       }
       ${reps >= 3 ? go("Fill the blanks →", advance) : ""}</div>`);
-    const button = root.querySelector("#sing");
-    if (button) button.onclick = sing;
     return;
   }
   if (step <= 4) {
@@ -331,7 +278,7 @@ function lesson(id) {
       <div><h2>★ Word practiced!</h2><p>${esc(p.name)} · ${done.length} of ${deck.length} words</p>
       <div class="row">${next >= 0 ? go("Next word · " + deck[next][0], () => lesson(next)) : ""}
       ${done.length >= 5 ? go("Play practiced words", () => play([user], true)) : ""}
-      ${btn("All words", practice)}</div></div></div></section>`);
+      ${btn("All words", warmUp)}</div></div></div></section>`);
   }
   function hint() {
     return [

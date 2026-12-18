@@ -57,7 +57,6 @@ function screen(body, home = false) {
   window.scrollTo(0, 0);
 }
 function reset() {
-  stopTune();
   window.speechSynthesis?.cancel();
   actions = [];
 }
@@ -453,7 +452,7 @@ function setup(opponent = user === 0 ? 1 : 0) {
     .join("")}
     ${pair.length === 1 ? `<section><h3>Want to play together?</h3>${btn("+ Add Writer", () => editWriter(false, true))}</section>` : ""}
   </div>
-  <div class="row">${btn("Solo · " + esc(me().name), () => play([user]))}${pair.length > 1 ? go("Sibling Showdown →", () => play(pair)) : ""}</div></section>`);
+  <div class="row">${btn("‹ Games", practice)}${(me().studied || []).length >= 5 ? btn("Play practiced words", () => play([user], true)) : ""}${btn("Solo · " + esc(me().name), () => play([user]))}${pair.length > 1 ? go("Sibling Showdown →", () => play(pair)) : ""}</div></section>`);
   if (pair.length > 1) document.querySelector("#opponent").onchange = (e) => setup(Number(e.target.value));
   pair.forEach((i) =>
     ["level", "buddy"].forEach((k) => {
@@ -626,7 +625,7 @@ function collection(selected = me().words[0]) {
     <div class="grid collection">${slots.join("")}
       ${'<span class="cardBack" aria-hidden="true">✦</span>'.repeat(Math.max(0, 3 - slots.length))}
     </div>
-    ${btn("Word Warm-Up", practice)} ${go("Play Sentence Showdown", setup)}</section>
+    ${btn("Word Warm-Up", warmUp)} ${go("Play Sentence Showdown", setup)}</section>
     <section class="displayCard" aria-live="polite">${selected === undefined ? "Win cards by choosing the best word for each sentence." : card(selected) + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
   if (!words.length) return;
   const find = root.querySelector("#findWord"), skill = root.querySelector("#skill");

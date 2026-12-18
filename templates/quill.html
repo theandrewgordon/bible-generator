@@ -9,7 +9,7 @@
 {% include 'quill_art/penmanship.html' %}
 :root {
 --hand:"Playpen Sans","Trebuchet MS",sans-serif;
-{% for sheet in ['room','menu','book','showdown'] %}
+{% for sheet in ['room','menu','book','showdown','practice'] %}
 --{{ sheet }}:url("data:image/webp;base64,{% include 'quill_art/' ~ sheet ~ '.html' %}");
 {% endfor %}
 {% for index in range(1, 14) %}
@@ -154,10 +154,30 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
 .lessonGrid .headword{font-size:1.65em}
 .lessonGrid .mini{display:block;max-width:260px}
 .warm h3{font-size:1.45em;margin:0}
-.warm .matchLink{border-top:1px solid #b58a4b77;padding-top:16px}
-.warm .matchLink p{max-width:60ch;font-size:16px}
+.gameChoice{max-width:810px}
+.gameIcons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,24px);margin-top:20px}
+.gameIcons button{display:grid;justify-items:center;align-content:start;padding:16px 6px 20px;font-size:clamp(19px,1.85vw,25px);line-height:1.35}
+.gameIcons small{color:#075c58;font-size:16px;font-weight:450;margin-top:6px}
+.practiceIcon{display:block;width:min(90%,220px);aspect-ratio:1;background:var(--practice) left center/200% auto no-repeat;margin-bottom:12px}
+.practiceIcon.trophy{background-position:right center}
+.warmStart{grid-template-columns:minmax(0,1fr) minmax(0,1.85fr);align-items:center}
+.warmGuide{text-align:left;font-size:clamp(16px,1.28vw,18px)}
+.warmGuide ol{margin:0;padding-left:1.55em}
+.warmGuide li::marker{color:#00685e;font-weight:700}
+.warmStart select{max-width:100%}
+.warmStart .lessonGrid{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){
+ .warmStart{grid-template-columns:1fr}
+ .warmGuide{padding:16px}
+ .warmGuide li{padding:.2em 0}
+}
+@media(max-width:570px){
+ .gameIcons,.warmStart .lessonGrid{grid-template-columns:1fr}
+ .gameIcons button{grid-template-columns:32% 1fr;align-items:center;padding:12px 6px;font-size:18px}
+ .practiceIcon{grid-row:span 2;margin:0}
+ .gameIcons small{font-size:15px}
+}
 .verse,.restore{font-size:clamp(18px,1.6vw,23px);line-height:1.7;background:#fffdf2bd;border-block:1px solid #b58a4b77;padding:16px 6px;margin:16px auto;text-wrap:balance}
-.beat{background:#ffdf86;border-radius:5px}
 .restore b,.warm [role=status]{color:#00685e}
 .gap{display:inline-block;min-width:3em;border-bottom:2px solid #087973;color:transparent}
 .bank button{min-height:46px;border-radius:10px;box-shadow:0 3px #bf883e}
