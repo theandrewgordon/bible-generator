@@ -1848,10 +1848,38 @@ def light_lab_art(scene):
     return _light_lab_response(send_file(artwork, mimetype="image/webp"))
 
 
+# Keep the translation tied to its source. Never substitute the copywork AI fallback.
+_LIGHT_LAB_REFERENCES = (
+    "Psalm 119:105", "Genesis 1:3", "Psalm 119:130", "Psalm 56:3",
+    "Psalm 119:11", "Matthew 5:14", "Psalm 19:1", "Proverbs 3:5",
+    "Proverbs 3:6", "Psalm 119:18", "Matthew 5:16", "John 8:12",
+)
+
+
+@bp.get("/labs/light-lab/nlt/<int:index>")
+def light_lab_nlt(index):
+    _light_lab_admin_email()
+    if index >= len(_LIGHT_LAB_REFERENCES):
+        abort(404)
+    from faithsparks.services.scripture import fetch_verse_text
+
+    reference = _LIGHT_LAB_REFERENCES[index]
+    text = fetch_verse_text(reference, "nlt")
+    if not text:
+        return _light_lab_response(make_response(jsonify(error="NLT passage unavailable"), 503))
+    return _light_lab_response(jsonify(reference=reference, text=text))
+
+
 @bp.get("/labs/light-lab")
 def light_lab_page():
     _light_lab_admin_email()
-    return _light_lab_response(make_response(render_template("labs_light_lab.html")))
+    from faithsparks.services.scripture import available_translation_ids
+
+    return _light_lab_response(make_response(render_template(
+        "labs_light_lab.html",
+        references=_LIGHT_LAB_REFERENCES,
+        nlt_available="nlt" in available_translation_ids(),
+    )))
 
 
 @bp.route("/labs/light-lab/state", methods=["GET", "POST"])

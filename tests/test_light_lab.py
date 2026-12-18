@@ -165,3 +165,29 @@ def test_artwork_allowlist_and_saved_adventure(client):
     result = client.post(uri, json={"state": state}, headers={"X-CSRF-Token": "csrf-test"})
     assert result.status_code == 200
     assert client.get(uri).get_json()["state"] == state
+
+
+def test_nlt_is_private_and_never_substitutes_another_translation(client, monkeypatch):
+    from faithsparks.services import scripture
+    calls = []
+
+    def provider(reference, version):
+        calls.append((reference, version))
+        return "Test passage from provider" if reference == "Genesis 1:3" else None
+
+    monkeypatch.setattr(scripture, "fetch_verse_text", provider)
+    url = "/labs/light-lab/nlt/"
+    assert client.get(url + "1").status_code == 404
+    as_user(client, "viewer@example.test")
+    assert client.get(url + "1").status_code == 404
+    as_user(client, "admin@example.test")
+    assert client.get(url + "12").status_code == 404
+    assert not calls
+    response = client.get(url + "1")
+    assert response.json["text"] == "Test passage from provider"
+    assert response.headers["Cache-Control"] == "private, no-store"
+    assert client.get(url + "2").status_code == 503
+    assert calls == [("Genesis 1:3", "nlt"), ("Psalm 119:130", "nlt")]
+    page = client.get("/labs/light-lab").data
+    assert b"Your word is a lamp to guide my feet" in page
+    assert b"Thy word is a lamp" not in page
