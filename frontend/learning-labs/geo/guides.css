@@ -131,3 +131,41 @@
  .geo-map-stage-header .geo-return-home,.geo-home-navigation .geo-return-home{font-size:15px;padding:7px 10px}
  .geo-map-stage-header .geo-stage-back{font-size:13px;min-height:44px}
 }
+
+/* Two independent teams: compact portraits and separate identity cards. */
+.geo-team-intro{margin:10px 2px 12px;color:#365969;font:15px/1.35 Georgia,serif}
+.geo-team-setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.geo-team-setup-card{min-width:0;padding:10px;border:2px solid #b99658;border-radius:17px;background:#fff8e8eF;box-shadow:0 3px 0 #8c683633}
+.geo-team-color-0{--team-accent:#205878;--team-light:#e6f0f0}
+.geo-team-color-1{--team-accent:#48683d;--team-light:#e7eed7}
+.geo-team-setup-heading{display:flex;align-items:center;gap:9px;min-width:0;padding:8px;border-radius:12px;background:var(--team-light);border:1px solid var(--team-accent)}
+.geo-team-setup-heading .geo-guide-token img{width:62px;height:62px;border:2px solid var(--team-accent)}
+.geo-team-setup-heading>div{min-width:0;overflow-wrap:anywhere}
+.geo-team-number{font:800 10px/1.2 system-ui;letter-spacing:.13em;color:var(--team-accent)}
+.geo-team-setup-heading h3{margin:2px 0;color:var(--team-accent);font:italic 800 24px/1 Alegreya,Georgia,serif}
+.geo-team-current-guide{font:700 12px/1.25 Georgia,serif;color:#35554a}
+.geo-team-name-field{display:grid;gap:4px;margin:10px 0;font:700 14px/1.25 Georgia,serif;color:#24475b}
+.geo-team-name-field input{width:100%;min-width:0;padding:8px;border:1px solid #b99658;background:#fffdf4;border-radius:9px;font:600 15px/1.2 system-ui}
+.geo-team-avatar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.geo-team-avatar-option{display:grid;justify-items:center;gap:3px;min-width:0;padding:4px;border:1px solid #c2a46b;border-radius:10px;background:#fff9e9;color:#21435a;font:italic 800 16px/1.2 Alegreya,Georgia,serif}
+.geo-team-avatar-option img{display:block;width:100%;max-width:76px;height:auto;aspect-ratio:1;object-fit:contain;border-radius:7px}
+.geo-team-avatar-option.is-selected{border:2px solid var(--team-accent);background:var(--team-light);box-shadow:0 0 0 2px #e4bf65}
+.geo-score-identity{display:flex;align-items:center;gap:8px;min-width:0}
+.geo-score-name{min-width:0;overflow-wrap:anywhere}
+.atlas .geo-team-score .geo-guide-token img{width:64px;height:64px;border:2px solid #d9bb75}
+.atlas .geo-team-score .geo-score-name{font:italic 800 clamp(19px,2.5vw,30px)/1.1 Alegreya,Georgia,serif}
+.atlas .geo-team-score{background:var(--team-accent);color:#fff9e8;border:2px solid #bca061}
+.atlas .geo-team-score.active{border-color:#f3d27c;box-shadow:0 0 0 3px #e8c568,0 5px 0 #745a3833}
+.geo-point-celebration{position:relative;isolation:isolate;overflow:hidden;display:flex;justify-content:center;align-items:center;gap:14px;padding:14px 12px;margin:0 0 17px;border:2px solid #c49a42;border-radius:17px;background:radial-gradient(ellipse at center,#fffef1,#f9e4ab);color:#17496a;box-shadow:0 4px 0 #a77c3033}
+.geo-point-celebration .geo-guide-token img{width:76px;height:76px;border:2px solid #b9944c}
+.geo-celebration-message{position:relative;z-index:1;display:grid;gap:4px;min-width:0;text-align:center;overflow-wrap:anywhere}
+.geo-celebration-message strong{font:italic 800 clamp(21px,3vw,32px)/1.05 Alegreya,Georgia,serif}
+.geo-celebration-message>span{font:800 clamp(24px,4vw,40px)/1.1 Alegreya,Georgia,serif;color:#285d49}
+.geo-celebration-stars{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.geo-celebration-stars span{position:absolute;left:calc(5% + var(--star-i)*11%);top:calc(12% + mod(var(--star-i),3)*25%);color:#c58e2c;font-size:22px;opacity:.55;animation:geo-star-spark .75s ease-out both;animation-delay:calc(var(--star-i)*55ms)}
+.geo-score-celebrate{animation:geo-score-pop .55s ease-out}
+.geo-celebration-message>span{animation:geo-score-pop .55s ease-out}
+@keyframes geo-score-pop{0%{transform:scale(.92)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes geo-star-spark{0%{opacity:0;transform:translateY(15px) scale(.35)}65%{opacity:.9;transform:translateY(-5px) scale(1.15)}100%{opacity:.55;transform:translateY(0) scale(1)}}
+@media(max-width:760px){.geo-team-setup-grid{grid-template-columns:minmax(0,1fr)}.geo-team-avatar-option img{max-width:68px}.atlas .geo-team-score .geo-guide-token img{width:42px;height:42px}.geo-score-identity{gap:5px}.atlas .geo-team-score{padding:8px;gap:6px}.atlas .geo-team-score .geo-score-name{font-size:19px}.geo-point-celebration .geo-guide-token img{width:58px;height:58px}}
+@media(prefers-reduced-motion:reduce){.geo-score-celebrate,.geo-celebration-stars span,.geo-celebration-message>span{animation:none}}
