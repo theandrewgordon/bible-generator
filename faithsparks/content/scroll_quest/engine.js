@@ -101,7 +101,7 @@
   SQ.TUNING = T;
 
   // Family settings (set on the menu or in the pause menu; saved in this browser)
-  const SETTING_DEFAULTS = { reader: 'p1', timer: '0', speak: '0', bigtext: '0', sound: 'loud', gentle: '0', outfit: 'plain', tilt: '1', challenge: 'adventure', records: '0', musicVolume:'100', effectsVolume:'100', voiceVolume:'100' };
+  const SETTING_DEFAULTS = { reader: 'p1', timer: '0', speak: '0', bigtext: '0', sound: 'loud', gentle: '0', outfit: 'plain', tilt: '1', challenge: 'adventure', records: '0', musicVolume:'100', effectsVolume:'100', voiceVolume:'100', touchSize:'standard', touchOpacity:'60' };
   function setting(k) { try { const v = localStorage.getItem('scrollquest.' + k); return v === null ? SETTING_DEFAULTS[k] : v; } catch (e) { return (S.settings && S.settings[k]) || SETTING_DEFAULTS[k]; } }
   function setSetting(k, v) { S.settings = S.settings || {}; S.settings[k] = v; try { localStorage.setItem('scrollquest.' + k, v); } catch (e) { /* storage blocked */ } }
   SQ.setting = setting; SQ.setSetting = setSetting;
@@ -529,7 +529,7 @@
   const rectOverlap = (a,b) => Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
   function noticePosition(width,height,screen,blocks,current) {
     const gap=12,right=Math.max(gap,screen.width-width-gap),bottom=Math.max(gap,screen.height-height-gap-(screen.touch?130:0));
-    const ys=[gap,Math.min(bottom,screen.hudBottom+gap),bottom],xs=[right,gap];
+    const ys=[gap,Math.min(bottom,screen.hudBottom+gap),bottom],xs=[right,gap,Math.max(gap,Math.min(right,(screen.width-width)/2)),Math.max(gap,Math.min(right,(screen.hudRight||0)+gap))];
     const score=p=>blocks.reduce((n,b)=>n+rectOverlap({left:p.x,top:p.y,right:p.x+width,bottom:p.y+height},b)*(b.weight||1),0);
     if(current&&current.x>=gap&&current.x<=right&&current.y>=gap&&current.y<=bottom&&score(current)===0)return current;
     let best=null,cost=Infinity;for(const y of ys)for(const x of xs){const p={x,y},n=score(p);if(n<cost){cost=n;best=p;}}return best;
@@ -545,7 +545,7 @@
     const protect=(x,y,z,r)=>{const v=new THREE.Vector3(x,y,z).project(S.camera);if(v.z<1&&Math.abs(v.x)<1.2&&Math.abs(v.y)<1.2){const a=(v.x*.5+.5)*window.innerWidth,b=(-v.y*.5+.5)*window.innerHeight;blocks.push({left:a-r,right:a+r,top:b-r,bottom:b+r,weight:20});}};
     api.players().forEach(p=>{for(const dy of [.1,1.3,2.8])protect(p.pos.x,p.pos.y+dy,p.pos.z,35);});
     if(S.gold&&!S.goldGot)protect(S.gold.x,S.gold.g.position.y,S.gold.z,30);
-    const r=UI.toasts.getBoundingClientRect(),p=noticePosition(r.width||Math.min(360,window.innerWidth-24),r.height||70,{width:window.innerWidth,height:window.innerHeight,touch:!!(touchUI&&touchUI.shown),hudBottom:hud.bottom},blocks,S.noticePosition);
+    const r=UI.toasts.getBoundingClientRect(),p=noticePosition(r.width||Math.min(360,window.innerWidth-24),r.height||70,{width:window.innerWidth,height:window.innerHeight,touch:!!(touchUI&&touchUI.shown),hudBottom:hud.bottom,hudRight:hud.right},blocks,S.noticePosition);
     S.noticePosition=p;UI.toasts.style.left=p.x+'px';UI.toasts.style.top=p.y+'px';UI.toasts.style.right='auto';
   }
   SQ._noticePosition=noticePosition;
@@ -676,6 +676,7 @@
       '<button class="sq-big" data-act="records"></button><br>' +
       '<button class="sq-big" data-act="speak"></button><br>' +
       ['music','effects','voice'].map(k=>'<button class="sq-big" data-act="volume-'+k+'"></button><br>').join('') +
+      (isTouchDevice()?'<button class="sq-big" data-act="touch-size"></button><br><button class="sq-big" data-act="touch-opacity"></button><br>':'') +
       '<button class="sq-big" data-act="restart">Restart level</button><br>' +
       '<button class="sq-big" data-act="respawn">Return to checkpoint</button><br>' +
       '<button class="sq-big" data-act="mute">Toggle sound (M)</button><br>' +
@@ -691,6 +692,8 @@
     if(S.homeInterior&&a==='respawn'){togglePause();exitHomeInterior();return;}
     if(S.homeInterior&&a==='reread'){togglePause();toast('Explore the loft ledger, share bread at the table, and return outside together.',3500);return;}
     if(a&&a.indexOf('volume-')===0){const key=a.slice(7);if(!['music','effects','voice'].includes(key))return;const old=String(Math.round(channelVolume(key)*100)),next=VOLUME_STEPS[(VOLUME_STEPS.indexOf(old)+1)%VOLUME_STEPS.length];setSetting(key+'Volume',next);if(key==='voice')Speech.stop();renderPause();return;}
+    if(a==='touch-size'){const sizes=['small','standard','large'];setSetting('touchSize',sizes[(sizes.indexOf(touchSize())+1)%sizes.length]);applyTouchPreferences();renderPause();return;}
+    if(a==='touch-opacity'){const values=[35,60,85];setSetting('touchOpacity',String(values[(values.indexOf(touchOpacity())+1)%values.length]));applyTouchPreferences();renderPause();return;}
     if (a === 'resume') togglePause();
     else if (a === 'reread') { togglePause(); if (S.phase === 'play') reread(); }
     else if (a === 'reader') { setReaderMode({ p1: 'all', all: 'any', any: 'p1' }[readerMode()]); renderPause(); if (S.story) renderStory(); }
@@ -705,8 +708,9 @@
   function renderPause() {
     const checklist=UI.pause.querySelector('[data-pause-tasks]');if(checklist)checklist.innerHTML='<b>Level tasks</b><br>'+(S.level.tasks||[]).map(t=>(taskComplete(t.id)?'✓ ':((S.tasks[t.id]||{}).count||0)+'/'+t.total+' ')+esc(t.label)).join('<br>')+((S.noticeHistory||[]).length?'<br><br><b>Latest notice</b><br>'+esc(S.noticeHistory.at(-1)):'');
     const directions=UI.pause.querySelector('[data-act="reread"]');if(directions)directions.textContent=S.homeInterior?'Read room directions (R)':'Read the last story again (R)';
-    const controls=UI.pause.querySelector('[data-pause-controls]');if(controls){if(!controls.outdoorText)controls.outdoorText=controls.textContent;controls.textContent=S.homeInterior?'Move • A / Space jump • X / Shift run • Y / E / ACT use • B returns outside • Fixed shared room view • Start / Esc resume':controls.outdoorText;}
+    const controls=UI.pause.querySelector('[data-pause-controls]');if(controls){if(!controls.outdoorText)controls.outdoorText=controls.textContent;controls.textContent=S.homeInterior?'Move • Jump • Use at the table or ledger • Return outside together • Fixed shared room view':touchUI&&touchOwner()&&!String(touchOwner().device).startsWith('gp')?'Left thumb: move • Drag right side: camera • JUMP • Labelled button: use nearby things • RUN toggles • Role changes character • Share equipment • CENTER resets the camera':controls.outdoorText;}
     for(const key of ['music','effects','voice']){const b=UI.pause.querySelector('[data-act="volume-'+key+'"]');if(b)b.textContent=({music:'🎵 Music',effects:'🔔 Sound effects',voice:'🗣️ Narration'}[key])+': '+volumeName(key);}
+    const ts=UI.pause.querySelector('[data-act="touch-size"]'),to=UI.pause.querySelector('[data-act="touch-opacity"]');if(ts)ts.textContent='Touch buttons: '+touchSize();if(to)to.textContent='Button background: '+touchOpacity()+'%';
     const btns = UI.pause.querySelectorAll('button');
     const respawn=UI.pause.querySelector('[data-act="respawn"]');if(respawn){respawn.textContent=S.homeInterior?'Return outside':'Return P'+((S.pauseOwner||0)+1)+' to checkpoint ('+(S.lifeMode==='practice'?'free':'costs 1 team life')+')';respawn.disabled=S.pauseFrom==='story';}
     const rb = UI.pause.querySelector('[data-act="reader"]');
@@ -787,7 +791,8 @@
     for (const k in vpads) {
       const v = vpads[k];
       gpPrev[k] = gpNow[k] || { b: [], ax: [0, 0] };
-      gpNow[k] = { b: (v.b || []).slice(), ax: [(v.ax && v.ax[0]) || 0, (v.ax && v.ax[1]) || 0,(v.camera&&v.camera[0])||0,(v.camera&&v.camera[1])||0], on: v.on !== false, id: k, world: !!v.world };
+      const buttons=(v.b||[]).slice();if(k==='vpt'&&touchUI){for(const b of touchUI.pulses)buttons[b]=true;touchUI.pulses.clear();}
+      gpNow[k] = { b: buttons, ax: [(v.ax && v.ax[0]) || 0, (v.ax && v.ax[1]) || 0,(v.camera&&v.camera[0])||0,(v.camera&&v.camera[1])||0], on: v.on !== false, id: k, world: !!v.world };
     }
   }
   function isPad(d) { return !!d && (d.indexOf('gp') === 0 || d.indexOf('vp') === 0); }
@@ -819,8 +824,8 @@
           if(length>.22){const scale=Math.min(1,(length-.22)/.78)/length;r.cameraX=x*scale;r.cameraY=y*scale;}
           r.cameraReset=gpPressed(i,11); // standard-mapped R3: press the right stick
         }
-        const ax = Math.abs(g.ax[0]) > 0.2 ? g.ax[0] : 0;
-        const az = Math.abs(g.ax[1]) > 0.2 ? g.ax[1] : 0;
+        const ax = dev==='vpt'?g.ax[0]:Math.abs(g.ax[0]) > 0.2 ? g.ax[0] : 0;
+        const az = dev==='vpt'?g.ax[1]:Math.abs(g.ax[1]) > 0.2 ? g.ax[1] : 0;
         r.mx = ax + (gpDown(i, 15) ? 1 : 0) - (gpDown(i, 14) ? 1 : 0);
         r.mz = az + (gpDown(i, 13) ? 1 : 0) - (gpDown(i, 12) ? 1 : 0);
         r.jump = gpDown(i, 0); r.jumpP = gpPressed(i, 0);
@@ -861,84 +866,167 @@
   const TB = { jump: 0, act: 2, cheer: 3, catch: 4, swap: 5, run:6,pause:9,recenter:11 };
   let touchUI = null;
   const tap = { target: null, act: false, jumpT: 0, stuckT: 0, lastD: 0, actT: 0 };
-  function initTouch() {
-    if (touchUI || !isTouchDevice() || !document.body) return;
-    vpads.vpt = { ax: [0, 0], b: [false, false, false, false, false, false, false, false, false, false], on: true, world: false };
-    const css = el('style', {}, '#sq-touch{position:fixed;inset:0;z-index:30;touch-action:none;-webkit-user-select:none;user-select:none}' +
-      '#sq-touch .tb{position:fixed;border-radius:50%;display:flex;align-items:center;justify-content:center;font:bold 18px Georgia,serif;color:#fff8e7;' +
-      'background:rgba(28,25,23,.38);border:3px solid rgba(255,248,231,.55);text-shadow:0 1px 2px #000}#sq-touch .tb.on{background:rgba(245,158,11,.85)}' +
-      '#sq-touch .jump{width:104px;height:104px;right:22px;bottom:26px;font-size:20px}#sq-touch .act{width:78px;height:78px;right:138px;bottom:20px}' +
-      '#sq-touch .sm{width:50px;height:50px;font-size:22px}#sq-touch .swap{right:30px;bottom:146px}#sq-touch .cheer{right:92px;bottom:116px}' +
-      '#sq-touch .pause{right:12px;top:12px}#sq-touch .mode{right:70px;top:12px}' +
-      '#sq-touch .run{left:22px;bottom:172px;width:68px;height:54px;border-radius:16px;font: bold 14px sans-serif}#sq-touch .look{right:22px;bottom:220px;width:76px;height:66px;border-radius:16px;font:bold 13px sans-serif}#sq-touch .recenter{right:112px;bottom:229px;width:52px;height:48px;border-radius:14px;font:bold 12px sans-serif}' +
-      '#sq-touch .tb{margin-bottom:env(safe-area-inset-bottom,0px)}' +
-      '#sq-touch .base,#sq-touch .knob{position:fixed;border-radius:50%;pointer-events:none;display:none}' +
-      '#sq-touch .base{width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid rgba(255,248,231,.5);background:rgba(28,25,23,.18)}' +
-      '#sq-touch .knob{width:54px;height:54px;margin:-27px 0 0 -27px;background:rgba(255,248,231,.75)}');
-    document.head.appendChild(css);
-    const root = el('div', { id: 'sq-touch' });
-    root.innerHTML = '<div class="base"></div><div class="knob"></div>' +
-      '<div class="tb jump" data-b="jump">JUMP</div><div class="tb act" data-b="act">ACT</div>' +
-      '<button class="tb run" data-b="run" aria-label="Toggle running" aria-pressed="false">RUN</button><button class="tb look" data-b="look" aria-label="Drag to turn the camera">LOOK<br>drag</button><button class="tb recenter" data-b="recenter" aria-label="Recenter camera">CENTER</button>' +
-      '<div class="tb sm swap" data-b="swap">🔄</div><div class="tb sm cheer" data-b="cheer">👋</div>' +
-      '<div class="tb sm pause" data-b="pause">⏸</div><div class="tb sm mode" data-b="mode"></div>';
-    document.body.appendChild(root);
-    touchUI = { root, base: root.querySelector('.base'), knob: root.querySelector('.knob'), mode: root.querySelector('.mode'), sid: null, ox: 0, oy: 0, shown: null };
-    const setModeIcon = () => { touchUI.mode.textContent = touchMode() === 'tap' ? '🕹️' : '👆'; touchUI.mode.title = touchMode() === 'tap' ? 'Switch to the stick' : 'Switch to tap to move'; };
-    setModeIcon();
-    root.querySelectorAll('.tb').forEach((b) => {
-      const name = b.getAttribute('data-b');
-      if(name==='look'){
-        let pointer=null,origin=[0,0];
-        b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pointer=e.pointerId;origin=[e.clientX,e.clientY];vpads.vpt.touched=true;try{b.setPointerCapture(pointer);}catch(x){}});
-        b.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;e.preventDefault();e.stopPropagation();vpads.vpt.camera=[Math.max(-1,Math.min(1,(e.clientX-origin[0])/55)),Math.max(-1,Math.min(1,(e.clientY-origin[1])/55))];});
-        touchUI.stopLook=()=>{pointer=null;vpads.vpt.camera=[0,0];};
-        const end=e=>{if(e.pointerId!==pointer)return;pointer=null;vpads.vpt.camera=[0,0];};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);return;
-      }
-      b.addEventListener('pointerdown', (e) => {
-        e.preventDefault(); e.stopPropagation(); Audio.init();
-        if (name === 'mode') {
-          setSetting('touchMode', touchMode() === 'tap' ? 'stick' : 'tap'); setModeIcon(); tap.target = null; vpads.vpt.ax = [0, 0];
-          toast(touchMode() === 'tap' ? '👆 Tap where to go. Tap a ledge to jump onto it.' : '🕹️ Left thumb: move. JUMP and ACT on the right.', 3500);
-          return;
-        }
-        if(name==='run'){const on=!vpads.vpt.b[6];vpads.vpt.b[6]=on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));vpads.vpt.touched=true;return;}
-        vpads.vpt.b[TB[name]] = true; b.classList.add('on'); vpads.vpt.touched = true;
-      });
-      const up = (e) => { if (name === 'mode'||name==='run') return; e.preventDefault(); vpads.vpt.b[TB[name]] = false; b.classList.remove('on'); };
-      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
-    });
-    // the screen itself: a stick under the left thumb (stick mode), or tap where to go (tap mode)
-    root.addEventListener('pointerdown', (e) => {
-      if (e.target !== root) return;
-      e.preventDefault(); Audio.init(); vpads.vpt.touched = true;
-      if (touchMode() === 'tap') { touchTapAt(e.clientX, e.clientY); return; }
-      if (e.clientX > window.innerWidth * 0.55 || touchUI.sid !== null) return;
-      touchUI.sid = e.pointerId; touchUI.ox = e.clientX; touchUI.oy = e.clientY;
-      touchUI.base.style.left = touchUI.knob.style.left = e.clientX + 'px'; touchUI.base.style.top = touchUI.knob.style.top = e.clientY + 'px';
-      touchUI.base.style.display = touchUI.knob.style.display = 'block';
-      try { root.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }
-    });
-    root.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== touchUI.sid) return;
-      let dx = e.clientX - touchUI.ox, dy = e.clientY - touchUI.oy; const d = Math.hypot(dx, dy), R = 55;
-      if (d > R) { dx = dx / d * R; dy = dy / d * R; }
-      touchUI.knob.style.left = (touchUI.ox + dx) + 'px'; touchUI.knob.style.top = (touchUI.oy + dy) + 'px';
-      vpads.vpt.ax = [dx / R, dy / R];
-    });
-    const release = (e) => { if (e.pointerId !== touchUI.sid) return; touchUI.sid = null; vpads.vpt.ax = [0, 0]; touchUI.base.style.display = touchUI.knob.style.display = 'none'; };
-    root.addEventListener('pointerup', release); root.addEventListener('pointercancel', release);
-    function clearTouchInput(){
-      vpads.vpt.ax=[0,0];vpads.vpt.camera=[0,0];vpads.vpt.b.fill(false);tap.target=null;tap.act=false;tap.jumpT=tap.actT=0;
-      touchUI.sid=null;if(touchUI.stopLook)touchUI.stopLook();touchUI.base.style.display=touchUI.knob.style.display='none';
-      root.querySelectorAll('.tb.on').forEach(b=>b.classList.remove('on'));root.querySelector('.run').setAttribute('aria-pressed','false');if(tap.ring)tap.ring.visible=false;
+  function touchOwner() {
+    return S.players.find(p=>p.joined&&p.device==='vpt') || S.players[touchUI?touchUI.slot:0];
+  }
+  function touchSize() { const k=setting('touchSize');return ['small','standard','large'].includes(k)?k:'standard'; }
+  function touchOpacity() { const k=Number(setting('touchOpacity'));return [35,60,85].includes(k)?k:60; }
+  function applyTouchPreferences() {
+    if(!touchUI)return;
+    const scale={small:.85,standard:1,large:1.15}[touchSize()];
+    touchUI.root.style.setProperty('--touch-scale',scale);
+    touchUI.root.style.setProperty('--touch-opacity',touchOpacity()/100);
+    document.body.style.setProperty('--sq-touch-scale',scale);
+  }
+  function touchDisplay() {
+    if(!touchUI)return;
+    const p=touchOwner(),show=S.phase==='play'&&(!p||!p.device||!p.device.startsWith('gp'));
+    if(touchUI.shown!==show){touchUI.shown=show;touchUI.root.style.display=show?'':'none';if(UI.actions)UI.actions.classList.toggle('sq-touch-space',show);if(!show)touchUI.clear();}
+  }
+  function claimTouch() {
+    if(!touchUI)return;
+    const p=touchOwner();if(!p||!p.joined)return;
+    if(p.device!=='vpt'){
+      if(p.device&&p.device.startsWith('gp'))touchUI.gamepad=p.device;
+      touchUI.clear();touchUI.slot=p.slot;p.device='vpt';p.promptStr=null;renderLobby();
     }
-    touchUI.clear=clearTouchInput;window.addEventListener('blur',clearTouchInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTouchInput();});
-    if (UI.help) UI.help.style.display = 'none';                       // (the keyboard help would sit under the buttons)
-    // a lighter start on phones and tablets (the automatic quality takes it from there)
-    if (S.renderer && (S.quality || 0) < 1) applyQuality(1);
-    tap.ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.7, 24), new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.8, depthWrite: false }));
-    tap.ring.rotation.x = -Math.PI / 2; tap.ring.visible = false; S.scene.add(tap.ring);
+    touchUI.skipPadFrame=true;vpads.vpt.touched=true;touchDisplay();
+  }
+  // A deliberate new controller input can return to the same touchscreen player.
+  // Held buttons/sticks and another player's controller never steal touch ownership.
+  function routeTouchDevices() {
+    if(!touchUI)return;
+    const p=touchOwner();if(!p||!p.joined)return;touchUI.slot=p.slot;
+    if(p.device&&p.device.startsWith('gp')){
+      touchUI.gamepad=p.device;
+      if(!present(p)){claimTouch();touchUI.skipPadFrame=false;}
+      touchDisplay();return;
+    }
+    if(touchUI.skipPadFrame){touchUI.skipPadFrame=false;return;}
+    const orphan=orphanPlayer();
+    for(let i=0;i<4;i++){
+      const d='gp'+i,g=gpNow[i],prev=gpPrev[i]||{ax:[],b:[]};
+      if(!g||!g.on||deviceInUse(d)||(touchUI.gamepad&&touchUI.gamepad!==d)||(orphan&&orphan!==p))continue;
+      const button=g.b.some((on,k)=>on&&!prev.b[k]);
+      const stick=g.ax.some((v,k)=>Math.abs(v)>.26&&(Math.abs(prev.ax[k]||0)<=.26||Math.abs(v-(prev.ax[k]||0))>.12));
+      if(!button&&!stick)continue;
+      p.device=d;p.promptStr=null;touchUI.gamepad=d;touchUI.clear();renderLobby();touchDisplay();break;
+    }
+  }
+  function touchActionLabel(p) {
+    const a=S.homeInterior?(()=>{const avatar=S.homeInterior.avatars.find(a=>a.player===p),t=avatar&&homeActionFor(avatar);return t?{label:t.label,ok:true}:null;})():p&&actionInfo(p);
+    const full=a&&a.label||'Use nearby things';let short='Use';
+    if(a&&a.talkPerson)short='Talk';
+    else if(a&&a.guideTarget&&a.guideTarget.item)short='Pick up';
+    else if(/^Put down/.test(full))short='Put down';
+    else if(/^Call/.test(full))short='Call';
+    else if(/^Throw/.test(full))short='Throw';
+    else if(/^Lift/.test(full))short='Lift';
+    else if(/^Get off/.test(full))short='Get off';
+    else if(/^Ride/.test(full))short='Ride';
+    else if(/^Cast net/.test(full))short='Net';
+    else if(/^(Enter|Visit)/.test(full))short='Enter';
+    else if(/^Return outside/.test(full))short='Outside';
+    else if(/^Read/.test(full))short='Read';
+    else if(/^(Build|Pitch|Repair)/.test(full))short='Build';
+    else if(/^Share/.test(full))short='Share';
+    if(a&&a.status)short='Wait';
+    return {short,full,locked:!!a&&!a.ok};
+  }
+  function initTouch() {
+    if(touchUI||!isTouchDevice()||!document.body)return;
+    vpads.vpt={ax:[0,0],b:Array(12).fill(false),on:true,world:false,camera:[0,0]};
+    document.head.appendChild(el('style',{},`
+      #sq-touch{position:fixed;inset:0;z-index:29;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none;--touch-scale:1;--touch-opacity:.6}
+      #sq-touch .tb{position:fixed;pointer-events:auto;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,248,231,.78);background:rgba(28,25,23,var(--touch-opacity));color:#fff8e7;font:bold 15px/1.1 sans-serif;text-shadow:0 1px 2px #000;touch-action:none;padding:4px;text-align:center;margin-bottom:env(safe-area-inset-bottom,0px)}
+      #sq-touch .tb.on{background:rgba(180,110,15,.9);border-color:#ffe6a3}#sq-touch .tb[data-locked=true]{border-style:dashed}
+      #sq-touch .jump{width:calc(96px*var(--touch-scale));height:calc(96px*var(--touch-scale));right:calc(20px*var(--touch-scale) + env(safe-area-inset-right,0px));bottom:20px;font-size:calc(18px*var(--touch-scale))}
+      #sq-touch .act{width:calc(80px*var(--touch-scale));height:calc(80px*var(--touch-scale));right:calc(130px*var(--touch-scale) + env(safe-area-inset-right,0px));bottom:calc(48px*var(--touch-scale));font-size:calc(15px*var(--touch-scale))}
+      #sq-touch .sm{width:max(44px,calc(48px*var(--touch-scale)));height:max(44px,calc(48px*var(--touch-scale)));font-size:13px}
+      #sq-touch .swap{right:calc(30px*var(--touch-scale) + env(safe-area-inset-right,0px));bottom:calc(132px*var(--touch-scale))}
+      #sq-touch .cheer{right:calc(96px*var(--touch-scale) + env(safe-area-inset-right,0px));bottom:calc(162px*var(--touch-scale))}
+      #sq-touch .recenter{right:calc(160px*var(--touch-scale) + env(safe-area-inset-right,0px));bottom:calc(144px*var(--touch-scale));border-radius:14px;font-size:11px}
+      #sq-touch .pause{right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));font-size:21px}
+      #sq-touch .mode{right:calc(20px + max(44px,48px*var(--touch-scale)) + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));font-size:21px}
+      #sq-touch .run{left:calc(20px + env(safe-area-inset-left,0px));bottom:min(calc(150px*var(--touch-scale)),calc(100vh - max(165px,var(--touch-hud-bottom,150px)) - max(44px,48px*var(--touch-scale))));width:calc(64px*var(--touch-scale));height:max(44px,calc(48px*var(--touch-scale)));border-radius:16px;font-size:13px}
+      #sq-touch .look{position:fixed;right:calc(40px*var(--touch-scale));bottom:calc(224px*var(--touch-scale));color:#fff8e7;background:rgba(28,25,23,.35);border-radius:12px;padding:5px 9px;font:12px sans-serif;pointer-events:none}
+      #sq-touch .base,#sq-touch .knob{position:fixed;border-radius:50%;pointer-events:none;display:none}
+      #sq-touch .base{width:120px;height:120px;margin:-60px 0 0 -60px;border:2px solid #fff8e780;background:#1c19172e}
+      #sq-touch .knob{width:54px;height:54px;margin:-27px 0 0 -27px;background:#fff8e7bf}
+      #sq-actions.sq-touch-space{width:min(620px,calc(100vw - 24px))!important;bottom:calc(230px*var(--sq-touch-scale,1) + env(safe-area-inset-bottom,0px))}
+      @media(orientation:landscape) and (min-width:700px){#sq-actions.sq-touch-space{width:min(620px,calc(100vw - 470px*var(--sq-touch-scale,1)))!important;bottom:calc(18px + env(safe-area-inset-bottom,0px));grid-template-columns:1fr}.sq-touch-space .sq-action-card{padding:6px 8px;font-size:13px}.sq-touch-space .sq-action-player{margin-bottom:2px}}
+    `));
+    const root=el('div',{id:'sq-touch'});
+    root.innerHTML='<div class="base"></div><div class="knob"></div>'+
+      '<button class="tb jump" data-b="jump" aria-label="Jump">JUMP</button><button class="tb act" data-b="act" aria-label="Use nearby things">Use</button>'+
+      '<button class="tb run" data-b="run" aria-label="Toggle running" aria-pressed="false">RUN</button>'+
+      '<button class="tb sm swap" data-b="swap" aria-label="Change character">Role</button><button class="tb sm cheer" data-b="cheer" aria-label="Share equipment or cheer">Share</button>'+
+      '<button class="tb sm recenter" data-b="recenter" aria-label="Recenter camera">CENTER</button>'+
+      '<button class="tb sm pause" data-b="pause" aria-label="Pause">Ⅱ</button><button class="tb sm mode" data-b="mode" aria-label="Change movement mode"></button>'+
+      '<div class="look" data-b="look" aria-hidden="true">Drag right side to look</div>';
+    document.body.appendChild(root);UI.canvas.style.touchAction='none';
+    touchUI={root,base:root.querySelector('.base'),knob:root.querySelector('.knob'),mode:root.querySelector('.mode'),action:root.querySelector('.act'),pointers:new Map(),pulses:new Set(),sid:null,cameraId:null,shown:null,slot:0,gamepad:null};
+    const v=vpads.vpt,id=e=>e.pointerId===undefined?1:e.pointerId;
+    const setModeIcon=()=>{touchUI.mode.textContent=touchMode()==='tap'?'🕹️':'👆';touchUI.mode.title=touchMode()==='tap'?'Switch to the stick':'Switch to tap to move';};setModeIcon();
+    const capture=e=>{try{root.setPointerCapture(id(e));}catch(x){}};
+    function syncButtons(){for(const name of ['jump','act']){const on=[...touchUI.pointers.values()].some(p=>p.kind==='button'&&p.name===name);v.b[TB[name]]=on;root.querySelector('.'+name).classList.toggle('on',on);}}
+    function startCamera(e){if(touchUI.cameraId!==null)return;touchUI.cameraId=id(e);touchUI.pointers.set(id(e),{kind:'camera',x:e.clientX,y:e.clientY,drag:false});capture(e);}
+    function down(e){
+      if(S.phase!=='play')return;
+      e.preventDefault();e.stopPropagation();Audio.init();claimTouch();
+      if(touchUI.pointers.has(id(e)))return;
+      const b=e.target.closest&&e.target.closest('[data-b]'),name=b&&b.getAttribute('data-b');
+      if(name==='look'){startCamera(e);return;}
+      if(name){
+        if(name==='jump'||name==='act'){touchUI.pointers.set(id(e),{kind:'button',name});touchUI.pulses.add(TB[name]);syncButtons();capture(e);return;}
+        touchUI.pointers.set(id(e),{kind:'utility',name});capture(e);
+        if(name==='mode'){setSetting('touchMode',touchMode()==='tap'?'stick':'tap');setModeIcon();tap.target=null;v.ax=[0,0];return;}
+        if(name==='run'){v.b[6]=!v.b[6];b.classList.toggle('on',v.b[6]);b.setAttribute('aria-pressed',String(v.b[6]));return;}
+        v.b[TB[name]]=true;touchUI.pulses.add(TB[name]);b.classList.add('on');return;
+      }
+      if(e.clientX>=window.innerWidth*.5){startCamera(e);return;}
+      if(touchMode()==='tap'){touchTapAt(e.clientX,e.clientY);return;}
+      if(touchUI.sid!==null)return;
+      touchUI.sid=id(e);touchUI.pointers.set(id(e),{kind:'stick',x:e.clientX,y:e.clientY});touchUI.ox=e.clientX;touchUI.oy=e.clientY;
+      touchUI.base.style.left=touchUI.knob.style.left=e.clientX+'px';touchUI.base.style.top=touchUI.knob.style.top=e.clientY+'px';touchUI.base.style.display=touchUI.knob.style.display='block';capture(e);
+    }
+    root.addEventListener('pointerdown',down);
+    root.addEventListener('pointermove',e=>{
+      const p=touchUI.pointers.get(id(e));if(!p)return;e.preventDefault();
+      if(p.kind==='stick'){
+        let dx=e.clientX-p.x,dy=e.clientY-p.y;const d=Math.hypot(dx,dy),r=Math.min(1,d/55),strength=Math.max(0,(r-.13)/.87);
+        if(d>55){dx*=55/d;dy*=55/d;}
+        v.ax=d?[dx/(Math.min(d,55)||1)*strength,dy/(Math.min(d,55)||1)*strength]:[0,0];
+        touchUI.knob.style.left=p.x+dx+'px';touchUI.knob.style.top=p.y+dy+'px';
+      }else if(p.kind==='camera'){
+        const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.hypot(dx,dy)>6)p.drag=true;
+        if(p.drag)v.camera=[Math.max(-1,Math.min(1,dx/55)),Math.max(-1,Math.min(1,dy/55))];
+      }else if(p.kind==='button'&&typeof document.elementFromPoint==='function'){
+        const el=document.elementFromPoint(e.clientX,e.clientY),button=el&&el.closest('[data-b]'),name=button&&button.getAttribute('data-b');const next=name==='jump'||name==='act'?name:null;if(next&&next!==p.name)touchUI.pulses.add(TB[next]);p.name=next;syncButtons();
+      }
+    });
+    const release=e=>{
+      const p=touchUI.pointers.get(id(e));if(!p)return;e.preventDefault();touchUI.pointers.delete(id(e));
+      if(p.kind==='stick'){touchUI.sid=null;v.ax=[0,0];touchUI.base.style.display=touchUI.knob.style.display='none';}
+      if(p.kind==='camera'){touchUI.cameraId=null;v.camera=[0,0];if(e.type==='pointerup'&&!p.drag&&touchMode()==='tap')touchTapAt(e.clientX,e.clientY);}
+      if(p.kind==='button')syncButtons();
+      if(p.kind==='utility'&&!['run','mode'].includes(p.name)){v.b[TB[p.name]]=[...touchUI.pointers.values()].some(q=>q.kind==='utility'&&q.name===p.name);root.querySelector('.'+p.name).classList.toggle('on',v.b[TB[p.name]]);}
+    };
+    root.addEventListener('pointerup',release);root.addEventListener('pointercancel',release);root.addEventListener('lostpointercapture',release);
+    touchUI.clear=()=>{
+      for(const pointer of touchUI.pointers.keys())try{if(root.hasPointerCapture&&root.hasPointerCapture(pointer))root.releasePointerCapture(pointer);}catch(e){}
+      touchUI.pointers.clear();touchUI.pulses.clear();touchUI.sid=touchUI.cameraId=null;v.ax=[0,0];v.camera=[0,0];v.b.fill(false);v.touched=false;tap.target=null;tap.act=false;tap.jumpT=tap.actT=0;
+      touchUI.base.style.display=touchUI.knob.style.display='none';root.querySelectorAll('.tb.on').forEach(b=>b.classList.remove('on'));root.querySelector('.run').setAttribute('aria-pressed','false');if(tap.ring)tap.ring.visible=false;
+    };
+    window.addEventListener('blur',touchUI.clear);window.addEventListener('resize',touchUI.clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)touchUI.clear();});
+    // The transparent overlay lets HUD buttons receive their normal clicks.
+    // Touching the canvas starts gestures and returns to the same player; menus
+    // and readings never start movement or camera gestures.
+    window.addEventListener('pointerdown',e=>{if(S.phase==='play'&&e.target===UI.canvas&&(e.pointerType==='touch'||e.pointerType==='pen'||window.SQ_TOUCH===true))down(e);},true);
+    applyTouchPreferences();
+    if(UI.help)UI.help.style.display='none';
+    if(S.renderer&&(S.quality||0)<1)applyQuality(1);
+    tap.ring=new THREE.Mesh(new THREE.RingGeometry(.45,.7,24),new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:.8,depthWrite:false}));tap.ring.rotation.x=-Math.PI/2;tap.ring.visible=false;S.scene.add(tap.ring);
   }
   // where on the ground (or on top of a platform) a tap lands: walk along the camera ray until it meets the ground
   function screenToGround(cx, cy) {
@@ -986,10 +1074,8 @@
   function updateTouch(dt) {
     const v = vpads.vpt;
     if (!v) return;
-    if (touchUI) {
-      const show = S.phase === 'play';
-      if (touchUI.shown !== show) { touchUI.shown = show; touchUI.root.style.display = show ? '' : 'none';if(UI.actions)UI.actions.classList.toggle('sq-touch-space',show);if(!show&&touchUI.clear)touchUI.clear(); }
-    }
+    touchDisplay();
+    if(touchUI){touchUI.root.style.setProperty('--touch-hud-bottom',S.homeInterior?(UI.hud.getBoundingClientRect().bottom+12)+'px':'150px');const label=touchActionLabel(touchOwner()),b=touchUI.action;if(b.textContent!==label.short)b.textContent=label.short;b.setAttribute('aria-label',label.short+' — '+label.full);b.dataset.locked=String(label.locked);}
     if (tap.actT > 0) { tap.actT -= dt; if (tap.actT <= 0) v.b[2] = false; }
     if (touchMode() !== 'tap' || !tap.target) { v.world = false; if (touchMode() === 'tap' && !tap.target) v.ax = [0, 0]; if (tap.jumpT > 0) { tap.jumpT -= dt; if (tap.jumpT <= 0) v.b[0] = false; } return; }
     const owner = S.players.find((q) => q.joined && q.device === 'vpt');
@@ -3311,6 +3397,7 @@
     storyPerson(robe,scarf,s,o) { return storyPersonMesh(robe,scarf,s,o); },
     /** Animate a storyPerson's joints only: {dt,stride?,talking?,headPitch?,expression?:calm|listen|worry|wonder,cheer?}. */
     posePerson: poseStoryPerson,
+    addGlow,
     /** Batched, non-solid pitched tent {x,z,color?,distant?,glow?}; softens behind players. */
     clothTent: clothTentMesh,
     /** Soft round star points, with a shared small texture and an independent material. */
@@ -3371,6 +3458,13 @@
         const capGeo = new THREE.PlaneGeometry(Math.max(0.1, o.w - rr * 2), Math.max(0.1, o.d - rr * 2)); scaleUV(capGeo, Math.max(0.1, o.w - rr * 2) / 1.6, Math.max(0.1, o.d - rr * 2) / 1.6);
         const cap = new THREE.Mesh(capGeo, tk ? texMat(c.getHex(), tk === 'stone' ? 'paving' : tk) : mat(c.getHex()));
         cap.rotation.x = -Math.PI / 2; cap.position.y = o.h / 2 + 0.006; cap.receiveShadow = true; cap.name = 'cap'; mesh.add(cap);
+        if(S.level.recall && o.house===false && o.w>=1.2 && o.d>=1.2 && o.w<9 && !o.hidden){
+          // A dark woven hem and a light lip stay attached to the landing.
+          for(const [drop,color] of [[.18,0x633e28],[.105,0xffe1a0]]){
+            const hem=new THREE.Mesh(new THREE.BoxGeometry(o.w-.16,.068,.025),mat(color));
+            hem.position.set(0,o.h/2-drop,o.d/2+.005);mesh.add(hem);
+          }
+        }
       }
       mesh.position.set(o.x, y + o.h / 2, o.z);
       mesh.castShadow = true; mesh.receiveShadow = true;
@@ -4460,7 +4554,7 @@
     if(p.ropeSwing)return [['',resolveAction(p)]];
     return p.device && p.device.indexOf('gp') === 0
       ? [['Y',resolveAction(p,'use')],['B',resolveAction(p,'carry')]].filter(([,a])=>a.label)
-      : [[ACT_KEY[p.device] || 'ACT',actionInfo(p)]].filter(([,a])=>a);
+      : [[p.device==='vpt'&&touchUI?touchActionLabel(p).short:ACT_KEY[p.device] || 'ACT',actionInfo(p)]].filter(([,a])=>a);
   }
   function updatePrompt(p) {
     const ready=S.phase === 'play' && !p.bubble && !p.carriedBy;
@@ -4515,7 +4609,8 @@
     UI.actions.style.setProperty('--sq-action-narrow-columns',cards.length>1?'2':'1');
     UI.actions.style.width=cards.length>1?'min(1040px,calc(100vw - 24px))':'min(620px,calc(100vw - 24px))';
     UI.help.classList.toggle('sq-guide-covered',cards.length>0&&api.players().length>1&&S.phase==='play');
-    const height=cards.length&&S.phase==='play'?UI.actions.getBoundingClientRect().height+(window.innerWidth<=700?140:20):0;
+    const guideRect=UI.actions.getBoundingClientRect(),guideBottom=parseFloat(window.getComputedStyle(UI.actions).bottom);
+    const height=cards.length&&S.phase==='play'?guideRect.height+(Number.isFinite(guideBottom)?guideBottom:20):0;
     document.body.style.setProperty('--sq-action-height',height+'px');
   }
   // A quiet world-space cue for a real, currently available conversation. Reuse the
@@ -4688,9 +4783,8 @@
     const idsThisFrame = {};
     // the touch screen: whoever touches it is Player 1 when Player 1 has no controller (a tablet or phone game)
     if (gpNow.vpt && gpNow.vpt.on && !deviceInUse('vpt') && (gpPressed('vpt', 0) || gpPressed('vpt', 2) || gpPressed('vpt', 9) || vpads.vpt.touched)) {
-      const p1 = S.players[0];
-      if (p1.joined && !isPad(p1.device)) { p1.device = 'vpt'; p1.promptStr = null; renderLobby(); }
-      else { const i = nextFreeSlot(); if (i > 0) joinSlot(i, 'vpt'); }
+      if(touchUI)claimTouch();
+      else {const p1=S.players[0];if(p1.joined&&!isPad(p1.device)){p1.device='vpt';p1.promptStr=null;renderLobby();}else{const i=nextFreeSlot();if(i>0)joinSlot(i,'vpt');}}
       vpads.vpt.touched = false;
     }
     // phones: JUMP (or Start) joins as a new player, like a controller
@@ -4709,7 +4803,7 @@
       if (!gpNow[g] || !gpNow[g].on) continue;
       const d = 'gp' + g;
       if (deviceInUse(d)) continue;
-      if (S.phase === 'play' && !S.toldPad) { S.toldPad = true; toast('🎮 Controller found: press A to join as a new player, or Start to take over Player 1.', 4500); }
+      if (S.phase === 'play' && !S.toldPad && !(touchUI&&touchUI.gamepad===d)) { S.toldPad = true; toast(touchUI?'🎮 Press A on the controller to use it.':'🎮 Controller found: press A to join as a new player, or Start to take over Player 1.', 4500); }
       if (gpPressed(g, 0) || gpPressed(g, 9)) {
         Audio.init();
         const id = gpNow[g].id;
@@ -5329,7 +5423,7 @@
     if(h.hudHTML!==hud){h.hudHTML=hud;UI.hud.innerHTML=hud;}
     const records=[],placed=[],solo=api.players().length===1;
     for(const a of h.avatars){
-      const p=a.player,t=homeActionFor(a),key=p.device&&p.device.startsWith('gp')?'Y':ACT_KEY[p.device]||'ACT';
+      const p=a.player,t=homeActionFor(a),key=p.device&&p.device.startsWith('gp')?'Y':p.device==='vpt'&&touchUI?touchActionLabel(p).short:ACT_KEY[p.device]||'ACT';
       const v=new THREE.Vector3(a.pos.x,a.pos.y+2.7,a.pos.z).project(h.camera);p.label.style.display='';
       p.labelAct.textContent=t?key+': '+t.label:'';p.labelAct.style.display=t&&solo?'':'none';p.labelAct.style.opacity='1';
       const bounds=p.label.getBoundingClientRect(),side=Math.min(bounds.width||140,window.innerWidth-12)/2+6;
@@ -5977,6 +6071,33 @@
     L.bounds = Object.assign({}, B, { maxZ: z1 });
     L.spawn = [Math.max(B.minX + 2, Math.min(B.maxX - 2, A.oldSpawn[0])), z1 - 3];
   }
+  // Dress the banks only. Stay outside all three jump lanes and away from the water.
+  function dressBanks(kind, A, hAt) {
+    const g=new THREE.Group(), harvest=kind==='harvest';
+    const ochre=mat(harvest?0xd9a447:0xe6c48c), band=mat(harvest?0x82462b:0x217679);
+    const stalk=new THREE.CylinderGeometry(.16,.27,1.1,7), tip=new THREE.ConeGeometry(.28,.48,7);
+    const block=new THREE.BoxGeometry(1.4,1.8,1.4), stripe=new THREE.BoxGeometry(1.44,.18,1.44);
+    function piece(geo,material,x,y,z) {
+      const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);g.add(m);return m;
+    }
+    for(let i=0;i<=A.list.length;i++) for(const side of [-1,1]){
+      const x=side*10,z=A.z1-6-i*SECTION;
+      if(harvest){
+        for(let j=-2;j<=2;j++){
+          const u=x+j*.55,y=hAt(u),v=z+Math.cos(j*2)*.35;
+          piece(stalk,ochre,u,y+.54,v);
+          piece(tip,ochre,u,y+1.25,v).rotation.x=Math.PI;
+          piece(stalk,band,u,y+.63,v).scale.set(1.18,.1,1.18);
+        }
+      }else{
+        piece(block,ochre,x,hAt(x)+.87,z);
+        for(const y of [1.26,1.55])piece(stripe,band,x,hAt(x)+y,z);
+        api.tree(x+side*2,z,1.05,0x56804a);
+      }
+    }
+    api.scenery(g);
+  }
+
   function buildApproach() {
     const A = S.approach; if (!A) return;
     const L = S.level, B = L.bounds;
@@ -6018,6 +6139,7 @@
       { const lx = lanes[1] !== undefined ? lanes[1] : lanes[0], off = pit ? (pit.b - pit.a) / 2 + 0.7 : 3.5;   // (on solid ground either side of a pit, never down in it)
         api.leaves([[lx, zc + off], [lx, zc - off]]); }
     });
+    if(L.recall) dressBanks(L.recall.kind,A,hAt);
     A.route.push(['walk', lanes[0], A.oldSpawn[1]], ['walk', A.oldSpawn[0], A.oldSpawn[1]]);   // (down the lane first: some levels have a building at their old edge)
   }
   function crossApproach(at) {
@@ -6682,6 +6804,8 @@
   }
   // Chapter bridges use narration with passage pointers, never quotation marks or new progress gates.
   const CHAPTER_BRIDGES = {
+    '2-6': {title:'A family in need',passage:'Genesis 41:56–57; Genesis 42:1–8',text:'The grain Joseph stored fed hungry people. Now his own brothers came to Egypt for food. They did not recognize him.'},
+    '4-2': {title:'A child at Shiloh',passage:'1 Samuel 1:20–28; 1 Samuel 2:18–19',text:'Hannah prayed for a son. She brought Samuel to serve the LORD with Eli. Each year she made him a little coat.'},
     '2-1': { title: 'The Promise Road', passage: 'Genesis 11:8–9; Genesis 12:1–3', text: 'After Babel, God called Abram to leave his country. God promised to bless all families of the earth through him.' },
     '3-1': { title: 'Let My People Go', passage: 'Genesis 50:24; Exodus 1:8–14; Exodus 2:1–10', text: 'Joseph’s family grew in Egypt. A later Pharaoh enslaved Israel. God had not forgotten His promise. Moses was born into this danger.' },
     '4-1': { title: 'Courage and Kindness', passage: 'Joshua 24:29; Judges 2:10–19; Ruth 1:1–5', text: 'After Joshua died, Israel often turned from God. In the days of the judges, Naomi’s family faced famine and loss. Ruth stayed with her.' },
@@ -6690,6 +6814,15 @@
     '7-1': { title: 'The Way of Love', passage: 'Matthew 14:22–33; Luke 10:25–37', text: 'Jesus taught and worked miracles. Now hear His parable about showing mercy. The road leads onward to His cross and resurrection.' },
     '8-1': { title: 'To the Ends of the Earth', passage: '1 Corinthians 15:3–4; Luke 24:39; Acts 1:8–11; Acts 2:1–11', text: 'Jesus died, was buried and rose bodily. He ascended to heaven and promised the Holy Spirit. At Pentecost, His followers began telling many nations.' }
   };
+  // Small hand-drawn chapter illustrations also fit a phone's centered reading card.
+  function chapterEmblem(kind){
+    const art={
+      lamp:'<path fill="#394068" d="M0 0h96v56H0z"/><circle cx="48" cy="23" r="20" fill="#ffcc64" opacity=".16"/><path fill="#ffc75a" d="M44 31Q35 23 49 6Q48 16 53 20Q58 30 44 31"/><path fill="#fff4ae" d="M46 30Q42 26 49 19L51 29Z"/><path fill="#cc7643" d="M19 29L67 29Q84 23 77 37L65 42Q56 52 34 46Z"/><path stroke="#ffda91" stroke-width="3" d="M24 32H67M34 40H63"/>',
+      harvest:'<path fill="#eab765" d="M0 0h96v56H0z"/><circle cx="70" cy="16" r="10" fill="#fff2bd"/><path fill="#788454" d="M0 29Q40 17 96 40V56H0Z"/><path fill="#b57840" d="M0 45Q46 27 96 29V56H0Z"/>'+[-18,0,18].map(a=>'<g transform="rotate('+a+' 46 46)" stroke="#fff0aa" stroke-width="2"><path d="M46 48V10"/>'+[14,21,28].map(y=>'<path d="M40 '+(y-4)+'l6 7 6-7" fill="none"/>').join('')+'</g>').join(''),
+      grain:'<path fill="#93c2c6" d="M0 0h96v56H0z"/><circle cx="73" cy="13" r="9" fill="#ffedb5"/><path fill="#d69d5c" d="M0 32H96V56H0Z"/>'+[10,36,62].map(x=>'<g transform="translate('+x+' 0)"><path fill="#f5d19a" d="M0 45V27Q11 3 22 27V45Z"/><path fill="#874835" d="M0 27H22V31H0ZM8 45V35H14V45Z"/></g>').join('')
+    };
+    return '<svg aria-hidden="true" width="76" height="44" viewBox="0 0 96 56" style="border-radius:9px">'+art[kind]+'</svg>';
+  }
   function chapterBridgeHTML(b) {
     return b ? '<aside class="sq-chapter-bridge" style="text-align:left;margin:0 0 12px;padding:10px 12px;border-left:3px solid #688785;background:#e9f0e8;color:#283f3b;font:16px/1.45 sans-serif"><b>The story so far · '+esc(b.title)+'</b><div>'+esc(b.text)+'</div><small>'+esc(b.passage)+'</small></aside>' : '';
   }
@@ -6700,11 +6833,16 @@
       : '<div class="sq-v" style="font-style:normal;font-size:19px">' + esc(pg.text) + '</div>';
     const entering = st.shownI !== st.i, turned = st.shownI !== undefined && entering; st.shownI = st.i;
     // Opt-in presentation only. Re-reading gets the same scene; ready-chip redraws do not restart it.
+    if (entering && S.level.readingShot) {
+      const previous=S.readingShot;
+      S.readingShot=S.level.readingShot(api,pg);
+      if(previous && !S.readingShot) updateCamera(0,true);
+    }
     if (entering && S.level.storyScene) S.level.storyScene(api, pg, st.again);
     if (st.spokenI !== st.i) { st.spokenI = st.i; if (Speech.on()) speakPage(pg); S.stats.pages++; S.stats.chars += ((pg.title || '') + (pg.text || '') + (pg.connection ? pg.connection.text : '') + (pg.bridge ? pg.bridge.text : '')).length; S.stats.cards.push(pg.ref || pg.title || (pg.text || '').slice(0, 30)); }
-    UI.story.classList.toggle('sq-scene-reading',!!(pg.scene&&S.level.storyScene));
+    UI.story.classList.toggle('sq-scene-reading',!!(S.readingShot || (pg.scene&&S.level.storyScene)));
     UI.story.innerHTML = '<div class="sq-scroll' + (turned ? ' sq-turn' : '') + '" style="max-width:640px">' +
-      chapterBridgeHTML(pg.bridge) + (pg.art ? '<div style="font-size:64px;line-height:1.2">' + pg.art + '</div>' : '') +
+      chapterBridgeHTML(pg.bridge) + (S.level.recall && (pg.scene || pg.bridge) ? chapterEmblem(S.level.recall.kind) : pg.art ? '<div style="font-size:64px;line-height:1.2">' + pg.art + '</div>' : '') +
       (pg.title ? '<div class="sq-h">' + esc(pg.title) + '</div>' : '') + body + bibleConnectionHTML(pg.connection) +
       '<div style="margin-top:12px"><button class="sq-big" data-act="next">' + (st.i < st.pages.length - 1 ? 'Next ▶' : 'Continue ▶') +
       '</button><button class="sq-big sq-say" data-act="speak" title="Read it to me (RT / Q)">🔊</button></div>' + readyChips() + '<div class="sq-tag" style="margin-top:6px">' + (st.again ? 'Reading again • ' : '') + (st.i + 1) + ' / ' + st.pages.length +
@@ -6750,6 +6888,7 @@
     Speech.stop();
     S.phase = st.prev;
     S.story = null;
+    if(S.readingShot){S.readingShot=null; updateCamera(0,true);}
     if (S.level.storyScene) S.level.storyScene(api, null, st.again);
     if (st.onDone) st.onDone();
   }
@@ -6958,6 +7097,14 @@
   }
 
   function updateCamera(dt, snap) {
+    // Hold an authored shot only while its page is open. Leave the follow camera's target intact.
+    if(S.phase==='story' && S.readingShot && window.innerWidth>=1100 && window.innerHeight>=600){
+      const [x,y,z,d]=S.readingShot, offset=d*S.camera.aspect*.21;
+      S.camera.position.set(x+offset,y+d*.42,z+d);
+      S.camera.lookAt(x+offset,y,z);
+      S.camera.updateMatrixWorld();
+      return;
+    }
     const act = S.players.filter((p) => p.joined && !p.bubble);
     const list = act.length ? act : S.players.filter((p) => p.joined);
     if (!list.length) return;
@@ -7210,6 +7357,7 @@
       (ps.length > 1 ? '<div style="font-size:12px;margin-top:2px">Thank you, helpers! ' + helpers + '</div>' : '');
     const E = L.ending || {};
     const quiz = (L.quiz || []).map((q, qi) =>
+      (L.recall ? '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;color:#684523;font:bold 14px Georgia">'+chapterEmblem(L.recall.kind)+'<span>'+esc(L.recall.place)+'</span></div>' : '') +
       '<div class="sq-q">' + (qi + 1) + '. ' + esc(q.q) + (q.ref ? ' <span style="font-weight:normal;font-size:12px">(' + esc(q.ref) + ')</span>' : '') + '</div>' +
       q.options.map((o, oi) => '<button class="sq-opt" data-q="' + qi + '" data-o="' + oi + '">' + 'ABCD'[oi] + ') ' + esc(o) + '</button>').join('') +
       '<div class="sq-fb" id="sq-fb-' + qi + '"></div>').join('');
@@ -7257,8 +7405,9 @@
       else if (o === oi) b.classList.add('wrong');
     });
     const fb = document.getElementById('sq-fb-' + qi);
-    if (oi === q.answer) { fb.textContent = '✅ Correct! ' + (q.explain || ''); Audio.sfx('coin'); quizState.answered[qi] = true; if (qi < S.level.quiz.length - 1) { quizState.q = qi + 1; quizState.o = 0; } }
-    else { fb.textContent = 'Not quite — look at ' + (q.ref || 'the verse') + ' again!'; Audio.sfx('error'); }
+    const explanation=q.explain || S.level.recall?.answers[qi] || '';
+    if (oi === q.answer) { fb.textContent = '✅ Correct! ' + explanation; Audio.sfx('coin'); quizState.answered[qi] = true; if (qi < S.level.quiz.length - 1) { quizState.q = qi + 1; quizState.o = 0; } }
+    else { fb.textContent = 'Not quite — look at ' + (q.ref || 'the verse') + ' again!' + (S.level.recall?' '+explanation:''); Audio.sfx('error'); }
     focusQuiz();
   }
   function quizInput(inp) {
@@ -7406,6 +7555,7 @@
     S.time += dt;
     updateTouch(dt);
     pollGamepads();
+    routeTouchDevices();
     // global keys
     if (pressedKeys.KeyM) toast(Audio.toggleMute() ? '🔇 Sound off' : '🔊 Sound on', 1200);
     const inputs = S.players.map((p) => (p.joined ? readInput(p.device) : null));

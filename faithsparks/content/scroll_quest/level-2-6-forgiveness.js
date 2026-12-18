@@ -34,7 +34,7 @@ const LEVEL = {
   leafShape: 'round',
   spawn: [0, 38],
   bounds: { minX: -19, maxX: 19, minZ: -42, maxZ: 42 },
-  approach: ['meadow:lion', 'stones', 'crumbles'],   // the way in (engine): a stretch before the level's own start
+  approach: ['meadow:lion', 'stones', 'ledge'],   // the way in (engine): a stretch before the level's own start
   startMessage: "Call the scattered brothers together. Gather the gifts along the road, then head to Egypt with Benjamin.",
 
   intro: [
@@ -43,7 +43,7 @@ const LEVEL = {
   ],
 
   introStory: [
-    { art: '💔', title: 'What the brothers did', text: 'Years ago, Joseph\'s brothers hated him. They sold him as a slave and told their father he was dead. They never forgot it.' },
+    { art: '💔', title: 'What the brothers did', text: 'Years ago, Joseph\'s brothers hated him. They sold him as a slave. When Jacob saw Joseph’s bloodstained coat, he thought a wild animal had killed his son.' },
     { art: '😔', text: 'And they said one to another, We are verily guilty concerning our brother, in that we saw the anguish of his soul, when he besought us, and we would not hear; therefore is this distress come upon us.', ref: 'Genesis 42:21' }
   ],
 
@@ -59,6 +59,17 @@ const LEVEL = {
     message: 'Joseph forgave his brothers. God forgives us in Jesus, so we can forgive too!'
   },
 
+  recall: { kind:'grain', place:'Joseph’s house in Egypt', answers:[
+    'His brothers sold Joseph into Egypt.', 'Judah offered to stay in Benjamin’s place.',
+    'Joseph forgave his brothers. He kissed them and cried with them.'
+  ] },
+  readingShot(api,page) {
+    if(!page.scene)return null;
+    const offer=page.scene==='judah', reunion=page.scene==='embrace';
+    api.posePerson(CARAVAN.joseph,{dt:1,expression:offer?'worry':reunion?'calm':'wonder',
+      headPitch:offer ? .17 : 0,grip:reunion?[[-.6,.72,.32],[.6,.72,.32]]:null});
+    return offer?[-1,1,-32.6,6]:[1,1,-33.4,reunion?6:4];
+  },
   quiz: [
     { q: 'What had the brothers done to Joseph long ago?', ref: 'Genesis 45:4', options: ['Sold him into Egypt', 'Gave him a coat', 'Made him king'], answer: 0 },
     { q: 'What did Judah offer to do for Benjamin?', ref: 'Genesis 44:33', options: ['Run away', 'Stay as a servant in his place', 'Pay with gold'], answer: 1 },
@@ -99,17 +110,19 @@ const LEVEL = {
   build(api) {
     const T = api.THREE;
     api.follower({ x: 4, z: 36, kind: 'donkey', call: false, ride: true, seat: 0.95, rideSpeed: 1.3 });   // the brothers' asses carried the corn (Genesis 42:26): climb on and ride (Y)
-    const person = (robe, scarf, s, o) => api.person(robe, scarf, s, o);   // friendly round townsfolk (engine)
+    const person = (robe, scarf, s, o) => api.storyPerson(robe, scarf, s, o);   // friendly round townsfolk (engine)
     const [hx, hz] = CARAVAN.HOUSE;
 
     // --- the scattered brothers (Benjamin is the youngest) ---
     [[-14, 30, 0x9a3412, 1], [12, 25, 0x1d4ed8, 1], [-12, 10, 0x15803d, 1], [14, 3, 0x7c3aed, 1], [-5, -13, 0x0e7490, 0.8]].forEach(([x, z, robe, s], i) => {
       const f = api.follower({
-        x, z, kind: i === 4 ? 'Benjamin' : 'brother', mesh: person(robe, 0xf5f5f4, s),
+        x, z, kind: i === 4 ? 'Benjamin' : 'brother', mesh: person(robe, 0xf5f5f4, s, {beard:i<4}),
         deliverTo: { x: hx, z: hz, r: 3.5 },
         parkAt: (ff) => { const k = CARAVAN.brothers.indexOf(ff); return [hx - 4 + k * 2, api.terrain(hx - 4 + k * 2, hz - 2.6), hz - 2.6]; },
         onDeliver(p) {
           api.task('brothers');
+          const sack=new T.Mesh(new T.SphereGeometry(.45,10,8),api.mat(0xd8ae73));
+          sack.scale.y=1.4;sack.position.set(hx-2.8+i*.68,.48,hz-4.3);api.add(sack);
           api.servant(p, 4, 'for keeping the family together!');
           // (the task board counts it: no pop-up)
         }
@@ -137,7 +150,12 @@ const LEVEL = {
 
     // --- the windy stretch: stone windbreaks to shelter behind ---
     [[-7, 17], [3, 14], [-5, 9], [6, 6], [-2, 2]].forEach(([x, z]) => {
-      api.box({ x, z, w: 0.8, d: 3.2, h: 2.2, color: 0xa8a29e });
+      api.box({ x, z, w: 0.8, d: 3.2, h: 2.2, color: 0xd2ad78, tex:'stone' });
+      const shade=new T.Mesh(new T.PlaneGeometry(3.5,3.2,8,8),new T.MeshBasicMaterial({color:0x41301d,transparent:true,opacity:.22,depthWrite:false}));
+      shade.geometry.rotateX(-Math.PI/2);
+      const points=shade.geometry.attributes.position;
+      for(let j=0;j<points.count;j++)points.setY(j,api.terrain(x+1.8+points.getX(j),z+points.getZ(j))+.035);
+      shade.position.set(x+1.8,0,z);api.add(shade);
       CARAVAN.breaks.push([x, z]);
     });
     const sand = new T.Group();
@@ -159,8 +177,8 @@ const LEVEL = {
     api.box({ x: hx, z: hz - 8, w: 10, d: 6, h: 4, color: 0xf0e2c0 });
     [-4, 4].forEach((dx) => { const col = new T.Mesh(new T.CylinderGeometry(0.35, 0.35, 4, 10), api.mat(0xeab308)); col.position.set(hx + dx, 2, hz - 4.8); api.add(col); });
     const door = new T.Mesh(new T.BoxGeometry(1.8, 2.6, 0.1), api.mat(0x5b3a1a)); door.position.set(hx, 1.3, hz - 4.95); api.add(door);
-    const joseph = person(0xf5f5f4, 0xeab308); joseph.position.set(hx + 2, api.terrain(hx + 2, hz - 3.8), hz - 3.8); api.add(joseph);
-    const collar = new T.Mesh(new T.TorusGeometry(0.33, 0.06, 6, 16), api.mat(0xeab308)); collar.rotation.x = Math.PI / 2; collar.position.y = 1.12; joseph.add(collar);
+    const joseph = person(0xf5f5f4, 0xeab308,1.04,{}); CARAVAN.joseph=joseph; joseph.position.set(hx + 1, api.terrain(hx + 1, hz - 3.8), hz - 3.8); api.add(joseph);
+    const collar = new T.Mesh(new T.TorusGeometry(0.33, 0.06, 6, 16), api.mat(0xeab308)); collar.rotation.x = Math.PI / 2; collar.position.y = .98; joseph.userData.storyActor.body.add(collar);
     [[12, -38], [-14, -28], [14, -30]].forEach(([x, z]) => api.box({ x, z, w: 4, d: 4, h: 3, color: 0xe2d1ad }));
 
     // --- fragment 1: a spring up to a high rock ---
@@ -193,6 +211,8 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    for(const brother of CARAVAN.brothers)api.posePerson(brother.mesh,{dt,stride:brother.state==='follow'?1:0,expression:CARAVAN.told?'calm':'worry'});
+    api.posePerson(CARAVAN.joseph,{dt,expression:CARAVAN.told?'calm':'listen'});
     // sand gusts: 3 seconds calm, 2 seconds of wind from the west
     CARAVAN.gustT += dt;
     const cyc = CARAVAN.gustT % 5;
@@ -231,10 +251,10 @@ const LEVEL = {
       if (t > 0.5 && !CARAVAN.told) {
         CARAVAN.told = true;
         api.story([
-          { art: '🤝', title: 'Judah\'s offer', text: 'Now therefore, I pray thee, let thy servant abide instead of the lad a bondman to my lord; and let the lad go up with his brethren.', ref: 'Genesis 44:33' },
-          { art: '😭', text: 'And Joseph said unto his brethren, Come near to me, I pray you. And they came near. And he said, I am Joseph your brother, whom ye sold into Egypt.', ref: 'Genesis 45:4' },
-          { art: '💛', text: 'Now therefore be not grieved, nor angry with yourselves, that ye sold me hither: for God did send me before you to preserve life.', ref: 'Genesis 45:5' },
-          { art: '🫂', text: 'Moreover he kissed all his brethren, and wept upon them: and after that his brethren talked with him.', ref: 'Genesis 45:15' },
+          { scene: 'judah', art: '🤝', title: 'Judah\'s offer', text: 'Now therefore, I pray thee, let thy servant abide instead of the lad a bondman to my lord; and let the lad go up with his brethren.', ref: 'Genesis 44:33' },
+          { scene: 'reveal', art: '😭', text: 'And Joseph said unto his brethren, Come near to me, I pray you. And they came near. And he said, I am Joseph your brother, whom ye sold into Egypt.', ref: 'Genesis 45:4' },
+          { scene: 'comfort', art: '💛', text: 'Now therefore be not grieved, nor angry with yourselves, that ye sold me hither: for God did send me before you to preserve life.', ref: 'Genesis 45:5' },
+          { scene: 'embrace', art: '🫂', text: 'Moreover he kissed all his brethren, and wept upon them: and after that his brethren talked with him.', ref: 'Genesis 45:15' },
           { art: '✝️', title: 'Forgiven', text: 'Joseph forgave the brothers who hurt him. On the cross, Jesus forgave too. He took our place, as Judah offered to take Benjamin\'s.' }
         ], () => { CARAVAN.endT = api.time; });
       }

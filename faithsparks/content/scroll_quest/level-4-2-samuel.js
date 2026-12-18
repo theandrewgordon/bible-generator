@@ -64,6 +64,20 @@ const LEVEL = {
     message: 'God spoke to young Samuel, and Samuel listened and told the truth, even when it was hard.'
   },
 
+  recall: { kind:'lamp', place:'A night at Shiloh', answers:[
+    'Samuel ran to Eli because he thought Eli had called.',
+    'Eli taught him to answer, “Speak, LORD; for thy servant heareth.”',
+    'Samuel told Eli everything, even God’s judgment on Eli’s house.'
+  ] },
+  readingShot(api,page) {
+    if(!page.scene)return null;
+    const eli=page.scene==='eli', morning=page.scene==='morning';
+    api.posePerson(SAM.eli,{dt:1,talking:eli,expression:eli?'listen':'worry'});
+    api.posePerson(SAM.boy.m,{dt:1,expression:morning?'worry':'listen',headPitch:-.16});
+    if(eli)return [-12.5,1,12.6,4.8];
+    if(morning)return [1,1.45,-7,7];
+    return [SAM.boy.x,.82,SAM.boy.z,4];
+  },
   quiz: [
     { q: 'Who did Samuel think was calling him?', ref: '1 Samuel 3:5', options: ['His mother', 'Eli', 'A soldier'], answer: 1 },
     { q: 'What did Eli tell Samuel to say?', ref: '1 Samuel 3:9', options: ['"Go away"', '"Speak, LORD; for thy servant heareth"', '"Wait until morning"'], answer: 1 },
@@ -115,7 +129,7 @@ const LEVEL = {
     SAM.entryLights=[];
     [[-5,76],[5.5,68],[5.5,58],[-4,50]].forEach(([x,z],i)=>{
       const y=api.groundAt(x,z),stand=new T.Mesh(new T.CylinderGeometry(.06,.09,2.4,8),api.texMat(0x725036,'wood'));stand.position.set(x,y+1.2,z);api.add(stand);
-      const lamp=new T.Mesh(new T.SphereGeometry(.16,10,8),new T.MeshBasicMaterial({color:0xffd79a}));lamp.position.set(x,y+2.4,z);api.add(lamp);
+      const lamp=new T.Mesh(new T.SphereGeometry(.16,10,8),new T.MeshBasicMaterial({color:0xffd79a}));lamp.position.set(x,y+2.4,z);api.add(lamp); api.addGlow(lamp,0xffc56a,2.8,.53);
       const light=new T.PointLight(0xffc46b,.65,9,2);light.position.copy(lamp.position);api.add(light);SAM.entryLights.push(light);
     });
     api.leaves([[0,78],[3,66,1.8],[3,63,2.6],[3,60,2.6],[3,57.5,2.6],[1.6,53.5,1.8],[0,49],[0,45]]);
@@ -124,14 +138,25 @@ const LEVEL = {
 
     // --- the house of the LORD: the tent, the lamp of God glowing inside ---
     api.box({ x: 0, z: -14, w: 8, d: 12, h: 3.6, color: 0x5b4030, tex: null, house: false });   // covered with skins (Exodus 26:14)
-    const door = new T.Mesh(new T.PlaneGeometry(4, 3), api.mat(0x6d28d9)); door.position.set(0, 1.5, -7.98); api.add(door);
+    SAM.curtains=[-1,1].map(side=>{
+      const panel=new T.Mesh(new T.PlaneGeometry(2,3),api.texMat(0x644394,'cloth'));
+      panel.position.set(side,1.5,-7.96);api.add(panel);
+      const border=new T.Mesh(new T.PlaneGeometry(.11,3),api.mat(0xf2c674));
+      border.position.set(-side*.87,0,.01);panel.add(border);return panel;
+    });
+    const entrance=new T.Mesh(new T.PlaneGeometry(4,3),new T.MeshBasicMaterial({color:0x382519}));
+    entrance.position.set(0,1.5,-7.98);api.add(entrance);
     const lampGlow = new T.PointLight(0xffc46b, 1.3, 12, 2); lampGlow.position.set(0, 2.4, -6.6); api.add(lampGlow);
-    const lamp = new T.Mesh(new T.SphereGeometry(0.18, 10, 8), new T.MeshBasicMaterial({ color: 0xffd38a })); lamp.position.set(1.6, 2.2, -7.7); api.add(lamp);
+    const lamp = new T.Mesh(new T.SphereGeometry(0.18, 10, 8), new T.MeshBasicMaterial({ color: 0xffd38a })); lamp.position.set(1.6, 2.2, -7.7); api.add(lamp); api.addGlow(lamp,0xffc56a,2.8,.53);
     // Samuel's sleeping place (a mat), Eli's room
-    const mat = new T.Mesh(new T.BoxGeometry(1.2, 0.1, 2), api.mat(0x92400e)); mat.position.set(SAM.PLACE[0], 0.05, SAM.PLACE[1]); api.add(mat);
+    const mat = new T.Mesh(new T.BoxGeometry(1.2, 0.1, 2), api.texMat(0xa45630,'cloth')); mat.position.set(SAM.PLACE[0], 0.05, SAM.PLACE[1]); api.add(mat);
+    for(const end of [-1,1])for(const edge of [.72,.85]){
+      const thread=new T.Mesh(new T.BoxGeometry(1.18,.01,.055),api.mat(0xf7d791));
+      thread.position.set(0,.052,end*edge);mat.add(thread);
+    }
     api.box({ x: -12, z: 18, w: 6, d: 8, h: 3.2, color: 0xc9b089, house: true });
-    const eli = api.person(0x57534e, 0xe7e5e4, 1, { age: 'elder', beard: true }); eli.position.set(-13.4, 0, 12.8); api.add(eli);
-    const boy = api.person(0x1d4ed8, 0xf5f5f4, 1, { age: 'child' }); boy.position.set(SAM.PLACE[0], 0, SAM.PLACE[1] - 1); api.add(boy);
+    const eli = SAM.eli = api.storyPerson(0x57534e, 0xe7e5e4, 1, { age: 'elder', beard: true }); eli.position.set(-13.4, 0, 12.8); api.add(eli);
+    const boy = api.storyPerson(0x1d4ed8, 0xf5f5f4, 1, { age: 'child' }); boy.position.set(SAM.PLACE[0], 0, SAM.PLACE[1] - 1); api.add(boy);
     SAM.boy = { m: boy, x: SAM.PLACE[0], z: SAM.PLACE[1] - 1 };
 
     // --- the courtyard: the evening round, picked up on the way ---
@@ -175,7 +200,7 @@ const LEVEL = {
     SAM.lampFragment.mesh.visible = false;
     [[10.5, 40.6, 2.0], [13, 38, 5.0]].forEach(([x, z, y], i) => {
       const flame = new T.Mesh(new T.SphereGeometry(0.14, 8, 6), new T.MeshBasicMaterial({ color: 0xffcf70 }));
-      flame.position.set(x + 0.5, y + 0.7, z); flame.visible = false; api.add(flame);
+      flame.position.set(x + 0.5, y + 0.7, z); flame.visible = false; api.add(flame); api.addGlow(flame,0xffb347,2.3,.65);
       const lamp = { lit: false, flame }; SAM.lamps.push(lamp);
       api.interact({ x, z, y, r: 1.6, vRange: 1.5, label: i ? 'Light lantern 2' : 'Light lantern 1',
         can: () => (!i || SAM.lamps[0].lit ? true : 'Follow the lantern trail: light lantern 1 on the lower ledge first.'),
@@ -210,7 +235,7 @@ const LEVEL = {
     if (SAM.stage !== 'wait') return;
     SAM.stage = 'toEli';
     api.story([
-      { art: '👂', title: 'Samuel!', text: 'That the LORD called Samuel: and he answered, Here am I.', ref: '1 Samuel 3:4' }
+      { scene: 'call', art: '👂', title: 'Samuel!', text: 'That the LORD called Samuel: and he answered, Here am I.', ref: '1 Samuel 3:4' }
     ], () => { SAM.path = SAM.TO_ELI; SAM.seg = 0; SAM.walking = true; api.toast('🏃 Samuel runs to Eli. Go with him!', 3000); });
   },
 
@@ -236,6 +261,9 @@ const LEVEL = {
       api.toast('🌙 Night. "Samuel was laid down to sleep" near the lamp of God (1 Samuel 3:3). Sit by him.', 4000);
     }
     // Samuel walks only while someone is near him (the group stays together)
+    api.posePerson(SAM.eli,{dt,expression:SAM.stage==='back'?'listen':'worry'});
+    const walking=SAM.walking && api.near(SAM.boy.x,SAM.boy.z,4.5).length>0;
+    api.posePerson(SAM.boy.m,{dt,stride:walking?1:0,expression:SAM.stage==='spoke'?'worry':'listen'});
     if (SAM.walking && SAM.path) {
       const b = SAM.boy, tgt = SAM.path[Math.min(SAM.seg + 1, SAM.path.length - 1)];
       const near = api.near(b.x, b.z, 4.5).length > 0;
@@ -252,13 +280,13 @@ const LEVEL = {
     if (SAM.stage === 'toEli') {
       SAM.stage = 'back';
       api.story([
-        { art: '🧓', title: '"I called not"', text: 'And he ran unto Eli, and said, Here am I; for thou calledst me. And he said, I called not; lie down again. And he went and lay down.', ref: '1 Samuel 3:5' },
-        { art: '🔁', title: 'Again, and a third time', text: 'The LORD called again, and Samuel ran to Eli again. The third time, Eli understood that it was the LORD calling the boy. He told Samuel to lie down and, if he was called, to answer: "Speak, LORD; for thy servant heareth" (1 Samuel 3:6–9).' }
+        { scene: 'eli', art: '🧓', title: '"I called not"', text: 'And he ran unto Eli, and said, Here am I; for thou calledst me. And he said, I called not; lie down again. And he went and lay down.', ref: '1 Samuel 3:5' },
+        { scene: 'eli', art: '🔁', title: 'Again, and a third time', text: 'The LORD called again, and Samuel ran to Eli again. The third time, Eli understood that it was the LORD calling the boy. He told Samuel to lie down and, if he was called, to answer: "Speak, LORD; for thy servant heareth" (1 Samuel 3:6–9).' }
       ], () => { SAM.path = SAM.BACK; SAM.seg = 0; SAM.walking = true; api.toast('🪔 Walk back with Samuel along the upper walkway to his place.', 3500); });
     } else if (SAM.stage === 'back') {
       SAM.stage = 'spoke';
       api.story([
-        { art: '🙏', title: 'Speak; for thy servant heareth', text: 'And the LORD came, and stood, and called as at other times, Samuel, Samuel. Then Samuel answered, Speak; for thy servant heareth.', ref: '1 Samuel 3:10' }
+        { scene: 'reply', art: '🙏', title: 'Speak; for thy servant heareth', text: 'And the LORD came, and stood, and called as at other times, Samuel, Samuel. Then Samuel answered, Speak; for thy servant heareth.', ref: '1 Samuel 3:10' }
       ]);
     }
   },
@@ -289,8 +317,9 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !SAM.told) {
         SAM.told = true;
+        SAM.curtains.forEach(panel=>{panel.scale.x=.22;panel.position.x*=1.78;});
         api.story([
-          { art: '🌅', title: 'A hard message', text: 'In the morning Samuel opened the doors (1 Samuel 3:15). God\'s message was hard: He would judge Eli\'s family, because Eli\'s sons did wicked things and Eli did not stop them (1 Samuel 3:13). Samuel was afraid, but he told Eli everything and hid nothing. Eli said, "It is the LORD: let him do what seemeth him good" (1 Samuel 3:18).' },
+          { scene: 'morning', art: '🌅', title: 'A hard message', text: 'Samuel opened the doors. He was afraid. God would judge Eli’s family because his sons did evil and Eli did not stop them. Samuel told Eli everything (1 Samuel 3:13–18).' },
           { art: '🌱', title: 'Samuel grew', text: 'And Samuel grew, and the LORD was with him, and did let none of his words fall to the ground.', ref: '1 Samuel 3:19' }
         ], () => { SAM.endT = api.time; api.sfx('win'); });
       }

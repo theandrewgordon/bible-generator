@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "114592f50aaee8dcf0f4aec7da9338bd1b4ec9e0286c0629651fd575994d4ec7",
+  "engineSha256": "6636154ce177cd9f240f050c8b213d07be4b27d8f7d3a825fb52fbbc81ce2818",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -1892,7 +1892,7 @@
         {
           "art": "💔",
           "title": "What the brothers did",
-          "text": "Years ago, Joseph's brothers hated him. They sold him as a slave and told their father he was dead. They never forgot it."
+          "text": "Years ago, Joseph's brothers hated him. They sold him as a slave. When Jacob saw Joseph’s bloodstained coat, he thought a wild animal had killed his son."
         },
         {
           "art": "😔",
@@ -1967,9 +1967,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "189ddd6543c95711": {
+        "8d27933c67d5ac25": {
           "title": "What the brothers did",
-          "text": "Years ago, Joseph's brothers hated him. They sold him as a slave and told their father he was dead. They never forgot it.",
+          "text": "Years ago, Joseph's brothers hated him. They sold him as a slave. When Jacob saw Joseph’s bloodstained coat, he thought a wild animal had killed his son.",
           "ref": "",
           "kind": "narration"
         },
@@ -2009,6 +2009,13 @@
           "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
           "ref": "Ephesians 6:14",
           "kind": "scripture"
+        },
+        "c98cf4fd27fff3d2": {
+          "title": "The story so far",
+          "text": "The grain Joseph stored fed hungry people. Now his own brothers came to Egypt for food. They did not recognize him.",
+          "ref": "",
+          "passage": "Genesis 41:56–57; Genesis 42:1–8",
+          "kind": "narration"
         },
         "7b49d750cecf1b0f": {
           "title": "Bible passage",
@@ -3916,6 +3923,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "627eae62ddea6a67": {
+          "title": "The story so far",
+          "text": "Hannah prayed for a son. She brought Samuel to serve the LORD with Eli. Each year she made him a little coat.",
+          "ref": "",
+          "passage": "1 Samuel 1:20–28; 1 Samuel 2:18–19",
+          "kind": "narration"
+        },
         "7c0c7d99171c4544": {
           "title": "Bible passage",
           "text": "That the LORD called Samuel: and he answered, Here am I.",
@@ -3934,9 +3948,9 @@
           "ref": "",
           "kind": "dialogue"
         },
-        "87f63cb3da7cb1ec": {
+        "c95b81654b5ed099": {
           "title": "Game dialogue",
-          "text": "In the morning Samuel opened the doors (1 Samuel 3:15). God's message was hard: He would judge Eli's family, because Eli's sons did wicked things and Eli did not stop them (1 Samuel 3:13). Samuel was afraid, but he told Eli everything and hid nothing. Eli said, \"It is the LORD: let him do what seemeth him good\" (1 Samuel 3:18).",
+          "text": "Samuel opened the doors. He was afraid. God would judge Eli’s family because his sons did evil and Eli did not stop them. Samuel told Eli everything (1 Samuel 3:13–18).",
           "ref": "",
           "kind": "dialogue"
         }

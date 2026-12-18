@@ -59,6 +59,21 @@ const LEVEL = {
     message: 'God took care of Ruth and Naomi through Boaz\'s kindness. Their family line led to King David, and to Jesus.'
   },
 
+  recall: { kind:'harvest', place:'Bethlehem at barley harvest', answers:[
+    'Ruth chose to stay with Naomi.', 'Boaz asked the workers to leave extra grain for Ruth.',
+    'Ruth’s son Obed was Jesse’s father. Jesse was David’s father.'
+  ] },
+  readingShot(api,page) {
+    if(page.scene==='boaz'){
+      api.posePerson(RUTH.boaz,{dt:1,talking:true,expression:'calm'});
+      return [3,1,27,4];
+    }
+    if(page.scene==='home'){
+      api.posePerson(RUTH.naomi,{dt:1,expression:'wonder',cheer:true});
+      return [0,1,-32,6];
+    }
+    return null;
+  },
   quiz: [
     { q: 'What did Ruth say to Naomi?', ref: 'Ruth 1:16', options: ['"Go home without me"', '"Whither thou goest, I will go"', '"I will go back to Moab"'], answer: 1 },
     { q: 'What did Boaz tell his young men to do for Ruth?', ref: 'Ruth 2:16', options: ['Send her away', 'Let fall some handfuls on purpose for her', 'Make her pay'], answer: 1 },
@@ -99,6 +114,7 @@ const LEVEL = {
       if (Math.abs(rx) < 2) continue;
       for (let z = 38; z > -16; z -= 0.8) {
         if (Math.abs(z - 20) < 1.6 || (z < 1 && z > -2)) continue;
+        if (rx === 2 && z >= 26 && z <= 29) continue; // keep Boaz visible from the path
         for (let k = 0; k < 2; k++) points.push([rx + 1.2 + k * 0.5 + Math.sin(z * 3 + k) * 0.15, z > -2 ? 0 : 2, z]);
       }
     }
@@ -217,6 +233,7 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    RUTH.store.visible=api.taskDone('home');
     if (RUTH.bridgeOpen && RUTH.bridgeT < 0.18) {
       RUTH.bridgeT = Math.min(0.18, RUTH.bridgeT + dt);
       const k = RUTH.bridgeT / 0.18;
@@ -231,7 +248,7 @@ const LEVEL = {
     if (!RUTH.metBoaz && api.near(RUTH.BOAZ[0], RUTH.BOAZ[1], 3.6).length) {
       RUTH.metBoaz = true; RUTH.boaz.userData.storyActor.talkUntil = api.time + 6;
       api.story([
-        { art: '🧔', title: 'Boaz is kind to Ruth', text: 'The LORD recompense thy work, and a full reward be given thee of the LORD God of Israel, under whose wings thou art come to trust.', ref: 'Ruth 2:12' }
+        { scene: 'boaz', art: '🧔', title: 'Boaz is kind to Ruth', text: 'The LORD recompense thy work, and a full reward be given thee of the LORD God of Israel, under whose wings thou art come to trust.', ref: 'Ruth 2:12' }
       ], () => api.toast('🌾 Boaz tells his young men: "let fall also some of the handfuls of purpose for her" (Ruth 2:16).', 4000));
     }
     if (!RUTH.saidDone && api.taskDone('glean')) {
@@ -251,12 +268,15 @@ const LEVEL = {
     const straw = api.texMat(0xd8b25a, 'weave'), strawDark = api.texMat(0xb48f3e, 'weave');
 
     // sheaves standing in the harvested rows ("among the sheaves", Ruth 2:7)
-    const sheaf = (x, z, lean) => {
-      const sh = new T.Group(); sh.position.set(x, api.terrain(x, z) + (z < -2 && z > -16 ? 2 : 0), z); sh.rotation.set(lean, x * 3.1, lean * 0.6); g.add(sh);
+    const sheaf = (x, z, lean, parent=g) => {
+      const sh = new T.Group(); sh.position.set(x, api.terrain(x, z) + (z < -2 && z > -16 ? 2 : 0), z); sh.rotation.set(lean, x * 3.1, lean * 0.6); parent.add(sh);
       M(new T.CylinderGeometry(0.16, 0.3, 0.95, 8), straw, 0, 0.48, 0, sh);
       M(new T.ConeGeometry(0.3, 0.42, 8), strawDark, 0, 1.12, 0, sh).rotation.x = Math.PI;
       M(new T.TorusGeometry(0.19, 0.035, 6, 10), wood, 0, 0.62, 0, sh).rotation.x = Math.PI / 2;
     };
+    const store=RUTH.store=new T.Group();
+    for(let i=0;i<3;i++)sheaf(-3.35+i*.48,-32.65, .1*(i-1),store);
+    store.visible=false;api.add(store);
     for (let rx = -12; rx <= 12; rx += 8) for (let z = 36; z > -15; z -= 5.3) {
       if (Math.abs(z - 20) < 2.2 || (z < 2 && z > -3) || Math.abs(rx) < 2) continue;
       sheaf(rx + 0.4, z + (rx % 3), 0.06); sheaf(rx + 0.85, z + (rx % 3) + 0.4, -0.08);
@@ -366,7 +386,7 @@ const LEVEL = {
       if (t > 0.5 && !RUTH.told) {
         RUTH.told = true;
         api.story([
-          { art: '🏠', title: 'Home to Naomi', text: 'And she took it up, and went into the city: and her mother in law saw what she had gleaned:', ref: 'Ruth 2:18' },
+          { scene: 'home', art: '🏠', title: 'Home to Naomi', text: 'And she took it up, and went into the city: and her mother in law saw what she had gleaned:', ref: 'Ruth 2:18' },
           { art: '💍', title: 'Later: a redeemer', text: 'Later Boaz married Ruth. As the close relative, he bought back Naomi\'s family land and took care of them (Ruth 4:9–13). He is called a redeemer: a picture of Jesus, who buys us back.' },
           { art: '👶', title: 'Obed, Jesse, David', text: 'And the women her neighbours gave it a name, saying, There is a son born to Naomi; and they called his name Obed: he is the father of Jesse, the father of David.', ref: 'Ruth 4:17' }
         ], () => { RUTH.endT = api.time; api.sfx('win'); });

@@ -1,25 +1,25 @@
 {
-  "builtAt": "2026-11-23T00:09:59.349Z",
-  "sourceSha256": "8b070984b9439c4edddaabc56060da4f66e434966b8505fe7ef48f8920176050",
-  "engineSha256": "114592f50aaee8dcf0f4aec7da9338bd1b4ec9e0286c0629651fd575994d4ec7",
+  "builtAt": "2026-12-18T11:53:04.501Z",
+  "sourceSha256": "f01e158564ac6106b78f52c1a54333553114bdc49f15f1e5133cfb855e53d114",
+  "engineSha256": "6636154ce177cd9f240f050c8b213d07be4b27d8f7d3a825fb52fbbc81ce2818",
   "edition": "full",
   "version": "0.2.1",
   "levels": 54,
   "files": [
     {
       "file": "START-HERE.txt",
-      "bytes": 530,
-      "sha256": "19dd6124a3aaba676877939022bc460d972ca70f8cd622c167a3141f49506eec"
+      "bytes": 765,
+      "sha256": "1ff237c1a0e565e89934511ec31932a26b6d72963dbfc5d8d48fc97c598e1ca9"
     },
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "13e81dfec2ca7490ff53cea5429642e970327fcc050403519d12b1b4caf4422d"
+      "sha256": "d29f35c8f880ee76da00c6d66fc9b9e48dcf897706a863decda36b04df8c4177"
     },
     {
       "file": "engine.js",
-      "bytes": 554769,
-      "sha256": "114592f50aaee8dcf0f4aec7da9338bd1b4ec9e0286c0629651fd575994d4ec7"
+      "bytes": 567539,
+      "sha256": "6636154ce177cd9f240f050c8b213d07be4b27d8f7d3a825fb52fbbc81ce2818"
     },
     {
       "file": "index.html",
@@ -78,8 +78,8 @@
     },
     {
       "file": "level-2-6-forgiveness.js",
-      "bytes": 14408,
-      "sha256": "f6a8d2b573cee4724fb92c52fe23e8630d6ee25bde75c18f4187c6fe154a613e"
+      "bytes": 16008,
+      "sha256": "b1112f644d61d46504972e1de7de3479ff999d59a3e3af707d6b1fe9b8c31d39"
     },
     {
       "file": "level-3-1-reeds.js",
@@ -128,13 +128,13 @@
     },
     {
       "file": "level-4-1-ruth.js",
-      "bytes": 25458,
-      "sha256": "8884c59d55b36325a3288040ae02a882f22c08842907b8ab39d424d4cb50e50b"
+      "bytes": 26349,
+      "sha256": "a863157c0fef0b3668497df41d96d63aba5370807c76240213548b89703c3615"
     },
     {
       "file": "level-4-2-samuel.js",
-      "bytes": 19958,
-      "sha256": "ce47f99df2335ef3a7c2197124977e50e259f429917d9f60652a29d7080bdc8a"
+      "bytes": 21629,
+      "sha256": "986b5ce9529fb93ae39176c9837bc6598d5a11cbb6a305a233bdb4e5f8b4efbe"
     },
     {
       "file": "level-4-3-hills.js",
