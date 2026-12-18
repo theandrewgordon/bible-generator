@@ -87,3 +87,26 @@ def test_nested_assets_and_audio_ranges(client, plus_visitor):
 @pytest.mark.parametrize('path', ['../app.py', 'desktop/main.cjs', 'tests/run.js', 'models/../../app.py', 'missing.js'])
 def test_unlisted_paths_are_rejected(client, plus_visitor, path):
     assert client.get('/labs/scroll-quest/bundle/' + path).status_code == 404
+
+
+def test_play_establishes_learning_session_before_parallel_frame_requests(client, plus_visitor, monkeypatch):
+    from flask import session
+
+    def fresh_member():
+        # The standard plus_visitor seeds a token. Simulate launching directly without one.
+        session.setdefault('user_email', 'member@example.test')
+        session.setdefault('user_info', {'email': 'member@example.test'})
+
+    monkeypatch.setitem(website.app.before_request_funcs, None, [fresh_member, website.require_labs_access])
+
+    # A delayed response from the game iframe must carry the same session as the study panel.
+    with client.session_transaction() as state:
+        state.pop('_csrf_token', None)
+    assert client.get('/labs/scroll-quest/play').status_code == 200
+    with client.session_transaction() as state:
+        token = state.get('_csrf_token')
+    assert token
+    assert client.get('/labs/scroll-quest/learning/session').get_json()['csrf'] == token
+    assert client.get('/labs/scroll-quest/play').status_code == 200
+    with client.session_transaction() as state:
+        assert state['_csrf_token'] == token
