@@ -87,6 +87,36 @@
     @keyframes bobRoute{50%{transform:translate(-50%,-63%)}}
     @media(prefers-reduced-motion:no-preference){#journey button.next{animation:bobRoute 2s ease-in-out infinite}}
   </style>
+  <style>
+    #atlas-open,#atlas-view button{cursor:pointer;font:bold 16px system-ui;border:1px solid #79b9ab;border-radius:25px;background:#155057;color:#fff4cd;padding:10px 20px}
+    #atlas-open{margin:8px auto 14px}
+    #atlas-view{max-width:none;max-height:none;width:100%;height:100%;padding:0;border:none;background:#103841;color:#fff4cd;text-align:center}
+    #atlas-view[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+    #atlas-view header,#atlas-view footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(14px,env(safe-area-inset-left));font:600 16px system-ui}
+    #atlas-view footer{justify-content:center;border-top:3px solid #ffd77f}
+    #atlas-view button:disabled{opacity:.52;cursor:default}
+    #atlas-view button:focus-visible,#atlas-open:focus-visible{outline:3px solid #ffcf60}
+    #atlas-view #atlas-play{color:#412812;background:#ffd477;border-color:#ffe999;min-width:110px}
+    #atlas-sea{width:100%;height:100%;touch-action:none;outline:none}
+    #atlas-name{font:700 22px Georgia;color:#ffe498}
+    #atlas-task{font:normal 15px system-ui;color:#fff;margin-top:3px}
+    #atlas-view article{width:min(55vw,600px)}
+    #atlas-view #atlas-music{font-size:14px;padding:8px 12px}
+    @media(max-width:940px){#atlas-view aside{display:none}}
+    #atlas-view aside{font-size:14px;color:#b4e9df}
+    @media(max-width:720px){
+      #atlas-view aside{display:none}
+      #atlas-view footer{display:grid;grid-template-columns:auto 1fr auto;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+      #atlas-view article{grid-row:1;grid-column:1/-1;width:auto}
+      #atlas-name{font-size:19px}
+    }
+    @media(max-height:500px){
+      #atlas-view header,#atlas-view footer{display:flex;padding:4px 10px;gap:6px;font-size:14px}
+      #atlas-view button{padding:6px 13px}
+      #atlas-name{font-size:17px}
+      #atlas-task{font-size:12px}
+    }
+  </style>
 </head>
 <body>
   <h1>📜 Scroll Quest</h1>
@@ -95,6 +125,7 @@
   <div id="home">
     <a id="continue" class="big" hidden>▶ Continue</a>
     <a id="again" class="big small" hidden>🔁 Play again</a>
+    <button hidden id="atlas-open">Explore the islands · M / Y</button>
     <div id="tiles"></div>
   </div>
   <div id="shelf" class="panel" hidden>
@@ -217,6 +248,15 @@
 
   <p class="tip">Up to 4 players. Pick a world, then a level, with the D-pad (or arrow keys) and A (or Enter). B / Esc goes back; LB / RB change world. In the lobby: press A on a controller (the first one is Player 1), E for the WASD keys, or Enter for the arrow keys.</p>
   <button id="reset" hidden>Start over (clear saved progress)</button>
+  <dialog id="atlas-view" aria-label="Chapter islands">
+    <header><button id="atlas-back">‹ Back</button><aside>Arrows / stick to walk · Swipe / bumpers to travel · Enter / A to play</aside><button id="atlas-music" aria-pressed="false">♫ Music</button><span id="atlas-number"></span></header>
+    <canvas id="atlas-sea" tabindex="0" aria-label="Walk between chapters with arrow keys"></canvas>
+    <footer><button id="atlas-prev" aria-label="Previous island">◀</button>
+      <article aria-live="polite"><div id="atlas-name"></div><div id="atlas-task"></div></article>
+      <button id="atlas-play">Play</button><button id="atlas-next" aria-label="Next island">▶</button></footer>
+  </dialog>
+  <script src="three.min.js"></script>
+  <script src="atlas.js"></script>
   <script src="build-info.js"></script>
   <script src="save-store.js"></script>
   <script src="save-ui.js"></script>
@@ -426,8 +466,22 @@
       let track=null;
       function stopMapMusic(){
         if(track){track.pause();track=null;}
+        const sound=document.getElementById('atlas-music');
+        sound.textContent='♫ Music';sound.setAttribute('aria-pressed','false');
         musicButton.setAttribute('aria-pressed','false');
         musicButton.textContent='♫ Listen to this world  ·  X';
+      }
+      function atlasMusic(world){
+        const sound=document.getElementById('atlas-music');
+        if(track){stopMapMusic();return;}
+        const vol=Math.max(0,Math.min(1,Number(get('musicVolume'))/100));
+        if(get('sound')==='off'||!vol){sound.textContent='Sound off';return;}
+        const song=track=new Audio('sounds/journey-'+world+'.mp3');
+        song.volume=vol*(get('sound')==='quiet' ? .28 : .65);
+        song.loop=true;sound.textContent='Ⅱ Music';sound.title=movements[world];
+        sound.setAttribute('aria-pressed','true');
+        song.onerror=()=>{if(track===song)stopMapMusic();};
+        song.play()?.catch(song.onerror);
       }
       function toggleMapMusic(){
         if(!current||track){stopMapMusic();return;}
@@ -553,7 +607,10 @@
       function choose() { var a = items()[i]; if (a) a.click(); }
       function back() { if (!big.hidden) { big.hidden = true; return; } if (current || panel) showHome(); }
       document.addEventListener('keydown', function (e) {
+        if(window.SQAtlas?.active)return;
         var k = e.key;
+        if(!panel&&k.toLowerCase()==='m'&&!e.repeat&&!e.metaKey&&!e.ctrlKey){openAtlas();return;}
+        if(e.target.id==='atlas-open'&&(k==='Enter'||k===' '))return;
         if(current&&(k==='x'||k==='X')&&!e.repeat){toggleMapMusic();return;}
         if(current&&(k==='Enter'||k===' ')&&e.target.closest?.('#journey button,#journey-score'))return;
         if (k === 'ArrowDown') { e.preventDefault(); move('down'); }
@@ -571,8 +628,10 @@
           var p = pads[n]; if (!p || !p.connected) continue;
           var b = function (k) { return !!(p.buttons[k] && p.buttons[k].pressed); };
           var st = { down: b(13) || p.axes[1] > 0.6, up: b(12) || p.axes[1] < -0.6, left: b(14) || p.axes[0] < -0.6, right: b(15) || p.axes[0] > 0.6,
-            music:b(2), a: b(0) || b(9), back: b(1), lb: b(4), rb: b(5) };
+            atlas:b(3), music:b(2), a: b(0) || b(9), back: b(1), lb: b(4), rb: b(5) };
           var was = prev[n] || {};
+          if(window.SQAtlas?.active){window.SQAtlas.pad(st,was);prev[n]=st;continue;}
+          if(!panel&&st.atlas&&!was.atlas){openAtlas();prev[n]=st;continue;}
           var dirs = ['down', 'up', 'left', 'right'], movedNow = false;
           dirs.forEach(function (d) { if (st[d] && (!was[d] || held > 18)) { move(d); movedNow = true; } });
           if (movedNow && held > 18) held = 12;
@@ -599,6 +658,16 @@
         setTimeout(function () { location.href = h; }, 280);
       });
 
+      function openAtlas(){
+        if(!window.SQAtlas?.open||!big.hidden)return;
+        stopMapMusic();
+        var link=current&&items()[i];
+        window.SQAtlas.open(levels.includes(link)?link:next||levels[lastI]||levels[0]);
+      }
+      if(window.SQAtlas){
+        window.SQAtlas.connect(levels,title,atlasMusic,stopMapMusic);
+        document.getElementById('atlas-open').onclick=openAtlas;
+      }
       var start = (location.hash.match(/^#w(\d)/) || [])[1];
       if (start) openWorld(start); else if (location.hash === '#shelf' || location.hash === '#settings' || location.hash === '#credits') openPanel(location.hash.slice(1)); else showHome();
 

@@ -126,7 +126,7 @@
     if(!S.gentleMotion)D.clock.value+=dt;
     D.strength.value=1-.85*(S.dark||0);
     // Soft cloud cover and cool reflected skylight. Preserve the authored darkness transitions.
-    if(S.valley&&S.darkTarget===undefined){
+    if(S.valley&&!S.level.solemn&&S.darkTarget===undefined){
       const v=S.valley;
       const breeze=Math.sin(D.clock.value*.4)*.5+Math.sin(D.clock.value*.83)*.5;
       const weather=S.timeCfg===TIMES.storm||S.rain;
@@ -2582,10 +2582,76 @@
     S.teamPads.push(t);
     return t;
   }
+  // An optional second puzzle on the already reachable pair of rings. No timer or new collision.
+  function teamEncore(t,act,dt){
+    const e=t.encore;
+    if(!e||e.done)return;
+    if(S.finaleStarted){for(const pd of t.pads){pd.fill.visible=false;pd.ring.visible=false;}return;}
+    if(S.phase!=='play'||S.homeInterior)return;
+    const people=act.filter(p=>!p.carriedBy&&!p.riding&&!p.seat&&!p.ropeSwing);
+    const near=(p,pad,r)=>Math.hypot(p.pos.x-pad.x,p.pos.z-pad.z)<r;
+    const close=people.some(p=>t.pads.some(pd=>near(p,pd,5)&&Math.abs(p.pos.y-pd.y)<4));
+    const show=close&&people.length>=2;
+    for(const pad of t.pads){
+      pad.ring.visible=show;
+      pad.fill.visible=show;
+    }
+    if(!show){e.ready=false;e.age=0;e.guide=null;e.first=null;e.end=null;return;}
+    const grounded=(p,i)=>near(p,t.pads[i],1.08)&&p.onGround&&Math.abs(p.pos.y-t.pads[i].y)<.65;
+    const occupants=t.pads.map((_,i)=>people.find(p=>grounded(p,i)));
+    const [left,right]=occupants;
+    e.age+=dt;
+    const hints=[
+      ['Bonus • Stand on both rings.','Swap rings with your partner.'],
+      ['Bonus • Stand on both rings.','Blue stays. Gold jumps and lands on gold.','Gold stays. Blue jumps and lands on blue.'],
+      ['Bonus • Stand on both rings.','Meet by the open stone.','Return to your own rings.']
+    ][e.kind];
+    const guide=hints[e.stage];
+    if(guide!==e.guide&&e.age>.32){
+      toast(guide,3200);e.guide=guide;e.age=0;
+    }
+    if(e.stage&&(!people.includes(e.first)||!people.includes(e.end))){
+      e.stage=0;e.ready=false;e.age=0;e.guide=null;
+    }
+    let win=false;
+    if(!e.stage){
+      if(left&&right&&e.age>.18){
+        e.first=left;e.end=right;e.stage=1;e.age=0;
+      }
+    }else if(e.kind===0){
+      win=left===e.end&&right===e.first;
+    }else if(e.kind===1){
+      const j=e.stage===1?1:0,player=j?e.end:e.first;
+      const still=occupants[1-j]===(j?e.first:e.end);
+      if(!still||!near(player,t.pads[j],1.25))e.ready=false;
+      else if(!player.onGround&&player.pos.y>t.pads[j].y+.45)e.ready=true;
+      else if(e.ready&&grounded(player,j)){
+        e.ready=false;win=e.stage===2;if(!win){e.stage=2;e.age=0;}
+      }
+    }else if(e.stage===1){
+      if([e.first,e.end].every(p=>p.onGround&&near(p,t.stone,1.35)&&Math.abs(p.pos.y-t.pads[0].y)<1.1)){
+        e.stage=2;e.age=0;
+      }
+    }else win=left===e.first&&right===e.end;
+    t.pads.forEach((pd,i)=>{
+      const jump=e.kind===1&&e.stage===2-i;
+      pd.mat.color.setHex(i?0xffb327:0x37aeff);
+      pd.fill.scale.setScalar(occupants[i]?1:.42);
+      pd.fill.material.opacity=jump ? .93 : occupants[i] ? .63 : .23;
+    });
+    if(win){
+      e.done=true;
+      for(const pd of t.pads){pd.ring.visible=false;pd.fill.visible=false;}
+      for(const p of [e.first,e.end]){
+        p.happyT=1.4;addServant(p,5);spawnPuff(p.pos.x,p.pos.y+1,p.pos.z,0xffda68,7);
+      }
+      Audio.cue('help');toast('Together!  +5 servant points each',2500);
+    }
+  }
   function updateTeamPads(dt) {
     const act = S.players.filter((q) => q.joined && !q.bubble);
     for (const t of S.teamPads) {
-      if (t.open) continue;
+      if (t.open) {if(t.encore)teamEncore(t,act,dt);continue;}
       const used = new Set();
       t.pads.forEach((pd) => {
         pd.on = act.find((q) => !used.has(q) && Math.hypot(q.pos.x - pd.x, q.pos.z - pd.z) < 1.0 && Math.abs(q.pos.y - pd.y) < 1.2) || null;
@@ -2603,6 +2669,10 @@
         who.forEach((q) => addServant(q, 3));
         t.pads.forEach((pd) => { pd.ring.visible = false; pd.fill.visible = false; spawnPuff(pd.x, pd.y + 0.3, pd.z, 0x4ade80, 6); });
         if (t.onOpen) t.onOpen(who);
+        if(t.stone&&who.length===2){
+          const kind=String(S.level.id).split('-').reduce((a,v)=>a+Number(v),0)%3;
+          t.encore={kind:kind||0,age:0,stage:0,done:false};
+        }
         verse(who.length > 1 ? '🤝 Together you did it!' : '💪 You did it!', TWO.text, TWO.ref);
       }
     }
@@ -3028,6 +3098,82 @@
       p.setZ(i,f.rest[i*3+2]+lift*(f.kind==='apron' ? .38 : -1));
     }
     p.needsUpdate=true;geo.computeVertexNormals();
+  }
+  // Tiny sculpted parts share one vertex-coloured mesh per pivot. Build once per role.
+  const travelDetails=new Map();
+  function outfitDetails(p){
+    const rig=p.mesh.userData,id=p.role.id;
+    if(rig.trim)return;
+    if(!travelDetails.has(id)){
+      const T=THREE;
+      function details(paint){
+        const points=[],colors=[],tris=[];
+        function oval(x,y,z,rx,ry,rz,color,roll=0){
+          const at=points.length/3,c=new T.Color(color),cs=Math.cos(roll),sn=Math.sin(roll);
+          for(let j=0;j<=6;j++)for(let k=0;k<10;k++){
+            const a=k*Math.PI/5,b=(j/6-.5)*Math.PI;
+            const dx=rx*Math.cos(a)*Math.cos(b),dy=ry*Math.sin(b);
+            points.push(x+cs*dx-sn*dy,y+sn*dx+cs*dy,z+rz*Math.sin(a)*Math.cos(b));
+            const light=.84+.16*j/6;
+            colors.push(c.r*light,c.g*light,c.b*light);
+            const u=at+10*j+k,v=at+10*j+(k+1)%10;
+            if(j<6)tris.push(u,u+10,v,v,u+10,v+10);
+          }
+        }
+        paint(oval);
+        const g=new T.BufferGeometry();
+        g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+        g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(tris);g.computeVertexNormals();
+        return new T.Mesh(g,new T.MeshPhongMaterial({vertexColors:true,shininess:10,specular:0x161311}));
+      }
+      const hair={shepherd:0x75442b,fisherman:0x985333,builder:0x482818,scribe:0x3a241f,apostle:0x583424}[id];
+      const face=details(o=>{
+        for(const side of [-1,1]){
+          o(.402*side,-.033,.075,.068,.088,.052,0xf2bf95,.18*side);
+          o(.425*side,-.035,.11,.03,.052,.016,0xd79576,.2*side);
+          for(let j=0;j<3;j++){
+            const t=.97+j*.21;
+            o(side*Math.sin(t)*.402,.099+j*.027,.41*Math.cos(t),.066,.099,.067,hair,side*(.28-j*.12));
+          }
+        }
+        if(id==='apostle'||id==='fisherman'){
+          const count=id==='apostle'?13:9;
+          for(let i=0;i<count;i++){
+            const a=(i/(count-1)-.5)*2.43;
+            o(.36*Math.sin(a),-.305+.132*Math.abs(a),.326*Math.cos(a),
+              .078,(id==='apostle' ? .162 : .091)-.03*Math.abs(a),.076,i%3?hair:0x754028,-a*.28);
+          }
+        }
+        if(id==='builder'||id==='scribe'){
+          for(let i=-3;i<=3;i++)o(i*.079,.274+.033*Math.sin(i*1.7),.327-.012*i*i,
+            .078,.073,.057,hair,.3);
+        }
+      });
+      const jacket=details(o=>{
+        const trim=id==='builder'?0x693c29:0xffdc87;
+        const r=rig.profile[1]-.01;
+        const y=rig.profile[3]-rig.profile[2]/2+.04;
+        for(let i=0;i<24;i++){
+          const a=i*Math.PI/12;
+          o(Math.sin(a)*r,y,.898*Math.cos(a)*r,.027,.032,.027,trim);
+        }
+        // The clasp and crossed stitching identify the role from the chase camera.
+        const accents={shepherd:0xb9deff,fisherman:0x59d2b1,scribe:0xe6c1ff,builder:0xffb342,apostle:0xe49191};
+        const depth={shepherd:.42,builder:.49,scribe:.37,fisherman:.42,apostle:.566}[id];
+        for(const side of [-1,1]){
+          o(.115*side,.90,-depth,.026,.175,.022,trim,.73*side);
+          o(.11*side,.67,-depth,.024,.166,.026,trim,-.76*side);
+        }
+        o(0,.78,-depth,.104,.106,.038,0x603722);
+        o(0,.78,-depth-.026,.076,.079,.035,accents[id]);
+        o(0,.765,id==='builder' ? .557 : id==='scribe' ? .37 : .42,.102,.067,.042,trim);
+      });
+      travelDetails.set(id,{face,jacket});
+    }
+    const proto=travelDetails.get(id);
+    const face=proto.face.clone(),jacket=proto.jacket.clone();
+    face.name='ear-and-hair-detail';jacket.name='embroidered-robe';
+    rig.head.add(face);jacket.position.y=-rig.robe.position.y;rig.robe.add(jacket);rig.trim={face,jacket};
   }
   function buildPlayerMesh(role) {
     const g = new THREE.Group();
@@ -4975,7 +5121,7 @@
     S.scene.remove(p.mesh); S.scene.remove(p.shadow);
     const m = buildPlayerMesh(p.role);
     shineUp(m.group); playerLamp(m.group);
-    p.mesh = m.group; p.shadow = m.shadow; p.eyes = null; p.ghost = null;p.brows=null;p.gesture=null;
+    p.mesh = m.group; p.shadow = m.shadow;if(S.gfxReady)outfitDetails(p); p.eyes = null; p.ghost = null;p.brows=null;p.gesture=null;
     p.mesh.visible = vis; p.shadow.visible = vis;
     S.scene.add(p.mesh); S.scene.add(p.shadow);
     syncArmor(p);syncTools(p); updateLabel(p);
@@ -5732,7 +5878,7 @@
   function syncHomeAvatars(){
     const h=S.homeInterior;
     for(const p of api.players())if(!h.avatars.some(a=>a.player===p)){
-      const m=buildPlayerMesh(p.role);for(const k of ARMOR_TYPES)m.group.userData.armor[k].visible=!!p.armor[k];h.scene.add(m.group);h.scene.add(m.shadow);
+      const m=buildPlayerMesh(p.role);outfitDetails({mesh:m.group,role:p.role});for(const k of ARMOR_TYPES)m.group.userData.armor[k].visible=!!p.armor[k];h.scene.add(m.group);h.scene.add(m.shadow);
       const a={player:p,mesh:m.group,shadow:m.shadow,pos:new THREE.Vector3((h.avatars.length-(api.players().length-1)/2)*2.5,0,2.8),vel:new THREE.Vector3(),onGround:true,facing:Math.PI,walkT:0};h.avatars.push(a);
     }
   }
@@ -6651,9 +6797,33 @@
     { name: 'to the nations', wall: 0xc8b99c, trim: 0x577a7d, cloth: 0x3d798e, foliage: 0x508166 }
   ];
   // Layered, non-walkable silhouettes. Batch by primitive, not by tree or window.
+  // From entrance to finish, seven distant silhouettes on each side of the road.
+  // G grove, C cedar, F fields, P palm, R ridge, T town, A arcade, W watchtower,
+  // H harbor, I sea stack, D dunes, M mesa, O bare olive hillside. A dash leaves sky.
+  const horizons={
+    '1-1':['GCGFGGG','GGFGCGG'], '1-2':['GOGCGOG','CGGOGOG'], '1-3':['CGROGRC','ORRGCCG'],
+    '1-4':['IRGCOCG','RIGOGGF'], '1-5':['PDTWTTM','MDTTWTP'],
+    '2-1':['DRMODRM','PMDRODM'], '2-4':['DOMRMRR','MORDRMR'], '2-2':['DPTPPOT','MOTPPTP'],
+    '2-3':['DRMORRC','PDRMRCO'], '2-5':['FPWAPTA','PFFTAWA'], '2-6':['DPPTWTA','MDPTAAP'],
+    '3-1':['PFPIPPF','IFPPFPP'], '3-2':['ODMRMRO','MDRORMR'], '3-9':['PATMWPA','PTWAMTP'],
+    '3-3':['PTTPWAT','MTPATWT'], '3-4':['MIR-IIR','RII-RIM'], '3-5':['DMDPDDM','PDDMDPD'],
+    '3-6':['DDMRMRM','MDRMRRM'], '3-7':['ODRMPDD','DMDORDP'], '3-8':['PDDWWTM','MPWTWWT'],
+    '4-1':['FFOGFTF','FOFFOTF'], '4-2':['OTCACCO','COATCCT'], '4-3':['FOGRWRR','OFGORWR'],
+    '4-4':['ORMRMRR','RORMRMR'], '4-5':['FROFGTO','OGFRFOG'], '4-6':['CCWTAAA','CTCWATA'],
+    '5-1':['DRPOTPT','ROMPTTO'], '5-2':['GORMRRR','ORMRORM'], '5-3':['HII-IWT','II-HATT'],
+    '5-4':['CTOWATC','OCTTAWC'], '5-5':['MTWAWWM','TAWMWAT'], '5-6':['MTTRWWA','RAWMTWA'],
+    '5-7':['PAPTAWA','TPAAWPA'], '5-8':['ORMWWTT','RWTWTWW'],
+    '6-1':['OFOGTTC','FOGOTWT'], '6-2':['RTODMPP','CODMPDP'], '6-4':['HIPHHIT','IPHHIHP'],
+    '6-3':['HPTTTAH','PHTWTTT'], '6-5':['IHFOGFO','OFGFIHH'], '6-6':['HI-I--I','I--I-IH'],
+    '7-1':['TDMRROT','WMRMDPT'], '7-2':['PGTGGTP','GTPGOTT'], '7-3':['OCWATTA','TWCTTAT'],
+    '7-4':['OOCR---','OOC----'], '7-5':['OGCROTT','CGORCTT'],
+    '8-1':['WTTATTC','ACTTAWT'], '8-2':['TAFTCOT','TFOATTT'], '8-3':['TDMIPPD','MDDPIRD'],
+    '8-4':['ATWWTWW','WTTAWWW'], '8-5':['WCTATWT','CWTATAC'], '8-6':['TAAWRWT','OWTAWTA'],
+    '8-7':['HPAATWA','HTPAATA'], '8-8':['I-I--IR','-II-I-R'], '8-9':['IGGAGCG','GGCGAGI']
+  };
   function buildValley(L){
     const B=L.bounds;
-    if(!B||!/^\d+-\d+$/.test(L.id)||L.solemn)return;
+    if(!B||!/^\d+-\d+$/.test(L.id))return;
     const w=Number(L.id.split('-')[0]),night=!!S.timeCfg.lamps;
     const root=new THREE.Group(),pieces=[[],[],[],[]],dummy=new THREE.Object3D();
     root.name='valley';S.art.detail.add(root);
@@ -6661,8 +6831,6 @@
     const add=(kind,x,y,z,a,b,c,color,roll=0)=>pieces[kind].push([x,y,z,a,b,c,color,roll]);
     const box=(...args)=>add(0,...args),stone=(...args)=>add(1,...args),pole=(...args)=>add(2,...args);
     const green=[0x427847,0x76a447,0x598e38,0x346751],sand=[0xc89461,0xc1824e,0xd7a973];
-    const village=L.town||['4-6','5-7','8-5'].includes(L.id);
-    const water=['5-3','6-4','6-6','8-8'].includes(L.id);
     const desert=w===2||w===3||L.id==='1-5';
     const tower=(x,z,h,trim)=>{
       box(x,h/2-6,z,5,h+12,5,desert?0xc08654:0xbca687);
@@ -6678,26 +6846,74 @@
         if(w===1&&k%2===0)stone(x+s*(a*1.32+.4),y+s*(4.9+k*.48),z+s*(b+1),.78*s,.57*s,.8*s,i%2?0xffc8a5:0xffe2bc);
       }
     };
-    // A pass in the hills frames the end of each course. Keep open sea clear at the sides.
-    for(const side of [-1,1]){
-      for(let i=0;i<7;i++){
-        const x=(side<0?B.minX:B.maxX)+side*(17+Math.cos(i*4)*4),z=B.minZ-13+(B.maxZ-B.minZ)*i/7;
-        const h=7+Math.sin(i*5+side)*3;
-        if(water){
-          stone(x,-7,z,10,9,12,0x6b8083);
-          if(i%3===0)tree(x,0,z,.72,i);
-        }else if(village){
-          box(x,-6,z,12,14,17,0x967759);
-          tower(x,z,h+4,[0,0x915533,0xb47246,0x36888b,0x835936,0x614568,0x9c593c,0xb78348,0x42566c][w]);
-          tower(x+side*4,z-5,h+1,0x967152);
-          if(i%2===0)tree(x-side*3,1,z+4,.87,i);
-        }else if(desert){
-          for(let j=0;j<4;j++)stone(x,-5+j*4,z,14-j*1.9,h*.84-j*.6,12-j,sand[(i+j)%3]);
-          if(w===2&&i%2===0)tree(x-side*9,-1,z,.83,i);
-        }else{
-          stone(x,-8,z,13,h+7,15,0x66804d);
-          tree(x,h-3,z,1.4,i);tree(x-side*4,h-4,z+3,.92,i+1);
+    const region=horizons[L.id];
+    V.profile=region;
+    function paintSector(k,x,z,h,side,i){
+      if(k==='-')return;
+      if(k==='I'||k==='H'){
+        stone(x,-7,z,9,k==='H'?8:10,10,0x667680);
+        if(k==='H'){
+          box(x,1,z,10,.7,5,0x8e6748);
+          for(let j=-4;j<=4;j+=2)pole(x+j,-1,z+2,.25,6,.25,0x654435);
+          // Distant mast, triangular folded canvas and decking.
+          pole(x,4,z,.15,7,.15,0x543926);
+          for(let j=0;j<8;j++)box(x+side*(8-j)*.18,2+j*.6,z,(8-j)*.36,.64,.18,0xeee0b4);
         }
+        return;
+      }
+      if('DMR'.includes(k)){
+        if(k==='D'){
+          stone(x,-7,z,14,h+3,13,0xd6a669);stone(x+side*2,-4,z-8,11,h*.88,12,0xebc889);
+        }else for(let j=0;j<4;j++){
+          stone(x,-5+j*3.6,z,13-j*1.8,(h+4)*.65-j*.6,12-j,k==='M'?sand[(i+j)%3]:[0x756e62,0xa5957b,0x827f71][j%3]);
+        }
+        return;
+      }
+      if('TWA'.includes(k)){
+        box(x,-6,z,12,14,17,0x967759);
+        if(k==='A'){
+          const trim=w===3?0x327d87:0xb89254;
+          for(let j=-4;j<=4;j+=2){
+            pole(x+j,4,z,.53,6,.53,0xe7cca0);box(x+j,6.8,z,1.35,.48,1.35,trim);
+          }
+          box(x,7.6,z,11,1.2,4,0xe2c899);box(x,8.3,z,11.5,.32,4.5,trim);
+          return;
+        }
+        tower(x,z,h+(k==='W'?6:1),[0,0x915533,0xb47246,0x36888b,0x835936,0x614568,0x9c593c,0xb78348,0x42566c][w]);
+        if(k==='T')tower(x+side*4,z-5,h-1,0x967152);
+        else box(x+side*5,2,z,8,6,2,0xaf906b);
+        if(i%2===0)tree(x-side*3,1,z+4,.87,i);
+        return;
+      }
+      const top=h*.52;
+      stone(x,-8,z,12,top+8,14,k==='F'?0xc7aa54:k==='P'?0xb6a66b:0x708657);
+      if(k==='P'){
+        for(const dx of [-3,2]){
+          const y=top+5+dx*.4;
+          pole(x+dx,y-3.8,z,.38,7.6,.38,0x825739);
+          for(let j=0;j<8;j++){
+            const angle=j*Math.PI/4;
+            add(1,x+dx+1.8*Math.cos(angle),y+(j%2)*.48,z+1.65*Math.sin(angle),2.4,.48,1.04,green[j%4],-.2*Math.cos(angle));
+          }
+        }
+      }else if(k==='C'){
+        for(const dx of [-3,0,3]){
+          pole(x+dx,top+2,z,.31,7,.31,0x634531);
+          for(let j=0;j<4;j++)pole(x+dx,top+2+j*1.8-Math.abs(dx)*.42,z,2.1-j*.41,2.5,2.1-j*.41,[0x275040,0x376849,0x387357,0x598155][j]);
+        }
+      }else if(k==='F'){
+        for(let j=0;j<4;j++)stone(x+j*1.7*side,top-2+j*.42,z,6,1.4,11,j%2?0xddb846:0xc9a44c);
+        tree(x-side*4,top-2,z+4,.66,i);
+      }else{
+        tree(x,top-1,z,k==='G'?1.33:.72,i);
+        if(k==='G')tree(x-side*4,top-2,z+3,.95,i+1);
+      }
+    }
+    if(region)for(const side of [-1,1]){
+      for(let i=0;i<7;i++){
+        const x=(side<0?B.minX:B.maxX)+side*(18+Math.cos(i*4)*3);
+        const z=B.maxZ-(B.maxZ-B.minZ+10)*i/6;
+        paintSector(region[side<0?0:1][i],x,z,7+Math.sin(i*5+side)*3,side,i);
       }
     }
     if(L.id==='1-1'||L.id==='1-2'){
@@ -8639,7 +8855,7 @@
       // Texture/object UUID creation consumes randomness in Three.js. Delay new effects
       // until authored placement and character setup finish, preserving seeded layouts.
       S.gfxReady=true;
-      buildValley(L);addNeighbor(L);
+      buildValley(L);addNeighbor(L);S.players.forEach(outfitDetails);
       S.divider=el('div',{'aria-hidden':'true'});
       S.divider.style.cssText='position:fixed;top:0;bottom:0;left:50%;width:3px;background:#231d17cc;pointer-events:none;z-index:1';
       S.divider.hidden=true;document.body.appendChild(S.divider);

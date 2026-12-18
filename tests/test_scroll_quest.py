@@ -17,7 +17,8 @@ def test_verified_release_is_complete():
     assert manifest['version'] == '0.2.1'
     assert manifest['edition'] == 'full' and manifest['levels'] == 54
     paths = {item['file'] for item in manifest['files']}
-    assert len(paths) == len(manifest['files']) == 433
+    assert len(paths) == len(manifest['files']) == 434
+    assert 'atlas.js' in paths
     assert {f'sounds/journey-{i}.mp3' for i in range(1, 9)} <= paths
     for item in manifest['files']:
         contents = (BUNDLE / item['file']).read_bytes()
