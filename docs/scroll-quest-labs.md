@@ -21,7 +21,9 @@ The importer validates every manifest hash and byte count, the engine fingerprin
 
 On entry, choose File 1, 2 or 3, then one to four players. Pick a different traveler for each person. On the review screen, select a traveler to cycle through controls. With fewer connected controls than players, the remaining people can join in the chapter lobby. Use **Change file or players** on the island menu to set up a different team.
 
-File 1 keeps the original progress and learning journal keys. Files 2 and 3 have separate progress, recovery copies, starting roles and learning journals. The active file belongs to the current tab and account. Backups and restores apply to the selected adventure. General preferences such as volume and language are shared. The three files use the same 58 chapters.
+File 1 keeps the original progress and learning journal keys. Files 2 and 3 have separate progress, recovery copies, starting roles and learning journals. The active file belongs to the current tab and account. Backups and restores apply to the selected adventure. General preferences such as volume and language are shared. The three files use the same 58 chapters. File 2 follows Bible order even when the shared all-open option or arcade testing is active. It starts in Adventure and keeps its own difficulty preference. Saved completions are retained.
+
+A confirmed party goes directly into each chapter with its selected characters. If a device or role cannot be restored, use the lobby to reconnect. Character changes during play still use the bumpers. In regular play, hidden doors are unmarked. Ask at camp for a clue. Simply walking past a hidden route leaves it dormant.
 
 ## Access and saves
 

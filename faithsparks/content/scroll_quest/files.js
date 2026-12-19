@@ -65,6 +65,7 @@
       const b=pick('File '+k,data.damaged?'Needs recovery':rows.length?rows.length+(rows.length===1?' chapter':' chapters')+'  ·  ★ '+rows.reduce((sum,r)=>sum+(r.stars||0),0):'New adventure',k,colors[k-1],()=>{
         slot=k;roster=SQ.startingRoles(data);roles=preference(k);n=roles.length||1;count();
       });
+      if(k===2)node('small',b,'Bible order · Earn unlocks');
       if(last)node('small',b,last.firstChild.textContent.trim());
       const party=preference(k);
       if(party.length)node('small',b,party.length===1?'1 player':party.length+' players');

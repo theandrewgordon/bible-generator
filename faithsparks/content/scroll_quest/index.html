@@ -480,7 +480,7 @@
         any = true;
         a.classList.add('done');
         const secret=window.SQ?.arcade?.routes[a.dataset.id];
-        if(secret&&window.SQ_BUILD?.edition!=='demo'&&!all.arcade?.[secret.key]?.found)a.dataset.mystery='1';
+        if(testing&&secret&&window.SQ_BUILD?.edition!=='demo'&&!all.arcade?.[secret.key]?.found)a.dataset.mystery='1';
         var s = document.createElement('span');
         s.className = 'prog';
         if (r.solemn) { s.textContent = '✓ Remembered'; a.appendChild(s); return; }
@@ -492,7 +492,7 @@
         a.appendChild(s);
       });
       // Play the story in chronological order. A level opens when the one before it is finished (Family settings can open them all).
-      var inOrder = true; try { inOrder = localStorage.getItem('scrollquest.order') !== 'all'; } catch (e) {}
+      var inOrder = true; try { inOrder = window.SQSave?.slot===2 || localStorage.getItem('scrollquest.order') !== 'all'; } catch (e) {}
       levels.forEach(function (a, k) {
         if (!inOrder || k === 0 || a.classList.contains('done') || levels[k - 1].classList.contains('done')) return;
         a.classList.add('locked'); a.setAttribute('aria-disabled', 'true'); a.setAttribute('data-href', a.getAttribute('href')); a.removeAttribute('href');
@@ -543,8 +543,8 @@
 
       // ---------- settings (same keys the game reads) ----------
       var DEF = { split: '0', order: 'order', reader: 'p1', speak: '0', bigtext: '0', sound: 'loud', timer: '0', gentle: '0', outfit: 'plain', tilt: '1', challenge: 'adventure', records: '0', musicVolume:'100',effectsVolume:'100',voiceVolume:'100' };
-      function get(k) { try { var v = localStorage.getItem('scrollquest.' + k); return v === null ? DEF[k] : v; } catch (e) { return DEF[k]; } }
-      function put(k, v) { try { localStorage.setItem('scrollquest.' + k, v); } catch (e) {} }
+      function get(k) { try { var v = localStorage.getItem('scrollquest.' + (window.SQSave?.slot===2&&k==='challenge'?'challenge.file2':k)); return v === null ? DEF[k] : v; } catch (e) { return DEF[k]; } }
+      function put(k, v) { if(window.SQSave?.slot===2&&k==='challenge')k='challenge.file2';try { localStorage.setItem('scrollquest.' + k, v); } catch (e) {} }
       if (get('bigtext') === '1') document.body.classList.add('big');
       var SETS = [
         { k: 'reader', label: '📖 Story pages', vals: ['p1', 'all', 'any'], names: { p1: 'Player 1 turns them', all: 'everyone says ready', any: 'anyone' } },
@@ -660,6 +660,7 @@
           SETS.push({k:'touchSize',label:'Touch buttons',vals:['small','standard','large'],names:{small:'Small',standard:'Standard',large:'Large'}},{k:'touchOpacity',label:'Button background',vals:['35','60','85'],names:{35:'35%',60:'60%',85:'85%'}});
         }
         SETS.forEach(function (st) {
+          if(st.k==='order'&&window.SQSave?.slot===2)return;
           if(window.SQ&&st.k.endsWith('Volume')){box.appendChild(volumeRow(st));return;}
           var b = document.createElement('button'); b.className = 'nav';
           b.dataset.key=st.k;

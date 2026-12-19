@@ -170,8 +170,11 @@
 
   // Family settings (set on the menu or in the pause menu; saved in this browser)
   const SETTING_DEFAULTS = { reader: 'p1', timer: '0', speak: '0', bigtext: '0', sound: 'loud', gentle: '0', outfit: 'plain', tilt: '1', challenge: 'adventure', records: '0', musicVolume:'100', effectsVolume:'100', voiceVolume:'100', touchSize:'standard', touchOpacity:'60' };
-  function setting(k) { try { const v = localStorage.getItem('scrollquest.' + k); return v === null ? SETTING_DEFAULTS[k] : v; } catch (e) { return (S.settings && S.settings[k]) || SETTING_DEFAULTS[k]; } }
-  function setSetting(k, v) { S.settings = S.settings || {}; S.settings[k] = v; try { localStorage.setItem('scrollquest.' + k, v); } catch (e) { /* storage blocked */ } }
+  // File 2 keeps its own adventure difficulty and never inherits test shortcuts.
+  const regularFile=()=>window.SQSave?.slot===2;
+  const settingKey=k=>'scrollquest.'+k+(regularFile()&&k==='challenge'?'.file2':'');
+  function setting(k) { if(regularFile()&&k==='order')return 'order';try { const v = localStorage.getItem(settingKey(k)); return v === null ? SETTING_DEFAULTS[k] : v; } catch (e) { return (S.settings && S.settings[k]) || SETTING_DEFAULTS[k]; } }
+  function setSetting(k, v) { S.settings = S.settings || {}; S.settings[k] = v; if(regularFile()&&k==='order')return;try { localStorage.setItem(settingKey(k), v); } catch (e) { /* storage blocked */ } }
   SQ.setting = setting; SQ.setSetting = setSetting;
   function channelVolume(channel){const n=Number(setting(channel+'Volume'));return Number.isFinite(n)?Math.max(0,Math.min(1,n/100)):1;}
   const VOLUME_STEPS=['0','25','60','100'];
@@ -1239,6 +1242,9 @@
     try {
       const setup=S.players.map(p=>p.joined?{device:p.device,role:p.roleIdx}:null);
       sessionStorage.setItem(partyKey('setup'),JSON.stringify(setup));
+      if(sessionStorage.getItem(partyKey('chosen'))){
+        sessionStorage.setItem(partyKey('chosen'),JSON.stringify([0,1,2,3].map(i=>gpNow[i]?.on?gpNow[i].id:null)));
+      }
       sessionStorage.removeItem(partyKey('arcadeParty'));
       if(together&&S.phase!=='lobby'&&(S.level.excursion==='secret'||S.level.excursion==='camp'||campGameReturn(S.level))){
         sessionStorage.setItem(partyKey('arcadeParty'),String(Date.now()));
@@ -11187,7 +11193,7 @@
       (E.message ? '<div class="sq-v">' + esc(E.message) + '</div>' : '') + bibleConnectionHTML(L.bibleConnection) +
       (L.excursion?SQ.outing.finish(L):nextIsland(L)) +
       (L.id==='1-5'&&window.SQ_BUILD?.edition!=='demo'&&!loadProgress().arcade?.scroll?.found?
-        '<div class="sq-v">A keeper whispers… Three bells sleep behind the Ark supplies. Follow the fireflies.</div>':'')+
+        '<div class="sq-v">Ask around camp if you want a clue about hidden games.</div>':'')+
       (S.fieldPlay?.hunt?.entered?'<button class="sq-big" data-act="arcade">Visit the Secret Arcade</button>':'')+
       (L.id==='5-8'?'<div class="sq-v">The Apostle joins your family! Choose him in World 6 or revisit an earlier chapter.</div>':'')+
       (L.solemn||L.excursion ? '' : starsHTML() +
@@ -11330,7 +11336,7 @@
   // Family settings can open them all ('scrollquest.order' = 'all'). Checked here too, not only in the menu.
   function lockedBy(id) {
     if(window.SQ_BUILD&&SQ_BUILD.edition==='demo'&&SQ_BUILD.demoIds.includes(id))return null;
-    try { if (localStorage.getItem('scrollquest.order') === 'all') return null; } catch (e) { return null; }
+    if(setting('order')==='all')return null;
     const k = CAMPAIGN_ORDER.findIndex((r) => r[0] === id); if (k <= 0) return null;
     const lv = (loadProgress().levels || {});
     if ((lv[id] || {}).done || (lv[CAMPAIGN_ORDER[k - 1][0]] || {}).done) return null;
@@ -11349,6 +11355,7 @@
       '<p><a id="sq-locked-go" href="' + esc2(lk.first[1]) + '" style="display:inline-block;margin:6px;padding:12px 20px;border:2px solid #d4af37;border-radius:12px;color:#fff6e5;background:#6e3f14;text-decoration:none">▶ Play ' + esc2(lk.first[2]) + '</a>' +
       '<a href="index.html" style="display:inline-block;margin:6px;padding:12px 20px;border:2px solid #d4af37;border-radius:12px;color:#fff6e5;background:#3b2412;text-decoration:none">Menu</a></p>' +
       '<p style="font-size:14px;opacity:.75">(Grown-ups: Family settings → 🔒 Levels → all open)</p></div>';
+    if(regularFile())box.lastElementChild.remove();
     document.body.appendChild(box);
     const goTo = (h) => { try { location.href = h; } catch (e) {} };
     const poll = () => {                                                  // A on a controller plays, B goes to the menu
@@ -11806,7 +11813,7 @@
       const key=secrets.find(k=>found(k)&&!goal(k));
       return key?'practice.html?secret='+key:camp;
     }
-    add(6,'cabinet','Secret seeker','Follow the fireflies in Two by Two, Joseph’s Storehouses and the Red Sea.',secrets.filter(found).length,secrets.length,camp);
+    add(6,'cabinet','Secret seeker','Find three hidden doors. Ask at camp if you want a clue.',secrets.filter(found).length,secrets.length,camp);
     add(6,'token','Token collector','Finish each secret game once. Any medal counts.',secrets.filter(won).length,secrets.length,nextGame(won));
     add(6,'crown','Arcade Champion','Win gold in all three games. Get all 12 ink drops, catch all three swarms and race in 24 seconds or less.',secrets.filter(gold).length,secrets.length,nextGame(gold));
     add(6,'legend','Arcade Legend','Win the four original games to earn the Midnight Mantle.',allGames.filter(won).length,4,data.arcade?.cave?.found?'practice.html?camp=1&arcade=1':camp);
@@ -11937,13 +11944,14 @@
   };
   // Optional discoveries never complete a chapter, grant Scripture credit or advance Game Night.
   const secretRoutes={
-    '1-3':{key:'scroll',name:'The Lost Scroll',clue:'At the Ark, look behind the supply crates on the left. Ring three bells.',points:[[-10,38],[-14,36],[-11,33]],gate:[-13,30]},
-    '2-5':{key:'locust',name:'Harvest Wings',clue:'Near Joseph’s grain stores, wind between the sacks on the left. Follow the glowing seeds.',points:[[-12,30],[-16,26],[-12,22]],gate:[-15,18]},
-    '3-4':{key:'chariot',name:'Chariot Champions',clue:'Before crossing the Red Sea, search the right shore for three golden wheels.',points:[[7,38],[14,37],[12,31.5]],gate:[16,33]}
+    '1-3':{key:'scroll',name:'The Lost Scroll',clue:'Ark · Behind the left crates, jump straight up on the three stones. Ring the bells.',points:[[-10,38],[-14,36],[-11,33]],gate:[-13,30]},
+    '2-5':{key:'locust',name:'Harvest Wings',clue:'Storehouses · Jump straight up on the three stones by the first left sacks. Follow the seeds.',points:[[-12,30],[-16,26],[-12,22]],gate:[-15,18]},
+    '3-4':{key:'chariot',name:'Chariot Champions',clue:'Red Sea · Jump straight up on the three stones on the right bank. Find three wheels.',points:[[7,38],[14,37],[12,31.5]],gate:[16,33]}
   };
   const cabinets=['scroll','locust','chariot'];
   const allGames=[...cabinets,'starfall'];
   function arcadeTesting(){
+    if(regularFile())return false;
     try{
       const mode=new URLSearchParams(location.search).get('arcadeTest');
       if(mode!==null)sessionStorage.setItem('sq.arcadeTest',mode==='1'?'1':'0');
@@ -11997,9 +12005,17 @@
         for(let j=-1;j<=1;j++)mesh(new THREE.SphereGeometry(.5,9,6),0xe9bd70,x+j,1.33,z).scale.y=.83;
       }
     }
+    // No markers, action prompts or automatic pickups until a deliberate jump
+    // from the little triangle back onto it. Walking over it is silent.
+    const [sx,sz]=points[0];
+    for(const [dx,dz] of [[-.45,.29],[.45,.29],[0,-.47]]){
+      const pebble=mesh(new THREE.SphereGeometry(.24,7,5),0x9c825e,sx+dx,.065,sz+dz);
+      pebble.scale.y=.46;
+    }
+    const hidden=[];
     const door=box(gx,1.5,gz,2.44,3,.25,0x392955);
-    for(const d of [-1,1])box(gx+d*1.35,1.55,gz,.32,3.1,.55,wood);
-    box(gx,3.12,gz,3.3,.28,.65,gold);
+    hidden.push(door,box(gx,3.12,gz,3.3,.28,.65,gold));
+    for(const d of [-1,1])hidden.push(box(gx+d*1.35,1.55,gz,.32,3.1,.55,wood));
     const lamps=points.map((_,i)=>light(gx+(i-1)*.7,3.6,gz,.25));
     lamps.forEach(m=>m.material=mat(0x574260));
     function collect(i){
@@ -12015,7 +12031,7 @@
         key==='chariot'?mesh(new THREE.TorusGeometry(.68,.12,8,20),gold,x,1.3,z):light(x,1,z,.45);
       if(key==='scroll'){
         const bell=light(x,1,z,.18);m.attach(bell);
-        api.interact({x,z,y:terrain(x,z),r:1.7,priority:7,label:'Ring hidden bell',available:()=>!hunt.done.has(i),use:()=>collect(i)});
+        api.interact({x,z,y:terrain(x,z),r:1.7,priority:7,label:'Ring hidden bell',available:()=>hunt.near&&!hunt.done.has(i),use:()=>collect(i)});
       }
       if(key==='chariot')for(let j=0;j<3;j++){
         const spoke=new THREE.Mesh(new THREE.BoxGeometry(1.28,.09,.08),mat(gold));spoke.rotation.z=j*Math.PI/3;m.add(spoke);
@@ -12023,6 +12039,9 @@
       return m;
     });
     const flies=Array.from({length:7},(_,i)=>light(points[0][0]*(.55+i*.07),1,points[0][1]+.65,.105));
+    hidden.push(...lamps,...tokens,...flies);
+    hidden.forEach(m=>m.visible=false);
+    const rising=new Set();
     api.interact({x:gx,z:gz,y:terrain(gx,gz),r:2,priority:8,label:'Discover '+name,available:()=>hunt.open&&!hunt.entered,
       use(){
         if(!SQ.arcade.discover(key))return api.toast('Could not save. Try the doorway again.',2400);
@@ -12032,8 +12051,17 @@
       }});
     fx.scenes.push((team,t)=>{
       if(hunt.entered)return;
-      if(!hunt.near&&team.some(p=>Math.hypot(p.pos.x-points[0][0],p.pos.z-points[0][1])<5)){
-        hunt.near=true;api.bell(2);api.bell(5,.18);api.toast(route.clue,4200);
+      if(!hunt.near){
+        for(const p of team){
+          const close=!p.bubble&&Math.hypot(p.pos.x-sx,p.pos.z-sz)<1.25;
+          if(!close){rising.delete(p);continue;}
+          if(!p.onGround&&p.vel.y>3)rising.add(p);
+          if(p.onGround&&rising.has(p)&&Math.abs(p.pos.y-terrain(sx,sz))<.65){
+            hunt.near=true;hidden.forEach(m=>m.visible=true);
+            api.bell(2);api.bell(5,.18);api.toast(route.clue,5200);break;
+          }
+        }
+        if(!hunt.near)return;
       }
       const next=points.findIndex((_,i)=>!hunt.done.has(i));
       tokens.forEach((m,i)=>{
@@ -12088,7 +12116,7 @@
   }
   SQ.arcade={
     routes:secretRoutes,testing:arcadeTesting,normalize:unlockCabinets,legendary,
-    hint(key){return Object.values(secretRoutes).find(r=>r.key===key)?.clue||'Watch for fireflies by the Ark, the grain stores and the sea.';},
+    hint(key){return Object.values(secretRoutes).find(r=>r.key===key)?.clue||'Ask by the camp map, the bird or the chariot for a clue.';},
     cycle:cyclePrize,
     wearing:id=>worn(loadProgress())===id,
     mantle:on=>changePrize('starSuit',on),
@@ -13552,7 +13580,7 @@
           if (!S.errorShown) { S.errorShown = true; showError((e && e.stack) || String(e)); console.error(e); }
         }
       };
-      // Only cross a direct arcade transition if every device and role came back.
+      // Skip duplicate setup only if the entire chosen party has been restored.
       // Missing controllers or a fresh visit leave the lobby available.
       try{
         const age=Date.now()-Number(sessionStorage.getItem(partyKey('arcadeParty')));
@@ -13560,7 +13588,7 @@
         const retry=JSON.parse(sessionStorage.getItem(partyKey('retry'))||'null');
         sessionStorage.removeItem(partyKey('retry'));
         const replay=retry?.url===location.href&&Date.now()-retry.at>=0&&Date.now()-retry.at<120000;
-        if(replay||age>=0&&age<120000&&(L.excursion==='camp'||L.excursion==='secret'||campGameReturn(L))){
+        if(sessionStorage.getItem(partyKey('chosen'))||replay||age>=0&&age<120000&&(L.excursion==='camp'||L.excursion==='secret'||campGameReturn(L))){
           const party=loadSetup();
           if(touchUI&&party[0]?.device==='vpt'&&S.players[0].device==='kb1')claimTouch();
           if(party[0]&&party.length===4&&party.every((st,i)=>st?

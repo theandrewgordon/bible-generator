@@ -69,6 +69,8 @@ def test_all_chapters_bootstrap_storage_before_game_scripts(client, plus_visitor
         assert response.status_code == 200, filename
         html = response.get_data(as_text=True)
         assert html.index('account-storage.js') < html.index('</script>'), filename
+        if filename.startswith('world-') or filename == 'practice.html':
+            assert html.index('account-storage.js') < html.index('save-store.js') < html.index('engine.js'), filename
     script = client.get('/labs/scroll-quest/account-storage.js').get_data(as_text=True)
     assert '(function (localStorage)' in script
     assert "Object.defineProperty(window, 'localStorage'" in script
