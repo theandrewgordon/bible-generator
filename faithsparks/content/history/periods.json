@@ -142,6 +142,566 @@
           "I have a shoulder hump and a shaggy head and am often called buffalo."
         ],
         "explanation": "Plains peoples used bones for tools and sinews for thread."
+      },
+      {
+        "kind": "Place",
+        "answer": "Beringia",
+        "alternatives": [
+          "Serpent Mound",
+          "Meadowcroft Rockshelter"
+        ],
+        "clues": [
+          "Now partly underwater",
+          "Ice Age grasslands",
+          "Linked Asia and Alaska"
+        ],
+        "explanation": "Lower seas exposed land where the Bering Strait lies today."
+      },
+      {
+        "kind": "Place",
+        "answer": "White Sands",
+        "alternatives": [
+          "Beringia",
+          "Serpent Mound"
+        ],
+        "clues": [
+          "Footprints beside an ancient lake",
+          "Ice Age human tracks",
+          "New Mexico’s gypsum dunes"
+        ],
+        "explanation": "Tracks preserve evidence of children walking alongside adults."
+      },
+      {
+        "kind": "Place",
+        "answer": "Clovis",
+        "alternatives": [
+          "Head-Smashed-In Buffalo Jump",
+          "Etowah"
+        ],
+        "clues": [
+          "Stone points with grooves",
+          "Named for a New Mexico town",
+          "Blackwater Draw discovery"
+        ],
+        "explanation": "Hunters fitted fluted points onto shafts."
+      },
+      {
+        "kind": "Place",
+        "answer": "Meadowcroft Rockshelter",
+        "alternatives": [
+          "Tenochtitlan",
+          "Moundville"
+        ],
+        "clues": [
+          "Layers of ancient campfires",
+          "Overhang beside Cross Creek",
+          "Western Pennsylvania archaeological site"
+        ],
+        "explanation": "The overhang protected remains of meals and tools."
+      },
+      {
+        "kind": "Place",
+        "answer": "Head-Smashed-In Buffalo Jump",
+        "alternatives": [
+          "Etowah",
+          "Hawaiian Islands"
+        ],
+        "clues": [
+          "Stone lines guided herds",
+          "Hunters used a cliff",
+          "Blackfoot hunting site in Alberta"
+        ],
+        "explanation": "Communal hunts required careful coordination."
+      },
+      {
+        "kind": "Place",
+        "answer": "Serpent Mound",
+        "alternatives": [
+          "Meadowcroft Rockshelter",
+          "Tenochtitlan"
+        ],
+        "clues": [
+          "Earthen curves along a ridge",
+          "Oval near an open mouth",
+          "Giant snake shape in Ohio"
+        ],
+        "explanation": "Researchers still debate when builders created the effigy."
+      },
+      {
+        "kind": "Place",
+        "answer": "Newark Earthworks",
+        "alternatives": [
+          "Clovis",
+          "Head-Smashed-In Buffalo Jump"
+        ],
+        "clues": [
+          "Circles joined to straight walls",
+          "An octagon aligned with moonrise",
+          "Hopewell site in Ohio"
+        ],
+        "explanation": "Tracking the Moon’s changing path takes many years."
+      },
+      {
+        "kind": "Place",
+        "answer": "Moundville",
+        "alternatives": [
+          "Newark Earthworks",
+          "Clovis"
+        ],
+        "clues": [
+          "Plaza ringed with earthen platforms",
+          "Black Warrior River",
+          "Large Alabama mound center"
+        ],
+        "explanation": "Craftspeople engraved elaborate designs on shell."
+      },
+      {
+        "kind": "Place",
+        "answer": "Etowah",
+        "alternatives": [
+          "Hawaiian Islands",
+          "L’Anse aux Meadows"
+        ],
+        "clues": [
+          "Carved marble figures",
+          "River valley near Cartersville",
+          "Georgia mound center"
+        ],
+        "explanation": "A defensive ditch once surrounded much of the settlement."
+      },
+      {
+        "kind": "Place",
+        "answer": "Hawaiian Islands",
+        "alternatives": [
+          "L’Anse aux Meadows",
+          "White Sands"
+        ],
+        "clues": [
+          "Travelers navigated by stars and swells",
+          "Polynesian settlers brought taro",
+          "Volcanic chain including Oʻahu"
+        ],
+        "explanation": "Farmers built irrigated terraces to grow food."
+      },
+      {
+        "kind": "Place",
+        "answer": "L’Anse aux Meadows",
+        "alternatives": [
+          "White Sands",
+          "Beringia"
+        ],
+        "clues": [
+          "Iron smelting and turf walls",
+          "Norse sailors around 1000",
+          "Northern Newfoundland settlement"
+        ],
+        "explanation": "Wood cut with metal tools dates Norse activity here to 1021."
+      },
+      {
+        "kind": "Place",
+        "answer": "Tenochtitlan",
+        "alternatives": [
+          "Moundville",
+          "Newark Earthworks"
+        ],
+        "clues": [
+          "Causeways across a lake",
+          "Capital of the Mexica",
+          "Beneath modern Mexico City"
+        ],
+        "explanation": "Canoes carried produce to markets in the lake basin."
+      },
+      {
+        "kind": "Material",
+        "answer": "Obsidian",
+        "alternatives": [
+          "Copper",
+          "Sinew"
+        ],
+        "clues": [
+          "Forms when silica-rich lava cools rapidly",
+          "Breaks into razor-sharp flakes",
+          "Dark volcanic glass"
+        ],
+        "explanation": "Its chemical makeup can reveal where traders obtained it."
+      },
+      {
+        "kind": "Material",
+        "answer": "Copper",
+        "alternatives": [
+          "Sinew",
+          "Adobe"
+        ],
+        "clues": [
+          "Hammered into hooks",
+          "Mined near Lake Superior",
+          "Reddish metal that turns green"
+        ],
+        "explanation": "People shaped naturally occurring metal long before European contact."
+      },
+      {
+        "kind": "Material",
+        "answer": "Turquoise",
+        "alternatives": [
+          "Obsidian",
+          "Copper"
+        ],
+        "clues": [
+          "Set into mosaics",
+          "Traded through Chaco Canyon",
+          "Blue-green gemstone"
+        ],
+        "explanation": "Small drilled pieces became beads for necklaces."
+      },
+      {
+        "kind": "Material",
+        "answer": "Birch bark",
+        "alternatives": [
+          "Turquoise",
+          "Obsidian"
+        ],
+        "clues": [
+          "Peels in broad sheets",
+          "Waterproof covering for canoes",
+          "White outer layer of a northern tree"
+        ],
+        "explanation": "Builders sealed seams with tree resin."
+      },
+      {
+        "kind": "Material",
+        "answer": "Sinew",
+        "alternatives": [
+          "Adobe",
+          "Birch bark"
+        ],
+        "clues": [
+          "Dried and separated into strands",
+          "Used to sew hides",
+          "Strong animal tendon"
+        ],
+        "explanation": "Moist strands shrink as they dry and tighten bindings."
+      },
+      {
+        "kind": "Material",
+        "answer": "Adobe",
+        "alternatives": [
+          "Birch bark",
+          "Turquoise"
+        ],
+        "clues": [
+          "Sun-dried building blocks",
+          "Southwestern walls",
+          "Earth mixed with water and sometimes straw"
+        ],
+        "explanation": "Thick earthen walls slow temperature changes."
+      },
+      {
+        "kind": "Food",
+        "answer": "Wild rice",
+        "alternatives": [
+          "Salmon",
+          "Beans"
+        ],
+        "clues": [
+          "Grows in shallow lakes",
+          "Harvested by tapping stalks into canoes",
+          "Great Lakes grain called manoomin"
+        ],
+        "explanation": "Anishinaabe communities still harvest it by hand."
+      },
+      {
+        "kind": "Food",
+        "answer": "Acorns",
+        "alternatives": [
+          "Maple sugar",
+          "Wild rice"
+        ],
+        "clues": [
+          "Ground into meal in California",
+          "Water removes bitter tannins",
+          "Nuts from oak trees"
+        ],
+        "explanation": "Processing made a plentiful food easier to eat."
+      },
+      {
+        "kind": "Food",
+        "answer": "Salmon",
+        "alternatives": [
+          "Beans",
+          "Manioc"
+        ],
+        "clues": [
+          "Caught in river weirs",
+          "Smoked for winter on the Northwest Coast",
+          "Fish returning upstream to spawn"
+        ],
+        "explanation": "Fishers timed harvests to seasonal runs."
+      },
+      {
+        "kind": "Food",
+        "answer": "Squash",
+        "alternatives": [
+          "Sunflower",
+          "Acorns"
+        ],
+        "clues": [
+          "Broad leaves shade soil",
+          "Grows alongside corn and beans",
+          "Includes pumpkins"
+        ],
+        "explanation": "Ground cover helps slow water loss."
+      },
+      {
+        "kind": "Food",
+        "answer": "Beans",
+        "alternatives": [
+          "Manioc",
+          "Squash"
+        ],
+        "clues": [
+          "Roots host helpful bacteria",
+          "Climb stalks in Three Sisters gardens",
+          "Seeds inside pods"
+        ],
+        "explanation": "Dried seeds store well through winter."
+      },
+      {
+        "kind": "Food",
+        "answer": "Sunflower",
+        "alternatives": [
+          "Acorns",
+          "Maple sugar"
+        ],
+        "clues": [
+          "Domesticated in eastern North America",
+          "Seeds yield oil",
+          "Tall plant with a large yellow flower head"
+        ],
+        "explanation": "People selected plants with larger seeds over generations."
+      },
+      {
+        "kind": "Food",
+        "answer": "Maple sugar",
+        "alternatives": [
+          "Wild rice",
+          "Salmon"
+        ],
+        "clues": [
+          "Collected as winter ends",
+          "Sap boiled until thick",
+          "Sweet crystals from a hardwood tree"
+        ],
+        "explanation": "Removing water made the harvest easier to carry."
+      },
+      {
+        "kind": "Food",
+        "answer": "Manioc",
+        "alternatives": [
+          "Squash",
+          "Sunflower"
+        ],
+        "clues": [
+          "Important Caribbean root crop",
+          "Some varieties need careful processing",
+          "Also called cassava"
+        ],
+        "explanation": "Taíno cooks used grated roots to make flatbread."
+      },
+      {
+        "kind": "Tool",
+        "answer": "Metate",
+        "alternatives": [
+          "Snowshoes",
+          "Bow and arrow"
+        ],
+        "clues": [
+          "Used with a smaller hand stone",
+          "Worn smooth by grinding grain",
+          "Broad stone slab beneath a mano"
+        ],
+        "explanation": "Repeated grinding can leave a deep hollow."
+      },
+      {
+        "kind": "Tool",
+        "answer": "Awl",
+        "alternatives": [
+          "Metate",
+          "Snowshoes"
+        ],
+        "clues": [
+          "Often made of bone",
+          "Used before stitching",
+          "Pointed tool for piercing hides"
+        ],
+        "explanation": "Making holes first helped prevent tearing."
+      },
+      {
+        "kind": "Tool",
+        "answer": "Fish weir",
+        "alternatives": [
+          "Awl",
+          "Metate"
+        ],
+        "clues": [
+          "Stakes or stones in water",
+          "Guides swimming animals into traps",
+          "Fence across part of a stream"
+        ],
+        "explanation": "Openings could funnel fish into baskets."
+      },
+      {
+        "kind": "Tool",
+        "answer": "Bow and arrow",
+        "alternatives": [
+          "Fire drill",
+          "Fish weir"
+        ],
+        "clues": [
+          "Stores energy in bent wood",
+          "Hunters pull back a string",
+          "Shoots a feathered shaft"
+        ],
+        "explanation": "Feathers stabilize the shaft in flight."
+      },
+      {
+        "kind": "Tool",
+        "answer": "Snowshoes",
+        "alternatives": [
+          "Bow and arrow",
+          "Fire drill"
+        ],
+        "clues": [
+          "Wooden frames with woven webbing",
+          "Spread weight over a larger area",
+          "Worn on feet in deep snow"
+        ],
+        "explanation": "A hunter could travel without sinking as deeply."
+      },
+      {
+        "kind": "Tool",
+        "answer": "Fire drill",
+        "alternatives": [
+          "Fish weir",
+          "Awl"
+        ],
+        "clues": [
+          "Friction produces heat",
+          "A spindle turns against wood",
+          "Makes an ember to light tinder"
+        ],
+        "explanation": "A tiny coal can start a cooking fire."
+      },
+      {
+        "kind": "Term",
+        "answer": "Petroglyph",
+        "alternatives": [
+          "Kiva",
+          "Chinampa"
+        ],
+        "clues": [
+          "Made on a rock surface",
+          "Artists removed part of the surface",
+          "Image pecked or carved into stone"
+        ],
+        "explanation": "Carving exposes rock beneath the weathered outer layer."
+      },
+      {
+        "kind": "Term",
+        "answer": "Pictograph",
+        "alternatives": [
+          "Three Sisters",
+          "Oral tradition"
+        ],
+        "clues": [
+          "Color survives on shelter walls",
+          "Minerals supplied pigment",
+          "Painted image on rock"
+        ],
+        "explanation": "Red ochre gets its color from iron compounds."
+      },
+      {
+        "kind": "Term",
+        "answer": "Kiva",
+        "alternatives": [
+          "Chinampa",
+          "Irrigation"
+        ],
+        "clues": [
+          "Often partly underground",
+          "A roof opening can admit a ladder",
+          "Pueblo gathering and ceremonial room"
+        ],
+        "explanation": "These spaces remain important in living Pueblo communities."
+      },
+      {
+        "kind": "Term",
+        "answer": "Chinampa",
+        "alternatives": [
+          "Irrigation",
+          "Archaeology"
+        ],
+        "clues": [
+          "Narrow plots beside canals",
+          "Built in shallow lake areas",
+          "Raised field in the Valley of Mexico"
+        ],
+        "explanation": "Farmers replenished soil with mud from canals."
+      },
+      {
+        "kind": "Term",
+        "answer": "Three Sisters",
+        "alternatives": [
+          "Oral tradition",
+          "Petroglyph"
+        ],
+        "clues": [
+          "Crops share garden space",
+          "One climbs and another shades",
+          "Corn, beans and squash together"
+        ],
+        "explanation": "Many Native communities have distinct traditions about these crops."
+      },
+      {
+        "kind": "Term",
+        "answer": "Oral tradition",
+        "alternatives": [
+          "Petroglyph",
+          "Kiva"
+        ],
+        "clues": [
+          "Knowledge passed between generations",
+          "Elders teach through stories",
+          "History carried by spoken words"
+        ],
+        "explanation": "Stories can preserve detailed knowledge about places and relationships."
+      },
+      {
+        "kind": "Term",
+        "answer": "Irrigation",
+        "alternatives": [
+          "Archaeology",
+          "Pictograph"
+        ],
+        "clues": [
+          "Requires planned water flow",
+          "Ancient farmers dug channels near modern Phoenix",
+          "Bringing water to crops"
+        ],
+        "explanation": "Some modern canals follow routes laid out by ancestral Sonoran Desert farmers."
+      },
+      {
+        "kind": "Term",
+        "answer": "Archaeology",
+        "alternatives": [
+          "Pictograph",
+          "Three Sisters"
+        ],
+        "clues": [
+          "Studies evidence in layers",
+          "Uses tools, seeds and building remains",
+          "Study of past societies through material traces"
+        ],
+        "explanation": "Where an object is found can matter as much as the object itself."
       }
     ]
   },
@@ -288,6 +848,566 @@
           "I published Poor Richard’s Almanack."
         ],
         "explanation": "Library members pooled money to buy books that few could afford alone."
+      },
+      {
+        "kind": "Person",
+        "answer": "Christopher Columbus",
+        "alternatives": [
+          "John Winthrop",
+          "William Bradford"
+        ],
+        "clues": [
+          "Genoese sailor seeking Asia",
+          "Sailed for Spain in 1492",
+          "Reached islands inhabited by Taíno people"
+        ],
+        "explanation": "His voyages began sustained contact and devastating colonization."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Cabot",
+        "alternatives": [
+          "Anne Hutchinson",
+          "Christopher Columbus"
+        ],
+        "clues": [
+          "Italian navigator sailing for England",
+          "Left Bristol in 1497",
+          "Explored the North Atlantic coast on Matthew"
+        ],
+        "explanation": "His exact landing place remains uncertain."
+      },
+      {
+        "kind": "Person",
+        "answer": "Juan Ponce de León",
+        "alternatives": [
+          "Francisco Coronado",
+          "Roger Williams"
+        ],
+        "clues": [
+          "Former governor of Puerto Rico",
+          "Spanish expedition in 1513",
+          "Named Florida during the Easter season"
+        ],
+        "explanation": "Florida already had many thriving Native communities."
+      },
+      {
+        "kind": "Person",
+        "answer": "Hernando de Soto",
+        "alternatives": [
+          "John Rolfe",
+          "John Smith"
+        ],
+        "clues": [
+          "Led an expedition through the Southeast",
+          "Crossed the Mississippi in 1541",
+          "Died near that river in 1542"
+        ],
+        "explanation": "His expedition brought violence to many towns."
+      },
+      {
+        "kind": "Person",
+        "answer": "Francisco Coronado",
+        "alternatives": [
+          "Roger Williams",
+          "Hernando de Soto"
+        ],
+        "clues": [
+          "Sought rumored cities of gold",
+          "Reached Zuni communities",
+          "Expedition traveled to Kansas in 1541"
+        ],
+        "explanation": "The travelers described vast herds of bison."
+      },
+      {
+        "kind": "Person",
+        "answer": "Jacques Cartier",
+        "alternatives": [
+          "Juan Ponce de León",
+          "Francisco Coronado"
+        ],
+        "clues": [
+          "French navigator",
+          "Visited Stadacona",
+          "Sailed up the St. Lawrence in 1535"
+        ],
+        "explanation": "The name Canada comes from an Indigenous word for village."
+      },
+      {
+        "kind": "Person",
+        "answer": "Samuel de Champlain",
+        "alternatives": [
+          "Pocahontas",
+          "Jacques Cartier"
+        ],
+        "clues": [
+          "Mapped northeastern waterways",
+          "Allied with Indigenous trading partners",
+          "Founded Quebec in 1608"
+        ],
+        "explanation": "The settlement became a center of New France."
+      },
+      {
+        "kind": "Person",
+        "answer": "Henry Hudson",
+        "alternatives": [
+          "Massasoit",
+          "Metacom"
+        ],
+        "clues": [
+          "Sought a passage to Asia",
+          "Sailed for Dutch merchants",
+          "Took Half Moon up a New York river"
+        ],
+        "explanation": "His voyage encouraged Dutch trade along the river."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Smith",
+        "alternatives": [
+          "John Cabot",
+          "Anne Hutchinson"
+        ],
+        "clues": [
+          "Mapped Chesapeake Bay",
+          "Helped lead early Jamestown",
+          "Captured by Powhatan’s people in 1607"
+        ],
+        "explanation": "His maps recorded many Native towns."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Rolfe",
+        "alternatives": [
+          "John Smith",
+          "John Cabot"
+        ],
+        "clues": [
+          "Experimented with imported seeds",
+          "Made Virginia tobacco profitable",
+          "Married Pocahontas in 1614"
+        ],
+        "explanation": "Tobacco plantations expanded onto Native lands."
+      },
+      {
+        "kind": "Person",
+        "answer": "Pocahontas",
+        "alternatives": [
+          "Jacques Cartier",
+          "Juan Ponce de León"
+        ],
+        "clues": [
+          "Also known as Matoaka",
+          "Taken captive by English colonists",
+          "Powhatan’s daughter who traveled to England"
+        ],
+        "explanation": "She died in England in 1617."
+      },
+      {
+        "kind": "Person",
+        "answer": "William Bradford",
+        "alternatives": [
+          "Henry Hudson",
+          "Massasoit"
+        ],
+        "clues": [
+          "Separatist who lived in Leiden",
+          "Longtime governor of Plymouth",
+          "Wrote Of Plymouth Plantation"
+        ],
+        "explanation": "His account records the colony from a settler’s perspective."
+      },
+      {
+        "kind": "Person",
+        "answer": "Massasoit",
+        "alternatives": [
+          "Metacom",
+          "James Oglethorpe"
+        ],
+        "clues": [
+          "Also called Ousamequin",
+          "Wampanoag leader",
+          "Made an agreement with Plymouth in 1621"
+        ],
+        "explanation": "The agreement included mutual defense."
+      },
+      {
+        "kind": "Person",
+        "answer": "Roger Williams",
+        "alternatives": [
+          "Hernando de Soto",
+          "John Rolfe"
+        ],
+        "clues": [
+          "Defended liberty of conscience",
+          "Banished from Massachusetts Bay",
+          "Founded Providence in 1636"
+        ],
+        "explanation": "He wrote a book about the Narragansett language."
+      },
+      {
+        "kind": "Person",
+        "answer": "Anne Hutchinson",
+        "alternatives": [
+          "Christopher Columbus",
+          "John Winthrop"
+        ],
+        "clues": [
+          "Held religious discussions at home",
+          "Challenged ministers in Boston",
+          "Banished after a 1637 trial"
+        ],
+        "explanation": "Her family later settled on Aquidneck Island."
+      },
+      {
+        "kind": "Person",
+        "answer": "Metacom",
+        "alternatives": [
+          "James Oglethorpe",
+          "Samuel de Champlain"
+        ],
+        "clues": [
+          "Son of Massasoit",
+          "Wampanoag leader in a 1675 war",
+          "English colonists called him King Philip"
+        ],
+        "explanation": "The war devastated Native and colonial communities."
+      },
+      {
+        "kind": "Person",
+        "answer": "James Oglethorpe",
+        "alternatives": [
+          "Samuel de Champlain",
+          "Pocahontas"
+        ],
+        "clues": [
+          "English prison reformer",
+          "Helped establish a southern buffer colony",
+          "Founded Savannah in 1733"
+        ],
+        "explanation": "Savannah was laid out around public squares."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Winthrop",
+        "alternatives": [
+          "William Bradford",
+          "Henry Hudson"
+        ],
+        "clues": [
+          "Led a Puritan migration",
+          "Spoke of a city upon a hill",
+          "Governor of Massachusetts Bay in 1630"
+        ],
+        "explanation": "His sermon urged settlers to care for one another."
+      },
+      {
+        "kind": "Place",
+        "answer": "Roanoke Island",
+        "alternatives": [
+          "New Amsterdam",
+          "Salem"
+        ],
+        "clues": [
+          "English settlement sponsored by Raleigh",
+          "Governor returned to empty houses",
+          "CROATOAN carved into a post"
+        ],
+        "explanation": "The settlers’ fate remains uncertain."
+      },
+      {
+        "kind": "Place",
+        "answer": "New Amsterdam",
+        "alternatives": [
+          "Salem",
+          "Williamsburg"
+        ],
+        "clues": [
+          "Dutch trading settlement",
+          "Fort at Manhattan’s southern tip",
+          "Renamed New York in 1664"
+        ],
+        "explanation": "Its busy harbor drew traders speaking many languages."
+      },
+      {
+        "kind": "Place",
+        "answer": "Santa Fe",
+        "alternatives": [
+          "San Antonio",
+          "Roanoke Island"
+        ],
+        "clues": [
+          "Spanish capital established around 1610",
+          "Palace of the Governors",
+          "Capital of New Mexico"
+        ],
+        "explanation": "Pueblo communities had long lived in the region."
+      },
+      {
+        "kind": "Place",
+        "answer": "San Antonio",
+        "alternatives": [
+          "Roanoke Island",
+          "New Amsterdam"
+        ],
+        "clues": [
+          "Spanish frontier settlement",
+          "Mission founded in 1718",
+          "Texas city where the Alamo stands"
+        ],
+        "explanation": "A network of irrigation ditches served mission farms."
+      },
+      {
+        "kind": "Place",
+        "answer": "Charleston",
+        "alternatives": [
+          "New Orleans",
+          "Santa Fe"
+        ],
+        "clues": [
+          "Originally called Charles Town",
+          "South Carolina rice port",
+          "Founded in 1670 and named for Charles II"
+        ],
+        "explanation": "Enslaved Africans brought valuable knowledge of rice cultivation."
+      },
+      {
+        "kind": "Place",
+        "answer": "Salem",
+        "alternatives": [
+          "Williamsburg",
+          "Fort Mose"
+        ],
+        "clues": [
+          "Massachusetts community divided by accusations",
+          "Trials in 1692",
+          "Associated with a witch hunt"
+        ],
+        "explanation": "Courts accepted claims about visions as evidence."
+      },
+      {
+        "kind": "Place",
+        "answer": "Philadelphia",
+        "alternatives": [
+          "Charleston",
+          "New Orleans"
+        ],
+        "clues": [
+          "Planned around five squares",
+          "Between the Delaware and Schuylkill rivers",
+          "City of Brotherly Love"
+        ],
+        "explanation": "The grid made room for gardens and open spaces."
+      },
+      {
+        "kind": "Place",
+        "answer": "Williamsburg",
+        "alternatives": [
+          "Fort Mose",
+          "Philadelphia"
+        ],
+        "clues": [
+          "Once called Middle Plantation",
+          "Home of the College of William and Mary",
+          "Replaced Jamestown as Virginia’s capital"
+        ],
+        "explanation": "The colonial government moved here in 1699."
+      },
+      {
+        "kind": "Place",
+        "answer": "Fort Mose",
+        "alternatives": [
+          "Philadelphia",
+          "Charleston"
+        ],
+        "clues": [
+          "Refuge for people escaping slavery",
+          "Established near St. Augustine in 1738",
+          "Free Black settlement in Spanish Florida"
+        ],
+        "explanation": "Residents helped defend the Spanish frontier."
+      },
+      {
+        "kind": "Place",
+        "answer": "New Orleans",
+        "alternatives": [
+          "Santa Fe",
+          "San Antonio"
+        ],
+        "clues": [
+          "French settlement founded in 1718",
+          "Port near the Mississippi’s mouth",
+          "Louisiana city with a French Quarter"
+        ],
+        "explanation": "The river linked inland trade to the Gulf."
+      },
+      {
+        "kind": "Term",
+        "answer": "Columbian Exchange",
+        "alternatives": [
+          "Mercantilism",
+          "Triangular trade"
+        ],
+        "clues": [
+          "Linked previously separated ecosystems",
+          "Horses traveled west and potatoes east",
+          "Movement of species and diseases after 1492"
+        ],
+        "explanation": "Smallpox devastated communities with little previous exposure."
+      },
+      {
+        "kind": "Term",
+        "answer": "Indentured servitude",
+        "alternatives": [
+          "Mayflower Compact",
+          "Town meeting"
+        ],
+        "clues": [
+          "Contract often paid for ocean passage",
+          "Workers owed years of labor",
+          "Service ended after a fixed term"
+        ],
+        "explanation": "Some workers received tools or clothing when their contracts ended."
+      },
+      {
+        "kind": "Term",
+        "answer": "Mercantilism",
+        "alternatives": [
+          "Triangular trade",
+          "House of Burgesses"
+        ],
+        "clues": [
+          "Governments controlled trade",
+          "Colonies supplied raw materials",
+          "Policy aimed at increasing the mother country’s wealth"
+        ],
+        "explanation": "Britain used shipping laws to direct colonial commerce."
+      },
+      {
+        "kind": "Term",
+        "answer": "House of Burgesses",
+        "alternatives": [
+          "Wampum",
+          "Salutary neglect"
+        ],
+        "clues": [
+          "Met in Jamestown",
+          "Elected Virginia representatives",
+          "First convened in 1619"
+        ],
+        "explanation": "Voting and officeholding were restricted to a small part of the population."
+      },
+      {
+        "kind": "Term",
+        "answer": "Mayflower Compact",
+        "alternatives": [
+          "Town meeting",
+          "Columbian Exchange"
+        ],
+        "clues": [
+          "Agreement signed aboard a ship",
+          "Promised obedience to common laws",
+          "Plymouth settlers’ 1620 pledge"
+        ],
+        "explanation": "The agreement created a framework for self-government."
+      },
+      {
+        "kind": "Term",
+        "answer": "Great Awakening",
+        "alternatives": [
+          "Navigation Acts",
+          "Cash crop"
+        ],
+        "clues": [
+          "Outdoor sermons drew crowds",
+          "George Whitefield traveled widely",
+          "Religious revivals of the 1730s and 1740s"
+        ],
+        "explanation": "Revival preaching divided some congregations."
+      },
+      {
+        "kind": "Term",
+        "answer": "Navigation Acts",
+        "alternatives": [
+          "Cash crop",
+          "Indentured servitude"
+        ],
+        "clues": [
+          "Rules about cargo and ships",
+          "Required certain goods to pass through English ports",
+          "Parliament’s colonial shipping laws"
+        ],
+        "explanation": "Merchants sometimes evaded the rules by smuggling."
+      },
+      {
+        "kind": "Term",
+        "answer": "Town meeting",
+        "alternatives": [
+          "Columbian Exchange",
+          "Mercantilism"
+        ],
+        "clues": [
+          "Local decisions by eligible residents",
+          "Debates over roads and taxes",
+          "New England gathering for direct votes"
+        ],
+        "explanation": "Participation depended on local voting rules."
+      },
+      {
+        "kind": "Term",
+        "answer": "Wampum",
+        "alternatives": [
+          "Salutary neglect",
+          "Great Awakening"
+        ],
+        "clues": [
+          "Made from shells",
+          "Purple and white beads woven in belts",
+          "Recorded agreements in northeastern diplomacy"
+        ],
+        "explanation": "Speakers used belts to recall promises between nations."
+      },
+      {
+        "kind": "Term",
+        "answer": "Cash crop",
+        "alternatives": [
+          "Indentured servitude",
+          "Mayflower Compact"
+        ],
+        "clues": [
+          "Grown mainly for market",
+          "Tobacco and indigo are examples",
+          "Harvest sold for income"
+        ],
+        "explanation": "Dependence on one product made farmers vulnerable to falling prices."
+      },
+      {
+        "kind": "Term",
+        "answer": "Triangular trade",
+        "alternatives": [
+          "House of Burgesses",
+          "Wampum"
+        ],
+        "clues": [
+          "Linked ports on three continents",
+          "Goods, enslaved people and plantation products",
+          "Three-sided model of Atlantic commerce"
+        ],
+        "explanation": "Actual shipping routes were often more complex."
+      },
+      {
+        "kind": "Term",
+        "answer": "Salutary neglect",
+        "alternatives": [
+          "Great Awakening",
+          "Navigation Acts"
+        ],
+        "clues": [
+          "British trade rules remained on paper",
+          "Loose enforcement gave colonies more autonomy",
+          "Policy often associated with Robert Walpole"
+        ],
+        "explanation": "Stricter enforcement later angered colonial merchants."
       }
     ]
   },
@@ -434,6 +1554,566 @@
           "Thomas Paine wrote me to persuade colonists to choose independence."
         ],
         "explanation": "People read pamphlets aloud in gathering places so even those without copies could hear the arguments."
+      },
+      {
+        "kind": "Person",
+        "answer": "Thomas Jefferson",
+        "alternatives": [
+          "Marquis de Lafayette",
+          "Patrick Henry"
+        ],
+        "clues": [
+          "Virginia delegate",
+          "Worked with a committee of five",
+          "Drafted the Declaration of Independence"
+        ],
+        "explanation": "Congress edited his draft before adoption."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Adams",
+        "alternatives": [
+          "Samuel Adams",
+          "Abigail Adams"
+        ],
+        "clues": [
+          "Defended British soldiers in court",
+          "Massachusetts advocate for independence",
+          "First U.S. vice president"
+        ],
+        "explanation": "He believed even unpopular defendants deserved a fair trial."
+      },
+      {
+        "kind": "Person",
+        "answer": "Abigail Adams",
+        "alternatives": [
+          "Mercy Otis Warren",
+          "Alexander Hamilton"
+        ],
+        "clues": [
+          "Managed a Massachusetts farm",
+          "Exchanged letters with a delegate",
+          "Asked John to remember the ladies"
+        ],
+        "explanation": "Her letters reveal wartime shortages and political debates."
+      },
+      {
+        "kind": "Person",
+        "answer": "James Madison",
+        "alternatives": [
+          "Thomas Jefferson",
+          "Marquis de Lafayette"
+        ],
+        "clues": [
+          "Kept detailed convention notes",
+          "Helped design the Virginia Plan",
+          "Called Father of the Constitution"
+        ],
+        "explanation": "His notes preserve debates held behind closed doors."
+      },
+      {
+        "kind": "Person",
+        "answer": "Alexander Hamilton",
+        "alternatives": [
+          "John Paul Jones",
+          "Baron von Steuben"
+        ],
+        "clues": [
+          "Born in the Caribbean",
+          "Washington’s wartime aide",
+          "First Treasury secretary"
+        ],
+        "explanation": "He argued for a strong national government."
+      },
+      {
+        "kind": "Person",
+        "answer": "Patrick Henry",
+        "alternatives": [
+          "Benedict Arnold",
+          "Deborah Sampson"
+        ],
+        "clues": [
+          "Virginia lawyer opposing taxes",
+          "Opposed ratification without stronger protections",
+          "Remembered for a liberty or death speech"
+        ],
+        "explanation": "The famous wording was reconstructed years later."
+      },
+      {
+        "kind": "Person",
+        "answer": "Samuel Adams",
+        "alternatives": [
+          "Abigail Adams",
+          "Mercy Otis Warren"
+        ],
+        "clues": [
+          "Organized resistance in Massachusetts",
+          "Helped create committees of correspondence",
+          "Boston activist and cousin of John Adams"
+        ],
+        "explanation": "Committees spread news across colonial borders."
+      },
+      {
+        "kind": "Person",
+        "answer": "Crispus Attucks",
+        "alternatives": [
+          "James Madison",
+          "Thomas Jefferson"
+        ],
+        "clues": [
+          "Sailor of African and Native ancestry",
+          "Died during a street confrontation",
+          "Victim of the Boston Massacre"
+        ],
+        "explanation": "His death later became a symbol for abolitionists."
+      },
+      {
+        "kind": "Person",
+        "answer": "Marquis de Lafayette",
+        "alternatives": [
+          "Patrick Henry",
+          "Benedict Arnold"
+        ],
+        "clues": [
+          "Young French nobleman",
+          "Wounded at Brandywine",
+          "Helped trap Cornwallis in Virginia"
+        ],
+        "explanation": "He volunteered in the American army before France formally joined the war."
+      },
+      {
+        "kind": "Person",
+        "answer": "Baron von Steuben",
+        "alternatives": [
+          "Nathan Hale",
+          "Crispus Attucks"
+        ],
+        "clues": [
+          "Prussian military experience",
+          "Wrote a drill manual",
+          "Trained troops at Valley Forge"
+        ],
+        "explanation": "Common commands helped units work together."
+      },
+      {
+        "kind": "Person",
+        "answer": "Benedict Arnold",
+        "alternatives": [
+          "Deborah Sampson",
+          "Joseph Brant"
+        ],
+        "clues": [
+          "Helped win at Saratoga",
+          "Plotted to hand over West Point",
+          "Changed sides to join Britain"
+        ],
+        "explanation": "The capture of a British officer exposed the plot."
+      },
+      {
+        "kind": "Person",
+        "answer": "Nathan Hale",
+        "alternatives": [
+          "Crispus Attucks",
+          "James Madison"
+        ],
+        "clues": [
+          "Schoolteacher from Connecticut",
+          "Gathered intelligence in New York",
+          "American spy executed in 1776"
+        ],
+        "explanation": "He was only twenty-one."
+      },
+      {
+        "kind": "Person",
+        "answer": "Deborah Sampson",
+        "alternatives": [
+          "Joseph Brant",
+          "John Adams"
+        ],
+        "clues": [
+          "Served in a Massachusetts regiment",
+          "Enlisted as Robert Shurtliff",
+          "Woman who disguised herself as a soldier"
+        ],
+        "explanation": "She later received a military pension."
+      },
+      {
+        "kind": "Person",
+        "answer": "Joseph Brant",
+        "alternatives": [
+          "John Adams",
+          "Samuel Adams"
+        ],
+        "clues": [
+          "Known as Thayendanegea",
+          "Translated religious texts",
+          "Mohawk leader allied with Britain"
+        ],
+        "explanation": "The Revolution divided the Haudenosaunee Confederacy."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Paul Jones",
+        "alternatives": [
+          "Baron von Steuben",
+          "Nathan Hale"
+        ],
+        "clues": [
+          "Attacked British shipping",
+          "Commanded Bonhomme Richard",
+          "Captured Serapis at sea"
+        ],
+        "explanation": "His own damaged ship sank after the battle."
+      },
+      {
+        "kind": "Person",
+        "answer": "Mercy Otis Warren",
+        "alternatives": [
+          "Alexander Hamilton",
+          "John Paul Jones"
+        ],
+        "clues": [
+          "Wrote political plays",
+          "Criticized the proposed Constitution",
+          "Massachusetts writer whose brother was James Otis"
+        ],
+        "explanation": "She later published a history of the Revolution."
+      },
+      {
+        "kind": "Event",
+        "answer": "French and Indian War",
+        "alternatives": [
+          "Crossing the Delaware",
+          "Washington’s inauguration"
+        ],
+        "clues": [
+          "Rival claims in the Ohio Valley",
+          "Part of the Seven Years’ War",
+          "Britain defeated France in North America"
+        ],
+        "explanation": "War debts helped prompt new British taxes."
+      },
+      {
+        "kind": "Event",
+        "answer": "Boston Massacre",
+        "alternatives": [
+          "Constitutional Convention",
+          "First Continental Congress"
+        ],
+        "clues": [
+          "Crowd confronted soldiers",
+          "Five civilians died in 1770",
+          "Paul Revere engraved this Boston shooting"
+        ],
+        "explanation": "The widely circulated image helped shape public opinion."
+      },
+      {
+        "kind": "Event",
+        "answer": "First Continental Congress",
+        "alternatives": [
+          "Shays’ Rebellion",
+          "French and Indian War"
+        ],
+        "clues": [
+          "Met at Carpenters’ Hall",
+          "Twelve colonies sent delegates",
+          "Philadelphia meeting in 1774"
+        ],
+        "explanation": "Delegates agreed to boycott British goods."
+      },
+      {
+        "kind": "Event",
+        "answer": "Lexington and Concord",
+        "alternatives": [
+          "Battle of Bunker Hill",
+          "Boston Massacre"
+        ],
+        "clues": [
+          "British troops searched for weapons",
+          "Militia gathered at North Bridge",
+          "Opening battles in April 1775"
+        ],
+        "explanation": "Local riders spread warnings through Massachusetts."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of Bunker Hill",
+        "alternatives": [
+          "Boston Massacre",
+          "Constitutional Convention"
+        ],
+        "clues": [
+          "Most fighting on Breed’s Hill",
+          "British suffered heavy casualties",
+          "June 1775 battle near Boston"
+        ],
+        "explanation": "The British took the hill at great cost."
+      },
+      {
+        "kind": "Event",
+        "answer": "Crossing the Delaware",
+        "alternatives": [
+          "Washington’s inauguration",
+          "Battle of Cowpens"
+        ],
+        "clues": [
+          "Icy river at night",
+          "Washington moved troops by boat",
+          "Christmas night in 1776"
+        ],
+        "explanation": "The army surprised Hessian troops at Trenton."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of Cowpens",
+        "alternatives": [
+          "Lexington and Concord",
+          "Battle of Bunker Hill"
+        ],
+        "clues": [
+          "Daniel Morgan arranged troops in lines",
+          "Defeated Banastre Tarleton",
+          "South Carolina victory in 1781"
+        ],
+        "explanation": "A planned withdrawal drew British troops forward."
+      },
+      {
+        "kind": "Event",
+        "answer": "Shays’ Rebellion",
+        "alternatives": [
+          "French and Indian War",
+          "Crossing the Delaware"
+        ],
+        "clues": [
+          "Farmers protested debt collection",
+          "Protesters closed Massachusetts courts",
+          "Daniel Shays helped lead the uprising in 1786–87"
+        ],
+        "explanation": "The crisis strengthened calls to revise national government."
+      },
+      {
+        "kind": "Event",
+        "answer": "Constitutional Convention",
+        "alternatives": [
+          "First Continental Congress",
+          "Shays’ Rebellion"
+        ],
+        "clues": [
+          "Delegates met behind closed doors",
+          "Initially called to revise the Articles",
+          "Philadelphia gathering in 1787"
+        ],
+        "explanation": "Delegates proposed replacing the existing government."
+      },
+      {
+        "kind": "Event",
+        "answer": "Washington’s inauguration",
+        "alternatives": [
+          "Battle of Cowpens",
+          "Lexington and Concord"
+        ],
+        "clues": [
+          "Federal Hall balcony",
+          "Robert Livingston administered the oath",
+          "First president sworn in during April 1789"
+        ],
+        "explanation": "New York was then the national capital."
+      },
+      {
+        "kind": "Document",
+        "answer": "Proclamation of 1763",
+        "alternatives": [
+          "Stamp Act",
+          "Treaty of Paris of 1783"
+        ],
+        "clues": [
+          "Issued after Britain gained French territory",
+          "Drew a boundary along the Appalachians",
+          "Royal order restricting westward settlement"
+        ],
+        "explanation": "Many settlers ignored the boundary."
+      },
+      {
+        "kind": "Document",
+        "answer": "Stamp Act",
+        "alternatives": [
+          "Treaty of Paris of 1783",
+          "Virginia Declaration of Rights"
+        ],
+        "clues": [
+          "Affected newspapers and playing cards",
+          "Required marked paper",
+          "Parliament’s 1765 tax on printed items"
+        ],
+        "explanation": "Colonial protests helped secure repeal."
+      },
+      {
+        "kind": "Document",
+        "answer": "Tea Act",
+        "alternatives": [
+          "Federalist Papers",
+          "Northwest Ordinance"
+        ],
+        "clues": [
+          "Favored the East India Company",
+          "Changed how merchants sold a popular drink",
+          "Sparked a 1773 harbor protest"
+        ],
+        "explanation": "The existing duty remained even as prices fell."
+      },
+      {
+        "kind": "Document",
+        "answer": "Intolerable Acts",
+        "alternatives": [
+          "Tea Act",
+          "Federalist Papers"
+        ],
+        "clues": [
+          "Punished Massachusetts",
+          "Closed Boston Harbor",
+          "Colonists’ nickname for the Coercive Acts"
+        ],
+        "explanation": "Other colonies sent supplies to Boston."
+      },
+      {
+        "kind": "Document",
+        "answer": "Olive Branch Petition",
+        "alternatives": [
+          "Proclamation of 1763",
+          "Stamp Act"
+        ],
+        "clues": [
+          "Last appeal for reconciliation",
+          "Sent directly to George III",
+          "Congress’s peace request in 1775"
+        ],
+        "explanation": "The king refused to receive it."
+      },
+      {
+        "kind": "Document",
+        "answer": "Articles of Confederation",
+        "alternatives": [
+          "Olive Branch Petition",
+          "Proclamation of 1763"
+        ],
+        "clues": [
+          "Each state had one vote",
+          "Congress could request but not levy taxes",
+          "First national governing framework"
+        ],
+        "explanation": "Amendments required unanimous state approval."
+      },
+      {
+        "kind": "Document",
+        "answer": "Treaty of Paris of 1783",
+        "alternatives": [
+          "Virginia Declaration of Rights",
+          "Intolerable Acts"
+        ],
+        "clues": [
+          "Signed by Franklin, Adams and Jay",
+          "Set a western boundary at the Mississippi",
+          "Britain recognized U.S. independence"
+        ],
+        "explanation": "Native nations affected by the boundaries had no seat at the negotiations."
+      },
+      {
+        "kind": "Document",
+        "answer": "Northwest Ordinance",
+        "alternatives": [
+          "Articles of Confederation",
+          "Olive Branch Petition"
+        ],
+        "clues": [
+          "Provided a path to statehood",
+          "Restricted slavery north of the Ohio River",
+          "Congress’s territorial law of 1787"
+        ],
+        "explanation": "New states could join on equal terms with older states."
+      },
+      {
+        "kind": "Document",
+        "answer": "Federalist Papers",
+        "alternatives": [
+          "Northwest Ordinance",
+          "Articles of Confederation"
+        ],
+        "clues": [
+          "Signed with the pen name Publius",
+          "Hamilton, Madison and Jay wrote them",
+          "Essays supporting constitutional ratification"
+        ],
+        "explanation": "Newspapers helped circulate the arguments."
+      },
+      {
+        "kind": "Document",
+        "answer": "Virginia Declaration of Rights",
+        "alternatives": [
+          "Intolerable Acts",
+          "Tea Act"
+        ],
+        "clues": [
+          "Drafted by George Mason",
+          "State statement of liberties in June 1776",
+          "Protected press freedom in Virginia"
+        ],
+        "explanation": "Its language influenced later American rights documents."
+      },
+      {
+        "kind": "Term",
+        "answer": "Checks and balances",
+        "alternatives": [
+          "Federalism",
+          "Great Compromise"
+        ],
+        "clues": [
+          "Limits government power",
+          "Congress can override a veto",
+          "Branches restrain one another"
+        ],
+        "explanation": "A two-thirds vote in each chamber can overcome a presidential veto."
+      },
+      {
+        "kind": "Term",
+        "answer": "Federalism",
+        "alternatives": [
+          "Great Compromise",
+          "Electoral College"
+        ],
+        "clues": [
+          "Power shared across levels",
+          "States retain their own governments",
+          "Division between national and state authority"
+        ],
+        "explanation": "States run schools while the national government coins money."
+      },
+      {
+        "kind": "Term",
+        "answer": "Great Compromise",
+        "alternatives": [
+          "Electoral College",
+          "Checks and balances"
+        ],
+        "clues": [
+          "Solved a dispute over representation",
+          "Connecticut delegates helped propose it",
+          "Equal Senate seats and population-based House seats"
+        ],
+        "explanation": "Large and small states gained different protections."
+      },
+      {
+        "kind": "Term",
+        "answer": "Electoral College",
+        "alternatives": [
+          "Checks and balances",
+          "Federalism"
+        ],
+        "clues": [
+          "Indirect choice of an executive",
+          "Each state gets votes tied to its congressional delegation",
+          "Electors choose the president"
+        ],
+        "explanation": "The first electors voted in 1789."
       }
     ]
   },
@@ -580,6 +2260,566 @@
           "I allowed Missouri to enter as a slave state."
         ],
         "explanation": "Congress also drew a line limiting slavery in much of the Louisiana Purchase."
+      },
+      {
+        "kind": "Person",
+        "answer": "Albert Gallatin",
+        "alternatives": [
+          "James Monroe",
+          "Meriwether Lewis"
+        ],
+        "clues": [
+          "Swiss-born public servant",
+          "Managed federal finances under Jefferson",
+          "Treasury secretary during the Louisiana Purchase"
+        ],
+        "explanation": "He helped arrange financing for the purchase."
+      },
+      {
+        "kind": "Person",
+        "answer": "Aaron Burr",
+        "alternatives": [
+          "Andrew Jackson",
+          "Francis Scott Key"
+        ],
+        "clues": [
+          "New York politician",
+          "Tied Jefferson in the electoral vote",
+          "Fought a duel with Hamilton in 1804"
+        ],
+        "explanation": "The House decided the disputed election."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Marshall",
+        "alternatives": [
+          "John Quincy Adams",
+          "Richard Allen"
+        ],
+        "clues": [
+          "Former secretary of state",
+          "Wrote the Marbury opinion",
+          "Long-serving chief justice appointed by Adams"
+        ],
+        "explanation": "His rulings strengthened federal judicial power."
+      },
+      {
+        "kind": "Person",
+        "answer": "Meriwether Lewis",
+        "alternatives": [
+          "Samuel Slater",
+          "York"
+        ],
+        "clues": [
+          "Jefferson’s private secretary",
+          "Studied plants before traveling west",
+          "Asked William Clark to share command"
+        ],
+        "explanation": "He collected specimens for scientists."
+      },
+      {
+        "kind": "Person",
+        "answer": "William Clark",
+        "alternatives": [
+          "Robert Fulton",
+          "John Marshall"
+        ],
+        "clues": [
+          "Skilled expedition mapmaker",
+          "Older brother was George Rogers Clark",
+          "Co-led the expedition with Meriwether Lewis"
+        ],
+        "explanation": "His maps drew on information from Native communities."
+      },
+      {
+        "kind": "Person",
+        "answer": "York",
+        "alternatives": [
+          "William Clark",
+          "Robert Fulton"
+        ],
+        "clues": [
+          "Enslaved by William Clark",
+          "Helped hunt and navigate on the expedition",
+          "Only Black member of the Corps of Discovery"
+        ],
+        "explanation": "He had a voice in choosing a winter camp despite being denied freedom."
+      },
+      {
+        "kind": "Person",
+        "answer": "Tecumseh",
+        "alternatives": [
+          "Tenskwatawa",
+          "Benjamin Banneker"
+        ],
+        "clues": [
+          "Shawnee organizer",
+          "Built an alliance against land loss",
+          "Died at the Battle of the Thames"
+        ],
+        "explanation": "He argued that land belonged to many nations together."
+      },
+      {
+        "kind": "Person",
+        "answer": "Tenskwatawa",
+        "alternatives": [
+          "Benjamin Banneker",
+          "Aaron Burr"
+        ],
+        "clues": [
+          "Led a spiritual revival",
+          "Helped establish Prophetstown",
+          "Shawnee Prophet and brother of Tecumseh"
+        ],
+        "explanation": "He encouraged a return to traditional practices."
+      },
+      {
+        "kind": "Person",
+        "answer": "Francis Scott Key",
+        "alternatives": [
+          "Noah Webster",
+          "Albert Gallatin"
+        ],
+        "clues": [
+          "Lawyer seeking a prisoner’s release",
+          "Watched the bombardment of Baltimore",
+          "Wrote the words of The Star-Spangled Banner"
+        ],
+        "explanation": "The poem was set to an existing tune."
+      },
+      {
+        "kind": "Person",
+        "answer": "Andrew Jackson",
+        "alternatives": [
+          "Francis Scott Key",
+          "Noah Webster"
+        ],
+        "clues": [
+          "Tennessee militia commander",
+          "Won at New Orleans",
+          "Elected seventh president in 1828"
+        ],
+        "explanation": "He took office the following March."
+      },
+      {
+        "kind": "Person",
+        "answer": "James Monroe",
+        "alternatives": [
+          "Meriwether Lewis",
+          "Samuel Slater"
+        ],
+        "clues": [
+          "Sent to France for a land purchase",
+          "Fifth president",
+          "Announced a policy opposing new European colonies in 1823"
+        ],
+        "explanation": "His annual message later gave a doctrine its name."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Quincy Adams",
+        "alternatives": [
+          "Richard Allen",
+          "Tecumseh"
+        ],
+        "clues": [
+          "Diplomat who negotiated with Spain",
+          "Secretary of state under Monroe",
+          "Sixth president and son of the second"
+        ],
+        "explanation": "He later served in the House of Representatives."
+      },
+      {
+        "kind": "Person",
+        "answer": "Robert Fulton",
+        "alternatives": [
+          "John Marshall",
+          "John Quincy Adams"
+        ],
+        "clues": [
+          "Worked on submarines",
+          "Ran a profitable Hudson River service",
+          "Steamboat pioneer associated with Clermont"
+        ],
+        "explanation": "Steam power allowed regular travel against currents."
+      },
+      {
+        "kind": "Person",
+        "answer": "Samuel Slater",
+        "alternatives": [
+          "York",
+          "William Clark"
+        ],
+        "clues": [
+          "Memorized British spinning machinery",
+          "Moved to Rhode Island",
+          "Built a water-powered cotton mill at Pawtucket"
+        ],
+        "explanation": "His mills employed entire families."
+      },
+      {
+        "kind": "Person",
+        "answer": "Benjamin Banneker",
+        "alternatives": [
+          "Aaron Burr",
+          "Andrew Jackson"
+        ],
+        "clues": [
+          "Published almanacs",
+          "Helped survey the federal district",
+          "Free Black astronomer who challenged Jefferson on slavery"
+        ],
+        "explanation": "His calculations predicted astronomical events."
+      },
+      {
+        "kind": "Person",
+        "answer": "Richard Allen",
+        "alternatives": [
+          "Tecumseh",
+          "Tenskwatawa"
+        ],
+        "clues": [
+          "Bought his freedom",
+          "Organized Bethel Church in Philadelphia",
+          "First bishop of the African Methodist Episcopal Church"
+        ],
+        "explanation": "The denomination formed in 1816."
+      },
+      {
+        "kind": "Person",
+        "answer": "Noah Webster",
+        "alternatives": [
+          "Albert Gallatin",
+          "James Monroe"
+        ],
+        "clues": [
+          "Published a blue-backed spelling book",
+          "Favored American spellings",
+          "Completed a major dictionary in 1828"
+        ],
+        "explanation": "His books helped standardize classroom spelling."
+      },
+      {
+        "kind": "Event",
+        "answer": "Whiskey Rebellion",
+        "alternatives": [
+          "War of 1812",
+          "Election of 1800"
+        ],
+        "clues": [
+          "Western farmers opposed an excise tax",
+          "Federal militia marched into Pennsylvania",
+          "1794 protest over distilled spirits"
+        ],
+        "explanation": "The response demonstrated the new government’s power to enforce laws."
+      },
+      {
+        "kind": "Event",
+        "answer": "XYZ Affair",
+        "alternatives": [
+          "Battle of Lake Erie",
+          "Burning of Washington"
+        ],
+        "clues": [
+          "Diplomats were asked for payments",
+          "Involved French intermediaries",
+          "Three letters hid the agents’ names"
+        ],
+        "explanation": "Public outrage helped spark an undeclared naval conflict."
+      },
+      {
+        "kind": "Event",
+        "answer": "Election of 1800",
+        "alternatives": [
+          "Panic of 1819",
+          "Election of 1824"
+        ],
+        "clues": [
+          "Power shifted between rival parties",
+          "A tie required House ballots",
+          "Jefferson defeated the incumbent Adams"
+        ],
+        "explanation": "The Twelfth Amendment later changed electoral voting."
+      },
+      {
+        "kind": "Event",
+        "answer": "Marbury v. Madison",
+        "alternatives": [
+          "XYZ Affair",
+          "Battle of Lake Erie"
+        ],
+        "clues": [
+          "An undelivered commission",
+          "Marshall ruled against the applicant",
+          "1803 case establishing judicial review of federal laws"
+        ],
+        "explanation": "Courts can decline to enforce unconstitutional laws."
+      },
+      {
+        "kind": "Event",
+        "answer": "War of 1812",
+        "alternatives": [
+          "Election of 1800",
+          "Panic of 1819"
+        ],
+        "clues": [
+          "Sailors forced into British service",
+          "Fighting around the Great Lakes",
+          "Conflict with Britain during Madison’s presidency"
+        ],
+        "explanation": "Neither side gained lasting territory in the peace settlement."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of Lake Erie",
+        "alternatives": [
+          "Burning of Washington",
+          "Whiskey Rebellion"
+        ],
+        "clues": [
+          "Flagship named Lawrence",
+          "Oliver Hazard Perry commanded",
+          "Naval victory near Put-in-Bay"
+        ],
+        "explanation": "The victory helped Americans retake Detroit."
+      },
+      {
+        "kind": "Event",
+        "answer": "Burning of Washington",
+        "alternatives": [
+          "Whiskey Rebellion",
+          "War of 1812"
+        ],
+        "clues": [
+          "British victory at Bladensburg",
+          "Officials fled the capital",
+          "White House set ablaze in 1814"
+        ],
+        "explanation": "A storm followed the attack."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of New Orleans",
+        "alternatives": [
+          "Marbury v. Madison",
+          "XYZ Affair"
+        ],
+        "clues": [
+          "Fought after peace terms were signed",
+          "Jackson defended a Gulf port",
+          "January 1815 American victory"
+        ],
+        "explanation": "News traveled too slowly to prevent the fighting."
+      },
+      {
+        "kind": "Event",
+        "answer": "Panic of 1819",
+        "alternatives": [
+          "Election of 1824",
+          "Battle of New Orleans"
+        ],
+        "clues": [
+          "Falling agricultural prices",
+          "Banks tightened lending",
+          "Major financial crisis during Monroe’s presidency"
+        ],
+        "explanation": "Many borrowers lost farms when they could not repay loans."
+      },
+      {
+        "kind": "Event",
+        "answer": "Election of 1824",
+        "alternatives": [
+          "Battle of New Orleans",
+          "Marbury v. Madison"
+        ],
+        "clues": [
+          "Four major candidates",
+          "No electoral majority",
+          "House chose Adams over Jackson"
+        ],
+        "explanation": "Jackson’s supporters called the outcome a corrupt bargain."
+      },
+      {
+        "kind": "Document",
+        "answer": "Jay Treaty",
+        "alternatives": [
+          "Adams-Onís Treaty",
+          "Alien and Sedition Acts"
+        ],
+        "clues": [
+          "Negotiated with Britain under Washington",
+          "Addressed frontier forts",
+          "Named for the first chief justice"
+        ],
+        "explanation": "Critics objected that it failed to end impressment."
+      },
+      {
+        "kind": "Document",
+        "answer": "Pinckney’s Treaty",
+        "alternatives": [
+          "Farewell Address",
+          "Monroe Doctrine"
+        ],
+        "clues": [
+          "Negotiated with Spain in 1795",
+          "Fixed a southern boundary",
+          "Protected navigation of the Mississippi"
+        ],
+        "explanation": "Western farmers gained access to New Orleans for trade."
+      },
+      {
+        "kind": "Document",
+        "answer": "Farewell Address",
+        "alternatives": [
+          "Monroe Doctrine",
+          "Treaty of Ghent"
+        ],
+        "clues": [
+          "Published in newspapers in 1796",
+          "Warned about political factions",
+          "Washington’s message on retiring"
+        ],
+        "explanation": "It also cautioned against permanent foreign alliances."
+      },
+      {
+        "kind": "Document",
+        "answer": "Alien and Sedition Acts",
+        "alternatives": [
+          "Pinckney’s Treaty",
+          "Farewell Address"
+        ],
+        "clues": [
+          "Passed amid fear of France",
+          "Targeted immigrants and government critics",
+          "Four controversial laws in 1798"
+        ],
+        "explanation": "Editors faced prosecution for criticizing officials."
+      },
+      {
+        "kind": "Document",
+        "answer": "Embargo Act",
+        "alternatives": [
+          "Jay Treaty",
+          "Adams-Onís Treaty"
+        ],
+        "clues": [
+          "A peaceful response to attacks on shipping",
+          "Stopped most overseas exports",
+          "Jefferson’s trade restriction of 1807"
+        ],
+        "explanation": "The policy hurt American port communities."
+      },
+      {
+        "kind": "Document",
+        "answer": "Treaty of Ghent",
+        "alternatives": [
+          "Embargo Act",
+          "Jay Treaty"
+        ],
+        "clues": [
+          "Negotiated in present-day Belgium",
+          "Signed on Christmas Eve",
+          "Ended the War of 1812"
+        ],
+        "explanation": "It largely restored prewar boundaries."
+      },
+      {
+        "kind": "Document",
+        "answer": "Adams-Onís Treaty",
+        "alternatives": [
+          "Alien and Sedition Acts",
+          "Pinckney’s Treaty"
+        ],
+        "clues": [
+          "Set a boundary reaching the Pacific",
+          "Signed with Spain in 1819",
+          "Transferred Florida to the United States"
+        ],
+        "explanation": "Spain formally handed over Florida in 1821."
+      },
+      {
+        "kind": "Document",
+        "answer": "Monroe Doctrine",
+        "alternatives": [
+          "Treaty of Ghent",
+          "Embargo Act"
+        ],
+        "clues": [
+          "Addressed European powers",
+          "Opposed new colonization in the Americas",
+          "Presidential message of 1823"
+        ],
+        "explanation": "Independent Latin American republics were central to the policy."
+      },
+      {
+        "kind": "Place",
+        "answer": "Washington, D.C.",
+        "alternatives": [
+          "Fort Clatsop",
+          "Fort Mandan"
+        ],
+        "clues": [
+          "Planned by Pierre L’Enfant",
+          "On the Potomac",
+          "Federal government moved here in 1800"
+        ],
+        "explanation": "Congress first met in an unfinished Capitol."
+      },
+      {
+        "kind": "Place",
+        "answer": "Fort Clatsop",
+        "alternatives": [
+          "Fort Mandan",
+          "Monticello"
+        ],
+        "clues": [
+          "Near the Columbia’s mouth",
+          "Rainy winter of 1805–06",
+          "Corps of Discovery camp near the Pacific"
+        ],
+        "explanation": "Expedition members made salt from seawater nearby."
+      },
+      {
+        "kind": "Place",
+        "answer": "Lowell",
+        "alternatives": [
+          "Washington, D.C.",
+          "Fort Clatsop"
+        ],
+        "clues": [
+          "Canals powered spinning machinery",
+          "Young women lived in company boardinghouses",
+          "Massachusetts mill city on the Merrimack"
+        ],
+        "explanation": "Workers later organized for shorter hours."
+      },
+      {
+        "kind": "Place",
+        "answer": "Monticello",
+        "alternatives": [
+          "Lowell",
+          "Washington, D.C."
+        ],
+        "clues": [
+          "Hilltop plantation in Virginia",
+          "Features a dome and hidden service passages",
+          "Jefferson’s home near Charlottesville"
+        ],
+        "explanation": "Enslaved craftspeople helped construct and maintain the house."
+      },
+      {
+        "kind": "Place",
+        "answer": "Fort Mandan",
+        "alternatives": [
+          "Monticello",
+          "Lowell"
+        ],
+        "clues": [
+          "Built near farming villages on the Missouri",
+          "Winter of 1804–05",
+          "Expedition camp in present-day North Dakota"
+        ],
+        "explanation": "Nearby communities provided food and geographic knowledge."
       }
     ]
   },
@@ -726,6 +2966,566 @@
           "The Treaty of Guadalupe Hidalgo ended me in 1848."
         ],
         "explanation": "Mexico ceded a vast region including present-day California and Nevada."
+      },
+      {
+        "kind": "Person",
+        "answer": "Henry Clay",
+        "alternatives": [
+          "Cyrus McCormick",
+          "Dred Scott"
+        ],
+        "clues": [
+          "Kentucky senator",
+          "Promoted the American System",
+          "Known as the Great Compromiser"
+        ],
+        "explanation": "He proposed measures behind the Compromise of 1850."
+      },
+      {
+        "kind": "Person",
+        "answer": "Daniel Webster",
+        "alternatives": [
+          "Horace Mann",
+          "William Lloyd Garrison"
+        ],
+        "clues": [
+          "Massachusetts senator",
+          "Debated Robert Hayne",
+          "Defended liberty and union in 1830"
+        ],
+        "explanation": "He argued against states overturning federal laws."
+      },
+      {
+        "kind": "Person",
+        "answer": "John C. Calhoun",
+        "alternatives": [
+          "John Brown",
+          "Elizabeth Cady Stanton"
+        ],
+        "clues": [
+          "South Carolina politician",
+          "Vice president under two presidents",
+          "Champion of nullification"
+        ],
+        "explanation": "He defended slavery and states’ rights."
+      },
+      {
+        "kind": "Person",
+        "answer": "Martin Van Buren",
+        "alternatives": [
+          "James K. Polk",
+          "Zachary Taylor"
+        ],
+        "clues": [
+          "New York party organizer",
+          "Nicknamed Little Magician",
+          "Eighth president"
+        ],
+        "explanation": "A financial panic struck soon after his inauguration."
+      },
+      {
+        "kind": "Person",
+        "answer": "William Henry Harrison",
+        "alternatives": [
+          "Lucretia Mott",
+          "Sam Houston"
+        ],
+        "clues": [
+          "Campaign symbol of a log cabin",
+          "Hero of Tippecanoe",
+          "President for only one month"
+        ],
+        "explanation": "His death tested presidential succession."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Tyler",
+        "alternatives": [
+          "Dorothea Dix",
+          "John Deere"
+        ],
+        "clues": [
+          "Former Virginia governor",
+          "Succeeded Harrison",
+          "First vice president to become president after a death"
+        ],
+        "explanation": "He insisted on full presidential authority."
+      },
+      {
+        "kind": "Person",
+        "answer": "James K. Polk",
+        "alternatives": [
+          "Zachary Taylor",
+          "John C. Calhoun"
+        ],
+        "clues": [
+          "Favored expansion",
+          "Settled the Oregon boundary",
+          "President during the Mexican-American War"
+        ],
+        "explanation": "He served one term."
+      },
+      {
+        "kind": "Person",
+        "answer": "Zachary Taylor",
+        "alternatives": [
+          "John C. Calhoun",
+          "John Brown"
+        ],
+        "clues": [
+          "Career soldier",
+          "Won at Buena Vista",
+          "President nicknamed Old Rough and Ready"
+        ],
+        "explanation": "He died in office in 1850."
+      },
+      {
+        "kind": "Person",
+        "answer": "Dred Scott",
+        "alternatives": [
+          "Harriet Beecher Stowe",
+          "John Tyler"
+        ],
+        "clues": [
+          "Lived in free territory",
+          "Sued for freedom with his wife Harriet",
+          "Namesake of an 1857 Supreme Court ruling"
+        ],
+        "explanation": "The Court denied Black Americans federal citizenship."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Brown",
+        "alternatives": [
+          "Elizabeth Cady Stanton",
+          "Daniel Webster"
+        ],
+        "clues": [
+          "Fought in Kansas",
+          "Planned to arm enslaved people",
+          "Led the Harpers Ferry raid"
+        ],
+        "explanation": "Virginia executed him in 1859."
+      },
+      {
+        "kind": "Person",
+        "answer": "Harriet Beecher Stowe",
+        "alternatives": [
+          "John Tyler",
+          "Dorothea Dix"
+        ],
+        "clues": [
+          "Published a serial in an antislavery paper",
+          "Wrote about Eliza crossing ice",
+          "Author of Uncle Tom’s Cabin"
+        ],
+        "explanation": "Her novel stirred debate about slavery."
+      },
+      {
+        "kind": "Person",
+        "answer": "William Lloyd Garrison",
+        "alternatives": [
+          "John Ross",
+          "Henry Clay"
+        ],
+        "clues": [
+          "Boston newspaper editor",
+          "Demanded immediate abolition",
+          "Published The Liberator"
+        ],
+        "explanation": "Black subscribers helped sustain his paper."
+      },
+      {
+        "kind": "Person",
+        "answer": "Elizabeth Cady Stanton",
+        "alternatives": [
+          "Daniel Webster",
+          "Horace Mann"
+        ],
+        "clues": [
+          "Worked with Susan B. Anthony",
+          "Drafted a declaration of women’s rights",
+          "Seneca Falls organizer named Elizabeth"
+        ],
+        "explanation": "She modeled the declaration on the Declaration of Independence."
+      },
+      {
+        "kind": "Person",
+        "answer": "Lucretia Mott",
+        "alternatives": [
+          "Sam Houston",
+          "Martin Van Buren"
+        ],
+        "clues": [
+          "Quaker minister",
+          "Excluded from full participation at a London convention",
+          "Helped Stanton organize Seneca Falls"
+        ],
+        "explanation": "She campaigned against both slavery and sex discrimination."
+      },
+      {
+        "kind": "Person",
+        "answer": "Dorothea Dix",
+        "alternatives": [
+          "John Deere",
+          "William Henry Harrison"
+        ],
+        "clues": [
+          "Visited Massachusetts jails",
+          "Reported mistreatment of people with mental illness",
+          "Advocated for state hospitals"
+        ],
+        "explanation": "Her reports persuaded legislators to fund care."
+      },
+      {
+        "kind": "Person",
+        "answer": "Horace Mann",
+        "alternatives": [
+          "William Lloyd Garrison",
+          "John Ross"
+        ],
+        "clues": [
+          "Massachusetts education official",
+          "Supported teacher training",
+          "Champion of common schools"
+        ],
+        "explanation": "He advocated publicly funded education."
+      },
+      {
+        "kind": "Person",
+        "answer": "Cyrus McCormick",
+        "alternatives": [
+          "Dred Scott",
+          "Harriet Beecher Stowe"
+        ],
+        "clues": [
+          "Virginia inventor",
+          "Built a Chicago factory",
+          "Marketed a mechanical grain reaper"
+        ],
+        "explanation": "Farmers could harvest larger fields before grain spoiled."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Deere",
+        "alternatives": [
+          "William Henry Harrison",
+          "Lucretia Mott"
+        ],
+        "clues": [
+          "Blacksmith in Illinois",
+          "Worked with polished steel",
+          "Designed a plow for sticky prairie soil"
+        ],
+        "explanation": "Soil slid more easily off the smooth blade."
+      },
+      {
+        "kind": "Person",
+        "answer": "Sam Houston",
+        "alternatives": [
+          "Martin Van Buren",
+          "James K. Polk"
+        ],
+        "clues": [
+          "Lived among Cherokee people",
+          "Won at San Jacinto",
+          "President of the Republic of Texas"
+        ],
+        "explanation": "He later served as a U.S. senator."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Ross",
+        "alternatives": [
+          "Henry Clay",
+          "Cyrus McCormick"
+        ],
+        "clues": [
+          "Principal chief for decades",
+          "Opposed the Treaty of New Echota",
+          "Led the Cherokee Nation during removal"
+        ],
+        "explanation": "He helped rebuild the nation west of the Mississippi."
+      },
+      {
+        "kind": "Event",
+        "answer": "Nullification Crisis",
+        "alternatives": [
+          "Texas annexation",
+          "Bleeding Kansas"
+        ],
+        "clues": [
+          "Dispute over tariffs",
+          "South Carolina challenged federal authority",
+          "Jackson threatened force in 1832–33"
+        ],
+        "explanation": "A compromise tariff lowered tensions."
+      },
+      {
+        "kind": "Event",
+        "answer": "Panic of 1837",
+        "alternatives": [
+          "Texas Revolution",
+          "Nullification Crisis"
+        ],
+        "clues": [
+          "Land speculation collapsed",
+          "Banks suspended payments in coin",
+          "Depression early in Van Buren’s term"
+        ],
+        "explanation": "Unemployment rose as businesses closed."
+      },
+      {
+        "kind": "Event",
+        "answer": "Texas Revolution",
+        "alternatives": [
+          "Nullification Crisis",
+          "Texas annexation"
+        ],
+        "clues": [
+          "Settlers and Tejanos fought Santa Anna",
+          "Included the Alamo siege",
+          "Created an independent republic in 1836"
+        ],
+        "explanation": "Texas joined the United States nine years later."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of San Jacinto",
+        "alternatives": [
+          "Lincoln-Douglas debates",
+          "Panic of 1837"
+        ],
+        "clues": [
+          "Surprise attack in April",
+          "Santa Anna captured afterward",
+          "Houston’s decisive 1836 victory"
+        ],
+        "explanation": "The brief battle secured Texan independence in practice."
+      },
+      {
+        "kind": "Event",
+        "answer": "Texas annexation",
+        "alternatives": [
+          "Bleeding Kansas",
+          "Nat Turner’s rebellion"
+        ],
+        "clues": [
+          "Former republic joined the Union",
+          "Became the 28th state",
+          "Lone Star state admitted in 1845"
+        ],
+        "explanation": "Annexation heightened tensions with Mexico."
+      },
+      {
+        "kind": "Event",
+        "answer": "Bleeding Kansas",
+        "alternatives": [
+          "Nat Turner’s rebellion",
+          "Harpers Ferry raid"
+        ],
+        "clues": [
+          "Rival governments claimed authority",
+          "Settlers fought over slavery",
+          "Violence in a territory west of Missouri"
+        ],
+        "explanation": "Popular sovereignty failed to settle the dispute peacefully."
+      },
+      {
+        "kind": "Event",
+        "answer": "Lincoln-Douglas debates",
+        "alternatives": [
+          "Panic of 1837",
+          "Texas Revolution"
+        ],
+        "clues": [
+          "Seven public encounters",
+          "Illinois Senate contest",
+          "1858 arguments over slavery’s expansion"
+        ],
+        "explanation": "Douglas retained his seat while Lincoln gained national attention."
+      },
+      {
+        "kind": "Event",
+        "answer": "Harpers Ferry raid",
+        "alternatives": [
+          "Election of 1860",
+          "Battle of San Jacinto"
+        ],
+        "clues": [
+          "Federal weapons targeted",
+          "Marines stormed an engine house",
+          "John Brown’s 1859 attack"
+        ],
+        "explanation": "The raid deepened sectional distrust."
+      },
+      {
+        "kind": "Event",
+        "answer": "Nat Turner’s rebellion",
+        "alternatives": [
+          "Harpers Ferry raid",
+          "Election of 1860"
+        ],
+        "clues": [
+          "Southampton County in Virginia",
+          "Enslaved preacher led an uprising",
+          "August 1831 revolt"
+        ],
+        "explanation": "Virginia imposed harsher restrictions afterward."
+      },
+      {
+        "kind": "Event",
+        "answer": "Election of 1860",
+        "alternatives": [
+          "Battle of San Jacinto",
+          "Lincoln-Douglas debates"
+        ],
+        "clues": [
+          "Four major candidates",
+          "Democrats split into regional factions",
+          "First Republican presidential victory"
+        ],
+        "explanation": "South Carolina seceded the following month."
+      },
+      {
+        "kind": "Term",
+        "answer": "Manifest Destiny",
+        "alternatives": [
+          "Know-Nothing movement",
+          "Popular sovereignty"
+        ],
+        "clues": [
+          "Phrase popularized in 1845",
+          "Claim of a national mission",
+          "Belief in expansion across the continent"
+        ],
+        "explanation": "Supporters often ignored Native sovereignty."
+      },
+      {
+        "kind": "Term",
+        "answer": "Underground Railroad",
+        "alternatives": [
+          "Abolitionism",
+          "Manifest Destiny"
+        ],
+        "clues": [
+          "Safe houses connected by secret routes",
+          "Helpers called conductors",
+          "Network assisting escape from slavery"
+        ],
+        "explanation": "Many freedom seekers traveled on foot."
+      },
+      {
+        "kind": "Term",
+        "answer": "Abolitionism",
+        "alternatives": [
+          "Manifest Destiny",
+          "Know-Nothing movement"
+        ],
+        "clues": [
+          "Used petitions and newspapers",
+          "Organized by Black and white reformers",
+          "Movement to end slavery"
+        ],
+        "explanation": "Activists disagreed about political tactics."
+      },
+      {
+        "kind": "Term",
+        "answer": "Popular sovereignty",
+        "alternatives": [
+          "Underground Railroad",
+          "Abolitionism"
+        ],
+        "clues": [
+          "Applied in western territories",
+          "Promoted by Stephen Douglas",
+          "Settlers would vote on slavery"
+        ],
+        "explanation": "Rival groups rushed into Kansas to influence the result."
+      },
+      {
+        "kind": "Term",
+        "answer": "Know-Nothing movement",
+        "alternatives": [
+          "Popular sovereignty",
+          "Underground Railroad"
+        ],
+        "clues": [
+          "Secret political societies",
+          "Hostility toward Catholic immigrants",
+          "Members claimed ignorance when questioned"
+        ],
+        "explanation": "The movement ran candidates as the American Party."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Indian Removal Act",
+        "alternatives": [
+          "Fugitive Slave Act of 1850",
+          "Compromise of 1850"
+        ],
+        "clues": [
+          "Authorized exchanges of homelands for western land",
+          "Signed by Andrew Jackson",
+          "1830 law used to force Native nations west"
+        ],
+        "explanation": "Native leaders challenged removal through courts and petitions."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Treaty of Guadalupe Hidalgo",
+        "alternatives": [
+          "Kansas-Nebraska Act",
+          "Indian Removal Act"
+        ],
+        "clues": [
+          "Negotiated near Mexico City",
+          "Recognized the Rio Grande boundary",
+          "Ended war with Mexico in 1848"
+        ],
+        "explanation": "The United States agreed to pay Mexico fifteen million dollars."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Compromise of 1850",
+        "alternatives": [
+          "Treaty of Guadalupe Hidalgo",
+          "Kansas-Nebraska Act"
+        ],
+        "clues": [
+          "Package of five laws",
+          "Admitted California as a free state",
+          "Included a stricter fugitive slave law"
+        ],
+        "explanation": "The package temporarily eased conflict in Congress."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Kansas-Nebraska Act",
+        "alternatives": [
+          "Indian Removal Act",
+          "Fugitive Slave Act of 1850"
+        ],
+        "clues": [
+          "Organized two territories",
+          "Undid the Missouri Compromise restriction",
+          "Douglas sponsored this 1854 law"
+        ],
+        "explanation": "Opposition helped bring together the new Republican Party."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Fugitive Slave Act of 1850",
+        "alternatives": [
+          "Compromise of 1850",
+          "Treaty of Guadalupe Hidalgo"
+        ],
+        "clues": [
+          "Authorized federal commissioners",
+          "Penalized people assisting escape",
+          "Required return of alleged freedom seekers"
+        ],
+        "explanation": "Accused people were denied jury trials under the law."
       }
     ]
   },
@@ -872,6 +3672,566 @@
           "I worked with formerly enslaved communities to establish schools."
         ],
         "explanation": "Freedpeople often raised money and built schoolhouses themselves."
+      },
+      {
+        "kind": "Person",
+        "answer": "Ulysses S. Grant",
+        "alternatives": [
+          "Robert Gould Shaw",
+          "Hiram Revels"
+        ],
+        "clues": [
+          "Captured Vicksburg",
+          "Accepted Lee’s surrender",
+          "Eighteenth president"
+        ],
+        "explanation": "He used federal power against the Ku Klux Klan."
+      },
+      {
+        "kind": "Person",
+        "answer": "Robert E. Lee",
+        "alternatives": [
+          "Ulysses S. Grant",
+          "Robert Gould Shaw"
+        ],
+        "clues": [
+          "Former West Point superintendent",
+          "Commanded the Army of Northern Virginia",
+          "Confederate general who surrendered to Grant"
+        ],
+        "explanation": "His surrender encouraged other Confederate armies to stop fighting."
+      },
+      {
+        "kind": "Person",
+        "answer": "William Tecumseh Sherman",
+        "alternatives": [
+          "Rutherford B. Hayes",
+          "Andrew Johnson"
+        ],
+        "clues": [
+          "Captured Atlanta",
+          "Destroyed supplies along his route",
+          "Led the March to the Sea"
+        ],
+        "explanation": "His army reached Savannah in December 1864."
+      },
+      {
+        "kind": "Person",
+        "answer": "George McClellan",
+        "alternatives": [
+          "Ely Parker",
+          "Charles Sumner"
+        ],
+        "clues": [
+          "Organized the Army of the Potomac",
+          "Commanded Union troops at Antietam",
+          "Ran against Lincoln in 1864"
+        ],
+        "explanation": "Lincoln removed him from command in 1862."
+      },
+      {
+        "kind": "Person",
+        "answer": "Thomas “Stonewall” Jackson",
+        "alternatives": [
+          "William Tecumseh Sherman",
+          "Rutherford B. Hayes"
+        ],
+        "clues": [
+          "Shenandoah Valley commander",
+          "Earned a nickname at Bull Run",
+          "Confederate general wounded by his own troops"
+        ],
+        "explanation": "He died after the Battle of Chancellorsville."
+      },
+      {
+        "kind": "Person",
+        "answer": "Jefferson Davis",
+        "alternatives": [
+          "Thomas “Stonewall” Jackson",
+          "William Tecumseh Sherman"
+        ],
+        "clues": [
+          "Former Mississippi senator",
+          "Served as U.S. secretary of war",
+          "President of the Confederacy"
+        ],
+        "explanation": "The Confederate government sought to preserve slavery."
+      },
+      {
+        "kind": "Person",
+        "answer": "Andrew Johnson",
+        "alternatives": [
+          "Robert E. Lee",
+          "Ulysses S. Grant"
+        ],
+        "clues": [
+          "Tennessee Unionist",
+          "Succeeded Lincoln",
+          "First president impeached"
+        ],
+        "explanation": "The Senate fell one vote short of conviction."
+      },
+      {
+        "kind": "Person",
+        "answer": "Hiram Revels",
+        "alternatives": [
+          "John Wilkes Booth",
+          "Mary Edwards Walker"
+        ],
+        "clues": [
+          "Minister and former army chaplain",
+          "Represented Mississippi",
+          "First Black U.S. senator"
+        ],
+        "explanation": "He took his seat in 1870."
+      },
+      {
+        "kind": "Person",
+        "answer": "Robert Smalls",
+        "alternatives": [
+          "George McClellan",
+          "Ely Parker"
+        ],
+        "clues": [
+          "Worked aboard a Confederate vessel",
+          "Steered the Planter to Union lines",
+          "Formerly enslaved captain elected to Congress"
+        ],
+        "explanation": "His daring escape also freed family members."
+      },
+      {
+        "kind": "Person",
+        "answer": "Thaddeus Stevens",
+        "alternatives": [
+          "Robert Smalls",
+          "George McClellan"
+        ],
+        "clues": [
+          "Pennsylvania congressman",
+          "Supported land redistribution",
+          "Radical Republican leader in the House"
+        ],
+        "explanation": "He advocated equal legal rights for freedpeople."
+      },
+      {
+        "kind": "Person",
+        "answer": "Charles Sumner",
+        "alternatives": [
+          "Jefferson Davis",
+          "Thomas “Stonewall” Jackson"
+        ],
+        "clues": [
+          "Massachusetts senator attacked before the war",
+          "Advocated integrated schools",
+          "Senate champion of the Civil Rights Act of 1875"
+        ],
+        "explanation": "Congress passed a narrower bill after his death."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Wilkes Booth",
+        "alternatives": [
+          "Mary Edwards Walker",
+          "Thaddeus Stevens"
+        ],
+        "clues": [
+          "Stage actor",
+          "Fled through Maryland",
+          "Assassinated Lincoln at Ford’s Theatre"
+        ],
+        "explanation": "Investigators uncovered a wider plot against officials."
+      },
+      {
+        "kind": "Person",
+        "answer": "Robert Gould Shaw",
+        "alternatives": [
+          "Hiram Revels",
+          "John Wilkes Booth"
+        ],
+        "clues": [
+          "Massachusetts colonel",
+          "Led an assault on Fort Wagner",
+          "White commander of the Black 54th Massachusetts"
+        ],
+        "explanation": "He died alongside many of his soldiers."
+      },
+      {
+        "kind": "Person",
+        "answer": "Mary Edwards Walker",
+        "alternatives": [
+          "Thaddeus Stevens",
+          "Robert Smalls"
+        ],
+        "clues": [
+          "Physician captured during wartime",
+          "Served as a Union surgeon",
+          "First woman awarded the Medal of Honor"
+        ],
+        "explanation": "She treated soldiers and civilians."
+      },
+      {
+        "kind": "Person",
+        "answer": "Ely Parker",
+        "alternatives": [
+          "Charles Sumner",
+          "Jefferson Davis"
+        ],
+        "clues": [
+          "Seneca engineer",
+          "Served on Grant’s staff",
+          "Prepared the surrender copy at Appomattox"
+        ],
+        "explanation": "He later became commissioner of Indian affairs."
+      },
+      {
+        "kind": "Person",
+        "answer": "Rutherford B. Hayes",
+        "alternatives": [
+          "Andrew Johnson",
+          "Robert E. Lee"
+        ],
+        "clues": [
+          "Ohio governor",
+          "Won a disputed electoral count",
+          "Became president in 1877"
+        ],
+        "explanation": "Federal troops left the remaining Southern statehouses that year."
+      },
+      {
+        "kind": "Event",
+        "answer": "First Battle of Bull Run",
+        "alternatives": [
+          "Battle of Hampton Roads",
+          "March to the Sea"
+        ],
+        "clues": [
+          "Spectators came from Washington",
+          "Union soldiers retreated in confusion",
+          "1861 battle also called First Manassas"
+        ],
+        "explanation": "The fighting shattered hopes for a quick war."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of Antietam",
+        "alternatives": [
+          "Battle of Fort Wagner",
+          "First Battle of Bull Run"
+        ],
+        "clues": [
+          "Fighting near a Maryland creek",
+          "Sunken Road and Burnside Bridge",
+          "Bloodiest single day in American military history"
+        ],
+        "explanation": "Lincoln announced preliminary emancipation soon afterward."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of Shiloh",
+        "alternatives": [
+          "Completion of the transcontinental railroad",
+          "Appomattox surrender"
+        ],
+        "clues": [
+          "Surprise attack near a church",
+          "Grant fought beside the Tennessee River",
+          "Two-day battle at Pittsburg Landing"
+        ],
+        "explanation": "Large losses shocked both sides."
+      },
+      {
+        "kind": "Event",
+        "answer": "Siege of Vicksburg",
+        "alternatives": [
+          "Centennial Exhibition",
+          "New York draft riots"
+        ],
+        "clues": [
+          "Civilians sheltered in hillside caves",
+          "Grant surrounded a Mississippi stronghold",
+          "City surrendered July 4, 1863"
+        ],
+        "explanation": "Union control of the river split the Confederacy."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of Hampton Roads",
+        "alternatives": [
+          "March to the Sea",
+          "Battle of the Little Bighorn"
+        ],
+        "clues": [
+          "Fought near Virginia’s coast",
+          "Two armored warships dueled",
+          "Monitor faced Virginia in 1862"
+        ],
+        "explanation": "Iron armor changed naval design."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of Fort Wagner",
+        "alternatives": [
+          "First Battle of Bull Run",
+          "Battle of Hampton Roads"
+        ],
+        "clues": [
+          "Attack on Morris Island",
+          "Black regiment led the assault",
+          "54th Massachusetts fought near Charleston"
+        ],
+        "explanation": "Reports of bravery helped encourage Black enlistment."
+      },
+      {
+        "kind": "Event",
+        "answer": "March to the Sea",
+        "alternatives": [
+          "Battle of the Little Bighorn",
+          "Siege of Vicksburg"
+        ],
+        "clues": [
+          "Started after Atlanta fell",
+          "Union troops destroyed rail lines",
+          "Sherman advanced to Savannah"
+        ],
+        "explanation": "The campaign damaged Confederate supply networks and civilian property."
+      },
+      {
+        "kind": "Event",
+        "answer": "Appomattox surrender",
+        "alternatives": [
+          "Battle of Antietam",
+          "Battle of Fort Wagner"
+        ],
+        "clues": [
+          "Meeting in Wilmer McLean’s parlor",
+          "Officers could keep sidearms",
+          "Lee yielded to Grant in April 1865"
+        ],
+        "explanation": "Soldiers could return home under parole."
+      },
+      {
+        "kind": "Event",
+        "answer": "New York draft riots",
+        "alternatives": [
+          "Battle of Shiloh",
+          "Completion of the transcontinental railroad"
+        ],
+        "clues": [
+          "Wartime conscription sparked anger",
+          "Mobs attacked Black residents",
+          "Four days of violence in Manhattan in 1863"
+        ],
+        "explanation": "Federal troops helped restore order."
+      },
+      {
+        "kind": "Event",
+        "answer": "Completion of the transcontinental railroad",
+        "alternatives": [
+          "Appomattox surrender",
+          "Battle of Antietam"
+        ],
+        "clues": [
+          "Two construction crews met in Utah",
+          "Chinese workers built much of the western section",
+          "Golden spike ceremony in 1869"
+        ],
+        "explanation": "Travel across the country became much faster."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of the Little Bighorn",
+        "alternatives": [
+          "Siege of Vicksburg",
+          "Centennial Exhibition"
+        ],
+        "clues": [
+          "Fighting in Montana Territory",
+          "Lakota and Northern Cheyenne victory",
+          "Custer’s command defeated in 1876"
+        ],
+        "explanation": "The conflict followed pressure on Native lands in the Black Hills."
+      },
+      {
+        "kind": "Event",
+        "answer": "Centennial Exhibition",
+        "alternatives": [
+          "New York draft riots",
+          "Battle of Shiloh"
+        ],
+        "clues": [
+          "International fair in Philadelphia",
+          "Bell demonstrated his telephone",
+          "Celebrated a hundred years of independence"
+        ],
+        "explanation": "Visitors saw new machinery in enormous exhibition halls."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Homestead Act",
+        "alternatives": [
+          "Civil Rights Act of 1875",
+          "Pacific Railway Act"
+        ],
+        "clues": [
+          "Applicants had to improve land",
+          "Common claim of 160 acres",
+          "1862 law encouraging western farming"
+        ],
+        "explanation": "Federal land grants accelerated dispossession of Native peoples."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Morrill Act",
+        "alternatives": [
+          "Reconstruction Acts",
+          "Black Codes"
+        ],
+        "clues": [
+          "States received land or land certificates",
+          "Supported agriculture and mechanical education",
+          "1862 law establishing land-grant colleges"
+        ],
+        "explanation": "Many universities trace their funding to sales of Indigenous lands."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Pacific Railway Act",
+        "alternatives": [
+          "Enforcement Acts",
+          "Morrill Act"
+        ],
+        "clues": [
+          "Offered bonds and land",
+          "Supported Union Pacific and Central Pacific",
+          "Lincoln’s 1862 railroad law"
+        ],
+        "explanation": "Congress subsidized track building across the continent."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Civil Rights Act of 1866",
+        "alternatives": [
+          "Homestead Act",
+          "Civil Rights Act of 1875"
+        ],
+        "clues": [
+          "Passed over Johnson’s veto",
+          "Protected rights to contract and own property",
+          "Federal citizenship law before the Fourteenth Amendment"
+        ],
+        "explanation": "It challenged Southern laws restricting freedpeople."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Reconstruction Acts",
+        "alternatives": [
+          "Black Codes",
+          "Civil Rights Act of 1866"
+        ],
+        "clues": [
+          "Divided ten Southern states into military districts",
+          "Required new state constitutions",
+          "Congressional measures beginning in 1867"
+        ],
+        "explanation": "Black men participated in writing new state constitutions."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Enforcement Acts",
+        "alternatives": [
+          "Morrill Act",
+          "Reconstruction Acts"
+        ],
+        "clues": [
+          "Allowed federal intervention against intimidation",
+          "Targeted violence at elections",
+          "Included the Ku Klux Klan Act of 1871"
+        ],
+        "explanation": "Federal prosecutors brought cases against organized terror."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Black Codes",
+        "alternatives": [
+          "Civil Rights Act of 1866",
+          "Homestead Act"
+        ],
+        "clues": [
+          "Southern state restrictions after emancipation",
+          "Controlled work and movement",
+          "Discriminatory laws aimed at freedpeople"
+        ],
+        "explanation": "Vagrancy provisions forced some people into exploitative contracts."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Civil Rights Act of 1875",
+        "alternatives": [
+          "Pacific Railway Act",
+          "Enforcement Acts"
+        ],
+        "clues": [
+          "Addressed inns and transportation",
+          "Backed by Charles Sumner",
+          "Reconstruction law protecting public access"
+        ],
+        "explanation": "The Supreme Court struck down key provisions in 1883."
+      },
+      {
+        "kind": "Term",
+        "answer": "Sharecropping",
+        "alternatives": [
+          "Greenbacks",
+          "Blockade"
+        ],
+        "clues": [
+          "Landowner supplied farmland",
+          "Families often borrowed for seed",
+          "Rent paid with part of a harvest"
+        ],
+        "explanation": "Debts could trap farmers on the same land."
+      },
+      {
+        "kind": "Term",
+        "answer": "Reconstruction",
+        "alternatives": [
+          "Sharecropping",
+          "Greenbacks"
+        ],
+        "clues": [
+          "Former Confederate states rejoined Congress",
+          "New rights written into the Constitution",
+          "National rebuilding era ending in 1877"
+        ],
+        "explanation": "Black citizens held public office despite violent opposition."
+      },
+      {
+        "kind": "Term",
+        "answer": "Blockade",
+        "alternatives": [
+          "Reconstruction",
+          "Sharecropping"
+        ],
+        "clues": [
+          "Warships patrolled coastlines",
+          "Restricted cotton exports",
+          "Union strategy to close Southern ports"
+        ],
+        "explanation": "Fast ships tried to slip past at night."
+      },
+      {
+        "kind": "Term",
+        "answer": "Greenbacks",
+        "alternatives": [
+          "Blockade",
+          "Reconstruction"
+        ],
+        "clues": [
+          "Issued to pay wartime expenses",
+          "Paper money without immediate gold redemption",
+          "Named for the color of the reverse"
+        ],
+        "explanation": "These notes helped finance the Union war effort."
       }
     ]
   },
@@ -1018,6 +4378,566 @@
           "Woodrow Wilson asked Congress for war in April 1917."
         ],
         "explanation": "British experts decoded the Zimmermann Telegram and shared it with U.S. officials."
+      },
+      {
+        "kind": "Person",
+        "answer": "Thomas Edison",
+        "alternatives": [
+          "Nikola Tesla",
+          "Upton Sinclair"
+        ],
+        "clues": [
+          "Ran a research lab in Menlo Park",
+          "Developed electric lighting systems",
+          "Inventor nicknamed Wizard of Menlo Park"
+        ],
+        "explanation": "His team worked on generating and distributing electricity."
+      },
+      {
+        "kind": "Person",
+        "answer": "Alexander Graham Bell",
+        "alternatives": [
+          "W. E. B. Du Bois",
+          "Madam C. J. Walker"
+        ],
+        "clues": [
+          "Taught deaf students",
+          "Worked with Thomas Watson",
+          "Helped establish a famous telephone company in 1877"
+        ],
+        "explanation": "His research into sound helped shape telephone design."
+      },
+      {
+        "kind": "Person",
+        "answer": "Nikola Tesla",
+        "alternatives": [
+          "Upton Sinclair",
+          "John D. Rockefeller"
+        ],
+        "clues": [
+          "Worked briefly for Edison",
+          "Developed an induction motor",
+          "Inventor associated with alternating current and a famous coil"
+        ],
+        "explanation": "His motor used a rotating magnetic field."
+      },
+      {
+        "kind": "Person",
+        "answer": "Andrew Carnegie",
+        "alternatives": [
+          "Chief Joseph",
+          "Booker T. Washington"
+        ],
+        "clues": [
+          "Scottish immigrant",
+          "Built a steel empire",
+          "Funded thousands of libraries"
+        ],
+        "explanation": "Communities often supplied land and operating funds."
+      },
+      {
+        "kind": "Person",
+        "answer": "John D. Rockefeller",
+        "alternatives": [
+          "Alexander Graham Bell",
+          "W. E. B. Du Bois"
+        ],
+        "clues": [
+          "Started in Cleveland",
+          "Dominated petroleum refining",
+          "Co-founder of Standard Oil"
+        ],
+        "explanation": "The Supreme Court ordered the company broken up in 1911."
+      },
+      {
+        "kind": "Person",
+        "answer": "Henry Ford",
+        "alternatives": [
+          "Sarah Winnemucca",
+          "Thomas Edison"
+        ],
+        "clues": [
+          "Built cars in Michigan",
+          "Introduced a moving assembly line",
+          "Produced the Model T"
+        ],
+        "explanation": "Faster assembly lowered the price of cars."
+      },
+      {
+        "kind": "Person",
+        "answer": "Madam C. J. Walker",
+        "alternatives": [
+          "Theodore Roosevelt",
+          "Andrew Carnegie"
+        ],
+        "clues": [
+          "Born Sarah Breedlove",
+          "Trained a network of sales agents",
+          "Black entrepreneur known for hair care"
+        ],
+        "explanation": "She supported scholarships and anti-lynching work."
+      },
+      {
+        "kind": "Person",
+        "answer": "Booker T. Washington",
+        "alternatives": [
+          "Nellie Bly",
+          "John Muir"
+        ],
+        "clues": [
+          "Born enslaved in Virginia",
+          "Promoted vocational training",
+          "First leader of Tuskegee Institute"
+        ],
+        "explanation": "Students helped construct buildings on campus."
+      },
+      {
+        "kind": "Person",
+        "answer": "W. E. B. Du Bois",
+        "alternatives": [
+          "Madam C. J. Walker",
+          "Theodore Roosevelt"
+        ],
+        "clues": [
+          "Earned a Harvard doctorate",
+          "Wrote The Souls of Black Folk",
+          "Edited the NAACP magazine The Crisis"
+        ],
+        "explanation": "He used research and writing to challenge racism."
+      },
+      {
+        "kind": "Person",
+        "answer": "Susan B. Anthony",
+        "alternatives": [
+          "Alice Paul",
+          "Samuel Gompers"
+        ],
+        "clues": [
+          "Arrested for voting in 1872",
+          "Worked closely with Stanton",
+          "Namesake of a women’s suffrage amendment"
+        ],
+        "explanation": "She died before national ratification."
+      },
+      {
+        "kind": "Person",
+        "answer": "Nellie Bly",
+        "alternatives": [
+          "John Muir",
+          "Woodrow Wilson"
+        ],
+        "clues": [
+          "Investigated an asylum undercover",
+          "Reported for the New York World",
+          "Traveled around the world in 72 days"
+        ],
+        "explanation": "Her reporting exposed abusive conditions."
+      },
+      {
+        "kind": "Person",
+        "answer": "Jacob Riis",
+        "alternatives": [
+          "Susan B. Anthony",
+          "Alice Paul"
+        ],
+        "clues": [
+          "Danish immigrant",
+          "Used flash photography in tenements",
+          "Published How the Other Half Lives"
+        ],
+        "explanation": "His photographs helped build support for housing reform."
+      },
+      {
+        "kind": "Person",
+        "answer": "Upton Sinclair",
+        "alternatives": [
+          "John D. Rockefeller",
+          "Alexander Graham Bell"
+        ],
+        "clues": [
+          "Investigated Chicago stockyards",
+          "Wrote about immigrant packinghouse workers",
+          "Author of The Jungle"
+        ],
+        "explanation": "Readers demanded safer food processing."
+      },
+      {
+        "kind": "Person",
+        "answer": "Theodore Roosevelt",
+        "alternatives": [
+          "Andrew Carnegie",
+          "Chief Joseph"
+        ],
+        "clues": [
+          "Former Rough Rider",
+          "Promoted a Square Deal",
+          "President associated with a big stick"
+        ],
+        "explanation": "He protected millions of acres of public land."
+      },
+      {
+        "kind": "Person",
+        "answer": "Woodrow Wilson",
+        "alternatives": [
+          "Jacob Riis",
+          "Susan B. Anthony"
+        ],
+        "clues": [
+          "Former Princeton president",
+          "Proposed Fourteen Points",
+          "President during World War I"
+        ],
+        "explanation": "He called for an international organization to prevent wars."
+      },
+      {
+        "kind": "Person",
+        "answer": "Chief Joseph",
+        "alternatives": [
+          "Booker T. Washington",
+          "Nellie Bly"
+        ],
+        "clues": [
+          "Nimiipuu leader",
+          "Retreated toward Canada",
+          "Nez Perce spokesman who opposed forced relocation"
+        ],
+        "explanation": "He continued pressing for a return to his homeland."
+      },
+      {
+        "kind": "Person",
+        "answer": "Sarah Winnemucca",
+        "alternatives": [
+          "Thomas Edison",
+          "Nikola Tesla"
+        ],
+        "clues": [
+          "Northern Paiute interpreter",
+          "Lectured about reservation conditions",
+          "Wrote Life Among the Piutes"
+        ],
+        "explanation": "She helped establish a school for Native children."
+      },
+      {
+        "kind": "Person",
+        "answer": "Samuel Gompers",
+        "alternatives": [
+          "Henry Ford",
+          "Sarah Winnemucca"
+        ],
+        "clues": [
+          "Worked as a cigar maker",
+          "Organized skilled workers",
+          "Longtime president of the American Federation of Labor"
+        ],
+        "explanation": "He emphasized wages, hours and working conditions."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Muir",
+        "alternatives": [
+          "Woodrow Wilson",
+          "Jacob Riis"
+        ],
+        "clues": [
+          "Scottish-born naturalist",
+          "Wrote about Yosemite",
+          "Co-founded the Sierra Club"
+        ],
+        "explanation": "His writing helped build support for national parks."
+      },
+      {
+        "kind": "Person",
+        "answer": "Alice Paul",
+        "alternatives": [
+          "Samuel Gompers",
+          "Henry Ford"
+        ],
+        "clues": [
+          "Picketed the White House",
+          "Protested imprisonment through hunger strikes",
+          "Led the National Woman’s Party"
+        ],
+        "explanation": "Her group pressed for a federal suffrage amendment."
+      },
+      {
+        "kind": "Event",
+        "answer": "Haymarket affair",
+        "alternatives": [
+          "Sinking of the Lusitania",
+          "Triangle Shirtwaist fire"
+        ],
+        "clues": [
+          "Workers demanded an eight-hour day",
+          "A bomb exploded during a rally",
+          "Chicago labor crisis of 1886"
+        ],
+        "explanation": "The trial stirred debate about evidence and fairness."
+      },
+      {
+        "kind": "Event",
+        "answer": "Homestead strike",
+        "alternatives": [
+          "Pullman strike",
+          "Hawaiian annexation"
+        ],
+        "clues": [
+          "Private guards approached by barge",
+          "Steelworkers fought near Pittsburgh",
+          "1892 conflict at a Carnegie plant"
+        ],
+        "explanation": "The union lost power at the mill."
+      },
+      {
+        "kind": "Event",
+        "answer": "Pullman strike",
+        "alternatives": [
+          "Hawaiian annexation",
+          "San Francisco earthquake"
+        ],
+        "clues": [
+          "Wages fell while company rents stayed high",
+          "Railway workers boycotted sleeping cars",
+          "Federal troops intervened near Chicago in 1894"
+        ],
+        "explanation": "Rail disruptions affected mail delivery."
+      },
+      {
+        "kind": "Event",
+        "answer": "Triangle Shirtwaist fire",
+        "alternatives": [
+          "Homestead strike",
+          "Pullman strike"
+        ],
+        "clues": [
+          "Garment workers trapped upstairs",
+          "A locked exit hindered escape",
+          "1911 New York factory disaster"
+        ],
+        "explanation": "The deaths prompted stronger workplace safety laws."
+      },
+      {
+        "kind": "Event",
+        "answer": "Spanish-American War",
+        "alternatives": [
+          "Oklahoma Land Run",
+          "Panama Canal opening"
+        ],
+        "clues": [
+          "Explosion aboard Maine intensified tensions",
+          "Fighting in Cuba and the Philippines",
+          "Brief war with Spain in 1898"
+        ],
+        "explanation": "Spain ceded Puerto Rico, Guam and the Philippines."
+      },
+      {
+        "kind": "Event",
+        "answer": "Hawaiian annexation",
+        "alternatives": [
+          "San Francisco earthquake",
+          "Spanish-American War"
+        ],
+        "clues": [
+          "Followed the overthrow of Queen Liliʻuokalani",
+          "Opponents collected thousands of signatures",
+          "United States annexed the island chain in 1898"
+        ],
+        "explanation": "Native Hawaiians organized petitions against the takeover."
+      },
+      {
+        "kind": "Event",
+        "answer": "Wounded Knee massacre",
+        "alternatives": [
+          "Armistice of 1918",
+          "Haymarket affair"
+        ],
+        "clues": [
+          "Army attempted to disarm a camp",
+          "Many Lakota families killed",
+          "South Dakota tragedy in 1890"
+        ],
+        "explanation": "The army had been sent amid fears of the Ghost Dance."
+      },
+      {
+        "kind": "Event",
+        "answer": "Oklahoma Land Run",
+        "alternatives": [
+          "Panama Canal opening",
+          "Wounded Knee massacre"
+        ],
+        "clues": [
+          "Settlers waited for a signal",
+          "Claims staked in the Unassigned Lands",
+          "1889 race for land in Indian Territory"
+        ],
+        "explanation": "The opening followed federal pressure on Native nations."
+      },
+      {
+        "kind": "Event",
+        "answer": "San Francisco earthquake",
+        "alternatives": [
+          "Spanish-American War",
+          "Oklahoma Land Run"
+        ],
+        "clues": [
+          "Water mains broke",
+          "Fires burned for days near the bay",
+          "1906 California disaster"
+        ],
+        "explanation": "Thousands took shelter in parks and camps."
+      },
+      {
+        "kind": "Event",
+        "answer": "Panama Canal opening",
+        "alternatives": [
+          "Wounded Knee massacre",
+          "Armistice of 1918"
+        ],
+        "clues": [
+          "Locks lifted ships to Gatun Lake",
+          "Shortened voyages between oceans",
+          "1914 passage through Central America"
+        ],
+        "explanation": "Workers from the Caribbean carried out much of the dangerous construction."
+      },
+      {
+        "kind": "Event",
+        "answer": "Sinking of the Lusitania",
+        "alternatives": [
+          "Triangle Shirtwaist fire",
+          "Homestead strike"
+        ],
+        "clues": [
+          "Passenger liner left New York",
+          "German submarine off Ireland",
+          "1915 disaster involving American travelers"
+        ],
+        "explanation": "The attack increased tensions with Germany."
+      },
+      {
+        "kind": "Event",
+        "answer": "Armistice of 1918",
+        "alternatives": [
+          "Haymarket affair",
+          "Sinking of the Lusitania"
+        ],
+        "clues": [
+          "Signed in a railway carriage",
+          "Fighting stopped on the Western Front",
+          "Eleventh hour of November 11"
+        ],
+        "explanation": "Americans later renamed Armistice Day Veterans Day."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Dawes Act",
+        "alternatives": [
+          "Sherman Antitrust Act",
+          "Seventeenth Amendment"
+        ],
+        "clues": [
+          "Divided reservation land",
+          "Assigned individual allotments",
+          "Federal policy of 1887 targeting tribal landholding"
+        ],
+        "explanation": "Native nations lost millions of acres."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Sherman Antitrust Act",
+        "alternatives": [
+          "Seventeenth Amendment",
+          "Federal Reserve Act"
+        ],
+        "clues": [
+          "Aimed at restraints on trade",
+          "Targeted monopolies",
+          "Federal competition law of 1890"
+        ],
+        "explanation": "The government later used it against Standard Oil."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Pure Food and Drugs Act",
+        "alternatives": [
+          "Dawes Act",
+          "Sherman Antitrust Act"
+        ],
+        "clues": [
+          "Required honest labels",
+          "Targeted adulterated goods",
+          "1906 protection for food and medicine buyers"
+        ],
+        "explanation": "The law applied to products moving between states."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Federal Reserve Act",
+        "alternatives": [
+          "Selective Service Act of 1917",
+          "Sixteenth Amendment"
+        ],
+        "clues": [
+          "Created regional banks",
+          "Reformed the money supply",
+          "Established the central banking system in 1913"
+        ],
+        "explanation": "The system was designed to respond to financial panics."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Sixteenth Amendment",
+        "alternatives": [
+          "Plessy v. Ferguson",
+          "Pure Food and Drugs Act"
+        ],
+        "clues": [
+          "Ratified in 1913",
+          "Changed federal revenue powers",
+          "Authorized a federal income tax without apportionment"
+        ],
+        "explanation": "Congress could tax earnings without dividing totals by state population."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Seventeenth Amendment",
+        "alternatives": [
+          "Federal Reserve Act",
+          "Selective Service Act of 1917"
+        ],
+        "clues": [
+          "Ended selection by state legislatures",
+          "Changed the upper chamber",
+          "Provided for direct election of senators"
+        ],
+        "explanation": "Voters gained a direct say in both houses of Congress."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Plessy v. Ferguson",
+        "alternatives": [
+          "Pure Food and Drugs Act",
+          "Dawes Act"
+        ],
+        "clues": [
+          "Challenge to Louisiana rail seating",
+          "Supreme Court ruling in 1896",
+          "Upheld separate but equal doctrine"
+        ],
+        "explanation": "The ruling gave legal support to segregation."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Selective Service Act of 1917",
+        "alternatives": [
+          "Sixteenth Amendment",
+          "Plessy v. Ferguson"
+        ],
+        "clues": [
+          "Required men to register",
+          "Expanded the wartime army",
+          "World War I draft law"
+        ],
+        "explanation": "Local boards helped choose who would serve."
       }
     ]
   },
@@ -1164,6 +5084,566 @@
           "The invasion of Normandy began on June 6, 1944."
         ],
         "explanation": "Engineers built temporary harbors to unload supplies after the landings."
+      },
+      {
+        "kind": "Person",
+        "answer": "Franklin D. Roosevelt",
+        "alternatives": [
+          "Langston Hughes",
+          "Frances Perkins"
+        ],
+        "clues": [
+          "Used radio fireside chats",
+          "Launched the New Deal",
+          "Only president elected four times"
+        ],
+        "explanation": "He explained banking reforms directly to listeners."
+      },
+      {
+        "kind": "Person",
+        "answer": "Eleanor Roosevelt",
+        "alternatives": [
+          "Douglas MacArthur",
+          "Franklin D. Roosevelt"
+        ],
+        "clues": [
+          "Wrote the column My Day",
+          "Visited relief projects",
+          "First lady throughout the New Deal"
+        ],
+        "explanation": "She drew attention to conditions workers faced."
+      },
+      {
+        "kind": "Person",
+        "answer": "Herbert Hoover",
+        "alternatives": [
+          "Zora Neale Hurston",
+          "Mary McLeod Bethune"
+        ],
+        "clues": [
+          "Led wartime food relief",
+          "Former mining engineer",
+          "President during the 1929 stock market crash"
+        ],
+        "explanation": "Homeless camps were nicknamed Hoovervilles."
+      },
+      {
+        "kind": "Person",
+        "answer": "Calvin Coolidge",
+        "alternatives": [
+          "Charles Lindbergh",
+          "Jesse Owens"
+        ],
+        "clues": [
+          "Former Massachusetts governor",
+          "Took the oath at his family home",
+          "President nicknamed Silent Cal"
+        ],
+        "explanation": "His father administered the oath in Vermont."
+      },
+      {
+        "kind": "Person",
+        "answer": "Harry S. Truman",
+        "alternatives": [
+          "Louis Armstrong",
+          "Chester Nimitz"
+        ],
+        "clues": [
+          "Former Missouri senator",
+          "Succeeded Roosevelt in April",
+          "President when World War II ended"
+        ],
+        "explanation": "He attended the Potsdam Conference."
+      },
+      {
+        "kind": "Person",
+        "answer": "Langston Hughes",
+        "alternatives": [
+          "Frances Perkins",
+          "Calvin Coolidge"
+        ],
+        "clues": [
+          "Poetry shaped by jazz",
+          "Wrote about rivers and Black history",
+          "Harlem poet who wrote I, Too"
+        ],
+        "explanation": "His poems drew on everyday speech and music."
+      },
+      {
+        "kind": "Person",
+        "answer": "Zora Neale Hurston",
+        "alternatives": [
+          "Mary McLeod Bethune",
+          "A. Philip Randolph"
+        ],
+        "clues": [
+          "Collected Southern folklore",
+          "Trained in anthropology",
+          "Wrote Their Eyes Were Watching God"
+        ],
+        "explanation": "She recorded stories and songs during fieldwork."
+      },
+      {
+        "kind": "Person",
+        "answer": "Louis Armstrong",
+        "alternatives": [
+          "Chester Nimitz",
+          "Duke Ellington"
+        ],
+        "clues": [
+          "Grew up in New Orleans",
+          "Played trumpet and sang scat",
+          "Jazz musician nicknamed Satchmo"
+        ],
+        "explanation": "His solos helped popularize improvisation."
+      },
+      {
+        "kind": "Person",
+        "answer": "Duke Ellington",
+        "alternatives": [
+          "Eleanor Roosevelt",
+          "Douglas MacArthur"
+        ],
+        "clues": [
+          "Pianist born in Washington",
+          "Led an orchestra at the Cotton Club",
+          "Composer of Mood Indigo"
+        ],
+        "explanation": "He wrote music for the distinctive sounds of individual players."
+      },
+      {
+        "kind": "Person",
+        "answer": "Bessie Smith",
+        "alternatives": [
+          "Dwight D. Eisenhower",
+          "Harry S. Truman"
+        ],
+        "clues": [
+          "Recorded with Louis Armstrong",
+          "Known for Downhearted Blues",
+          "Singer called Empress of the Blues"
+        ],
+        "explanation": "Phonograph records brought her music to a national audience."
+      },
+      {
+        "kind": "Person",
+        "answer": "Amelia Earhart",
+        "alternatives": [
+          "Dorothea Lange",
+          "Bessie Smith"
+        ],
+        "clues": [
+          "Helped form a women pilots’ group",
+          "Flew solo across the Atlantic in 1932",
+          "Disappeared during a 1937 world flight"
+        ],
+        "explanation": "She and navigator Fred Noonan were searching for Howland Island."
+      },
+      {
+        "kind": "Person",
+        "answer": "Charles Lindbergh",
+        "alternatives": [
+          "Jesse Owens",
+          "Herbert Hoover"
+        ],
+        "clues": [
+          "Former airmail pilot",
+          "Flew from New York to Paris alone",
+          "Pilot of Spirit of St. Louis"
+        ],
+        "explanation": "His nonstop flight took more than 33 hours."
+      },
+      {
+        "kind": "Person",
+        "answer": "Jesse Owens",
+        "alternatives": [
+          "Herbert Hoover",
+          "Zora Neale Hurston"
+        ],
+        "clues": [
+          "Ohio State track athlete",
+          "Excelled at sprinting and long jump",
+          "Won four gold medals in Berlin in 1936"
+        ],
+        "explanation": "His victories challenged Nazi claims of racial superiority."
+      },
+      {
+        "kind": "Person",
+        "answer": "Dorothea Lange",
+        "alternatives": [
+          "Bessie Smith",
+          "Dwight D. Eisenhower"
+        ],
+        "clues": [
+          "Photographed displaced families",
+          "Worked for federal relief agencies",
+          "Photographer of Migrant Mother"
+        ],
+        "explanation": "The famous image shows Florence Owens Thompson with her children."
+      },
+      {
+        "kind": "Person",
+        "answer": "Frances Perkins",
+        "alternatives": [
+          "Calvin Coolidge",
+          "Charles Lindbergh"
+        ],
+        "clues": [
+          "Witnessed the Triangle fire’s aftermath",
+          "Helped develop Social Security",
+          "First woman in a U.S. presidential cabinet"
+        ],
+        "explanation": "She served as secretary of labor for twelve years."
+      },
+      {
+        "kind": "Person",
+        "answer": "Mary McLeod Bethune",
+        "alternatives": [
+          "A. Philip Randolph",
+          "Amelia Earhart"
+        ],
+        "clues": [
+          "Founded a Florida school for Black girls",
+          "Advised the Roosevelt administration",
+          "Led the National Council of Negro Women"
+        ],
+        "explanation": "She worked to expand opportunities for young Black Americans."
+      },
+      {
+        "kind": "Person",
+        "answer": "Dwight D. Eisenhower",
+        "alternatives": [
+          "Harry S. Truman",
+          "Louis Armstrong"
+        ],
+        "clues": [
+          "Grew up in Kansas",
+          "Coordinated Allied armies in Europe",
+          "Supreme commander for D-Day"
+        ],
+        "explanation": "He had to decide whether weather allowed the invasion."
+      },
+      {
+        "kind": "Person",
+        "answer": "Douglas MacArthur",
+        "alternatives": [
+          "Franklin D. Roosevelt",
+          "Langston Hughes"
+        ],
+        "clues": [
+          "Left the Philippines for Australia",
+          "Promised to return",
+          "Accepted Japan’s surrender aboard Missouri"
+        ],
+        "explanation": "He returned to the Philippines in 1944."
+      },
+      {
+        "kind": "Person",
+        "answer": "Chester Nimitz",
+        "alternatives": [
+          "Duke Ellington",
+          "Eleanor Roosevelt"
+        ],
+        "clues": [
+          "Texas-born naval officer",
+          "Directed operations at Midway",
+          "Commander of the Pacific Fleet after Pearl Harbor"
+        ],
+        "explanation": "He coordinated the advance across the central Pacific."
+      },
+      {
+        "kind": "Person",
+        "answer": "A. Philip Randolph",
+        "alternatives": [
+          "Amelia Earhart",
+          "Dorothea Lange"
+        ],
+        "clues": [
+          "Organized sleeping car porters",
+          "Planned a Washington march in 1941",
+          "Labor leader who challenged discrimination in defense jobs"
+        ],
+        "explanation": "Roosevelt responded with an order against discriminatory hiring."
+      },
+      {
+        "kind": "Event",
+        "answer": "Red Summer",
+        "alternatives": [
+          "Bonus Army march",
+          "Battle of the Bulge"
+        ],
+        "clues": [
+          "Violence in cities including Chicago",
+          "Black veterans returned from overseas",
+          "Wave of racial attacks in 1919"
+        ],
+        "explanation": "Black communities organized to defend their neighborhoods."
+      },
+      {
+        "kind": "Event",
+        "answer": "Tulsa Race Massacre",
+        "alternatives": [
+          "Atomic bombings of Japan",
+          "V-E Day"
+        ],
+        "clues": [
+          "Greenwood businesses destroyed",
+          "Black Wall Street burned",
+          "1921 attack in Oklahoma"
+        ],
+        "explanation": "Survivors rebuilt despite obstacles to recovery."
+      },
+      {
+        "kind": "Event",
+        "answer": "Scopes trial",
+        "alternatives": [
+          "Bank holiday of 1933",
+          "Red Summer"
+        ],
+        "clues": [
+          "Debate over a biology lesson",
+          "Darrow questioned Bryan",
+          "1925 Tennessee evolution trial"
+        ],
+        "explanation": "Radio listeners followed the courtroom proceedings."
+      },
+      {
+        "kind": "Event",
+        "answer": "Black Tuesday",
+        "alternatives": [
+          "Battle of Midway",
+          "Scopes trial"
+        ],
+        "clues": [
+          "Investors rushed to sell",
+          "Wall Street prices plunged",
+          "October 29, 1929"
+        ],
+        "explanation": "Buying shares with borrowed money magnified losses."
+      },
+      {
+        "kind": "Event",
+        "answer": "Bonus Army march",
+        "alternatives": [
+          "Battle of the Bulge",
+          "Tulsa Race Massacre"
+        ],
+        "clues": [
+          "Veterans wanted early payments",
+          "Families camped in Washington",
+          "Army dispersed protesters in 1932"
+        ],
+        "explanation": "Many veterans needed immediate help during the Depression."
+      },
+      {
+        "kind": "Event",
+        "answer": "Bank holiday of 1933",
+        "alternatives": [
+          "Red Summer",
+          "Bonus Army march"
+        ],
+        "clues": [
+          "Withdrawals temporarily halted",
+          "Officials examined financial institutions",
+          "Roosevelt closed banks nationwide in March"
+        ],
+        "explanation": "Approved banks reopened in stages."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of Midway",
+        "alternatives": [
+          "Scopes trial",
+          "Bank holiday of 1933"
+        ],
+        "clues": [
+          "Intelligence revealed a planned attack",
+          "Four Japanese aircraft carriers lost",
+          "Pacific turning point in June 1942"
+        ],
+        "explanation": "U.S. dive bombers struck during a crucial moment."
+      },
+      {
+        "kind": "Event",
+        "answer": "Battle of the Bulge",
+        "alternatives": [
+          "Tulsa Race Massacre",
+          "Atomic bombings of Japan"
+        ],
+        "clues": [
+          "Winter surprise in the Ardennes",
+          "American troops defended Bastogne",
+          "Last major German offensive in the West"
+        ],
+        "explanation": "Poor weather initially limited Allied air support."
+      },
+      {
+        "kind": "Event",
+        "answer": "V-E Day",
+        "alternatives": [
+          "Black Tuesday",
+          "Battle of Midway"
+        ],
+        "clues": [
+          "Crowds celebrated in London and New York",
+          "Germany surrendered",
+          "Victory in Europe on May 8, 1945"
+        ],
+        "explanation": "War continued in the Pacific for several months."
+      },
+      {
+        "kind": "Event",
+        "answer": "Atomic bombings of Japan",
+        "alternatives": [
+          "V-E Day",
+          "Black Tuesday"
+        ],
+        "clues": [
+          "Two cities struck three days apart",
+          "Hiroshima and Nagasaki",
+          "Nuclear attacks in August 1945"
+        ],
+        "explanation": "Survivors endured lasting health effects from radiation."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Eighteenth Amendment",
+        "alternatives": [
+          "Smoot-Hawley Tariff",
+          "Fair Labor Standards Act"
+        ],
+        "clues": [
+          "Targeted intoxicating beverages",
+          "Banned manufacture and sale",
+          "Established national Prohibition"
+        ],
+        "explanation": "The ban took effect in 1920."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Twenty-first Amendment",
+        "alternatives": [
+          "Lend-Lease Act",
+          "Social Security Act"
+        ],
+        "clues": [
+          "Ratified through state conventions",
+          "Reversed an earlier amendment",
+          "Ended Prohibition in 1933"
+        ],
+        "explanation": "States retained authority over alcohol sales."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Social Security Act",
+        "alternatives": [
+          "Indian Citizenship Act",
+          "Executive Order 9066"
+        ],
+        "clues": [
+          "Included unemployment insurance",
+          "Created old-age benefits",
+          "1935 law behind retirement checks"
+        ],
+        "explanation": "Payroll taxes helped fund the program."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Wagner Act",
+        "alternatives": [
+          "GI Bill",
+          "Eighteenth Amendment"
+        ],
+        "clues": [
+          "Protected organizing at work",
+          "Established a labor relations board",
+          "1935 law supporting collective bargaining"
+        ],
+        "explanation": "Employees could choose representatives to negotiate contracts."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Fair Labor Standards Act",
+        "alternatives": [
+          "Twenty-first Amendment",
+          "Lend-Lease Act"
+        ],
+        "clues": [
+          "Limited child labor",
+          "Set overtime rules",
+          "1938 federal minimum wage law"
+        ],
+        "explanation": "Many early protections excluded agricultural workers."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Lend-Lease Act",
+        "alternatives": [
+          "Social Security Act",
+          "Indian Citizenship Act"
+        ],
+        "clues": [
+          "Allowed supplies to reach Allies",
+          "Passed before Pearl Harbor",
+          "1941 program lending military equipment"
+        ],
+        "explanation": "Aid included trucks, food and aircraft."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Executive Order 9066",
+        "alternatives": [
+          "Wagner Act",
+          "GI Bill"
+        ],
+        "clues": [
+          "Authorized military exclusion zones",
+          "Issued in February 1942",
+          "Used to remove Japanese Americans from the West Coast"
+        ],
+        "explanation": "Families often had very little time to leave home."
+      },
+      {
+        "kind": "Measure",
+        "answer": "GI Bill",
+        "alternatives": [
+          "Eighteenth Amendment",
+          "Smoot-Hawley Tariff"
+        ],
+        "clues": [
+          "Signed in 1944",
+          "Provided housing loan guarantees",
+          "Education benefits for returning veterans"
+        ],
+        "explanation": "Discrimination limited access for many Black veterans."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Indian Citizenship Act",
+        "alternatives": [
+          "Executive Order 9066",
+          "Wagner Act"
+        ],
+        "clues": [
+          "Signed by Coolidge",
+          "Covered Native people born in the United States",
+          "1924 measure extending U.S. citizenship"
+        ],
+        "explanation": "Some states continued denying Native citizens the vote."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Smoot-Hawley Tariff",
+        "alternatives": [
+          "Fair Labor Standards Act",
+          "Twenty-first Amendment"
+        ],
+        "clues": [
+          "Increased duties on imported products",
+          "Signed by Hoover",
+          "1930 protectionist trade measure"
+        ],
+        "explanation": "Trading partners responded with tariffs of their own."
       }
     ]
   },
@@ -1310,6 +5790,566 @@
           "I supplied West Berlin in 1948 and 1949."
         ],
         "explanation": "One American pilot dropped candy on tiny parachutes for children."
+      },
+      {
+        "kind": "Person",
+        "answer": "Rosa Parks",
+        "alternatives": [
+          "Ella Baker",
+          "Medgar Evers"
+        ],
+        "clues": [
+          "NAACP secretary in Alabama",
+          "Arrested in December 1955",
+          "Refused to surrender a Montgomery bus seat"
+        ],
+        "explanation": "She had spent years working for civil rights before the boycott."
+      },
+      {
+        "kind": "Person",
+        "answer": "Claudette Colvin",
+        "alternatives": [
+          "John F. Kennedy",
+          "Rosa Parks"
+        ],
+        "clues": [
+          "Fifteen-year-old in Montgomery",
+          "Resisted bus segregation before Rosa Parks",
+          "Teenager arrested in March 1955"
+        ],
+        "explanation": "She became a plaintiff in the case that ended bus segregation."
+      },
+      {
+        "kind": "Person",
+        "answer": "Thurgood Marshall",
+        "alternatives": [
+          "Shirley Chisholm",
+          "John Lewis"
+        ],
+        "clues": [
+          "NAACP lawyer",
+          "Argued the Brown school case",
+          "First Black Supreme Court justice"
+        ],
+        "explanation": "President Johnson appointed him in 1967."
+      },
+      {
+        "kind": "Person",
+        "answer": "Ruby Bridges",
+        "alternatives": [
+          "Lyndon B. Johnson",
+          "John Glenn"
+        ],
+        "clues": [
+          "Six years old in 1960",
+          "Escorted by federal marshals",
+          "Integrated William Frantz Elementary in New Orleans"
+        ],
+        "explanation": "Barbara Henry taught her in a classroom by herself."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Lewis",
+        "alternatives": [
+          "Jonas Salk",
+          "Claudette Colvin"
+        ],
+        "clues": [
+          "Student organizer and Freedom Rider",
+          "Spoke at the March on Washington",
+          "Helped lead the Bloody Sunday march in Selma"
+        ],
+        "explanation": "He later represented Georgia in Congress."
+      },
+      {
+        "kind": "Person",
+        "answer": "Fannie Lou Hamer",
+        "alternatives": [
+          "Bayard Rustin",
+          "Chuck Yeager"
+        ],
+        "clues": [
+          "Mississippi sharecropper",
+          "Organized voter registration",
+          "Testified about voting rights at the 1964 Democratic convention"
+        ],
+        "explanation": "Her party challenged an all-white state delegation."
+      },
+      {
+        "kind": "Person",
+        "answer": "Ella Baker",
+        "alternatives": [
+          "Medgar Evers",
+          "Fannie Lou Hamer"
+        ],
+        "clues": [
+          "Organized local leaders",
+          "Convened students at Shaw University",
+          "Helped launch SNCC"
+        ],
+        "explanation": "She believed ordinary people could lead movements."
+      },
+      {
+        "kind": "Person",
+        "answer": "Malcolm X",
+        "alternatives": [
+          "Ruby Bridges",
+          "Lyndon B. Johnson"
+        ],
+        "clues": [
+          "Born Malcolm Little",
+          "Spoke for the Nation of Islam",
+          "Took the name el-Hajj Malik el-Shabazz"
+        ],
+        "explanation": "His travels included a pilgrimage to Mecca."
+      },
+      {
+        "kind": "Person",
+        "answer": "Medgar Evers",
+        "alternatives": [
+          "Fannie Lou Hamer",
+          "Bayard Rustin"
+        ],
+        "clues": [
+          "World War II veteran",
+          "NAACP field secretary in Mississippi",
+          "Assassinated outside his Jackson home in 1963"
+        ],
+        "explanation": "He investigated racial violence and organized boycotts."
+      },
+      {
+        "kind": "Person",
+        "answer": "Bayard Rustin",
+        "alternatives": [
+          "Chuck Yeager",
+          "Margaret Chase Smith"
+        ],
+        "clues": [
+          "Quaker organizer",
+          "Studied nonviolent resistance",
+          "Coordinated logistics for the 1963 March on Washington"
+        ],
+        "explanation": "Volunteers arranged transport and food for thousands."
+      },
+      {
+        "kind": "Person",
+        "answer": "Rachel Carson",
+        "alternatives": [
+          "Alan Shepard",
+          "Thurgood Marshall"
+        ],
+        "clues": [
+          "Marine biologist",
+          "Warned about pesticides harming birds",
+          "Wrote Silent Spring"
+        ],
+        "explanation": "Her research encouraged scrutiny of DDT."
+      },
+      {
+        "kind": "Person",
+        "answer": "Jonas Salk",
+        "alternatives": [
+          "Claudette Colvin",
+          "John F. Kennedy"
+        ],
+        "clues": [
+          "Worked in Pittsburgh",
+          "Used an inactivated virus",
+          "Developed a polio vaccine announced in 1955"
+        ],
+        "explanation": "Schoolchildren volunteered in a nationwide trial."
+      },
+      {
+        "kind": "Person",
+        "answer": "Alan Shepard",
+        "alternatives": [
+          "Thurgood Marshall",
+          "Shirley Chisholm"
+        ],
+        "clues": [
+          "Navy test pilot",
+          "Flew Freedom 7",
+          "First American in space"
+        ],
+        "explanation": "His 1961 flight lasted about fifteen minutes."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Glenn",
+        "alternatives": [
+          "Dolores Huerta",
+          "Rachel Carson"
+        ],
+        "clues": [
+          "Marine aviator",
+          "Flew Friendship 7",
+          "First American to orbit Earth"
+        ],
+        "explanation": "He later returned to space at age 77."
+      },
+      {
+        "kind": "Person",
+        "answer": "Chuck Yeager",
+        "alternatives": [
+          "Margaret Chase Smith",
+          "Malcolm X"
+        ],
+        "clues": [
+          "Test pilot above California",
+          "Flew a rocket plane called Glamorous Glennis",
+          "Broke the sound barrier in 1947"
+        ],
+        "explanation": "The Bell X-1 was released from a larger aircraft."
+      },
+      {
+        "kind": "Person",
+        "answer": "John F. Kennedy",
+        "alternatives": [
+          "Rosa Parks",
+          "Ella Baker"
+        ],
+        "clues": [
+          "Former patrol boat commander",
+          "Proposed a Moon landing before 1970",
+          "President during the Cuban missile crisis"
+        ],
+        "explanation": "He established the Peace Corps in 1961."
+      },
+      {
+        "kind": "Person",
+        "answer": "Lyndon B. Johnson",
+        "alternatives": [
+          "John Glenn",
+          "Dolores Huerta"
+        ],
+        "clues": [
+          "Former Senate majority leader",
+          "Took the oath aboard Air Force One",
+          "President behind the Great Society"
+        ],
+        "explanation": "His administration expanded federal health and education programs."
+      },
+      {
+        "kind": "Person",
+        "answer": "Margaret Chase Smith",
+        "alternatives": [
+          "Malcolm X",
+          "Ruby Bridges"
+        ],
+        "clues": [
+          "Republican from Maine",
+          "Delivered a Declaration of Conscience",
+          "First woman to serve in both houses of Congress"
+        ],
+        "explanation": "She criticized tactics that spread fear of political accusations."
+      },
+      {
+        "kind": "Person",
+        "answer": "Shirley Chisholm",
+        "alternatives": [
+          "John Lewis",
+          "Jonas Salk"
+        ],
+        "clues": [
+          "Teacher from Brooklyn",
+          "Represented New York",
+          "First Black woman elected to Congress in 1968"
+        ],
+        "explanation": "She later sought a major party’s presidential nomination."
+      },
+      {
+        "kind": "Person",
+        "answer": "Dolores Huerta",
+        "alternatives": [
+          "Rachel Carson",
+          "Alan Shepard"
+        ],
+        "clues": [
+          "Former teacher in California",
+          "Co-founded the National Farm Workers Association",
+          "Labor leader who coined the slogan Sí se puede"
+        ],
+        "explanation": "She negotiated contracts for farmworkers."
+      },
+      {
+        "kind": "Event",
+        "answer": "Korean War",
+        "alternatives": [
+          "Selma to Montgomery marches",
+          "Sputnik launch"
+        ],
+        "clues": [
+          "Fighting across the 38th parallel",
+          "U.N. forces landed at Inchon",
+          "1950–53 conflict on an Asian peninsula"
+        ],
+        "explanation": "An armistice stopped fighting without a final peace treaty."
+      },
+      {
+        "kind": "Event",
+        "answer": "Little Rock crisis",
+        "alternatives": [
+          "March on Washington",
+          "Birmingham campaign"
+        ],
+        "clues": [
+          "Governor used the National Guard to block students",
+          "Eisenhower intervened",
+          "Arkansas school confrontation in 1957"
+        ],
+        "explanation": "Federal troops protected nine students entering Central High."
+      },
+      {
+        "kind": "Event",
+        "answer": "Greensboro sit-ins",
+        "alternatives": [
+          "Freedom Rides",
+          "Tet Offensive"
+        ],
+        "clues": [
+          "Four college students ordered coffee",
+          "Woolworth’s refused service",
+          "North Carolina lunch counter protest in 1960"
+        ],
+        "explanation": "Similar protests spread to other cities."
+      },
+      {
+        "kind": "Event",
+        "answer": "Freedom Rides",
+        "alternatives": [
+          "Tet Offensive",
+          "Bay of Pigs invasion"
+        ],
+        "clues": [
+          "Integrated groups crossed state lines",
+          "Attackers burned a bus near Anniston",
+          "1961 challenge to segregated interstate travel"
+        ],
+        "explanation": "Federal regulators tightened enforcement in terminals."
+      },
+      {
+        "kind": "Event",
+        "answer": "Bay of Pigs invasion",
+        "alternatives": [
+          "Korean War",
+          "Selma to Montgomery marches"
+        ],
+        "clues": [
+          "CIA-supported exile force",
+          "Failed attempt to overthrow Castro",
+          "1961 landing on Cuba’s southern coast"
+        ],
+        "explanation": "The failure strained relations between Washington and Havana."
+      },
+      {
+        "kind": "Event",
+        "answer": "Birmingham campaign",
+        "alternatives": [
+          "Greensboro sit-ins",
+          "Freedom Rides"
+        ],
+        "clues": [
+          "Children joined marches",
+          "Police used dogs and fire hoses",
+          "Alabama desegregation protests in spring 1963"
+        ],
+        "explanation": "King wrote a famous letter while jailed there."
+      },
+      {
+        "kind": "Event",
+        "answer": "March on Washington",
+        "alternatives": [
+          "Birmingham campaign",
+          "Greensboro sit-ins"
+        ],
+        "clues": [
+          "Called for jobs and freedom",
+          "Crowds gathered around the Reflecting Pool",
+          "August 1963 rally featuring King’s dream speech"
+        ],
+        "explanation": "Organizers also called for better wages."
+      },
+      {
+        "kind": "Event",
+        "answer": "Selma to Montgomery marches",
+        "alternatives": [
+          "Sputnik launch",
+          "Little Rock crisis"
+        ],
+        "clues": [
+          "Edmund Pettus Bridge",
+          "Voting rights protests in Alabama",
+          "1965 journey to the state capital"
+        ],
+        "explanation": "Federal protection allowed marchers to finish the route."
+      },
+      {
+        "kind": "Event",
+        "answer": "Tet Offensive",
+        "alternatives": [
+          "Bay of Pigs invasion",
+          "Korean War"
+        ],
+        "clues": [
+          "Attacks during a lunar holiday",
+          "Fighting reached the U.S. embassy grounds in Saigon",
+          "Widespread 1968 offensive in Vietnam"
+        ],
+        "explanation": "The surprise challenged claims that the war was nearly won."
+      },
+      {
+        "kind": "Event",
+        "answer": "Sputnik launch",
+        "alternatives": [
+          "Little Rock crisis",
+          "March on Washington"
+        ],
+        "clues": [
+          "Radio beeps heard around the world",
+          "Soviet achievement in 1957",
+          "First artificial satellite in orbit"
+        ],
+        "explanation": "The launch spurred U.S. investment in science education."
+      },
+      {
+        "kind": "Program",
+        "answer": "Marshall Plan",
+        "alternatives": [
+          "Project Gemini",
+          "Interstate Highway System"
+        ],
+        "clues": [
+          "Named for a secretary of state",
+          "Supported European rebuilding",
+          "U.S. economic recovery aid beginning in 1948"
+        ],
+        "explanation": "Funds helped restore factories and transport networks."
+      },
+      {
+        "kind": "Program",
+        "answer": "Truman Doctrine",
+        "alternatives": [
+          "Peace Corps",
+          "Medicaid"
+        ],
+        "clues": [
+          "Announced in 1947",
+          "Initially offered aid to Greece and Turkey",
+          "Policy of supporting countries resisting communist pressure"
+        ],
+        "explanation": "It became part of the U.S. strategy of containment."
+      },
+      {
+        "kind": "Program",
+        "answer": "Interstate Highway System",
+        "alternatives": [
+          "National Defense Student Loan Program",
+          "Medicare"
+        ],
+        "clues": [
+          "Inspired in part by military transport needs",
+          "Funded by a 1956 law",
+          "Numbered network of high-speed roads"
+        ],
+        "explanation": "Construction displaced residents in many urban neighborhoods."
+      },
+      {
+        "kind": "Program",
+        "answer": "Peace Corps",
+        "alternatives": [
+          "Medicaid",
+          "Head Start"
+        ],
+        "clues": [
+          "Volunteers learned local languages",
+          "Americans worked overseas on community projects",
+          "Kennedy’s civilian service program"
+        ],
+        "explanation": "Early volunteers included teachers in Ghana."
+      },
+      {
+        "kind": "Program",
+        "answer": "Medicare",
+        "alternatives": [
+          "Project Mercury",
+          "Truman Doctrine"
+        ],
+        "clues": [
+          "Part of the Great Society",
+          "Federal health insurance launched in the 1960s",
+          "Initially focused on people 65 and older"
+        ],
+        "explanation": "Harry Truman received the first enrollment card."
+      },
+      {
+        "kind": "Program",
+        "answer": "Medicaid",
+        "alternatives": [
+          "Head Start",
+          "Marshall Plan"
+        ],
+        "clues": [
+          "States share costs with Washington",
+          "Created alongside Medicare",
+          "Health coverage based partly on low income"
+        ],
+        "explanation": "Eligibility rules vary by state."
+      },
+      {
+        "kind": "Program",
+        "answer": "Head Start",
+        "alternatives": [
+          "Marshall Plan",
+          "Project Gemini"
+        ],
+        "clues": [
+          "Began as a summer project",
+          "Served young children in low-income families",
+          "Preschool program of the War on Poverty"
+        ],
+        "explanation": "Early centers offered health checks as well as learning activities."
+      },
+      {
+        "kind": "Program",
+        "answer": "Project Mercury",
+        "alternatives": [
+          "Truman Doctrine",
+          "Peace Corps"
+        ],
+        "clues": [
+          "Seven original astronauts",
+          "Single-person capsules",
+          "First U.S. human spaceflight program"
+        ],
+        "explanation": "Engineers tested whether people could work in orbit."
+      },
+      {
+        "kind": "Program",
+        "answer": "Project Gemini",
+        "alternatives": [
+          "Interstate Highway System",
+          "National Defense Student Loan Program"
+        ],
+        "clues": [
+          "Two astronauts per capsule",
+          "Practiced spacecraft docking",
+          "NASA program between Mercury and Apollo"
+        ],
+        "explanation": "Ed White made the first U.S. spacewalk during this program."
+      },
+      {
+        "kind": "Program",
+        "answer": "National Defense Student Loan Program",
+        "alternatives": [
+          "Medicare",
+          "Project Mercury"
+        ],
+        "clues": [
+          "Created after a Soviet satellite launch",
+          "Helped students pay for college",
+          "Low-interest loans under a 1958 defense education law"
+        ],
+        "explanation": "The program later became known as federal Perkins loans."
       }
     ]
   },
@@ -1456,6 +6496,566 @@
           "The Mosaic browser developed in Illinois helped Americans explore my sites in 1993."
         ],
         "explanation": "The internet carries many services, including both the web and email."
+      },
+      {
+        "kind": "Person",
+        "answer": "Neil Armstrong",
+        "alternatives": [
+          "Muhammad Ali",
+          "Buzz Aldrin"
+        ],
+        "clues": [
+          "Former test pilot",
+          "Commanded Apollo 11",
+          "First person to step onto the Moon"
+        ],
+        "explanation": "He steered past a field of boulders before landing."
+      },
+      {
+        "kind": "Person",
+        "answer": "Buzz Aldrin",
+        "alternatives": [
+          "George H. W. Bush",
+          "Mae Jemison"
+        ],
+        "clues": [
+          "Studied orbital rendezvous",
+          "Lunar module pilot on Apollo 11",
+          "Second person to walk on the Moon"
+        ],
+        "explanation": "He deployed scientific instruments with Armstrong."
+      },
+      {
+        "kind": "Person",
+        "answer": "Michael Collins",
+        "alternatives": [
+          "Harvey Milk",
+          "Ruth Bader Ginsburg"
+        ],
+        "clues": [
+          "Piloted Columbia",
+          "Circled the Moon alone",
+          "Apollo 11 astronaut who stayed in orbit"
+        ],
+        "explanation": "His crewmates rejoined him for the flight home."
+      },
+      {
+        "kind": "Person",
+        "answer": "Mae Jemison",
+        "alternatives": [
+          "Bill Clinton",
+          "Billie Jean King"
+        ],
+        "clues": [
+          "Physician and former Peace Corps volunteer",
+          "Flew aboard Endeavour",
+          "First Black woman in space"
+        ],
+        "explanation": "She conducted experiments in orbit in 1992."
+      },
+      {
+        "kind": "Person",
+        "answer": "Sandra Day O’Connor",
+        "alternatives": [
+          "Michael Collins",
+          "Harvey Milk"
+        ],
+        "clues": [
+          "Grew up on a ranch",
+          "Served in Arizona’s legislature",
+          "First woman on the Supreme Court"
+        ],
+        "explanation": "The Senate confirmed her unanimously in 1981."
+      },
+      {
+        "kind": "Person",
+        "answer": "Ruth Bader Ginsburg",
+        "alternatives": [
+          "Ronald Reagan",
+          "Jimmy Carter"
+        ],
+        "clues": [
+          "Co-founded an ACLU women’s rights project",
+          "Argued against sex discrimination",
+          "Second woman on the Supreme Court"
+        ],
+        "explanation": "She joined the Court in 1993."
+      },
+      {
+        "kind": "Person",
+        "answer": "Richard Nixon",
+        "alternatives": [
+          "Gerald Ford",
+          "Barbara Jordan"
+        ],
+        "clues": [
+          "Visited China in 1972",
+          "Recorded Oval Office conversations",
+          "Only U.S. president to resign"
+        ],
+        "explanation": "He left office in August 1974."
+      },
+      {
+        "kind": "Person",
+        "answer": "Gerald Ford",
+        "alternatives": [
+          "Barbara Jordan",
+          "Neil Armstrong"
+        ],
+        "clues": [
+          "Former House minority leader",
+          "Appointed vice president after Agnew resigned",
+          "Pardoned Nixon"
+        ],
+        "explanation": "He became president under unusual succession circumstances."
+      },
+      {
+        "kind": "Person",
+        "answer": "Jimmy Carter",
+        "alternatives": [
+          "Richard Nixon",
+          "Gerald Ford"
+        ],
+        "clues": [
+          "Georgia peanut farmer",
+          "Hosted talks between Egypt and Israel",
+          "President during the Iran hostage crisis"
+        ],
+        "explanation": "He later helped build homes with Habitat for Humanity."
+      },
+      {
+        "kind": "Person",
+        "answer": "Ronald Reagan",
+        "alternatives": [
+          "Jimmy Carter",
+          "Richard Nixon"
+        ],
+        "clues": [
+          "Former actor and California governor",
+          "Survived an assassination attempt",
+          "Challenged Gorbachev to tear down the Berlin Wall"
+        ],
+        "explanation": "He signed a treaty eliminating a class of nuclear missiles."
+      },
+      {
+        "kind": "Person",
+        "answer": "George H. W. Bush",
+        "alternatives": [
+          "Mae Jemison",
+          "Bill Clinton"
+        ],
+        "clues": [
+          "Former CIA director",
+          "President during German reunification",
+          "Led the Gulf War coalition in 1991"
+        ],
+        "explanation": "He signed the Americans with Disabilities Act."
+      },
+      {
+        "kind": "Person",
+        "answer": "Bill Clinton",
+        "alternatives": [
+          "Billie Jean King",
+          "Sandra Day O’Connor"
+        ],
+        "clues": [
+          "Former Arkansas governor",
+          "Signed NAFTA implementing legislation",
+          "First president elected after the Cold War ended"
+        ],
+        "explanation": "He served two terms beginning in 1993."
+      },
+      {
+        "kind": "Person",
+        "answer": "Barbara Jordan",
+        "alternatives": [
+          "Neil Armstrong",
+          "Muhammad Ali"
+        ],
+        "clues": [
+          "Houston lawyer",
+          "Spoke about constitutional duties in Watergate hearings",
+          "First Black woman elected to Congress from Texas"
+        ],
+        "explanation": "Her 1976 convention speech reached a national audience."
+      },
+      {
+        "kind": "Person",
+        "answer": "Harvey Milk",
+        "alternatives": [
+          "Ruth Bader Ginsburg",
+          "Ronald Reagan"
+        ],
+        "clues": [
+          "Owned a camera shop",
+          "Represented the Castro neighborhood",
+          "Openly gay San Francisco supervisor elected in 1977"
+        ],
+        "explanation": "He worked on a city law against discrimination."
+      },
+      {
+        "kind": "Person",
+        "answer": "Billie Jean King",
+        "alternatives": [
+          "Sandra Day O’Connor",
+          "Michael Collins"
+        ],
+        "clues": [
+          "Helped start a professional women’s tour",
+          "Campaigned for equal prize money",
+          "Beat Bobby Riggs in a 1973 tennis match"
+        ],
+        "explanation": "The U.S. Open offered equal prize money that year."
+      },
+      {
+        "kind": "Person",
+        "answer": "Muhammad Ali",
+        "alternatives": [
+          "Buzz Aldrin",
+          "George H. W. Bush"
+        ],
+        "clues": [
+          "Born Cassius Clay",
+          "Regained his title in Kinshasa",
+          "Heavyweight champion who lit the Atlanta Olympic cauldron"
+        ],
+        "explanation": "He had challenged his draft conviction in the Supreme Court."
+      },
+      {
+        "kind": "Event",
+        "answer": "Woodstock festival",
+        "alternatives": [
+          "Los Angeles unrest of 1992",
+          "Fall of Saigon"
+        ],
+        "clues": [
+          "Held on a dairy farm",
+          "Bethel, New York",
+          "Huge outdoor music gathering in 1969"
+        ],
+        "explanation": "Rain turned much of the field into mud."
+      },
+      {
+        "kind": "Event",
+        "answer": "Stonewall uprising",
+        "alternatives": [
+          "Three Mile Island accident",
+          "Mount St. Helens eruption"
+        ],
+        "clues": [
+          "Began after a police raid",
+          "Greenwich Village in June 1969",
+          "Protests named for a New York inn"
+        ],
+        "explanation": "Anniversary marches helped establish Pride traditions."
+      },
+      {
+        "kind": "Event",
+        "answer": "Apollo 13 mission",
+        "alternatives": [
+          "Fall of the Berlin Wall",
+          "Exxon Valdez spill"
+        ],
+        "clues": [
+          "Oxygen tank exploded",
+          "Crew used a lunar module as a lifeboat",
+          "Aborted Moon landing in 1970"
+        ],
+        "explanation": "Ground teams improvised a way to remove carbon dioxide."
+      },
+      {
+        "kind": "Event",
+        "answer": "Kent State shootings",
+        "alternatives": [
+          "Woodstock festival",
+          "Los Angeles unrest of 1992"
+        ],
+        "clues": [
+          "Protest over Cambodia",
+          "Ohio National Guard opened fire",
+          "Four university students killed in 1970"
+        ],
+        "explanation": "Campus strikes spread across the country."
+      },
+      {
+        "kind": "Event",
+        "answer": "Oil embargo of 1973",
+        "alternatives": [
+          "U.S. Bicentennial",
+          "Kent State shootings"
+        ],
+        "clues": [
+          "Arab petroleum exporters restricted shipments",
+          "Drivers waited in long lines",
+          "Energy crisis that sharply raised gasoline prices"
+        ],
+        "explanation": "Congress later created a strategic petroleum reserve."
+      },
+      {
+        "kind": "Event",
+        "answer": "Fall of Saigon",
+        "alternatives": [
+          "Iran hostage crisis",
+          "Persian Gulf War"
+        ],
+        "clues": [
+          "Helicopters evacuated rooftops",
+          "South Vietnam’s capital captured",
+          "April 1975 end of the Vietnam War"
+        ],
+        "explanation": "Many Vietnamese refugees resettled in the United States."
+      },
+      {
+        "kind": "Event",
+        "answer": "U.S. Bicentennial",
+        "alternatives": [
+          "Kent State shootings",
+          "Woodstock festival"
+        ],
+        "clues": [
+          "Tall ships visited New York Harbor",
+          "Red, white and blue celebrations",
+          "Nation’s 200th birthday in 1976"
+        ],
+        "explanation": "Special quarters featured a colonial drummer."
+      },
+      {
+        "kind": "Event",
+        "answer": "Three Mile Island accident",
+        "alternatives": [
+          "Mount St. Helens eruption",
+          "Challenger disaster"
+        ],
+        "clues": [
+          "Equipment failures and operator errors",
+          "Partial reactor meltdown",
+          "Pennsylvania nuclear accident in 1979"
+        ],
+        "explanation": "Regulators changed training for power plant operators."
+      },
+      {
+        "kind": "Event",
+        "answer": "Iran hostage crisis",
+        "alternatives": [
+          "Persian Gulf War",
+          "Apollo 13 mission"
+        ],
+        "clues": [
+          "Embassy seized in Tehran",
+          "52 Americans held for 444 days",
+          "Captives released in January 1981"
+        ],
+        "explanation": "An earlier rescue attempt failed in the desert."
+      },
+      {
+        "kind": "Event",
+        "answer": "Mount St. Helens eruption",
+        "alternatives": [
+          "Challenger disaster",
+          "Oil embargo of 1973"
+        ],
+        "clues": [
+          "Huge landslide triggered a sideways blast",
+          "Ash spread across the Northwest",
+          "Washington volcano erupted in 1980"
+        ],
+        "explanation": "Scientists tracked how plants and animals returned."
+      },
+      {
+        "kind": "Event",
+        "answer": "Challenger disaster",
+        "alternatives": [
+          "Oil embargo of 1973",
+          "U.S. Bicentennial"
+        ],
+        "clues": [
+          "Teacher Christa McAuliffe aboard",
+          "Cold affected a booster seal",
+          "Space shuttle lost in January 1986"
+        ],
+        "explanation": "NASA redesigned the booster joints before flights resumed."
+      },
+      {
+        "kind": "Event",
+        "answer": "Exxon Valdez spill",
+        "alternatives": [
+          "Oklahoma City bombing",
+          "Stonewall uprising"
+        ],
+        "clues": [
+          "Tanker struck a reef",
+          "Prince William Sound",
+          "Alaska oil disaster of 1989"
+        ],
+        "explanation": "Oil spread across hundreds of miles of shoreline."
+      },
+      {
+        "kind": "Event",
+        "answer": "Fall of the Berlin Wall",
+        "alternatives": [
+          "Exxon Valdez spill",
+          "Oklahoma City bombing"
+        ],
+        "clues": [
+          "Families crossed newly opened checkpoints",
+          "Symbol of Cold War division came down",
+          "German celebrations in November 1989"
+        ],
+        "explanation": "Germany reunited the following year."
+      },
+      {
+        "kind": "Event",
+        "answer": "Persian Gulf War",
+        "alternatives": [
+          "Apollo 13 mission",
+          "Fall of the Berlin Wall"
+        ],
+        "clues": [
+          "Iraq invaded Kuwait",
+          "U.S.-led coalition responded",
+          "Operation Desert Storm in 1991"
+        ],
+        "explanation": "Coalition forces drove Iraqi troops out of Kuwait."
+      },
+      {
+        "kind": "Event",
+        "answer": "Los Angeles unrest of 1992",
+        "alternatives": [
+          "Fall of Saigon",
+          "Iran hostage crisis"
+        ],
+        "clues": [
+          "Video showed police beating a motorist",
+          "Acquittals triggered protests and fires",
+          "California upheaval after the Rodney King verdict"
+        ],
+        "explanation": "Volunteers helped clean and rebuild affected neighborhoods."
+      },
+      {
+        "kind": "Event",
+        "answer": "Oklahoma City bombing",
+        "alternatives": [
+          "Stonewall uprising",
+          "Three Mile Island accident"
+        ],
+        "clues": [
+          "Attack on a federal building",
+          "Murrah Building destroyed",
+          "April 1995 tragedy in Oklahoma"
+        ],
+        "explanation": "A memorial marks the lives lost with empty chairs."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Clean Air Act amendments of 1970",
+        "alternatives": [
+          "Camp David Accords",
+          "Intermediate-Range Nuclear Forces Treaty"
+        ],
+        "clues": [
+          "Set national pollution requirements",
+          "Regulated vehicle emissions",
+          "Federal standards for outdoor air quality"
+        ],
+        "explanation": "States developed plans to meet national limits."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Endangered Species Act",
+        "alternatives": [
+          "Clean Air Act amendments of 1970",
+          "Camp David Accords"
+        ],
+        "clues": [
+          "Protects threatened wildlife and plants",
+          "Provides for critical habitats",
+          "1973 law to prevent extinction"
+        ],
+        "explanation": "Bald eagle recovery benefited from legal protection."
+      },
+      {
+        "kind": "Measure",
+        "answer": "War Powers Resolution",
+        "alternatives": [
+          "NAFTA",
+          "Family and Medical Leave Act"
+        ],
+        "clues": [
+          "Passed over Nixon’s veto",
+          "Requires reports to Congress",
+          "1973 limits on presidential military deployments"
+        ],
+        "explanation": "Presidents and Congress have disputed its interpretation."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Camp David Accords",
+        "alternatives": [
+          "Intermediate-Range Nuclear Forces Treaty",
+          "War Powers Resolution"
+        ],
+        "clues": [
+          "Carter mediated negotiations",
+          "Begin and Sadat met in Maryland",
+          "1978 framework for Middle East peace"
+        ],
+        "explanation": "Egypt and Israel signed a peace treaty the next year."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Intermediate-Range Nuclear Forces Treaty",
+        "alternatives": [
+          "War Powers Resolution",
+          "NAFTA"
+        ],
+        "clues": [
+          "Signed with Gorbachev",
+          "Required inspections",
+          "1987 agreement eliminating intermediate-range missiles"
+        ],
+        "explanation": "Inspectors verified destruction of entire categories of weapons."
+      },
+      {
+        "kind": "Measure",
+        "answer": "NAFTA",
+        "alternatives": [
+          "Family and Medical Leave Act",
+          "Twenty-seventh Amendment"
+        ],
+        "clues": [
+          "Lowered trade barriers",
+          "United States, Canada and Mexico",
+          "Three-country free trade agreement effective in 1994"
+        ],
+        "explanation": "A new agreement replaced it in 2020."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Family and Medical Leave Act",
+        "alternatives": [
+          "Twenty-seventh Amendment",
+          "Endangered Species Act"
+        ],
+        "clues": [
+          "Signed in 1993",
+          "Protects eligible workers caring for relatives",
+          "Provides job-protected unpaid leave"
+        ],
+        "explanation": "Covered workers can take time after a birth or adoption."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Twenty-seventh Amendment",
+        "alternatives": [
+          "Endangered Species Act",
+          "Clean Air Act amendments of 1970"
+        ],
+        "clues": [
+          "Proposed in 1789",
+          "Finally ratified in 1992",
+          "Delays changes in congressional pay until after an election"
+        ],
+        "explanation": "A student campaign helped revive the long-pending proposal."
       }
     ]
   },
@@ -1602,6 +7202,566 @@
           "I made June 19 a federal holiday in 2021."
         ],
         "explanation": "Communities had celebrated emancipation on this date for more than 150 years before federal recognition."
+      },
+      {
+        "kind": "Person",
+        "answer": "George W. Bush",
+        "alternatives": [
+          "Hillary Clinton",
+          "Condoleezza Rice"
+        ],
+        "clues": [
+          "Former Texas governor",
+          "Led the country after September 11",
+          "Son of the 41st president"
+        ],
+        "explanation": "He created a new cabinet department for homeland security with congressional approval."
+      },
+      {
+        "kind": "Person",
+        "answer": "Joe Biden",
+        "alternatives": [
+          "Ketanji Brown Jackson",
+          "Serena Williams"
+        ],
+        "clues": [
+          "Longtime Delaware senator",
+          "Vice president under Obama",
+          "Became the 46th president in 2021"
+        ],
+        "explanation": "He signed a major infrastructure law in his first year."
+      },
+      {
+        "kind": "Person",
+        "answer": "Donald Trump",
+        "alternatives": [
+          "Chesley Sullenberger",
+          "Opal Lee"
+        ],
+        "clues": [
+          "New York real estate developer",
+          "Elected in 2016 and 2024",
+          "Served as both 45th and 47th president"
+        ],
+        "explanation": "Grover Cleveland also served nonconsecutive presidential terms."
+      },
+      {
+        "kind": "Person",
+        "answer": "Colin Powell",
+        "alternatives": [
+          "George W. Bush",
+          "Hillary Clinton"
+        ],
+        "clues": [
+          "Former chairman of the Joint Chiefs",
+          "Served under George W. Bush",
+          "First Black secretary of state"
+        ],
+        "explanation": "He began his military career through college ROTC."
+      },
+      {
+        "kind": "Person",
+        "answer": "Condoleezza Rice",
+        "alternatives": [
+          "Michael Phelps",
+          "Nancy Pelosi"
+        ],
+        "clues": [
+          "Studied the Soviet Union",
+          "Served as national security adviser",
+          "First Black woman secretary of state"
+        ],
+        "explanation": "She also trained as a classical pianist."
+      },
+      {
+        "kind": "Person",
+        "answer": "Nancy Pelosi",
+        "alternatives": [
+          "Suni Lee",
+          "Joe Biden"
+        ],
+        "clues": [
+          "Represented San Francisco",
+          "Led the House in two separate stretches",
+          "First woman elected speaker in 2007"
+        ],
+        "explanation": "The speaker is chosen by the House of Representatives."
+      },
+      {
+        "kind": "Person",
+        "answer": "Hillary Clinton",
+        "alternatives": [
+          "Condoleezza Rice",
+          "Michael Phelps"
+        ],
+        "clues": [
+          "Former senator from New York",
+          "Secretary of state under Obama",
+          "First woman nominated for president by a major U.S. party"
+        ],
+        "explanation": "She won the 2016 popular vote but lost the electoral vote."
+      },
+      {
+        "kind": "Person",
+        "answer": "Ketanji Brown Jackson",
+        "alternatives": [
+          "Serena Williams",
+          "Donald Trump"
+        ],
+        "clues": [
+          "Former federal public defender",
+          "Succeeded Stephen Breyer",
+          "First Black woman on the Supreme Court"
+        ],
+        "explanation": "She had previously worked as a law clerk for Breyer."
+      },
+      {
+        "kind": "Person",
+        "answer": "John Roberts",
+        "alternatives": [
+          "Amanda Gorman",
+          "Simone Biles"
+        ],
+        "clues": [
+          "Previously a federal appeals judge",
+          "Succeeded William Rehnquist",
+          "Became chief justice in 2005"
+        ],
+        "explanation": "The chief justice presides over Supreme Court arguments."
+      },
+      {
+        "kind": "Person",
+        "answer": "Opal Lee",
+        "alternatives": [
+          "John Roberts",
+          "Amanda Gorman"
+        ],
+        "clues": [
+          "Retired Texas educator",
+          "Walked to promote a new federal holiday",
+          "Called the grandmother of Juneteenth"
+        ],
+        "explanation": "She attended the 2021 signing ceremony."
+      },
+      {
+        "kind": "Person",
+        "answer": "Simone Biles",
+        "alternatives": [
+          "Colin Powell",
+          "George W. Bush"
+        ],
+        "clues": [
+          "Competed in Rio, Tokyo and Paris",
+          "Known for difficult vaults and floor routines",
+          "American gymnast with several skills named after her"
+        ],
+        "explanation": "She won Olympic all-around gold in 2016 and 2024."
+      },
+      {
+        "kind": "Person",
+        "answer": "Michael Phelps",
+        "alternatives": [
+          "Nancy Pelosi",
+          "Suni Lee"
+        ],
+        "clues": [
+          "Baltimore swimmer",
+          "Eight gold medals in Beijing",
+          "Olympian with 28 career medals"
+        ],
+        "explanation": "He competed at five Olympic Games."
+      },
+      {
+        "kind": "Person",
+        "answer": "Serena Williams",
+        "alternatives": [
+          "Donald Trump",
+          "Chesley Sullenberger"
+        ],
+        "clues": [
+          "Learned tennis in Compton",
+          "Won doubles titles with Venus",
+          "Winner of 23 major singles titles in the Open Era"
+        ],
+        "explanation": "She won the Australian Open in 2017 while pregnant."
+      },
+      {
+        "kind": "Person",
+        "answer": "Suni Lee",
+        "alternatives": [
+          "Joe Biden",
+          "Ketanji Brown Jackson"
+        ],
+        "clues": [
+          "Grew up in Minnesota",
+          "First Hmong American Olympic gymnast",
+          "Won the women’s all-around at the Tokyo Games"
+        ],
+        "explanation": "She also earned medals at the Paris Games."
+      },
+      {
+        "kind": "Person",
+        "answer": "Amanda Gorman",
+        "alternatives": [
+          "Simone Biles",
+          "Colin Powell"
+        ],
+        "clues": [
+          "First National Youth Poet Laureate",
+          "Read at the 2021 inauguration",
+          "Poet who wrote The Hill We Climb"
+        ],
+        "explanation": "She was 22 when she delivered the poem."
+      },
+      {
+        "kind": "Person",
+        "answer": "Chesley Sullenberger",
+        "alternatives": [
+          "Opal Lee",
+          "John Roberts"
+        ],
+        "clues": [
+          "Former Air Force pilot",
+          "Lost engine power after striking birds",
+          "Captain who landed an airliner on the Hudson"
+        ],
+        "explanation": "All 155 people aboard survived the 2009 landing."
+      },
+      {
+        "kind": "Event",
+        "answer": "Election of 2000",
+        "alternatives": [
+          "Flint water crisis",
+          "Mars helicopter flight"
+        ],
+        "clues": [
+          "A close vote led to recounts",
+          "Supreme Court intervened in Florida",
+          "Bush and Gore competed for the presidency"
+        ],
+        "explanation": "Florida’s electoral votes decided the outcome."
+      },
+      {
+        "kind": "Event",
+        "answer": "War in Afghanistan",
+        "alternatives": [
+          "Hurricane Harvey",
+          "Iraq War"
+        ],
+        "clues": [
+          "Began after the September 11 attacks",
+          "U.S. forces fought the Taliban",
+          "American withdrawal from Kabul in 2021"
+        ],
+        "explanation": "The U.S. military presence lasted nearly twenty years."
+      },
+      {
+        "kind": "Event",
+        "answer": "Iraq War",
+        "alternatives": [
+          "Great American Eclipse of 2017",
+          "Election of 2000"
+        ],
+        "clues": [
+          "Began with a U.S.-led invasion in 2003",
+          "Baghdad fell in April",
+          "Removed Saddam Hussein from power"
+        ],
+        "explanation": "Investigators did not find the claimed stockpiles of weapons of mass destruction."
+      },
+      {
+        "kind": "Event",
+        "answer": "Columbia shuttle disaster",
+        "alternatives": [
+          "Hurricane Sandy",
+          "Artemis I"
+        ],
+        "clues": [
+          "Foam damaged a wing during launch",
+          "Vehicle broke apart during reentry",
+          "Seven astronauts lost over Texas in 2003"
+        ],
+        "explanation": "NASA changed how crews checked for heat shield damage."
+      },
+      {
+        "kind": "Event",
+        "answer": "Deepwater Horizon spill",
+        "alternatives": [
+          "Baltimore bridge collapse",
+          "Hurricane Maria"
+        ],
+        "clues": [
+          "An offshore drilling rig exploded",
+          "Oil flowed from a damaged well",
+          "Gulf disaster in 2010"
+        ],
+        "explanation": "The spill affected coastal fisheries and wildlife."
+      },
+      {
+        "kind": "Event",
+        "answer": "Hurricane Sandy",
+        "alternatives": [
+          "Artemis I",
+          "War in Afghanistan"
+        ],
+        "clues": [
+          "Flooded subway tunnels",
+          "Storm surge hit New York and New Jersey",
+          "2012 storm nicknamed Superstorm Sandy"
+        ],
+        "explanation": "Communities rebuilt boardwalks and improved flood protection."
+      },
+      {
+        "kind": "Event",
+        "answer": "Flint water crisis",
+        "alternatives": [
+          "Mars helicopter flight",
+          "Deepwater Horizon spill"
+        ],
+        "clues": [
+          "A city switched its water source",
+          "Corrosion released lead from pipes",
+          "Michigan drinking water emergency beginning in 2014"
+        ],
+        "explanation": "Residents and researchers gathered evidence of contamination."
+      },
+      {
+        "kind": "Event",
+        "answer": "Hurricane Maria",
+        "alternatives": [
+          "George Floyd protests",
+          "First all-woman spacewalk"
+        ],
+        "clues": [
+          "Severely damaged an island power grid",
+          "Long outages across a U.S. territory",
+          "Major storm in Puerto Rico in 2017"
+        ],
+        "explanation": "Mountain communities faced blocked roads and communication failures."
+      },
+      {
+        "kind": "Event",
+        "answer": "Hurricane Harvey",
+        "alternatives": [
+          "Iraq War",
+          "Great American Eclipse of 2017"
+        ],
+        "clues": [
+          "Stalled near the Gulf Coast",
+          "Record rainfall flooded Houston",
+          "Texas hurricane of August 2017"
+        ],
+        "explanation": "Neighbors used boats to help stranded residents."
+      },
+      {
+        "kind": "Event",
+        "answer": "Great American Eclipse of 2017",
+        "alternatives": [
+          "Election of 2000",
+          "Flint water crisis"
+        ],
+        "clues": [
+          "A shadow crossed from Oregon to South Carolina",
+          "Daylight faded for minutes",
+          "Moon completely covered the Sun along a narrow path"
+        ],
+        "explanation": "Scientists used the darkness to study the Sun’s outer atmosphere."
+      },
+      {
+        "kind": "Event",
+        "answer": "George Floyd protests",
+        "alternatives": [
+          "First all-woman spacewalk",
+          "January 6 Capitol attack"
+        ],
+        "clues": [
+          "Began after a death in Minneapolis police custody",
+          "Demonstrators challenged racial injustice",
+          "Nationwide marches in summer 2020"
+        ],
+        "explanation": "People in many other countries organized solidarity marches."
+      },
+      {
+        "kind": "Event",
+        "answer": "January 6 Capitol attack",
+        "alternatives": [
+          "Columbia shuttle disaster",
+          "Hurricane Sandy"
+        ],
+        "clues": [
+          "Congress was counting electoral votes",
+          "Lawmakers evacuated chambers",
+          "Mob entered the U.S. Capitol in 2021"
+        ],
+        "explanation": "Congress reconvened and completed the count early the next morning."
+      },
+      {
+        "kind": "Event",
+        "answer": "First all-woman spacewalk",
+        "alternatives": [
+          "January 6 Capitol attack",
+          "Columbia shuttle disaster"
+        ],
+        "clues": [
+          "Christina Koch and Jessica Meir",
+          "Replaced a power controller outside the space station",
+          "Historic NASA spacewalk in October 2019"
+        ],
+        "explanation": "The repair helped restore the station’s battery system."
+      },
+      {
+        "kind": "Event",
+        "answer": "Mars helicopter flight",
+        "alternatives": [
+          "Deepwater Horizon spill",
+          "Baltimore bridge collapse"
+        ],
+        "clues": [
+          "Rotor blades spun in very thin air",
+          "Ingenuity rose above Jezero Crater",
+          "First powered controlled flight on another planet in 2021"
+        ],
+        "explanation": "The first flight lasted about 39 seconds."
+      },
+      {
+        "kind": "Event",
+        "answer": "Artemis I",
+        "alternatives": [
+          "War in Afghanistan",
+          "Hurricane Harvey"
+        ],
+        "clues": [
+          "Uncrewed Orion capsule",
+          "Flew beyond the Moon",
+          "First launch of NASA’s Space Launch System in 2022"
+        ],
+        "explanation": "The capsule returned by splashing down in the Pacific."
+      },
+      {
+        "kind": "Event",
+        "answer": "Baltimore bridge collapse",
+        "alternatives": [
+          "Hurricane Maria",
+          "George Floyd protests"
+        ],
+        "clues": [
+          "A container ship lost power",
+          "Dali struck a support pier",
+          "Francis Scott Key Bridge fell in 2024"
+        ],
+        "explanation": "Crews worked to reopen the shipping channel."
+      },
+      {
+        "kind": "Measure",
+        "answer": "No Child Left Behind Act",
+        "alternatives": [
+          "USMCA",
+          "Every Student Succeeds Act"
+        ],
+        "clues": [
+          "Signed in 2002",
+          "Expanded school testing requirements",
+          "Bush administration law often shortened to NCLB"
+        ],
+        "explanation": "Schools reported results for different groups of students."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Affordable Care Act",
+        "alternatives": [
+          "CARES Act",
+          "Dodd-Frank Act"
+        ],
+        "clues": [
+          "Created insurance marketplaces",
+          "Expanded protections for preexisting conditions",
+          "2010 health law nicknamed Obamacare"
+        ],
+        "explanation": "Young adults gained the option to stay on a parent’s plan until age 26."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Dodd-Frank Act",
+        "alternatives": [
+          "CHIPS and Science Act",
+          "Infrastructure Investment and Jobs Act"
+        ],
+        "clues": [
+          "Followed the financial crisis",
+          "Created a consumer financial watchdog",
+          "Banking reform signed in 2010"
+        ],
+        "explanation": "The law sought to reduce risks across the financial system."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Every Student Succeeds Act",
+        "alternatives": [
+          "Affordable Care Act",
+          "CARES Act"
+        ],
+        "clues": [
+          "Gave states more flexibility over school accountability",
+          "Replaced No Child Left Behind",
+          "Federal education law of 2015 called ESSA"
+        ],
+        "explanation": "Annual testing remained part of the law."
+      },
+      {
+        "kind": "Measure",
+        "answer": "CARES Act",
+        "alternatives": [
+          "Dodd-Frank Act",
+          "CHIPS and Science Act"
+        ],
+        "clues": [
+          "Emergency loans helped small businesses",
+          "Included direct payments to many households",
+          "March 2020 coronavirus relief law"
+        ],
+        "explanation": "It also temporarily expanded unemployment benefits."
+      },
+      {
+        "kind": "Measure",
+        "answer": "Infrastructure Investment and Jobs Act",
+        "alternatives": [
+          "No Child Left Behind Act",
+          "USMCA"
+        ],
+        "clues": [
+          "Included funds for broadband",
+          "Supported roads, bridges and water systems",
+          "Bipartisan infrastructure law signed in 2021"
+        ],
+        "explanation": "Projects included replacing lead service lines."
+      },
+      {
+        "kind": "Measure",
+        "answer": "CHIPS and Science Act",
+        "alternatives": [
+          "Infrastructure Investment and Jobs Act",
+          "No Child Left Behind Act"
+        ],
+        "clues": [
+          "Supported research and manufacturing",
+          "Focused on tiny electronic components",
+          "2022 semiconductor law"
+        ],
+        "explanation": "The law encourages factories to make computer chips in the United States."
+      },
+      {
+        "kind": "Measure",
+        "answer": "USMCA",
+        "alternatives": [
+          "Every Student Succeeds Act",
+          "Affordable Care Act"
+        ],
+        "clues": [
+          "Updated North American trade rules",
+          "Took effect in July 2020",
+          "Replaced NAFTA for three neighboring countries"
+        ],
+        "explanation": "The updated agreement includes rules about digital trade."
       }
     ]
   }
