@@ -203,7 +203,7 @@
   };
   function spokenRef(ref) { return ref.replace(/(\d+):(\d+)[–-](\d+)/, '$1, verses $2 to $3').replace(/(\d+):(\d+)/, '$1, verse $2'); }
   const endStop = (t) => (/[.!?:;,'’"”)]$/.test(t) ? t : t + '.');
-  function speakPage(pg) { if (pg) Speech.say((pg.bridge ? 'The story so far. '+pg.bridge.text+' '+spokenRef(pg.bridge.passage)+'. ' : '') + (pg.title ? endStop(pg.title) + ' ' : '') + endStop(pg.text) + (pg.ref ? ' ' + spokenRef(pg.ref) + '.' : '') + (pg.connection ? ' Bible connection. '+pg.connection.text+' '+spokenRef(pg.connection.passage)+'.' : '')); }
+  function speakPage(pg) { if (pg) Speech.say((pg.bridge ? 'The story so far. '+pg.bridge.text+' '+spokenRef(pg.bridge.passage)+'. ' : '') + (pg.title ? endStop(pg.title) + ' ' : '') + endStop(pg.text) + (pg.ref ? ' ' + spokenRef(pg.ref) + '.' : pg.retelling ? ' Based on '+spokenRef(pg.retelling)+'.' : '') + (pg.connection ? ' Bible connection. '+pg.connection.text+' '+spokenRef(pg.connection.passage)+'.' : '')); }
   SQ.Speech = Speech;
 
   /* -------------------------------------------------------------------
@@ -221,7 +221,7 @@
     '3-1':[57,88,'major'],'3-2':[59,84,'dorian'],'3-3':[55,84,'dorian'],'3-4':[57,88,'dorian'],'3-5':[59,96,'major'],'3-6':[55,80,'dorian'],'3-7':[57,102,'major'],'3-8':[59,106,'major'],'3-9':[55,98,'major'],
     '4-1':[62,100,'major'],'4-2':[64,68,'dorian'],'4-3':[60,92,'major'],'4-4':[62,96,'major'],'4-5':[64,100,'major'],'4-6':[60,92,'major'],
     '5-1':[59,86,'dorian'],'5-2':[61,90,'dorian'],'5-3':[57,82,'dorian'],'5-4':[59,86,'dorian'],'5-5':[61,90,'dorian'],'5-6':[57,68,'dorian'],'5-7':[59,86,'dorian'],'5-8':[61,90,'dorian'],
-    '6-1':[65,86,'dorian'],'6-2':[67,90,'dorian'],'6-3':[63,96,'major'],'6-4':[65,96,'major'],'6-5':[67,104,'major'],'6-6':[63,96,'major'],
+    '6-7':[65,86,'dorian'],'6-1':[65,86,'dorian'],'6-2':[67,90,'dorian'],'6-3':[63,96,'major'],'6-4':[65,96,'major'],'6-5':[67,104,'major'],'6-6':[63,96,'major'],
     '7-1':[60,80,'minor'],'7-2':[62,84,'minor'],'7-3':[58,76,'minor'],'7-5':[62,76,'minor'],'7-5-joy':[62,108,'major'],
     '8-1':[62,104,'major'],'8-2':[64,108,'major'],'8-3':[60,100,'major'],'8-4':[62,104,'major'],'8-5':[64,94,'dorian'],'8-6':[60,86,'dorian'],'8-7':[62,104,'major'],'8-8':[64,108,'major'],'8-9':[60,100,'major'],
     '8-10':[62,84,'dorian'],'8-11':[65,88,'major'],'8-12':[60,108,'major'],'8-13':[62,76,'minor'],
@@ -959,7 +959,7 @@
     const fr = '●'.repeat(S.fragCount) + '○'.repeat(Math.max(0, S.fragments.length - S.fragCount));
     if(L.outing?.cup){
       const cup=L.outing.cup;
-      h+='<div class="row">'+esc(cup.tip)+'</div><div class="small">Best streak this game · '+cup.best+'</div>';
+      h+='<div class="row">'+(cup.active?'P'+(cup.turn+1)+' kicks · ':'')+esc(cup.tip)+'</div><div class="small">Best streak this game · '+cup.best+'</div>';
     }
     const playHint=L.playHint?.();
     if(playHint)h+='<div class="small sq-play-hint">'+esc(playHint)+'</div>';
@@ -1182,7 +1182,7 @@
   }
   function campGameReturn(L){
     const q=new URLSearchParams(location.search);
-    if(!['plaza','camp'].includes(q.get('from'))||q.has('night')||!['game','cup'].includes(L.excursion))return '';
+    if(!['plaza','camp'].includes(q.get('from'))||q.has('night')||!['game','cup','trail'].includes(L.excursion))return '';
     return 'practice.html?camp=1&return='+encodeURIComponent(L.key);
   }
   function backTrip(L){
@@ -1460,6 +1460,7 @@
       (p.device==='kb1'&&touchUI.shown&&!touchUI.keyboard));
   }
   function touchActionLabel(p) {
+    if(S.episode)return {short:'Use',full:S.episode.line.action,locked:false};
     const a=S.homeInterior?(()=>{const avatar=S.homeInterior.avatars.find(a=>a.player===p),t=avatar&&homeActionFor(avatar);return t?{label:t.label,ok:true}:null;})():p&&actionInfo(p);
     const full=a&&a.label||'Use nearby things';let short='Use';
     if(a&&a.talkPerson)short='Talk';
@@ -2464,9 +2465,7 @@
     } else if (shape === 'nut') {
       M(new THREE.SphereGeometry(0.18, 12, 8), shiny(col), 0, -0.04, 0).scale.set(1, 1.15, 1); M(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x5b3a1e), 0, 0.06, 0);
     } else if (shape === 'fish') {
-      M(new THREE.SphereGeometry(0.26, 12, 8), shiny(col)).scale.set(1, 0.55, 0.35);
-      M(new THREE.ConeGeometry(0.13, 0.2, 4), shiny(col), -0.3, 0, 0).rotation.z = -Math.PI / 2;
-      M(new THREE.SphereGeometry(0.03, 6, 4), mat(0x1c1c1c), 0.16, 0.04, 0.08);
+      const model=riverFish(col,.4);model.userData={};g.add(model);
     } else if (shape === 'grain') {
       M(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 4), mat(0x9a7b2a), 0, -0.05, 0);
       for (let k = 0; k < 6; k++) M(new THREE.SphereGeometry(0.06, 6, 4), shiny(col), (k % 2 ? 0.05 : -0.05), 0.05 + k * 0.05, 0).scale.set(1, 1.6, 1);
@@ -3017,6 +3016,7 @@
   function updateJars(dt) {
     const act = S.players.filter((q) => q.joined && !q.bubble);
     for (const j of S.jars) {
+      if(j.inBackstage)continue;
       const roller=!j.tipped&&j.kind!=='basket'&&!S.level.solemn&&act.find(p=>p.rollT&&Math.hypot(p.pos.x-j.x,p.pos.y-j.y,p.pos.z-j.z)<1.55);
       if(roller){
         tipJar(j,roller);j.mesh.visible=false;
@@ -4632,6 +4632,32 @@
   };
   // Animals: round and friendly, with the details that make each one itself (wool, mane, horns, antlers,
   // long ears, spots), glossy eyes, a muzzle, and legs that walk (named 'leg', swung while they follow).
+  // A tapered body ends inside the fork of the tail. Animate the caudal joint
+  // rather than turning a disconnected cone around its center.
+  function riverFish(color,size=1){
+    const fish=new THREE.Group(),joint=new THREE.Group();
+    const oval=(parent,c,x,y,z,a,b,d,angle=0)=>{
+      const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat(c));
+      m.position.set(x,y,z);m.scale.set(a,b,d);m.rotation.z=angle;parent.add(m);return m;
+    };
+    const fin=new THREE.Color(color).multiplyScalar(.69).getHex();
+    oval(fish,color,0,0,0,.64,.31,.218);
+    oval(fish,0xffedbd,.053,-.127,0,.514,.197,.205);
+    oval(fish,fin,-.15,.239,0,.252,.141,.038,.35);
+    oval(fish,color,-.505,.008,0,.236,.116,.093);
+    joint.position.x=-.62;fish.add(joint);
+    for(const side of [-1,1]){
+      oval(joint,fin,-.146,.108*side,0,.238,.083,.049,-side*.65);
+      oval(fish,fin,.053,-.075,.21*side,.197,.07,.041,.33);
+      oval(fish,0xf3ce79,.395,.063,.166*side,.085,.087,.034);
+      oval(fish,0x142635,.409,.065,.19*side,.058,.06,.025);
+      oval(fish,0xffffff,.43,.09,.213*side,.019,.018,.012);
+      for(let i=0;i<4;i++)oval(fish,0xffd684,.16-.147*i,.106,.199*side,.028,.032,.013);
+    }
+    joint.name='tail-fin';fish.userData.fin=joint;
+    fish.scale.setScalar(size);return fish;
+  }
+  SQ.riverFish=riverFish;
   function animalMesh(kind, opts) {
     const a = ANIMALS[kind] || ANIMALS.sheep;
     const s = a.s;
@@ -4655,6 +4681,10 @@
         const foot = M(new THREE.CylinderGeometry(0.012 * s, 0.012 * s, 0.12 * s, 5), mat(0xf59e0b), sd * 0.08 * s, 0.06 * s, 0.02 * s);
       });
       const tail = M(new THREE.ConeGeometry(0.16 * s, 0.32 * s, 12), bm, 0, 0.34 * s, -0.45 * s); tail.rotation.x = -Math.PI / 2 - 0.25; tail.scale.set(1, 1, 0.3);
+      for(const side of [-1,1])for(let n=0;n<3;n++){
+        const quill=M(sph(.115*s,9,7),bm,side*(.23+.039*n)*s,.34*s,-(.14+.068*n)*s);
+        quill.scale.set(.48,.33,1.67);quill.rotation.y=side*.28;
+      }
       g.userData.bird = true;
       return mergeStatic(g, ['wing']);
     }
@@ -4689,6 +4719,10 @@
     const muzC = { sheep: 0x3f3936, lamb: 0xf6dfd6, goat: 0xe9ddca, lion: 0xf3c787, bear: 0xb98a5c, deer: 0xe6cfae, rabbit: 0xe9e3dd, cow: 0xf2b8b0, donkey: 0xece6df, horse: 0x7a4a2a, ox: 0xe8c9a8, camel: 0xe9cfa0 }[kind] || a.head;
     const longFace = kind === 'horse' || kind === 'donkey' || kind === 'camel';
     const muz = M(sph(hr * 0.62, 18, 12), charMat(muzC), 0, -hr * 0.35, hr * (longFace ? 0.85 : 0.68), head); muz.scale.set(1.15, 0.8, kind === 'cow' || kind === 'ox' ? 1.05 : longFace ? 1.35 : 0.85);
+    if(longFace||kind==='cow'||kind==='ox')for(const sd of [-1,1]){
+      const nostril=M(sph(hr*.086,8,6),mat(0x493126),sd*hr*.31,-hr*.29,hr*(longFace?1.57:1.26),head);
+      nostril.scale.set(.8,1.24,.44);nostril.rotation.z=-sd*.32;
+    }
     const noseC = kind === 'lion' || kind === 'bear' || kind === 'deer' || kind === 'horse' ? 0x2b1a10 : kind === 'cow' || kind === 'ox' ? 0x9b5a52 : kind === 'donkey' || kind === 'camel' ? 0x6b5a50 : woolly ? 0xc98f8f : 0xd77f8f;
     const nose = M(sph(hr * 0.17, 12, 8), glossy(noseC), 0, -hr * 0.22, hr * (longFace ? 1.52 : 1.2), head); nose.scale.set(1.3, 0.85, 0.8);
     M(new THREE.TorusGeometry(hr * 0.15, hr * 0.03, 5, 10, Math.PI), mat(0x3b2412), 0, -hr * 0.55, hr * 1.08, head).rotation.z = Math.PI;
@@ -5896,6 +5930,55 @@
     walkingParty(){return S.players.filter(p=>p.joined&&!p.bubble?.crew);},
     // An authored room uses normal floor, jump, interaction and split-camera logic.
     // Its footprint limits the party only. Keep the outdoor rim and followers in world coordinates.
+    // A temporary cast overlays the party. Save records, input devices and abilities
+    // still belong to the original travelers. Empty parts can walk beside the lead.
+    storyCast(parts,options={}){
+      S.storyCast?.end();
+      const actors=parts.map(({name,robe,scarf,look,model})=>{
+        const mesh=model||api.storyPerson(robe,scarf,1,{beard:true,...look,register:false});
+        if(!mesh.parent)api.add(mesh);
+        mesh.visible=false;
+        return {name,mesh,player:null};
+      });
+      function release(a){
+        const p=a.player;
+        if(p){p.storyName=null;p.mesh.visible=p.joined&&!p.bubble?.crew;seatMark(p);}
+        a.mesh.visible=false;a.player=null;
+      }
+      const cast={actors,end(){
+        if(S.storyCast!==cast)return;
+        actors.forEach(release);S.storyCast=null;
+      },tick(dt){
+        const party=S.players.filter(p=>p.joined&&!p.bubble?.crew);
+        const lead=party[0];
+        // Keep the three friends together even when a controller disconnects.
+        const seats=actors.map((a,i)=>options.assign?options.assign(i,party):party[i]);
+        actors.forEach((a,i)=>{if(a.player!==seats[i])release(a);});
+        actors.forEach((a,i)=>{
+          const m=a.mesh,p=seats[i];
+          if(p){
+            if(a.player!==p){a.player=p;p.storyName=a.name;seatMark(p);}
+            m.visible=!p.bubble;
+            if(!m.visible)return;
+            p.mesh.visible=false;
+            m.position.copy(p.pos);m.position.y+=p.riding?.seat||0;
+            m.rotation.y=p.facing;
+            api.posePerson(m,{dt,...options.pose?.(i,p),stride:p.riding?0:Math.min(1,Math.hypot(p.vel.x,p.vel.z)/7),cheer:p.happyT>0});
+          }else if(lead&&options.companion){
+            const to=options.companion(i,lead,party);
+            if(!to){m.visible=false;return;}
+            const [x,z]=to,d=Math.hypot(x-m.position.x,z-m.position.z);
+            const t=!m.visible||d>10?1:Math.min(1,dt*5);
+            if(d>.08)m.rotation.y=Math.atan2(x-m.position.x,z-m.position.z);
+            m.visible=true;m.position.x+=(x-m.position.x)*t;m.position.z+=(z-m.position.z)*t;
+            m.position.y=groundAt(m.position.x,m.position.z);
+            api.posePerson(m,{dt,stride:Math.min(1,d*.8)});
+          }else m.visible=false;
+          if(m.visible&&options.afterPose)options.afterPose(m,i,dt);
+        });
+      }};
+      S.storyCast=cast;cast.tick(0);return cast;
+    },
     canEnterSection(){
       const ps=api.walkingParty();
       return ps.length>0&&!ps.some(p=>p.bubble||p.carriedBy||p.carrying||p.holding||p.riding||p.seat||p.ropeSwing);
@@ -6802,7 +6885,7 @@
       if(shared)body='<div class="sq-action-line sq-action-title">'+esc(title)+(pct!==null?' · '+pct+'%':'')+'</div><div class="sq-action-players">'+chips+'</div>';
       else {
         const r=rows[0];
-        body='<div class="sq-action-player">P'+(r.p.slot+1)+' · '+esc(r.p.role.name)+'</div><div class="sq-action-line">'+(r.work?esc(title)+' · '+pct+'%':r.status?esc(r.status):r.key?(r.ok?'Press ':'🔒 ')+'<b class="sq-action-key">'+esc(r.key)+'</b> — '+esc(r.detail||title):esc(title))+'</div>';
+        body='<div class="sq-action-player">P'+(r.p.slot+1)+' · '+esc(r.p.storyName||r.p.role.name)+'</div><div class="sq-action-line">'+(r.work?esc(title)+' · '+pct+'%':r.status?esc(r.status):r.key?(r.ok?'Press ':'🔒 ')+'<b class="sq-action-key">'+esc(r.key)+'</b> — '+esc(r.detail||title):esc(title))+'</div>';
       }
       const hint=rows.find(r=>!r.ok&&r.hint);
       if(work)body+='<div class="sq-action-hint">Stay in the ring. Others can join.</div><div class="sq-action-progress"><div style="width:'+pct+'%"></div></div>';
@@ -7405,7 +7488,7 @@
       p.impactAt=S.time;
       if(!(p.stompCooldown>S.time)&&S.players.some(q=>q!==p&&present(q)))
         p.stompOffer={at:S.time,point:p.pos.clone()};
-      for(const j of S.jars)if(!j.tipped&&Math.hypot(j.x-p.pos.x,j.y-p.pos.y,j.z-p.pos.z)<3.1){
+      for(const j of S.jars)if(!j.inBackstage&&!j.tipped&&Math.hypot(j.x-p.pos.x,j.y-p.pos.y,j.z-p.pos.z)<3.1){
         tipJar(j,p);if(j.kind!=='basket'){j.mesh.visible=false;if(j.blob)j.blob.visible=false;}
       }
     }
@@ -9217,7 +9300,7 @@
         if(c.alert)c.alert.visible=false;
       }
       for(const j of S.jars){
-        if(j.tipped||!reaches(j.x,j.y,j.z))continue;
+        if(j.inBackstage||j.tipped||!reaches(j.x,j.y,j.z))continue;
         tipJar(j,p);
         if(j.kind!=='basket'){j.mesh.visible=false;if(j.blob)j.blob.visible=false;}
       }
@@ -9368,7 +9451,7 @@
     '5-4':['CTOWATC','OCTTAWC'], '5-5':['MTWAWWM','TAWMWAT'], '5-6':['MTTRWWA','RAWMTWA'],
     '5-7':['PAPTAWA','TPAAWPA'], '5-8':['ORMWWTT','RWTWTWW'],
     '6-1':['OFOGTTC','FOGOTWT'], '6-2':['RTODMPP','CODMPDP'], '6-4':['HIPHHIT','IPHHIHP'],
-    '6-3':['HPTTTAH','PHTWTTT'], '6-5':['IHFOGFO','OFGFIHH'], '6-6':['HI-I--I','I--I-IH'],
+    '6-7':['PTDORPT','DPRTOTP'], '6-3':['HPTTTAH','PHTWTTT'], '6-5':['IHFOGFO','OFGFIHH'], '6-6':['HI-I--I','I--I-IH'],
     '7-1':['TDMRROT','WMRMDPT'], '7-2':['PGTGGTP','GTPGOTT'], '7-3':['OCWATTA','TWCTTAT'],
     '7-4':['OOCR---','OOC----'], '7-5':['OGCROTT','CGORCTT'],
     '8-1':['WTTATTC','ACTTAWT'], '8-2':['TAFTCOT','TFOATTT'], '8-3':['TDMIPPD','MDDPIRD'],
@@ -9515,6 +9598,7 @@
       '6-4':'ship -13 17 .97 | ship 8 24 .67 | town 21 24 .8',
       '6-3':'town -19 18 1.17 | town 14 19 .91 | palm 22 15 .87',
       '6-5':'field -16 19 .76 | ship 13 24 .66 | grove 21 18 .87',
+      '6-7':'town -21 28 .8 | cliff 21 18 .7',
       '6-6':'cliff -21 24 .78 | town 19 26 .55',
       '7-1':'cliff -16 19 1.12 | town 15 20 .75 | palm 21 16 .88',
       '7-2':'grove -13 17 1.05 | town 17 19 .94 | gate 24 23 .69',
@@ -10332,6 +10416,7 @@
     '5-6': {"title": "Daniel keeps praying", "passage": "Daniel 6:1–10", "text": "Another king ruled. Daniel still prayed to God, even when the law said that could cost him his life."},
     '5-7': {"title": "A queen in Persia", "passage": "Esther 2:17 and 3:13", "text": "Many Jewish families lived throughout Persia. Esther was queen when an order went out to kill her people."},
     '5-8': {"title": "News from Jerusalem", "passage": "Nehemiah 1:1–4", "text": "Some families had returned home. In the Persian palace Nehemiah heard that Jerusalem’s walls lay in ruins."},
+    '6-7': {"title":"Visitors from the east","passage":"Matthew 2:1–2","text":"Jesus was born in Bethlehem. In the east, wise men saw His star and set out to worship Him."},
     '6-2': {"title": "A warning in a dream", "passage": "Matthew 2:1–13", "text": "After Jesus was born, wise men came to worship Him. Herod wanted to kill the child."},
     '6-4': {"title": "By the lake", "passage": "Luke 3:21–23 and 5:1–3", "text": "Jesus grew up and began His ministry. One day He taught a crowd from Simon’s boat."},
     '6-3': {"title": "A crowded house", "passage": "Luke 5:15–20", "text": "Crowds came to hear Jesus and be healed. Some friends could see no way through the door."},
@@ -10387,7 +10472,8 @@
     const st = S.story, pg = st.pages[st.i];
     const body = pg.ref
       ? '<div class="sq-v" style="font-size:20px">“' + esc(pg.text) + '”</div><div class="sq-r">— ' + esc(pg.ref) + ' (KJV)</div>'
-      : '<div class="sq-v" style="font-style:normal;font-size:19px">' + esc(pg.text) + '</div>';
+      : '<div class="sq-v" style="font-style:normal;font-size:19px">' + esc(pg.text) + '</div>' +
+        (pg.retelling ? '<div class="sq-r">Based on '+esc(pg.retelling)+'</div>' : '');
     const entering = st.shownI !== st.i, turned = st.shownI !== undefined && entering; st.shownI = st.i;
     // Opt-in presentation only. Re-reading gets the same scene; ready-chip redraws do not restart it.
     if(entering){releasePoses(st);st.shotTime=0;}
@@ -11000,6 +11086,12 @@
     return (S.level.tasks || []).every((t) => taskComplete(t.id));
   }
   function updateFinale(dt) {
+    if(S.episode)return;
+    const cue=window.SQJourney?.scripts[S.level.id]?.when;
+    if(cue&&S.tasks[cue]&&taskComplete(cue)&&!S.episodeSeen){
+      if(S.phase==='play')playEpisode(cue,()=>{});
+      return;
+    }
     const L = S.level;
     const F = L.finale || {};
     updateFinishMarker();
@@ -11105,7 +11197,16 @@
     p.finishMove=move;
   }
 
+  function playEpisode(when,done){
+    const plan=window.SQJourney?.scripts[S.level.id];
+    if(!plan||plan.when!==when||S.episodeSeen||S.level.excursion)return false;
+    S.episodeSeen=true;
+    S.phase='play';
+    S.episode=SQJourney.begin(S,api,Speech,Audio,done);
+    return true;
+  }
   function party() {
+    if(playEpisode('after',party))return;
     if (S.phase === 'results'||S.phase==='gameover') return;
     if (S.level.solemn) { showResults(); return; }
     if(!S.partyN){S.finishTime=S.runTime||0;S.partyStart=S.time;S.phase='celebrate';}
@@ -11192,6 +11293,7 @@
       (E.verse ? '<div class="sq-h" style="font-size:22px">“' + esc(E.verse.text) + '”</div><div class="sq-r">— ' + esc(E.verse.ref) + ' (KJV)</div>' : '') +
       (E.message ? '<div class="sq-v">' + esc(E.message) + '</div>' : '') + bibleConnectionHTML(L.bibleConnection) +
       (L.excursion?SQ.outing.finish(L):nextIsland(L)) +
+      (L.stepRecorded?'<div class="sq-v">'+(L.arcadeStep<5?'Next challenge · Stage '+(L.arcadeStep+1)+' of 5':'All five stages mastered!')+'</div>':'') +
       (L.id==='1-5'&&window.SQ_BUILD?.edition!=='demo'&&!loadProgress().arcade?.scroll?.found?
         '<div class="sq-v">Ask around camp if you want a clue about hidden games.</div>':'')+
       (S.fieldPlay?.hunt?.entered?'<button class="sq-big" data-act="arcade">Visit the Secret Arcade</button>':'')+
@@ -11212,7 +11314,7 @@
     UI.results.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if(b.dataset.act==='arcade'){saveSetup(true);leave('practice.html?camp=1&arcade=1');return;}
+      if(b.dataset.act==='arcade'){saveSetup(true);leave('practice.html?camp=1');return;}
       if(b.dataset.act==='trail'){saveSetup(true);leave('practice.html?trail='+encodeURIComponent(L.id));return;}
       if (b.dataset.act==='review'){quizState.reading=false;focusQuiz();return;}
       if (b.classList.contains('sq-opt')) answerQuiz(+b.getAttribute('data-q'), +b.getAttribute('data-o'));
@@ -11330,7 +11432,7 @@
   function persistProgress(all){return window.SQSave?SQSave.write(all):localStorage.setItem(SAVE_KEY,JSON.stringify(all));}
   // >>> ORDER
   // CAMPAIGN_ORDER: written by tools/gen-order (from the menu in index.html): [save id, page, menu label]
-  const CAMPAIGN_ORDER = [["1-1", "world-1-1-eden.html", "1-1 · In the Beginning"], ["1-2", "world-1-2-orchard.html", "1-2 · The First Choice"], ["1-3", "world-1-3-ark.html", "1-3 · Two by Two"], ["1-4", "world-1-4-rainbow.html", "1-4 · The Rainbow Promise"], ["1-5", "world-1-5-babel.html", "1-5 · The Tower of Babel"], ["2-1", "world-2-1-stars.html", "2-1 · Beneath a Thousand Stars"], ["2-4", "world-2-4-moriah.html", "2-2 · The LORD Will Provide"], ["2-2", "world-2-2-well.html", "2-3 · Water at the Well"], ["2-3", "world-2-3-bethel.html", "2-4 · The Dream at Bethel"], ["2-5", "world-2-5-storehouses.html", "2-5 · Joseph's Storehouses"], ["2-6", "world-2-6-forgiveness.html", "2-6 · The Road to Forgiveness"], ["3-1", "world-3-1-reeds.html", "3-1 · Among the Reeds"], ["3-2", "world-3-2-bush.html", "3-2 · The Burning Bush"], ["3-9", "world-3-9-plagues.html", "3-3 · Let My People Go"], ["3-3", "world-3-3-passover.html", "3-4 · The Passover"], ["3-4", "world-3-4-sea.html", "3-5 · Through the Sea"], ["3-5", "world-3-5-manna.html", "3-6 · Bread in the Wilderness"], ["3-6", "world-3-6-sinai.html", "3-7 · At Mount Sinai"], ["3-7", "world-3-7-tabernacle.html", "3-8 · A Place to Meet God"], ["3-8", "world-3-8-jericho.html", "3-9 · The Walls Fall Down"], ["4-1", "world-4-1-ruth.html", "4-1 · Ruth's Harvest"], ["4-2", "world-4-2-samuel.html", "4-2 · Speak, LORD"], ["4-3", "world-4-3-hills.html", "4-3 · The Shepherd's Hills"], ["4-4", "world-4-4-cave.html", "4-4 · Mercy in the Cave"], ["4-5", "world-4-5-abigail.html", "4-5 · Abigail's Peace Mission"], ["4-6", "world-4-6-temple.html", "4-6 · A House for Worship"], ["5-1", "world-5-1-last-meal.html", "5-1 · The Last Little Meal"], ["5-2", "world-5-2-still-voice.html", "5-2 · The Still Small Voice"], ["5-3", "world-5-3-jonah.html", "5-3 · Jonah's Second Chance"], ["5-4", "world-5-4-isaiah.html", "5-4 · Wounded for Us"], ["5-5", "world-5-5-furnace.html", "5-5 · The Fiery Furnace"], ["5-6", "world-5-6-lions.html", "5-6 · The Lions' Den"], ["5-7", "world-5-7-esther.html", "5-7 · For Such a Time"], ["5-8", "world-5-8-walls.html", "5-8 · Rebuild the Walls"], ["6-1", "world-6-1-shepherds.html", "6-1 · Shepherds in the Night"], ["6-2", "world-6-2-egypt.html", "6-2 · The Night Road to Egypt"], ["6-4", "world-6-4-nets.html", "6-3 · Leave Your Nets"], ["6-3", "world-6-3-roof.html", "6-4 · Through the Roof"], ["6-5", "world-6-5-loaves.html", "6-5 · Enough for Everyone"], ["6-6", "world-6-6-sea-walk.html", "6-6 · Be Not Afraid"], ["7-1", "world-7-1-neighbour.html", "7-1 · A Neighbour on the Road"], ["7-2", "world-7-2-zacchaeus.html", "7-2 · Zacchaeus"], ["7-3", "world-7-3-upper-room.html", "7-3 · The Upper Room"], ["7-4", "world-7-4-cross.html", "7-4 · The Crucifixion of Jesus"], ["7-5", "world-7-5-risen.html", "7-5 · The Resurrection of Jesus"], ["8-1", "world-8-1-pentecost.html", "8-1 · Good News for Many Nations"], ["8-2", "world-8-2-no-one-forgotten.html", "8-2 · No One Forgotten"], ["8-3", "world-8-3-desert-road.html", "8-3 · The Desert Road"], ["8-4", "world-8-4-basket.html", "8-4 · Over the Wall"], ["8-5", "world-8-5-gate.html", "8-5 · Knocking at the Gate"], ["8-6", "world-8-6-midnight.html", "8-6 · Songs at Midnight"], ["8-7", "world-8-7-ephesus.html", "8-7 · The Uproar in Ephesus"], ["8-8", "world-8-8-storm.html", "8-8 · Through the Storm"], ["8-10", "world-8-10-patmos.html", "8-9 · The Seven Lampstands"], ["8-11", "world-8-11-lamb.html", "8-10 · Worthy Is the Lamb"], ["8-12", "world-8-12-multitude.html", "8-11 · From Every Nation"], ["8-13", "world-8-13-king.html", "8-12 · The King and the Books"], ["8-9", "world-8-9-tree-of-life.html", "8-13 · The Tree of Life"]];
+  const CAMPAIGN_ORDER = [["1-1", "world-1-1-eden.html", "1-1 · In the Beginning"], ["1-2", "world-1-2-orchard.html", "1-2 · The First Choice"], ["1-3", "world-1-3-ark.html", "1-3 · Two by Two"], ["1-4", "world-1-4-rainbow.html", "1-4 · The Rainbow Promise"], ["1-5", "world-1-5-babel.html", "1-5 · The Tower of Babel"], ["2-1", "world-2-1-stars.html", "2-1 · Beneath a Thousand Stars"], ["2-4", "world-2-4-moriah.html", "2-2 · The LORD Will Provide"], ["2-2", "world-2-2-well.html", "2-3 · Water at the Well"], ["2-3", "world-2-3-bethel.html", "2-4 · The Dream at Bethel"], ["2-5", "world-2-5-storehouses.html", "2-5 · Joseph's Storehouses"], ["2-6", "world-2-6-forgiveness.html", "2-6 · The Road to Forgiveness"], ["3-1", "world-3-1-reeds.html", "3-1 · Among the Reeds"], ["3-2", "world-3-2-bush.html", "3-2 · The Burning Bush"], ["3-9", "world-3-9-plagues.html", "3-3 · Let My People Go"], ["3-3", "world-3-3-passover.html", "3-4 · The Passover"], ["3-4", "world-3-4-sea.html", "3-5 · Through the Sea"], ["3-5", "world-3-5-manna.html", "3-6 · Bread in the Wilderness"], ["3-6", "world-3-6-sinai.html", "3-7 · At Mount Sinai"], ["3-7", "world-3-7-tabernacle.html", "3-8 · A Place to Meet God"], ["3-8", "world-3-8-jericho.html", "3-9 · The Walls Fall Down"], ["4-1", "world-4-1-ruth.html", "4-1 · Ruth's Harvest"], ["4-2", "world-4-2-samuel.html", "4-2 · Speak, LORD"], ["4-3", "world-4-3-hills.html", "4-3 · The Shepherd's Hills"], ["4-4", "world-4-4-cave.html", "4-4 · Mercy in the Cave"], ["4-5", "world-4-5-abigail.html", "4-5 · Abigail's Peace Mission"], ["4-6", "world-4-6-temple.html", "4-6 · A House for Worship"], ["5-1", "world-5-1-last-meal.html", "5-1 · The Last Little Meal"], ["5-2", "world-5-2-still-voice.html", "5-2 · The Still Small Voice"], ["5-3", "world-5-3-jonah.html", "5-3 · Jonah's Second Chance"], ["5-4", "world-5-4-isaiah.html", "5-4 · Wounded for Us"], ["5-5", "world-5-5-furnace.html", "5-5 · The Fiery Furnace"], ["5-6", "world-5-6-lions.html", "5-6 · The Lions' Den"], ["5-7", "world-5-7-esther.html", "5-7 · For Such a Time"], ["5-8", "world-5-8-walls.html", "5-8 · Rebuild the Walls"], ["6-1", "world-6-1-shepherds.html", "6-1 · Shepherds in the Night"], ["6-7", "world-6-7-magi.html", "6-2 · By Another Road"], ["6-2", "world-6-2-egypt.html", "6-3 · The Night Road to Egypt"], ["6-4", "world-6-4-nets.html", "6-4 · Leave Your Nets"], ["6-3", "world-6-3-roof.html", "6-5 · Through the Roof"], ["6-5", "world-6-5-loaves.html", "6-6 · Enough for Everyone"], ["6-6", "world-6-6-sea-walk.html", "6-7 · Be Not Afraid"], ["7-1", "world-7-1-neighbour.html", "7-1 · A Neighbour on the Road"], ["7-2", "world-7-2-zacchaeus.html", "7-2 · Zacchaeus"], ["7-3", "world-7-3-upper-room.html", "7-3 · The Upper Room"], ["7-4", "world-7-4-cross.html", "7-4 · The Crucifixion of Jesus"], ["7-5", "world-7-5-risen.html", "7-5 · The Resurrection of Jesus"], ["8-1", "world-8-1-pentecost.html", "8-1 · Good News for Many Nations"], ["8-2", "world-8-2-no-one-forgotten.html", "8-2 · No One Forgotten"], ["8-3", "world-8-3-desert-road.html", "8-3 · The Desert Road"], ["8-4", "world-8-4-basket.html", "8-4 · Over the Wall"], ["8-5", "world-8-5-gate.html", "8-5 · Knocking at the Gate"], ["8-6", "world-8-6-midnight.html", "8-6 · Songs at Midnight"], ["8-7", "world-8-7-ephesus.html", "8-7 · The Uproar in Ephesus"], ["8-8", "world-8-8-storm.html", "8-8 · Through the Storm"], ["8-10", "world-8-10-patmos.html", "8-9 · The Seven Lampstands"], ["8-11", "world-8-11-lamb.html", "8-10 · Worthy Is the Lamb"], ["8-12", "world-8-12-multitude.html", "8-11 · From Every Nation"], ["8-13", "world-8-13-king.html", "8-12 · The King and the Books"], ["8-9", "world-8-9-tree-of-life.html", "8-13 · The Tree of Life"]];
   // <<< ORDER
   // The story is played in chronological order: a level opens when the one before it in the menu is finished.
   // Family settings can open them all ('scrollquest.order' = 'all'). Checked here too, not only in the menu.
@@ -11714,6 +11816,7 @@
     '5-3':['32024564','Deep Sea Grotto','reef'],'5-4':['31345642','Marble Hall','arch'],
     '5-5':['35321013','Blazing Kilns','cave'],'5-6':['31013421','Den of Shadows','night'],
     '5-7':['34642135','Queen’s Courtyard','grove'],'5-8':['32466421','Rampart Run','arch'],
+    '6-7':['35240613','Starlit Pass','night'],
     '6-1':['33201346','Moonlit Pasture','night'],'6-2':['35653101','Oasis Springs','falls'],
     '6-3':['35423531','Awning Alley','roof'],'6-4':['31245643','Fishermen’s Wharf','wharf'],
     '6-5':['32453113','Picnic Hill','grove'],'6-6':['33564642','Whitecaps','reef'],
@@ -12352,7 +12455,7 @@
       a.tentColors[slot]=color;
       try{return persistProgress(a)!==false;}catch(e){return false;}
     },
-    sign:worldSign,saveSetup,playPhrase,
+    sign:worldSign,saveSetup,playPhrase,openGame(url){location.href=url;},
     outfit:cyclePrize,
     chapterOutfit(){
       const options=OUTFITS.filter(o=>o.stars<=totalStars());
@@ -12379,6 +12482,12 @@
     },
     finish(L){
       if(!L.excursion||L.excursion==='camp')return '';
+      if(L.arcadeStep&&L.isComplete?.(api)&&!L.stepRecorded){
+        const data=loadProgress();
+        const steps=data.arcadeSteps||(data.arcadeSteps={});
+        steps[L.key]=Math.max(steps[L.key]||0,L.arcadeStep);
+        try{L.stepRecorded=persistProgress(data)!==false;}catch{}
+      }
       if(L.excursion==='secret'){
         const result=SQ.arcade.finish(L);
         return result+(legendary(loadProgress())?'<div class="sq-v">★ Arcade Legend · Change your Midnight Mantle in the arcade.</div>':'');
@@ -12459,7 +12568,15 @@
     initRun();
     updateCamera(0, true);
     Audio.startMusic(S.level.music);
-    const go = () => { if(S.level.onPlay)S.level.onPlay(api);if (S.level.startMessage) toast(S.level.startMessage, 4500); };
+    const enter = () => { if(S.level.onPlay)S.level.onPlay(api);if (S.level.startMessage) toast(S.level.startMessage, 4500); };
+    const go=()=>{
+      if(playEpisode('whole',()=>{Audio.hush();showResults();}))return;
+      const plan=window.SQJourney?.scripts[S.level.id];
+      if(plan?.opening&&!S.level.excursion){
+        S.phase='play';
+        S.episode=SQJourney.begin(S,api,Speech,Audio,enter,plan.opening);
+      }else if(!playEpisode('start',enter))enter();
+    };
     if (S.level.introStory) showStory(S.level.introStory.map((pg,i)=>i===0?Object.assign({},pg,{connection:S.level.bibleConnection,bridge:CHAPTER_BRIDGES[S.level.id]}):pg), go); else go();
   }
 
@@ -12476,6 +12593,12 @@
     const inputs = S.players.map((p) => (p.joined ? readInput(p.device) : null));
     const anyPause = inputs.some((i) => i && i.pause);
     if(anyPause&&S.phase!=='paused')S.pauseOwner=inputs.findIndex(i=>i&&i.pause);
+    if(S.episode&&S.phase==='play'){
+      if(anyPause)togglePause();
+      else S.episode.tick(dt,inputs);
+      for(const k in pressedKeys)delete pressedKeys[k];
+      return;
+    }
     if(S.homeInterior){
       updateTalkCues([]);
       S.time-=dt;updateHomeInterior(dt,inputs,anyPause);
@@ -12521,8 +12644,8 @@
             return;
           }
           if(S.level.boardMove){S.level.boardMove(p,inputs[i],dt);return;}
-          if (!S.level.sceneActionsOnly && inputs[i].swapBack) swapRole(p,-1);
-          else if (!S.level.sceneActionsOnly && inputs[i].swap) swapRole(p,1);
+          if (!S.storyCast && !S.level.sceneActionsOnly && inputs[i].swapBack) swapRole(p,-1);
+          else if (!S.storyCast && !S.level.sceneActionsOnly && inputs[i].swap) swapRole(p,1);
           const lens=S.dual?.find(v=>v.members.includes(p));
           if (lens||p.hadLens||(!inputs[i].mx&&!inputs[i].mz)||S.camSteerT>0) p.ctlYaw=yaw+(lens?.orbit||0)*(S.splitMix||0);
           p.hadLens=!!lens;          // authored camera changes preserve a held direction; manual orbit follows the view
@@ -12552,6 +12675,7 @@
         updateZones(dt);
         updatePickups(dt); updateWater(); updateJars(dt); updateRoleSpots(dt); updateTeamPads(dt); updateLights(dt); updatePeople(dt);
         if (S.level.update) S.level.update(api, dt);
+        S.storyCast?.tick(dt);
         if(S.level.boardHUD)renderHUD();
         updateFives(dt);
         S.level.stageFamily?.(api.activePlayers(),dt);
@@ -13329,6 +13453,7 @@
     try{return renderer.render(scene,camera);}finally{for(const part of hidden)part.visible=true;}
   }
   function renderFrame() {
+    if(S.episode)return S.episode.render(S.renderer);
     if(!S.readingShot||S.phase!=='story')return renderView();
     // Helpers can finish right in the doorway of a close-up. Hide them only
     // for this draw so the camera sees the story, even with four players.

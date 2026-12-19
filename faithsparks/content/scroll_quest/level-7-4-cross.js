@@ -28,7 +28,7 @@ function crossGround(z) {
 
 const LEVEL = {
   id: '7-4',
-  bibleConnection: {"passage": "Matthew 26–27; John 19", "text": "Jesus was arrested, crucified and truly died for our sins; His body was buried in a tomb. Our quiet lantern walk prepares us to hear these events. Lighting lamps does not earn forgiveness or cause His sacrifice."},
+  bibleConnection: {"passage": "Matthew 26–27; Luke 23; John 19", "text": "Jesus was arrested, crucified and truly died for our sins; His body was buried in a tomb. The soldiers compelled Simon of Cyrene to carry the cross behind Jesus. The extra helpers are just for our game."},
   world: 'World 7-4',
   title: 'The Crucifixion of Jesus',
   time: 'night',
@@ -48,7 +48,7 @@ const LEVEL = {
   ],
 
   introStory: [
-    { art: '🌙', title: 'After the supper', text: 'Jesus went to the garden with His disciples. There He was arrested. We’ll see the crosses from far away. The lantern walk is just for our game.' }
+    { art: '🌙', title: 'After the supper', text: 'Jesus went to the garden with His disciples. There He was arrested. Walk with the disciples, Simon and the people who saw Jesus buried.' }
   ],
 
   tasks: [

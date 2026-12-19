@@ -32,7 +32,7 @@ function egyptBlocked(ax, az, bx, bz) {
 const LEVEL = {
   id: '6-2',
   bibleConnection: {"passage": "Matthew 2:13–23", "text": "God warned Joseph to flee with Mary and Jesus because Herod sought to kill the child. Herod’s cruel killing of Bethlehem’s boys is told in the story. Our shadow route and donkey packing imagine the family’s urgent journey."},
-  world: 'World 6-2',
+  world: 'World 6-3',
   title: 'The Night Road to Egypt',
   town: true,                 // houses get doors, windows, awnings (engine house kit)
   time: 'night',

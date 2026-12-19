@@ -63,7 +63,10 @@
       const data=save.filePreview(k),rows=Object.values(data.levels).filter(r=>r.done);
       const last=Array.from(document.querySelectorAll('a.level')).find(a=>a.dataset.id===data.last);
       const b=pick('File '+k,data.damaged?'Needs recovery':rows.length?rows.length+(rows.length===1?' chapter':' chapters')+'  ·  ★ '+rows.reduce((sum,r)=>sum+(r.stars||0),0):'New adventure',k,colors[k-1],()=>{
-        slot=k;roster=SQ.startingRoles(data);roles=preference(k);n=roles.length||1;count();
+        slot=k;roster=SQ.startingRoles(data);roles=preference(k);n=roles.length||1;
+        if(!allowCancel&&roles.length&&new Set(roles).size===n&&roles.every(r=>Number.isInteger(r)&&roster[r])){
+          review();dialog.querySelector('.go').click();
+        }else count();
       });
       if(k===2)node('small',b,'Bible order · Earn unlocks');
       if(last)node('small',b,last.firstChild.textContent.trim());
@@ -167,5 +170,10 @@
     else if(['Enter',' '].includes(e.key))document.activeElement?.click();
   },true);
   open.onclick=show;
-  document.addEventListener('DOMContentLoaded',()=>{update();if(landing)show();});
+  document.addEventListener('DOMContentLoaded',()=>{update();if(!landing)return;
+    try{
+      const party=JSON.parse(sessionStorage.getItem(save.sessionKey('setup')));
+      if(party?.[0]&&sessionStorage.getItem(save.sessionKey('chosen')))return;
+    }catch{}
+    show();});
 })();

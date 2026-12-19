@@ -70,7 +70,12 @@ function install(){
   lastPhase=S.phase;
  }
  const player=S.players?.find(p=>p.joined),tasks={};for(const [id,value]of Object.entries(S.tasks||{}))tasks[id]=value.count||0;
- const pg=S.story?.pages?.[S.story.i];
+ const plan=window.SQJourney?.scripts[S.level.id];
+ if(plan?.when==='whole'){
+  for(const id of Object.keys(tasks))delete tasks[id];
+  plan.steps.forEach((_,i)=>tasks['scene'+i]=S.phase==='results'||i<S.episode?.index?1:0);
+ }
+ const pg=S.episode?.line||S.story?.pages?.[S.story.i];
  const position=player?.pos?[player.pos.x,player.pos.y,player.pos.z].map(v=>Math.round(v)):null;const objective=Array.isArray(S.objective)&&S.objective.every(Number.isFinite)?S.objective.map(v=>Math.round(v)):null;
  const state={chapter:S.level.id,phase:S.phase,role:player?.role?.id||'',tasks,position,objective,story:pg?{text:pg.text||'',ref:pg.ref||'',title:pg.title||''}:null,completed:S.phase==='results'};
  const key=JSON.stringify(state);if(key!==lastState){lastState=key;send({type:'sq-learning:state',state});}

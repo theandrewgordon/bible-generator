@@ -189,11 +189,8 @@ const LEVEL = {
       SEA.walls.push(wall);
       api.box({ x: side * 14, z: -18, w: 10, h: 14, d: 90, y: SEA.BED - 7, color: 0x1d4ed8 }).mesh.visible = false;
       for (let i = 0; i < 8; i++) {                                    // fish swimming in the wall
-        const fish = new T.Group();
-        const body = new T.Mesh(new T.SphereGeometry(0.35, 8, 6), api.mat([0x0f172a, 0x1e3a8a, 0x334155][i % 3]));
-        body.scale.set(0.5, 0.7, 1.5); fish.add(body);
-        const tail = new T.Mesh(new T.ConeGeometry(0.25, 0.4, 4), api.mat(0x0f172a));
-        tail.rotation.x = -Math.PI / 2; tail.position.z = 0.6; fish.add(tail);
+        const fish=SQ.riverFish([0x3d88ab,0xe5a35b,0x47889a][i%3],.89);
+        fish.rotation.y=Math.PI/2;
         fish.visible = false; api.add(fish);
         SEA.fish.push({ mesh: fish, x: side * (9.4 + Math.random() * 0.4), y: SEA.BED + 1 + Math.random() * 8, z0: Math.random() * 90, speed: 1 + Math.random() * 1.5 });
       }
@@ -510,6 +507,7 @@ const LEVEL = {
     // fish swim along the walls
     SEA.fish.forEach((f) => {
       const z = 26 - ((f.z0 + api.time * f.speed) % 88);
+      f.mesh.userData.fin.rotation.y=SQ.state.gentleMotion?0:Math.sin(api.time*5+f.z0)*.37;
       f.mesh.position.set(f.x, f.y + Math.sin(api.time * 2 + f.z0) * 0.2, z);
     });
     SEA.pillar.rotation.y += dt * 0.5;

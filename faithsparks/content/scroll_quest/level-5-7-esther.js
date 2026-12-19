@@ -21,7 +21,7 @@ const ESTHER = {
 };
 
 const LEVEL = {
-  id: '5-7',
+  id: '5-7', storyLevel:true,
   bibleConnection: {passage:'Esther 3–9',text:'Haman planned to kill all the Jews. Esther risked her life to speak up for her people. We act out the story. The dishes and delivery route are for our game.'},
   world: 'World 5-7',
   title: 'For Such a Time',
@@ -364,8 +364,10 @@ const LEVEL = {
     marker.rotation.x=-Math.PI/2;hall.add(marker);
     const cast=()=>api.walkingParty().filter(p=>SQ.outing.present(p)&&!p.bubble);
     function role(p){
-      if(b.lead){b.lead.storyName=null;b.lead.mesh.visible=true;}
-      b.lead=p;if(p)p.storyName='Esther';
+      b.cast?.end();b.lead=p;queen.visible=false;
+      if(p)b.cast=api.storyCast([{name:'Esther',model:queen}],{
+        assign:()=>b.lead,pose:()=>({talking:['plot','question','verdict'].includes(b.phase)})
+      });
     }
     function act(phase,line,ref){
       b.phase=phase;b.line=line;b.ref=ref;b.age=0;
@@ -452,11 +454,6 @@ const LEVEL = {
       b.age+=dt;
       if(!hall.visible)return;
       if(b.lead&&!cast().includes(b.lead))role(cast()[0]);
-      queen.visible=!!b.lead;
-      if(b.lead){
-        const p=b.lead;p.mesh.visible=false;queen.position.copy(p.pos);queen.rotation.y=p.facing;
-        api.posePerson(queen,{dt,stride:Math.min(1,Math.hypot(p.vel.x,p.vel.z)/8),talking:['plot','question','verdict'].includes(b.phase)});
-      }
       const target=b.target();
       if(target)marker.position.set(target.x,.23,target.z);
       plates.forEach((dish,j)=>{

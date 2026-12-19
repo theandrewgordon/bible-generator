@@ -51,7 +51,7 @@ function loafGather(api) {
 const LEVEL = {
   id: '6-5',
   bibleConnection: {"passage": "John 6:1–13", "text": "Jesus fed a great crowd with a boy’s five loaves and two fish, and twelve baskets remained. Our seating, serving and gathering tasks explore helping the crowd. Jesus supplies the food; players do not multiply it."},
-  world: 'World 6-5',
+  world: 'World 6-6',
   title: 'Enough for Everyone',
   leafIcon: '🌾',
   leafColor: 0xeab308,

@@ -195,6 +195,7 @@
       case '5-7':portico(0,-1.52,.98,0xbb5a84);box(0xaa3458,0,.21,.15,1.13,.13,2.6);break;
       case '5-8':gate(-.5,-1,1);for(let i=0;i<3;i++)box(stone,1.85,.24+i*.41,-.5,1.08,.41,1);break;
       case '6-1':tent(0,-1.59,1,wood);animal(1.41,0,.88);animal(-1.53,-.33,.75);o(honey,0,3,-1,.28,.57,.23);break;
+      case '6-7':portico(0,-1.38,.77,stone);palm(-2,.1,.7);o(honey,0,2.95,-1,.14,.69,.16);o(honey,0,2.95,-1,.51,.14,.16);break;
       case '6-2':palm(-1.85,-1);palm(2,-1.51,.7);animal(-.13,-.39,1.29,stone,bark);break;
       case '6-4':boatWater();boat(.72,-1.53,.95);for(let i=0;i<6;i++)box(cream,-1.44+i*.26,.95,.1,.044,1.3,.06);for(let i=0;i<4;i++)box(cream,-.79,.38+i*.33,.1,1.42,.052,.06);break;
       case '6-3':house(0,-1.62,1.35);box(bark,0,2.87,-1.65,1.46,.05,1.18);for(let i=0;i<7;i++)box(wood,1.62,.23+i*.38,.25-i*.35,.66,.35,.46);break;

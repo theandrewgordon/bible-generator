@@ -41,7 +41,7 @@ def fake_client(monkeypatch,output=None):
 
 def test_catalog_covers_all_chapters_and_keeps_quotations():
     chapters=learning.catalog()['chapters']
-    assert len(chapters)==58
+    assert len(chapters)==59
     assert list(chapters)[-5:]==['8-10','8-11','8-12','8-13','8-9']
     assert chapters['8-9']['displayNumber']=='8-13'
     from faithsparks.views.scroll_quest import release_manifest

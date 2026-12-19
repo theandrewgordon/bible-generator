@@ -3,6 +3,9 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),dir=path.join(root,'faithsparks/content/scroll_quest');
 const chapters={};
+const story={window:{}};
+vm.runInNewContext(fs.readFileSync(path.join(dir,'story-journey.js'),'utf8'),story);
+const episodes=story.window.SQJourney.scripts;
 const engine=fs.readFileSync(path.join(dir,'engine.js'),'utf8');
 const objectLiteral=name=>{const match=engine.match(new RegExp('  const '+name+' = (\\{[\\s\\S]*?\\n  \\});'));if(!match)throw Error('Reviewed engine data not found: '+name);return vm.runInNewContext('('+match[1]+')');};
 const armor=objectLiteral('ARMOR'),bridges=objectLiteral('CHAPTER_BRIDGES');
@@ -11,11 +14,17 @@ const campaign=JSON.parse(engine.match(/const CAMPAIGN_ORDER = (\[.*\]);/)[1]);
 for(const [saveId,page,label] of campaign){
  const filename='level-'+page.slice(6,-5)+'.js';
  // Read the campaign chapter with no optional adventure selected.
- const context={URLSearchParams,location:{search:''}};vm.createContext(context);
+ const context={window:{},URLSearchParams,location:{search:''}};vm.createContext(context);
  vm.runInContext(fs.readFileSync(path.join(dir,'three.min.js'),'utf8'),context);
  const source=fs.readFileSync(path.join(dir,filename),'utf8');
  vm.runInContext(source+';globalThis.chapter=LEVEL;',context);
  const L=context.chapter,pages=[];
+ const episode=episodes[L.id];
+ if(!episode)throw Error('Missing story for '+L.id);
+ if(episode.when==='whole'){
+   L.tasks=episode.steps.map(({action},i)=>({id:'scene'+i,total:1,label:action}));
+   L.startMessage=episode.steps[0].action;
+ }
  for(const p of [...(L.intro||[]),...(L.introStory||[]),...(L.story||[]),...(L.ending?.story||[])])if(p&&typeof p.text==='string')pages.push({title:p.title||'',text:p.text,ref:p.ref||'',kind:p.ref?'scripture':'narration'});
  if(L.memoryVerse)pages.push({...L.memoryVerse,title:'Memory verse',kind:'scripture'});
  if(L.ending?.verse)pages.push({...L.ending.verse,title:'Closing verse',kind:'scripture'});

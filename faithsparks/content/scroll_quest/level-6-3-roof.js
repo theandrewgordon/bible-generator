@@ -54,7 +54,7 @@ const ROOF = {
 const LEVEL = {
   id: '6-3',
   bibleConnection: {"passage": "Mark 2:1–12", "text": "Friends opened a roof to bring a paralyzed man to Jesus. Jesus forgave his sins and healed him, showing His authority. Our stairs and roof puzzle explore the friends’ effort; Jesus’ saving and healing power is His own."},
-  world: 'World 6-4',
+  world: 'World 6-5',
   title: 'Through the Roof',
   artDirection:{textureStrength:.32,storyPlants:18,ambientCount:20,checkpointSigns:false,doorColors:[0x527477,0x80624c,0x697456],clothColors:[0xa3654f,0x527586,0x72815a,0xbc9a61]},
   decor:{grass:45,flowers:8,pebbles:12,plants:false},

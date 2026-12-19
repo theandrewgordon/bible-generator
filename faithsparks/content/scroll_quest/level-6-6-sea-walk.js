@@ -26,7 +26,7 @@ const WAVES = {
 const LEVEL = {
   id: '6-6',
   bibleConnection: {"passage": "Matthew 14:22–33", "text": "Jesus walked on the sea and saved Peter when he began to sink. Our big deck course and tie-down jobs are imagined. Jesus is shown as a far light."},
-  world: 'World 6-6',
+  world: 'World 6-7',
   title: 'Be Not Afraid',
   time: 'storm',
   leafIcon: '⭐',

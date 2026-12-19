@@ -55,7 +55,7 @@ const LEVEL = {
   spawn: [0, 61],
   bounds: { minX: -19, maxX: 19, minZ: -56, maxZ: 66 },
   courseTheme: 'tree',                // the Golden Scroll route climbs the great oak: roots and branches
-  startMessage: 'Follow the apples over the garden banks. Miss a jump? Land on the grass and try again.',
+  startMessage: 'God said it was not good for Adam to be alone. Could an animal be his helper?',
 
   intro: [
     { text: 'In the beginning God created the heaven and the earth.', ref: 'Genesis 1:1' },
@@ -66,7 +66,7 @@ const LEVEL = {
   introStory: [
     { art: '🌍', title: 'In the Beginning', text: 'In the beginning God created the heaven and the earth.', ref: 'Genesis 1:1' },
     { art: '☀️', text: 'And God said, Let there be light: and there was light.', ref: 'Genesis 1:3' },
-    { art: '🌳', text: 'God gave Adam a good garden to care for. Explore it and meet the animals God brought.' }
+    { art: '🌳', text: 'God made the land and sea, plants and stars, birds, fish and animals. Now step into Adam’s story.' }
   ],
 
   tasks: [
@@ -78,7 +78,7 @@ const LEVEL = {
 
   ending: {
     verse: { text: 'And God saw every thing that he had made, and, behold, it was very good.', ref: 'Genesis 1:31' },
-    message: 'God made everything very good. He gave Adam good work in His garden.'
+    message: 'God gave Adam work and a companion. Would they trust what God told them about the tree?'
   },
 
   recall: {kind:'garden',place:'The garden of Eden',answers:[
@@ -283,7 +283,11 @@ const LEVEL = {
           api.servant(p, 3);
           api.sfx(kind === 'lion' ? 'roar' : 'bleat');
           [a, b].forEach((f) => { f.joyT = api.time; api.puff(f.pos.x, f.pos.y + 1, f.pos.z, 0xfde047, 8); });
-          if (need) api.task('name');
+          if (need) {
+            api.task('name');
+            const n=api.taskCount('name');
+            if(n===2||n===3)api.toast(n===2?'Adam named them. But who could talk with him?':'Still no helper like Adam. Who will God bring?',3200);
+          }
           else api.leaves([[p.pos.x + 1.2, p.pos.z - 1.2], [p.pos.x - 1.2, p.pos.z - 1.2], [p.pos.x, p.pos.z - 2.2], [p.pos.x + 1.2, p.pos.z - 3.2], [p.pos.x - 1.2, p.pos.z - 3.2]]);   // a bonus: a shower of apples
           if (EDEN.firstName) {
             EDEN.firstName = false;

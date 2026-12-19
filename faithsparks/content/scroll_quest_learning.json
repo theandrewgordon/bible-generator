@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "07476b7cf183d31414ff1ea0e4c68c403350e8eca3f49a208c5259bb7505f8b4",
+  "engineSha256": "30eaf4148c71bfe41c5105ef521f2ac32bcb98161e9c23ab0243b17d4c1d4fee",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -34,11 +34,11 @@
         },
         {
           "art": "🌳",
-          "text": "God gave Adam a good garden to care for. Explore it and meet the animals God brought."
+          "text": "God made the land and sea, plants and stars, birds, fish and animals. Now step into Adam’s story."
         }
       ],
       "ending": {
-        "message": "God made everything very good. He gave Adam good work in His garden.",
+        "message": "God gave Adam work and a companion. Would they trust what God told them about the tree?",
         "verse": {
           "text": "And God saw every thing that he had made, and, behold, it was very good.",
           "ref": "Genesis 1:31"
@@ -90,7 +90,7 @@
           "answer": 1
         }
       ],
-      "startMessage": "Follow the apples over the garden banks. Miss a jump? Land on the grass and try again.",
+      "startMessage": "God said it was not good for Adam to be alone. Could an animal be his helper?",
       "cues": {
         "6f785a86b2716dcc": {
           "title": "In the Beginning",
@@ -110,9 +110,9 @@
           "ref": "Genesis 1:3",
           "kind": "scripture"
         },
-        "4eeadff16d6cdec7": {
+        "7496dd8c77e85755": {
           "title": "",
-          "text": "God gave Adam a good garden to care for. Explore it and meet the animals God brought.",
+          "text": "God made the land and sea, plants and stars, birds, fish and animals. Now step into Adam’s story.",
           "ref": "",
           "kind": "narration"
         },
@@ -5708,7 +5708,7 @@
       "intro": [
         {
           "art": "🏛️",
-          "title": "Far from home",
+          "title": "Story Level · Far from home",
           "text": "God's people had been carried away to Babylon. Three young men, Shadrach, Meshach and Abed-nego, served there, but they still worshipped only the LORD."
         }
       ],
@@ -5729,16 +5729,23 @@
         {
           "id": "stand",
           "icon": "🧍",
-          "label": "Stand with the three friends",
+          "label": "Stand firm as the three friends",
           "total": 1,
           "lockedUntil": "bricks"
+        },
+        {
+          "id": "walk",
+          "icon": "✨",
+          "label": "Walk free and answer the king",
+          "total": 3,
+          "lockedUntil": "stand"
         },
         {
           "id": "see",
           "icon": "👀",
           "label": "Bring the officials to see",
           "total": 4,
-          "lockedUntil": "stand"
+          "lockedUntil": "walk"
         }
       ],
       "quiz": [
@@ -5788,7 +5795,7 @@
           "kind": "scripture"
         },
         "110772f261b0fc4d": {
-          "title": "Far from home",
+          "title": "Story Level · Far from home",
           "text": "God's people had been carried away to Babylon. Three young men, Shadrach, Meshach and Abed-nego, served there, but they still worshipped only the LORD.",
           "ref": "",
           "kind": "narration"
@@ -5843,9 +5850,9 @@
           "ref": "",
           "kind": "dialogue"
         },
-        "abf3a6d5e98273e6": {
+        "d8babfce7958e040": {
           "title": "Game dialogue",
-          "text": "Everyone bowed... but three men are still standing. Go and stand with them.",
+          "text": "Everyone bowed... but three men are still standing. Play the friends and stand firm.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -5867,6 +5874,12 @@
           "ref": "",
           "kind": "dialogue"
         },
+        "4f6cd2fcae841c7f": {
+          "title": "Bible passage",
+          "text": "Shadrach, Meshach, and Abed-nego, ye servants of the most high God, come forth, and come hither.",
+          "ref": "Daniel 3:26",
+          "kind": "scripture"
+        },
         "f594256408eca07c": {
           "title": "Bible passage",
           "text": "That at what time ye hear the sound of the cornet, flute, harp, sackbut, psaltery, dulcimer, and all kinds of musick, ye fall down and worship the golden image that Nebuchadnezzar the king hath set up:",
@@ -5879,16 +5892,16 @@
           "ref": "Daniel 3:18",
           "kind": "scripture"
         },
+        "05d42c659ba8f494": {
+          "title": "Game dialogue",
+          "text": "He ordered the furnace heated seven times hotter. Soldiers tied up the three friends and threw them in. The heat killed the men who carried them.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "a5f0f376d213732e": {
           "title": "Bible passage",
           "text": "He answered and said, Lo, I see four men loose, walking in the midst of the fire, and they have no hurt; and the form of the fourth is like the Son of God.",
           "ref": "Daniel 3:25",
-          "kind": "scripture"
-        },
-        "58ee7f07c64dff97": {
-          "title": "Bible passage",
-          "text": "Then Nebuchadnezzar came near to the mouth of the burning fiery furnace, and spake, and said, Shadrach, Meshach, and Abed-nego, ye servants of the most high God, come forth, and come hither. Then Shadrach, Meshach, and Abed-nego, came forth of the midst of the fire.",
-          "ref": "Daniel 3:26",
           "kind": "scripture"
         },
         "819f2dfa42f5c6a7": {
@@ -6687,9 +6700,218 @@
         }
       }
     },
+    "6-7": {
+      "id": "6-7",
+      "displayNumber": "6-2",
+      "title": "By Another Road",
+      "bounds": {
+        "minX": -19,
+        "maxX": 19,
+        "minZ": -65,
+        "maxZ": 70
+      },
+      "page": "world-6-7-magi.html",
+      "passage": "Matthew 2:1–12",
+      "connection": "Wise men followed the star to worship Jesus. Herod wanted to kill Him. God warned them to go home another way. The camels and trail puzzles are for our game.",
+      "memoryVerse": {
+        "text": "When they saw the star, they rejoiced with exceeding great joy.",
+        "ref": "Matthew 2:10"
+      },
+      "intro": [
+        {
+          "art": "🌟",
+          "title": "A king has been born",
+          "text": "We saw His star in the east. Where is the child born King of the Jews? Let us go to Jerusalem and ask!",
+          "retelling": "Matthew 2:1–2"
+        },
+        {
+          "art": "🐪",
+          "title": "Play as the wise men",
+          "text": "Follow the golden arches together. Matthew names three gifts. He does not say how many travelers came.",
+          "retelling": "Matthew 2:1–11"
+        }
+      ],
+      "ending": {
+        "message": "The wise men worshipped Jesus and went home by another road. Now Joseph would receive a warning too.",
+        "verse": {
+          "text": "When they saw the star, they rejoiced with exceeding great joy.",
+          "ref": "Matthew 2:10"
+        }
+      },
+      "tasks": [
+        {
+          "id": "trail",
+          "label": "Pass through the golden arches",
+          "icon": "🐪",
+          "total": 3
+        },
+        {
+          "id": "court",
+          "label": "Ask about the King in Jerusalem",
+          "icon": "👑",
+          "total": 1,
+          "lockedUntil": "trail"
+        },
+        {
+          "id": "star",
+          "label": "Follow the star across the rooftops",
+          "icon": "⭐",
+          "total": 3,
+          "lockedUntil": "court"
+        },
+        {
+          "id": "worship",
+          "label": "Enter the house and worship Jesus",
+          "icon": "🏠",
+          "total": 1,
+          "lockedUntil": "star"
+        },
+        {
+          "id": "gifts",
+          "label": "Open the three treasures",
+          "icon": "🎁",
+          "total": 3,
+          "lockedUntil": "worship"
+        },
+        {
+          "id": "road",
+          "label": "Take the other road home",
+          "icon": "🌙",
+          "total": 2,
+          "lockedUntil": "gifts"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Where did the teachers say Christ would be born?",
+          "options": [
+            "Jerusalem",
+            "Bethlehem",
+            "Rome"
+          ],
+          "answer": 1,
+          "ref": "Matthew 2:4–6"
+        },
+        {
+          "q": "What did the wise men give Jesus?",
+          "options": [
+            "Gold, frankincense and myrrh",
+            "Bread and fish",
+            "Three crowns"
+          ],
+          "answer": 0,
+          "ref": "Matthew 2:11"
+        },
+        {
+          "q": "Why did they take another road?",
+          "options": [
+            "They got lost",
+            "Their camels ran away",
+            "God warned them in a dream"
+          ],
+          "answer": 2,
+          "ref": "Matthew 2:12"
+        }
+      ],
+      "startMessage": "📖 Story Level · You are the wise men. Ride a camel or walk through the golden arches.",
+      "cues": {
+        "1e2a64ddb8d061c2": {
+          "text": "When they saw the star, they rejoiced with exceeding great joy.",
+          "ref": "Matthew 2:10",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "1199bcaf5e5c24ad": {
+          "title": "A king has been born",
+          "text": "We saw His star in the east. Where is the child born King of the Jews? Let us go to Jerusalem and ask!",
+          "ref": "",
+          "kind": "narration"
+        },
+        "0f56284f219d532b": {
+          "title": "Play as the wise men",
+          "text": "Follow the golden arches together. Matthew names three gifts. He does not say how many travelers came.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "a9df0d6c460f5ae4": {
+          "title": "Bible connection",
+          "text": "Wise men followed the star to worship Jesus. Herod wanted to kill Him. God warned them to go home another way. The camels and trail puzzles are for our game.",
+          "ref": "",
+          "passage": "Matthew 2:1–12",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "7ebf4ff21db8e95c": {
+          "title": "The story so far",
+          "text": "Jesus was born in Bethlehem. In the east, wise men saw His star and set out to worship Him.",
+          "ref": "",
+          "passage": "Matthew 2:1–2",
+          "kind": "narration"
+        },
+        "db7f96a0bf16bd64": {
+          "title": "Game dialogue",
+          "text": "Herod was troubled. He called the chief priests and scribes. Where would Christ be born?",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "b6acb3f6ae998e3c": {
+          "title": "Game dialogue",
+          "text": "The teachers read the prophecy. From Bethlehem would come a ruler to shepherd Israel.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "4ce56c9eee27703d": {
+          "title": "Game dialogue",
+          "text": "Herod asked when the star appeared. He told the wise men to report back so he could worship too. He was lying.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "95bb1b83168c06f2": {
+          "title": "Game dialogue",
+          "text": "Inside the house they saw Jesus with Mary, His mother. They fell down and worshipped Him.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "852fa89d8a4e262d": {
+          "title": "Game dialogue",
+          "text": "God warned the wise men not to return to Herod. They went home by another road.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "6fb1c7f91d83c0de": {
+          "title": "Game dialogue",
+          "text": "For our game, the purple banners mark Herod’s court. Find the other pass. Look for the golden arch on the left.",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
     "6-2": {
       "id": "6-2",
-      "displayNumber": "6-2",
+      "displayNumber": "6-3",
       "title": "The Night Road to Egypt",
       "bounds": {
         "minX": -21,
@@ -6862,7 +7084,7 @@
     },
     "6-4": {
       "id": "6-4",
-      "displayNumber": "6-3",
+      "displayNumber": "6-4",
       "title": "Leave Your Nets",
       "bounds": {
         "minX": -20,
@@ -7020,7 +7242,7 @@
     },
     "6-3": {
       "id": "6-3",
-      "displayNumber": "6-4",
+      "displayNumber": "6-5",
       "title": "Through the Roof",
       "bounds": {
         "minX": -19,
@@ -7263,7 +7485,7 @@
     },
     "6-5": {
       "id": "6-5",
-      "displayNumber": "6-5",
+      "displayNumber": "6-6",
       "title": "Enough for Everyone",
       "bounds": {
         "minX": -19,
@@ -7444,7 +7666,7 @@
     },
     "6-6": {
       "id": "6-6",
-      "displayNumber": "6-6",
+      "displayNumber": "6-7",
       "title": "Be Not Afraid",
       "bounds": {
         "minX": -12,
@@ -8231,8 +8453,8 @@
         "maxZ": 44
       },
       "page": "world-7-4-cross.html",
-      "passage": "Matthew 26–27; John 19",
-      "connection": "Jesus was arrested, crucified and truly died for our sins; His body was buried in a tomb. Our quiet lantern walk prepares us to hear these events. Lighting lamps does not earn forgiveness or cause His sacrifice.",
+      "passage": "Matthew 26–27; Luke 23; John 19",
+      "connection": "Jesus was arrested, crucified and truly died for our sins; His body was buried in a tomb. The soldiers compelled Simon of Cyrene to carry the cross behind Jesus. The extra helpers are just for our game.",
       "memoryVerse": {
         "text": "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.",
         "ref": "Romans 5:8"
@@ -8241,7 +8463,7 @@
         {
           "art": "🌙",
           "title": "After the supper",
-          "text": "Jesus went to the garden with His disciples. There He was arrested. We’ll see the crosses from far away. The lantern walk is just for our game."
+          "text": "Jesus went to the garden with His disciples. There He was arrested. Walk with the disciples, Simon and the people who saw Jesus buried."
         }
       ],
       "ending": {
@@ -8253,10 +8475,54 @@
       },
       "tasks": [
         {
-          "id": "lanterns",
-          "icon": "🕯️",
-          "label": "Light the lanterns",
-          "total": 6
+          "id": "scene0",
+          "total": 1,
+          "label": "Keep watch in the garden"
+        },
+        {
+          "id": "scene1",
+          "total": 1,
+          "label": "Watch the arrest"
+        },
+        {
+          "id": "scene2",
+          "total": 1,
+          "label": "Hear Pilate’s decision"
+        },
+        {
+          "id": "scene3",
+          "total": 1,
+          "label": "Shoulder the cross and follow Jesus"
+        },
+        {
+          "id": "scene4",
+          "total": 1,
+          "label": "Go to the place called the Skull"
+        },
+        {
+          "id": "scene5",
+          "total": 1,
+          "label": "Stay and remember"
+        },
+        {
+          "id": "scene6",
+          "total": 1,
+          "label": "See what happened in the temple"
+        },
+        {
+          "id": "scene7",
+          "total": 1,
+          "label": "Ask Pilate for Jesus’ body"
+        },
+        {
+          "id": "scene8",
+          "total": 1,
+          "label": "Take his body to the tomb"
+        },
+        {
+          "id": "scene9",
+          "total": 1,
+          "label": "Roll the stone across the tomb"
         }
       ],
       "quiz": [
@@ -8294,7 +8560,7 @@
           "explain": "The temple veil was torn from top to bottom when Jesus died."
         }
       ],
-      "startMessage": "Walk quietly with the disciples. Light the lanterns on the way to the garden.",
+      "startMessage": "Keep watch in the garden",
       "cues": {
         "def3921fafb4782b": {
           "text": "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.",
@@ -8308,17 +8574,17 @@
           "ref": "Isaiah 53:5",
           "kind": "scripture"
         },
-        "290b3f9217d46785": {
+        "6e763516ebf323fa": {
           "title": "After the supper",
-          "text": "Jesus went to the garden with His disciples. There He was arrested. We’ll see the crosses from far away. The lantern walk is just for our game.",
+          "text": "Jesus went to the garden with His disciples. There He was arrested. Walk with the disciples, Simon and the people who saw Jesus buried.",
           "ref": "",
           "kind": "narration"
         },
-        "10f0226ffd03900b": {
+        "c06504fafef6f0fb": {
           "title": "Bible connection",
-          "text": "Jesus was arrested, crucified and truly died for our sins; His body was buried in a tomb. Our quiet lantern walk prepares us to hear these events. Lighting lamps does not earn forgiveness or cause His sacrifice.",
+          "text": "Jesus was arrested, crucified and truly died for our sins; His body was buried in a tomb. The soldiers compelled Simon of Cyrene to carry the cross behind Jesus. The extra helpers are just for our game.",
           "ref": "",
-          "passage": "Matthew 26–27; John 19",
+          "passage": "Matthew 26–27; Luke 23; John 19",
           "kind": "explanation"
         },
         "2d3f46cb4a684d60": {

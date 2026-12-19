@@ -200,6 +200,11 @@ window.SQ_VERSES = {
   "text": "But straightway Jesus spake unto them, saying, Be of good cheer; it is I; be not afraid.",
   "ref": "Matthew 14:27"
  },
+ "6-7": {
+  "title": "By Another Road",
+  "text": "When they saw the star, they rejoiced with exceeding great joy.",
+  "ref": "Matthew 2:10"
+ },
  "7-1": {
   "title": "A Neighbour on the Road",
   "text": "And he answering said, Thou shalt love the Lord thy God with all thy heart, and with all thy soul, and with all thy strength, and with all thy mind; and thy neighbour as thyself.",

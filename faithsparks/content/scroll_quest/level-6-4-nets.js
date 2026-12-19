@@ -6,7 +6,7 @@ const NETS = { ramps: [], wheels: [], opened: 0, arrived: false, told: false };
 const LEVEL = {
   id: '6-4',
   bibleConnection: {"passage": "Luke 5:1–11", "text": "Jesus gave the miraculous catch, then called Simon and his partners to follow Him. They left everything. Our harbor ramps and boats come after the narrated catch; solving them never produces the miracle."},
-  world: 'World 6-3',
+  world: 'World 6-4',
   teamPads: false, rim: false,
   title: 'Leave Your Nets',
   town: false, courseTheme: 'water', leafIcon: '🐟', leafColor: 0x65c7c1,

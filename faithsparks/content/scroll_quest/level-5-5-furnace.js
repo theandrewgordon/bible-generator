@@ -2,12 +2,12 @@
  * LEVEL 5-5: THE FIERY FURNACE  (Daniel 3)
  * ---------------------------------------------------------------------
  * The plain of Dura in Babylon. The king's golden image stands at the south end; the furnace is
- * to the east (it is only watched from a distance: nobody plays in the fire).
+ * to the east (the exterior stays hazardous, with a separate playable scene inside).
  *   1. Daily work: pick up the brick stacks left across the square on the way from the kiln to the
  *      builders (God's people sought the good of the city they lived in, Jeremiah 29:7). The route
  *      weaves across the guards' patrol lines: keep out of their way.
  *   2. The music plays and everyone bows to the image... except Shadrach, Meshach and Abed-nego.
- *      Go and stand with them.
+ *      Play the friends and stand firm.
  *   3. They are thrown into the furnace (told on cards). The king sees FOUR walking in the fire:
  *      the fourth is shown only as light. Bring the king's officials to see them come out unharmed.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
@@ -29,7 +29,7 @@ const FURN = {
 };
 
 const LEVEL = {
-  id: '5-5',
+  id: '5-5', storyLevel:true,
   bibleConnection: {"passage": "Daniel 3", "text": "The three friends refused the king’s idol even under threat of death. They were thrown into the furnace, and God delivered them. Our brickwork and gathering tasks explore the setting; their trust did not depend on a promise of an easy escape."},
   world: 'World 5-5',
   title: 'The Fiery Furnace',
@@ -47,13 +47,14 @@ const LEVEL = {
   ],
 
   introStory: [
-    { art: '🏛️', title: 'Far from home', text: 'God\'s people had been carried away to Babylon. Three young men, Shadrach, Meshach and Abed-nego, served there, but they still worshipped only the LORD.' }
+    { art: '🏛️', title: 'Story Level · Far from home', text: 'God\'s people had been carried away to Babylon. Three young men, Shadrach, Meshach and Abed-nego, served there, but they still worshipped only the LORD.' }
   ],
 
   tasks: [
     { id: 'bricks', icon: '🧱', label: 'Pick up bricks on the way to the builders', total: 4 },
-    { id: 'stand', icon: '🧍', label: 'Stand with the three friends', total: 1, lockedUntil: 'bricks' },
-    { id: 'see', icon: '👀', label: 'Bring the officials to see', total: 4, lockedUntil: 'stand' }
+    { id: 'stand', icon: '🧍', label: 'Stand firm as the three friends', total: 1, lockedUntil: 'bricks' },
+    { id:'walk', icon:'✨', label:'Walk free and answer the king', total:3, lockedUntil:'stand' },
+    { id: 'see', icon: '👀', label: 'Bring the officials to see', total: 4, lockedUntil: 'walk' }
   ],
 
   memoryVerse: { text: 'When thou passest through the waters, I will be with thee; and through the rivers, they shall not overflow thee: when thou walkest through the fire, thou shalt not be burned; neither shall the flame kindle upon thee.', ref: 'Isaiah 43:2' },
@@ -128,7 +129,6 @@ const LEVEL = {
     heatRing.rotation.x = -Math.PI / 2; heatRing.position.set(fx - 1.6, 0.07, fz); api.add(heatRing);
     // the four in the fire (hidden until then): three friends, and a fourth shown only as light
     const inFire = new T.Group();
-    [-0.8, 0, 0.8].forEach((dz, i) => { const m = api.storyPerson([0x1d4ed8, 0x15803d, 0xb91c1c][i], 0xfef3c7, 0.7, { register: false }); m.position.set(0, 0, dz); m.rotation.y = -Math.PI / 2; inFire.add(m); });
     const fourth = new T.Mesh(new T.CylinderGeometry(0.35, 0.35, 1.6, 12, 1, true), new T.MeshBasicMaterial({ color: 0xfffbea, transparent: true, opacity: 0.85, depthWrite: false }));
     fourth.position.set(0.5, 0.8, 0.4); inFire.add(fourth);
     inFire.position.set(fx - 0.2, 0.3, fz); inFire.visible = false; api.add(inFire); FURN.inFire = inFire; FURN.fourth = fourth;
@@ -202,6 +202,7 @@ const LEVEL = {
     api.leaves([[0, 22], [6, 18], [-6, 18], [0, 10], [8, 8], [-8, 6], [12, 0], [-12, -2], [4, -12], [-4, -12], [-16, -20, 3.0], [-14, 22], [17, 4], [-14, -10]]);
     // (no challenge corner: the level is about the three who stood)
     LEVEL._dress(api);
+    LEVEL._chamber(api);
   },
 
   /* ---------- presentation only: nothing here is solid, and no rule changes ---------- */
@@ -263,7 +264,7 @@ const LEVEL = {
       person: FURN.builder, speaker: 'Builder', label: 'Talk with the builder',
       clue(api) {
         if (!api.taskDone('bricks')) { const b = FURN.bricks.find((it) => !it.got); return { text: 'Bricks are stacked across the square. Pick them up on your way here, and keep clear of the guards.', at: b ? [b.x, b.y + 1, b.z] : undefined }; }
-        if (!api.taskDone('stand')) return { text: 'Everyone bowed... but three men are still standing. Go and stand with them.', at: [FURN.STAND[0], 1.5, FURN.STAND[1] + 2.2] };
+        if (!api.taskDone('stand')) return { text: 'Everyone bowed... but three men are still standing. Play the friends and stand firm.', at: [FURN.STAND[0], 1.5, FURN.STAND[1] + 2.2] };
         if (!FURN.out) return { text: 'Stay back from the furnace. Watch!' };
         const o = FURN.officials.find((f) => f.state === 'idle');
         return o ? { text: 'The king wants his officials to see. Bring them to the furnace.', at: [o.pos.x, o.pos.y + 2, o.pos.z] } : { text: 'The fire did not hurt them at all!' };
@@ -292,15 +293,137 @@ const LEVEL = {
     }
   },
 
+  playHint(){return FURN.hint;},
+  _chamber(api){
+    const T=api.THREE,F=FURN,room=F.inFire;
+    room.position.set(2.4,0,26);
+    const brick=api.texMat(0x923f2c,'stone'),trim=api.mat(0xec8745);
+    function block(x,y,z,w,h,d,mat=brick){
+      const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
+      m.position.set(x,y,z);room.add(m);return m;
+    }
+    // The outside gallery has its own lane. The witness never enters the fire.
+    block(0,5,-4.4,28,11,1);
+    for(const side of [-1,1])block(side*9.7,3.7,0,2.8,8.4,9);
+    block(0,6,-3.6,25,.36,1,trim);
+    block(-6,.04,0,2.7,.12,8,api.mat(0xe4b980));
+    for(let i=-3;i<=3;i++){
+      block(i*2.4,2.6,-3.72,.46,5.6,.6,trim);
+      block(i*2.4,5.5,-3.72,.87,.3,.8,trim);
+    }
+    for(const x of [-4.55,6.25]){
+      block(x,.36,0,.24,.8,8,trim);
+      for(const z of [-3,3])block(x,1.2,z,.5,2.5,.54);
+    }
+    // A broad lit doorway at the right opens only after the king calls.
+    for(const z of [-1.7,1.7])block(6,1.95,z,.57,3.9,.54,trim);
+    block(6,4,0,.62,.46,4,trim);
+    F.door=block(6,1.94,0,.2,3.8,2.9,new T.MeshBasicMaterial({color:0xffed9e,transparent:true,opacity:.65}));
+    F.door.visible=false;
+    const geo=new T.SphereGeometry(.5,9,10),mats=[0xf45520,0xff9a25,0xffdb52].map(color=>new T.MeshBasicMaterial({color}));
+    const pts=geo.attributes.position;
+    for(let k=0;k<pts.count;k++){
+      const y=pts.getY(k),taper=1-1.3*y;
+      pts.setXYZ(k,pts.getX(k)*taper+Math.sin(7*y)*.085,y,pts.getZ(k)*taper);
+    }
+    F.tongues=[];
+    for(let i=0;i<31;i++){
+      const m=new T.Mesh(geo,mats[i%3]);room.add(m);
+      m.position.set(-4+i*.33,0,-3.2+(i%3)*.26);F.tongues.push(m);
+    }
+    const light=new T.PointLight(0xffbc6a,3,13);light.position.set(1,3,-1);room.add(light);
+    F.fourth.scale.set(1.35,1.55,1.35);
+    const core=new T.Mesh(new T.SphereGeometry(.42,18,16),new T.MeshBasicMaterial({color:0xfffbd4}));
+    core.scale.set(.6,1.89,.6);F.fourth.add(core);
+    for(let i=0;i<8;i++){
+      const ray=new T.Mesh(new T.OctahedronGeometry(.14),new T.MeshBasicMaterial({color:0xfff9bb}));
+      ray.position.set(Math.cos(i*2.4)*.49,i*.23-.79,Math.sin(i*2.4)*.48);
+      ray.scale.set(.34,1,.34);F.fourth.add(ray);
+    }
+    const ring=F.mark=new T.Mesh(new T.TorusGeometry(1,.095,8,40),new T.MeshBasicMaterial({color:0xffef9a}));
+    ring.rotation.x=Math.PI/2;room.add(ring);
+    F.path=[[-.25,25.2],[4.1,27.6],[7.6,26]];
+    F.view=api.camZone({minX:-5,maxX:8.8,minZ:22,maxZ:30,height:8,back:13,yaw:0,focus:[2.4,1,26],pull:0});
+    F.witness=api.storyPerson(0x7043ab,0xf4cb56,1,{register:false});F.witness.visible=false;api.add(F.witness);
+    api.interact({x:-3.6,z:24,y:0,r:1.55,priority:40,sceneAction:true,label:'Tell the king what you see',
+      available:p=>F.inside&&p.storyName==='Witness'&&!F.reported,
+      use(){F.reported=true;api.toast('I see four walking free! Their ropes are gone!',3000);api.sfx('page');}});
+  },
+  _takeParts(api){
+    const F=FURN;
+    if(!api.canEnterSection()){F.waiting=true;return;}
+    F.waiting=false;
+    LEVEL.sceneActionsOnly=true;
+    F.cast=api.storyCast(['Shadrach','Meshach','Abed-nego','Witness'].map((name,i)=>({name,model:F.three[i]||F.witness})),{
+      companion(i,p){
+        if(i===3)return null;
+        const x=p.pos.x+(i===1?-1.55:1.55);
+        return F.inside?[Math.max(-1.5,Math.min(7.7,x)),Math.min(28.7,p.pos.z+1.2)]:[x,p.pos.z+1.15];
+      }
+    });
+    F.hint='Stay standing in the circle. The crowd is bowing to the image.';
+    F.standZone.show(true);api.refreshHUD();
+  },
+  _enter(api){
+    const F=FURN;
+    if(!api.enterSection({minX:-4.55,maxX:8.05,minZ:23.85,maxZ:28.85},[2.4,.12,28],'Inside the furnace')){
+      F.pending=true;return;
+    }
+    F.pending=false;F.inside=true;F.inFire.visible=true;F.inFireT=api.time;F.point=0;
+    F.hidden=[];
+    for(const j of SQ.state.jars)if(j.x>-5&&j.x<9&&j.z>21&&j.z<31){
+      j.inBackstage=true;
+      for(const mesh of [j.mesh,j.blob])if(mesh?.visible){mesh.visible=false;F.hidden.push(mesh);}
+    }
+    F.view.pull=.94;F.view.height=7;F.view.back=12;
+    F.crowd.forEach(m=>{m.rotation.x=0;m.position.y=0;});
+    F.hint='Walk to the golden circles. God has kept the friends safe.';
+    api.toast(api.players().length===4?'P4 · Walk the outside gallery and tell the king.':'The ropes are gone. Walk freely together!',3600);
+    api.refreshHUD();LEVEL._walk(api);
+  },
+  _walk(api){
+    const F=FURN,t=api.time-F.inFireT;
+    F.tongues.forEach((m,i)=>{
+      m.scale.y=1.4+.6*Math.sin(6*t+i)+.31*(i%5);
+      m.position.y=m.scale.y*.5;m.rotation.z=Math.sin(i+4*t)*.15;
+    });
+    F.fourth.position.set(.5+Math.sin(t*.86)*1.5,1.3,-1.7);
+    F.fourth.material.opacity=.33+.12*Math.sin(3*t);F.fourth.rotation.y=t*.63;
+    const [x,z]=F.path[F.point];F.mark.position.set(x-2.4,.17,z-26);
+    const group=api.players().filter(p=>!p.bubble?.crew);
+    for(let i=0;i<group.length;i++){
+      const p=group[i];
+      p.pos.x=i===3?Math.min(-2.75,p.pos.x):Math.max(-1.55,p.pos.x);
+      p.shadow.position.x=p.pos.x;
+    }
+    if(F.calling||!group.slice(0,3).some(p=>!p.bubble&&p.onGround&&Math.hypot(p.pos.x-x,p.pos.z-z)<1.22))return;
+    if(F.point===0){
+      api.task('walk');F.point++;api.sfx('page');F.hint='Three were thrown in. How many does the king see? Walk to the next circle.';api.refreshHUD();
+    }else if(F.point===1){
+      api.task('walk');F.calling=true;
+      api.story([{art:'👑',title:'Come out!',text:'Shadrach, Meshach, and Abed-nego, ye servants of the most high God, come forth, and come hither.',ref:'Daniel 3:26'}],()=>{
+        F.point=2;F.calling=false;F.door.visible=true;F.hint='The king has called. Walk to the bright door on the right.';api.refreshHUD();
+      });
+    }else if(api.enterSection(null,[7,.1,-5.2],'Outside the furnace')){
+      api.task('walk');F.inside=false;F.out=true;F.inFire.visible=false;F.view.pull=0;F.hint='';
+      F.hidden.forEach(m=>m.visible=true);
+      for(const j of SQ.state.jars)delete j.inBackstage;
+      F.cast.end();LEVEL.sceneActionsOnly=false;
+      F.three.forEach((m,i)=>{m.visible=true;m.position.set(9.8,0,-9.4+i*1.4);m.rotation.y=-Math.PI/2;});
+      F.hint='Daniel 3:27 · Their hair and coats did not burn. They did not even smell of smoke!';
+      api.refreshHUD();api.toast('Back as travelers! Call the officials to see the three friends.',3400);
+    }
+  },
+
   // the bricks are done: the music plays, everyone must bow
   _music(api) {
     if (FURN.musicStarted) return; FURN.musicStarted = true;
     api.story([
       { art: '🎺', title: 'The king\'s golden image', text: 'That at what time ye hear the sound of the cornet, flute, harp, sackbut, psaltery, dulcimer, and all kinds of musick, ye fall down and worship the golden image that Nebuchadnezzar the king hath set up:', ref: 'Daniel 3:5' }
-    ], () => { api.toast('🧍 Everyone bowed down... except three young men. They would not worship anyone but the LORD. Go and stand with them!', 4500);
+    ], () => { api.toast('🧍 You play the three friends. Stand in the circle without bowing!', 4500);
       FURN.bowed = true;
       FURN.crowd.forEach((m) => { m.rotation.x = -0.9; m.position.y = -0.2; });
-      FURN.standZone.show(true);
+      LEVEL._takeParts(api);
       api.sfx('fanfare');
     });
   },
@@ -311,12 +434,9 @@ const LEVEL = {
     api.story([
       { art: '🙏', text: 'If it be so, our God whom we serve is able to deliver us from the burning fiery furnace, and he will deliver us out of thine hand, O king.', ref: 'Daniel 3:17' },
       { art: '✋', text: 'But if not, be it known unto thee, O king, that we will not serve thy gods, nor worship the golden image which thou hast set up.', ref: 'Daniel 3:18' },
+      { art: '🔥', title: 'The king was furious', text: 'He ordered the furnace heated seven times hotter. Soldiers tied up the three friends and threw them in. The heat killed the men who carried them.', retelling: 'Daniel 3:19–23' },
       { art: '✨', title: 'Thrown into the fire... and four men!', text: 'He answered and said, Lo, I see four men loose, walking in the midst of the fire, and they have no hurt; and the form of the fourth is like the Son of God.', ref: 'Daniel 3:25' }
-    ], () => {
-      FURN.three.forEach((m) => { m.visible = false; });
-      FURN.inFire.visible = true; FURN.inFireT = api.time;
-      FURN.crowd.forEach((m) => { m.rotation.x = 0; m.position.y = 0; });
-    });
+    ], () => LEVEL._enter(api));
   },
 
   update(api, dt) {
@@ -335,19 +455,9 @@ const LEVEL = {
     FURN.glow.intensity = 2 + Math.sin(api.time * 9) * 0.5;
     LEVEL._poses(api, dt);
     if (Math.random() < 0.15) api.puff(FURN.FURNACE[0] + 2, 5.2, FURN.FURNACE[1], 0x9ca3af, 3);
-    // the four walk in the fire; then the king calls them out
-    if (FURN.inFireT !== undefined && !FURN.out) {
-      const t = api.time - FURN.inFireT;
-      FURN.inFire.children.forEach((m, i) => { m.position.x = Math.sin(t * 0.8 + i) * 0.4; if (m.userData.storyActor) api.posePerson(m, { dt, stride: 0.6, expression: 'calm' }); });
-      FURN.fourth.material.opacity = 0.65 + Math.sin(t * 3) * 0.2;
-      if (t > 4) {
-        FURN.out = true; FURN.inFire.visible = false;
-        FURN.three.forEach((m, i) => { m.visible = true; m.position.set(FURN.FURNACE[0] - 4.2, 0, FURN.FURNACE[1] - 1.4 + i * 1.4); m.rotation.y = -Math.PI / 2; });
-        api.story([
-          { art: '🚪', text: 'Then Nebuchadnezzar came near to the mouth of the burning fiery furnace, and spake, and said, Shadrach, Meshach, and Abed-nego, ye servants of the most high God, come forth, and come hither. Then Shadrach, Meshach, and Abed-nego, came forth of the midst of the fire.', ref: 'Daniel 3:26' }
-        ], () => api.toast('👀 Bring the king\'s officials to see: the fire did not hurt them at all!', 4000));
-      }
-    }
+    if(FURN.waiting)LEVEL._takeParts(api);
+    if(FURN.pending)LEVEL._enter(api);
+    if(FURN.inside)LEVEL._walk(api);
   },
 
   objective(api) {
@@ -358,6 +468,7 @@ const LEVEL = {
     if (!api.taskDone('bricks')) return near(FURN.bricks.filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z])) || null;
     if (!FURN.musicStarted) return [FURN.BUILD[0], 2, FURN.BUILD[1]];
     if (!api.taskDone('stand')) return [FURN.STAND[0], 1.5, FURN.STAND[1] + 2.2];
+    if(FURN.inside){const [x,z]=FURN.path[FURN.point];return [x,1,z];}
     if (!FURN.out) return null;
     if (FURN.officials.some((f) => f.state === 'follow')) return [FURN.FURNACE[0] - 5.5, 1.5, FURN.FURNACE[1] + 1];
     return near(FURN.officials.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 2, f.pos.z])) || null;

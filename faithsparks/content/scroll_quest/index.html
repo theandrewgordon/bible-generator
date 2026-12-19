@@ -281,7 +281,8 @@
     .outing svg{width:20%;max-width:104px;border-radius:9px;flex-shrink:0}
     .outing b{font:700 20px Georgia}.outing small{display:block;font:14px/1.35 system-ui;margin-top:4px}
     .outing.waiting{background:#194344;color:#e5dbbf;border-color:#668782;box-shadow:none}.waiting svg{filter:saturate(.35)}
-    </style></head>
+    </style><style>.story-badge{background:#533568;color:#ffe197;border:1px solid #efc360;padding:1px 6px;border-radius:7px;white-space:nowrap;display:inline-block}</style>
+</head>
 <body>
   <h1>Scroll Quest</h1>
   <p class="sub">“Thy word is a lamp unto my feet, and a light unto my path.” — Psalm 119:105</p>
@@ -301,7 +302,7 @@
     <a id="continue" class="big" hidden>▶ Continue</a>
     <button id="files-open" class="big small" hidden></button>
     <a id="again" class="big small" hidden>🔁 Play again</a>
-    <a hidden class="arcade-link" id="island-games" href="practice.html?camp=1&amp;arcade=1"></a>
+    <a hidden class="arcade-link" id="island-games" href="practice.html?camp=1&amp;plaza=1"></a>
     <button hidden id="atlas-open">Explore the islands · M / Y</button>
     <button id="list" hidden aria-expanded="false" aria-controls="catalog">Chapter list</button><a hidden id="outings-open" href="#outings">Family outings</a></div></div>
     <div id="catalog" hidden></div><div id="tiles"></div>
@@ -399,12 +400,13 @@
   <div class="world" data-world="6" data-icon="🐟" data-color="#0f766e">
     <h2>World 6 · Good News in Galilee</h2>
     <a class="level" data-id="6-1" href="world-6-1-shepherds.html">6-1 · Shepherds in the Night <small>Sheep into the fold; the angels' news; hurry to Bethlehem (Luke 2)</small></a>
-    <a class="level" data-id="6-2" href="world-6-2-egypt.html">6-2 · The Night Road to Egypt <small>Pack quietly; lead the donkey past Herod's lanterns (Matthew 2)</small></a>
+    <a class="level" data-id="6-7" href="world-6-7-magi.html">6-2 · By Another Road <small>Follow the star, worship Jesus and heed the dream (Matthew 2)</small></a>
+    <a class="level" data-id="6-2" href="world-6-2-egypt.html">6-3 · The Night Road to Egypt <small>Pack quietly; lead the donkey past Herod's lanterns (Matthew 2)</small></a>
     <!-- Luke 5 before Mark 2: display order changes; saved ids stay stable. -->
-    <a class="level" data-id="6-4" href="world-6-4-nets.html">6-3 · Leave Your Nets <small>Cross the harbor after Jesus’ miraculous catch; follow Him (Luke 5)</small></a>
-    <a class="level" data-id="6-3" href="world-6-3-roof.html">6-4 · Through the Roof <small>Prepare the way up, then open the roof (Mark 2)</small></a>
-    <a class="level" data-id="6-5" href="world-6-5-loaves.html">6-5 · Enough for Everyone <small>Serve the crowd when Jesus feeds five thousand (John 6)</small></a>
-    <a class="level" data-id="6-6" href="world-6-6-sea-walk.html">6-6 · Be Not Afraid <small>Storm at night: tie down the boat; Jesus comes on the water (Matthew 14)</small></a>  </div>
+    <a class="level" data-id="6-4" href="world-6-4-nets.html">6-4 · Leave Your Nets <small>Cross the harbor after Jesus’ miraculous catch; follow Him (Luke 5)</small></a>
+    <a class="level" data-id="6-3" href="world-6-3-roof.html">6-5 · Through the Roof <small>Prepare the way up, then open the roof (Mark 2)</small></a>
+    <a class="level" data-id="6-5" href="world-6-5-loaves.html">6-6 · Enough for Everyone <small>Serve the crowd when Jesus feeds five thousand (John 6)</small></a>
+    <a class="level" data-id="6-6" href="world-6-6-sea-walk.html">6-7 · Be Not Afraid <small>Storm at night: tie down the boat; Jesus comes on the water (Matthew 14)</small></a>  </div>
 
   <div class="world" data-world="7" data-icon="✝️" data-color="#b91c1c">
     <h2>World 7 · The Way to Jerusalem</h2>
@@ -435,7 +437,7 @@
   <p class="tip">1–4 players · Arrows or D-pad to choose · Enter or A to select · Esc or B to return · M or Y for the islands</p>
   <button id="reset" hidden>Start over (clear saved progress)</button>
   <dialog id="atlas-view" aria-label="Chapter islands">
-    <header><button id="atlas-back">‹ Back</button><a hidden class="arcade-link" id="atlas-arcade" href="practice.html?camp=1&amp;arcade=1"></a><aside>Arrows / stick to walk · Swipe / bumpers to travel · Enter / A to play</aside><select id="atlas-world" aria-label="Travel to a world"></select><button id="atlas-dest" title="N / Y">Next adventure</button><button id="atlas-music" aria-pressed="false">♫ Music</button><span id="atlas-number"></span></header>
+    <header><button id="atlas-back">‹ Back</button><a hidden class="arcade-link" id="atlas-arcade" href="practice.html?camp=1&amp;plaza=1"></a><aside>Arrows / stick to walk · Swipe / bumpers to travel · Enter / A to play</aside><select id="atlas-world" aria-label="Travel to a world"></select><button id="atlas-dest" title="N / Y">Next adventure</button><button id="atlas-music" aria-pressed="false">♫ Music</button><span id="atlas-number"></span></header>
     <div class="sea"><div id="atlas-marker"></div><div hidden role="status" id="atlas-flock"></div><canvas id="atlas-sea" tabindex="0" aria-label="Walk between chapters with arrow keys"></canvas></div>
     <footer><button id="atlas-prev" aria-label="Previous island">◀</button>
       <article aria-live="polite"><div id="atlas-name"></div><div id="atlas-task"></div></article>
@@ -466,12 +468,16 @@
       const discovered=['scroll','locust','chariot','starfall'].filter(k=>all.arcade?.[k]?.found===true).length;
       if(discovered&&window.SQ_BUILD?.edition!=='demo')for(const link of document.querySelectorAll('.arcade-link')){
         link.hidden=false;
-        link.title='Secret Arcade · '+discovered+' of 4 games'+(link.id==='atlas-arcade'?' · G or Start':'');
+        link.title='Campsite arcade · '+discovered+' of 4 games'+(link.id==='atlas-arcade'?' · G or Start':'');
         link.setAttribute('aria-label',link.title);
         link.innerHTML='<svg viewBox="0 0 40 48" aria-hidden="true"><path fill="#ffb341" d="M4 1h32l-2 22 5 6v5h-4v13H5V34H1v-5l5-6Z"/><path fill="#793e76" d="M8 34h24v11H8zM7 4h26v5H7z"/><rect x="9" y="11" width="22" height="14" rx="3" fill="#0a3448"/><path fill="#6dffdc" d="M20 12l2 4 5 1-4 3 1 4-4-2-4 2 1-4-4-3 5-1Z"/><path stroke="#362658" stroke-width="3" d="M11 26v5M3 32h34"/><circle cx="11" cy="26" r="3" fill="#c92950"/><circle cx="26" cy="29" r="2" fill="#362658"/><circle cx="32" cy="29" r="2" fill="#362658"/></svg><span>Arcade · '+discovered+'/4</span>';
       }
       var levels = Array.prototype.slice.call(document.querySelectorAll('a.level[data-id]'));
       var title = function (a) { return a.firstChild.textContent.trim(); };
+      for(const a of levels)if(['5-5','5-7','6-7'].includes(a.dataset.id)){
+        const tag=document.createElement('strong');tag.className='story-badge';
+        tag.textContent='📖 Story Level';a.querySelector('small').prepend(tag,' ');
+      }
       var recordDisplay=false;try{recordDisplay=localStorage.getItem('scrollquest.records')==='1';}catch(e){}
       var any = false;
       levels.forEach(function (a) {
@@ -1078,7 +1084,7 @@
             }
             if(all.arcade?.cave?.found===true){
               const played=['locust','scroll','chariot','starfall'].filter(id=>all.arcade[id]?.done===true).length;
-              card('practice.html?camp=1&arcade=1','Secret Arcade',played+' / 4 wins · Replay a game or find a clue',4);
+              card('practice.html?camp=1&plaza=1','Campsite arcade',played+' / 4 wins · Replay a game or find a clue',4);
               host.lastElementChild.dataset.return='cave';
             }
             if(all.arcade?.starfall?.found===true){
