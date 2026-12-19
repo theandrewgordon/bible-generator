@@ -231,6 +231,10 @@ function topTeams(teams) {
 }
 
 const partyNames = {
+  director:["Silent director","Peek with a partner. Direct their pose using gestures. Everyone else guesses."],
+  vote:["Family vote","Youngest first! Offer two guesses, then everyone votes with one or two fingers."],
+  chain:["Clue chain","Peek with a partner. Alternate one clue each. Everyone else guesses."],
+  doodle:["Finish the doodle","Turn the starter shape into your answer."],
   orchestra:["Family orchestra","One guesser closes their eyes. Everyone else shares the card and makes a different sound. No words!"],
   finish:["Finish my sketch","Two artists peek together. Pass halfway through. Everyone else guesses."],
   blind:["Invisible ink","Your strokes appear only on the TV. Face away and draw from memory."],
@@ -985,6 +989,7 @@ function render(state) {
   else if (state.phase === "prepare" || state.phase === "round") renderRound(state);
   else if (state.phase === "reveal") renderReveal(state);
   else renderFinished(state);
+  GameInk.restore(state);
   Adventure.decorate(state);
   updateCountdown();
   initDrawingCanvas();
@@ -999,6 +1004,7 @@ function render(state) {
   }
   NightShow.render(state);
   FamilyFinale.render(state);
+  Everybody.render(state);
   if (playing && state.phase==="round") {
     app.querySelector(".judge-controls")?.classList.add("party-dock");
     app.querySelector(".judge-controls p")?.classList.add("party-check");
@@ -1009,6 +1015,7 @@ function render(state) {
 function updateCountdown() {
   if (!latestState?.round_deadline || latestState.phase !== "round") return;
   GameStage.tick(latestState);
+  Everybody.tick(latestState);
   const remaining = Math.max(0, Math.ceil(latestState.round_deadline - Date.now() / 1000));
   document.querySelectorAll("[data-act-countdown]").forEach(node => { node.textContent = String(Math.min(remaining, latestState.timer_seconds)); });
 }
@@ -1084,9 +1091,9 @@ async function heartbeat() {
   }
 }
 
-async function hostAction(action) {
+async function hostAction(action, surprise = false) {
   try {
-    await api(`${apiBase}/${action}`, { method: "POST", body: JSON.stringify({key:latestState?.show?.key}) });
+    await api(`${apiBase}/${action}`, { method: "POST", body: JSON.stringify({key:latestState?.show?.key,surprise}) });
     await refresh();
   } catch (error) {
     showToast(error.message);

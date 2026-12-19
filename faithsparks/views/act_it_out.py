@@ -889,6 +889,8 @@ def _complete_round(room: dict, outcome: str, now: float | None = None) -> None:
         if points:
             points = party.points(room)
         room["streak"] = room["streak"] + 1 if points else 0
+        if outcome!="correct":
+            points=adventure.support(room)
     if player and points:
         player["score"] = int(player.get("score", 0)) + points
     room.setdefault("round_results", []).append({
@@ -904,7 +906,7 @@ def _complete_round(room: dict, outcome: str, now: float | None = None) -> None:
         "score_reason": (
             f"Correct on clue {int(room.get('clue_index', 0)) + 1} · +{points}"
             if outcome == "correct" and active.get("mode") == "guess"
-            else f"Correct · +{points}" if outcome == "correct" else "No points"
+            else f"Correct · +{points}" if outcome == "correct" else f"Team effort · +{points}" if points else "No points"
         ),
     })
     _reveal(room, now)
@@ -1092,8 +1094,8 @@ def live_ink(code):
         if request.method == "POST":
             if (
                 room["phase"] != "round"
-                or not room.get("round_deadline")
-                or room["round_deadline"] <= time.time()
+                or (not room.get("untimed") and room.get("round_deadline",0)<=time.time())
+                or (room.get("festival") and room["round_started_at"]>time.time())
             ):
                 abort(409)
             player = _player_id(code)
@@ -1499,6 +1501,8 @@ def create_family_game_night_room():
     if family_names:
         room.update(family_names=family_names, family_goal=600)
         if laps:
+            if request.form.get("edition")=="together":
+                room.update(festival=True,studio=request.form.get("playlist")=="studio",untimed=request.form.get("clock")=="off")
             room.update(single=request.form.get("device")=="single",trail=trail,adaptive=request.form.get("adaptive")!="off",avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
             try:
                 party.deal(room, set(read_recent_history(session.get("family_game_night_recent_prompt_ids"))), session.get("family_game_night_hidden_prompt_ids", []))
@@ -1959,7 +1963,7 @@ def game_night_show(code):
         role = _controller_role(code, room)
         remote = _show_remote(room, code)
         phase = room["phase"]
-        if room.get("marks") and action in ("twist","adaptive","undo","hold","auto","power","hide-helper","advance","assist-level","change-mode"):
+        if room.get("marks") and action in ("stage","twist","adaptive","undo","hold","auto","power","hide-helper","advance","assist-level","change-mode"):
             if not remote or (action in ("power","hide-helper") and value=="help" and role!="couch"):
                 raise PermissionError
             now=time.time()
@@ -2061,19 +2065,22 @@ def game_night_show(code):
                 show.duel(room, True)
             else:
                 _finish_room(room)
-        elif action == "pause" and phase == "round" and room.get("round_deadline"):
-            left = room["round_deadline"] - time.time()
+        elif action == "pause" and phase == "round" and (room.get("round_deadline") or room.get("untimed")):
+            left = 1 if room.get("untimed") else room["round_deadline"] - time.time()
             if left <= 0:
                 raise ValueError("This round is over.")
             room.update(phase="paused", paused_left=left, paused_at=time.time())
-            room.pop("round_deadline")
+            room.pop("round_deadline", None)
         elif action == "resume" and phase == "paused":
             now = time.time()
             room["break_time"] = room.get("break_time", 0) + now - room.pop("paused_at")
             room.pop("phone_lost",None)
             if room.get("marks"):
                 room["phone_check"]=now
-            room.update(phase="round", round_deadline=now + room.pop("paused_left"))
+            room["phase"]="round"
+            left=room.pop("paused_left")
+            if not room.get("untimed"):
+                room["round_deadline"]=now+left
         elif action in ("effects", "music", "motion") and type(value) is bool:
             tv[action] = value
         elif (
@@ -2698,7 +2705,11 @@ def _host_action(code: str, action: str):
             raise ValueError("This card has already changed.")
         if current["phase"] in {"finished","paused","duel"} and (action != "end" or current["phase"] == "finished"):
             raise ValueError("That action is unavailable now.")
+        if current.get("festival") and current["phase"]=="round" and action in ("clue","correct","pass","show-answer","forbidden") and time.time()<current["round_started_at"]:
+            raise ValueError("Wait for the countdown.")
         if action == "ready":
+            if current.get("festival") and current["round_index"]==len(current["rounds"])-1 and current.get("challenge_step",0)<3:
+                raise ValueError("Finish the team challenges first.")
             if current.get("phase") != "prepare":
                 raise ValueError("This prompt is not waiting for readiness.")
             guessing = _active_round(current)["mode"] == "guess"
@@ -2706,10 +2717,11 @@ def _host_action(code: str, action: str):
                 raise ValueError("Open your card first.")
             current["prompt_locked"] = not guessing
             current["phase"] = "round"
-            current["round_started_at"] = time.time() + ROUND_INTRO_SECONDS
+            current["round_started_at"] = time.time() + (0 if current.get("untimed") else ROUND_INTRO_SECONDS)
             if current.get("marks"):
                 current["phone_check"]=time.time()
-            current["round_deadline"] = current["round_started_at"] + int(current.get("timer_seconds", ROUND_SECONDS))
+            if not current.get("untimed"):
+                current["round_deadline"] = current["round_started_at"] + int(current.get("timer_seconds", ROUND_SECONDS))
         elif action in {"correct", "pass", "forbidden"}:
             active = _active_round(current)
             if active and active.get("mode") == "draw" and current.get("control_mode", "hosted") == "hosted":
@@ -2929,6 +2941,9 @@ def play_again_same_players(code: str):
             current.update(card_open=False, buddy=False)
         current["round_count"] = round_count
         if current.get("laps"):
+            if current.get("festival") and request.is_json and (request.get_json(silent=True) or {}).get("surprise") is True:
+                current["trail"]=secrets.choice([key for key in trails.TRAILS if key!=current.get("trail")])
+                current["studio"]=False
             current["family_start"] = 0
             current["timer_seconds"] = current["normal_time"]
             party.deal(current, recent, session.get("family_game_night_hidden_prompt_ids", []))

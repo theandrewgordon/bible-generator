@@ -86,7 +86,7 @@ def candidates(free):
         if p["status"] == "published" and (not free or p["id"] in allowed):
             yield p
     for i, p in enumerate(pictures()):
-        if not free or i % 10 < 3:
+        if not free or i % 10 < 3 or p["category_label"].startswith("Story play"):
             yield p
 
 
@@ -136,6 +136,11 @@ def card_for(p, mode, slot, level):
 
 
 def deal(room, recent, hidden=()):
+    if room.get("rounds"):
+        last = [c["prompt_id"] for c in room["rounds"]]
+        room["history"] = (room.get("history", []) + [last])[-5:]
+    previous = room.get("history", [])
+    age = {pid: len(previous) - i for i, game in enumerate(previous) for pid in game}
     levels = room["levels"]
     size = len(levels)
     count = room["laps"] * size
@@ -145,11 +150,13 @@ def deal(room, recent, hidden=()):
     modes = list(MODES)
     rng.shuffle(modes)
     plan = adventure.schedule(rng, size, room["laps"], modes)
+    if room.get("studio"):
+        plan = ["draw"] * count + ["guess"]
     seen = set()
     used_stories = set()
 
     def pick(i, spare=False):
-        beat = trails.chapter(room, i) if not spare else None
+        beat = trails.chapter(room, i)
         mode = plan[i]
         level = levels[i % size] if i < count else min(levels, key=LEVELS.index)
 
@@ -185,6 +192,9 @@ def deal(room, recent, hidden=()):
             return (
                 mode == "guess" and not spare and p["answer"] not in trails.ART,
                 bool(beat) and p["answer"] not in beat["words"],
+                bool(previous) and i == count and p["id"] == previous[-1][-1],
+                p["id"] in age,
+                -age.get(p["id"], 0),
                 priority,
                 p["id"] in recent,
                 p.get("story_group", p["id"]) in used_stories,
@@ -256,6 +266,8 @@ def deal(room, recent, hidden=()):
                 if levels[i % size] == "little"
                 else (twists.pop() if twists else "trio")
             )
+    if room.get("festival"):
+        adventure.groups(room, rng)
     adventure.reset(room)
 
 
@@ -283,6 +295,17 @@ def prepare(room):
         )
 
     trails.pace(room)
+    if room.get("festival"):
+        room["rescue_turn"] = (
+            i < len(room["reserves"])
+            and i >= 2
+            and all(r["outcome"] != "correct" for r in room["round_results"][-2:])
+        )
+        if i == len(room["reserves"]):
+            room["timer_seconds"] = 45
+            room.update(challenge_step=0, stars=0)
+        if room.get("untimed"):
+            room["pace_note"] = "Play at your own pace"
 
 
 def swap(room):
@@ -299,6 +322,10 @@ def swap(room):
 def points(room):
     card = room["rounds"][room["round_index"]]
     special = card.get("special")
+    if room.get("festival") and special in ("finale", "rescue"):
+        return 200 + room.get("stars", 0) * 25
+    if room.get("untimed"):
+        return 150 if room.get("rescue_turn") else 100
     if special == "rescue":
         return 200
     base = (
@@ -314,9 +341,11 @@ def points(room):
     if room.get("marks"):
         if special == "finale":
             return 200
-        return (base + (10 if room["streak"] >= 2 else 0)) * (
-            2 if room.get("risk") else 1
-        ) + (25 if special == "double" else 0)
+        return (
+            (base + (10 if room["streak"] >= 2 else 0)) * (2 if room.get("risk") else 1)
+            + (25 if special == "double" else 0)
+            + (50 if room.get("rescue_turn") else 0)
+        )
     if special in ("double", "finale"):
         base *= 2
     if room["streak"] >= 2:
@@ -361,6 +390,8 @@ def adjust(room, level, change_mode=False):
     rng.shuffle(deck)
     changes = []
     alternate = None
+    if change_mode and room.get("studio"):
+        raise ValueError("This is a drawing night.")
     if change_mode:
         used = {c["mode"] for c in room["rounds"][i % n : -1 : n]}
         alternate = next(m for m in MODES if m not in used)
@@ -389,6 +420,10 @@ def adjust(room, level, change_mode=False):
                     picture,
                 )
 
+            beat = trails.chapter(room, slot)
+            if room.get("festival") and beat:
+                themed = [p for p in choices if p["answer"] in beat["words"]]
+                choices = themed or choices
             p = min(choices, key=rank)
             seen.add(canonical_answer(p["answer"]))
             new = card_for(p, mode, slot, level)

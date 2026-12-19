@@ -163,6 +163,238 @@ TRAILS = {
         ],
     ),
 }
+TRAILS.update(
+    {
+        "jonah": (
+            "Jonah’s second chance",
+            [
+                (
+                    "The runaway",
+                    "Jonah 1:1–10",
+                    "Jonah sailed away from the place God had asked him to go.",
+                    "Boat Ocean Wind Water Sail Anchor Cloud Map Road Listening Friend Fisherman",
+                ),
+                (
+                    "A prayer below",
+                    "Jonah 1:15–2:10",
+                    "From inside a great fish, Jonah prayed and thanked God.",
+                    "Fish Ocean Water Island Sunrise Sun Listening Helping Rock Mountain River",
+                ),
+                (
+                    "Mercy for a city",
+                    "Jonah 3–4",
+                    "Nineveh changed course. God taught Jonah about mercy.",
+                    "Tree Leaf Sun King Gate Wall Grass Road Neighbor Family Helping Smile",
+                ),
+            ],
+        ),
+        "esther": (
+            "Esther speaks up",
+            [
+                (
+                    "At the palace",
+                    "Esther 2:5–18",
+                    "Esther became queen and kept listening to Mordecai’s advice.",
+                    "Queen King Door Gate Gift Lamp Listening Family Friend Ring Welcoming",
+                ),
+                (
+                    "A brave choice",
+                    "Esther 4",
+                    "Esther asked her people to fast before she approached the king.",
+                    "Letter Scroll Door Family Friend Helping Listening Messenger Gate Sharing",
+                ),
+                (
+                    "The banquet",
+                    "Esther 7–9",
+                    "Esther spoke up for her people. They celebrated their rescue by sharing gifts.",
+                    "Gift Cup Bread Queen King Feast Table Plate Sharing Friend Smile Hug",
+                ),
+            ],
+        ),
+        "daniel": (
+            "Daniel stands firm",
+            [
+                (
+                    "A new home",
+                    "Daniel 1:8–17",
+                    "Daniel and his friends asked for vegetables and water. God gave them wisdom.",
+                    "Water Cup Leaf Plate Bowl Fruit King Friend Teacher Listening Book Helping",
+                ),
+                (
+                    "An open window",
+                    "Daniel 6:6–13",
+                    "Even after the new law, Daniel kept praying three times a day.",
+                    "Sun Window Moon Door Scroll Letter Listening King Lamp Roof Friend",
+                ),
+                (
+                    "Safe at dawn",
+                    "Daniel 6:16–23",
+                    "God shut the lions’ mouths. The king found Daniel safe.",
+                    "Lion Rock Sun Sunrise King Smile Friend Helping Mountain Listening Bear",
+                ),
+            ],
+        ),
+        "joseph": (
+            "Joseph’s dreams",
+            [
+                (
+                    "Dreams in the fields",
+                    "Genesis 37:1–11",
+                    "Joseph dreamed of bundles of grain and lights in the sky.",
+                    "Sun Moon Stars Coat Family Farmer Grass Seed Listening Gift Sheep",
+                ),
+                (
+                    "Food for tomorrow",
+                    "Genesis 41:14–49",
+                    "Joseph helped Egypt store grain before seven hungry years.",
+                    "Bread Cow River King Basket Seed Farmer Sharing Helping Plate Sun",
+                ),
+                (
+                    "Together again",
+                    "Genesis 45:1–15",
+                    "Joseph told his brothers who he was and welcomed his family.",
+                    "Gift Donkey Bread Hug Family Friend Sharing Helping Smile Welcoming Water",
+                ),
+            ],
+        ),
+        "joshua": (
+            "Across the Jordan",
+            [
+                (
+                    "A promise kept",
+                    "Joshua 2",
+                    "Rahab hid the visitors and helped them escape by a rope.",
+                    "Window Rope Door Roof Wall Gate Friend Helping Listening Road Mountain",
+                ),
+                (
+                    "Twelve stones",
+                    "Joshua 3–4",
+                    "The people crossed on dry ground and stacked stones to remember God’s help.",
+                    "Rock River Water Mountain Family Helping Listening Staff Sandal Road",
+                ),
+                (
+                    "Around Jericho",
+                    "Joshua 6",
+                    "The people marched and shouted. Jericho’s walls fell.",
+                    "Trumpet Wall Gate Sun Door Soldier Listening Helping Smile Road Family",
+                ),
+            ],
+        ),
+        "ruth": (
+            "Ruth stays close",
+            [
+                (
+                    "A faithful friend",
+                    "Ruth 1:14–22",
+                    "Ruth chose to go with Naomi to Bethlehem.",
+                    "Road Mountain Sun Sandal Helping Friend Family Hug Listening Visiting",
+                ),
+                (
+                    "Gathering grain",
+                    "Ruth 2",
+                    "Boaz made sure Ruth could gather food safely in his fields.",
+                    "Bread Water Sun Basket Farmer Seed Sharing Helping Grass Cup Plate",
+                ),
+                (
+                    "A new family",
+                    "Ruth 4:13–17",
+                    "The neighbors celebrated when Ruth had a son named Obed.",
+                    "Baby Gift Bread Hug Family Smile Neighbor Welcoming Sharing Friend Door",
+                ),
+            ],
+        ),
+        "creation": (
+            "In the beginning",
+            [
+                (
+                    "Light and land",
+                    "Genesis 1:1–13",
+                    "God called light into darkness and made seas, land and growing things.",
+                    "Leaf Tree Mountain Water Ocean Grass Flower Fruit River Rock Seed",
+                ),
+                (
+                    "Sky and sea",
+                    "Genesis 1:14–23",
+                    "God filled the sky with lights and birds, and the water with living creatures.",
+                    "Sun Stars Moon Fish Dove Eagle Whale Sparrow Owl Raven Water",
+                ),
+                (
+                    "Life and rest",
+                    "Genesis 1:24–2:3",
+                    "God made animals and people, saw that it was very good and rested.",
+                    "Sheep Lion Tree Baby Bear Wolf Goat Family Friend Cow Donkey Rabbit",
+                ),
+            ],
+        ),
+        "samaritan": (
+            "Who is my neighbor?",
+            [
+                (
+                    "A lonely road",
+                    "Luke 10:25–30",
+                    "Jesus told a story about a traveler who was hurt on the road.",
+                    "Road Mountain Rock Sun Sandal Map Neighbor Coat Tree Staff Helping",
+                ),
+                (
+                    "Someone stops",
+                    "Luke 10:31–34",
+                    "A Samaritan stopped, cared for the traveler and put him on his own animal.",
+                    "Donkey Bandage Water Cup Helping Neighbor Friend Jar Towel Listening",
+                ),
+                (
+                    "A safe place",
+                    "Luke 10:35–37",
+                    "The Samaritan paid for care at an inn. Jesus invited his listeners to show mercy too.",
+                    "Coin Door Bread Gift Bed Water Helping Sharing Neighbor Visiting Friend Welcoming",
+                ),
+            ],
+        ),
+    }
+)
+
+# Additional props for each chapter, including several possible illustrated endings.
+EXTRA = {
+    "ark": (
+        "Tree Family Window Axe Staff Hammer",
+        "Dove Goat Wolf Lion Sheep Bear",
+        "Dove Flower River Mountain Family",
+    ),
+    "exodus": (
+        "Goat Lamp Tree Sun Listening",
+        "River Sandal Staff Family Helping Mountain",
+        "Plate Cup Family Helping Sharing Sun",
+    ),
+    "david": (
+        "Harp Wolf Goat Family Listening",
+        "River Sandal Helping Shepherd Sun Rock",
+        "Shield Harp Smile Family Handshake Coin",
+    ),
+    "jesus": (
+        "River Sunrise Sun Friend Helping",
+        "Plate Cup Fish Friend Sharing Helping",
+        "Moon Stars Ocean Fisherman Friend Listening",
+    ),
+    "christmas": (
+        "Window Hug Dove Friend Listening",
+        "Goat Family Listening Friend Eagle",
+        "Stars Coin Gift Family Smile Dove",
+    ),
+    "easter": (
+        "Tree Family Friend Smile Helping",
+        "Plate Family Listening Friend Sharing",
+        "Sun Flower Door Friend Hug Helping",
+    ),
+    "paul": (
+        "Mountain Staff Friend Family Listening",
+        "Stars Sun Helping Friend Family",
+        "Door Bread Cup Hug Friend Listening",
+    ),
+}
+for key, extras in EXTRA.items():
+    for i, words in enumerate(extras):
+        *story, props = TRAILS[key][1][i]
+        TRAILS[key][1][i] = (*story, props + " " + words)
+
 # Stable numeric art identifiers keep solution text out of the live display payload.
 ART = {
     word: i
@@ -196,7 +428,36 @@ ART = {
         1,
     )
 }
+ART.update(
+    {
+        "Lion": 25,
+        "Bear": 26,
+        "Dove": 27,
+        "Raven": 28,
+        "Door": 29,
+        "Window": 30,
+        "King": 31,
+        "Queen": 32,
+        "Coin": 33,
+        "Flower": 34,
+        "Staff": 35,
+        "River": 36,
+        "Hammer": 37,
+        "Tent": 38,
+        "Plate": 39,
+        "Trumpet": 40,
+        "Harp": 41,
+        "Goat": 42,
+        "Drum": 43,
+        "Scroll": 44,
+        "Road": 45,
+        "Basket": 46,
+        "Anchor": 47,
+        "Jar": 48,
+    }
+)
 TWISTS = {
+    "doodle": "Finish the doodle",
     "classic": "Free sketch",
     "relay": "Relay",
     "blind": "Invisible ink",
@@ -213,13 +474,44 @@ def chapter(room, i):
         return None
     step = min(2, 3 * i // (room["laps"] * len(room["levels"])))
     title, ref, text, words = route[1][step]
+    # Expand a chapter with actions families can perform with its props.
+    associations = {
+        "Road": "Walking Following Footprints Path",
+        "Mountain": "Climbing Shade Path",
+        "Door": "Hiding Waiting Building",
+        "Ocean": "Waves Swimming Rowing Sand",
+        "Boat": "Rowing Waves Carrying",
+        "Water": "Drinking Pouring Swimming",
+        "Sheep": "Searching Following Field",
+        "Shepherd": "Searching Following Field",
+        "Leaf": "Shade Gathering",
+        "King": "Kneeling Marching Pointing",
+        "Soldier": "Marching Running",
+        "Gate": "Marching Walking Waiting",
+        "Gift": "Thanking Carrying",
+        "Family": "Thanking Praying Gathering",
+        "Friend": "Cheering Thanking Following",
+        "Listening": "Waiting Praying Kneeling",
+        "Sun": "Shade Waiting Pointing",
+        "Tree": "Shade Climbing Nest",
+        "Dove": "Feather Nest",
+        "Baby": "Sleeping Crying Carrying",
+        "Cup": "Pouring Drinking",
+        "Bread": "Eating Cooking Gathering",
+        "Farmer": "Field Gathering",
+        "Helping": "Carrying Thanking",
+        "Smile": "Cheering Thanking",
+        "Grass": "Field Gathering",
+    }
+    props = words.split()
     return {
         "name": route[0],
         "step": step + 1,
         "title": title,
         "reference": ref,
         "text": text,
-        "words": words.split(),
+        "words": props
+        + [action for prop in props for action in associations.get(prop, "").split()],
     }
 
 

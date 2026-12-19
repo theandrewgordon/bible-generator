@@ -101,6 +101,45 @@ const GameInk = (() => {
         }
       } catch {}
     }
+    if (state.party?.festival && twist !== "line") {
+      panel
+        .querySelector(".ink-tools")
+        .insertAdjacentHTML(
+          "beforeend",
+          '<div class="stamps"><button data-stamp="circle" aria-label="Circle stamp">○</button><button data-stamp="box" aria-label="Square stamp">□</button><button data-stamp="triangle" aria-label="Triangle stamp">△</button></div>',
+        );
+    }
+    function stamp(shape, x = 320, y = 210) {
+      const points =
+        shape === "circle"
+          ? Array.from({ length: 41 }, (_, i) => [
+              Math.round(66 * Math.cos((i * Math.PI) / 20)),
+              Math.round(66 * Math.sin((i * Math.PI) / 20)),
+            ])
+          : shape === "box"
+            ? [
+                [-60, -60],
+                [60, -60],
+                [60, 60],
+                [-60, 60],
+                [-60, -60],
+              ]
+            : [
+                [0, -75],
+                [75, 60],
+                [-75, 60],
+                [0, -75],
+              ];
+      return [
+        color === 8 ? 0 : color,
+        size,
+        ...points.flatMap(([dx, dy]) => [
+          Math.max(0, Math.min(640, x + dx)),
+          Math.max(0, Math.min(420, y + dy)),
+        ]),
+      ];
+    }
+    let shape = null;
     const saved = await frame(turn).catch(() => null);
     if (!current()) return;
     if (!restored && saved) lines = saved.lines;
@@ -158,6 +197,11 @@ const GameInk = (() => {
         sessionStorage.setItem(cacheKey, JSON.stringify({ turn, lines }));
       } catch {}
     }
+    if (!restored && !saved && !base && twist === "doodle") {
+      lines.push(stamp(["circle", "box", "triangle"][state.round_index % 3], 220, 195));
+      renderTools();
+      changed();
+    }
     if (restored) changed();
     function changed() {
       if (pointer === null) saveDraft();
@@ -185,6 +229,15 @@ const GameInk = (() => {
       }
       if (lines.length >= 512) {
         status.textContent = "Stroke limit reached. Undo or clear.";
+        return;
+      }
+      if (shape) {
+        lines.push(stamp(shape, ...point(e)));
+        redo = [];
+        shape = null;
+        panel.querySelectorAll("[data-stamp]").forEach((b) => b.removeAttribute("aria-pressed"));
+        renderTools();
+        changed();
         return;
       }
       pointer = e.pointerId;
@@ -216,6 +269,14 @@ const GameInk = (() => {
       const button = e.target.closest("button");
       if (!button || pointer !== null) return;
       const d = button.dataset;
+      if (d.stamp) {
+        shape = shape === d.stamp ? null : d.stamp;
+        panel
+          .querySelectorAll("[data-stamp]")
+          .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.stamp === shape)));
+        status.textContent = shape ? "Tap the canvas to place" : "Ready";
+        return;
+      }
       if (d.color !== undefined) color = +d.color;
       if (d.size !== undefined) size = +d.size;
       if (d.tool === "expand") {
@@ -254,6 +315,42 @@ const GameInk = (() => {
     };
   }
 
+  // Keep this tab's pictures across a controller refresh. A rematch starts a new album.
+  let album;
+  function restore(state) {
+    if (!state.party?.festival) return;
+    const id = state.party.album;
+    if (!id) return;
+    if (album === id) {
+      // A retry replaces the previous attempt at this round.
+      if (state.phase === "prepare") {
+        for (const [turn, item] of gallery) {
+          if (item.round === state.round_index + 1) gallery.delete(turn);
+        }
+      }
+      return;
+    }
+    album = id;
+    gallery.clear();
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("night-gallery:" + code));
+      if (saved?.id === album) {
+        for (const [turn, item] of saved.pictures) {
+          if (/^data:image\/png;base64,/.test(item.src) && Number.isInteger(item.round))
+            gallery.set(turn, item);
+        }
+      } else sessionStorage.removeItem("night-gallery:" + code);
+    } catch {}
+  }
+  function savePicture(state, turn, src, lines) {
+    gallery.set(turn, { src, answer: state.round.answer, round: state.round_index + 1, lines });
+    if (album) {
+      try {
+        sessionStorage.setItem("night-gallery:" + code, JSON.stringify({ id: album, pictures: [...gallery] }));
+      } catch {}
+    }
+  }
+
   function watch(state) {
     const board = app.querySelector(".draw-display-panel");
     const turn = state.round?.turn;
@@ -261,6 +358,21 @@ const GameInk = (() => {
       gallery.clear();
       galleryIndex = -1;
       gallerySlide = undefined;
+    }
+    if (
+      state.party?.festival &&
+      state.phase === "reveal" &&
+      state.round?.mode === "draw" &&
+      role === "player"
+    ) {
+      try {
+        const draft = JSON.parse(sessionStorage.getItem("adventure-ink:" + code));
+        if (draft?.turn === turn && draft.lines.length) {
+          const local = Object.assign(document.createElement("canvas"), { width: 640, height: 420 });
+          paint(local, draft.lines);
+          savePicture(state, turn, local.toDataURL(), draft.lines);
+        }
+      } catch {}
     }
     if (!board || !turn) {
       watched = null;
@@ -297,12 +409,7 @@ const GameInk = (() => {
       if (state.phase !== "reveal") return;
       const src = active.version ? canvas.toDataURL() : state.round.drawing;
       if (src && (active.lines?.length ?? 1)) {
-        gallery.set(turn, {
-          src,
-          answer: state.round.answer,
-          round: state.round_index + 1,
-          lines: active.lines,
-        });
+        if (!state.party?.festival || !gallery.has(turn)) savePicture(state, turn, src, active.lines);
       }
       if (turn !== lastReplay) {
         lastReplay = turn;
@@ -406,5 +513,15 @@ const GameInk = (() => {
     details.querySelector("button").onclick = collage;
     app.querySelector(".display-final,.finished-stage")?.append(details);
   }
-  return { pictures:()=>Array.from(gallery.values()), editor, attach, watch, showGallery, replay, present, live: () => Boolean(watched?.version) };
+  return {
+    restore,
+    pictures: () => Array.from(gallery.values()),
+    editor,
+    attach,
+    watch,
+    showGallery,
+    replay,
+    present,
+    live: () => Boolean(watched?.version),
+  };
 })();

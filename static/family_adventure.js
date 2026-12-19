@@ -53,6 +53,7 @@ const Adventure = (() => {
     if (!p?.marks || s.viewer.controller_role !== "couch" || role === "display") return "";
     const available = [];
     const add = (key, label) => {
+      if (p.untimed && ["risk", "time", "hint"].includes(key)) return;
       if (!p.spent.includes(key)) available.push(btn(label, "power", key));
     };
     if (s.phase === "prepare" && !p.finale && !s.family.opened) add("risk", "Double points · half time");
@@ -73,12 +74,12 @@ const Adventure = (() => {
     if (!p?.marks) return "";
     return `<strong>Parent controls</strong>
    ${role === "host" && s.viewer.is_host ? btn("Replace phone", "replace-family") + `<a class="bee-button secondary" target="_blank" rel="noopener" href="${gameBase}/display/${encodeURIComponent(code)}">Open TV</a>` : ""}
-   ${btn(p.adaptive ? "Use fixed time from next turn" : "Adapt time from next turn", "adaptive", !p.adaptive)}
+   ${p.untimed ? "" : btn(p.adaptive ? "Use fixed time from next turn" : "Adapt time from next turn", "adaptive", !p.adaptive)}
    ${btn(p.auto ? "Use manual next" : "Auto next · 5s", "auto", !p.auto)}
    ${s.phase === "prepare" && !p.finale ? `<strong>Change ${escapeHTML(s.family.lead)}’s level &amp; redeal</strong>${["Little Sparks", "Kids", "Whole Family", "Bible Experts"].map((label, i) => btn(label, "assist-level", ["little", "kids", "family", "expert"][i])).join("")}` : ""}
-   ${s.phase === "round" && !p.spent.includes("time") ? btn("Add 20 seconds", "power", "time") : ""}
+   ${s.phase === "round" && !p.untimed && !p.spent.includes("time") ? btn("Add 20 seconds", "power", "time") : ""}
    ${s.phase === "reveal" && p.undo ? btn("Correct score", "undo") : ""}
-   ${s.phase === "prepare" && !p.finale ? btn("Switch activity", "change-mode") : ""}
+   ${s.phase === "prepare" && !p.studio && !p.finale ? btn("Switch activity", "change-mode") : ""}
    ${s.phase === "prepare" && p.can_swap ? btn("Skip this prompt", "swap") : ""}
    <small>Gold requires solving the finale. Earn 10 extra points from the third solve in a row. Use one shared power of each kind. A retry uses this seat’s swap.</small>`;
   }
@@ -119,8 +120,8 @@ const Adventure = (() => {
         }
       }
     }
-    if (s.phase === "round" && s.round_deadline) {
-      const elapsed = Math.max(0, s.timer_seconds - (s.round_deadline - now));
+    if (s.phase === "round" && (s.round_deadline || p.untimed)) {
+      const elapsed = p.untimed ? now - p.started : Math.max(0, s.timer_seconds - (s.round_deadline - now));
       const order = s.family.order;
       const index = (s.round_index + Math.min(order.length - 2, Math.floor(elapsed / 8))) % order.length;
       app
@@ -348,6 +349,7 @@ const StoryTrail = (() => {
             "trio",
             "line",
             "mystery",
+            "doodle",
           ]
             .filter((k) => !p.single || k !== "blind")
             .map(

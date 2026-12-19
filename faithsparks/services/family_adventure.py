@@ -1,5 +1,6 @@
 """Family adventure rules shared by the dealer, controller and display."""
 
+import secrets
 from collections import Counter
 from functools import lru_cache
 from itertools import permutations
@@ -155,6 +156,12 @@ def reset(room):
     n = len(room["rounds"]) - 1
     # A strong first lap earns progress. Gold always requires a solved finale.
     factor = {"gentle": 0.85, "classic": 1, "stretch": 1.1}[room["target"]]
+    if room.get("festival") and room["target"] == "classic":
+        factor -= (
+            0.12
+            * sum(level in ("little", "kids") for level in room["levels"])
+            / len(room["levels"])
+        )
     marks = [
         round((n * rate + extra) * factor / 25) * 25
         for rate, extra in [(45, 0), (75, 75), (95, 150)]
@@ -190,6 +197,7 @@ def public(room):
     score = sum(r["points"] for r in room["round_results"]) + 25 * int(room["kindness"])
     return {
         **trails.scene(room),
+        **(festival_state(room) if room.get("festival") else {}),
         "single": room.get("single", False),
         "marks": room["marks"],
         "medal": medal(room, score),
@@ -222,7 +230,7 @@ def correct_result(room):
     room["streak"] = room["before_streak"]
     from .family_party import points
 
-    award = points(room) if correct else 0
+    award = points(room) if correct else support(room)
     player["score"] += award
     r.update(
         points=award,
@@ -241,7 +249,26 @@ def control(room, action, value, now):
     phase = room["phase"]
     i = room["round_index"]
     card = room["rounds"][i]
-    if action == "adaptive" and type(value) is bool:
+    if (
+        action == "stage"
+        and room.get("festival")
+        and phase == "prepare"
+        and i == len(room["rounds"]) - 1
+        and room["challenge_step"] < 3
+    ):
+        step = room["challenge_step"]
+        if value != "skip":
+            if step == 2:
+                if value != [
+                    room["round_results"][j]["answer"]
+                    for j in (0, len(room["round_results"]) // 2, -1)
+                ]:
+                    raise ValueError("Try again, starting with the earliest card.")
+            elif value != "done":
+                raise ValueError("Choose done or skip.")
+            room["stars"] += 1
+        room["challenge_step"] += 1
+    elif action == "adaptive" and type(value) is bool:
         room["adaptive"] = value
     elif (
         action == "twist"
@@ -266,7 +293,13 @@ def control(room, action, value, now):
     elif action == "undo" and phase == "reveal" and now < (room.get("undo_until") or 0):
         correct_result(room)
     elif action == "power" and value in POWERS and value not in room["spent"]:
-        live = phase == "round" and room["round_deadline"] > now
+        if room.get("festival") and phase == "round" and room["round_started_at"] > now:
+            raise ValueError("Wait for the countdown.")
+        if room.get("untimed") and value in ("time", "risk", "hint"):
+            raise ValueError("Play at your own pace.")
+        live = phase == "round" and (
+            room.get("untimed") or room.get("round_deadline", 0) > now
+        )
         if value == "time" and live:
             room["round_deadline"] += 20
             room["timer_seconds"] += 20
@@ -301,7 +334,8 @@ def control(room, action, value, now):
             and public(room)["retry"]
             and room["last_result"]["outcome"] != "correct"
         ):
-            room["round_results"].pop()
+            previous = room["round_results"].pop()
+            room["players"][previous["player_id"]]["score"] -= previous["points"]
             room["streak"] = room["before_streak"]
             room.pop("last_result", None)
         else:
@@ -339,3 +373,99 @@ def recap(room):
             (r["reference"] for r in reversed(results) if r.get("reference")), ""
         ),
     }
+
+
+def groups(room, rng):
+    """Keep a cooperative task in every three-turn window."""
+    cards = room["rounds"][:-1]
+    variants = {
+        "draw": ["relay", "finish"],
+        "clue": ["chain", "story"],
+        "act": ["sculpture", "orchestra", "director"],
+        "guess": ["memory", "lineup", "vote"],
+    }
+    gap = 0
+    for i, c in enumerate(cards):
+        mode = c["mode"]
+        if room.get("studio"):
+            c["special"] = ("doodle", "relay", "trio", "finish", "line", "mystery")[
+                i % 6
+            ]
+        if c.get("special") not in variants[mode]:
+            gap += 1
+            if gap < 3:
+                continue
+            c["special"] = rng.choice(variants[mode])
+        gap = 0
+    room["puzzle_order"] = rng.choice(list(permutations(range(3)))[1:])
+    room["album"] = secrets.token_hex(8)
+    room["map_art"] = []
+    hidden = {card["answer"] for card in room["rounds"] + room["reserves"]}
+    for step in range(3):
+        beat = trails.chapter(room, (step * len(cards) + 2) // 3)
+        words = beat["words"] if beat else list(trails.ART)
+        options = [w for w in words if w in trails.ART and w not in hidden]
+        if not options:
+            options = [w for w in trails.ART if w not in hidden]
+        word = rng.choice(options)
+        room["map_art"].append(trails.ART[word])
+        hidden.add(word)
+
+
+def challenge(room):
+    # The shared puzzle uses only already-revealed answers.
+    results = room["round_results"]
+    indices = [0, len(results) // 2, len(results) - 1]
+    choices = [results[i]["answer"] for i in indices]
+    return {
+        "step": room["challenge_step"],
+        "stars": room["stars"],
+        "choices": [choices[i] for i in room["puzzle_order"]],
+        "act": choices[0],
+        "draw": choices[1],
+    }
+
+
+def festival_state(room):
+    i = room["round_index"]
+    last = len(room["rounds"]) - 1
+    beat = trails.chapter(room, i)
+    route = trails.TRAILS.get(room.get("trail"))
+    return {
+        "festival": True,
+        "album": room["album"],
+        "studio": room.get("studio", False),
+        "untimed": room.get("untimed", False),
+        "recovery": room.get("rescue_turn", False),
+        "stars": room.get("stars", 0) if i == last else 0,
+        "challenge": challenge(room)
+        if i == last and room["phase"] == "prepare"
+        else None,
+        "map": [b[0] for b in route[1]]
+        if route
+        else ["Gather", "Explore", "Celebrate"],
+        "map_art": room["map_art"],
+        "chapter": min(2, 3 * i // last),
+        "intro": beat["text"]
+        if beat
+        and room["phase"] == "prepare"
+        and (not i or trails.chapter(room, i - 1)["step"] != beat["step"])
+        else "",
+        "started": room.get("round_started_at") if room["phase"] == "round" else None,
+    }
+
+
+def support(room):
+    if not room.get("festival"):
+        return 0
+    if room["round_index"] == len(room["rounds"]) - 1:
+        return 25 * room.get("stars", 0)
+    if room.get("untimed"):
+        return 0
+    return (
+        25
+        if room.get("buddy")
+        or room.get("clue_index", 0) >= 2
+        or room.get("rescue_turn")
+        else 0
+    )

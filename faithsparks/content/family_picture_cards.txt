@@ -186,3 +186,39 @@ Letter|write and seal an envelope|a stamped envelope|Mail carrying a written mes
 Garden|dig and water a row of plants|flowers and vegetables in rows|A patch where you tend plants|grow flowers plants
 Picnic|spread a blanket and unpack lunch|food on a blanket outdoors|A meal eaten outside on the ground|food blanket outside
 Feast|serve many dishes and pat a full tummy|a long table piled with dishes|A big celebratory meal|dinner food party
+@Story play · On the move
+Walking|take slow steps across the room|two shoes and a dotted trail|One foot goes in front of the other|feet steps shoes
+Running|pump your arms and move quickly in place|a person with bent knees and speed lines|A race starts with this|fast race feet
+Climbing|reach overhead and pull yourself up|a person halfway up a ladder|You do this to reach a high place|up ladder high
+Carrying|lift an imaginary heavy box and move it|someone holding a box with both arms|You do this to take a load somewhere|lift hold load
+Searching|shade your eyes and look under a chair|a magnifying glass over tiny tracks|You do this when something goes missing|find look lost
+Following|copy the steps of someone ahead|two people on the same path|Someone else is leading|behind leader trail
+Pointing|stretch one finger toward a distant hill|one long finger and three curled ones|This shows another person which way to go|finger show direction
+Marching|lift your knees high in rhythm|a row of boots stepping together|Soldiers do this together|soldier step rhythm
+@Story play · Friends
+Praying|fold your hands and bow your head|two palms pressed together|You can talk to God this way|God hands talk
+Thanking|place your hands over your heart and nod|a smile and a heart over a present|You might do this after receiving a gift|gift grateful appreciate
+Hiding|duck behind an imaginary curtain|two eyes peeking from behind a tree|The seeker is trying to find you|seek find secret
+Waiting|check your wrist and tap one foot|someone standing beside a clock|You need patience for this|time patience clock
+Cheering|pump both fists in the air|arms raised beside a finish line|Fans do this for their team|team shout fans
+Sleeping|rest your cheek on both hands|a closed eye over a pillow|You often dream while doing this|bed night dream
+Crying|wipe both cheeks and sniff|a face with drops under its eyes|Tears can be happy or sad|tear sad eye
+Kneeling|lower yourself carefully onto one knee|a person with one knee on the ground|You might do this to pray|knee ground pray
+@Story play · Working together
+Building|stack imaginary blocks carefully|a half-finished wall and a pile of bricks|This turns a plan into a house|make house bricks
+Gathering|scoop small handfuls into a pile|several arrows toward one heap of grain|You bring scattered things together|collect pile bring
+Pouring|tip a pitcher over a glass|a stream from a tilted jug into a cup|You might do this with a drink|water cup tip
+Eating|lift a pretend spoon and chew|a fork beside an open mouth|You do this when hungry|food chew mouth
+Drinking|lift a pretend glass and swallow|a straw going from a cup to lips|You do this when thirsty|water thirst cup
+Cooking|stir a hot pot and taste it|a pan over flames with rising steam|This gets a meal ready|meal kitchen heat
+Rowing|pull two imaginary oars toward you|a small vessel with paddles on both sides|This can move a boat without a sail|boat paddle oar
+Swimming|sweep both arms through pretend waves|a head above waves and one curved arm|You can do this in a pool|water pool float
+@Story play · The big outdoors
+Footprints|step in pretend mud and look back|a trail of shoe shapes|These can show where someone walked|tracks feet shoes
+Sand|let tiny grains trickle between your fingers|a beach with a little castle|This gets between your toes at the beach|beach grains desert
+Feather|float slowly down and tickle your arm|a pointed oval with a long stem and fine lines|A bird has many of these|bird tickle wing
+Nest|arrange twigs in a circle and settle in|a bowl of sticks with eggs inside|A bird builds this home|bird egg home
+Waves|raise and lower your arms like rolling hills|three curling lines across the sea|These can rock a boat|ocean water sea
+Path|trace a winding route and follow it|two curving lines through trees|A trail through the woods|trail walk road
+Shade|step under an imaginary tree and cool off|a dark patch beneath a tree|A good place to escape the hot sun|sun shadow tree
+Field|scatter seeds across a wide area|long rows of plants under a fence|A farmer grows crops here|farmer crops grass

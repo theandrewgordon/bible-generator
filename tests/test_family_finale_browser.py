@@ -12,8 +12,12 @@ from faithsparks.views import act_it_out as game
 
 
 @pytest.mark.skipif(not os.environ.get("GAME_BROWSER"), reason="requires Playwright")
-@pytest.mark.parametrize("size", [4, 5, 6])
-def test_pass_and_play(monkeypatch, tmp_path, size):
+@pytest.mark.parametrize(
+    "size,studio",
+    [pytest.param(n, False, id=str(n)) for n in (4, 5, 6)]
+    + [pytest.param(4, True, id="studio")],
+)
+def test_pass_and_play(monkeypatch, tmp_path, size, studio):
     from playwright.sync_api import sync_playwright
 
     host, _ = single(monkeypatch, size)
@@ -43,6 +47,9 @@ def test_pass_and_play(monkeypatch, tmp_path, size):
             pad.select_option("#circle-form [name=trail]", "david")
             pad.check(f"#circle-form [name=family_size][value='{size}']")
             pad.click("#circle-form summary")
+            if studio:
+                pad.select_option("#circle-form [name=playlist]", "studio")
+                pad.select_option("#circle-form [name=clock]", "off")
             pad.fill("[name=seat1]", "Sam")
             pad.click(".pick-pal >> nth=0")
             pad.select_option("[name=level1]", "little")
@@ -51,21 +58,44 @@ def test_pass_and_play(monkeypatch, tmp_path, size):
             pad.click("#circle-form button[type=submit]")
             pad.wait_for_selector("#start-game:enabled")
             assert not pad.locator(".controller-invites").count()
-            assert pad.locator(".lobby-stage h1").inner_text() == "Pass & play"
+            assert pad.locator(".lobby-stage h1").inner_text() == (
+                "Drawing studio" if studio else "Pass & play"
+            )
             pad.screenshot(path=tmp_path / "lobby.png")
             pad.click("#start-game")
             for i in range(2 * size + 1):
                 pad.wait_for_selector(".circle-handoff")
                 assert not pad.locator(".secret-prompt-card").count()
                 mode = pad.evaluate("latestState.round.mode")
-                if mode == "draw":
+                if mode == "draw" and not studio:
                     assert pad.locator(".twist-pick option[value=blind]").count() == 0
                     pad.select_option(".twist-pick select", "classic")
                     pad.wait_for_function("!latestState.party.special")
                 if mode != "guess":
                     pad.click("[data-show=uncover]")
                     pad.wait_for_selector(".secret-prompt-card")
+                if i == 2 * size:
+                    pad.click(".stage-actions button:first-child")
+                    pad.wait_for_selector('h1:has-text("Pass the picture")')
+                    pad.click(".stage-actions button:first-child")
+                    pad.wait_for_selector("[data-choice]")
+                    puzzle = pad.evaluate("latestState.party.challenge")
+                    choices = puzzle["choices"].copy()
+                    for word in (puzzle["act"], puzzle["draw"]):
+                        choice = choices.index(word)
+                        choices[choice] = None
+                        pad.click(f'[data-choice="{choice}"]')
+                    choice = next(i for i, w in enumerate(choices) if w)
+                    pad.click(f'[data-choice="{choice}"]')
+                    pad.click("#order-check")
+                    pad.wait_for_selector("#ready-round")
+                assert pad.locator("#ready-round").evaluate(
+                    "el=>el.getBoundingClientRect().bottom<=innerHeight"
+                )
                 pad.click("#ready-round")
+                pad.wait_for_function(
+                    "latestState.phase==='round'&&!document.querySelector('#act-app').inert"
+                )
                 if mode == "guess":
                     pad.wait_for_selector(".picture-board")
                     pad.click("#reveal-clue")
@@ -81,7 +111,11 @@ def test_pass_and_play(monkeypatch, tmp_path, size):
                     pad.click("#show-judge-answer")
                 if mode == "draw":
                     pad.wait_for_selector("#draw-canvas")
-                    pad.wait_for_timeout(3200)
+                    if studio and i == 0:
+                        pad.click("[data-stamp=box]")
+                        pad.locator("#draw-canvas").click()
+                    if not studio:
+                        pad.wait_for_timeout(3200)
                     pen = pad.locator("#draw-canvas")
                     pen.scroll_into_view_if_needed()
                     b = pen.bounding_box()
@@ -103,16 +137,24 @@ def test_pass_and_play(monkeypatch, tmp_path, size):
                 pad.wait_for_selector("#next-round")
                 if mode == "draw":
                     pad.wait_for_timeout(500)
+                assert pad.locator("#next-round").evaluate(
+                    "el=>el.getBoundingClientRect().bottom<=innerHeight"
+                )
                 pad.click("#next-round")
             pad.wait_for_selector(".memory-stats")
             assert pad.locator(".certificates article").count() == size
             assert pad.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            pad.click(".step-forward")
+            if studio:
+                pad.click("#browse-art")
+                assert pad.locator(".pick-art").count() == 4
             for n in range(size):
                 pad.click(f'[data-seat="{n}"] button:first-child')
             pad.wait_for_selector("h2:has-text('Family favorites')")
             pad.evaluate("window.scrollTo(0,0)")
             pad.screenshot(path=tmp_path / "results.png")
-            pad.click(".night-buttons [data-show=page]")
+            pad.click(".steps-panel nav button:nth-child(3)")
+            pad.click(".steps-panel [data-show=page]")
             pad.wait_for_selector(".encore .hero-pal")
             pad.wait_for_timeout(600)
             pad.screenshot(path=tmp_path / "spotlight.png")
@@ -125,9 +167,11 @@ def test_pass_and_play(monkeypatch, tmp_path, size):
             pad.evaluate("window.offset=120000")
             pad.wait_for_selector(".encore", state="detached")
             pad.evaluate("Date.now=window.realTime")
-            pad.click(".night-buttons [data-show=page]")
+            pad.click(".steps-panel nav button:nth-child(3)")
+            pad.click(".steps-panel [data-show=page]")
             pad.click(".encore button")
             pad.wait_for_selector(".encore", state="detached")
+            pad.click(".steps-panel nav button:last-child")
             pad.click("#make-card")
             pad.wait_for_selector(".postcard .primary:enabled")
             assert not pad.is_checked("#include-names")
@@ -137,7 +181,7 @@ def test_pass_and_play(monkeypatch, tmp_path, size):
             download.value.save_as(tmp_path / "memory.png")
             assert (tmp_path / "memory.png").read_bytes().startswith(b"\x89PNG")
             pad.click(".postcard .text-button")
-            pad.click("#play-again")
+            pad.click("#new-story" if studio else "#play-again")
             pad.wait_for_selector("#start-game:enabled")
             assert not pad.locator(".ink-gallery").count()
             pad.goto(url + "/family-game-night/play")
@@ -148,6 +192,85 @@ def test_pass_and_play(monkeypatch, tmp_path, size):
             pad.click("#forget-family")
             pad.reload()
             assert not pad.input_value("[name=seat1]")
+            assert not errors
+            browser.close()
+    finally:
+        server.shutdown()
+
+
+@pytest.mark.skipif(not os.environ.get("GAME_BROWSER"), reason="requires Playwright")
+def test_shared_studio(monkeypatch, tmp_path):
+    """Two laps of four drawings must reach both screens."""
+    from playwright.sync_api import sync_playwright
+    from test_game_show import setup_game
+
+    code, clients = setup_game(
+        monkeypatch,
+        quick_start="1",
+        edition="together",
+        family_size="4",
+        laps="2",
+        playlist="studio",
+        clock="off",
+        trail="ark",
+    )
+    server = make_server("127.0.0.1", 0, app, threaded=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    errors = []
+    try:
+        with sync_playwright() as p:
+            browser = getattr(p, os.environ["GAME_BROWSER"]).launch(
+                executable_path=os.getenv("GAME_BROWSER_PATH")
+            )
+            tv = browser.new_page(viewport={"width": 1280, "height": 720})
+            pad = browser.new_page(
+                viewport={"width": 375, "height": 812}, has_touch=True
+            )
+            for page, role, path in [(tv, "owner", "display"), (pad, "couch", "play")]:
+                page.set_default_timeout(13000)
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.context.add_cookies(
+                    [
+                        {"name": c.key, "value": c.value, "url": url}
+                        for c in clients[role]._cookies.values()
+                    ]
+                )
+                page.goto(url + f"/group-games/act-it-out/{path}/{code}")
+            pad.click("#start-game")
+            for i in range(8):
+                pad.click("[data-show=uncover]")
+                pad.click("#ready-round")
+                canvas = pad.locator("#draw-canvas")
+                canvas.scroll_into_view_if_needed()
+                rect = canvas.bounding_box()
+                pad.mouse.move(rect["x"] + 20, rect["y"] + 30)
+                pad.mouse.down()
+                pad.mouse.move(rect["x"] + 90 + i * 10, rect["y"] + 110, steps=8)
+                pad.mouse.up()
+                pad.wait_for_selector("[data-tool=undo]:enabled")
+                pad.wait_for_timeout(900)
+                pad.click("#correct-round")
+                pad.click("#next-round")
+            for step in range(3):
+                pad.wait_for_function(f"latestState.party.challenge?.step==={step}")
+                pad.click(".stage-actions button:last-child")
+            pad.click("#ready-round")
+            pad.click("#show-judge-answer")
+            pad.click("#correct-round")
+            pad.click("#next-round")
+            tv.wait_for_selector(".art-grid figure:nth-child(6)")
+            tv.screenshot(path=tmp_path / "gallery.png")
+            tv.wait_for_selector(".art-grid figcaption:has-text('#8 ')")
+            pad.reload()
+            pad.click(".step-forward")
+            assert pad.locator(".pick-art img").count() == 4
+            pad.click("#browse-art")
+            assert pad.locator(".pick-art img").count() == 4
+            pad.click('[data-seat="0"] button:last-child')
+            for n in (1, 2, 3):
+                pad.click(f'[data-seat="{n}"] button:last-child')
+            tv.wait_for_selector(".trail-ribbon:has-text('Family favorites')")
             assert not errors
             browser.close()
     finally:

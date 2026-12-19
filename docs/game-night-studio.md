@@ -88,3 +88,15 @@ Select **Just this device** to create and claim the family controller together. 
 Finish, vote, then choose **Start victory lap**. The phone and TV follow a common start time with five seconds per spotlight, a chance to act out a highlight, any winning drawings and a final cheer. Back to results exits early. The recap is computed from final scored turns. The keepsake is rendered locally as a 1200 × 1200 PNG. It omits nicknames and drawings unless explicitly selected. Gallery pictures live in the tab that saw the reveals. Save before a rematch or reload. Share opens the device share sheet when file sharing is supported.
 
 Run tests/test_family_finale.py for pairing, permissions and scoring. Run tests/test_family_finale_browser.py with GAME_BROWSER=chromium or webkit for setup, saved preferences, a complete 4–6 seat game, gallery voting, victory lap, export and rematch.
+
+## Everybody Plays (4A and 4B)
+
+New family games opt in with the together edition. In-progress rooms use the rules they started with. Choose a story or a mix, one device or shared TV, and mixed activities or Drawing studio. Relaxed games have no round deadline or clue deduction. The studio keeps drawing turns and the shared final puzzle.
+
+The dealer remembers up to five deals within a room. It favors story props and actions, then freshness. Short decks can repeat cards. In mixed games the initial deal includes a cooperative activity in each three-turn window. Manual activity and twist changes can override this. After two misses the next regular solve earns an extra 50 points. Timed games can earn 25 effort points for using help, reaching the third clue or tackling a recovery turn.
+
+The family reenacts an earlier answer, draws another in the air, orders three revealed answers and solves a final picture. The first two activities use the family's own verdict. Each preliminary stage earns 25 points or can be skipped. Only the final picture has a countdown, 45 seconds in timed games.
+
+At the finish, tap a drawing for each voter. Larger galleries paginate on the phone and rotate on TV. The gallery uses session storage in the current tab, with a fresh album on rematch. Storage limits, a new tab or a replacement device may leave some pictures unavailable. Download the collage or keepsake before starting again. A surprise story switches back to mixed activities.
+
+Run tests/test_everybody.py for rematches and scoring. The opt-in tests in tests/test_family_finale_browser.py exercise four through six seats, touch drawing, voting, PNG export and a separate TV and controller with a gallery reload.

@@ -5,7 +5,19 @@
   const remember = document.getElementById("remember-family"),
     forget = document.getElementById("forget-family"),
     note = document.getElementById("crew-note");
-  const fields = ["device", "family_size", "laps", "ages", "adaptive", "pace", "target", "advance", "trail"];
+  const fields = [
+    "playlist",
+    "clock",
+    "device",
+    "family_size",
+    "laps",
+    "ages",
+    "adaptive",
+    "pace",
+    "target",
+    "advance",
+    "trail",
+  ];
   const seats = Array.from({ length: 6 }, (_, i) => i + 1);
   const field = (k) => form.elements.namedItem(k);
   function unavailable() {

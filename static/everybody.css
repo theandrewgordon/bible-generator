@@ -1,0 +1,479 @@
+.everybody .story-map {
+  display: flex;
+  align-items: start;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+  margin: 8px auto;
+  color: #262353;
+  font: 750 0.85rem/1.15 system-ui;
+}
+.story-map > div {
+  display: grid;
+  position: relative;
+  gap: 6px;
+  flex: 1;
+  max-width: 140px;
+}
+.story-map > div + div:before {
+  content: "";
+  width: 14px;
+  height: 5px;
+  background: #f4bf44;
+  position: absolute;
+  top: 25%;
+  right: 100%;
+}
+.story-map img {
+  width: 100%;
+  border-radius: 12px;
+  aspect-ratio: 1.6;
+  object-fit: cover;
+  filter: grayscale(0.9);
+  opacity: 0.55;
+}
+.story-map .visited img,
+.story-map .here img {
+  filter: none;
+  opacity: 1;
+}
+.story-map .here img {
+  outline: 3px solid #f4bf44;
+}
+.chapter-intro,
+.quest-kicker {
+  font: 750 1rem/1.3 system-ui;
+  color: #332469;
+}
+.chapter-intro button,
+.order-puzzle button {
+  font: inherit;
+  padding: 10px;
+  border: 0;
+  border-radius: 14px;
+  color: #322468;
+  background: #ffe391;
+  cursor: pointer;
+}
+.everybody .team-challenge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 66dvh;
+}
+.quest-stars {
+  font-size: 3rem;
+  color: #ffc533;
+  text-shadow: 0 2px #944219;
+}
+.order-puzzle,
+.stage-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.order-puzzle button {
+  min-height: 52px;
+}
+.order-puzzle button[aria-pressed="true"] {
+  background: #256157;
+  color: white;
+}
+.stage-actions button:last-child {
+  background: #f0edff;
+  color: #372e69;
+}
+body.everybody.party-phone .game-shell {
+  padding-top: 44px;
+  padding-bottom: 175px;
+}
+body.everybody.party-phone .circle-handoff {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  min-height: 0;
+}
+body.everybody.party-phone .circle-handoff h1 {
+  font-size: clamp(22px, 4dvh, 34px);
+}
+body.everybody.party-phone .circle-handoff p {
+  font-size: 1rem;
+  margin: 3px 0;
+}
+body.everybody.party-phone .circle-handoff .circle-buttons {
+  width: 100%;
+  gap: 7px;
+  margin: 0;
+}
+body.everybody.party-phone
+  .circle-handoff.peeking
+  :is(.party-banner, .round-meta, .trail-ribbon, .chapter-intro, .expedition),
+body.everybody.party-phone .peeking > p {
+  display: none;
+}
+body.everybody.party-phone .circle-handoff .secret-prompt-card {
+  border: 2px solid #ffcd60;
+  padding: 12px;
+  border-radius: 20px;
+}
+body.everybody.party-phone .circle-handoff .secret-prompt-card h2 {
+  font: 900 clamp(28px, 4vh, 44px)/1.1 system-ui;
+}
+body.everybody.party-phone .circle-handoff .go-turn,
+body.everybody.party-phone .stage-actions {
+  position: fixed;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 22px), 595px);
+  min-height: 54px;
+  z-index: 910;
+  box-shadow:
+    0 0 0 9px white,
+    0 -9px 30px #18123b44;
+}
+body.everybody.party-phone .stage-actions {
+  background: white;
+  border-radius: 12px;
+}
+body.everybody.party-phone .stage-actions button:first-child {
+  flex: 1;
+}
+body.everybody.party-phone .circle-handoff .expedition {
+  display: none;
+}
+body.everybody.party-phone .circle-handoff .pal {
+  max-height: 64px;
+}
+body.everybody.party-phone .circle-handoff .party-banner {
+  margin: 2px;
+  font-size: 0.93rem;
+}
+body.everybody.party-phone .circle-handoff .trail-ribbon {
+  font-size: 0.85rem;
+  padding: 6px 10px;
+  margin: 0;
+}
+body.everybody.party-phone .answer-dock {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 620px);
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  z-index: 930;
+  background: white;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -5px 22px #16274733;
+}
+body.everybody.party-phone .answer-dock .advance-bar {
+  display: flex;
+  grid-column: 1/-1;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: 0.88rem;
+}
+body.everybody.party-phone .answer-dock .advance-bar:empty {
+  display: none;
+}
+body.everybody.party-phone .answer-dock .bee-button {
+  padding: 6px;
+  font-size: 0.95rem;
+  margin: 0;
+  min-height: 48px;
+}
+body.everybody.party-phone .answer-dock #next-round:last-child {
+  grid-column: 1/-1;
+}
+.everybody .score-pop {
+  display: block;
+  width: fit-content;
+  color: #fff3bc;
+  background: #392876;
+  border-radius: 20px;
+  padding: 0.45em 0.9em;
+  margin: 0 auto;
+}
+body.everybody.party-phone .act-reveal-stage > p {
+  display: none;
+}
+body.everybody.party-phone .act-reveal-stage .celebration-mark {
+  display: none;
+}
+body.everybody.party-phone .act-reveal-stage .draw-display-panel canvas {
+  max-height: 28dvh;
+  max-width: 100%;
+  height: auto;
+}
+body.everybody.party-phone .act-reveal-stage .expedition {
+  display: none;
+}
+body.everybody .stamps {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+body.everybody .stamps button {
+  font-size: 22px;
+  line-height: 1;
+  padding: 4px;
+  min-width: 40px;
+}
+body.everybody.party-phone .studio:not(.expanded) .ink-tools {
+  gap: 5px;
+}
+body.everybody.party-phone .studio:not(.expanded) #send-drawing {
+  display: none;
+}
+body.everybody.counting .stage-count {
+  pointer-events: auto;
+  background: #160e3df7;
+}
+body.everybody[data-role="display"] .story-map {
+  color: white;
+  font-size: 2.3vmin;
+  width: min(74vw, 980px);
+  gap: 2vw;
+}
+body.everybody[data-role="display"] .story-map > div {
+  max-width: 24vh;
+}
+body.everybody[data-role="display"] .story-map img {
+  max-height: 10vh;
+}
+body.everybody[data-role="display"]
+  :is(.chapter-intro, .quest-kicker, .team-challenge strong, .team-challenge p, .order-puzzle) {
+  font-size: clamp(20px, 3.6vmin, 48px);
+  color: white;
+  max-width: 78vw;
+  margin: 0;
+}
+body.everybody[data-role="display"] .team-challenge h1 {
+  font-size: 7vmin;
+}
+body.everybody[data-role="display"] .quest-stars {
+  font-size: 9vmin;
+}
+body.everybody[data-role="display"] .game-shell .circle-handoff {
+  gap: 1vh;
+  padding: 3vh 6vw;
+}
+body.everybody[data-role="display"] .circle-handoff:not(.team-challenge) h1 {
+  font-size: 5vh;
+  margin: 0;
+}
+body.everybody[data-role="display"] .circle-handoff .trail-ribbon {
+  display: none;
+}
+body.everybody[data-role="display"] .circle-handoff .party-trail img {
+  width: 6vh;
+}
+body.everybody[data-role="display"] .circle-handoff .party-trail {
+  margin: 0;
+}
+body.everybody[data-role="display"] .act-display-round:not(.circle-handoff) .act-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  width: 12vmin;
+  height: 12vmin;
+  color: white;
+  background:
+    radial-gradient(closest-side, #211b50 85%, transparent 86%),
+    conic-gradient(#ffdc60 var(--time), #ffffff33 0);
+  padding: 0;
+  box-shadow: none;
+}
+body.everybody[data-role="display"] .act-timer.display strong {
+  color: white;
+  font-size: 4.6vmin !important;
+}
+body.everybody[data-role="display"] .act-timer.display span {
+  font-size: 1.5vmin;
+}
+body.everybody[data-role="display"] .display-stage .score-pop {
+  font-size: 2.6vmin;
+}
+body.everybody[data-role="display"] .act-display-reveal .celebration-mark {
+  display: none;
+}
+body.everybody[data-role="display"] .act-display-reveal:has(.draw-display-panel) .score-pop {
+  display: none;
+}
+body.everybody[data-role="display"] .guess-display-round:has(.picture-puzzle) h1 {
+  font-size: 4vh;
+}
+body.everybody[data-role="display"] .display-stage .picture-puzzle {
+  width: min(85vw, 130vh);
+}
+.steps-panel {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+.steps-panel > section:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+  width: 100%;
+  padding-bottom: 62px;
+}
+.steps-panel nav {
+  width: 100%;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.steps-panel nav button {
+  flex: 1;
+  background: #eee9ff;
+  color: #352266;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 3px;
+  min-height: 42px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.steps-panel nav button[aria-current="true"] {
+  background: #392677;
+  color: white;
+}
+.steps-panel button[hidden],
+.steps-panel section[hidden] {
+  display: none !important;
+}
+.steps-panel .step-forward {
+  width: min(100%, 440px);
+}
+.steps-panel details {
+  width: 100%;
+}
+.steps-panel .ballot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.steps-panel .ballot button {
+  padding: 8px 10px;
+  color: #2d215d;
+  background: #ffe28a;
+  border: 0;
+  border-radius: 12px;
+  font-weight: bold;
+  min-height: 44px;
+}
+.steps-panel h2 {
+  font-size: 1.2rem;
+  margin: 5px auto;
+}
+.art-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: auto;
+  width: 100%;
+}
+.art-grid figure {
+  background: white;
+  border: 2px solid #eed69f;
+  padding: 5px;
+  border-radius: 14px;
+  overflow: hidden;
+  color: #202045;
+  font-weight: 800;
+  margin: 0;
+}
+.art-grid img {
+  width: 100%;
+  aspect-ratio: 640/420;
+  object-fit: contain;
+}
+body.everybody[data-role="display"] .voting-board :is(.night-medal, .party-trail, .memory-stats) {
+  display: none;
+}
+body.everybody[data-role="display"] .voting-board h1 {
+  font-size: 5vmin;
+}
+body.everybody[data-role="display"] .art-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: min(84vw, 151vh);
+  gap: 1.5vh;
+}
+body.everybody[data-role="display"] .art-grid figure {
+  width: min(26vw, 43vh);
+  font-size: 2.3vh;
+}
+body.everybody[data-role="display"] .art-grid img {
+  max-height: 24vh;
+}
+@media (max-width: 700px) {
+  body.everybody:has(.steps-panel) .room-header {
+    display: none;
+  }
+  body.everybody:has(.steps-panel) .game-shell {
+    margin-top: 0;
+  }
+  body.everybody .steps-panel .step-forward {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    width: calc(100% - 24px);
+    z-index: 920;
+  }
+  body.everybody:has(.steps-panel) .night-remote {
+    display: none;
+  }
+  body.everybody .steps-panel .art-grid img {
+    max-height: 14vh;
+  }
+  body.everybody .steps-panel .art-grid {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .everybody:not(.still) .new-medal .score-pop,
+  .everybody:not(.still) .team-challenge .quest-stars {
+    animation: trail-pop 0.6s ease-out;
+  }
+  .everybody:not(.still) .new-medal .pal {
+    animation: star-hop 0.8s ease-out;
+  }
+}
+.art-grid .pick-art {
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.art-grid .pick-art:is(:hover, :focus-visible) figure {
+  border-color: #7450d4;
+  box-shadow: 0 0 0 2px #7450d4;
+}
+.art-grid .pick-art figcaption::before {
+  content: "♡ ";
+  color: #86427e;
+}
