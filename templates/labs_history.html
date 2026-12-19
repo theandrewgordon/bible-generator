@@ -192,6 +192,14 @@ el('browse').onclick = () => {
       q.clues.forEach((clue, j) => add(section, 'p', 'Clue ' + (j + 1) + ' — ' + clue));
       add(section, 'small', 'Other choices · ' + q.alternatives.join(' / '));
       add(section, 'p', q.explanation);
+      if (q.reference) {
+        const link = document.createElement('a');
+        link.href = q.reference;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Related reading · ' + new URL(q.reference).hostname.replace(/^www[.]/, '');
+        section.append(link);
+      }
       entries.append(section);
     });
   }
