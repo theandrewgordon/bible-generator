@@ -3757,9 +3757,9 @@
         }
       }
     }
-    function oval(c,x,y,z,w,h,d,tilt=0){
+    function oval(c,x,y,z,w,h,d,tilt=0,segments=10){
       const cs=Math.cos(tilt),sn=Math.sin(tilt);
-      grid(10,7,(u,v)=>{
+      grid(segments,Math.ceil(segments*.65),(u,v)=>{
         const a=u*6.283185,b=(v-.5)*Math.PI,dx=w*Math.sin(a)*Math.cos(b),dy=h*Math.sin(b);
         return [x+cs*dx-sn*dy,y+sn*dx+cs*dy,z+d*Math.cos(a)*Math.cos(b),c,.76+.24*v];
       });
@@ -3787,6 +3787,39 @@
     };
     const piece=new T.Mesh(geo,mat);piece.name=name;piece.castShadow=true;piece.receiveShadow=true;
     return piece;
+  }
+  // A single cut of linen, with shared vertices down each fold. UV height
+  // is also the pinned-to-free weight used by trailCloth.
+  function travelVeil(id){
+    const blue=id==='shepherd',ink=blue?0x184783:0x762536;
+    const cloth=castPiece('travel-veil',({grid})=>{
+      grid(48,16,(u,v)=>{
+        const t=1-v,a=(u-.5)*(4.54-.46*t),wave=Math.cos(9*a+.84*t);
+        const r=.457+t*(.119+.035*wave+.013*Math.sin(16*a))+.027*Math.sin(Math.PI*t);
+        const y=.253-t*((blue ? .745 : .638)+.063*Math.cos(a)+.054*Math.sin(a*2)+.024*wave);
+        const row=Math.round(v*16),edge=Math.min(u,1-u);
+        const c=row===2||edge<.017?ink:row===1||row===3?0xd99035:0xf2d6a3;
+        return [Math.sin(a)*r,y,-Math.cos(a)*r-.034*t,c,.73+.13*wave+.085*Math.cos(17*a)*t+.055*v];
+      });
+    });
+    cloth.userData.fabric={kind:'hood',bend:-1,rest:cloth.geometry.attributes.position.array.slice()};
+    cloth.position.y=1.55;
+    return cloth;
+  }
+  function travelerBand(id){
+    const blue=id==='shepherd',ink=blue?0x184685:0x711d36;
+    const band=castPiece(blue?'shepherd-headband':'apostle-headband',({grid,oval})=>{
+      grid(80,8,(u,v)=>{
+        const a=u*Math.PI*2,r=.486-.057*v+.013*Math.sin(v*Math.PI);
+        const j=Math.round(v*8),y=.216+.113*v+.012*Math.cos(a)-.008*Math.sin(2*a);
+        const mark=Math.abs(j-4)+Math.abs(Math.round(u*80)%8-4);
+        return [r*Math.sin(a),y,r*Math.cos(a),j===1||j===7||mark<=2?0xffc564:ink,.76+.14*v];
+      });
+      oval(0xbb752c,-.399,.242,.259,.082,.085,.047);
+      oval(0xffda77,-.409,.245,.279,.059,.064,.044);
+      oval(ink,-.422,.246,.303,.036,.04,.031);
+    });
+    band.position.y=1.55;return band;
   }
   function castHair(id){
     const [skin,hair,trim,deep]=castPalette[id];
@@ -3830,27 +3863,64 @@
         }
       }
       if(id==='builder'||id==='scribe'){
-        const band=id==='scribe'?0x682e82:0x7b3922;
+        const band=id==='scribe'?0x461d5c:0x92361d;
         grid(48,7,(u,v)=>{
-          const a=u*Math.PI*2,r=.459-.021*v+.004*Math.sin(a*7);
-          return [Math.sin(a)*r,.178+.087*v+.012*Math.cos(a*2),Math.cos(a)*r,v===0||v===1?trim:band];
+          const a=u*Math.PI*2,r=.473-.022*v+.004*Math.sin(a*7);
+          return [Math.sin(a)*r,.168+.117*v+.012*Math.cos(a*2),Math.cos(a)*r,v===0||v===1?trim:band];
         });
-        if(id==='scribe'){
-          sweep(0xffefcf,[[.4,.14,.04],[.507,.405,.02],[.637,.634,.014]],.015,.009);
-          for(let j=0;j<8;j++){
-            const x=.45+j*.021,y=.255+j*.041;
-            sweep(j%2?0xffda82:0xfff4cf,[[x,y,0],[x+.057,y+.046,0],[x+.082-j*.006,y+.116,0]],.034,.04);
-          }
+
+      }
+      if(id==='shepherd'){
+        // Alternating locks break the straight line of the head wrap.
+        for(let k=-3;k<=3;k++){
+          const x=k*.082,z=.431-x*x*1.2;
+          sweep(hair,[[x+.032,.278,z-.101],[x,.212,z-.019],[x-.049,.168+.032*Math.cos(k*2),z+.008]],.054,.12,6);
+        }
+        for(const sd of [-1,1]){
+          sweep(hair,[[sd*.294,.228,.254],[sd*.339,.116,.268],[sd*.332,.006,.272]],.077,.13);
+          sweep(0x794327,[[sd*.305,.21,.334],[sd*.33,.136,.328],[sd*.338,.081,.312]],.013,.06,5);
         }
       }
-      if(id==='shepherd'||id==='apostle'){
-        for(const d of [-1,1]){
-          // Folded headdress falling behind the ears.
-          grid(12,12,(u,v)=>{
-            const a=d*(1.42+u*1.73),r=.486+.026*Math.cos(u*10+.5*v)+.044*(1-v);
-            return [r*Math.sin(a),.206-(1-v)*(.54+.08*Math.sin(u*3)),r*Math.cos(a)-.03,id==='shepherd'?0xffefcd:0xefdcb6,.78+.16*Math.cos(u*10+.5*v)+.063*v];
-          });
-          sweep(trim,[[d*.46,.11,.03],[d*.49,-.18,.03],[d*.5,-.34,.005]],.014,.85);
+      if(id==='fisherman'){
+        // Bundles of reeds spiral around a bound, uneven brim.
+        grid(72,16,(u,v)=>{
+          const a=u*2*Math.PI,r=.354+.374*v,x=Math.sin(a)*r,z=Math.cos(a)*r;
+          const ridge=Math.cos(v*8*Math.PI),straw=Math.sin(a*37+v*11);
+          return [x,.391+.085*x*x+.151*z+.022*Math.sin(3*Math.atan2(z,x))*r+.009*ridge,z,v>.94?0x96582a:0xe0aa56,.78+.138*ridge+.09*straw];
+        });
+        grid(64,6,(u,v)=>{
+          const a=u*2*Math.PI,r=.398-.034*v+.004*Math.cos(32*a);
+          return [r*Math.sin(a),.403+.109*v,r*Math.cos(a),v<.15||v>.85?0xffc065:0x075349,.76+.175*Math.sin(a*31+8*v)];
+        });
+        for(let i=-2;i<=2;i++)oval(0xffedb1,-.215+i*.028,.46,.349,.024,.058,.033,-i*.28);
+        oval(0xad5129,-.212,.42,.355,.044,.031,.03);
+      }
+      if(id==='scribe'){
+        // Curved shaft and two vanes with notches cut out at the tips.
+        for(const sd of [-1,1])grid(5,32,(u,v)=>{
+          const w=.119*u*Math.pow(Math.sin(v*Math.PI),.67)*(Math.round(v*32)%5===1?.71:1);
+          return [.412+.239*v+.066*v*v+sd*w,.17+.455*v-sd*w*.38+w*.57,.066-.08*v+u*.025,
+            sd<0?0xffdfa2:0xfff3ce,.81+.16*Math.cos(16*Math.PI*v-3*u)];
+        });
+        sweep(0xa36830,[[.397,.075,.078],[.52,.379,.054],[.716,.625,.002]],.022,.16);
+        oval(0xedb342,.426,.241,.082,.082,.083,.049);
+        oval(0x3a717c,.444,.242,.119,.047,.05,.036);
+      }
+      if(id==='builder'){
+        // Wrapped work scarf with a tied end over one ear.
+        for(let j=0;j<18;j++){
+          const a=j*Math.PI/9;
+          oval(0xf5af47,.469*Math.sin(a),.225,.469*Math.cos(a),.019,.02,.019,0,6);
+        }
+        oval(0x863222,-.436,.206,-.174,.102,.092,.105);
+        for(const sd of [-1,1])sweep(0xa53824,[[-.45,.204,-.177],[-.485,.132,-.24+sd*.046],[-.48,.019+sd*.07,-.32+sd*.086]],.063,.53);
+      }
+      if(id==='apostle'||id==='fisherman'){
+        for(let k=-3;k<=3;k++){
+          const a=k*.26,x=.436*Math.sin(a),z=.435*Math.cos(a),y=-.208+.125*Math.sin(a)**2;
+          const tip=id==='apostle'?-.49:-.406;
+          sweep(id==='apostle'?0x573222:0x78371e,[[x,y,z],[x*.96,y-.088,z+.014],[x*.91,tip+.147*a*a,z-.055]],.052,.13,6);
+          if(id==='apostle'&&Math.abs(k)===2)sweep(0xc6946d,[[x,y,z+.04],[x*.97,y-.077,z+.053],[x*.9,tip+.168*a*a,z-.033]],.013,.11,6);
         }
       }
     });
@@ -3860,6 +3930,15 @@
     return castPiece('tailored-mantle',({grid,oval,sweep})=>{
       const shoulder={builder:.55,shepherd:.478,fisherman:.536,scribe:.414,apostle:.47}[id];
       const leather=0x764126;
+      if(id==='shepherd'){
+        // A double row of overlapping fleece tips follows the collar.
+        for(let j=-7;j<=7;j++){
+          const a=j*.21,x=.457*Math.sin(a),z=.425*Math.cos(a);
+          const y=1.133+.072*Math.abs(Math.sin(a));
+          oval(0x996236,x,y-.04,z,.084,.081,.073,a*.4,6);
+          oval(j%2?0xf6ddaf:0xe9c994,x,y,z+.014,.085,.09+.012*Math.cos(j*3),.083,a*.4,7);
+        }
+      }
       // Fitted yoke with a coloured binding and a V that dips below the chin.
       grid(48,12,(u,v)=>{
         const a=(u-.5)*Math.PI*2,f=Math.max(0,Math.cos(a)),r=.304+(shoulder-.304)*Math.sin((1-v)*1.72);
@@ -3873,6 +3952,48 @@
         if(id==='builder'||id==='scribe'){
           sweep(strap,[[d*.313,1.209,.27],[d*.259,1.058,.402+offset],[d*.224,.929,.421+offset],[d*.21,.741,.381+offset]],band,.84);
           oval(gold,d*.23,.952,.464+offset,.031,.032,.013);
+        }
+      }
+      if(id==='scribe'){
+        // A pair of parchment rolls strapped to a travelling case.
+        for(const sd of [-1,1]){
+          grid(20,9,(u,v)=>{
+            const a=2*Math.PI*u,r=.069;
+            return [-.227+.47*v+r*.28*Math.sin(a),.901+.124*sd+.142*v-r*Math.sin(a),-.514+r*Math.cos(a),v<.14||v>.86?0xbe873a:0xffe0a8];
+          });
+          oval(0x794022,.245,.901+.124*sd+.142,-.514,.023,.051,.05);
+        }
+        for(const x of [-.12,.112])sweep(leather,[[x,.73,-.44],[x,.9,-.599],[x,1.154,-.595],[x,1.242,-.37]],.036,.92);
+        oval(0x172942,.273,.744,.311,.087,.098,.088);
+        oval(gold,.273,.836,.311,.061,.039,.058);
+      }
+      if(id==='apostle'){
+        // Two embroidered edges meet below the travel clasp.
+        for(const d of [-1,1]){
+          sweep(0xf2c16e,[[d*.363,1.143,.317],[d*.22,1.004,.429],[d*.048,.929,.485]],.028,.83);
+
+        }
+        oval(0x91531d,0,.959,.494,.109,.112,.04);
+        oval(0xf6c266,0,.959,.516,.081,.089,.041);
+        oval(0x812643,0,.959,.551,.046,.056,.023);
+        function border(u,f,c){
+          const [k,dip]=clothFold(u,f,'cloak'),r=(.43+.25*f)*k+.009,a=.96+u*(Math.PI*2-1.92);
+          return [r*Math.sin(a),1.295-1.05*f-dip,r*Math.cos(a)-.04,c];
+        }
+        grid(54,6,(u,v)=>border(u,1-.099*v,v<.21||v>.78?gold:0x701731));
+        for(const side of [0,1])grid(4,10,(u,v)=>border(side?1-.029*u:.029*u,.9*v,u===0||u===1?gold:0x791c39));
+
+      }
+      if(id==='builder'){
+        grid(24,10,(u,v)=>{
+          const x=(u-.5)*(.77-.252*v);
+          return [x,.73+.329*v-.041*Math.sin(Math.PI*u),.597-.51*x*x-.092*v,v>.82?0xbb7334:0x67341e];
+        });
+        for(const d of [-1,1]){
+          oval(0xffc75b,.228*d,.984,.514,.038,.039,.024);
+          const x=d*.154;
+          sweep(d<0?0x68452c:0xb27632,[[x,.592,.621],[x*1.16,.761,.604],[x*1.27,.863,.576]],.036,.96);
+          oval(d<0?0xacc3c8:0xe8b166,x*1.27,.861,.576,.061,.054,.046);
         }
       }
       if(id==='builder'){
@@ -3898,7 +4019,7 @@
       oval(0xa66132,x,.761,-r-.023,.211,.116,.068);
       oval(gold,x,.689,-r-.094,.043,.043,.012);
       // Embroidered hem and a front fastening.
-      const hem={shepherd:[.594,.321],fisherman:[.521,.377],scribe:[.438,.317],builder:[.64,.318],apostle:[.536,.315]}[id];
+      const hem={shepherd:[.611,.321],fisherman:[.521,.377],scribe:[.438,.317],builder:[.64,.318],apostle:[.536,.315]}[id];
       grid(64,4,(u,v)=>{
         const a=u*Math.PI*2,rad=hem[0]*(1+.055*Math.cos(10*(Math.PI/2-a)+.32)+.022*Math.sin(17*(Math.PI/2-a)));
         return [Math.sin(a)*rad,hem[1]+.062*v,.908*Math.cos(a)*rad,v===0||v===1?deep:gold];
@@ -4023,16 +4144,53 @@
           sweep(0xffecba,[[0,.84,0],[.146*Math.sin(a),1.06,.146*Math.cos(a)],[.304*Math.sin(a),1.29,.304*Math.cos(a)]],.009,1,4);
         }
       }else{
-        const top=id==='shepherd'?1.47:.95;
+        if(id==='shepherd'){
+          sweep(0x814321,[[.32,1.47,0],[.303,1.41,0],[.25,1.389,0]],.05,.57,8);
+          for(const sd of [-1,1]){
+            sweep(sd<0?0x154786:0x287ab3,[[0,1.31,0],[sd*.071,1.235,-.036],[sd*.121,1.112,-.05]],.039,.62,6);
+            oval(0xe5a138,sd*.12,1.108,-.05,.032,.049,.035);
+          }
+        }
+        const top=id==='shepherd'?1.47:1.37;
         for(const k of [0,.064,.127])wrap(top-.207+k,.056,.036,0xebb567);
-        if(id==='apostle')oval(0xe7b151,0,.96,0,.087,.088,.087);
+        if(id==='apostle')oval(0xe7b151,0,1.37,0,.087,.088,.087);
         sweep(0xab6941,[[.037,.234,.024],[.041,.55,.023],[.032,top-.24,.036]],.009,.47);
       }
     });
   }
+  // The Shepherd strokes nearby fleece with the free hand. Work in the
+  // moving shoulder's local space and leave player and flock positions alone.
+  function greetFlock(p,f){
+    if(p.role.id!=='shepherd'||f.state!=='idle'||f.listenAt||f.nap||p.workT||p.callT>0||p.cheerT>0||
+       (f.kind!=='sheep'&&f.kind!=='lamb')||f.mesh.userData.animal!==f.kind)return;
+    const t=p.idleT-1.08;
+    if(t<=0||t>=1.85)return;
+    const rig=p.mesh.userData,arm=rig.arms[0];
+    if(arm.userData.gripTarget||p.palmPair)return;
+    const reach=rig.motion.stroke||(rig.motion.stroke=new THREE.Vector3());
+    reach.copy(f.pos);
+    reach.y+=f.mesh.userData.back+.086;
+    rig.body.updateWorldMatrix(true,false);
+    rig.body.worldToLocal(reach);reach.sub(arm.position);
+    // Aim for the near side of the fleece, outside the collision radius.
+    const horizontal=Math.hypot(reach.x,reach.z);
+    if(reach.z<.22||horizontal<.35)return;
+    const edge=1-(f.kind==='sheep' ? .324 : .225)/horizontal;
+    reach.x*=edge;reach.z*=edge;
+    if(reach.lengthSq()>.68)return;
+    const weight=Math.min(1,t*3,(1.85-t)*3);
+    const ease=weight*weight*(3-2*weight);
+    reach.y+=.042*Math.cos(t*10);
+    const a=Math.atan2(reach.z,-reach.y);
+    arm.rotation.x+=(-a-arm.rotation.x)*ease;
+    arm.rotation.z+=(Math.atan2(reach.x,Math.hypot(reach.y,reach.z))-arm.rotation.z)*ease;
+    rig.head.rotation.x+=.22*ease;
+    rig.head.rotation.z-=.086*ease;
+    p.idleDetail='stroke';
+  }
   function stanceDetails(p,dt,quiet,strength){
     const rig=p.mesh.userData,m=rig.motion,id=p.role.id;
-    const eligible=!quiet&&!S.gentleMotion&&p.visualGait==='idle'&&!p.workT&&!(p.gesture&&p.gesture.t>0)&&!p.holding&&!p.carrying&&
+    const eligible=!quiet&&!p.byFire&&!S.gentleMotion&&p.visualGait==='idle'&&!p.workT&&!(p.gesture&&p.gesture.t>0)&&!p.holding&&!p.carrying&&
       !(p.callT>0)&&!(p.cheerT>0)&&!p.bubble&&!p.carriedBy&&!p.riding&&!p.seat&&!p.ropeSwing&&!(p.happyT>0)&&S.phase==='play';
     m.restTime=eligible?(m.restTime||0)+dt:0;
     const phase=(m.restTime+(p.slot||0)*.37)%10;
@@ -4092,6 +4250,7 @@
   function outfitDetails(p){
     const rig=p.mesh.userData,id=p.role.id;
     if(rig.trim)return;
+    rig.gaitTwist={shepherd:.112,fisherman:.142,scribe:.131,builder:.084,apostle:.097}[id]??.114;
     if(!travelDetails.has(id))travelDetails.set(id,{face:castHair(id),jacket:castDress(id),gear:toolTrim(id)});
     const proto=travelDetails.get(id);
     const face=proto.face.clone(),jacket=proto.jacket.clone(),gear=proto.gear.clone();
@@ -4131,15 +4290,19 @@
     return shape;
   }
   // Shape a soft edge, hand-set gathers and asymmetric drape into a single cloth surface.
+  // Evaluate both the folds and the stitched edging on the same surface.
+  function clothFold(u,f,style){
+    const a=(u-.5)*Math.PI*2;
+    const folds=.052*Math.cos(8*a+.74*f)+.024*Math.sin(13*a-.45*f);
+    const k=1+folds*(.25+f*.75)+.04*Math.sin(f*Math.PI);
+    const dip=style==='mantle'? .05*Math.cos(a)+.019*Math.sin(a*3) : .06*Math.sin(a*2+.83)+.024*Math.cos(a*7);
+    return [k,dip*f];
+  }
   function gathered(mesh,style){
     const v=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv;
     for(let i=0;i<v.count;i++){
-      const u=uv.getX(i),f=1-uv.getY(i),x=v.getX(i),z=v.getZ(i);
-      const a=(u-.5)*Math.PI*2;
-      const folds=.052*Math.cos(8*a+.74*f)+.024*Math.sin(13*a-.45*f);
-      const k=1+folds*(.25+f*.75)+.04*Math.sin(f*Math.PI);
-      const dip=style==='mantle'? .05*Math.cos(a)+.019*Math.sin(a*3) : .06*Math.sin(a*2+.83)+.024*Math.cos(a*7);
-      v.setXYZ(i,x*k,v.getY(i)-dip*f,z*k);
+      const [k,dip]=clothFold(uv.getX(i),1-uv.getY(i),style);
+      v.setXYZ(i,v.getX(i)*k,v.getY(i)-dip,v.getZ(i)*k);
     }
     mesh.geometry.computeVertexNormals();return mesh;
   }
@@ -4197,23 +4360,22 @@
     let fabric=null;const headParts=[head];const headwearStart=body.children.length;
     // headwear: each role has its own, so kids can tell them apart at a glance
     const dark = new THREE.Color(role.color).multiplyScalar(0.7).getHex();
-    if (role.id === 'shepherd') {                                  // a head cloth with a band, hanging down the back
-      const cloth = new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.4), charMat(0xf5ecd7, 'cloth')); cloth.position.y = 1.58; body.add(cloth);   // (stops above the eyes)
-      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.47, 24, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, Math.PI * 0.38, Math.PI * 0.3), new THREE.MeshPhongMaterial({ color: 0xf5ecd7, side: THREE.DoubleSide, map: TEX.cloth() || null, shininess: 20 })); hood.position.y = 1.58; body.add(hood);   // the sides, open at the face
-      const drape = new THREE.Mesh(new THREE.CylinderGeometry(.433,.52,.65,26,7,true,Math.PI*.63,Math.PI*.74),mat(0xf5ecd7,{side:THREE.DoubleSide})); fabric=tailor(drape,'hood');drape.position.set(0,1.33,0); body.add(drape);
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.06, 8, 24), mat(role.color)); band.rotation.x = Math.PI / 2; band.position.y = 1.74; body.add(band);
+    if (role.id === 'shepherd'||role.id === 'apostle') {
+      const crown=new THREE.Mesh(new THREE.SphereGeometry(.476,48,16,0,2*Math.PI,0,1.21),charMat(0xe8c997,'cloth'));
+      crown.scale.y=.94;crown.position.y=1.637;body.add(crown);
+      fabric=travelVeil(role.id);body.add(fabric,travelerBand(role.id));
     } else if (role.id === 'fisherman') {                          // a wide straw sun hat
       const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.05, 24), mat(0xe2c27a)); brim.position.y = 1.9;brim.rotation.x=-.1;brim.name='straw-brim';body.add(tailor(brim,'straw'));
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.28, 20), mat(0xd4ae62)); crown.position.y = 2.04; body.add(crown);
-      const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.385, 0.385, 0.07, 20), mat(role.color)); ribbon.position.y = 1.94; body.add(ribbon);
-    } else if (role.id === 'scribe') {                             // a tall soft cap and a quill behind the ear
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 0.42, 20), mat(dark)); cap.position.y = 1.9; body.add(cap);
-      const top = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(dark)); top.position.y = 2.1; body.add(top);
-      const quill = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.5, 8, 12), mat(0xffffff)); tailor(quill,'quill');quill.position.set(0.4, 1.75, -0.05); quill.rotation.z = -0.5; body.add(quill);
-    } else if (role.id === 'apostle') {                            // a cream travel hood with a maroon band
-      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.47, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.4), charMat(0xefe3c8, 'cloth')); hood.position.y = 1.56; body.add(hood);
-      const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.55, 24, 7, true, Math.PI * 0.6, Math.PI * 0.8), charMat(0xefe3c8, 'cloth')); fabric=tailor(drape,'hood');drape.position.y = 1.35; body.add(drape);
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.055, 8, 24), mat(role.color)); band.rotation.x = Math.PI / 2; band.position.y = 1.77;band.name='apostle-headband';body.add(band);
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.28, 32), charMat(0xcf9848,'cloth')); crown.position.y = 2.04; body.add(crown);
+
+    } else if (role.id === 'scribe') {                             // a folded soft cap and a quill behind the ear
+      const cap=castPiece('folded-cap',({grid})=>{
+        grid(40,14,(u,v)=>{
+          const a=2*Math.PI*u,r=.45*Math.pow(Math.cos(v*Math.PI*.5),.61)*(1+.105*Math.sin(Math.PI*v)+.032*Math.cos(a*9+v*3));
+          return [r*Math.sin(a)-.153*v*v,.236+.398*v-.049*Math.sin(a)*v*(1-v),r*Math.cos(a)-.092*v, v<.085?0xf1b14e:dark,.75+.155*Math.cos(a*9+3*v)+.09*v];
+        });
+      });
+      cap.position.y=1.55;body.add(cap);
     } else {                                                       // the Builder: a work headband and a leather apron
       const band = new THREE.Mesh(new THREE.CylinderGeometry(.37,.425,.12,24,1,true), mat(0x7c4a1e)); band.position.y = 1.76;band.name='builder-headband';body.add(band);
       const hair = new THREE.Mesh(new THREE.SphereGeometry(0.43, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.32), mat(0x3b2412)); tailor(hair,'hair');hair.position.y = 1.57; body.add(hair);
@@ -4255,6 +4417,12 @@
     const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 6, 12, Math.PI), mat(0x5b2a1a));
     smile.rotation.z = Math.PI; smile.position.set(0, 1.46, 0.4); smile.name = 'smile'; body.add(smile);
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mat(new THREE.Color(castPalette[role.id][0]).multiplyScalar(.92).getHex())); nose.position.set(0, 1.53, 0.42); body.add(nose);
+    const [noseWidth,noseHeight,grin,depth]={
+      shepherd:[1.15,.86,1.04,.72],fisherman:[1.28,1,1.17,.79],scribe:[.94,.89,.95,.63],
+      builder:[1.36,.95,1.16,.68],apostle:[1.1,1.18,1.05,.61]
+    }[role.id];
+    nose.scale.set(noseWidth,noseHeight,1.06);
+    smile.geometry.scale(grin,depth,.98);
     const oh = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), mat(0x5b2a1a)); oh.scale.set(1, 1.25, 0.5);   // an "o" mouth for jumps and falls
     oh.position.set(0, 1.44, 0.4); oh.name = 'oh'; oh.visible = false; body.add(oh);
     headParts.push(...body.children.slice(faceStart));
@@ -4473,6 +4641,31 @@
       }
     }
     if (woolly) M(sph(hr * 0.75, 14, 10), bodyM, 0, hr * 0.75, -hr * 0.15, head).scale.set(1, 0.6, 0.9);   // a wool tuft on top
+    // Short curved locks and tapered manes fit the existing head pivot.
+    // Reuse the fur material so the animal batching pass can combine them.
+    if(woolly||longFace||kind==='goat'){
+      const tuft=woolly||kind==='goat'?bodyM:charMat(a.mane||(kind==='camel'?0x996036:0x5c5650),'fur');
+      const size=woolly ? .32 : .23;
+      for(let j=-2;j<=2;j++){
+        const x=j*.206,y=.85-.065*Math.abs(j)+.035*Math.sin(j*2);
+        const curl=M(sph(hr*size,9,6),tuft,x*hr,y*hr,(.48-.042*Math.abs(j))*hr,head);
+        curl.scale.set(.85,woolly ? .87 : 1.12+.36*Math.cos(j*1.7),.89);
+        curl.rotation.z=.44*Math.sin(j*2)-.19;
+      }
+    }
+    if(kind==='lion'||kind==='bear'||longFace){
+      const fur=kind==='lion'?charMat(a.mane,'fur'):headM;
+      for(const sd of [-1,1]){
+        const brow=M(sph(hr*.19,9,6),fur,sd*.427*hr,.41*hr,.802*hr,head);
+        brow.scale.set(1.11,.27,.5);brow.rotation.z=-sd*.085;
+        if(kind==='lion'){
+          for(let j=0;j<3;j++){
+            const spot=M(sph(hr*.029,6,4),mat(0x66391b),sd*hr*(.268+.09*j),hr*(-.368+.056*(j%2)),hr*(1.166-.037*j),head);
+            spot.scale.y=.73;
+          }
+        }
+      }
+    }
     if (a.horns) [-1, 1].forEach((sd) => {                          // horns that sweep back
       const hn = M(new THREE.ConeGeometry(hr * 0.13, hr * 0.85, 10), mat(a.horns), sd * hr * 0.32, hr * 1.05, -hr * 0.3, head);
       hn.rotation.set(-0.85, 0, sd * -0.22); });
@@ -4489,7 +4682,8 @@
     });
     if (a.mane && kind === 'lion') {                                 // a big fluffy mane: a ring of soft puffs
       const mm = charMat(a.mane, 'fur');
-      for (let k = 0; k < 16; k++) { const an = k / 16 * Math.PI * 2; M(sph(hr * 0.42, 12, 8), mm, Math.cos(an) * hr * 0.95, Math.sin(an) * hr * 0.95, -hr * 0.3, head); }
+      for (let k = 0; k < 16; k++) { const an = k / 16 * Math.PI * 2; const lock=M(sph(hr*.42,12,8),mm,Math.cos(an)*hr*.95,Math.sin(an)*hr*.95,-hr*.3,head);
+        lock.rotation.z=an+.34;lock.scale.set(1.28+.13*Math.cos(5*an),.82,1.12); }
       for (let k = 0; k < 10; k++) { const an = k / 10 * Math.PI * 2; M(sph(hr * 0.36, 10, 8), mm, Math.cos(an) * hr * 0.6, Math.sin(an) * hr * 0.6, -hr * 0.55, head); }
     }
     // tail (it wags): a pivot at the rump
@@ -4607,12 +4801,13 @@
     const body = new THREE.Mesh(villageCloth(new THREE.CylinderGeometry(0.26 * s, 0.46 * s, 0.98 * s, 32,8)), charMat(robe, 'cloth')); body.position.y = 0.49 * s; body.castShadow = true; g.add(body);
     const head = new THREE.Mesh(villageFace(new THREE.SphereGeometry(0.33 * s * hs, 22, 16),.33*s*hs,o.age), mat(skin)); head.position.y = 1.26 * s; head.castShadow = true; g.add(head);
     const cloth = new THREE.Mesh(new THREE.SphereGeometry(0.36 * s * hs, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.4), charMat(scarf, 'cloth')); cloth.position.y = 1.3 * s; g.add(cloth);
-    const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * s, 0.36 * s, 0.4 * s, 18, 1, true, Math.PI * 0.55, Math.PI * 0.9), new THREE.MeshPhongMaterial({ color: scarf, side: THREE.DoubleSide, map: TEX.cloth() || null, shininess: 20 }));
-    drape.position.y = 1.08 * s; g.add(drape);                                        // the cloth hangs down the back
+    const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.323 * s, 0.39 * s, 0.5 * s, 28, 5, true, Math.PI * 0.55, Math.PI * 0.9), new THREE.MeshPhongMaterial({ color: scarf, side: THREE.DoubleSide, map: TEX.cloth() || null, shininess: 20 }));
+    drape.position.y = 1.15 * s; g.add(gathered(drape,'mantle'));                                        // the cloth hangs down the back
     const sides = new THREE.Mesh(new THREE.SphereGeometry(0.37 * s * hs, 22, 10, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, Math.PI * 0.38, Math.PI * 0.3), drape.material); sides.position.y = 1.3 * s; g.add(sides);
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.34 * s * hs, 0.03 * s, 6, 22), mat(o.band !== undefined ? o.band : new THREE.Color(scarf).multiplyScalar(0.7).getHex())); band.rotation.x = Math.PI / 2; band.position.y = 1.42 * s; g.add(band);
     const sash = new THREE.Mesh(new THREE.TorusGeometry(0.36 * s, (o.belt !== undefined ? 0.05 : 0.04) * s, 6, 22), mat(o.belt !== undefined ? o.belt : new THREE.Color(robe).multiplyScalar(0.62).getHex())); sash.rotation.x = Math.PI / 2; sash.position.y = 0.58 * s; g.add(sash);
     const hem = new THREE.Mesh(new THREE.TorusGeometry(0.455 * s, 0.025 * s, 6, 24), mat(new THREE.Color(robe).multiplyScalar(0.75).getHex())); hem.rotation.x = Math.PI / 2; hem.position.y = 0.02; g.add(hem);
+    if (o.stripes === undefined) {const yoke=villageYoke(robe,scarf);yoke.scale.setScalar(s);g.add(yoke);}
     if (o.stripes !== undefined) {                            // a striped robe: a few soft bands down the front and back
       const stM = charMat(o.stripes, 'cloth');
       [-0.5, 0.5, Math.PI - 0.5, Math.PI + 0.5].forEach((a) => {
@@ -4651,9 +4846,56 @@
     mergeStatic(eyes, [], 0);
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035 * s, 8, 6), mat(0xc98d62)); nose.position.set(0, 1.22 * s, 0.32 * s * hs); g.add(nose);
     const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.05 * s, 0.011 * s, 5, 10, Math.PI), mat(0x5b2a1a)); mouth.rotation.z = Math.PI; mouth.position.set(0, 1.15 * s, 0.31 * s * hs); g.add(mouth);
-    return mergeStatic(shineUp(g), ['eyes'], 3);        // (robe, head and cloth stay separate: levels may recolour them)
+    return mergeStatic(shineUp(g), ['eyes','woven-yoke'], 3);        // (robe, head and cloth stay separate: levels may recolour them)
   }
-  // Reusable opt-in scenery and articulated people. Existing personMesh is unchanged.
+  // Folded linen, hair and beard share the speaking character's head pivot.
+  // Keep the mouth opening clear for all reading and conversation poses.
+  function villageWrap(scarf,look){
+    const elder=look.age==='elder',hair=look.hair??(elder?0xbdb2a0:0x482c22);
+    const border=new THREE.Color(scarf).multiplyScalar(.48).getHex();
+    const beard=look.beard===true?hair:look.beard;
+    const length=look.staff ? .34 : look.cane ? .28 : .224;
+    return castPiece('folded-linen',({grid,sweep})=>{
+      grid(32,10,(u,v)=>{
+        const a=(u-.5)*4.48,t=1-v,wave=Math.cos(10*a+.62*t);
+        const r=.337+t*(.062+.025*wave)+.018*Math.sin(t*Math.PI);
+        const drop=look.staff ? .554 : look.hair ? .349 : .456;
+        return [Math.sin(a)*r,.409-(drop+.052*Math.cos(a)+.032*Math.sin(3*a))*t,
+          -Math.cos(a)*r-.022*t,v===.1||u===0||u===1?border:scarf,.75+.14*wave+.062*v];
+      });
+      for(const sd of [-1,1]){
+        sweep(hair,[[sd*.229,.399,.193],[sd*.266,.307,.203],[sd*.277,.188,.18]],.052,.32,5);
+      }
+      if(look.hair&&!elder){
+        for(let j=-2;j<=2;j++){
+          const x=j*.076,z=.316-x*x*1.6;
+          sweep(hair,[[x+.03,.39,z-.078],[x,.352,z-.014],[x-.035,.32+.024*Math.cos(j*2),z+.009]],.043,.105,5);
+        }
+      }
+      if(beard){
+        grid(32,9,(u,v)=>{
+          const a=(u-.5)*2.94,b=Math.abs(a)/1.47;
+          const top=.036+.173*Math.sin(a)**2,base=.036-length+.13*b*b+.014*Math.cos(a*14);
+          const r=.344+.012*Math.sin(a*14+v)+.015*Math.sin(v*Math.PI)-.114*(1-v)**3;
+          return [Math.sin(a)*r,base+(top-base)*v,Math.cos(a)*r,beard,.63+.21*v+.14*Math.sin(a*14+v)];
+        });
+      }
+    });
+  }
+  function villageYoke(robe,scarf){
+    const edge=new THREE.Color(robe).multiplyScalar(.58).getHex();
+    return castPiece('woven-yoke',({grid})=>{
+      grid(32,8,(u,v)=>{
+        const a=u*2*Math.PI,f=Math.max(0,Math.cos(a));
+        const r=.244+.128*Math.sin((1-v)*1.71);
+        return [Math.sin(a)*r,1.039-(1-v)*(.176+.14*f**5+.021*Math.sin(2*a)),Math.cos(a)*(.277+.063*(1-v)),v===0?edge:v<.2?robe:scarf,.76+.09*Math.cos(13*a)+.1*v];
+      });
+      grid(32,5,(u,v)=>{
+        const a=u*2*Math.PI,r=.367-.015*v;
+        return [Math.sin(a)*r,.534+.098*v+.016*Math.cos(2*a),Math.cos(a)*r,v===0||v===1?scarf:edge];
+      });
+    });
+  }
   function storyPersonMesh(robe,scarf,scale=1,look={}) {
   const T=THREE,g=new T.Group();
   scale*=look.age==='child'?.72:1;
@@ -4667,25 +4909,25 @@
   robeGeo.setAttribute('color',new T.Float32BufferAttribute(rc,3));robeGeo.computeVertexNormals();
   const robeMat=registerSurface(cloth.clone(),'cloth');robeMat.vertexColors=true;
   mesh(body,robeGeo,robeMat,0,.5,0);
-  const belt=mesh(body,new T.TorusGeometry(.365,.035,6,18),wood,0,.59,0);belt.rotation.x=Math.PI/2;
+
   const hem=mesh(body,new T.TorusGeometry(.45,.025,6,20),api.mat(new T.Color(robe).multiplyScalar(.75).getHex()),0,.035,0);hem.rotation.x=Math.PI/2;
   const head=new T.Group();head.position.y=1.04;body.add(head);
   mesh(head,villageFace(new T.SphereGeometry(.33,24,16),.33,look.age),skin,0,.22,0);
-  mesh(head,new T.SphereGeometry(.36,16,10,0,Math.PI*2,0,Math.PI*.4),headCloth,0,.27,0);
-  const drape=mesh(head,new T.CylinderGeometry(.3,.36,.42,14,1,true,Math.PI*.55,Math.PI*.9),headCloth,0,.05,0);
-  drape.material=headCloth.clone();drape.material.side=T.DoubleSide;
+  mesh(head,new T.SphereGeometry(.36,24,10,0,Math.PI*2,0,Math.PI*.4),headCloth,0,.27,0);
+  head.add(villageWrap(scarf,look));
+  body.add(villageYoke(robe,scarf));
   const band=mesh(head,new T.TorusGeometry(.34,.025,6,18),api.mat(new T.Color(scarf).multiplyScalar(.7).getHex()),0,.39,0);band.rotation.x=Math.PI/2;
   const brows=[];
   const eyes=new T.Group();eyes.name='eyes';eyes.position.set(0,.24,.296);head.add(eyes);
   [-1,1].forEach(sd=>{
-    const e=mesh(eyes,new T.SphereGeometry(.045,16,10),glossy(0x271a15),sd*.11,0,0);e.scale.set(1,1.15,.7);
-    mesh(eyes,new T.SphereGeometry(.012,6,4),api.mat(0xfff8e6),sd*.11+.012,.016,.035);
-    const brow=mesh(head,new T.CylinderGeometry(.012,.012,.085,6),api.mat(look.age==='elder'?0xd4c7b4:0x4d3022),sd*.11,.34,.29);brow.rotation.z=Math.PI/2+sd*.12;brows.push(brow);
+    const e=mesh(eyes,new T.SphereGeometry(.052,16,10),glossy(0x271a15),sd*.11,0,.004);e.scale.set(1,1.15,.72);
+    mesh(eyes,new T.SphereGeometry(.012,6,4),api.mat(0xfff8e6),sd*.11+.012,.016,.042);
+    const brow=mesh(head,new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(0,-.043,0),new T.Vector3(.034,0,.006),new T.Vector3(0,.043,0)),6,.011,5,false),api.mat(look.age==='elder'?0xd4c7b4:0x4d3022),sd*.11,.34,.309);brow.rotation.z=Math.PI/2+sd*.12;brows.push(brow);
   });
   mesh(head,new T.SphereGeometry(.038,8,6),skin,0,.17,.32);
   const smile=mesh(head,new T.TorusGeometry(.05,.012,6,12,Math.PI),api.mat(0x68412c),0,.1,.31);smile.rotation.z=Math.PI;
   const mouthOpen=mesh(head,new T.TorusGeometry(.045,.013,6,14),api.mat(0x68412c),0,.1,.31);mouthOpen.scale.y=1.2;mouthOpen.visible=false;
-  if(look.beard){const b=mesh(head,new T.SphereGeometry(.24,12,8),api.mat(look.beard===true?(look.age==='elder'?0xd9d2c3:look.hair??0x4d3022):look.beard),0,.015,.18);b.scale.set(1,.65,.55);}
+
   for(const sd of [-1,1]){
     const ear=mesh(head,new T.SphereGeometry(.054,10,8),skin,sd*.322,.198,.023);ear.scale.set(.82,1.26,.63);
     const fold=mesh(body,new T.CylinderGeometry(.112,.095,.097,14),headCloth,sd*.302,.908,0);fold.rotation.z=.23*sd;
@@ -6710,7 +6952,8 @@
     rig.robe.rotation.z=m.cloth;
     if(!seated&&!quiet&&!S.gentleMotion){
       // Counter-rotate shoulders against hips, preserving the carrying solver.
-      const turn=free&&!p.visualGesture&&!(p.gesture&&p.gesture.t>0) ? .114*beat*m.pace:0;
+      const twist=rig.gaitTwist;
+      const turn=free&&!p.visualGesture&&!(p.gesture&&p.gesture.t>0) ? twist*beat*m.pace:0;
       rig.robe.rotation.y=turn;
       body.position.y-=.064*m.impact;
     }else rig.robe.rotation.y=0;
@@ -6771,10 +7014,14 @@
     if(speaking){smile.visible=false;oh.visible=true;}
     oh.scale.y=speaking ? .85+.45*Math.sin(S.time*23):1.2;
     const nod=quiet?0:(p.holding ? .045:sleepy ? .075:m.impact*.15-.085*m.air)*amplitude;
+    // Blend only the resting pose. Greetings, banking and role actions
+    // add their offsets later, so never feed the final pose into this filter.
     const follow=1-Math.exp(-dt*8);
-    head.rotation.x+=(nod-head.rotation.x)*follow;
-    head.rotation.y+=(look*.19-head.rotation.y)*follow;
-    head.rotation.z+=((quiet?0:-m.bank*.62*amplitude)-head.rotation.z)*follow;
+    const rest=m.restHead||(m.restHead=new THREE.Vector3());
+    rest.x+=(nod-rest.x)*follow;
+    rest.y+=(look*.19-rest.y)*follow;
+    rest.z+=((quiet?0:-m.bank*.62*amplitude)-rest.z)*follow;
+    head.rotation.set(rest.x,rest.y,rest.z);
   }
 
   // Tricks are deliberate. A double tap of Run is separate from holding it.
@@ -7477,6 +7724,7 @@
           const angle=Math.atan2(pet.pos.x-p.pos.x,pet.pos.z-p.pos.z)-p.facing;
           rig.head.rotation.y+=.38*Math.sin(angle);
           rig.head.rotation.x+=.13*Math.max(0,Math.cos(angle));
+          greetFlock(p,pet);
         }
       }
       if(friend&&spd<2&&!p.workT&&!p.cheerT){
