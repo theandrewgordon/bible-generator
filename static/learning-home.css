@@ -37,9 +37,6 @@ Critique: the old landing hero delayed the actual games; put subject choices fir
   --lh-family-copy:#eef2e8;
   --lh-sun-hover:#ffdf83;
   --lh-shadow-play:#203a301c;
-  --lh-play-cream:#f8edcd;
-  --lh-play-peach:#f3e4d8;
-  --lh-play-sage:#e6eddf;
   --lh-admin-paper:#fff7dc;
   --lh-footer-accent:#986e2e;
 }
@@ -86,8 +83,8 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-geo-detectives .lh-card-link{background:var(--lh-geo-pale);color:var(--lh-geo-deep)}
 .lh-latin-quest .lh-card-link{background:var(--lh-latin-pale);color:var(--lh-latin-deep)}
 .lh-family{position:relative;display:flex;align-items:center;gap:2rem;overflow:clip;margin:3rem 0 0;padding:clamp(1.4rem,3vw,2.2rem);border:1px solid var(--lh-green);border-radius:18px;background:var(--lh-green);color:var(--lh-surface)}
-.lh-family-art{display:grid;flex:0 0 130px;place-items:center;width:130px;height:125px;border:1px solid var(--lh-white-strong);border-radius:14px;background:var(--lh-white-wash)}
-.lh-family-art svg{width:120px;max-width:100%;height:auto}
+.lh-family-art{flex:0 0 145px;width:145px;height:145px}
+.lh-family-art img,.lh-play-icon img{display:block;width:100%;height:auto}
 .lh-family-copy{position:relative;z-index:1;max-width:690px}
 .lh-family h2{color:var(--lh-surface);font-size:clamp(1.75rem,3vw,2.35rem)}
 .lh-family-copy>p:not(.lh-family-kicker){max-width:58ch;margin:.55rem 0 1rem;color:var(--lh-family-copy);font-size:1rem;line-height:1.55}
@@ -95,12 +92,8 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-button-light:hover{background:var(--lh-sun-hover)}
 .lh-together{padding:2.8rem 0 0}
 .lh-play-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
-.lh-play-card{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:.8rem;min-height:136px;padding:1rem;border:1px solid var(--lh-line);border-radius:12px;background:var(--lh-surface);color:inherit;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.lh-play-card{display:grid;grid-template-columns:clamp(74px,7vw,98px) minmax(0,1fr);align-items:center;gap:.8rem;min-height:136px;padding:1rem;border:1px solid var(--lh-line);border-radius:12px;background:var(--lh-surface);color:inherit;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
 .lh-play-card:hover{transform:translateY(-3px);border-color:var(--lh-gold-dark);box-shadow:0 10px 22px var(--lh-shadow-play)}
-.lh-play-icon{display:grid;place-items:center;width:56px;height:56px;border:1px solid var(--lh-gold-dark);border-radius:50%;background:var(--lh-play-cream)}
-.lh-play-icon svg{width:42px;height:42px}
-.lh-play-night .lh-play-icon{background:var(--lh-play-peach)}
-.lh-play-scroll .lh-play-icon{background:var(--lh-play-sage)}
 .lh-play-card strong{display:block;color:var(--lh-ink);font:700 1.05rem/1.2 var(--lh-font-display)}
 .lh-play-card small{display:block;margin:.35rem 0 .55rem;color:var(--lh-muted);font-size:.83rem;line-height:1.4}
 .lh-play-card b{display:block;color:var(--lh-green);font-size:.82rem}
@@ -121,6 +114,10 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
   .lh-footer{grid-template-columns:auto 1fr}
   .lh-footer nav{grid-column:1/-1;justify-content:flex-start}
 }
+@media(max-width:700px){
+  .lh-family-art{width:112px;height:112px;flex-basis:112px;align-self:center}
+  .lh-play-card{grid-template-columns:clamp(62px,19vw,84px) minmax(0,1fr)}
+}
 @media(max-width:620px){
   .learning-home{width:calc(100% - 1.2rem);margin:.7rem auto 1rem}
   .lh-hero{min-height:390px;align-items:flex-start;border-radius:16px}
@@ -136,7 +133,6 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
   .lh-card-copy h3{font-size:1.3rem}
   .lh-card-copy p{margin:.45rem 0 .65rem;font-size:.87rem}
   .lh-family{align-items:flex-start;gap:1rem;padding:1.2rem;flex-direction:column}
-  .lh-family-art{width:100%;height:95px;flex-basis:auto}
   .lh-family h2{font-size:1.85rem}
   .lh-play-grid{grid-template-columns:1fr}
   .lh-play-card:last-child{grid-column:auto}

@@ -89,12 +89,7 @@
 
   <section class="lh-family" aria-labelledby="lh-family-title">
     <div class="lh-family-art" aria-hidden="true">
-      <svg viewBox="0 0 180 150" role="presentation">
-        <path d="M25 120h130" fill="none" stroke="var(--lh-gold-dark)" stroke-width="3" stroke-linecap="round"/>
-        <path d="M46 116V66l28-22 28 22v50M64 116V88h22v28" fill="var(--lh-paper)" stroke="var(--lh-green)" stroke-width="4" stroke-linejoin="round"/>
-        <circle cx="125" cy="66" r="15" fill="var(--lh-sun)"/><path d="M125 49v-9m0 52v-9m17-17h9m-52 0h9m29-12 7-7m-38 38 7-7m0-24-7-7m38 38-7-7" stroke="var(--lh-sun-dark)" stroke-width="3" stroke-linecap="round"/>
-        <path d="M33 110q10-15 20 0m73 8q10-15 20 0" fill="none" stroke="var(--lh-green-soft)" stroke-width="3" stroke-linecap="round"/>
-      </svg>
+      <img src="{{ url_for('static', filename='learning-home/icons/one-family.webp', v=static_v) }}" width="360" height="360" alt="" loading="lazy" decoding="async">
     </div>
     <div class="lh-family-copy">
       <h2 id="lh-family-title">One family. Shared progress.</h2>
@@ -116,15 +111,21 @@
     </div>
     <div class="lh-play-grid">
       <a class="lh-play-card lh-play-bee" href="/family-bible-bee">
-        <span class="lh-play-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M18 31c0-9 6-15 14-15s14 6 14 15v10H18z" fill="#f3cc65" stroke="#795c35" stroke-width="3"/><path d="M23 27h18M22 36h20" stroke="#795c35" stroke-width="5"/><path d="M25 16 18 8m21 8 7-8" fill="none" stroke="#795c35" stroke-width="3" stroke-linecap="round"/><path d="M19 45q13 8 26 0" fill="none" stroke="#547b59" stroke-width="3" stroke-linecap="round"/></svg></span>
+        <span class="lh-play-icon" aria-hidden="true">
+          <img src="{{ url_for('static', filename='learning-home/icons/bible-bee.webp', v=static_v) }}" width="360" height="360" alt="" loading="lazy" decoding="async">
+        </span>
         <span><strong>Family Bible Bee</strong><small>Use your phones as controllers for a friendly Scripture quiz.</small><b>Start a Bible Bee</b></span>
       </a>
       <a class="lh-play-card lh-play-night" href="/family-game-night">
-        <span class="lh-play-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="13" y="13" width="38" height="38" rx="9" transform="rotate(-8 32 32)" fill="#fff1c4" stroke="#8c6c42" stroke-width="3"/><g fill="#bd7852"><circle cx="24" cy="24" r="3"/><circle cx="40" cy="24" r="3"/><circle cx="32" cy="32" r="3"/><circle cx="24" cy="40" r="3"/><circle cx="40" cy="40" r="3"/></g></svg></span>
+        <span class="lh-play-icon" aria-hidden="true">
+          <img src="{{ url_for('static', filename='learning-home/icons/game-night.webp', v=static_v) }}" width="360" height="360" alt="" loading="lazy" decoding="async">
+        </span>
         <span><strong>Family Game Night</strong><small>Try a free round, then unlock the complete game when you’re ready.</small><b>Play together</b></span>
       </a>
       <a class="lh-play-card lh-play-scroll" href="/labs/scroll-quest">
-        <span class="lh-play-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M17 16h31v31H17z" fill="#f7edda" stroke="#9b744d" stroke-width="3"/><path d="M20 12h27a7 7 0 0 1 0 14H22a7 7 0 0 0 0 14h26" fill="none" stroke="#b88957" stroke-width="5" stroke-linecap="round"/><path d="m28 33 5-9 5 9m-8-3h6" fill="none" stroke="#65816a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="lh-play-icon" aria-hidden="true">
+          <img src="{{ url_for('static', filename='learning-home/icons/scroll-quest.webp', v=static_v) }}" width="360" height="360" alt="" loading="lazy" decoding="async">
+        </span>
         <span><strong>Scroll Quest</strong><small>Explore 54 Bible-story chapters across eight worlds, solo or together.</small><b>Explore the story</b></span>
       </a>
     </div>
