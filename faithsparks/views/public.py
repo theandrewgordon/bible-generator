@@ -1851,6 +1851,20 @@ def _light_lab_response(response):
     return response
 
 
+@bp.get("/labs/learningadventure/history")
+@bp.get("/labs/soar-through-history")
+def soar_through_history():
+    _light_lab_admin_email()
+    return _light_lab_response(make_response(render_template("labs_history.html")))
+
+
+@bp.get("/labs/soar-through-history/everett.webp")
+def history_everett():
+    _light_lab_admin_email()
+    artwork = Path(__file__).resolve().parents[1] / "content/history/everett.webp"
+    return _light_lab_response(send_file(artwork, mimetype="image/webp"))
+
+
 @bp.get("/labs/light-lab/<scene>.webp")
 def light_lab_art(scene):
     _light_lab_admin_email()

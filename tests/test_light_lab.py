@@ -116,7 +116,7 @@ def test_bundled_javascript_syntax():
     ("admin@example.test", False, False),
     ("Admin@example.test", True, True),
 ])
-def test_light_lab_cards_and_artwork(client, monkeypatch, email, authorized, visible):
+def test_private_learning_cards_and_artwork(client, monkeypatch, email, authorized, visible):
     app = client.application
     app.testing = True
     app.jinja_env.globals.update(env=lambda key, default=None: default, theme={}, site_content={}, static_v="test")
@@ -137,9 +137,24 @@ def test_light_lab_cards_and_artwork(client, monkeypatch, email, authorized, vis
         response = client.get(path)
         assert response.status_code == 200
         head, body = response.get_data(as_text=True).split("</head>", 1)
+        assert "Soar Through History" not in head
+        assert ('href="/labs/soar-through-history"' in body) == visible
+        assert ('src="/labs/soar-through-history/everett.webp"' in body) == (visible and path == "/")
         assert "Light Lab" not in head
         assert ('href="/labs/light-lab"' in body) == visible
         assert ('src="/labs/light-lab/opening.webp"' in body) == (visible and path == "/")
+
+    for path in ("/labs/soar-through-history", "/labs/learningadventure/history",
+                 "/labs/soar-through-history/everett.webp"):
+        with client.get(path) as response:
+            assert response.status_code == (200 if visible else 404)
+            if visible:
+                assert response.cache_control.private and response.cache_control.no_store
+                assert "noindex" in response.headers["X-Robots-Tag"]
+                if path.endswith(".webp"):
+                    assert response.mimetype == "image/webp"
+                else:
+                    assert b"Everett the Eagle" in response.data
 
     for scene in ("opening", "welcome", "guides", "complete",
                   "thea", "mateo", "everett", "bonnie", "rowdy", "millie", "workshop"):

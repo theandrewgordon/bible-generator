@@ -59,6 +59,17 @@
         {% endfor %}
       {% endfor %}
       {% if preview %}
+      <a class="lh-game-card lh-history" href="{{ url_for('public.soar_through_history') }}">
+        <div class="lh-card-art">
+          <img src="{{ url_for('public.history_everett') }}" alt="Everett the Eagle beside the American flag and Independence Hall" loading="lazy">
+        </div>
+        <div class="lh-card-copy">
+          <span class="lh-card-subject">Admin-only preview</span>
+          <h3>Soar Through History</h3>
+          <p>Join Everett the Eagle to solve American history mysteries, one clue at a time.</p>
+          <span class="lh-card-link">Explore American history</span>
+        </div>
+      </a>
       <a class="lh-game-card lh-writing" href="{{ url_for('public.labs_admin', preview='quill') }}">
         <div class="lh-card-art">
           <img src="{{ url_for('static', filename='learning-home/writing-thea.webp', v=static_v) }}" alt="" loading="lazy" decoding="async">

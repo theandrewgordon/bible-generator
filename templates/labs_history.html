@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Soar Through History · Faith Sparks Learning</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:radial-gradient(ellipse at top,#fffdf4,#eee1c3); min-height:100vh; color:#182f50; font:18px/1.5 Georgia,serif }
+header { background:#162f52; color:#fff7e5; border-bottom:3px solid #fff7e5; box-shadow:0 5px #a52e33 }
+nav,main { width:min(1180px,94%); margin:auto }
+nav,.row,footer { display:flex; align-items:center; justify-content:space-between; gap:10px }
+nav { min-height:64px }
+a { color:inherit; text-underline-offset:4px }
+nav a { font-weight:bold; text-decoration:none }
+nav a:hover { text-decoration:underline }
+main { padding:clamp(20px,6vh,68px) 0 }
+small,.label,button,footer { font: bold 14px/1.45 system-ui,sans-serif }
+.label { color:#962633; text-transform:uppercase; letter-spacing:.12em; font-size:13px }
+h1,h2,p { margin:0 }
+h1 { font-size:clamp(50px,6.3vw,86px); line-height:.93; letter-spacing:-.04em; text-shadow:0 2px 0 #decda9 }
+h1 em { font-size:.49em; font-weight:normal; color:#a42c32; letter-spacing:-.04em }
+h1 span { display:block; font-size:1.13em }
+h2 { font-size:clamp(25px,3vw,36px); line-height:1.16; margin:15px 0 }
+h2:focus { outline:none }
+.book { display:grid; grid-template-columns:54% 1fr; min-height:min(620px,52vw); border:1px solid #bc9856; border-radius:16px;
+ overflow:hidden; box-shadow:0 14px 38px #47341424,0 5px #d1ba8d; background:#fffaf0 }
+aside { background:#182f50; position:relative }
+img { width:100%; height:100%; position:absolute; object-fit:cover; object-position:27% center }
+.caption { position:absolute; bottom:0; width:100%; padding:55px 7% 28px; color:white; background:linear-gradient(transparent,#0b203bef 55%) }
+.caption strong { font-size:24px; color:#ffe7a3 }
+.caption p { max-width:460px; font-size:17px }
+article { padding:clamp(20px,3vw,42px); margin:10px; border:3px double #caa666; align-content:center;
+ background:radial-gradient(ellipse,#fffef7,#f9eed84d) }
+.ribbon { display:inline-block; background:#a02b36; color:white; letter-spacing:.16em; font: bold 13px system-ui,sans-serif; text-transform:uppercase;
+ padding:9px 32px; clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%); margin-bottom:19px }
+.stars { color:#b57e2b; letter-spacing:6px; display:flex; align-items:center; gap:14px; margin:20px auto; max-width:265px }
+.stars:before,.stars:after { content:""; flex:1; border-top:3px double #c69d5a }
+.welcome article,.done article { text-align:center }
+.welcome .row,.welcome h2,.welcome ol,.welcome #choices,.playing .cover,.playing .rules,.done .rules,.done .cover { display:none }
+.rules { display:block; margin-top:17px; font-size:13px; font-weight:500 }
+.row { padding-bottom:12px; border-bottom:1px solid #ddc99e }
+button { font-size:16px; min-height:47px; cursor:pointer; border-radius:9px; background:#a22c35; color:white; padding:12px 20px; border:0 }
+button:hover:enabled { filter:brightness(1.12); box-shadow:0 2px 6px #16394930 }
+button:focus-visible,a:focus-visible { outline:3px solid #df9f23; outline-offset:3px }
+ol { padding-left:27px; margin:16px 0 }
+li { padding:3px 0 3px 6px }
+li::marker { color:#973f2b; font-weight:bold }
+#choices { display:grid; gap:8px; margin:16px 0 }
+#choices button { text-align:left; background:#edf1f6; color:#18394b; border:1px solid #adbdcd }
+#choices .correct { background:#d9efda; border-color:#307551; color:#194e39 }
+#choices .missed { background:#fce1d7; border-color:#ad5035 }
+#choices button:disabled { cursor:default; opacity:1 }
+#feedback:not(:empty) { margin:15px 0 }
+#action { margin-top:14px; box-shadow:0 3px #70212a }
+.welcome #action { font-size:18px; margin-top:24px; padding:14px 28px }
+footer { font-weight:500; margin-top:22px }
+#flight { color:#c3994b; font-size:23px; letter-spacing:5px }
+@media(max-width:800px) {
+ .book { display:block }
+ aside { aspect-ratio:1.7 }
+ .playing aside,.done aside { aspect-ratio:auto; height:106px; display:flex; align-items:center }
+ .playing img,.done img { width:27%; object-position:12% 20% }
+ .playing .caption,.done .caption { position:static; margin-left:27%; background:none }
+ .caption { padding:26px 15px 12px; background:linear-gradient(transparent,#0b203bf5 38%) }
+ .caption strong { font-size:17px }
+ .caption p { font-size:14px; line-height:1.3 }
+ .playing .caption,.done .caption { padding:8px }
+ nav,nav small,footer { font-size:12px }
+ nav { min-height:50px }
+ h1 span { display:inline; font-size:1em }
+ h1 { font-size:clamp(30px,8.8vw,58px) }
+ h1 em { font-size:.65em }
+ .stars { margin:8px auto }
+ .ribbon { margin-bottom:12px; font-size:11px }
+ .welcome #action { margin-top:14px; font-size:16px }
+ .welcome article { padding:18px 10px }
+ #intro { font-size:16px }
+}
+</style>
+</head>
+<body class="welcome">
+<header><nav><a href="/">← Faith Sparks Learning</a><small>Admin-only preview</small></nav></header>
+<main>
+<div class="book">
+<aside>
+  <img src="{{ url_for('public.history_everett') }}" alt="Everett the Eagle with an American flag and Independence Hall">
+  <div class="caption">
+    <strong>Everett the Eagle</strong>
+    <p id="guide">“Grab your map! We’ve got five mysteries to solve.”</p>
+  </div>
+</aside>
+<article>
+  <div class="cover">
+    <div class="ribbon">American History</div>
+    <h1>Soar <em>Through</em> <span>History</span></h1>
+    <div class="stars" aria-hidden="true">★ ★ ★</div>
+  </div>
+  <div class="row"><span class="label" id="case"></span><small id="score"></small></div>
+  <div id="flight" aria-hidden="true"></div>
+  <h2 tabindex="-1"></h2>
+  <p id="intro">From cliff dwellings to spaceflight, follow the clues to discover the people, places, and events that shaped America.</p>
+  <ol aria-live="polite"></ol>
+  <div id="choices"></div>
+  <div role="status" id="feedback"></div>
+  <button id="action">Start 5 mysteries →</button>
+  <small class="rules">Solve with 1 clue for 3 points, 2 clues for 2, or 3 clues for 1.</small>
+</article>
+</div>
+<footer><a href="/labs">Back to Labs</a><span>Faith Sparks Learning</span></footer>
+</main>
+<script>
+const cases = [
+  ['Place', 'Mesa Verde', ['Cahokia','Jamestown'],
+   ['Some of my homes sit under overhanging cliffs.', 'Ancestral Pueblo people built rooms here from sandstone blocks.', 'My Spanish name means “green table.” You can visit me in Colorado.'],
+   'At Cliff Palace, people climbed ladders between rooms. Pueblo communities today keep strong ties to this place.'],
+  ['Document', 'Declaration of Independence', ['U.S. Constitution','Bill of Rights'],
+   ['I explain why thirteen colonies wanted to break away from a king.', 'Thomas Jefferson wrote my first draft.', 'Congress adopted me on July 4, 1776.'],
+   'Congress voted for independence on July 2. Two days later it approved the words explaining that decision.'],
+  ['Person', 'Harriet Tubman', ['Sojourner Truth','Frederick Douglass'],
+   ['After escaping slavery, I went back to Maryland many times to guide others to freedom.', 'During the Civil War, I helped lead a raid on the Combahee River.', 'People called me “Moses” for my work on the Underground Railroad.'],
+   'The Underground Railroad was a network of people and safe places. Tubman guided about 70 people to freedom on roughly 13 trips.'],
+  ['Invention', 'Wright Flyer', ['Spirit of St. Louis','Apollo 11 lunar module'],
+   ['My first powered flight lasted only 12 seconds.', 'Two bicycle makers built me and tested me near Kitty Hawk, North Carolina.', 'Orville Wright flew me on December 17, 1903.'],
+   'The first flight covered 120 feet. By the fourth flight that day, Wilbur Wright stayed in the air for 59 seconds.'],
+  ['Event', 'Montgomery bus boycott', ['March on Washington','Selma to Montgomery marches'],
+   ['For over a year, many people walked or shared rides to protest segregation.', 'I began in Alabama in December 1955.', 'My organizers called for riders to stay off city buses after the arrest of Rosa Parks.'],
+   'The boycott lasted 381 days. It ended after a federal court ruling against segregated buses took effect in Montgomery.'],
+  ['Object', 'Liberty Bell', ['Star-Spangled Banner','Statue of Liberty'],
+   ['I carry words from Leviticus about proclaiming liberty throughout the land.', 'Abolitionists used me as a symbol in the fight against slavery.', 'You can see my famous crack in Philadelphia.'],
+   'The words on the bell come from Leviticus 25:10. Abolitionists pointed to the gap between that promise of liberty and the reality of slavery.'],
+  ['Person', 'Katherine Johnson', ['Amelia Earhart','Sally Ride'],
+   ['I used mathematics to work out routes through space.', 'I worked at NASA’s Langley Research Center in Virginia.', 'John Glenn asked me to check the computer’s numbers before his 1962 orbit of Earth.'],
+   'Johnson checked the flight path by hand with a mechanical calculator. Glenn went on to circle Earth three times.'],
+  ['Journey', 'Lewis and Clark expedition', ['Oregon Trail migration','California Gold Rush'],
+   ['My travelers kept journals about plants and animals as they headed west.', 'Sacagawea helped my group communicate with Shoshone people to obtain horses.', 'President Jefferson sent two captains to lead my Corps of Discovery.'],
+   'The expedition reached the Pacific in 1805. Native nations along the way supplied food, directions and local knowledge.']
+];
+
+const el = id => document.getElementById(id);
+const title = document.querySelector('h2');
+const clues = document.querySelector('ol');
+const action = el('action');
+const choices = el('choices');
+let round, index, points, solved;
+
+function shuffle(items) {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function start() {
+  document.body.className = 'playing';
+  round = shuffle(cases).slice(0, 5);
+  index = points = solved = 0;
+  el('intro').hidden = true;
+  showCase();
+}
+
+function showCase() {
+  const [kind, answer, others, hints, fact] = round[index];
+  el('flight').textContent = '★'.repeat(index) + '☆'.repeat(round.length - index);
+  el('case').textContent = 'Case ' + (index + 1) + ' of ' + round.length;
+  el('guide').textContent = 'Which detail gives it away? Take another clue if you need one.';
+  title.textContent = kind === 'Person' ? 'Who am I?' : 'Which ' + kind.toLowerCase() + ' am I?';
+  title.focus();
+  clues.replaceChildren();
+  choices.replaceChildren();
+  el('feedback').replaceChildren();
+  let value = 4;
+
+  function reveal() {
+    const item = document.createElement('li');
+    item.textContent = hints[4 - value];
+    clues.append(item);
+    value--;
+    el('score').textContent = points + ' pts · Worth ' + value + (value === 1 ? ' pt' : ' pts');
+    action.hidden = value === 1;
+    if (action.hidden) choices.firstChild.focus();
+    else action.textContent = 'Uncover clue ' + (5 - value);
+  }
+
+  for (const option of shuffle([answer, ...others])) {
+    const button = document.createElement('button');
+    button.textContent = option;
+    choices.append(button);
+    button.onclick = () => {
+      const correct = option === answer;
+      if (correct) { solved++; points += value; }
+      else button.className = 'missed';
+      for (const choice of choices.children) {
+        choice.disabled = true;
+        if (choice.textContent === answer) choice.className = 'correct';
+      }
+      el('flight').textContent = '★'.repeat(index + 1) + '☆'.repeat(round.length - index - 1);
+      el('score').textContent = points + ' pts total';
+      const result = document.createElement('strong');
+      result.textContent = (correct ? 'Solved! +' + value + ' · ' : 'The answer is ') + answer;
+      const detail = document.createElement('p');
+      detail.textContent = fact;
+      el('feedback').append(result, detail);
+      el('guide').textContent = 'Which clue would you use to help another detective solve this case?';
+      action.hidden = false;
+      action.textContent = index + 1 === round.length ? 'See results →' : 'Next mystery →';
+      action.onclick = () => ++index < round.length ? showCase() : finish();
+      action.focus();
+    };
+  }
+  action.onclick = reveal;
+  reveal();
+}
+
+function finish() {
+  document.body.className = 'done';
+  el('flight').textContent = '★'.repeat(round.length);
+  el('case').textContent = 'Flight report';
+  el('score').textContent = points + ' of ' + round.length * 3 + ' points';
+  title.textContent = solved + ' of ' + round.length + ' mysteries solved';
+  title.focus();
+  el('guide').textContent = 'Pick one discovery to share with someone today.';
+  clues.replaceChildren();
+  choices.replaceChildren();
+  el('feedback').textContent = 'What detail surprised you most?';
+  action.textContent = 'Play again →';
+  action.onclick = start;
+}
+action.onclick = start;
+</script>
+</body>
+</html>
