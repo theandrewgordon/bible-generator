@@ -190,7 +190,13 @@ const LEVEL = {
   },
 
   // Isaiah's vision (told, God is not shown): then the scroll can be carried
+  afterEpisode(api) {
+    ISA.scroll.blocked = null;
+    ISA.scroll.mesh.visible = true;
+    api.toast('In our game, take the scroll to the scribes. Rooftop lamps are a bonus.',4000);
+  },
   _vision(api) {
+    if(window.SQJourney)return;
     api.sfx('fanfare');
     api.story([
       { art: '✨', title: 'Holy, holy, holy', text: 'And one cried unto another, and said, Holy, holy, holy, is the LORD of hosts: the whole earth is full of his glory.', ref: 'Isaiah 6:3' },

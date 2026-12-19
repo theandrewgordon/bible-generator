@@ -161,5 +161,8 @@ const LEVEL = {
       {art:'📜',title:'The God who rescued Israel',text:'I am the LORD thy God, which have brought thee out of the land of Egypt, out of the house of bondage. Thou shalt have no other gods before me.',ref:'Exodus 20:2–3'},
       {art:'📜',title:'The Ten Commandments',text:'God commanded: worship no other gods; make no idols; do not misuse His name; keep the Sabbath; honour father and mother; do not murder, commit adultery, steal, bear false witness, or covet. This is a summary: read His full words in Exodus 20:1–17 together.'},
       ...(api.shownRef('Romans 3:20')?[]:[{art:'✝️',title:'Why we need a Saviour',text:'Therefore by the deeds of the law there shall no flesh be justified in his sight: for by the law is the knowledge of sin.',ref:'Romans 3:20'}])
-    ],()=>{SINAI.end=api.time;api.music(true);});}return SINAI.end!==undefined&&api.time-SINAI.end>1.5;}}
+    ],()=>{
+      const resume=()=>{SINAI.end=api.time;api.music(true);};
+      if(!api.storyPart?.('renewal',resume))resume();
+    });}return SINAI.end!==undefined&&api.time-SINAI.end>1.5;}}
 };

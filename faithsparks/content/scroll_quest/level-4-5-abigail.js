@@ -244,6 +244,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !ABI.told) {
         ABI.told = true;
+        if(window.SQJourney){ABI.endT=api.time;api.sfx('win');return false;}
         api.story([
           { art: '🙇', title: 'Abigail asks for peace', text: 'Abigail got down, bowed before David and spoke humbly. She asked him to forgive, and reminded him that the LORD would make him king one day. She begged him not to take revenge and shed blood (1 Samuel 25:23–31).' },
           { art: '🕊️', title: 'Kept from revenge', text: 'And David said to Abigail, Blessed be the LORD God of Israel, which sent thee this day to meet me: And blessed be thy advice, and blessed be thou, which hast kept me this day from coming to shed blood, and from avenging myself with mine own hand.', ref: '1 Samuel 25:32–33' },

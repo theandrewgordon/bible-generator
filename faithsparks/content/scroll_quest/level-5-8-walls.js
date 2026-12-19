@@ -283,6 +283,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !WALL.done) {
         WALL.done = true;
+        if(api.storyPart?.('letter',()=>{WALL.endT=api.time;}))return false;
         api.story([
           { art: '🧱', text: 'So the wall was finished in the twenty and fifth day of the month Elul, in fifty and two days.', ref: 'Nehemiah 6:15' },
           { art: '🙌', text: 'And it came to pass, that when all our enemies heard thereof, and all the heathen that were about us saw these things, they were much cast down in their own eyes: for they perceived that this work was wrought of our God.', ref: 'Nehemiah 6:16' },

@@ -71,7 +71,7 @@ episode('3-1','whole',"Exodus 1:22–2:10",
 episode('3-2','ridge','Exodus 3:1–15',
  'hill|Moses|seek|bush|Find the bush that keeps burning|The bush was on fire, but it did not burn up. God called Moses by name.',
  'hill|Moses|rest|bush|Take off your sandals here|God told Moses to come no closer. The ground was holy. God had seen his people suffer and would send Moses to Pharaoh.');
-episode('3-9','start','Exodus 7–10',
+episode('3-9','start','Exodus 5–10',
  'palace|Aaron|walk|king|Deliver God’s demand|Moses and Aaron told Pharaoh to let God’s people go. Pharaoh refused.',
  'river|Egyptian witness|run|reeds|Get past the frogs|Water turned to blood. Frogs came into homes. Lice, flies, death among livestock, boils, hail, locusts and darkness would follow.');
 episode('3-3','home','Exodus 12:21–42',
@@ -463,6 +463,85 @@ acts['8-5']={chains:part('Acts 12:5–11',
 acts['4-1'].gate=part('Ruth 3–4',sceneLine('town',['Boaz','Elder 1','Elder 2','Elder 3'],'redeem','Meet the elders at the gate','Ruth asked Boaz to act as her family’s redeemer. He promised to settle it, but another relative had the first right.'));
 
 
+// Save IDs stay fixed. Only a witness acts when Scripture describes a miracle.
+const readers=['John','Reader 1','Reader 2','Reader 3'];
+const vision=['Isaiah','Reader 1','Reader 2','Reader 3'];
+const insertPart=(id,key,passage,...steps)=>{(acts[id]??={})[key]=part(passage,...steps);};
+Object.assign(scripts['8-1'],{intro:'The risen Jesus told his friends to wait in Jerusalem. How would they tell the world what they had seen?'});
+scripts['4-5'].intro='Abigail packed bread, wine, prepared sheep, grain, raisins and fig cakes. Hurry down the hill before the men arrive!';
+scripts['5-8'].intro='The gates of Jerusalem had burned. Nehemiah had permission from the king to rebuild. He wanted to see the damage for himself.';
+scripts['8-9'].intro='Follow the river through the open city. The story that began in a garden is about to come full circle.';
+const bush=scripts['3-2'];
+bush.passage='Exodus 3–4';
+bush.steps[1].text='Moses hid his face. The LORD had heard Israel crying under the slave drivers. He would send Moses to Pharaoh.';
+bush.steps.push(
+ sceneLine('hill',['Moses','Reader 1','Reader 2','Reader 3'],'signs','Face the serpent','Moses asked who he was to go. God promised to be with him. But what if Israel did not believe him?'),
+ sceneLine('hill',['Moses','Aaron'],'brother','Meet on the mountain','Moses feared speaking. God made the mouth and would teach him. Moses still asked God to send someone else.'));
+scripts['8-1'].steps.splice(1,1,
+ sceneLine('town',['Peter','John','James','Andrew'],'windRoom','Listen in the house','They waited in Jerusalem as Jesus commanded. At Pentecost a sound like a mighty wind filled the house.'),
+ sceneLine('town',['Visitor from Egypt','Visitor from Rome','Visitor from Crete','Visitor from Arabia'],'tongues','Hear the witnesses','A crowd came running. How could these Galileans speak the languages of so many homes?'));
+scripts['8-1'].passage='Acts 1–2';
+insertPart('8-1','sermon','Acts 2:14–47',
+ sceneLine('town',['Peter','John','James','Andrew'],'sermon','Stand with the eleven','Some mocked the speakers. Peter stood with the eleven. This was what the prophet Joel had foretold.'),
+ sceneLine('river',four('Listener'),'hearts','Answer the good news','The people were cut to the heart. They asked the apostles what to do.'));
+scripts['5-4'].steps=[
+ sceneLine('palace',vision,'threshold','Hear the voices','In the year King Uzziah died, Isaiah saw the Lord on a high throne. The train of his robe filled the temple.'),
+ sceneLine('palace',vision,'coal','Listen to the call','Isaiah feared he would die. His lips were unclean and so were the lips of his people.')];
+scripts['5-4'].passage='Isaiah 6:1–13';
+insertPart('4-6','dedication','1 Kings 8 • 2 Chronicles 5–6',
+ sceneLine('palace',four('Priest'),'procession','Walk beside the poles','Solomon gathered Israel. The priests carried the ark of the covenant to its place beneath the wings of the cherubim.'),
+ sceneLine('palace',['Trumpeter','Singer','Cymbal player','Harp player'],'oneSong','Play as one','The priests came out. The singers stood in linen. A hundred and twenty priests held trumpets.'),
+ sceneLine('palace',['Solomon','Elder','Worshiper 1','Worshiper 2'],'prayerCourt','Pray before the assembly','Solomon blessed the people and knelt before them with his hands spread toward heaven.'));
+scripts['8-9'].steps=[
+ sceneLine('dawn',readers,'city','See the holy city','John saw a new heaven and a new earth. New Jerusalem came down from God, ready like a bride.'),
+ sceneLine('garden',readers,'pearls','Look through the gates','There was no temple in the city. The Lord God Almighty and the Lamb are its temple.'),
+ sceneLine('river',readers,'orchard','Trace the river','From the throne of God and of the Lamb flowed a river, bright as crystal. The tree of life grew on both sides.'),
+ sceneLine('garden',readers,'gardenHome','Remember Eden','In Eden the way to the tree was guarded. Here the curse is gone. God’s servants will see his face.')];
+// Conflict is experienced from the threatened side. Never earn points for harming anyone.
+scripts['5-8'].steps.unshift(
+ sceneLine('night',['Nehemiah','Companion 1','Companion 2','Companion 3'],'inspectWall','Inspect Jerusalem by night','Nehemiah took a few men out at night. He had told no one what God had put in his heart to do.'));
+scripts['5-8'].passage='Nehemiah 2–4';
+insertPart('5-8','letter','Nehemiah 6:1–16',
+ sceneLine('town',['Nehemiah','Messenger','Guard','Builder'],'ono','Read the open letter','The gaps were closed. The doors were not yet in place. Sanballat and Geshem wanted Nehemiah to leave the wall.'));
+link('4-5','The refused meal','1 Samuel 25:2–22',
+ sceneLine('field',['Messenger','Shepherd','Servant','Companion'],'refusal','Ask Nabal for provisions','David’s men had guarded Nabal’s shepherds in the wilderness. At sheep shearing David sent ten young men to ask for food.'),
+ sceneLine('hill',['Servant','Abigail','Helper 1','Helper 2'],'warning','Take the warning to Abigail','David armed four hundred men. He planned to kill every male in Nabal’s household. A servant went straight to Abigail.'));
+scripts['4-5'].steps=[
+ sceneLine('hill',['Abigail','Servant','Companion 1','Companion 2'],'intercept','Meet David below the ridge','As Abigail rode down under cover of the hill, David and his armed men were coming toward her.'),
+ sceneLine('hill',['David','Soldier 1','Soldier 2','Soldier 3'],'mercy','Stop the march','Abigail asked David to remember the future the LORD had promised him. Would he want innocent blood on his conscience?')];
+insertPart('3-6','renewal','Exodus 32–34',
+ sceneLine('hill',['Moses','Joshua'],'broken','Come down the mountain','While Moses was away the people demanded gods. Aaron made a gold calf. The LORD told Moses. Moses pleaded for the people.'),
+ sceneLine('hill',['Moses'],'tablets','Return with two new stones','Moses destroyed the idol. About three thousand men died by the swords of the Levites. Moses begged for forgiveness. The LORD also sent a plague.'));
+insertPart('8-7','silver','Acts 19:23–32',
+ sceneLine('town',['Witness 1','Witness 2','Witness 3','Witness 4'],'silver','Find the source of the uproar','Demetrius made silver shrines of Diana. He gathered the craftsmen whose living depended on that trade.'));
+scripts['8-7'].steps=[
+ sceneLine('town',['Gaius','Aristarchus'],'uproar','Stay together in the theater','The crowd seized Gaius and Aristarchus. The disciples would not let Paul enter. Most of the crowd did not know why they had gathered.'),
+ sceneLine('town',['Town clerk','Gaius','Aristarchus'],'hearing','Quiet the assembly','For about two hours the crowd shouted praise to Diana. The town clerk finally got their attention.')];
+scripts['8-12'].steps=[
+ sceneLine('dark',readers,'riders','Watch the first four seals','Only the Lamb opened the seals. At each of the first four, John heard a living creature call out.'),
+ sceneLine('night',readers,'justice','Hear the cry for justice','At the fifth seal John saw those killed for God’s word under the altar. How long before justice came?'),
+ sceneLine('garden',readers,'palmsVision','Turn toward the voices','John heard the number sealed from the tribes of Israel. Then he saw a multitude too great to count.')];
+// Short Scripture excerpts use quotation marks. The surrounding narration is paraphrase.
+const exchanges={
+ '3-9/0':['Pharaoh',0x245f77,'Moses and Aaron brought God’s order. “Let my people go” (Exodus 5:1).','Pharaoh answered, “Who is the LORD, that I should obey his voice to let Israel go?” He made Israel find straw for the same number of bricks.'],
+ '4-4/0':['Saul',0x385275,'Saul entered the cave alone. He did not know David and his men were hiding there.','David answered, “The LORD forbid that I should do this thing unto my master, the LORD’s anointed” (1 Samuel 24:6).'],
+ '5-5/0':['Nebuchadnezzar',0x842b36,'Nebuchadnezzar’s herald cried, “To you it is commanded, O people, nations, and languages” (Daniel 3:4).','When the music sounded, everyone had to bow to the image. Anyone who refused would be thrown into the burning furnace.'],
+ '5-7/0':['Haman',0x70354e,'Haman told the king, “There is a certain people scattered abroad” (Esther 3:8). He wanted them destroyed.','The king gave Haman his ring. The decree ordered the killing of all Jews, young and old, women and children.'],
+ '6-7/0':['Herod',0x522e76,'News of a newborn king troubled Herod. He asked the chief priests and scribes where the Christ would be born.','They pointed to Bethlehem in the words of the prophet.'],
+ '6-7/1':['Herod',0x522e76,'Herod secretly asked when the star had appeared. He claimed he wanted to worship the child too.','He sent the visitors to Bethlehem to search for the child and report back. The star went ahead of them.']
+};
+const melodies={
+ 1:[0,1,2],2:[1,0,2],3:[0,0,2],4:[2,1,2],
+ 5:[2,0,1],6:[1,2,1],7:[0,2,1],8:[0,1,2]
+};
+const storyReaders=['Reader 1','Reader 2','Reader 3'];
+for(const id of ['8-10','8-11','8-13']){
+ for(const cue of scripts[id].steps)cue.roles=[cue.role,...storyReaders];
+}
+for(const id of ['3-2','5-3','2-3']){
+ for(const cue of scripts[id].steps)if(!cue.roles&&cue.kind!=='pages')cue.roles=[cue.role,...storyReaders];
+}
+
 function rolesFor(id,line,index,count){
  if(line.roles)return line.roles.slice(0,count);
  const rows=companies[id];
@@ -526,7 +605,7 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
    box(x,y+2.97*s,0,2.5*s,.28*s,.28*s,wood,p);
  }
  function animal(p,type){
-   const c=type==='lion'?0xdf9b43:white;
+   const c=type==='lion'?0xdf9b43:type==='donkey'?0xa98262:white;
    oval(0,.79,0,.81,.53,.45,c,p);
    for(let i of [-1,1])for(let j of [-1,1])post(.48*i,.32,j*.24,.09,.65,wood,p);
    if(type==='lion')oval(-.69,1.12,0,.6,.65,.52,wood,p);
@@ -729,7 +808,7 @@ function compose(q){
    const coal=oval(5,1.4,-.4,.19,.16,.14,0xff7225);
    q.motion.push(t=>{coal.position.x=5-Math.min(2.6,t*.8);coal.position.y=1.34+Math.sin(t)*.32;});
  }
- if(tag==='5-8/1'){
+ if(tag==='5-8/2'){
    direct('watchman',-4);q.beacons=[-4,0,4].map(x=>{const gap=draw('tower',x,0,-1);gap.scale.setScalar(.62);return oval(x,3.6,-1,.31,.31,.31,gold);});
    q.beacons.forEach((m,i)=>m.visible=i===0);focus.position.x=goal;
  }
@@ -811,7 +890,7 @@ function storyAction(q,dt,near,any,incoming,tap,end){
  const mode=q.mode;
  const inPlace=Math.abs(near.x-goal)<1.62;
  const cue=txt=>setHint((near.x<goal?'→ ':'← ')+txt);
- const sound=()=>api.bell?.(Math.min(6,step+1));
+ const sound=()=>api.bell?.((step+1)%3);
  if(mode==='fit'){
    const loom=S.level.id==='3-7',m=q.pieces[step],offset=Math.sin(age*2.25)*2.72;
    m.position.x=(loom?step-1.5:0)+offset;
@@ -921,6 +1000,309 @@ function stageEncounter(q){
  const move=(m,x,y,z)=>m.position.set(x,y,z);
  const pitch=(m,n)=>{if(m?.userData.storyActor)m.userData.storyActor.body.rotation.x=n;};
  const station=(x,caption,result,play,mode)=>[x,caption,result,play,mode];
+ // Linked scenes share the movement and accessibility controls of the journey.
+ const reveal=m=>{m.visible=false;return ()=>{m.visible=true;};};
+ const drift=(m,to,speed=1)=>{const from=m.position.x;let p=0;
+   q.motion.push(()=>{p=S.gentleMotion?1:Math.min(1,p+q.delta*speed);m.position.x=from+(to-from)*p;});};
+ const clouds=(color,y)=>{
+   const g=group(0,y,-2.4);
+   for(let j=-6;j<=6;j++)oval(j*1.35,.38*Math.sin(j),0,1.8,.84+.34*Math.cos(j),1,color,g);
+   q.motion.push(t=>g.position.x=Math.sin(t*.8)*.55);
+   return g;
+ };
+ const choir=(n,c)=>{
+   for(let j=0;j<n;j++){
+     const x=(j-(n-1)*.5)*1.42;
+     const a=person('choir'+k+j,x,0,-2.1,c||[0x416893,0x983844,0x257661,0xc58b46][j%4],j%3===1,.86);
+     q.motion.push(t=>a.rotation.y=.35*Math.sin(t+j));
+   }
+ };
+ const court=()=>{
+   for(let j=-3;j<=3;j++){
+     post(j*3,2.5,-3,.38,5,0xf3d8a7);
+     for(const y of [.24,4.72])box(j*3,y,-3,1.14,.43,1.12,gold);
+   }
+   box(0,5,-3,20,.36,1,wood);
+ };
+ const choice=(answer,options,label,result,play)=>{
+   q.answers=options;
+   for(const x of [-5,0,5])draw('scroll',x,0,-1).scale.setScalar(.68);
+   return station(answer,label,result,play,'match');
+ };
+ const harmony=(x,label,result,play)=>station(x,label,result,play,'harmony');
+ const pair=(x,label,result,play)=>station(x,label,result,play,'relay');
+ const pulse=(x,label,result,play)=>station(x,label,result,play,'beat');
+ const arch=(x,c)=>{
+   for(const side of [-1,1])post(x+side*1.28,1.44,-2,.22,2.88,c);
+   for(let i=0;i<9;i++)oval(x+1.28*Math.cos(i*Math.PI/8),2.88+1.28*Math.sin(i*Math.PI/8),-2,.38,.38,.4,c);
+ };
+ if(k==='signs'){
+   const rod=post(-4,1,-1,.07,2,wood),snake=group(-4,.16,-1);
+   for(let i=0;i<16;i++)oval(i*.16,0,Math.sin(i*.6)*.34,.16,.13,.16,0x706635,snake);
+   oval(2.48,.05,0,.25,.17,.19,0x47452c,snake);
+   const show=reveal(snake);
+   q.motion.push(t=>snake.rotation.y=.11*Math.sin(t*5));
+   oval(2.52,.14,.16,.04,.04,.04,gold,snake);
+   box(2.86,.025,0,.45,.025,.03,0x9c3525,snake);
+   start(point(-4,'Throw down the staff','It became a serpent! Moses ran from it.',()=>{rod.visible=false;show();}),
+    point(-8,'Run back','The LORD told Moses to take it by the tail.'),
+    pulse(-4,'Take the tail','It was a staff again. God gave Moses another sign.',()=>{rod.visible=true;snake.visible=false;}),
+    point(1,'Put your hand inside your cloak','When Moses drew it out, his hand was diseased, white as snow.'),
+    point(-2,'Put it inside once more','The LORD restored his hand. If they still refused to listen, water from the Nile would turn to blood on dry ground.'));
+ }
+ if(k==='brother'){
+   draw('rock',1,0,-2);guest('Aaron',6,0xb95841);
+   start(point(-3,'Listen to God’s reply','The LORD was angry. Aaron would speak for Moses. God would teach both brothers.'),
+     pair(6,'Greet at the mountain','Aaron met Moses and kissed him. They went to the elders. Israel believed and bowed in worship.'));
+ }
+ if(k==='windRoom'){
+   court();const flames=[];
+   for(let i=-4;i<=4;i++){
+     const wind=box(i*2,3+i*.18,-1,1.7,.045,.04,white);
+     q.motion.push(t=>wind.position.x=((i*2+10+t*6)%20)-10);
+   }
+   for(const a of people){
+     const f=group(0,0,0);flames.push(f);
+     for(const s of [-1,1])oval(s*.09,0,0,.1,.31,.12,s>0?gold:0xf77527,f).rotation.z=-s*.32;
+     q.motion.push(t=>f.position.set(a.x,2.68+.08*Math.sin(t*7),a.m.position.z));
+     f.visible=false;
+   }
+   start(point(-2,'Look above the disciples','Tongues like fire rested on each of them.',()=>flames.forEach(f=>f.visible=true)),
+    harmony(4,'Listen to the voices','The Holy Spirit filled them. He enabled them to speak in other languages.'));
+ }
+ if(k==='tongues'){
+   choir(8);
+   start(pulse(-5,'Listen with the Egyptians','They heard the mighty works of God in their own language.'),
+    pulse(5,'Listen with the Romans','Visitors from Rome heard too. Some were amazed. Others made fun of the disciples.'),
+    choice(0,['Their own fame','A new tax','God’s mighty works'],'What did the crowd hear','They heard about God’s works. At Babel people were scattered. Here many languages carried one message.'));
+ }
+ if(k==='sermon'){
+   choir(11);start(pair(-2,'Stand before the crowd','Peter told them that Jesus had been crucified and killed.'),
+     pulse(5,'Tell what the witnesses saw','God raised Jesus from the dead. The apostles were witnesses. God made this Jesus both Lord and Christ.'));
+ }
+ if(k==='hearts'){
+   water();choir(9,white);
+   start(choice(5,['Buy a place','Repent and be baptized','Win a race'],'What did Peter tell them','Peter called them to repent and be baptized in Jesus Christ’s name for the forgiveness of sins. He promised the gift of the Holy Spirit.'),
+    pair(-5,'Welcome the new believers','About three thousand received the word and were baptized that day. They learned, shared meals and prayed together.'));
+ }
+ if(k==='threshold'||k==='coal'){
+   court();draw('altar',0,0,-1.55);
+   box(0,2.8,-3.7,22,6,.14,0x431f40);
+   for(const side of [-1,1]){
+     box(side*1.24,2.64,-3.42,2.22,5,.1,0x892647);
+     box(side*.24,2.64,-3.28,.08,5,.1,gold);
+     fire(side*6.7);
+   }
+   for(let i=0;i<4;i++)box(0,.13+i*.22,-2.68,5-i*.64,.24,.86,gold);
+   for(const side of [-1,1]){
+     const host=group(side*4,3.1,-1.85);
+     for(let i=-1;i<=1;i++)for(const s of [-1,1]){
+       const wing=group(0,i*.24,0,host);
+       wing.rotation.z=s*i*.74;
+       for(let f=0;f<5;f++)oval(s*(.65+.057*f),.075*f-.15,.02*f,.55+.085*f,.086,.086,f%2?white:0xffda85,wing).rotation.z=s*f*.038;
+     }
+     oval(0,0,0,.24,.67,.24,gold,host);
+     q.motion.push(t=>host.position.y=3.2+.23*Math.cos(t*2));
+   }
+   const smoke=clouds(0xc3b5ae,3.9);smoke.position.z=-2.85;
+   if(k==='threshold'){
+     const fill=reveal(smoke);
+     start(pulse(-4,'Listen on the left','The seraphim called to one another. Each had six wings.'),
+       pulse(4,'Hear the answering call','Holy, holy, holy! The whole earth is full of his glory.',()=>{q.shake=age;fill();}),
+       station(0,'Stay by the doorway','The doorposts shook at their voices. Smoke filled the house.',null,'hold'));
+   }else{
+     const ember=oval(0,1.13,-1,.17,.18,.17,0xff5522);
+     start(point(-3,'Confess unclean lips','A seraph took a burning coal with tongs and touched Isaiah’s lips. His guilt was taken away.',()=>{drift(ember,-3,1.7);ember.position.y=1.55;ember.position.z=.45;}),
+      choice(5,['Hide','Send me','Send no one'],'How did Isaiah answer','Isaiah offered to go. He would speak even though the people would refuse to listen.'));
+   }
+ }
+ if(k==='procession'){
+   court();const ark=group(-5,1.05,-1.35);
+   box(0,0,0,2,1.18,1,gold,ark);box(0,.61,0,2.22,.14,1.18,0xffe698,ark);
+   for(const side of [-1,1]){
+     box(0,-.26,.57*side,5,.12,.12,wood,ark);
+     oval(side*.47,.93,0,.62,.17,.24,gold,ark).rotation.z=-side*.47;
+   }
+   const carriers=[-1,1].map(side=>actor('bearer'+side,0,white));
+   q.motion.push(t=>{
+     ark.position.x=-5+5*Math.min(2,q.turn+q.meter);
+     ark.position.y=1.44+.04*Math.sin(7*t);
+     carriers.forEach((m,i)=>{m.position.set(ark.position.x+(i?1.8:-1.8),0,-1.58);m.rotation.y=1.38;});
+   });
+   start(pair(-4,'Keep the procession together','The two stone tablets Moses placed inside were in the ark.'),
+     pair(5,'Walk beneath the wings','The priests set the ark down and came out of the holy place.'));
+ }
+ if(k==='oneSong'){
+   court();choir(9,white);draw('horn',-5,1,-1);
+   start(pulse(-5,'Sound the trumpets','The singers and trumpeters made one sound.'),
+    harmony(4,'Join the thanksgiving','They praised the LORD for his goodness and enduring mercy. The glory of the LORD filled the house in a cloud. The priests could not continue.',()=>clouds(white,2.1)));
+ }
+ if(k==='prayerCourt'){
+   court();draw('altar',0,0,-2);
+   start(station(0,'Kneel with Solomon','Even heaven cannot contain God. How could this house contain him?',()=>people.forEach(a=>pitch(a.m,.72)),'hold'),
+    point(4,'Hear the prayer for strangers','Solomon asked God to hear even a foreigner praying toward this house, so all peoples might know his name.'));
+ }
+ if(['city','pearls','orchard','gardenHome'].includes(k)){
+   scene.background.setHex(0xf6dc93);
+   scene.fog.color.setHex(0xffebb9);
+   const city=group(0,0,-3.6);
+   for(let i=-8;i<=8;i++){
+     const h=4.1+1.4*Math.cos(i*.83);
+     post(i*1.56,h/2,-2,.59,h,0xffffec,city);
+     oval(i*1.56,h,-2,.61,.55,.61,0xffdb6b,city);
+     for(const side of [-1,1])box(i*1.56+side*.18,h-.72,-1.42,.17,.44,.08,0xe3aa4a,city);
+   }
+   for(let i=-14;i<=14;i++){
+     const sparkle=oval(i*.72,.42,-.74,.05,.05,.05,white);
+     q.motion.push(t=>{sparkle.position.y=.4+((t*.5+Math.abs(i*1.72))%3);sparkle.scale.y=.08+.06*Math.cos(3*t+i);});
+   }
+   for(let i=-10;i<=10;i++){
+     const h=2+Math.cos(i*1.6);
+     box(i,h/2,0,.98,h,1,[0x489bb2,0x9477cb,0xe58763,0x51af94][(i+12)%4],city);
+     box(i,h,0,1,.23,1,gold,city);
+   }
+   box(0,.008,0,21,.04,2.1,0xe8b945);
+   if(k==='city'){
+     q.motion.push(()=>city.position.y=S.gentleMotion?0:Math.max(0,5-age*1.25));
+     start(point(-3,'Look toward the city','God will dwell with his people. He will wipe away every tear.'),
+       pair(5,'Remember what has passed','No more death, sorrow, crying or pain. The one on the throne makes all things new.'));
+   }else if(k==='pearls'){
+     for(const x of [-5,0,5])arch(x,white);
+     start(pulse(-5,'Find the pearl gates','Twelve gates, each a pearl. John saw the names of the twelve tribes.'),
+       pulse(0,'Follow the gold street','The foundations bear the names of the twelve apostles of the Lamb.'),
+       pulse(5,'Look for the light','The city needs neither sun nor moon. God’s glory lights it and the Lamb is its lamp. The gates never shut.'));
+   }else{
+     water();for(const x of [-5,5]){
+       tree(x,-1);for(let i=0;i<6;i++)oval(x+.81*Math.cos(i),2.3+.6*Math.sin(i),-.23,.17,.21,.18,i%2?gold:0xfc6954);
+     }
+     if(k==='orchard'){
+       q.river=true;
+       box(0,.08,0,7.8,.14,4,0x2a9fbc);
+       for(let i=-1;i<=1;i++){
+         const x=i*2.55;
+         post(x,.15,0,1.01,.32,0xf9dea1);
+         post(x,.33,0,.76,.055,0xfff7d1);
+       }
+     }
+     if(k==='orchard')start(pair(-5,'Follow the first bank','The tree bears twelve kinds of fruit, yielding fruit every month.'),
+       pair(5,'Trace the other bank','Its leaves are for the healing of the nations.'));
+     else start(harmony(0,'Hear the promise','Jesus promises to come soon. The Spirit and the bride invite whoever is thirsty to take the water of life freely.'),
+       point(6,'Join John’s answer','Amen. Come, Lord Jesus!'));
+   }
+ }
+ const challenger=(name,x,c)=>{
+   const m=actor(name,x,c,1.13);
+   q.motion.push(t=>{m.rotation.y=(x<0?1:-1)*(.9+.16*Math.sin(t*3));});
+   q.opponent=m;return m;
+ };
+ const wall=()=>{
+   for(let j=-9;j<10;j++)for(let i=0;i<(Math.abs(j)<2?1:3);i++)
+     box(j+i%2*.28,.39+.8*i,-2.55,.96,.76,.84,(i+j)%2?0xbe9565:0xa77959);
+ };
+ if(k==='inspectWall'){
+   wall();fire(-5);draw('rock',1,0,-1);
+   const lamp=group(0,0,0);
+   post(0,.85,0,.065,1.58,wood,lamp);
+   oval(0,1.78,0,.18,.31,.16,gold,lamp);
+   const glow=new T.PointLight(0xffae45,3.6,5);lamp.add(glow);glow.position.y=1.7;
+   q.motion.push(t=>{
+     const scout=people.reduce((a,b)=>Math.abs(a.x-goal)<Math.abs(b.x-goal)?a:b);
+     lamp.position.set(scout.x+.48,0,.6);glow.intensity=3.6+.32*Math.sin(7*t);
+   });
+   start(point(-5,'Leave by the Valley Gate','Fire had destroyed the gates. The wall lay in ruins.'),
+    point(1,'Look for a way through','There was no room for the animal to pass. Nehemiah went up by the valley.'),
+    pair(-5,'Return to the gate','Nehemiah told the people how God had helped him. They agreed to rebuild. Sanballat, Tobiah and Geshem mocked them.'));
+ }
+ if(k==='ono'){
+   wall();challenger('Sanballat',7,0xa13f34);
+   start(choice(-5,['Keep building','Leave for Ono','Abandon the city'],'They meant harm. What did Nehemiah do','Four times they sent the same invitation. Four times he replied that the work could not stop.'),
+    point(5,'Read the fifth message','An open letter claimed Nehemiah planned rebellion and wanted to be king. He denied the lie and asked God for strength.'),
+    pair(-3,'Stay beside the builders','Shemaiah tried to frighten Nehemiah into hiding in the temple. Nehemiah refused. God helped them finish in fifty-two days.'));
+ }
+ if(k==='refusal'){
+   feast(5);challenger('Nabal',6,0x9f5045);
+   for(let i=0;i<3;i++)animal(group(i*2-5,0,-2),'sheep');
+   start(point(4,'Give David’s greeting','Nabal insulted David. He would not give his bread, water or meat to these men.'),
+     pair(-5,'Bring back the answer','The young men reported every word. David ordered his men to put on their swords.'));
+ }
+ if(k==='warning'){
+   feast(4);guest('Abigail',6,0x436790);
+   start(pair(4,'Tell how the shepherds were protected','The servant said David’s men had been like a wall around them night and day. Danger was coming.'),
+     pulse(-3,'Send the servants ahead','Abigail hurried. She sent provisions on donkeys and followed without telling Nabal.'));
+ }
+ if(k==='intercept'){
+   const david=actor('David',7,0x385e83);const army=[];
+   const mount=group(-6,0,-1);
+   animal(mount,'donkey');
+   for(const side of [-1,1])oval(-.68,1.52,.15*side,.095,.39,.12,wood,mount);
+   box(0,1.29,0,.94,.17,.89,0x903342,mount);
+   mount.rotation.y=Math.PI;
+   q.mount=mount;
+   for(let j=0;j<5;j++)army.push(person('guard'+j,8+j,0,-2.3,0x863e29,false,.91));
+   q.motion.push(t=>[david,...army].forEach((a,j)=>a.position.x=7+1.18*j-Math.min(5,t*1.3)));
+   start(station(0,'Dismount and bow before David','Abigail took the blame upon herself. She pleaded for David to listen.',()=>pitch(people[0].m,.95),'hold'),
+    point(-3,'Offer the provisions','She asked him to accept the gift and leave vengeance to the LORD.'));
+ }
+ if(k==='mercy'){
+   person('Abigail-at-peace',5,0,-1.2,0x34746e,true);
+   start(choice(0,['Take revenge','Reject the gift','Spare the household'],'What did David do','David blessed the LORD for sending Abigail. He accepted her gift and told her to go home in peace.'),
+    pair(-5,'Lead the men away','In the morning Abigail told Nabal. His heart failed him. About ten days later the LORD struck him and he died. David later married Abigail.'));
+ }
+ if(k==='broken'||k==='tablets'){
+   const altar=group(4,0,-2);
+   for(let j=0;j<2;j++)box(0,.29+j*.54,0,2.9,.53,1,0x966842,altar);
+   const stones=[-1,1].map(s=>box(-4+s*.43,1.12,-1,.79,1.19,.22,0xc8b498));
+   if(k==='broken'){
+     const calf=group(4,1.15,-2);const gilded=box(0,.75,0,.22,.22,.22,gold,calf).material;animal(calf,'ram');calf.traverse(o=>{if(o.material)o.material=gilded;});
+     start(point(-4,'Listen with Joshua','Joshua heard a sound like war. Moses recognized singing.'),
+       point(4,'See the calf and dancing','Moses burned with anger. He threw down the tablets and broke them at the foot of the mountain.',()=>stones.forEach((m,i)=>{m.position.set(3+i,.18,0);m.rotation.z=i?1.4:-1.4;})));
+   }else{
+     clouds(white,3.7);
+     start(pair(-4,'Cut two tablets like the first','Moses went up alone as the LORD commanded. God proclaimed his name, his mercy, and his justice.'),
+       point(4,'Hear the covenant renewed','The LORD renewed the covenant. Moses came down with the tablets. His face shone because he had spoken with the LORD.'));
+   }
+ }
+ if(k==='silver'){
+   challenger('Demetrius',4,0x8a3444);draw('table',2,0,-1);
+   for(let j=0;j<3;j++){
+     for(const s of [-1,1])post(1.3+j*.67+.17*s,1.11,-1,.065,.55,0xc4cfde);
+     box(1.3+j*.67,1.46,-1,.6,.14,.45,0xe0e6eb);
+   }
+   start(point(3,'Hear the silversmith’s complaint','Paul taught that gods made by hands are no gods. Demetrius feared for their trade and the reputation of Diana’s temple.'),
+    pair(-6,'Follow the noise into town','The craftsmen were furious. The city filled with confusion and people rushed into the theater.'));
+ }
+ if(k==='uproar'||k==='hearing'){
+   choir(13);for(let i=0;i<3;i++)box(0,.18+i*.37,-3-i,21,.36,.96,0xba885c);
+   if(k==='uproar')start(pair(-4,'Find one another in the crowd','Alexander tried to speak. When the crowd recognized him as a Jew, they shouted him down.'),
+    station(4,'Stay close through the shouting','The cries went on and on. The city was in danger of being charged with rioting.',null,'hold'));
+   else start(pulse(-4,'Call for quiet','The clerk said these men had neither robbed temples nor spoken against their goddess.'),
+    choice(5,['Start a fight','Use the courts','Shout louder'],'Where did he send complaints','The courts were open. There was no excuse for the uproar. The clerk dismissed the assembly.',()=>{for(const [name,m] of cast)if(name.startsWith('choirhearing'))drift(m,m.position.x<0?-15:15,.42);}));
+ }
+ if(k==='riders'){
+   const mounts=[white,0xb02f29,0x302739,0xb0be94].map((c,i)=>{
+     const g=group(11,0,-1.6);
+     oval(0,1,0,1,.43,.44,c,g);
+     oval(-.78,1.44,0,.29,.65,.31,c,g).rotation.z=.42;
+     oval(-1.17,1.88,0,.45,.23,.26,c,g);
+     for(const side of [-1,1])for(const z of [-.23,.23])post(.62*side,.48,z,.09,.96,c,g).rotation.z=side*.24;
+     const r=actor('rider'+i,0,0x755444,.79);g.add(r);r.position.set(.05,1.24,0);
+     g.visible=false;return g;
+   });
+   start(...['A white horse. Its rider had a bow and a crown and went out conquering.','A red horse. Its rider took peace from the earth and people killed one another.','A black horse. Its rider held scales. Even a little grain cost a day’s wages.','A pale horse. The rider was Death and Hell followed. They were given authority over a fourth of the earth.'].map((text,i)=>
+     point([-5,-1,3,6][i],'Look at seal '+(i+1),text,()=>{mounts[i].visible=true;drift(mounts[i],-13,.39);})));
+ }
+ if(k==='justice'){
+   draw('altar',-4,0,-1);const moon=oval(5,3,-2,.9,.9,.9,white);
+   start(point(-4,'Hear the answer','They received white robes and were told to rest a little longer. Others would also be killed.'),
+    point(5,'Look up at the sixth seal','The earth shook. The sun went dark and the moon looked like blood. People hid. Who could stand?',()=>{q.shake=age;moon.material=box(0,-6,0,.1,.1,.1,0xbc4738).material;}),
+    point(0,'Listen before the winds blow','Four angels held back the winds until the servants of God were sealed.'));
+ }
+ if(k==='palmsVision'){
+   choir(13,white);
+   for(let j=-6;j<=6;j++)for(const d of [-1,1])oval(j*1.42+d*.19,2.25,-2,.16,.62,.13,leaf).rotation.z=d*.48;
+   start(harmony(-3,'Join the praise','People of every nation and language stood in white with palms. They declared that salvation belongs to God and the Lamb.'),
+    pair(4,'Follow the elder’s question','Who are these people in white? Walk among the palms and listen to the answer.'));
+ }
  if(k==='dreamCell'){
    for(let j=-9;j<=9;j+=2)post(j,2,-2,.1,4,wood);
    guest('Cupbearer',-3);guest('Baker',4,0x417187);
@@ -1055,7 +1437,7 @@ function stageEncounter(q){
      'Gideon and his company sounded their trumpets and smashed the jars.',
      'The other companies followed. Torches in their left hands, trumpets in their right!',
      'They stood their ground. The LORD turned the enemy swords against each other. The army fled.'
-   ][i],()=>{jars[i].visible=false;fire(x);api.bell?.(i+1);},'beat')));
+   ][i],()=>{jars[i].visible=false;fire(x);api.bell?.((i+1)%3);},'beat')));
  }else if(k==='loyal'){
    const n=guest('Naomi',-3),o=guest('Orpah',-6);
    draw('house',6,0,-2);
@@ -1326,6 +1708,15 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    q.wait=0;focus.visible=true;q.ready.visible=false;return;
  }
  const [x,label,result,act,mode]=q.actions[q.turn];
+ if(kind==='uproar'&&q.turn===1){
+   // The crowd ebbs between shouts. A sibling can steady the passage from either side.
+   const anchor=people.some(a=>a.x>=3||a.x<=-3&&(inputs[a.p.slot]?.act||inputs[a.p.slot]?.jumpP));
+   if(anchor)q.anchor=age+.85;
+   q.surge=!S.gentleMotion&&!(q.anchor>age)&&Math.sin(age*3)>.1;
+   q.speed=()=>q.surge?2.4:6;
+   for(const [name,m] of cast)if(name.startsWith('choiruproar'))m.position.z=q.surge?-.7:-2.1;
+ }
+ if(mode==='relay')q.ready.visible=false;
  if(q.deck)focus.position.y=.77;
  let winner=null;
  for(const a of people){
@@ -1333,7 +1724,27 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    a.x=Math.max(-9,Math.min(9,a.x+dt*(q.speed?.()||6)*dx));
    if(q.deck)a.x=Math.max(-7,Math.min(0,a.x));
    const y=q.deck ? .77 : q.stairs ? .24*Math.max(0,Math.min(9,Math.floor(a.x+4.5)+1)):0;
-   pose(a,a.x,y,dx<0?-1.25:1.25,Math.abs(dx));
+   if(q.mount&&a===people[0]){
+     const riding=!q.turn&&a.x<-1.52;
+     if(riding)q.mount.position.x=a.x;
+     q.mount.position.y=riding&&!S.gentleMotion?.06*Math.abs(Math.sin(age*9)*dx):0;
+     q.mount.position.z=a.m.position.z;
+     q.mount.rotation.y=dx<0?0:Math.PI;
+     if(!riding)q.mount.position.set(-3.1,0,-1.5);
+   }
+   if(q.river){
+     // Forgiving hops. Missing a jump leaves the traveler on the last safe stone.
+     const from=a.x-dt*6*dx;
+     if((pad?.act||pad?.jumpP||pressJump)&&!a.h)a.v=5.9;
+     a.v-=dt*20;a.h=Math.max(0,a.h+a.v*dt);
+     if(!a.h)a.v=0;
+     const distance=x=>Math.abs(x-Math.round(x/2.55)*2.55);
+     if(Math.abs(a.x)<3.95&&distance(a.x)>.92&&a.h<.14){
+       if(a.v<0)a.x=Math.round(from/2.55)*2.55;
+       else a.x=from;
+     }
+   }
+   pose(a,a.x,y+(q.mount&&a===people[0]&&!q.turn&&a.x<-1.52?1.05:0)+(q.river?a.h+(Math.abs(a.x)<3.95?.34:0):0),dx<0?-1.25:1.25,Math.abs(dx));
    if(q.stairs){
      focus.position.y=goal>0?2.16:0;
      if(a===people[0])q.child.position.set(a.x+((kind==='upstairs'?1:-1)*.61),y+.88,1.11);
@@ -1342,7 +1753,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
  }
  const near=people.reduce((a,b)=>Math.abs(a.x-x)<Math.abs(b.x-x)?a:b);
  let prompt=(Math.abs(near.x-x)<1.55?tap:near.x<x?'→':'←')+' · '+label;
- const nextStop=q.actions[q.turn+1];
+ const nextStop=mode==='relay'?null:q.actions[q.turn+1];
  if(mode!=='match'&&nextStop&&people.length>1&&Math.abs(nextStop[0]-x)>3&&!q.deck&&!q.stairs){
    q.ready.position.x=nextStop[0];q.ready.visible=true;
    const waiting=people.find(a=>Math.abs(a.x-nextStop[0])<1.1);
@@ -1350,6 +1761,8 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    if(waiting)prompt+=' · P'+(waiting.p.slot+1)+' ready';
    else if(age>2)prompt+=' · Blue = next stop';
  }
+ if(q.surge&&Math.abs(near.x-x)>=1.55)prompt=people.length>1?'→ Crowd surge · A friend on the left can tap '+tap:'→ Keep moving between shouts';
+ if(q.river&&Math.abs(near.x-x)>=1.55)prompt+=' · Move and tap '+tap+' to hop';
  setHint(prompt);
  if(q.until&&age<q.until){setHint(q.waitLabel||'Stay with Elijah');return;}
  if(q.deck&&q.turn===1){
@@ -1384,9 +1797,10 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    const selected=options.findIndex(v=>people.some(a=>Math.abs(a.x-v)<1.5&&(inputs[a.p.slot]?.act||inputs[a.p.slot]?.jumpP||pressJump)));
    if(selected>=0&&!winner){q.misses=(q.misses||0)+1;api.bell?.(0);}
    focus.visible=q.misses>=2;
-   const browse=people.find(a=>Math.abs(a.x-x)<1.5)||people.find(a=>options.some(v=>Math.abs(a.x-v)<1.5));
+   const atOption=a=>options.some(v=>Math.abs(a.x-v)<1.5);
+   const browse=people.find(a=>atOption(a)&&Math.abs(inputs[a.p.slot]?.mx||0)>.15)||people.find(a=>Math.abs(a.x-x)<1.5)||people.find(atOption);
    const j=browse?options.findIndex(v=>Math.abs(browse.x-v)<1.5):-1;
-   const help=q.misses>=2?' · Follow gold':q.misses?' · Try another truth':'';
+   const help=q.misses>=2?' · Follow gold':q.misses?' · Try again':'';
    setHint(label+'?  '+(j<0?'← Explore the three answers →':(people.length>1?'P'+(browse.p.slot+1)+' ':'')+q.answers[j]+' · '+tap)+help);
  }
  if(mode==='roll'||mode==='unwind'){
@@ -1428,6 +1842,23 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      if(dawn<1)return;
    }
  }
+ if(mode==='relay'||mode==='harmony'){
+   const together=mode==='relay';
+   const nearby=people.filter(a=>Math.abs(a.x-x)<1.55);
+   if(nearby.length){
+     const taps=people.filter(a=>inputs[a.p.slot]?.act||inputs[a.p.slot]?.jumpP).length+(pressJump?1:0);
+     const supporters=people.filter(a=>!nearby.includes(a)&&Math.abs(a.x+x)<1.55).length;
+     if(together&&people.length>1&&x){
+       q.ready.position.x=-x;q.ready.visible=true;q.ready.scale.y=supporters?.34:.09;
+     }
+     const previous=q.meter;
+     q.meter=Math.min(1,previous+(together?dt*(.45+.29*(nearby.length-1)+.55*supporters)+.065*taps:.187*taps));
+     if(Math.floor(q.meter*5)>Math.floor(previous*5))api.bell?.([0,1,2,1,0,2][Math.floor(q.meter*5)]);
+     setHint((together?(people.length>1?'Stay on gold · Help on blue':'Stay on gold'):'Tap '+tap+' to join')+' · '+Math.round(q.meter*100)+'%');
+     if(q.meter>=1)winner=nearby[0];
+   }
+   if(q.meter<1)return;
+ }
  if(mode==='hold'){
    const helpers=people.filter(a=>Math.abs(a.x-x)<1.55).length;
    q.meter=Math.min(1,q.meter+dt*Math.min(2,helpers)*.52);
@@ -1436,10 +1867,11 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
  }
  if(winner&&age>.48){
    if(q.pulse)q.pulse.visible=false;
+   if(!S.level.solemn&&mode!=='harmony')api.bell?.(melodies[S.level.id[0]]?.[q.turn%3]??0);
    q.misses=0;q.meter=0;q.speaker=winner;q.ready.visible=false;
    act?.(winner);$('div').textContent=result;
    q.turn++;q.wait=.01;focus.visible=false;setHint('P'+(winner.p.slot+1)+' ✓ · '+tap+' to continue');
-   if(Speech.on())Speech.say(result);
+   if(Speech.on())Speech.say(result,line.role);
    if(q.turn<q.actions.length){goal=q.actions[q.turn][0];focus.position.x=goal;}
    else focus.visible=false;
  }
@@ -1660,7 +2092,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
  }
  function beatTick(dt,inputs,any,pressJump,incoming,tap,hop){
    const q=set,k=kind;
-   q.motion.forEach(f=>f(S.gentleMotion?0:age));
+   q.delta=dt;q.motion.forEach(f=>f(S.gentleMotion?0:age));
    const right=inputs.some(i=>i?.mx>.28)||pointer>0;
    const left=inputs.some(i=>i?.mx<-.28)||pointer<0;
    const end=()=>{if(success)return;success=.01;focus.visible=false;setHint(line.action+' ✓');Audio.sfx('page');};
@@ -1773,7 +2205,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        if(a.buffer&&a.grace>0){
          const boost=k!=='pages'&&people.some(b=>b!==a&&Math.abs(b.x-a.x)<2.8&&(b.liftUntil||0)>age);
          a.liftUntil=age+.36;
-         if(boost){api.bell(3);q.boostUntil=age+.7;}
+         if(boost){api.bell(0);q.boostUntil=age+.7;}
          a.v=boost?9.75:8.6;a.buffer=a.grace=0;a.grounded=false;}
        a.x=Math.max(-10,Math.min(goal+1.6,a.x+dx*dt*6.7));
        if(!q.top)for(const x of [0,6,12])if(a.h<.58&&a.x>x-.39&&a.x<x+.38&&dx>0)a.x=x-.39;
@@ -1820,7 +2252,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      storyAction(q,dt,near,any,local?(pointer||inputs[near.p.slot]?.mx||0):incoming,tap,end);return true;}
    if(Math.abs(near.x-goal)>1.65&&!phase){setHint((near.x<goal?'→ ':'← ')+line.action);return true;}
    if(k==='echo'||k==='third'){
-     if(!phase){phase=1;goal=6;focus.position.x=goal;api.bell?.(3);}
+     if(!phase){phase=1;goal=6;focus.position.x=goal;api.bell?.(0);}
      setHint('Samuel!  → Run back to Eli');if(Math.abs(near.x-goal)<1.55)end();
    }else if(['hush','listenFor','kneel','vigil','dream','inspect'].includes(k)){
      const still=people.some(a=>Math.abs(a.x-goal)<1.65&&Math.abs(inputs[a.p.slot]?.mx||0)<.25)&&!pointer;
@@ -1883,13 +2315,16 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    if(i<2){b.onpointerdown=e=>{pointer=i?1:-1;b.setPointerCapture(e.pointerId);};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>pointer=0;}
    else b.onclick=()=>{if(i===2)press=true;else read();};
  });
- function read(){Speech.say(line.role+'. '+$('div').textContent+' '+$('small').textContent+' '+$('b').textContent);}
+ function read(){
+   const voice=set.exchange?(set.exchange.replied?set.exchange.replyVoice:set.exchange.openVoice):line.role;
+   Speech.say((set.exchange?'':voice+'. ')+$('div').textContent+' '+$('b').textContent,voice);
+ }
  function setHint(str){if(answer!==str){answer=str;$('b').textContent=str;}}
  let leadSlot=null;
  function castLabel(){
    hud.classList.toggle('solo',people.length===1);
    const seats=people.map(a=>'P'+(a.p.slot+1)+' '+(a.role||a.p.role.name)).join(' · ');
-   const note=['emptyField','scripture','rain'].includes(kind)?'We watch as readers in this game.':kind==='pages'?'':kind==='cross'?'Simon carried it. Helpers are just for our game.':
+   const note=people.some(a=>a.role?.startsWith('Reader'))?'Readers help tell the story.':['emptyField','scripture','rain'].includes(kind)?'We watch as readers in this game.':kind==='pages'?'':kind==='cross'?'Simon carried it. Helpers are just for our game.':
      people.some(a=>!a.role)?'Extra helpers are just for our game.':'';
    const driver=people[0].p,device=driver.device;
    const readKey=people.some(a=>a.p.device.startsWith('gp'))?'RT':coarse?.matches?'':device==='kb2'?'/':device==='kb1'?'Q':'';
@@ -1897,7 +2332,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    const canPass=people.length>1&&script.steps[index+1]&&script.steps[index+1].kind!=='pages';
    const key=device==='kb1'?'Tab':device==='kb2'?']':'RB';
    const pass=canPass?(leadSlot!==null&&driver.slot!==leadSlot?'Next lead · P'+(leadSlot+1):'P'+(driver.slot+1)+' · '+key+' passes next part'):'';
-   $('small').textContent=[people.length>1?seats:'',note,pass].filter(Boolean).join(' — ');
+   $('small').textContent=[people.length>1?seats:'',note,set.pathHelp?'Partner Action lights the path':'',pass].filter(Boolean).join(' — ');
  }
  function layout(){
    if(stage)scene.remove(stage);
@@ -1912,7 +2347,8 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    sky=dark?0x26304d:place==='dawn'?0xffd7a8:place==='tomb'?0xc79280:0x9adce9;
    scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,34,60);
    sun.intensity=dark?.47:1.05;
-   oval(-7,5,-12,1.1,1.1,1,0xffebbc);
+   const holyCity=S.level.id==='8-9';
+   if(!holyCity)oval(-7,5,-12,1.1,1.1,1,0xffebbc);
    if(dark)for(let i=0;i<48;i++)oval((i*13.8%31)-15,3+(i*1.78%8),-14,.055,.055,.055,white);
    for(let i=-4;i<=4;i++)oval(i*5,-2,-10,6,4+Math.sin(8*i)*1.4,4,dark?0x433e53:green?0x6f945d:0xc2956c);
    ground=dark?0x685664:green?0x87a855:0xd6a36d;
@@ -1965,7 +2401,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        }
      }
    }
-   if(green||place==='night')for(const x of [-8,-4,1,8])tree(x,-4);
+   if(!holyCity&&(green||place==='night'))for(const x of [-8,-4,1,8])tree(x,-4);
    if(place==='tomb'||place==='dawn'&&['7-4','7-5'].includes(S.level.id)){
      oval(5,1,-3,4,3.6,2,0xab8b6a);oval(5,1,-1.5,1.29,1.92,.64,black);
      box(-2,.46,-2,6,.95,.55,0xccab80);tree(-3,-2);
@@ -2058,6 +2494,59 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
     const arms=m.userData.storyActor?.arms||['armL','armR'].map(id=>m.getObjectByName(id)).filter(Boolean);
     return {p,m,role,arms,shadow,band,x:kind==='meet'&&team.length>1?(i===0?4:-4-i): -7-i*.98,v:0,h:0};});
  }
+ // Optional two-shot openings. Input cuts immediately to the wide, playable view.
+ function directCast(q){
+   const id=S.level.id;
+   const dialogue=script===scripts[id]&&exchanges[id+'/'+index];
+   if(dialogue){
+     const [name,robe,opening,reply]=dialogue;
+     if(line.object==='king')prop.visible=false;
+     const actor=person('court-'+name,3.25,0,-1.44,robe,false,1.16);
+     actor.name=name;
+     const hat=group(3.25,2.03,-1.44);
+     post(0,0,0,.42,.19,name==='Haman'?robe:gold,hat);
+     if(name==='Pharaoh'){
+       for(const s of [-1,1])for(let j=0;j<5;j++)box(s*.39,-j*.116,0,.19,.115,.5,j%2?robe:gold,hat);
+     }else if(name==='Haman')oval(0,.15,0,.48,.24,.46,robe,hat);
+     else for(let i=-2;i<=2;i++)box(.16*i,.13,.28,.085,i%2?.24:.39,.12,gold,hat);
+     q.opponent=actor;
+     q.exchange={name,opening,reply,openVoice:name==='Pharaoh'?'Aaron':name==='Saul'?'Narrator':name==='Nebuchadnezzar'?'Herald':name,
+       replyVoice:name==='Pharaoh'?name:line.role};
+   }
+   if(q.opponent){
+     q.motion.push(t=>{
+       const turn=t<2.1&&!q.exchange?.replied;
+       api.posePerson(q.opponent,{dt:q.delta,talking:turn,headPitch:turn?-.1:.08,expression:'worry'});
+
+     });
+   }
+   // A sibling can mark the path for the lead. Keep private encounters solitary.
+   if(people.length>1&&people.some(a=>!a.role||a.role.startsWith('Reader'))&&!q.pads.length&&!q.den&&kind!=='pages'){
+     q.pathHelp=group(0,0,0);
+     for(let i=0;i<5;i++)oval(0,.12,.7,.105,.06,.105,0x7ee2ef,q.pathHelp);
+     q.pathHelp.visible=false;
+   }
+ }
+ function replyTo(q){
+   if(!q.exchange||q.exchange.replied)return;
+   q.exchange.replied=true;
+   $('div').textContent=q.exchange.reply;
+   if(Speech.on())Speech.say(q.exchange.reply,q.exchange.replyVoice);
+ }
+ function support(q,inputs){
+   if(!q.pathHelp)return;
+   const friend=people.find(a=>a!==people[0]&&inputs[a.p.slot]?.act);
+   if(friend&&!q.wait){
+     q.litUntil=age+3;
+     q.misses=2;
+     q.steadyUntil=age+3;
+   }
+   q.pathHelp.visible=q.litUntil>age&&!q.wait&&!success;
+   if(q.pathHelp.visible)q.pathHelp.children.forEach((m,i)=>{
+     m.position.x=people[0].x+(goal-people[0].x)*(i+1)/5;
+     m.position.y=.14+(S.gentleMotion?0:.09*Math.sin(age*6-i));
+   });
+ }
  function next(){
   if(index>=0&&script===scripts[S.level.id]&&S.storyRoute&&S.tasks['scene'+index])S.tasks['scene'+index].count=1;
   if(++index===script.steps.length){
@@ -2070,9 +2559,13 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
     done();return;
   }
   line=script.steps[index];kind=line.kind;age=success=work=phase=step=progress=shift=runner=0;special=carried=null;
-  layout();stageBeat();stageEncounter(set);if(!set.actions&&kind!=="pages"&&script===scripts[S.level.id])compose(set);
+  layout();stageBeat();stageEncounter(set);directCast(set);if(!set.actions&&kind!=="pages"&&script===scripts[S.level.id])compose(set);
   $('strong').textContent=(script.title?script.title+' · ':'')+line.role+'   ·   '+(index+1)+' / '+script.steps.length+'   ·   '+script.passage;
-  $('div').textContent=line.text;
+  $('div').textContent=set.exchange?set.exchange.opening:line.text;
+  if(!S.level.solemn&&kind!=='pages'&&index===0){
+    const motif=melodies[S.level.id[0]];
+    motif?.forEach((note,i)=>api.bell?.(set.opponent?2-note:note,i*.16));
+  }
   castLabel();
   setHint(line.action);
   if(!S.gentleMotion&&hud.querySelector('header').animate)
@@ -2092,6 +2585,12 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    const jump=inputs.some(i=>i?.jumpP)||press;
    if(inputs.some(i=>i?.share||i?.reread))read();
    const any=go||jump;
+   if(any||pointer||inputs.some(p=>Math.abs(p?.mx||0)>.18))set.wide=true;
+   if(set.exchange&&!set.exchange.replied&&(any||(!Speech.active&&age>=(Speech.on()?5:3.5)))){
+     replyTo(set);
+     if(any){press=false;return;}
+   }
+   support(set,inputs);
    let incoming=pointer||inputs.find(i=>i&&Math.abs(i.mx)>.18)?.mx||0;
    const movingTogether=kind==='row'||phase&&['cross','seal','carry'].includes(kind);
    const key=people.some(a=>a.p.device.startsWith('gp'))?'Y':people[0].p.device==='kb2'?'Right Shift':'E';
@@ -2226,7 +2725,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        const pattern=index%2?[1,-1,1]:[-1,1,1];
        setHint(line.action+' · '+pattern.map((d,i)=>i<step?'✓':d===1?'→':'←').join('  '));
        const d=inputs.some(i=>i&&Math.sign(i.mx)===pattern[step])?pattern[step]:Math.sign(incoming);
-       if(d===pattern[step]&&age-work>.24){step++;work=age;api.bell(step);if(step===3)win();}
+       if(d===pattern[step]&&age-work>.24){step++;work=age;api.bell(step%3);if(step===3)win();}
        people.forEach(a=>a.x=Math.min(goal+1,Math.max(goal-1,a.x)));
      }else if(['lift','build','mark'].includes(kind)){
        const count=line.object==='coin'?4:3;
@@ -2238,7 +2737,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
          }
          else if(kind==='mark')box((step-1)*.59,1.3,.25,.31,1.22,.13,0xab3934,special);
          else box((step%2-.5)*.67,.24+.44*Math.floor(step/2),0,.63,.43,.53,gold,special);
-         if(++step===count)win();else api.bell(step);
+         if(++step===count)win();else api.bell(step%3);
        }
      }else{
        setHint(tap+' · '+line.action);
@@ -2256,7 +2755,15 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    const x=kind==='pages'||set.actions&&w>=10?0:set.pads.length?set.scroll:w>=11||set.sail?0:mid*.72;
    camera.left=-w;camera.right=w;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();
    const y=kind==='lookout'?Math.max(0,Math.min(2.1,set.scroll*.2)):0;
-   camera.position.set(x,8+y,25);camera.lookAt(x,2.45+y,0);renderer.render(scene,camera);
+   const close=!S.gentleMotion&&!set.wide&&set.opponent?Math.min(1,Math.max(0,(2.35-age)*1.75)):0;
+   if(close){
+     const zoom=1-close*.55;
+     camera.left*=zoom;camera.right*=zoom;camera.top*=zoom;camera.bottom*=zoom;camera.updateProjectionMatrix();
+     const center=x+(set.opponent.position.x-x)*close;
+     camera.position.set(center,8-close,25);camera.lookAt(center,2.45-close,0);renderer.render(scene,camera);return;
+   }
+   const tremor=!S.gentleMotion&&set.shake!=null?Math.max(0,1-(age-set.shake))*Math.sin(age*38)*.22:0;
+   camera.position.set(x+tremor,8+y,25);camera.lookAt(x,2.45+y,0);renderer.render(scene,camera);
  }
  next();
  return {tick,render,get roles(){return people.map(a=>a.role||null);},get line(){return line;},get index(){return index;},get progress(){return {meter:set.meter,roleCount:people.length,lead:people[0].p.slot,turn:set.turn,goal,phase,shift,step,x:people[0].x,success};}};

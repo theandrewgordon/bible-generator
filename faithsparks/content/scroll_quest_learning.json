@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "099ee252143a9792524a7dd56f0c012f201a07ae1845f1f33509ee71e8154fcc",
+  "engineSha256": "f886df95bf02a7afbbdb05953f6dcbd064605611d5e69444a7a40e00eff1e081",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -2758,14 +2758,28 @@
           "title": "Find the bush that keeps burning",
           "text": "The bush was on fire, but it did not burn up. God called Moses by name.",
           "ref": "",
-          "passage": "Exodus 3:1–15",
+          "passage": "Exodus 3–4",
           "kind": "narration"
         },
-        "4edf7729193ba718": {
+        "a6d8d3844ee5521a": {
           "title": "Take off your sandals here",
-          "text": "God told Moses to come no closer. The ground was holy. God had seen his people suffer and would send Moses to Pharaoh.",
+          "text": "Moses hid his face. The LORD had heard Israel crying under the slave drivers. He would send Moses to Pharaoh.",
           "ref": "",
-          "passage": "Exodus 3:1–15",
+          "passage": "Exodus 3–4",
+          "kind": "narration"
+        },
+        "3592f67fc4f32889": {
+          "title": "Face the serpent",
+          "text": "Moses asked who he was to go. God promised to be with him. But what if Israel did not believe him?",
+          "ref": "",
+          "passage": "Exodus 3–4",
+          "kind": "narration"
+        },
+        "77bb3faecc6c97d2": {
+          "title": "Meet on the mountain",
+          "text": "Moses feared speaking. God made the mouth and would teach him. Moses still asked God to send someone else.",
+          "ref": "",
+          "passage": "Exodus 3–4",
           "kind": "narration"
         },
         "3caa03ec259c5c9c": {
@@ -2935,14 +2949,14 @@
           "title": "Deliver God’s demand",
           "text": "Moses and Aaron told Pharaoh to let God’s people go. Pharaoh refused.",
           "ref": "",
-          "passage": "Exodus 7–10",
+          "passage": "Exodus 5–10",
           "kind": "narration"
         },
         "10bef5030f880b35": {
           "title": "Get past the frogs",
           "text": "Water turned to blood. Frogs came into homes. Lice, flies, death among livestock, boils, hail, locusts and darkness would follow.",
           "ref": "",
-          "passage": "Exodus 7–10",
+          "passage": "Exodus 5–10",
           "kind": "narration"
         },
         "3c29f926df183112": {
@@ -3990,11 +4004,11 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "f1a8cf71755863d5": {
+        "aaedfc0e22ba359a": {
           "title": "The story so far",
-          "text": "At Sinai God showed Moses how to make a sanctuary so He could dwell among His people.",
+          "text": "Israel had broken the covenant. God renewed it. Now Moses called for willing gifts and skilled hands to make a place for worship.",
           "ref": "",
-          "passage": "Exodus 25:8–9",
+          "passage": "Exodus 34:1–10 and 35:4–10",
           "kind": "narration"
         },
         "caddbb6692e71861": {
@@ -5217,15 +5231,8 @@
       },
       "intro": [
         {
-          "art": "😠",
-          "title": "Trouble is coming",
-          "text": "David and his men had protected Nabal's shepherds. But when David asked for food, Nabal answered rudely and sent his men away. David was angry and set out to take revenge. A servant ran to tell Nabal's wife, Abigail."
-        },
-        {
-          "art": "🫏",
-          "title": "Abigail made haste",
-          "text": "Then Abigail made haste, and took two hundred loaves, and two bottles of wine, and five sheep ready dressed, and five measures of parched corn, and an hundred clusters of raisins, and two hundred cakes of figs, and laid them on asses.",
-          "ref": "1 Samuel 25:18"
+          "title": "Abigail's Peace Mission",
+          "text": "Abigail packed bread, wine, prepared sheep, grain, raisins and fig cakes. Hurry down the hill before the men arrive!"
         }
       ],
       "ending": {
@@ -5284,22 +5291,22 @@
       ],
       "startMessage": "Abigail makes haste! Load the food onto the donkeys as you pass through the house.",
       "cues": {
-        "9ab283149fb2ae9c": {
-          "title": "Bow before David",
-          "text": "Nabal insulted David. Abigail pleaded with David to avoid needless bloodshed.",
+        "3b9783e2c5097b28": {
+          "title": "Meet David below the ridge",
+          "text": "As Abigail rode down under cover of the hill, David and his armed men were coming toward her.",
           "ref": "",
           "passage": "1 Samuel 25:23–39",
           "kind": "narration"
         },
-        "fd024326399ab978": {
-          "title": "Call your men back",
-          "text": "David blessed God for sending Abigail. He accepted the food and spared the household. Later the LORD struck Nabal and he died.",
+        "0a9b7a1c118d7f4b": {
+          "title": "Stop the march",
+          "text": "Abigail asked David to remember the future the LORD had promised him. Would he want innocent blood on his conscience?",
           "ref": "",
           "passage": "1 Samuel 25:23–39",
           "kind": "narration"
         },
         "bfb6d75d21ff6240": {
-          "title": "Abigail made haste",
+          "title": "",
           "text": "Then Abigail made haste, and took two hundred loaves, and two bottles of wine, and five sheep ready dressed, and five measures of parched corn, and an hundred clusters of raisins, and two hundred cakes of figs, and laid them on asses.",
           "ref": "1 Samuel 25:18",
           "kind": "scripture"
@@ -5310,9 +5317,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "dceee85099206664": {
-          "title": "Trouble is coming",
-          "text": "David and his men had protected Nabal's shepherds. But when David asked for food, Nabal answered rudely and sent his men away. David was angry and set out to take revenge. A servant ran to tell Nabal's wife, Abigail.",
+        "35d8a44b2cd378f2": {
+          "title": "Abigail's Peace Mission",
+          "text": "Abigail packed bread, wine, prepared sheep, grain, raisins and fig cakes. Hurry down the hill before the men arrive!",
           "ref": "",
           "kind": "narration"
         },
@@ -5353,12 +5360,18 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "65dc8bce46699ddc": {
+        "aa2658d113281db0": {
           "title": "The story so far",
-          "text": "While David was still away from the palace, Nabal insulted his men. David set out for revenge.",
+          "text": "David spared Saul in the cave. When Nabal insulted him, David wanted revenge. Could Abigail stop him in time?",
           "ref": "",
-          "passage": "1 Samuel 25:2–13",
+          "passage": "1 Samuel 24–25",
           "kind": "narration"
+        },
+        "dceee85099206664": {
+          "title": "Game dialogue",
+          "text": "David and his men had protected Nabal's shepherds. But when David asked for food, Nabal answered rudely and sent his men away. David was angry and set out to take revenge. A servant ran to tell Nabal's wife, Abigail.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "51f6b49b3d94800f": {
           "title": "Game dialogue",
@@ -5529,11 +5542,11 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "63acdaa1ff5aca3b": {
+        "8e14cb267fc5e4a5": {
           "title": "The story so far",
-          "text": "David became king. Later his son Solomon prepared to build the house of the LORD.",
+          "text": "The ark had traveled with Israel since the wilderness. David wanted to build a house for the LORD. God gave that work to his son Solomon.",
           "ref": "",
-          "passage": "1 Kings 5:2–5",
+          "passage": "2 Samuel 7:12–13 and 1 Kings 5:2–5",
           "kind": "narration"
         },
         "3e103ebc0a3bff55": {
@@ -6302,18 +6315,18 @@
       ],
       "startMessage": "Climb the great steps of the temple in Jerusalem, where Isaiah the prophet worshipped.",
       "cues": {
-        "deb581771fcc898a": {
-          "title": "Confess before God",
-          "text": "Isaiah said his lips were unclean. A seraph touched them with a coal from the altar. His sin was taken away.",
+        "713218e4c1a43945": {
+          "title": "Hear the voices",
+          "text": "In the year King Uzziah died, Isaiah saw the Lord on a high throne. The train of his robe filled the temple.",
           "ref": "",
-          "passage": "Isaiah 6:5–13",
+          "passage": "Isaiah 6:1–13",
           "kind": "narration"
         },
-        "3ff296f9dc1b67a8": {
-          "title": "Answer the call to go",
-          "text": "Isaiah offered to go. He would speak to people who would refuse to listen.",
+        "1f8fae65977c8ce9": {
+          "title": "Listen to the call",
+          "text": "Isaiah feared he would die. His lips were unclean and so were the lips of his people.",
           "ref": "",
-          "passage": "Isaiah 6:5–13",
+          "passage": "Isaiah 6:1–13",
           "kind": "narration"
         },
         "df57b392f7c3e83f": {
@@ -6371,11 +6384,11 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "7ba3402e1c2abc87": {
+        "86ad763401748996": {
           "title": "The story so far",
-          "text": "The prophet Isaiah spoke of a servant who would suffer for others. Later, Philip would explain this passage by telling someone about Jesus.",
+          "text": "At Solomon’s dedication the temple filled with a cloud. Years later Isaiah saw it full of smoke. He would speak about a servant wounded for our sins.",
           "ref": "",
-          "passage": "Isaiah 52:13–53:6",
+          "passage": "Isaiah 6 and 53",
           "kind": "narration"
         },
         "e2e443632463cb65": {
@@ -7175,16 +7188,8 @@
       },
       "intro": [
         {
-          "art": "🏚️",
-          "title": "Broken walls",
-          "text": "And they said unto me, The remnant that are left of the captivity there in the province are in great affliction and reproach: the wall of Jerusalem also is broken down, and the gates thereof are burned with fire.",
-          "ref": "Nehemiah 1:3"
-        },
-        {
-          "art": "🧱",
-          "title": "Let us build",
-          "text": "Then I told them of the hand of my God which was good upon me; as also the king’s words that he had spoken unto me. And they said, Let us rise up and build. So they strengthened their hands for this good work.",
-          "ref": "Nehemiah 2:18"
+          "title": "Rebuild the Walls",
+          "text": "The gates of Jerusalem had burned. Nehemiah had permission from the king to rebuild. He wanted to see the damage for himself."
         }
       ],
       "ending": {
@@ -7236,18 +7241,25 @@
       ],
       "startMessage": "Let us rise up and build! Climb the builders' scaffolds and bring a stone down to each gap in the wall.",
       "cues": {
+        "b35a740cc39aed3f": {
+          "title": "Inspect Jerusalem by night",
+          "text": "Nehemiah took a few men out at night. He had told no one what God had put in his heart to do.",
+          "ref": "",
+          "passage": "Nehemiah 2–4",
+          "kind": "narration"
+        },
         "3c73157941ed3dea": {
           "title": "Watch for enemies at the wall",
           "text": "Enemies planned to attack Jerusalem. The people prayed and set a watch day and night.",
           "ref": "",
-          "passage": "Nehemiah 4:7–20; 6:1–16",
+          "passage": "Nehemiah 2–4",
           "kind": "narration"
         },
         "face4ee038628319": {
           "title": "Call the families to the threatened place",
           "text": "Some worked and others guarded them. Nehemiah told the families to assemble when they heard the trumpet.",
           "ref": "",
-          "passage": "Nehemiah 4:7–20; 6:1–16",
+          "passage": "Nehemiah 2–4",
           "kind": "narration"
         },
         "3a7d541f105e4715": {
@@ -7262,17 +7274,11 @@
           "ref": "Nehemiah 4:20",
           "kind": "scripture"
         },
-        "b4a3857fb029e2ba": {
-          "title": "Broken walls",
-          "text": "And they said unto me, The remnant that are left of the captivity there in the province are in great affliction and reproach: the wall of Jerusalem also is broken down, and the gates thereof are burned with fire.",
-          "ref": "Nehemiah 1:3",
-          "kind": "scripture"
-        },
-        "62c6cf0bac119e44": {
-          "title": "Let us build",
-          "text": "Then I told them of the hand of my God which was good upon me; as also the king’s words that he had spoken unto me. And they said, Let us rise up and build. So they strengthened their hands for this good work.",
-          "ref": "Nehemiah 2:18",
-          "kind": "scripture"
+        "382a445f89279597": {
+          "title": "Rebuild the Walls",
+          "text": "The gates of Jerusalem had burned. Nehemiah had permission from the king to rebuild. He wanted to see the damage for himself.",
+          "ref": "",
+          "kind": "narration"
         },
         "df3b8bd82f2769b7": {
           "text": "Then he said unto them, Go your way, eat the fat, and drink the sweet, and send portions unto them for whom nothing is prepared: for this day is holy unto our Lord: neither be ye sorry; for the joy of the LORD is your strength.",
@@ -7323,6 +7329,18 @@
           "ref": "",
           "passage": "Nehemiah 1:1–4",
           "kind": "narration"
+        },
+        "b4a3857fb029e2ba": {
+          "title": "Bible passage",
+          "text": "And they said unto me, The remnant that are left of the captivity there in the province are in great affliction and reproach: the wall of Jerusalem also is broken down, and the gates thereof are burned with fire.",
+          "ref": "Nehemiah 1:3",
+          "kind": "scripture"
+        },
+        "62c6cf0bac119e44": {
+          "title": "Bible passage",
+          "text": "Then I told them of the hand of my God which was good upon me; as also the king’s words that he had spoken unto me. And they said, Let us rise up and build. So they strengthened their hands for this good work.",
+          "ref": "Nehemiah 2:18",
+          "kind": "scripture"
         },
         "15a6a8ad4c59299a": {
           "title": "Bible passage",
@@ -10164,16 +10182,8 @@
       },
       "intro": [
         {
-          "art": "🌬️",
-          "title": "A rushing mighty wind",
-          "text": "And when the day of Pentecost was fully come, they were all with one accord in one place. And suddenly there came a sound from heaven as of a rushing mighty wind, and it filled all the house where they were sitting.",
-          "ref": "Acts 2:1–2"
-        },
-        {
-          "art": "🔥",
-          "title": "Tongues like as of fire",
-          "text": "And there appeared unto them cloven tongues like as of fire, and it sat upon each of them. And they were all filled with the Holy Ghost, and began to speak with other tongues, as the Spirit gave them utterance.",
-          "ref": "Acts 2:3–4"
+          "title": "Good News for Many Nations",
+          "text": "The risen Jesus told his friends to wait in Jerusalem. How would they tell the world what they had seen?"
         }
       ],
       "ending": {
@@ -10235,14 +10245,21 @@
           "title": "Look up as Jesus ascends",
           "text": "Jesus told his followers they would be witnesses. A cloud received him out of their sight.",
           "ref": "",
-          "passage": "Acts 1:6–14; 2:1–12",
+          "passage": "Acts 1–2",
           "kind": "narration"
         },
-        "738fc4fd300513a3": {
-          "title": "Listen for words you understand",
-          "text": "At Pentecost the Holy Spirit filled the disciples. Visitors heard God’s mighty works in their own languages.",
+        "c3556c1808a92a09": {
+          "title": "Listen in the house",
+          "text": "They waited in Jerusalem as Jesus commanded. At Pentecost a sound like a mighty wind filled the house.",
           "ref": "",
-          "passage": "Acts 1:6–14; 2:1–12",
+          "passage": "Acts 1–2",
+          "kind": "narration"
+        },
+        "28309f7ef54525cb": {
+          "title": "Hear the witnesses",
+          "text": "A crowd came running. How could these Galileans speak the languages of so many homes?",
+          "ref": "",
+          "passage": "Acts 1–2",
           "kind": "narration"
         },
         "3736e8e9435fa4ee": {
@@ -10257,17 +10274,11 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "f81af1fa2664a136": {
-          "title": "A rushing mighty wind",
-          "text": "And when the day of Pentecost was fully come, they were all with one accord in one place. And suddenly there came a sound from heaven as of a rushing mighty wind, and it filled all the house where they were sitting.",
-          "ref": "Acts 2:1–2",
-          "kind": "scripture"
-        },
-        "730f4d7a41482e51": {
-          "title": "Tongues like as of fire",
-          "text": "And there appeared unto them cloven tongues like as of fire, and it sat upon each of them. And they were all filled with the Holy Ghost, and began to speak with other tongues, as the Spirit gave them utterance.",
-          "ref": "Acts 2:3–4",
-          "kind": "scripture"
+        "8c26c07d28df6442": {
+          "title": "Good News for Many Nations",
+          "text": "The risen Jesus told his friends to wait in Jerusalem. How would they tell the world what they had seen?",
+          "ref": "",
+          "kind": "narration"
         },
         "0463fcfda55189d6": {
           "text": "For the promise is unto you, and to your children, and to all that are afar off, even as many as the Lord our God shall call.",
@@ -10312,6 +10323,18 @@
           "ref": "",
           "passage": "1 Corinthians 15:3–4; Luke 24:39; Acts 1:8–11; Acts 2:1–11",
           "kind": "narration"
+        },
+        "f81af1fa2664a136": {
+          "title": "Bible passage",
+          "text": "And when the day of Pentecost was fully come, they were all with one accord in one place. And suddenly there came a sound from heaven as of a rushing mighty wind, and it filled all the house where they were sitting.",
+          "ref": "Acts 2:1–2",
+          "kind": "scripture"
+        },
+        "730f4d7a41482e51": {
+          "title": "Bible passage",
+          "text": "And there appeared unto them cloven tongues like as of fire, and it sat upon each of them. And they were all filled with the Holy Ghost, and began to speak with other tongues, as the Spirit gave them utterance.",
+          "ref": "Acts 2:3–4",
+          "kind": "scripture"
         },
         "7a1651ea642ff337": {
           "title": "Bible passage",
@@ -10502,11 +10525,11 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "74949f482ee51eb0": {
+        "1a2b245468b99611": {
           "title": "The story so far",
-          "text": "Many believed in Jesus. As the church grew, some widows were being missed when food was shared.",
+          "text": "Thousands joined the believers at Pentecost. They shared meals. As the family grew, some widows were overlooked. Who would listen?",
           "ref": "",
-          "passage": "Acts 2:41–47 and 6:1",
+          "passage": "Acts 2:41–47 and 6:1–7",
           "kind": "narration"
         },
         "611812f197881f74": {
@@ -11470,16 +11493,16 @@
       ],
       "startMessage": "Many believed in Jesus! Help carry their old magic books to the fire.",
       "cues": {
-        "c457a3a1e0a6bcec": {
-          "title": "Find Aristarchus in the theater",
-          "text": "The crowd had seized Paul’s two companions. For two hours people shouted. Many did not even know why they were there.",
+        "ceffae5caee0f967": {
+          "title": "Stay together in the theater",
+          "text": "The crowd seized Gaius and Aristarchus. The disciples would not let Paul enter. Most of the crowd did not know why they had gathered.",
           "ref": "",
           "passage": "Acts 19:23–41",
           "kind": "narration"
         },
-        "fd89677161290aa2": {
-          "title": "Quiet the crowd",
-          "text": "The clerk told the crowd to take disputes to court and dismissed the assembly.",
+        "cf4009e49ded622e": {
+          "title": "Quiet the assembly",
+          "text": "For about two hours the crowd shouted praise to Diana. The town clerk finally got their attention.",
           "ref": "",
           "passage": "Acts 19:23–41",
           "kind": "narration"
@@ -12181,23 +12204,23 @@
       ],
       "startMessage": "Follow the palms and listen. Who are the people in white?",
       "cues": {
-        "a5f5c5e66f6d854d": {
-          "title": "Watch as the seals open",
-          "text": "Conquest, war, hunger and death came. Those killed for God’s word cried out for justice. The earth shook.",
+        "1fbf877f9adfaf4a": {
+          "title": "Watch the first four seals",
+          "text": "Only the Lamb opened the seals. At each of the first four, John heard a living creature call out.",
           "ref": "",
           "passage": "Revelation 6–7 • John’s vision",
           "kind": "narration"
         },
-        "63f5908ecc1a01e8": {
-          "title": "Look up after the shaking",
-          "text": "Who could stand? John heard of God’s servants being sealed.",
+        "cdde1f905bc78a15": {
+          "title": "Hear the cry for justice",
+          "text": "At the fifth seal John saw those killed for God’s word under the altar. How long before justice came?",
           "ref": "",
           "passage": "Revelation 6–7 • John’s vision",
           "kind": "narration"
         },
-        "74d224f0c918000e": {
-          "title": "Turn toward the sound",
-          "text": "Then came a roar of praise. John looked and saw more people than anyone could count. Who were they?",
+        "dd87d2aa946a772d": {
+          "title": "Turn toward the voices",
+          "text": "John heard the number sealed from the tribes of Israel. Then he saw a multitude too great to count.",
           "ref": "",
           "passage": "Revelation 6–7 • John’s vision",
           "kind": "narration"
@@ -12251,11 +12274,11 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "173222813795048f": {
+        "36a70cac9f53d680": {
           "title": "The story so far",
-          "text": "John saw war, hunger, death and people killed for their witness. Then he saw a crowd no one could count.",
+          "text": "Only the Lamb was worthy to open the scroll. What would John see when the Lamb broke the seals?",
           "ref": "",
-          "passage": "Revelation 6:1–11 and 7:9",
+          "passage": "Revelation 5–7",
           "kind": "narration"
         },
         "6bf3aa166dbdab25": {
@@ -12468,15 +12491,8 @@
       },
       "intro": [
         {
-          "art": "🌅",
-          "title": "A promise, shown to John",
-          "text": "At the end of the Bible, God showed John what He will do one day. This is not a dream we made up: it is God's promise. Everything sin spoiled will be made new."
-        },
-        {
-          "art": "💧",
-          "title": "No more tears",
-          "text": "And God shall wipe away all tears from their eyes; and there shall be no more death, neither sorrow, nor crying, neither shall there be any more pain: for the former things are passed away.",
-          "ref": "Revelation 21:4"
+          "title": "The Tree of Life",
+          "text": "Follow the river through the open city. The story that began in a garden is about to come full circle."
         }
       ],
       "ending": {
@@ -12528,16 +12544,30 @@
       ],
       "startMessage": "Follow the river through the open gate. Visit memories on the way if you like.",
       "cues": {
-        "be4a689af2a5780c": {
-          "title": "Follow the river through the open city",
-          "text": "John saw the tree of life on both sides of the river. Its leaves were for the healing of the nations.",
+        "25e16f9a12c6e667": {
+          "title": "See the holy city",
+          "text": "John saw a new heaven and a new earth. New Jerusalem came down from God, ready like a bride.",
           "ref": "",
           "passage": "Revelation 21–22 • John’s vision",
           "kind": "narration"
         },
-        "ff8c61edb4c348dc": {
-          "title": "Look back at the tree of life",
-          "text": "The way closed in Eden was open. There was no more curse. Jesus promised to come again.",
+        "da9e539449e86a91": {
+          "title": "Look through the gates",
+          "text": "There was no temple in the city. The Lord God Almighty and the Lamb are its temple.",
+          "ref": "",
+          "passage": "Revelation 21–22 • John’s vision",
+          "kind": "narration"
+        },
+        "0aa45d056f2d419f": {
+          "title": "Trace the river",
+          "text": "From the throne of God and of the Lamb flowed a river, bright as crystal. The tree of life grew on both sides.",
+          "ref": "",
+          "passage": "Revelation 21–22 • John’s vision",
+          "kind": "narration"
+        },
+        "f87022c21999495b": {
+          "title": "Remember Eden",
+          "text": "In Eden the way to the tree was guarded. Here the curse is gone. God’s servants will see his face.",
           "ref": "",
           "passage": "Revelation 21–22 • John’s vision",
           "kind": "narration"
@@ -12554,9 +12584,9 @@
           "ref": "Revelation 21:5",
           "kind": "scripture"
         },
-        "2e1afb0503a43278": {
-          "title": "A promise, shown to John",
-          "text": "At the end of the Bible, God showed John what He will do one day. This is not a dream we made up: it is God's promise. Everything sin spoiled will be made new.",
+        "36543956e07d0de9": {
+          "title": "The Tree of Life",
+          "text": "Follow the river through the open city. The story that began in a garden is about to come full circle.",
           "ref": "",
           "kind": "narration"
         },
@@ -12597,12 +12627,18 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "5906b8a9c65827cf": {
+        "6ce6e3dcf2144422": {
           "title": "The story so far",
-          "text": "After the great white throne, John saw a new heaven and a new earth. God would live with His people.",
+          "text": "The way to the tree of life was guarded after Eden. After the judgment John saw a new creation. Where would he find the tree now?",
           "ref": "",
-          "passage": "Revelation 20:11–21:4",
+          "passage": "Genesis 3:22–24 and Revelation 21–22",
           "kind": "narration"
+        },
+        "2e1afb0503a43278": {
+          "title": "Game dialogue",
+          "text": "At the end of the Bible, God showed John what He will do one day. This is not a dream we made up: it is God's promise. Everything sin spoiled will be made new.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "6daccc92bd08ba2d": {
           "title": "Bible passage",

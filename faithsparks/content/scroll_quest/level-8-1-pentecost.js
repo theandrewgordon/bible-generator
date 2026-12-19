@@ -220,6 +220,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !PENT.told) {
         PENT.told = true;
+        if(api.storyPart?.('sermon',()=>{PENT.endT=api.time;api.sfx('win');}))return false;
         api.story([
           { art: '📣', title: 'Peter preaches', text: 'Then Peter said unto them, Repent, and be baptized every one of you in the name of Jesus Christ for the remission of sins, and ye shall receive the gift of the Holy Ghost.', ref: 'Acts 2:38' },
           { art: '🙌', title: 'Three thousand', text: 'Then they that gladly received his word were baptized: and the same day there were added unto them about three thousand souls.', ref: 'Acts 2:41' },

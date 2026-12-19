@@ -237,15 +237,18 @@ const LEVEL = {
   },
 
   _uproar(api) {
+    if(api.storyPart?.('silver',()=>LEVEL._riot(api)))return;
     api.story([
       { art: '🔥', text: 'Many of them also which used curious arts brought their books together, and burned them before all men: and they counted the price of them, and found it fifty thousand pieces of silver.', ref: 'Acts 19:19' },
       { art: '📣', title: 'Later, Demetrius feared losing his trade making silver shrines', text: 'And when they heard these sayings, they were full of wrath, and cried out, saying, Great is Diana of the Ephesians.', ref: 'Acts 19:28' }
-    ], () => { api.toast(window.SQJourney?'Keep Paul outside. Then stand with his friends in the theatre.':'🛡️ (Our game\'s idea) Bring Paul\'s friends out of the theatre to the disciples\' house. Watch out for the crowds (the Breastplate helps you stand firm). And Paul wants to go in... stop him!', 5000);
+    ], () => LEVEL._riot(api));
+  },
+  _riot(api) {
+      api.toast(window.SQJourney?'Keep Paul outside. Then stand with his friends in the theatre.':'🛡️ (Our game\'s idea) Bring Paul\'s friends out of the theatre to the disciples\' house. Watch out for the crowds (the Breastplate helps you stand firm). And Paul wants to go in... stop him!', 5000);
       EPH.rioting = true;
       EPH.crowds.forEach((c) => { c.g.visible = true; });
       const pa = EPH.paul; pa.state = 'parked'; EPH.paulWalk = true;
       EPH.paulI.alive = true;
-    });
   },
 
   update(api, dt) {

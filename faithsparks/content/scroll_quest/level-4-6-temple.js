@@ -396,9 +396,10 @@ const LEVEL = {
     beacon: [0, 3, -3],
     inZone(p) { return Math.hypot(p.pos.x - TEMPLE.COURT[0], p.pos.z - TEMPLE.COURT[1]) < 6 || (p.pos.y > 2.5 && Math.abs(p.pos.z + 10) < 2.5); },
     onUpdate(api, t) {
-      if (t > 0.3 && TEMPLE.cloudT < 0) { TEMPLE.cloudT = api.time; TEMPLE.cloud.visible = true; api.sfx('fanfare'); }
-      if (t > 4.8 && !TEMPLE.told) {
+      if (!window.SQJourney && t > 0.3 && TEMPLE.cloudT < 0) { TEMPLE.cloudT = api.time; TEMPLE.cloud.visible = true; api.sfx('fanfare'); }
+      if (t > (window.SQJourney ? .5 : 4.8) && !TEMPLE.told) {
         TEMPLE.told = true;
+        if(api.storyPart?.('dedication',()=>{TEMPLE.cloud.visible=true;TEMPLE.endT=api.time;api.sfx('win');}))return false;
         api.story([
           { art: '☁️', title: 'The glory of the LORD', text: 'And it came to pass, when the priests were come out of the holy place, that the cloud filled the house of the LORD, So that the priests could not stand to minister because of the cloud: for the glory of the LORD had filled the house of the LORD.', ref: '1 Kings 8:10–11' },
           ...(api.shownRef('1 Kings 8:27') ? [] : [{ art: '🌌', title: 'Heaven cannot contain thee', text: 'But will God indeed dwell on the earth? behold, the heaven and heaven of heavens cannot contain thee; how much less this house that I have builded?', ref: '1 Kings 8:27' }]),

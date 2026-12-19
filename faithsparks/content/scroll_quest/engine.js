@@ -190,7 +190,10 @@
       if (!this.ok()) return;
       try {window.speechSynthesis.cancel();if(!channelVolume('voice'))return;const u=new window.SpeechSynthesisUtterance(text);u.rate=.9;u.pitch=1.05;u.volume=channelVolume('voice');
         // Bind English voices consistently, with pitch and pacing fallbacks on single-voice devices.
-        const cast={David:[1,1.15,.99],Moses:[2,.85,.86],Jesus:[3,.94,.85],Keeper:[4,.97,.93],Adam:[1,1.03,.94],Noah:[2,.83,.86],Jesse:[3,.9,.9],'A family elder':[4,.87,.88],'A neighbor':[1,1.08,.96],'A listener':[2,1.02,.94]};
+        const cast={
+          Pharaoh:[2,.78,.92],Saul:[3,.85,.9],Nebuchadnezzar:[2,.83,.82],Haman:[4,.95,.88],Herod:[3,.82,.87],
+          Aaron:[1,1,.99],Peter:[3,.94,.97],John:[2,.97,.91],Isaiah:[1,.92,.9],Abigail:[4,1.08,.98],
+          Nehemiah:[3,.97,.94],Solomon:[2,.91,.89],Esther:[1,1.1,.97],David:[1,1.15,.99],Moses:[2,.85,.86],Jesus:[3,.94,.85],Keeper:[4,.97,.93],Adam:[1,1.03,.94],Noah:[2,.83,.86],Jesse:[3,.9,.9],'A family elder':[4,.87,.88],'A neighbor':[1,1.08,.96],'A listener':[2,1.02,.94]};
         const speaker=character||/(?:^|[.!?] )(David|Moses|Jesus|Keeper):/.exec(text)?.[1];
         const [idx,pitch,rate]=cast[speaker]||[0,1.05,.9];
         const voices=(window.speechSynthesis.getVoices?.()||[]).filter(v=>/^en(-|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService)-Number(a.localService)||a.name.localeCompare(b.name));
@@ -10413,14 +10416,14 @@
     '3-3': {"title": "The last night in Egypt", "passage": "Exodus 11:4–8 and 12:1–13", "text": "Nine plagues had come. God warned of the death of the firstborn and told Israel how to keep the Passover."},
     '3-5': {"title": "Across the sea", "passage": "Exodus 15:22 and 16:1–3", "text": "Israel was free from Egypt. In the wilderness, the people worried about what they would eat."},
     '3-6': {"title": "At the mountain", "passage": "Exodus 19:1–6", "text": "God had brought Israel out of slavery. At Sinai He called the people to listen to Him."},
-    '3-7': {"title": "A tent for worship", "passage": "Exodus 25:8–9", "text": "At Sinai God showed Moses how to make a sanctuary so He could dwell among His people."},
+    '3-7': {"title": "After the broken tablets", "passage": "Exodus 34:1–10 and 35:4–10", "text": "Israel had broken the covenant. God renewed it. Now Moses called for willing gifts and skilled hands to make a place for worship."},
     '3-8': {"title": "A new leader", "passage": "Joshua 1:1–2 and 3:17", "text": "After Moses died, Joshua led Israel across the Jordan. Jericho stood ahead."},
     '4-4': {"title": "David on the run", "passage": "1 Samuel 18:6–12 and 24:1–3", "text": "David had killed Goliath. King Saul grew jealous and hunted David down."},
-    '4-5': {"title": "A dangerous decision", "passage": "1 Samuel 25:2–13", "text": "While David was still away from the palace, Nabal insulted his men. David set out for revenge."},
-    '4-6': {"title": "A house in Jerusalem", "passage": "1 Kings 5:2–5", "text": "David became king. Later his son Solomon prepared to build the house of the LORD."},
+    '4-5': {"title": "Another test for David", "passage": "1 Samuel 24–25", "text": "David spared Saul in the cave. When Nabal insulted him, David wanted revenge. Could Abigail stop him in time?"},
+    '4-6': {"title": "From a tent to a temple", "passage": "2 Samuel 7:12–13 and 1 Kings 5:2–5", "text": "The ark had traveled with Israel since the wilderness. David wanted to build a house for the LORD. God gave that work to his son Solomon."},
     '5-2': {"title": "Elijah runs away", "passage": "1 Kings 18:39 and 19:1–8", "text": "God answered Elijah with fire on Mount Carmel. Then Jezebel threatened to kill him, and he fled."},
     '5-3': {"title": "A message for Nineveh", "passage": "Jonah 1:1–3", "text": "God also sent prophets beyond Israel. Jonah went the opposite way when God sent him to Nineveh."},
-    '5-4': {"title": "A promise in Judah", "passage": "Isaiah 52:13–53:6", "text": "The prophet Isaiah spoke of a servant who would suffer for others. Later, Philip would explain this passage by telling someone about Jesus."},
+    '5-4': {"title": "A voice in the temple", "passage": "Isaiah 6 and 53", "text": "At Solomon’s dedication the temple filled with a cloud. Years later Isaiah saw it full of smoke. He would speak about a servant wounded for our sins."},
     '5-5': {"title": "Far from Jerusalem", "passage": "Daniel 1:1–7 and 3:1–6", "text": "Babylon took young men from Judah. Three of them faced death if they refused to worship the king’s image."},
     '5-6': {"title": "Daniel keeps praying", "passage": "Daniel 6:1–10", "text": "Another king ruled. Daniel still prayed to God, even when the law said that could cost him his life."},
     '5-7': {"title": "A queen in Persia", "passage": "Esther 2:17 and 3:13", "text": "Many Jewish families lived throughout Persia. Esther was queen when an order went out to kill her people."},
@@ -10434,7 +10437,7 @@
     '7-2': {"title": "On the way to Jerusalem", "passage": "Luke 18:31 and 19:1–5", "text": "Jesus told the twelve that He would die and rise again. On His way to Jerusalem, He passed through Jericho."},
     '7-3': {"title": "The last supper", "passage": "Luke 22:7–15", "text": "Jesus reached Jerusalem. He wanted to eat the Passover with His disciples before He suffered."},
     '7-4': {"title": "From supper to the garden", "passage": "Matthew 26:30–46", "text": "Jesus went out with His disciples to pray. This quiet chapter tells how He was crucified, died and was buried."},
-    '8-2': {"title": "A growing church", "passage": "Acts 2:41–47 and 6:1", "text": "Many believed in Jesus. As the church grew, some widows were being missed when food was shared."},
+    '8-2': {"title": "Room at the table", "passage": "Acts 2:41–47 and 6:1–7", "text": "Thousands joined the believers at Pentecost. They shared meals. As the family grew, some widows were overlooked. Who would listen?"},
     '8-3': {"title": "From Jerusalem to the road", "passage": "Acts 8:1–5 and 8:26", "text": "After Stephen was killed, believers scattered. Philip preached in Samaria, then an angel sent him toward Gaza."},
     '8-4': {"title": "A changed life", "passage": "Acts 9:1–25", "text": "Saul had hunted believers. After he met the risen Jesus, he preached about Him in Damascus."},
     '8-5': {"title": "The church prays", "passage": "Acts 12:1–5", "text": "Herod had James killed and put Peter in prison. The church prayed for Peter."},
@@ -10443,9 +10446,9 @@
     '8-8': {"title": "A prisoner bound for Rome", "passage": "Acts 25:11–12 and 27:1", "text": "Paul was arrested in Jerusalem. After he appealed to Caesar, soldiers put him on a ship for Italy."},
     '8-10': {"title": "From Acts to Revelation", "passage": "Acts 28:30–31 and Revelation 1:9–11", "text": "Acts ends with Paul teaching in Rome. Now we turn to John on Patmos and the visions Jesus gave him."},
     '8-11': {"title": "From the churches to the throne", "passage": "Revelation 4:1–2 and 5:1–4", "text": "After the messages to seven churches, John saw a throne and a sealed scroll. He wept because no one could open it."},
-    '8-12': {"title": "After the seals", "passage": "Revelation 6:1–11 and 7:9", "text": "John saw war, hunger, death and people killed for their witness. Then he saw a crowd no one could count."},
+    '8-12': {"title": "When the Lamb opened the scroll", "passage": "Revelation 5–7", "text": "Only the Lamb was worthy to open the scroll. What would John see when the Lamb broke the seals?"},
     '8-13': {"title": "The King returns", "passage": "Revelation 16:1 and 19:11–16", "text": "John saw God’s judgment poured out. Then heaven opened and a rider called Faithful and True appeared."},
-    '8-9': {"title": "After judgment", "passage": "Revelation 20:11–21:4", "text": "After the great white throne, John saw a new heaven and a new earth. God would live with His people."},
+    '8-9': {"title": "From Eden to the city", "passage": "Genesis 3:22–24 and Revelation 21–22", "text": "The way to the tree of life was guarded after Eden. After the judgment John saw a new creation. Where would he find the tree now?"},
     '1-3': {title:'After Eden',passage:'Genesis 4:8; Genesis 6:5–8',text:'Cain killed his brother Abel. Generations passed. Wickedness spread across the earth.'},
     '3-4': {title:'Out of Egypt',passage:'Exodus 12:29–33; Exodus 13:21–22',text:'After the firstborn died in Egypt, Pharaoh let Israel go. The LORD led them by cloud and fire.'},
     '4-3': {title:'A new king',passage:'1 Samuel 15:26; 1 Samuel 16:1',text:'Saul disobeyed the LORD. God sent Samuel to Bethlehem to anoint one of Jesse’s sons.'},
