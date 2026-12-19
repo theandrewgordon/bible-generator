@@ -50,7 +50,7 @@ function screen(body, home = false) {
   root.innerHTML = body;
   document.querySelector("#links").innerHTML = home
     ? ""
-    : btn("Home", menu) +
+    : btn("Game Home", menu) +
       btn("My Words", () => collection()) +
       btn(avatar(me()) + esc(me().name), start);
   root.focus({ preventScroll: true });
