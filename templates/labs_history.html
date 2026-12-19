@@ -28,7 +28,7 @@ h2:focus { outline:none }
 .book { display:grid; grid-template-columns:54% 1fr; min-height:min(620px,52vw); border:1px solid #bc9856; border-radius:16px;
  overflow:hidden; box-shadow:0 14px 38px #47341424,0 5px #d1ba8d; background:#fffaf0 }
 aside { background:#182f50; position:relative }
-img { width:100%; height:100%; position:absolute; object-fit:cover; object-position:27% center }
+aside > img { width:100%; height:100%; position:absolute; object-fit:cover; object-position:27% center }
 .caption { position:absolute; bottom:0; width:100%; padding:55px 7% 28px; color:white; background:linear-gradient(transparent,#0b203bef 55%) }
 .caption strong { font-size:24px; color:#ffe7a3 }
 .caption p { max-width:460px; font-size:17px }
@@ -62,7 +62,7 @@ footer { font-weight:500; margin-top:22px }
  .book { display:block }
  aside { aspect-ratio:1.7 }
  .playing aside,.done aside { aspect-ratio:auto; height:106px; display:flex; align-items:center }
- .playing img,.done img { width:27%; object-position:12% 20% }
+ .playing aside > img,.done aside > img { width:27%; object-position:12% 20% }
  .playing .caption,.done .caption { position:static; margin-left:27%; background:none }
  .caption { padding:26px 15px 12px; background:linear-gradient(transparent,#0b203bf5 38%) }
  .caption strong { font-size:17px }
