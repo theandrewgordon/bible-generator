@@ -442,7 +442,8 @@ def cache_versioned_vendor_assets(response):
 @app.route('/manifest.webmanifest')
 def pwa_manifest():
     """Serve the PWA manifest with minimal caching for quick updates."""
-    response = send_from_directory('static', 'manifest.webmanifest')
+    filename = 'learning.webmanifest' if g.site_kind == 'learning' else 'manifest.webmanifest'
+    response = send_from_directory('static', filename)
     response.headers['Cache-Control'] = 'no-cache'
     response.headers['Content-Type'] = 'application/manifest+json'
     return response
@@ -469,7 +470,8 @@ def offline_page():
 @app.route('/favicon.ico')
 def favicon():
     """Serve the browser-default favicon path without a noisy 404."""
-    response = send_from_directory('static', 'favicon.ico')
+    filename = 'learning-book.ico' if g.site_kind == 'learning' else 'favicon.ico'
+    response = send_from_directory('static', filename)
     response.headers['Cache-Control'] = 'public, max-age=86400'
     return response
 

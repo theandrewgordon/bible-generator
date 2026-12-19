@@ -1,0 +1,24 @@
+{
+  "name": "Faith Sparks",
+  "short_name": "FaithSparks",
+  "description": "Scripture-centered tools for families and small churches to prepare, worship, and play together.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffdf8",
+  "theme_color": "#19332d",
+  "icons": [
+    {
+      "src": "/static/learning-book-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/learning-book-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

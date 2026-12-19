@@ -6,7 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
     <title>Set up Family Game Night · Faith Sparks</title>
+    {% if g.site_kind == 'learning' %}
+    <link rel="icon" href="{{ url_for('static', filename='learning-book.ico', v=static_v|default(1)) }}" sizes="16x16 32x32 48x48 64x64">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='learning-book-192.png', v=static_v|default(1)) }}" sizes="192x192">
+    {% else %}
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='bible_bee.css') }}?v={{ static_v|default(1) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='act_it_out.css') }}?v={{ static_v|default(1) }}">
   </head>
