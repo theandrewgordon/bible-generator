@@ -75,7 +75,9 @@ def test_phone_and_tv(monkeypatch, tmp_path):
             canvas = pad.locator("#draw-canvas")
             # Center the drawing surface before measuring it. Selecting a brush
             # can scroll the controls into view while the canvas is offscreen.
-            canvas.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+            canvas.evaluate(
+                "el=>el.scrollIntoView({block:'center',behavior:'instant'})"
+            )
             canvas.hover()
             rect = canvas.bounding_box()
             pixel = "(c)=>c.getContext('2d').getImageData(320,210,1,1).data[0]"
@@ -409,3 +411,75 @@ def draw_boat(pad):
         canvas.evaluate("el=>el.getContext('2d').getImageData(305,170,1,1).data[0]")
         == 20
     )
+
+
+@pytest.mark.skipif(
+    not os.getenv("GAME_BROWSER"), reason="requires Playwright browsers"
+)
+def test_family_circle(monkeypatch, tmp_path):
+    from playwright.sync_api import sync_playwright
+    from test_game_show import setup_game
+
+    code, clients = setup_game(
+        monkeypatch, quick_start="1", family_size="5", seat1="Sam", seat5="Jo"
+    )
+    server = make_server("127.0.0.1", 0, app, threaded=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    errors = []
+    try:
+        with sync_playwright() as p:
+            engine = getattr(p, os.environ["GAME_BROWSER"])
+            browser = engine.launch(executable_path=os.getenv("GAME_BROWSER_PATH"))
+            tv = browser.new_page(viewport={"width": 1280, "height": 720})
+            pad = browser.new_page(
+                viewport={"width": 375, "height": 812}, has_touch=True
+            )
+            for page, client in [(tv, clients["owner"]), (pad, clients["couch"])]:
+                page.set_default_timeout(8000)
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.context.add_cookies(
+                    [
+                        {"name": c.key, "value": c.value, "url": url}
+                        for c in client._cookies.values()
+                    ]
+                )
+            tv.goto(url + "/family-game-night/play")
+            tv.click("#circle-form summary")
+            tv.click("#circle-form [value='5']")
+            assert tv.locator(".circle-seats input:visible").count() == 5
+            tv.screenshot(path=tmp_path / "setup.png", full_page=True)
+            tv.set_viewport_size({"width": 375, "height": 812})
+            assert tv.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            tv.set_viewport_size({"width": 1280, "height": 720})
+            tv.goto(url + f"/group-games/act-it-out/display/{code}")
+            pad.goto(url + f"/group-games/act-it-out/play/{code}")
+            pad.click("#start-game")
+            for i, card in enumerate(game._get_room(code)["rounds"]):
+                pad.wait_for_selector(".circle-handoff")
+                if i == 0:
+                    tv.wait_for_selector("h1:has-text('Pass to Sam')")
+                    tv.screenshot(path=tmp_path / "handoff.png")
+                    pad.screenshot(path=tmp_path / "phone.png")
+                assert pad.locator(".secret-prompt-card").count() == 0
+                if card["mode"] != "guess":
+                    pad.click("[data-show=buddy]" if i == 0 else "[data-show=uncover]")
+                    pad.wait_for_selector(".secret-prompt-card")
+                    assert tv.locator(".secret-prompt-card").count() == 0
+                pad.click("#ready-round")
+                if card["mode"] == "guess":
+                    pad.click("#show-judge-answer")
+                pad.click("#correct-round")
+                pad.wait_for_selector("#next-round")
+                if i == 0:
+                    tv.wait_for_selector(".circle-story")
+                    tv.screenshot(path=tmp_path / "reveal.png")
+                pad.click("#next-round")
+            pad.wait_for_selector("#play-again")
+            assert pad.locator(".certificates article").count() == 5
+            pad.click("#play-again")
+            pad.wait_for_selector("#start-game:enabled")
+            assert not errors
+            browser.close()
+    finally:
+        server.shutdown()

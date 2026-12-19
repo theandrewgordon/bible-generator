@@ -808,6 +808,9 @@ def _start_round(room: dict, now: float | None = None) -> None:
         return
     _select_turn(room)
     adaptive_prepare = room.get("control_mode", "hosted") in {"couch", "team_auto"} and (_active_round(room) or {}).get("mode") != "guess"
+    if room.get("family_names"):
+        adaptive_prepare = True
+        room.update(card_open=False, buddy=False)
     room["phase"] = "prepare" if adaptive_prepare else "round"
     room["prompt_locked"] = False
     room.pop("judge_answer_revealed", None)
@@ -1182,6 +1185,7 @@ def _public_room(room: dict, code: str) -> dict:
         "timer_seconds": int(room.get("timer_seconds", ROUND_SECONDS)),
         "round_deadline": room.get("round_deadline"),
         "last_result": room.get("last_result"),
+        "family": show.family_turn(room) if room.get("family_names") else None,
         "family_score": sum(team["score"] for team in _team_state(room)) if room.get("team_mode") else sum(player["score"] for player in players),
         "scoring_style": room.get("scoring_style", "competitive"),
         "family_goal": int(room.get("family_goal", len(room.get("rounds", [])) * 75)),
@@ -1364,6 +1368,20 @@ def create_family_game_night_room():
             round_count = -1
 
     errors = []
+    family_names = []
+    if "family_size" in request.form:
+        size = request.form["family_size"]
+        if size not in {"4", "5", "6"} or not quick_start or control_mode != "couch":
+            return _render_family_setup("Choose four to six people with one shared phone.", 400)
+        for seat in range(1, int(size) + 1):
+            name = request.form.get(f"seat{seat}", "").strip() or f"Player {seat}"
+            if (not SAFE_NAME_RE.fullmatch(name) or name.lower() in BLOCKED_NAMES
+                    or is_unsafe_name(name) or name.lower() in {n.lower() for n in family_names}):
+                return _render_family_setup("Use different family-friendly nicknames up to 18 characters.", 400)
+            family_names.append(name)
+        round_count = 10
+        scoring_style = "cooperative"
+        pace = request.form.get("pace", "standard")
     if control_mode not in CONTROL_MODES:
         errors.append("Choose Couch Play, Team Play, or Hosted Play.")
     if play_style not in {"teams", "individual"}:
@@ -1445,6 +1463,9 @@ def create_family_game_night_room():
         "score_adjustments": [],
         "controller_pairings": controller_pairings,
     }
+    if family_names:
+        room.update(family_names=family_names, family_goal=600)
+        show.family_order(room)
     _register_host_room(code, room)
     _set_room(code, room)
     if raw_pairings:
@@ -1849,6 +1870,15 @@ def game_night_show(code):
         role = _controller_role(code, room)
         remote = _show_remote(room, code)
         phase = room["phase"]
+        if action in {"uncover", "buddy"}:
+            if role != "couch" or not room.get("family_names"):
+                raise PermissionError
+            if phase != "prepare" or _active_round(room)["mode"] == "guess":
+                raise ValueError("This card cannot be opened now.")
+            room["card_open"] = True
+            if action == "buddy":
+                room["buddy"] = True
+            return
         if action == "lock" and phase == "duel":
             team = payload.get("team")
             if not (
@@ -2414,7 +2444,10 @@ def room_state(code: str):
             or (control_mode == "couch" and can_judge and room.get("judge_answer_revealed"))
         )
     )
-    if active and room.get("phase") != "paused" and not room.get("prompt_locked") and (
+    covered = room.get("family_names") and (
+        room["phase"] == "lobby" or (room["phase"] == "prepare" and not room.get("card_open"))
+    )
+    if active and not covered and room.get("phase") != "paused" and not room.get("prompt_locked") and (
         can_see_guess_answer
         or (active.get("mode") != "guess" and (host_can_run_game or can_prepare))
         or (active.get("mode") != "guess" and player and player_id == room.get("active_player_id"))
@@ -2435,6 +2468,9 @@ def room_state(code: str):
             }
     if room.get("game_type") == "family_game_night":
         state["show"] = _show_data(room,code)
+    if request.headers.get("X-Family-Display") == "1":
+        viewer.pop("secret_prompt", None)
+        viewer.pop("pairing_tokens", None)
     state["viewer"] = viewer
     return jsonify(state)
 
@@ -2510,7 +2546,10 @@ def _host_action(code: str, action: str):
         if action == "ready":
             if current.get("phase") != "prepare":
                 raise ValueError("This prompt is not waiting for readiness.")
-            current["prompt_locked"] = True
+            guessing = _active_round(current)["mode"] == "guess"
+            if current.get("family_names") and not guessing and not current.get("card_open"):
+                raise ValueError("Open your card first.")
+            current["prompt_locked"] = not guessing
             current["phase"] = "round"
             current["round_started_at"] = time.time() + ROUND_INTRO_SECONDS
             current["round_deadline"] = current["round_started_at"] + int(current.get("timer_seconds", ROUND_SECONDS))
@@ -2723,6 +2762,12 @@ def play_again_same_players(code: str):
         if current.get("phase") != "finished":
             raise ValueError("Finish the current game before starting another one.")
         round_count = int(current.get("round_count") or len(current.get("rounds", [])) or DEFAULT_ROUNDS)
+        recent = set(read_recent_history(session.get("family_game_night_recent_prompt_ids")))
+        if current.get("family_names"):
+            # The shared phone may have no history from the creator's browser.
+            recent.update(card["prompt_id"] for card in current["rounds"])
+            current["family_start"] = (current.get("family_start", 0) + len(current["round_results"])) % len(current["family_names"])
+            current.update(card_open=False, buddy=False)
         current["round_count"] = round_count
         current["rounds"] = _build_rounds(
             f"{code}-{int(time.time())}",
@@ -2733,8 +2778,10 @@ def play_again_same_players(code: str):
             difficulty=current.get("difficulty", "whole_family"),
             game_mode=current.get("game_mode", "mixed"),
             free_sampler=bool(current.get("free_sampler", False)),
-            recent_prompt_ids=set(read_recent_history(session.get("family_game_night_recent_prompt_ids"))),
+            recent_prompt_ids=recent,
         )
+        if current.get("family_names"):
+            show.family_order(current)
         current["round_index"] = 0
         current["round_results"] = []
         current["team_score_adjustments"] = {"gold": 0, "blue": 0}

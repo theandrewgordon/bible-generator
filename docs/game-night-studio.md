@@ -41,3 +41,13 @@ Open **TV remote** to check connections, pause a running turn, resume, replay a 
 At a drawing reveal, phone guesses appear without names. For spoken play, enter a short guess manually before voting. Avoid names and personal information. Each joined player or controller has one editable vote per category. In Couch Play the family shares one ballot on the passed phone. Votes and entered guesses stay in room state and clear on rematch. No audio is recorded.
 
 After play, choose a favorite drawing and vote for Team Spirit. The remote can show the podium, cycle through awards, open the gallery and replay the winning drawing. Tied favorites share recognition. Download the collage from the TV tab or print certificates from the results on a phone or host browser. Drawings remain local to the display gallery for this game. Keep the tab open through the ceremony.
+
+## Play as one family
+
+On the setup screen, select four, five or six seats and pair one Couch Play phone. The shared display needs no player account. Optional nicknames are visible to room viewers and appear on certificates. Use aliases or the default numbered seats.
+
+Each game has ten mixed cards and a target of 600 points. Free rooms use the sampler. The seating order continues across rematches so the extra turns rotate. The dealer prefers a different activity for each seat on its next turn. A player can invite the previous seat to help act, draw or describe a card. Guess It uses the whole group and the current player checks the answer.
+
+All four modes wait for a handoff before starting the clock. The server withholds private cards until the paired phone requests one. A display request strips private cards and pairing tokens even when it shares cookies with the phone or host. Phone read-aloud skips private prompts in this mode.
+
+Run the rotation and privacy checks in tests/test_game_show.py. The browser suite in tests/test_game_studio_browser.py exercises a five-seat game through the rematch lobby, including the narrow setup layout.

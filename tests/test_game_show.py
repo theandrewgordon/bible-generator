@@ -9,7 +9,12 @@ from faithsparks.views import act_it_out as game
 
 
 def setup_game(
-    monkeypatch, mode="couch", length=15, game_mode="act", style="competitive"
+    monkeypatch,
+    mode="couch",
+    length=15,
+    game_mode="act",
+    style="competitive",
+    **options,
 ):
     monkeypatch.setattr(
         game, "get_user_doc", lambda _: {"purchases": {"family_game_night": True}}
@@ -23,6 +28,7 @@ def setup_game(
         game_mode=game_mode,
         round_count=str(length),
         scoring_style=style,
+        **options,
     )
     with host.session_transaction() as sess:
         tokens = sess["family_game_pairing_tokens"][code]
@@ -280,3 +286,79 @@ def test_award_metrics_and_comeback():
     assert awards["Bible Detective"]["who"] == "Lions"
     assert awards["Scripture Star"]["who"] == "Lions"
     assert awards["Lightning Round"]["who"] == "Dolphins"
+
+
+@pytest.mark.parametrize("size", [4, 5, 6])
+def test_family_rotation(monkeypatch, size):
+    code, clients = setup_game(
+        monkeypatch, quick_start="1", family_size=str(size), seat1="Sam"
+    )
+    phone, tv = clients["couch"], clients["public"]
+    assert "secret_prompt" not in state(code, phone)["viewer"]
+    play(code, phone, "start")
+    order = ["Sam"] + [f"Player {i}" for i in range(2, size + 1)]
+    for i in range(10):
+        card = state(code, phone)
+        assert card["phase"] == "prepare"
+        assert card["family"]["lead"] == order[i % size]
+        assert not card["round_deadline"]
+        assert "secret_prompt" not in card["viewer"]
+        guess = card["round"]["mode"] == "guess"
+        if not guess:
+            play(code, phone, "ready", 409)
+            command(code, tv, "uncover", status=403)
+            command(code, phone, "buddy")
+            assert state(code, tv)["family"]["buddy"] == order[(i - 1) % size]
+            assert "secret_prompt" not in state(code, tv)["viewer"]
+            assert state(code, phone)["viewer"]["secret_prompt"]["answer"]
+        play(code, phone, "ready")
+        assert "secret_prompt" not in state(code, phone)["viewer"]
+        if guess:
+            play(code, phone, "show-answer")
+            assert state(code, phone)["viewer"]["secret_prompt"]["answer"]
+        display = phone.get(
+            f"/api/group-games/act-it-out/rooms/{code}",
+            headers={"X-Family-Display": "1"},
+        ).get_json()
+        assert "secret_prompt" not in display["viewer"]
+        play(code, phone, "correct")
+        assert state(code, tv)["family_score"] == (i + 1) * 100
+        play(code, phone, "next")
+    end = state(code, tv)
+    assert end["phase"] == "finished" and end["family_goal"] == 600
+    assert [a["who"] for a in end["show"]["awards"]] == order
+    command(code, phone, "page", size - 1)
+    play(code, phone, "play-again")
+    assert state(code, phone)["family"]["lead"] == order[10 % size]
+
+
+def test_family_sampler(monkeypatch):
+    monkeypatch.setattr(game, "get_user_doc", lambda _: {})
+    monkeypatch.setattr(game, "db", lambda: None)
+    host = app.test_client()
+    _prime(host, "sampler@example.test")
+    for invalid in [
+        {"family_size": "7"},
+        {"seat1": "Sam", "seat2": "sam"},
+        {"seat1": "<script>"},
+    ]:
+        params = {
+            "quick_start": "1",
+            "control_mode": "couch",
+            "family_size": "5",
+            "pace": "relaxed",
+        }
+        assert _create_family_room(host, **(params | invalid))[0].status_code == 400
+    _, code = _create_family_room(host, **params)
+    room = game._get_room(code)
+    assert room["free_sampler"] and room["timer_seconds"] == 75
+    assert len(room["rounds"]) == 10
+
+
+def test_activity_rotation_breaks_four_seat_cycle():
+    modes = ["act", "draw", "guess", "clue"] * 2
+    room = {"family_names": list("ABCD"), "rounds": [{"mode": m} for m in modes]}
+    show.family_order(room)
+    dealt = [card["mode"] for card in room["rounds"]]
+    assert Counter(dealt) == Counter(modes)
+    assert all(dealt[i] != dealt[i + 4] for i in range(4))

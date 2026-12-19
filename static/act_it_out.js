@@ -123,7 +123,7 @@ function speakItems(items) {
 }
 
 function speakState(state, force = false) {
-  if (readMode === "off") return;
+  if (readMode === "off" || (state.family && state.viewer.secret_prompt)) return;
   const key = `${state.phase}:${state.round_index}:${state.round?.mode}:${state.round?.clues?.length || 0}:${readMode}`;
   if (!force && key === lastSpokenState) return;
   lastSpokenState = key;
@@ -230,7 +230,82 @@ function topTeams(teams) {
   return sorted.filter(team => team.score === topScore);
 }
 
+function familyGoal(s) {
+  if (s.phase === "finished") return "";
+  const reached = s.family_score >= s.family_goal;
+  const next = s.phase === "reveal" && s.family.next;
+  return `<div class="circle-progress">
+    <strong>${reached ? "★ Goal reached" : "Family goal"} · ${s.family_score} / ${s.family_goal}</strong>
+    <progress value="${Math.min(s.family_score, s.family_goal)}" max="${s.family_goal}" aria-label="Family points"></progress>
+    ${next ? `<b>Pass to ${escapeHTML(next)}</b>` : ""}
+  </div>`;
+}
+
+function familyLead(s) {
+  return escapeHTML([s.family.lead, s.family.buddy].filter(Boolean).join(" + "));
+}
+
+function familyJudge(s, canRevealClue) {
+  if (s.round.mode === "guess" && !s.viewer.secret_prompt) {
+    return `<p>Agree on a guess. Only the captain checks the answer.</p>
+      ${canRevealClue ? '<button id="reveal-clue" class="bee-button secondary full">Next clue · −25 points</button>' : ""}
+      <button id="show-judge-answer" class="bee-button primary full">Check our guess</button>`;
+  }
+  return `${s.round.mode === "guess" ? `<p>Answer · <strong>${escapeHTML(s.viewer.secret_prompt.answer)}</strong></p>` : ""}
+    <button id="correct-round" class="bee-button primary full">Got it · +${s.round.points_available}</button>
+    <button id="pass-round" class="bee-button secondary full">Pass &amp; see answer</button>`;
+}
+
+function familyPrepare(s) {
+  const { family, round, viewer } = s;
+  const tv = role === "display";
+  const phone = !tv && viewer.controller_role === "couch";
+  const guess = round.mode === "guess";
+  const rule = {
+    act: "Use gestures only. Everyone else calls out guesses.",
+    draw: "Draw on the phone. No letters or numbers. Everyone guesses from the TV.",
+    clue: "Describe the answer without saying it or the forbidden words.",
+    guess: "Everyone guesses from the screen. The captain checks the answer after the family agrees.",
+  }[round.mode];
+  const prompt = phone && viewer.secret_prompt;
+  const buddy = family.order[(s.round_index + family.order.length - 1) % family.order.length];
+  const title = family.opened ? familyLead(s) : "Pass to " + familyLead(s);
+  app.innerHTML = `<section class="${tv ? "display-stage act-display-round" : "game-stage"} circle-handoff">
+    <div class="round-meta">Card ${s.round_index + 1} / ${s.round_total} · ${escapeHTML(modeLabel(round.mode))}</div>
+    <h1>${title}</h1>
+    <p>${rule}</p>
+    ${prompt ? secretPromptCard(prompt) : ""}
+    ${
+      phone
+        ? `<div class="circle-buttons">
+      ${
+        guess || prompt
+          ? `<button class="bee-button primary full" id="ready-round">${guess ? "Show the first clue" : "Hide card &amp; start"}</button>`
+          : `<button class="bee-button primary full" data-show="uncover">I’m ${familyLead(s)} · Show my card</button>`
+      }
+      ${guess || family.buddy ? "" : `<button class="bee-button secondary full" data-show="buddy">Bring in ${escapeHTML(buddy)} as my buddy</button>`}
+      </div>`
+        : `<p>Waiting for ${familyLead(s)} to start on the phone</p>`
+    }
+    ${familyGoal(s)}
+  </section>`;
+  app.querySelector("#ready-round")?.addEventListener("click", () => hostAction("ready"));
+}
+
+function storyBreak(s) {
+  if (!s.family) return "";
+  const ref = s.last_result?.reference;
+  const question = {
+    act: "Which gesture gave it away?",
+    draw: "What would you draw first?",
+    clue: "What other clue could you give?",
+    guess: "Which clue helped most?",
+  }[s.round.mode];
+  return `<div class="circle-story">${ref ? `<strong>${escapeHTML(ref)}</strong> · ` : ""}${question}</div>`;
+}
+
 function teamBoard(state, display = false) {
+  if (state.family) return familyGoal(state);
   if (!state.team_mode || !state.teams?.length) return "";
   const className = display ? "act-display-team-board" : "team-scoreboard";
   return `<div class="${className}">
@@ -293,12 +368,13 @@ function scoreRail(state, controls = "") {
         .map(([pairRole, paired]) => `<button class="text-button recover-controller" data-controller-role="${escapeHTML(pairRole)}" type="button">${paired ? "Replace" : "Create"} ${escapeHTML(pairRole === "couch" ? "family" : pairRole)} controller${paired ? "" : " invite"}</button>`).join("")
     : "";
   return `<aside class="score-rail">
+    ${state.family ? (state.phase === "lobby" ? `<strong>Pass clockwise</strong><p>${state.family.order.map(escapeHTML).join(" → ")}</p>` : state.phase === "reveal" ? "" : familyGoal(state)) : `
     <h2>${state.team_mode ? "Teams" : "Players"} <span class="family-score">${state.team_mode ? "Team points" : "Points"}</span></h2>
     ${teamBoard(state)}
-    <div class="score-list">${playerRows(state, role === "host" && state.viewer.is_host && ["lobby", "round"].includes(state.phase))}</div>
+    <div class="score-list">${playerRows(state, role === "host" && state.viewer.is_host && ["lobby", "round"].includes(state.phase))}</div>`}
     ${controls ? `<div class="host-controls judge-controls">${controls}</div>` : ""}
       ${role === "host" ? `<div class="host-controls">
-      ${isFamilyGameNight && state.phase !== "lobby" ? scoreAdjustmentPanel(state) : ""}
+      ${isFamilyGameNight && !state.family && state.phase !== "lobby" ? scoreAdjustmentPanel(state) : ""}
       ${controllerRecovery}
       <a class="bee-button secondary full" href="${gameBase}/display/${encodeURIComponent(code)}" target="_blank" rel="noopener">Open TV display</a>
       ${!isFamilyGameNight || state.control_mode === "hosted" ? `<button id="copy-join-link" class="bee-button secondary full" type="button">Copy join link</button>` : ""}
@@ -363,7 +439,7 @@ function renderLobby(state) {
   const showHostWalkthrough = role === "host" && isFamilyGameNight && state.control_mode === "hosted" && window.localStorage.getItem("familyGameNightHostWalkthrough") !== "done";
   const realPlayers = state.players.filter(player => !player.is_controller);
   const canBalance = state.viewer.is_host && state.team_mode && state.control_mode === "hosted";
-  const teamEditor = state.show?.remote && state.team_mode
+  const teamEditor = !state.family && state.show?.remote && state.team_mode
     ? NightShow.editor(state)
     : canBalance && !state.show
       ? `<form id="team-name-form">${state.teams.map(team => `<input name="${team.id}" maxlength="18" value="${escapeHTML(team.name)}" aria-label="${team.id} team name">`).join("")}<button class="bee-button secondary full" type="submit">Save team names</button></form>`
@@ -378,7 +454,7 @@ function renderLobby(state) {
     <section class="game-stage lobby-stage">
       <p class="round-meta">${escapeHTML(state.theme)} · ${state.round_total} cards · ${state.timer_seconds} seconds each</p>
       <h1>${state.control_mode === "couch" ? (couchPaired ? "Your shared controller is ready" : "Pair your one controller phone") : state.control_mode === "team_auto" ? "Pair both team phones" : "Gather your players"}</h1>
-      <p>${state.control_mode === "couch" ? "You do not add a second player or team. Pair one phone below; Faith Sparks creates Gold and Blue turns automatically." : state.control_mode === "team_auto" ? "Use the private Gold and Blue pairing codes below—not the public room code." : "Scan the QR code or enter the room code."}</p>
+      <p>${state.family ? `One family, one goal. Pass the phone to ${familyLead(state)} first. Everyone else guesses out loud.` : state.control_mode === "couch" ? "You do not add a second player or team. Pair one phone below; Faith Sparks creates Gold and Blue turns automatically." : state.control_mode === "team_auto" ? "Use the private Gold and Blue pairing codes below—not the public room code." : "Scan the QR code or enter the room code."}</p>
       ${!isAdaptiveControllerRoom ? `<div class="lobby-code-row">
         <div class="big-code">${escapeHTML(code)}</div>
         <div class="lobby-qr">
@@ -386,14 +462,15 @@ function renderLobby(state) {
           <span>Scan to join</span>
         </div>
       </div>` : ""}
-      <p>${state.control_mode === "couch" ? (couchPaired ? "Shared controller paired. Gold and Blue teams are ready." : "Waiting for the shared controller phone.") : state.control_mode === "team_auto" ? `${Number(Boolean(state.controller_status?.gold)) + Number(Boolean(state.controller_status?.blue))} of 2 team phones paired. Each card can earn 100 points.` : `${realPlayers.length} ${realPlayers.length === 1 ? "player is" : "players are"} ready. Each card can earn 100 points.`}</p>
+      <p>${state.family ? "Aim for 600 points together." : state.control_mode === "couch" ? (couchPaired ? "Shared controller paired. Gold and Blue teams are ready." : "Waiting for the shared controller phone.") : state.control_mode === "team_auto" ? `${Number(Boolean(state.controller_status?.gold)) + Number(Boolean(state.controller_status?.blue))} of 2 team phones paired. Each card can earn 100 points.` : `${realPlayers.length} ${realPlayers.length === 1 ? "player is" : "players are"} ready. Each card can earn 100 points.`}</p>
+      ${state.family && role === "host" && !state.show.display_online ? `<a class="bee-button primary" href="${gameBase}/display/${encodeURIComponent(code)}" target="_blank" rel="noopener">Open TV display</a>` : ""}
       <div class="room-ready-checklist" aria-label="Game readiness">
         <strong>Ready to begin?</strong>
-        <span class="waiting">○ Open “TV display” on the big screen</span>
+        <span class="${state.show?.display_online ? "ready" : "waiting"}">${state.show?.display_online ? "✓ TV display connected" : "○ Open “TV display” on the big screen"}</span>
         <span class="${controllersReady ? "ready" : "waiting"}">${controllersReady ? "✓" : "○"} ${state.control_mode === "team_auto" ? "Both team phones paired" : state.control_mode === "couch" ? "Family controller paired" : "Players joined"}</span>
-        <span class="waiting">○ Choose who will perform first</span>
+        <span class="waiting">${state.family ? "★ First up · " + familyLead(state) : "○ Choose who will perform first"}</span>
       </div>
-      ${state.viewer.pairing_tokens && Object.keys(state.viewer.pairing_tokens).length ? `<aside class="host-walkthrough controller-invites"><div><span>Private controller pairing</span><h2>Scan the matching team card</h2></div><p>Each phone scans only its team’s QR. Or open the pairing page and enter the short code. Invites expire after about ten minutes and work once.</p><div class="controller-pair-grid">${["gold", "blue", "couch", "host"].filter(pairRole => state.viewer.pairing_tokens[pairRole]).map(pairRole => { const token = state.viewer.pairing_tokens[pairRole]; return `<article class="controller-pair-card team-${escapeHTML(pairRole)}"><strong>${escapeHTML(pairRole === "couch" ? "Shared family phone" : pairRole === "host" ? "Private host phone" : `${pairRole} team phone`)}</strong>${state.controller_status?.[pairRole] ? `<span class="controller-ready">Paired ✓</span><button class="bee-button secondary replace-controller" type="button" data-controller-role="${escapeHTML(pairRole)}">Revoke and replace</button>` : `<img src="${gameBase}/room/${encodeURIComponent(code)}/controller-qr/${encodeURIComponent(pairRole)}" alt="Private QR code for ${escapeHTML(pairRole)} controller"><div class="pair-code"><span>Pair code</span><code>${escapeHTML(shortPairCode(token))}</code></div><button class="bee-button secondary share-controller" type="button" data-pair-url="${escapeHTML(`${window.location.origin}/family-game-night/controller/${code}#${token}`)}">Share invite</button><button class="text-button replace-controller" type="button" data-controller-role="${escapeHTML(pairRole)}">New code</button>`}</article>`; }).join("")}</div></aside>` : ""}
+      ${state.viewer.pairing_tokens && Object.keys(state.viewer.pairing_tokens).length ? `<aside class="host-walkthrough controller-invites"><div><span>Private controller pairing</span><h2>${state.family ? "Scan with your shared phone" : "Scan the matching team card"}</h2></div><p>${state.family ? "Scan this code." : "Each phone scans only its team’s QR."} Or open the pairing page and enter the short code. Invites expire after about ten minutes and work once.</p><div class="controller-pair-grid">${["gold", "blue", "couch", "host"].filter(pairRole => state.viewer.pairing_tokens[pairRole]).map(pairRole => { const token = state.viewer.pairing_tokens[pairRole]; return `<article class="controller-pair-card team-${escapeHTML(pairRole)}"><strong>${escapeHTML(pairRole === "couch" ? "Shared family phone" : pairRole === "host" ? "Private host phone" : `${pairRole} team phone`)}</strong>${state.controller_status?.[pairRole] ? `<span class="controller-ready">Paired ✓</span><button class="bee-button secondary replace-controller" type="button" data-controller-role="${escapeHTML(pairRole)}">Revoke and replace</button>` : `<img src="${gameBase}/room/${encodeURIComponent(code)}/controller-qr/${encodeURIComponent(pairRole)}" alt="Private QR code for ${escapeHTML(pairRole)} controller"><div class="pair-code"><span>Pair code</span><code>${escapeHTML(shortPairCode(token))}</code></div><button class="bee-button secondary share-controller" type="button" data-pair-url="${escapeHTML(`${window.location.origin}/family-game-night/controller/${code}#${token}`)}">Share invite</button><button class="text-button replace-controller" type="button" data-controller-role="${escapeHTML(pairRole)}">New code</button>`}</article>`; }).join("")}</div></aside>` : ""}
       ${showHostWalkthrough ? `<aside class="host-walkthrough" aria-labelledby="host-walkthrough-title">
         <div><span>First game?</span><h2 id="host-walkthrough-title">Three screens, one easy job.</h2></div>
         <ol>
@@ -510,7 +587,7 @@ function renderRound(state) {
     const isDrawGuessing = state.round?.mode === "draw" && !isActivePlayer;
     app.innerHTML = `<section class="game-stage player-turn-stage">
       ${isActivePlayer && hasSecretPrompt
-        ? `<p class="round-meta">Your turn · ${escapeHTML(state.active_team_name || "Play")}</p>
+        ? `<p class="round-meta">Your turn · ${state.family ? familyLead(state) : escapeHTML(state.active_team_name || "Play")}</p>
            <h1>${escapeHTML(modeLabel(state.viewer.secret_prompt?.mode))}</h1>
            ${secretPromptCard(state.viewer.secret_prompt)}
            ${drawingBoard(state, state.viewer.secret_prompt?.mode === "draw")}`
@@ -543,7 +620,9 @@ function renderRound(state) {
     ? `<div class="private-prompt-ready"><p>Keep this screen private. When the player knows what to ${isDraw ? "draw" : isClue ? "describe" : "act"}, hide the prompt and start the timer.</p><button id="ready-round" class="bee-button primary full" type="button">Ready · hide prompt and start</button></div>`
     : "";
   const controls = state.viewer.can_judge && !isPreparing
-    ? isGuess && state.control_mode === "couch" && !activePrompt
+    ? state.family
+      ? familyJudge(state, canRevealClue)
+      : isGuess && state.control_mode === "couch" && !activePrompt
       ? `<p class="host-score-hint">Let the active team guess from the TV clues. Reveal the private answer only when someone is ready to judge.</p>
          <button id="show-judge-answer" class="bee-button primary full" type="button">Reveal answer to judge</button>`
       : isDraw
@@ -565,7 +644,7 @@ function renderRound(state) {
          <button id="skip-round" class="text-button" type="button">Skip card</button>`
     : "";
   const adaptiveTeamTurn = state.control_mode !== "hosted" && state.team_mode;
-  const roundHeading = isPreparing
+  const roundHeading = state.family ? familyLead(state) + " · " + modeLabel(state.round.mode) : isPreparing
     ? activePrompt
       ? `Private prompt for ${escapeHTML(state.active_team_name || "this turn")}`
       : `${escapeHTML(state.active_team_name || "Next player")}, check your controller`
@@ -575,10 +654,10 @@ function renderRound(state) {
         ? `${escapeHTML(state.active_team_name || "Team")}: choose someone to ${isDraw ? "draw" : isClue ? "give clues" : "act"}`
         : isDraw ? `${escapeHTML(state.active_player_name || "Player")} draws` : `${escapeHTML(state.active_player_name || "Player")} is up`;
   app.innerHTML = `<div class="game-layout ${isPreparing ? "prepare-layout" : ""} ${canEditDrawing(state) ? "drawing-controller-layout" : ""} ${canEditDrawing(state) && controls ? "drawing-has-controls" : ""}">
-    <section class="game-stage act-round-stage">
+    <section class="game-stage act-round-stage ${state.family ? "circle-live" : ""}">
       <p class="round-meta">Round ${state.round_index + 1} of ${state.round_total}</p>
       <h1>${roundHeading}</h1>
-      <p class="act-team-line">${escapeHTML(state.active_team_name || "Individual round")}</p>
+      <p class="act-team-line">${state.family ? "One family" : escapeHTML(state.active_team_name || "Individual round")}</p>
       ${isPreparing ? "" : `<div class="act-timer"><strong data-act-countdown>${state.timer_seconds}</strong><span>seconds</span></div>`}
       <p class="act-display-instruction">${isPreparing ? activePrompt ? "Only the player taking this turn should look at this screen." : "The private prompt is safely shown only on the controller phone." : isGuess ? `Reveal clues one at a time. This clue is worth ${pointsAvailable} points.` : usesPhoneDrawGuesses ? "The drawing updates here while the player draws. Guessers lock in one answer on their phones." : isDraw ? "Draw on this phone while everyone else guesses aloud." : "Guess out loud. Award 100 points when they get it."}</p>
       ${isPreparing && activePrompt ? secretPromptCard(activePrompt) : ""}
@@ -586,7 +665,7 @@ function renderRound(state) {
       ${clueList(state.round)}
       ${isPreparing ? "" : drawingBoard(state, canEditDrawing(state))}
       ${usesPhoneDrawGuesses && !isPreparing ? `<p class="act-display-instruction">${state.round?.answered_count || 0} of ${state.round?.guesser_count || 0} guesses locked.</p>` : ""}
-      ${!isPreparing && activePrompt && state.viewer.can_control ? secretPromptCard(activePrompt, true) : ""}
+      ${!state.family && !isPreparing && activePrompt && state.viewer.can_control ? secretPromptCard(activePrompt, true) : ""}
     </section>
     ${scoreRail(state, controls)}
   </div>`;
@@ -622,15 +701,16 @@ function renderReveal(state) {
         : outcomeCopy[1]
     : "";
   const controls = state.viewer.can_control || state.show?.remote
-    ? `<button id="next-round" class="bee-button primary full" type="button">${state.round_index + 1 >= state.round_total ? (state.show?.competition && state.teams[0].score===state.teams[1].score?"Sudden death":"See results") : state.show?.competition && state.round_total%2 && state.round_index+2===state.round_total ? "Shared finale" : "Next card"}</button>`
+    ? `<button id="next-round" class="bee-button primary full" type="button">${state.round_index + 1 >= state.round_total ? (state.show?.competition && state.teams[0].score===state.teams[1].score?"Sudden death":"See results") : state.show?.competition && state.round_total%2 && state.round_index+2===state.round_total ? "Shared finale" : state.family ? "Next · " + escapeHTML(state.family.next) : "Next card"}</button>`
     : "";
   app.innerHTML = `<div class="game-layout">
     <section class="game-stage act-reveal-stage">
       <div class="celebration-mark">${isCorrect || isDraw ? "✓" : "✦"}</div>
       <h1>${isDraw ? "Drawing revealed" : isCorrect ? "Correct!" : escapeHTML(outcomeCopy[0])}</h1>
-      <p>${isDraw ? escapeHTML(drawSummary) : isCorrect ? `${escapeHTML(state.active_player_name || "Player")} earned ${result.points || 0} points. Deal the next card when ready.` : escapeHTML(outcomeCopy[1])}</p>
+      <p>${state.family ? `Family +${result.points || 0} · ${familyLead(state)} led this card` : isDraw ? escapeHTML(drawSummary) : isCorrect ? `${escapeHTML(state.active_player_name || "Player")} earned ${result.points || 0} points. Deal the next card when ready.` : escapeHTML(outcomeCopy[1])}</p>
       <div class="revealed-verse"><strong>Answer</strong><p>${escapeHTML(state.round?.answer || result.answer || "")}</p></div>
       ${isFamilyGameNight && role === "host" && state.round?.prompt_id ? `<div class="prompt-preferences"><strong>Help shape future games</strong><button type="button" data-prompt-preference="favorite">★ Family favorite</button><button type="button" data-prompt-preference="hide">Hide this card</button></div>` : ""}
+      ${storyBreak(state)}
       ${clueList(state.round, true)}
       ${drawingBoard(state)}
       ${teamBoard(state, true)}
@@ -650,7 +730,7 @@ function renderReveal(state) {
 
 function renderFinished(state) {
   const teamWinners = state.team_mode ? topTeams(state.teams) : [];
-  const leaders = topPlayers(state.players, 5);
+  const leaders = state.family ? [] : topPlayers(state.players, 5);
   const cooperative = state.scoring_style === "cooperative";
   const goalReached = state.family_score >= state.family_goal;
   const heading = cooperative
@@ -671,12 +751,13 @@ function renderFinished(state) {
         ${leaders.map((player, index) => `<div><span>${index + 1}. ${escapeHTML(player.name)}</span><strong>${player.score}</strong></div>`).join("")}
       </div>` : ""}
       ${learningRows ? `<div class="learning-summary"><span class="section-kicker">Tonight in Scripture</span><h2>Stories your family encountered</h2><ul>${learningRows}</ul><p>Choose one reference to read together before bed or tomorrow.</p></div>` : ""}
+      ${state.family && state.show.remote ? '<button id="play-again" class="bee-button primary full">Play again together</button>' : ""}
       <div class="next-game-actions">
         <a class="bee-button secondary" href="${gameHome}">Back to ${escapeHTML(gameTitle)}</a>
       </div>
       ${isFamilyGameNight && role !== "display" ? feedbackPanel(state) : ""}
     </section>
-    ${scoreRail(state, role === "host" || state.show?.remote ? `<button id="play-again" class="bee-button secondary full" type="button">New game, same players</button>` : "")}
+    ${scoreRail(state, !state.family && (role === "host" || state.show?.remote) ? `<button id="play-again" class="bee-button secondary full" type="button">New game, same players</button>` : "")}
   </div>`;
   bindManagement();
   bindFeedback();
@@ -749,7 +830,7 @@ function renderDisplay(state) {
       ? "Pair the private family controller from the creator’s screen."
       : "Pair the Gold and Blue team phones from the creator’s screen.";
     const ready = state.control_mode === "couch" ? state.controller_status?.couch : state.controller_status?.gold && state.controller_status?.blue;
-    const couchReadyMessage = `One controller paired · ${state.teams?.map(team => team.name).join(" and ") || "Both teams"} ready`;
+    const couchReadyMessage = state.family ? state.family.order.join(" → ") : `One controller paired · ${state.teams?.map(team => team.name).join(" and ") || "Both teams"} ready`;
     app.innerHTML = `<section class="display-stage display-lobby">
       <p class="display-kicker">${escapeHTML(gameTitle)} · ${escapeHTML(state.theme)}</p>
       <h1>${adaptive ? ready ? "Everyone’s ready!" : "Private controllers needed" : "Join the Game"}</h1>
@@ -766,7 +847,7 @@ function renderDisplay(state) {
     </section>`;
   } else if (state.phase === "prepare") {
     app.innerHTML = `<section class="display-stage act-display-round prepare-display-round">
-      <div class="display-topline"><span>Round ${state.round_index + 1} of ${state.round_total}</span><span>${escapeHTML(state.active_team_name || "Play")}</span></div>
+      <div class="display-topline"><span>Round ${state.round_index + 1} of ${state.round_total}</span><span>${state.family ? familyLead(state) : escapeHTML(state.active_team_name || "Play")}</span></div>
       ${teamBoard(state, true)}
       <h1>${escapeHTML(state.active_team_name || state.active_player_name || "The next player")} is getting ready</h1>
       <p class="display-prompt">${escapeHTML(modeLabel(state.round?.mode))}</p>
@@ -777,13 +858,13 @@ function renderDisplay(state) {
     const isDraw = state.round?.mode === "draw";
     const adaptive = state.control_mode === "couch" || state.control_mode === "team_auto";
     const pointsAvailable = state.round?.points_available || 100;
-    const displayHeading = isGuess
+    const displayHeading = state.family && isGuess ? "Everyone guesses!" : isGuess
       ? `${escapeHTML(state.active_team_name || "Team")} guesses`
       : adaptive
         ? isDraw ? "What’s taking shape?" : state.round?.mode === "clue" ? "Describe it without the forbidden words" : "Show us with actions only"
         : isDraw ? `${escapeHTML(state.active_player_name || "Player")} draws` : `${escapeHTML(state.active_player_name || "Player")} is up`;
     app.innerHTML = `<section class="display-stage act-display-round ${isGuess ? "guess-display-round" : ""} ${isDraw ? "draw-display-round" : ""}">
-      <div class="display-topline"><span>Round ${state.round_index + 1} of ${state.round_total}</span><span>${escapeHTML(state.active_team_name || "Play")}</span></div>
+      <div class="display-topline"><span>Round ${state.round_index + 1} of ${state.round_total}</span><span>${state.family ? familyLead(state) : escapeHTML(state.active_team_name || "Play")}</span></div>
       ${teamBoard(state, true)}
       <h1>${displayHeading}</h1>
       <p class="display-prompt">${escapeHTML(modeLabel(state.round?.mode))}</p>
@@ -800,13 +881,14 @@ function renderDisplay(state) {
       <div class="celebration-mark">${isCorrect || isDraw ? "✓" : "✦"}</div>
       <h1>${isDraw ? "Drawing revealed" : isCorrect ? "Correct!" : state.last_result?.outcome === "timeout" ? "Time’s up!" : "Passed"}</h1>
       <div class="display-reveal"><span>Answer</span><p>${escapeHTML(state.round?.answer || state.last_result?.answer || "")}</p></div>
+      ${storyBreak(state)}
       ${clueList(state.round, true)}
       ${drawingBoard(state)}
       ${teamBoard(state, true)}
     </section>`;
   } else {
     const teamWinners = state.team_mode ? topTeams(state.teams) : [];
-    const leaders = topPlayers(state.players, 5);
+    const leaders = state.family ? [] : topPlayers(state.players, 5);
     const cooperative = state.scoring_style === "cooperative";
     const heading = cooperative
       ? state.family_score >= state.family_goal ? "Your Family Beat the Goal!" : "Your Family Grew Together!"
@@ -816,6 +898,7 @@ function renderDisplay(state) {
     app.innerHTML = `<section class="display-stage display-final celebration-stage">
       <div class="celebration-mark">✦</div>
       <h1>${heading}</h1>
+      ${state.family ? `<p class="display-count">${state.family.order.map(escapeHTML).join(" · ")}</p>` : ""}
       ${cooperative ? `<p>Together: ${state.family_score} of ${state.family_goal} goal points</p><div class="family-goal-meter"><span style="width:${Math.min(100, Math.round((state.family_score / Math.max(1, state.family_goal)) * 100))}%"></span></div>` : ""}
       ${teamBoard(state, true)}
       ${leaders.length ? `<div class="display-top-players">
@@ -831,6 +914,7 @@ function render(state) {
   latestState = state;
   if (state.phase !== "round" || !state.round_deadline) document.querySelector(".stage-count")?.remove();
   if (state.show && ["paused","duel"].includes(state.phase)) NightShow.special(state);
+  else if (state.family && state.phase === "prepare") familyPrepare(state);
   else if (role === "display") renderDisplay(state);
   else if (state.phase === "lobby") renderLobby(state);
   else if (state.phase === "prepare" || state.phase === "round") renderRound(state);

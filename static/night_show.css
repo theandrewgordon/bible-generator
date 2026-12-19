@@ -362,3 +362,46 @@ body[data-role="display"] .game-shell .display-stage:has(.guess-wall) {
     bottom: 6px;
   }
 }
+
+.circle-handoff {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: clamp(12px, 2vh, 28px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.circle-handoff > p { max-width: 36em; margin: 0; }
+.circle-handoff .circle-buttons { display: grid; gap: 10px; width: min(100%, 440px); }
+.circle-buttons button { white-space: normal; }
+.circle-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .5em 1em;
+  padding: .65em 1em;
+  margin: .5em auto;
+  width: fit-content;
+  max-width: 100%;
+  background: #132b48;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1.25;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.circle-progress progress {
+  accent-color: #21c6aa;
+  width: min(10em, 55vw);
+  height: .9em;
+}
+.circle-progress b { color: #ffdf85; }
+.circle-story { margin: .5em auto; font-size: 1.1em; }
+.display-stage :is(.circle-progress, .circle-story) { font-size: clamp(17px, 2vw, 34px); }
+body[data-role="display"] .circle-handoff .round-meta {color:#ffdf85;font-size:clamp(18px,3vmin,36px)}
+body[data-role="display"] .circle-handoff > p {font-size:clamp(22px,3.6vmin,44px);line-height:1.25}
+body[data-role="display"] .circle-handoff h1 {font-size:clamp(36px,9vmin,104px)}
+body[data-role="player"] .circle-live .act-team-line,
+body[data-role="player"] .circle-live .act-display-instruction {display:none}
+body[data-role="player"] .circle-live + .score-rail .judge-controls {order:-1}

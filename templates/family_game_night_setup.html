@@ -28,8 +28,46 @@
 
       {% if error %}<p class="setup-error" role="alert">{{ error }}</p>{% endif %}
       {% if is_host_signed_in %}
+        <section class="recommended-game family-circle" aria-labelledby="together-title">
+          <div>
+            <span class="section-kicker">4–6 people · One phone + a shared screen</span>
+            <h2 id="together-title">Play as one family</h2>
+            <p>Act, draw, describe and solve clues together. Pass the phone in order and try to earn 600 points in 10 cards. Anyone can bring in a buddy to perform.</p>
+          </div>
+          <form id="circle-form" method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="quick_start" value="1">
+            <input type="hidden" name="control_mode" value="couch">
+            <fieldset><legend>How many are playing?</legend>
+              {% for n in [4,5,6] %}
+              <label><input type="radio" name="family_size" value="{{ n }}" {% if n == 4 %}checked{% endif %}> {{ n }}</label>
+              {% endfor %}
+            </fieldset>
+            <details><summary>Nicknames &amp; timer</summary>
+              <p>Go clockwise. Use made-up names everyone in the room can see, or keep the numbers.</p>
+              <div class="circle-seats">
+              {% for n in range(1,7) %}
+                <input name="seat{{ n }}" aria-label="Player {{ n }} nickname" placeholder="Player {{ n }}" autocomplete="off" maxlength="18">
+              {% endfor %}
+              </div>
+              <label>Timer <select name="pace"><option value="standard">45s · Auto clues</option><option value="relaxed">75s · Tap for clues</option><option value="fast">30s · Quick clues</option></select></label>
+            </details>
+            <button class="bee-button primary large" type="submit">Start family setup</button>
+          </form>
+        </section>
+        <script>
+          const circleForm = document.getElementById("circle-form");
+          function syncSeats() {
+            circleForm.querySelectorAll(".circle-seats input").forEach((field, index) => {
+              field.hidden = index >= Number(circleForm.elements.family_size.value);
+            });
+          }
+          circleForm.addEventListener("change", syncSeats);
+          window.addEventListener("pageshow", syncSeats);
+          syncSeats();
+        </script>
         <section class="recommended-game" aria-labelledby="recommended-game-heading">
-          <div><span class="section-kicker">Fastest start</span><h2 id="recommended-game-heading">Play the recommended family game</h2><p>{% if owns_complete_game %}14 alternating turns and a shared number challenge{% else %}10 free mixed rounds{% endif %}, whole-family difficulty, and standard pacing. Choose the phones you have, then open the lobby.</p></div>
+          <div><span class="section-kicker">Prefer a competition?</span><h2 id="recommended-game-heading">Play the recommended family game</h2><p>{% if owns_complete_game %}14 alternating turns and a shared number challenge{% else %}10 free mixed rounds{% endif %}, whole-family difficulty, and standard pacing. Choose the phones you have, then open the lobby.</p></div>
           <form method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="quick_start" value="1"><fieldset class="journey-device-picker"><legend>Which phones can you use with the shared screen?</legend>
 <label><input type="radio" name="control_mode" value="couch" checked> One phone to pass around · Couch Play</label>
 <label><input type="radio" name="control_mode" value="team_auto"> One phone per team · Team Play</label>

@@ -186,6 +186,14 @@ def drawings(room):
 
 def awards(room, teams):
     """Award measured achievements only. Shared phones earn team awards."""
+    if room.get("family_names"):
+        return family_awards(room) or [
+            {
+                "title": "Game Night Crew",
+                "who": "Everyone",
+                "detail": "Thanks for playing together!",
+            }
+        ]
     names = {t["id"]: t["name"] for t in teams}
     players = {
         k: p["name"] for k, p in room["players"].items() if not p.get("controller_role")
@@ -271,4 +279,64 @@ def awards(room, teams):
             award("Funniest Guess", choice, "The answer was " + r["answer"])
     if not cards:
         award("Game Night Crew", "Everyone", "Thanks for playing together!")
+    return cards
+
+
+def family_order(room):
+    """Avoid repeating a child's activity when a mixed deck cycles with the seats."""
+    seats = room["family_names"]
+    remaining = list(room["rounds"])
+    dealt = []
+    used = Counter()
+    while remaining:
+        seat = len(dealt) % len(seats)
+        previous = dealt[-1]["mode"] if dealt else None
+
+        def cost(card, seat=seat, previous=previous):
+            mode = card["mode"]
+            return (used[seat, mode], mode == previous)
+
+        card = min(remaining, key=cost)
+        remaining.remove(card)
+        used[seat, card["mode"]] += 1
+        dealt.append(card)
+    room["rounds"] = dealt
+
+
+def family_turn(room):
+    names = room["family_names"]
+    index = room["round_index"]
+    start = room.get("family_start", 0)
+    order = names[start:] + names[:start]
+    seat = index % len(order)
+    return {
+        "order": order,
+        "lead": order[seat],
+        "next": order[(seat + 1) % len(order)]
+        if index + 1 < len(room["rounds"])
+        else None,
+        "buddy": order[seat - 1] if room.get("buddy") else None,
+        "opened": bool(room.get("card_open")),
+    }
+
+
+def family_awards(room):
+    order = family_turn(room)["order"]
+    roles = {
+        "act": "Actor",
+        "clue": "Word wizard",
+        "draw": "Artist",
+        "guess": "Clue captain",
+    }
+    cards = []
+    for seat, name in enumerate(order):
+        turns = room["round_results"][seat :: len(order)]
+        if turns:
+            cards.append(
+                {
+                    "title": roles[turns[0]["mode"]],
+                    "who": name,
+                    "detail": "Led " + " · ".join(t["answer"] for t in turns),
+                }
+            )
     return cards

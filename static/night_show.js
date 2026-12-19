@@ -158,7 +158,7 @@ const NightShow = (() => {
         : ""
     }
     ${
-      s.show.voter && people.length
+      !s.family && s.show.voter && people.length
         ? `<h2>Vote for Team Spirit</h2>${ballot(
             s,
             "spirit",
@@ -168,6 +168,7 @@ const NightShow = (() => {
     }
     <div class="certificates">${awards.map((a) => `<article><small>✦ Faith Sparks · Family Game Night ✦</small><h2>${esc(a.title)}</h2><strong>${esc(a.who)}</strong><p>${esc(a.detail)}</p></article>`).join("")}</div>
     ${button("Print certificates", "print")}</section>`;
+    if (s.family) return app.querySelector(".next-game-actions")?.insertAdjacentHTML("afterend", form);
     app.querySelector(".finished-stage h1")?.insertAdjacentHTML("afterend", form);
   }
   function remote(s) {
@@ -179,7 +180,7 @@ const NightShow = (() => {
     menu.open = panelOpen || phase === "paused";
     menu.innerHTML = `<summary>TV remote</summary><div>
    <strong>TV ${s.show.display_online ? "online" : "not detected"} · ${connected.filter((p) => p.id !== "couch-blue-team").length} connected · ${esc(code)}</strong>
-   <small>${s.players
+   <small>${s.family ? s.family.order.map(esc).join(" → ") : s.players
      .filter((p) => p.id !== "couch-blue-team")
      .map((p) => esc(p.name) + (p.connected && !p.away ? " ✓" : " · offline"))
      .join(" · ")}</small>
@@ -201,7 +202,7 @@ const NightShow = (() => {
     GameStage.sync(tv);
     if (s.phase === "lobby" && tv.qr === false) app.querySelector(".display-join-row img")?.remove();
     const intro = s.phase === "lobby" || s.phase === "prepare";
-    if (intro && s.team_mode)
+    if (intro && s.team_mode && !s.family)
       app
         .querySelector("h1")
         ?.insertAdjacentHTML(
@@ -264,7 +265,7 @@ const NightShow = (() => {
       if (confirm("End this game and show results?")) hostAction("end");
       return;
     }
-    send(action, JSON.parse(b.dataset.value), { category: b.closest("[data-category]")?.dataset.category });
+    send(action, JSON.parse(b.dataset.value ?? "null"), { category: b.closest("[data-category]")?.dataset.category });
   });
   return { render, editor, teamData, special };
 })();
