@@ -30,10 +30,15 @@ function hillHeight(z) { return z >= 30 ? 0 : Math.min(8.4, (30 - z) * 0.12); }
 
 // after the boy is on the hill and everyone is seated: Jesus gives thanks, food is ready
 function loafThanks(api) {
+  if(window.SQJourney&&!LOAF.lunchShown)return;
   if (LOAF.thanked || !api.taskDone('lad') || !api.taskDone('seat')) return;
   LOAF.thanked = true;
   LOAF.baskets.forEach((b) => { b.mesh.visible = true; b.inter.alive = true; b.blocked = null; });
   api.sfx('fanfare');
+  if(window.SQJourney){
+    api.toast('Everyone can take a basket. Bring the food to each seated group!',4000);
+    return;
+  }
   api.story([
     { art: '🙏', title: 'Jesus gives thanks', text: 'And Jesus took the loaves; and when he had given thanks, he distributed to the disciples, and the disciples to them that were set down; and likewise of the fishes as much as they would.', ref: 'John 6:11' }
   ], () => api.toast('🧺 Pick up a basket and walk down the hill past every group. However much you hand out, the basket stays full! Only Jesus can do that.', 4500));
@@ -43,9 +48,10 @@ function loafGather(api) {
   if (LOAF.gatherOpen) return;
   LOAF.gatherOpen = true;
   LOAF.crumbs.forEach((c) => { c.g.visible = true; });
+  if(window.SQJourney)LOAF.returnTime=0;
   api.story([
     { art: '🍞', title: 'Nothing wasted', text: 'When they were filled, he said unto his disciples, Gather up the fragments that remain, that nothing be lost.', ref: 'John 6:12' }
-  ], () => api.toast('⛰️ Gather the leftovers on your way back up the hill to Jesus.', 3500));
+  ], () => api.toast(window.SQJourney?'The disciples are gathering the leftovers. Meet them on the hill.':'⛰️ Gather the leftovers on your way back up the hill to Jesus.', 3500));
 }
 
 const LEVEL = {
@@ -170,6 +176,27 @@ const LEVEL = {
       LOAF.clearings.push({ x, z, y, seated: false, fed: false, color: LOAF.COLORS[i], i });
     };
     for (let i = 0; i < 5; i++) flagFor(i);
+    if(window.SQJourney){
+      // Groups of seated listeners, in three shared draws for the entire hillside.
+      const seats=[];
+      for(const c of LOAF.clearings)for(let i=0;i<24;i++){
+        const a=i*Math.PI/12,r=4.4+.83*(i%2);
+        const x=c.x+Math.sin(a)*r,z=c.z+Math.cos(a)*r;
+        if(Math.abs(x)<2.8||Math.abs(x)>17||Math.abs(Math.sin(a))<.21)continue;
+        seats.push({x,z,y:api.terrain(x,z),color:c.color,s:.64+.09*(i%4)});
+      }
+      const m=new T.Object3D();
+      function crowd(geo,dy,color){
+        const batch=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),seats.length);
+        seats.forEach((v,i)=>{
+          m.position.set(v.x,v.y+dy*v.s,v.z);m.scale.setScalar(v.s);m.updateMatrix();
+          batch.setMatrixAt(i,m.matrix);batch.setColorAt(i,new T.Color(color(v,i)));
+        });api.add(batch);
+      }
+      crowd(new T.CylinderGeometry(.23,.4,.72,8),.36,(v,i)=>i%3?v.color:0x997651);
+      crowd(new T.SphereGeometry(.235,8,6),.88,(v,i)=>[0xb57e53,0x945535,0xd59b6b][i%3]);
+      crowd(new T.CylinderGeometry(.26,.27,.21,10),1.02,(v,i)=>i%2?0xffebbe:0x6a432e);
+    }
     // each family waits just beside its own clearing: run through the ring on your way up and they come and sit
     const starts = LOAF.SPOTS.map(([cx, cz]) => [cx + (cx < 0 ? -4.4 : 4.4), cz + 1.2]);
     starts.forEach(([x, z], i) => {
@@ -197,11 +224,11 @@ const LEVEL = {
     });
 
     // --- two baskets of food that never run out (appear after Jesus gives thanks) ---
-    LOAF.baskets = [0, 1].map((i) => {
+    LOAF.baskets = (window.SQJourney?[0,1,2,3]:[0,1]).map((i) => {
       const g = new T.Group();
       const b = new T.Mesh(new T.CylinderGeometry(0.62, 0.46, 0.55, 14), api.mat(0xb45309)); g.add(b);
       [[0, 0], [0.22, 0.12], [-0.2, 0.14], [0.05, -0.22]].forEach(([dx, dz], k) => { const bread = new T.Mesh(k === 3 ? new T.BoxGeometry(0.5, 0.12, 0.16) : new T.SphereGeometry(0.24, 8, 6), api.mat(k === 3 ? 0x94a3b8 : 0xe8b86d)); bread.scale.y = k === 3 ? 1 : 0.6; bread.position.set(dx, 0.32, dz); g.add(bread); });
-      const it = api.carryable({ x: LOAF.HILL[0] - 1.5 + i * 3, z: LOAF.HILL[1] + 3.2, mesh: g, name: 'basket of food', to: 'walk it past every group' });
+      const it = api.carryable({ x: LOAF.HILL[0] - 1.5 + (i%2)*3, z: LOAF.HILL[1] + 3.2 + Math.floor(i/2)*1.9, mesh: g, name: 'basket of food', to: 'walk it past every group' });
       it.mesh.visible = false; it.inter.alive = false;
       it.blocked = () => 'Wait: Jesus has not given thanks yet.';
       return it;
@@ -253,6 +280,11 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    for(const basket of LOAF.baskets)if(basket.refillAt!==undefined){
+      const t=api.time-basket.refillAt;
+      basket.mesh.children.slice(1).forEach((m,i)=>m.visible=t>.08+i*.09);
+      if(t>1){basket.mesh.children.slice(1).forEach(m=>m.visible=true);delete basket.refillAt;}
+    }
     LOAF.glow.material.opacity = 0.18 + Math.sin(api.time * 1.5) * 0.05;
     // run through a family's ring: they come in and sit down on the grass
     LOAF.families.forEach((f, i) => {
@@ -268,6 +300,11 @@ const LEVEL = {
         LOAF.clearings.forEach((c) => {
           if (c.fed || !c.seated || Math.hypot(p.pos.x - c.x, p.pos.z - c.z) > 3.6) return;
           c.fed = true;
+          if(window.SQJourney){
+            const basket=p.holding;
+            basket.refillAt=api.time;
+            basket.mesh.children.slice(1).forEach(m=>m.visible=false);
+          }
           api.task('serve'); api.servant(p, 6, 'for serving food!'); api.sfx('coin');
           api.puff(c.x, c.y + 1, c.z, 0xe8b86d, 14);
           if (api.taskCount('serve') === 1) api.toast('🧺 Everyone in that group eats, and the basket is still full!', 3000);   // (said once: the miracle)
@@ -276,11 +313,13 @@ const LEVEL = {
       });
     }
     if (!LOAF.gatherOpen) return;
+    if(window.SQJourney)LOAF.returnTime+=dt;
     LOAF.crumbs.forEach((c, i) => {
       if (c.got) return;
       c.g.rotation.y += dt * 2;
       c.g.position.y = api.terrain(c.x, c.z) + 0.3 + Math.sin(api.time * 3 + i) * 0.08;
-      const p=api.near(c.x,c.z,window.SQJourney?3:1.3)[0];
+      const p=api.near(c.x,c.z,window.SQJourney?3:1.3)[0]||
+        (window.SQJourney&&LOAF.returnTime>=(i+1)*.6?api.activePlayers()[0]:null);
       if (!p) return;
       c.got = true; c.g.visible = false;
       api.task('gather');
@@ -292,10 +331,12 @@ const LEVEL = {
         if(n===12)api.toast('Every family ate. Twelve baskets left over!',3500);
       }
       api.sfx('coin'); api.puff(c.x, c.g.position.y, c.z, 0xe8b86d, 8);
-      api.servant(p, 1);
+      if(!window.SQJourney||api.near(c.x,c.z,3).includes(p))api.servant(p, 1);
     });
   },
 
+  episodeReady(api){return api.taskDone('lad');},
+  afterEpisode(api){LOAF.lunchShown=true;loafThanks(api);},
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
@@ -315,6 +356,7 @@ const LEVEL = {
       const bk = LOAF.baskets.filter((it) => !it.delivered && !it.holder).map((it) => [it.x, it.y + 1, it.z]);
       if (bk.length) return near(bk);
     }
+    if(window.SQJourney&&LOAF.gatherOpen)return hill;
     if (LOAF.gatherOpen) {
       const cr = LOAF.crumbs.filter((c) => !c.got).map((c) => [c.x, api.terrain(c.x, c.z) + 1, c.z]);
       if (cr.length) return near(cr);

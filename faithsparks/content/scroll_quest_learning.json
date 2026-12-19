@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "c7956cf5f3294524f77b686a58d71a1900bea8b5a30e66187bfc67bd20a9f49e",
+  "engineSha256": "c0692edd33863ae09406cb48e5c2efa2a39a62484f855114dd71f86f9d94c2c6",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -1067,8 +1067,8 @@
         {
           "id": "pack",
           "icon": "🎒",
-          "label": "Pack the bundles",
-          "total": 4
+          "label": "Load the caravan",
+          "total": 1
         },
         {
           "id": "flock",
@@ -1080,8 +1080,8 @@
         {
           "id": "camp",
           "icon": "⛺",
-          "label": "Set up the new camp",
-          "total": 3,
+          "label": "Raise the first tent together",
+          "total": 1,
           "lockedUntil": "flock"
         }
       ],
@@ -1126,9 +1126,9 @@
           "passage": "Genesis 12:1–5",
           "kind": "narration"
         },
-        "d2d0420b6c14c50a": {
+        "953be59479200fcf": {
           "title": "Step outside the tent",
-          "text": "Years later, Abram asked who would inherit his household. He still had no child. God brought him outside.",
+          "text": "Years later Abram still had no child. What could God give him if a servant would inherit his house? The LORD promised a son and brought Abram outside.",
           "ref": "",
           "passage": "Genesis 15:1–6",
           "kind": "narration"
@@ -2227,14 +2227,8 @@
       },
       "intro": [
         {
-          "art": "💔",
-          "title": "What the brothers did",
-          "text": "Years ago, Joseph's brothers hated him. They sold him as a slave. When Jacob saw Joseph’s bloodstained coat, he thought a wild animal had killed his son."
-        },
-        {
-          "art": "😔",
-          "text": "And they said one to another, We are verily guilty concerning our brother, in that we saw the anguish of his soul, when he besought us, and we would not hear; therefore is this distress come upon us.",
-          "ref": "Genesis 42:21"
+          "title": "The Road to Forgiveness",
+          "text": "Before Joseph ruled in Egypt, his brothers had betrayed him. Go back to the day he disappeared."
         }
       ],
       "ending": {
@@ -2286,9 +2280,37 @@
       ],
       "startMessage": "Call the scattered brothers together. Go to Egypt with Benjamin. Gifts along the road are optional.",
       "cues": {
-        "b2ff60a3b9d39f39": {
+        "1f2c7b796481fb41": {
+          "title": "Find your brothers near Dothan",
+          "text": "Years earlier, Jacob sent Joseph to check on his brothers. They hated him because their father favored him and because of his dreams.",
+          "ref": "",
+          "passage": "Genesis 37 • 39–43",
+          "kind": "narration"
+        },
+        "02c6b8a743fc5979": {
+          "title": "Return to the empty pit",
+          "text": "Reuben had planned to rescue Joseph. His brothers stripped Joseph of his robe and threw him into a dry pit. While Reuben was away they sold Joseph for twenty pieces of silver.",
+          "ref": "",
+          "passage": "Genesis 37 • 39–43",
+          "kind": "narration"
+        },
+        "53e8c39004d02796": {
+          "title": "Follow Joseph’s years in Egypt",
+          "text": "Traders took Joseph to Egypt. A false accusation put him in prison. Yet the LORD was with him.",
+          "ref": "",
+          "passage": "Genesis 37 • 39–43",
+          "kind": "narration"
+        },
+        "7aabd563060549d6": {
+          "title": "Return with Benjamin",
+          "text": "The famine drove the brothers to Egypt. Joseph knew them. They did not know him. He kept Simeon until they brought their youngest brother, Benjamin. Judah promised to bring him home.",
+          "ref": "",
+          "passage": "Genesis 37 • 39–43",
+          "kind": "narration"
+        },
+        "cb959ed3851b8d41": {
           "title": "Look in Benjamin’s sack",
-          "text": "Joseph’s steward found the silver cup. Would the brothers abandon Benjamin as they once abandoned Joseph?",
+          "text": "After a feast Joseph secretly had his silver cup put in Benjamin’s sack. The steward caught up and searched the bags, oldest to youngest.",
           "ref": "",
           "passage": "Genesis 44–45",
           "kind": "narration"
@@ -2300,9 +2322,9 @@
           "passage": "Genesis 44–45",
           "kind": "narration"
         },
-        "b62140bd72840be2": {
+        "6a2c6c987f35db46": {
           "title": "Tell your brothers who you are",
-          "text": "Joseph wept, revealed his name and embraced Benjamin. God had sent Joseph ahead to preserve life.",
+          "text": "Joseph sent the attendants out. He wept so loudly that the Egyptians heard him. He told his brothers who he was. They were terrified.",
           "ref": "",
           "passage": "Genesis 44–45",
           "kind": "narration"
@@ -2319,9 +2341,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "8d27933c67d5ac25": {
-          "title": "What the brothers did",
-          "text": "Years ago, Joseph's brothers hated him. They sold him as a slave. When Jacob saw Joseph’s bloodstained coat, he thought a wild animal had killed his son.",
+        "c7fbcb96dd8ef281": {
+          "title": "The Road to Forgiveness",
+          "text": "Before Joseph ruled in Egypt, his brothers had betrayed him. Go back to the day he disappeared.",
           "ref": "",
           "kind": "narration"
         },
@@ -2368,6 +2390,12 @@
           "ref": "",
           "passage": "Genesis 41:56–57; Genesis 42:1–8",
           "kind": "narration"
+        },
+        "8d27933c67d5ac25": {
+          "title": "Game dialogue",
+          "text": "Years ago, Joseph's brothers hated him. They sold him as a slave. When Jacob saw Joseph’s bloodstained coat, he thought a wild animal had killed his son.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "7b49d750cecf1b0f": {
           "title": "Bible passage",
@@ -3303,7 +3331,7 @@
           "answer": 1
         }
       ],
-      "startMessage": "The way is open! Help the families cross together. Dropped bundles are optional.",
+      "startMessage": "Cross the sea! Families will join as you pass. Stay ahead of the chariots.",
       "cues": {
         "287a03dc3c55b12e": {
           "title": "Look back toward the chariots",
@@ -3312,9 +3340,9 @@
           "passage": "Exodus 14:10–22",
           "kind": "narration"
         },
-        "c497ccd1dde24fca": {
+        "53d68db0bcb1647d": {
           "title": "Stretch out the rod",
-          "text": "The LORD drove back the water through the night. Israel crossed the sea on dry ground.",
+          "text": "The LORD put the pillar of cloud between Israel and Egypt. Moses stretched out his hand. A strong east wind blew all night. The LORD opened dry ground between the waters.",
           "ref": "",
           "passage": "Exodus 14:10–22",
           "kind": "narration"
@@ -4764,21 +4792,28 @@
           "title": "Leave Saul’s armor behind",
           "text": "David had not practiced in Saul’s armor. He faced the giant trusting the LORD.",
           "ref": "",
-          "passage": "1 Samuel 17:38–51",
+          "passage": "1 Samuel 17:38–58",
           "kind": "narration"
         },
         "4c057a332a7fe8f4": {
           "title": "Release one stone at the giant",
           "text": "Goliath mocked David. David came in the name of the LORD.",
           "ref": "",
-          "passage": "1 Samuel 17:38–51",
+          "passage": "1 Samuel 17:38–58",
           "kind": "narration"
         },
         "e4906a39cdceb539": {
           "title": "Join the pursuit",
           "text": "David killed Goliath and cut off his head with the giant’s sword. The Philistines fled.",
           "ref": "",
-          "passage": "1 Samuel 17:38–51",
+          "passage": "1 Samuel 17:38–58",
+          "kind": "narration"
+        },
+        "6f262a609c6fff13": {
+          "title": "Answer Saul about your family",
+          "text": "Abner brought David to Saul. The king asked whose son he was. David named his father, Jesse of Bethlehem.",
+          "ref": "",
+          "passage": "1 Samuel 17:38–58",
           "kind": "narration"
         },
         "c0d399018c5111ea": {
@@ -4902,6 +4937,12 @@
           "text": "David said moreover, The LORD that delivered me out of the paw of the lion, and out of the paw of the bear, he will deliver me out of the hand of this Philistine. And Saul said unto David, Go, and the LORD be with thee.",
           "ref": "1 Samuel 17:37",
           "kind": "scripture"
+        },
+        "f449b9a671ef4301": {
+          "title": "Game dialogue",
+          "text": "For forty days Goliath had challenged Israel. Choose one man to fight him! The soldiers shrank back in fear. (1 Samuel 17:8–16)",
+          "ref": "",
+          "kind": "dialogue"
         },
         "0d622444cbbf1cf0": {
           "title": "Bible passage",
@@ -5609,23 +5650,30 @@
       ],
       "startMessage": "Gather two sticks. Use the special action at the well, then carry the water home.",
       "cues": {
-        "9f456ef5fa2e201e": {
-          "title": "Look in the jar again",
-          "text": "The flour and oil lasted as the LORD promised. Later the widow’s son became sick and died.",
+        "7187f92ebebdf10e": {
+          "title": "Make bread through the drought",
+          "text": "Day after day they ate. The LORD had promised through Elijah that the flour and oil would last until the rain returned.",
           "ref": "",
           "passage": "1 Kings 17:14–24",
           "kind": "narration"
         },
-        "9a7fbb7fb836b8b5": {
-          "title": "Go up to the room to pray",
-          "text": "Elijah cried out to the LORD for the child. The LORD heard him and restored the boy’s life.",
+        "a50add5d68456fcc": {
+          "title": "Carry the child upstairs",
+          "text": "Later the widow’s son became ill and died. In her grief she asked Elijah whether he had come to remind her of her sin. Elijah took the boy in his arms.",
           "ref": "",
           "passage": "1 Kings 17:14–24",
           "kind": "narration"
         },
-        "4dfae579ad50d41d": {
-          "title": "Bring the living child to his mother",
-          "text": "The mother knew the word of the LORD was true.",
+        "965f0ecb60447bba": {
+          "title": "Stay beside the child",
+          "text": "Elijah cried out to the LORD. Three times he stretched himself over the boy and asked that the boy’s life return.",
+          "ref": "",
+          "passage": "1 Kings 17:14–24",
+          "kind": "narration"
+        },
+        "3dfd48bb8790f8da": {
+          "title": "Bring the living boy to his mother",
+          "text": "Elijah carried him downstairs. His mother saw her son alive. Now she knew that the word of the LORD was true.",
           "ref": "",
           "passage": "1 Kings 17:14–24",
           "kind": "narration"
@@ -6368,9 +6416,8 @@
       },
       "intro": [
         {
-          "art": "🏛️",
-          "title": "Story Level · Far from home",
-          "text": "God's people had been carried away to Babylon. Three young men, Shadrach, Meshach and Abed-nego, served there, but they still worshipped only the LORD."
+          "title": "The Fiery Furnace",
+          "text": "The king summoned his officials to the plain of Dura. A towering image of gold stood before them."
         }
       ],
       "ending": {
@@ -6382,17 +6429,10 @@
       },
       "tasks": [
         {
-          "id": "bricks",
-          "icon": "🧱",
-          "label": "Pick up bricks on the way to the builders",
-          "total": 4
-        },
-        {
           "id": "stand",
           "icon": "🧍",
           "label": "Stand firm as the three friends",
-          "total": 1,
-          "lockedUntil": "bricks"
+          "total": 1
         },
         {
           "id": "walk",
@@ -6404,8 +6444,8 @@
         {
           "id": "see",
           "icon": "👀",
-          "label": "Bring the officials to see",
-          "total": 4,
+          "label": "Stay for the officials’ inspection",
+          "total": 1,
           "lockedUntil": "walk"
         }
       ],
@@ -6441,7 +6481,7 @@
           "answer": 1
         }
       ],
-      "startMessage": "God told His people to seek the city’s peace (Jeremiah 29:7). Collect bricks for the builders. Watch the guards!",
+      "startMessage": "Go to the builders’ square. Listen for the music and stand with the friends.",
       "cues": {
         "7ab68ba6cba83da7": {
           "title": "Sound the royal warning",
@@ -6450,9 +6490,9 @@
           "passage": "Daniel 3:1–18",
           "kind": "narration"
         },
-        "446d4765a85265da": {
+        "d15bfb827c73d22f": {
           "title": "Stand with Meshach and Abednego",
-          "text": "The friends would serve God even if he chose not to rescue them.",
+          "text": "At the sound of the music the people were to fall down. Three friends served the living God. What would they do when the music began?",
           "ref": "",
           "passage": "Daniel 3:1–18",
           "kind": "narration"
@@ -6469,9 +6509,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "110772f261b0fc4d": {
-          "title": "Story Level · Far from home",
-          "text": "God's people had been carried away to Babylon. Three young men, Shadrach, Meshach and Abed-nego, served there, but they still worshipped only the LORD.",
+        "357d67c373e23d21": {
+          "title": "The Fiery Furnace",
+          "text": "The king summoned his officials to the plain of Dura. A towering image of gold stood before them.",
           "ref": "",
           "kind": "narration"
         },
@@ -6519,9 +6559,27 @@
           "passage": "Daniel 1:1–7 and 3:1–6",
           "kind": "narration"
         },
+        "110772f261b0fc4d": {
+          "title": "Game dialogue",
+          "text": "God's people had been carried away to Babylon. Three young men, Shadrach, Meshach and Abed-nego, served there, but they still worshipped only the LORD.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "398cd93396cdb935": {
           "title": "Game dialogue",
           "text": "Bricks are stacked across the square. Pick them up on your way here, and keep clear of the guards.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "8d253796c8297bcd": {
+          "title": "Game dialogue",
+          "text": "Go to the square for the king’s command.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "ac3dadc966bee680": {
+          "title": "Game dialogue",
+          "text": "The officials are examining their clothes.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -6566,12 +6624,6 @@
           "text": "But if not, be it known unto thee, O king, that we will not serve thy gods, nor worship the golden image which thou hast set up.",
           "ref": "Daniel 3:18",
           "kind": "scripture"
-        },
-        "05d42c659ba8f494": {
-          "title": "Game dialogue",
-          "text": "He ordered the furnace heated seven times hotter. Soldiers tied up the three friends and threw them in. The heat killed the men who carried them.",
-          "ref": "",
-          "kind": "dialogue"
         },
         "a5f0f376d213732e": {
           "title": "Bible passage",
@@ -8449,7 +8501,7 @@
         {
           "id": "gather",
           "icon": "🍞",
-          "label": "Gather up the leftovers",
+          "label": "Return to the hill as the baskets fill",
           "total": 12,
           "lockedUntil": "serve"
         }
@@ -8488,9 +8540,9 @@
       ],
       "startMessage": "Find the boy with the loaves and fishes and bring him up the hill to the disciples!",
       "cues": {
-        "8b9fad27768fa7eb": {
+        "bcb32563b6f032bb": {
           "title": "Bring the boy’s lunch to Jesus",
-          "text": "There were five barley loaves and two small fish. How could that feed so many?",
+          "text": "Andrew pointed out the boy’s five barley loaves and two fish. There were about five thousand men. How could this little lunch go around?",
           "ref": "",
           "passage": "John 6:8–13",
           "kind": "narration"
@@ -9794,7 +9846,7 @@
         "maxZ": 84
       },
       "page": "world-7-5-risen.html",
-      "passage": "Luke 24; John 20",
+      "passage": "Luke 24 • John 20–21",
       "connection": "Jesus had already risen bodily from the dead. His followers found the empty tomb and saw Him alive. Our garden paths and messenger route are just for our game; they do not bring Him back to life.",
       "memoryVerse": {
         "text": "Jesus said unto her, I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live:",
@@ -9869,21 +9921,84 @@
           "title": "Tell the eleven what you saw",
           "text": "The women told the apostles what the messengers had said. Jesus was not in the tomb. He had risen!",
           "ref": "",
-          "passage": "Luke 24:1–12",
+          "passage": "Luke 24 • John 20–21",
           "kind": "narration"
         },
         "f3db205a597ca2e0": {
           "title": "Run to the tomb",
           "text": "The apostles did not believe the women. Peter got up and ran to see.",
           "ref": "",
-          "passage": "Luke 24:1–12",
+          "passage": "Luke 24 • John 20–21",
           "kind": "narration"
         },
         "13411cd1a30915bb": {
           "title": "Bend down and look inside",
           "text": "Peter saw the linen cloths by themselves. He went away wondering what had happened. Later, the disciples saw Jesus alive.",
           "ref": "",
-          "passage": "Luke 24:1–12",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "02ad684a9990bcfd": {
+          "title": "Turn at the sound of your name",
+          "text": "John tells us Mary stood outside the tomb crying. She saw two angels where Jesus’ body had been.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "fa7d7155b708bd65": {
+          "title": "Run to tell the disciples",
+          "text": "Mary recognized the risen Lord! Jesus sent her to tell His brothers He was ascending to His Father. She told them she had seen Him.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "78626a7999188282": {
+          "title": "Walk with the stranger to Emmaus",
+          "text": "Luke tells of two disciples that day. They hoped Jesus would redeem Israel. They did not recognize the traveler who joined them.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "38722dceb4bd67a6": {
+          "title": "Invite Him in before dark",
+          "text": "They urged Him to stay. At the table He took bread, blessed it, broke it and gave it to them.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "861b3e63d3a13745": {
+          "title": "Gather behind the closed doors",
+          "text": "The two hurried back to Jerusalem. Jesus stood among the disciples. They thought they saw a spirit. He showed His hands and feet and ate fish.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "a190450bb460c789": {
+          "title": "Listen to Jesus with Thomas",
+          "text": "Thomas had been away and doubted the news. Eight days later Jesus came again and invited Thomas to examine His wounds.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "282a3c3bd03ee66e": {
+          "title": "Cast on the right side of the boat",
+          "text": "Later, seven disciples fished all night without a catch. At dawn a man on shore told them where to cast.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "e97bf9a604fde44b": {
+          "title": "Come to the charcoal fire",
+          "text": "It was the Lord! Peter jumped into the water. The others brought the boat and net ashore. There were 153 large fish. The net had not torn. Jesus gave them bread and fish.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "93abf267c73a89c7": {
+          "title": "Walk with Jesus after breakfast",
+          "text": "Peter had denied Jesus three times. Now Jesus asked him three times whether he loved Him.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
           "kind": "narration"
         },
         "28381119ea9357cf": {
@@ -9914,7 +10029,7 @@
           "title": "Bible connection",
           "text": "Jesus had already risen bodily from the dead. His followers found the empty tomb and saw Him alive. Our garden paths and messenger route are just for our game; they do not bring Him back to life.",
           "ref": "",
-          "passage": "Luke 24; John 20",
+          "passage": "Luke 24 • John 20–21",
           "kind": "explanation"
         },
         "2d3f46cb4a684d60": {
@@ -11068,16 +11183,15 @@
       },
       "page": "world-8-6-midnight.html",
       "passage": "Acts 16:16–34",
-      "connection": "Paul and Silas were beaten and imprisoned, yet prayed and sang. An earthquake opened the doors; they stayed, and the jailer heard about Jesus. Our lamps and care tasks explore mercy after the crisis, not a way to earn rescue.",
+      "connection": "Paul and Silas were beaten and imprisoned, yet prayed and sang. An earthquake opened the doors; they stayed, and the jailer heard about Jesus. The jailer washed their wounds and fed them. His household heard the word of the Lord and was baptized.",
       "memoryVerse": {
         "text": "Finally, my brethren, be strong in the Lord, and in the power of his might.",
         "ref": "Ephesians 6:10"
       },
       "intro": [
         {
-          "art": "⛓️",
-          "title": "Thrown in prison",
-          "text": "Paul and Silas told people in Philippi about Jesus. A crowd turned against them. They were beaten and thrown into prison."
+          "title": "Songs at Midnight",
+          "text": "In Philippi Paul and Silas were beaten and put in the inner prison. Their feet were locked in the stocks. At midnight the prisoners heard them singing."
         }
       ],
       "ending": {
@@ -11091,29 +11205,21 @@
         {
           "id": "listen",
           "icon": "🎵",
-          "label": "Listen at midnight",
+          "label": "Sing in the prison",
           "total": 1
         },
         {
           "id": "gather",
           "icon": "👥",
-          "label": "Gather the prisoners to Paul",
-          "total": 6,
+          "label": "Stay with the prisoners by the ring",
+          "total": 1,
           "lockedUntil": "listen"
-        },
-        {
-          "id": "light",
-          "icon": "🪔",
-          "label": "Bring lamps to the jailer",
-          "total": 3,
-          "lockedUntil": "gather"
         },
         {
           "id": "care",
           "icon": "🥣",
           "label": "Care for Paul and Silas",
-          "total": 2,
-          "lockedUntil": "light"
+          "total": 2
         }
       ],
       "quiz": [
@@ -11148,7 +11254,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "\"Take unto you the whole armour of God\" (Ephesians 6:13). Put it on, then go to the prison. Listen: someone is singing!",
+      "startMessage": "Go to Paul and Silas. Stand by the music and sing along with Action.",
       "cues": {
         "e4942d3347fa6c99": {
           "title": "Call to the jailer",
@@ -11157,9 +11263,9 @@
           "passage": "Acts 16:25–34",
           "kind": "narration"
         },
-        "e21857fea45f8c0f": {
+        "4299882e7d094456": {
           "title": "Ask how to be saved",
-          "text": "Paul and Silas told him to believe in the Lord Jesus. They spoke the word of the Lord to his household.",
+          "text": "The jailer called for a light. Trembling, he fell before Paul and Silas and brought them out.",
           "ref": "",
           "passage": "Acts 16:25–34",
           "kind": "narration"
@@ -11176,9 +11282,9 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "d874f98b13285922": {
-          "title": "Thrown in prison",
-          "text": "Paul and Silas told people in Philippi about Jesus. A crowd turned against them. They were beaten and thrown into prison.",
+        "99ef2d5152753488": {
+          "title": "Songs at Midnight",
+          "text": "In Philippi Paul and Silas were beaten and put in the inner prison. Their feet were locked in the stocks. At midnight the prisoners heard them singing.",
           "ref": "",
           "kind": "narration"
         },
@@ -11188,9 +11294,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "4b3a49c0a98a6155": {
+        "f5ea0837209882cf": {
           "title": "Bible connection",
-          "text": "Paul and Silas were beaten and imprisoned, yet prayed and sang. An earthquake opened the doors; they stayed, and the jailer heard about Jesus. Our lamps and care tasks explore mercy after the crisis, not a way to earn rescue.",
+          "text": "Paul and Silas were beaten and imprisoned, yet prayed and sang. An earthquake opened the doors; they stayed, and the jailer heard about Jesus. The jailer washed their wounds and fed them. His household heard the word of the Lord and was baptized.",
           "ref": "",
           "passage": "Acts 16:16–34",
           "kind": "explanation"
@@ -11225,6 +11331,12 @@
           "ref": "",
           "passage": "Acts 13:9 and 16:16–24",
           "kind": "narration"
+        },
+        "d874f98b13285922": {
+          "title": "Game dialogue",
+          "text": "Paul and Silas told people in Philippi about Jesus. A crowd turned against them. They were beaten and thrown into prison.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "c53d0eda5951864e": {
           "title": "Bible passage",

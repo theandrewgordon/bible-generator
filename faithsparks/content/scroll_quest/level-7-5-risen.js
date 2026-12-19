@@ -396,7 +396,7 @@ const LEVEL = {
           ...(api.shownRef('John 11:25') ? [] : [{ art: '🌱', text: 'Jesus said unto her, I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live:', ref: 'John 11:25' }]),
           { art: '💛', title: 'Good news for you', text: 'Anyone who trusts Jesus is forgiven and becomes part of God\'s family, forever. It is a gift. We can never earn it, not with points or good deeds.' },
           { art: '🎁', text: 'For by grace are ye saved through faith; and that not of yourselves: it is the gift of God:', ref: 'Ephesians 2:8' }
-        ], () => { RISEN.endT = api.time; api.sfx('win'); });
+        ].slice(window.SQJourney?1:0,window.SQJourney?3:undefined), () => { RISEN.endT = api.time; api.sfx('win'); });
       }
       return RISEN.endT !== undefined && api.time - RISEN.endT > 3;
     }

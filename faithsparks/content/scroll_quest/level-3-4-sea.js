@@ -433,6 +433,21 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    if(window.SQJourney&&SEA.opened){
+      // Whole households join on the way past. No one has to backtrack for livestock.
+      const players=api.activePlayers();
+      for(const [i,indices] of [[0,1,6,7],[2,3],[4,8,9],[5]].entries()){
+        const family=indices.map(n=>SEA.travellers[n]);
+        const leader=players.find(p=>p.pos.z<=family[0].home.z+3);
+        if(!leader)continue;
+        for(const f of family)if(f.state==='idle'){f.state='follow';f.leader=leader;f.joyT=api.time;}
+        SEA.joined??=new Set();
+        if(!SEA.joined.has(i)){
+          SEA.joined.add(i);api.bell(i+1);
+          api.toast(['A family is crossing with you!','The chariots are following! Keep moving.','The pillar came between the two camps.','The last family is with you. Reach the shore!'][i],2700);
+        }
+      }
+    }
     const T = api.THREE;
     // God parts the sea as soon as the story cards are closed (players only watch)
     if (SEA.openT < 0) SEA.openT = api.time;
@@ -534,6 +549,7 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length || !SEA.opened) return null;
+    if(window.SQJourney)return [0,4,-69];
     if (ps.some((p) => p.holding)) return [SEA.SHORE[0], api.terrain(0, SEA.SHORE[1]) + 1, SEA.SHORE[1]];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length;
     const cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;

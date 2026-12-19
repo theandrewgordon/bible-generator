@@ -188,7 +188,7 @@ const LEVEL = {
         {art:'💔',title:'Later, her son died',text:'After these things, the widow’s son became so ill that he died. His mother grieved. Elijah carried him upstairs and cried to the LORD, asking that the child’s life return. This was real death, not a game injury.'},
         {art:'🙏',title:'The LORD heard Elijah',text:'And the LORD heard the voice of Elijah; and the soul of the child came into him again, and he revived.',ref:'1 Kings 17:22'},
         {art:'🏠',title:'Alive, back to his mother',text:"Elijah brought the living child back to his mother. She knew the LORD’s word was true (1 Kings 17:23–24). God had provided their food and restored her son’s life."}
-      ],()=>{MEAL.endT=api.time;api.sfx('win');});}
+      ].slice(window.SQJourney?1:0,window.SQJourney?2:undefined),()=>{MEAL.endT=api.time;api.sfx('win');});}
       return MEAL.endT!==undefined&&api.time-MEAL.endT>1.8;
     }
   }

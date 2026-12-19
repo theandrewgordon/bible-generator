@@ -256,7 +256,7 @@ const LEVEL = {
           { scene: 'comfort', art: '💛', text: 'Now therefore be not grieved, nor angry with yourselves, that ye sold me hither: for God did send me before you to preserve life.', ref: 'Genesis 45:5' },
           { scene: 'embrace', art: '🫂', text: 'Moreover he kissed all his brethren, and wept upon them: and after that his brethren talked with him.', ref: 'Genesis 45:15' },
           { art: '✝️', title: 'Forgiven', text: 'Joseph forgave the brothers who hurt him. On the cross, Jesus forgave too. He took our place, as Judah offered to take Benjamin\'s.' }
-        ], () => { CARAVAN.endT = api.time; });
+        ].slice(window.SQJourney?3:0), () => { CARAVAN.endT = api.time; });
       }
       return CARAVAN.endT !== undefined && api.time - CARAVAN.endT > 2;
     }

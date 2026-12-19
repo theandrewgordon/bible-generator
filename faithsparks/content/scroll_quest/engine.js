@@ -11090,7 +11090,7 @@
   function updateFinale(dt) {
     if(S.episode)return;
     const cue=window.SQJourney?.scripts[S.level.id]?.when;
-    if(!S.level.excursion&&cue&&S.tasks[cue]&&taskComplete(cue)&&!S.episodeSeen){
+    if(!S.level.excursion&&cue&&S.tasks[cue]&&taskComplete(cue)&&!S.episodeSeen&&(!S.level.episodeReady||S.level.episodeReady(api))){
       if(S.phase==='play')playEpisode(cue,()=>S.level.afterEpisode?.(api));
       return;
     }

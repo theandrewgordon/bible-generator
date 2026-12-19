@@ -140,7 +140,7 @@ const LEVEL = {
     const camel=api.animalMesh('camel',{kneel:true});
     camel.position.set(0, api.terrain(0, 31), 31); camel.rotation.y = Math.PI / 2; api.add(camel);
     STARS.camel = camel; STARS.load = [];
-    [[-8, 34.5], [8, 34], [-7, 25.5], [6.5, 26]].forEach(([x, z], i) => {
+    (window.SQJourney?[[-8,34.5]]:[[-8, 34.5], [8, 34], [-7, 25.5], [6.5, 26]]).forEach(([x, z], i) => {
       const g=starsPacking(api,i);
       STARS.bundles.push(api.carryable({
         x, z, mesh: g, name: 'bundle', to: 'the camel',
@@ -285,11 +285,19 @@ const LEVEL = {
     if(STARS.entry&&!STARS.entry.done&&api.players().some(p=>p.pos.z<41)){STARS.entry.done=true;api.checkpoint({x:0,z:39,label:'Haran camp'});}
     if (!STARS.packed && api.taskDone('pack')) {
       STARS.packed = true;
+      if(window.SQJourney)STARS.oldTents.forEach(m=>m.visible=false);
       STARS.flock.forEach((f) => { f.state = 'idle'; });
       api.story([
         { art: '🚶', text: 'So Abram departed, as the LORD had spoken unto him; and Lot went with him: and Abram was seventy and five years old when he departed out of Haran.', ref: 'Genesis 12:4' }
       ]);
       api.toast('🐑 Cross between the glowing posts. Ring for the animals left behind.', 4000);
+    }
+    if(window.SQJourney&&STARS.packed&&!STARS.crossed){
+      const leader=api.activePlayers().find(p=>p.pos.z<24);
+      if(leader)for(const f of STARS.flock)if(f.state==='idle'){f.state='follow';f.leader=leader;f.joyT=api.time;}
+      if(leader&&leader.pos.z<1&&!STARS.entered){
+        STARS.entered=true;api.toast('Abram and Sarai came into Canaan with Lot and their household. Cross the ford!',3600);
+      }
     }
     if (!STARS.crossed && api.taskDone('flock')) {
       STARS.crossed = true;
@@ -328,6 +336,7 @@ const LEVEL = {
       const f = near(idle);
       return f ? [f.x, f.y + 2, f.z] : null;
     }
+    if(api.taskDone('camp'))return [0,3,-27];
     const remaining=STARS.tentZones.filter(t=>!t.done);
     const z=near(remaining.filter(t=>t.progress>0&&!Object.keys(t.workers).length))||near(remaining);
     return z ? [z.x, 1.5, z.z] : null;
@@ -414,6 +423,10 @@ function starsTentSite(api,x,z,index){
   const zone=api.zone({x,z,r:1.8,time:2.5,color:0xfacc15,hidden:true,
     action:'Pitch tent',working:'Pitching tent',poseAt:[tent.position.x,tent.position.y+1,back],
     onDone(helpers){
+      if(window.SQJourney){
+        STARS.tents.forEach(m=>m.visible=true);
+        STARS.tentZones.forEach(t=>{t.done=true;t.show(false);});
+      }
       tent.visible=true;api.task('camp');api.bell(2+api.taskCount('camp'));
       helpers.forEach(p=>api.servant(p,3,'for setting up camp!'));
     }

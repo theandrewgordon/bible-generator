@@ -35,7 +35,7 @@ function nightUnderShelter(x, z) { return NIGHT.shelters.some(([sx, sz]) => Math
 
 const LEVEL = {
   id: '8-6',
-  bibleConnection: {"passage": "Acts 16:16–34", "text": "Paul and Silas were beaten and imprisoned, yet prayed and sang. An earthquake opened the doors; they stayed, and the jailer heard about Jesus. Our lamps and care tasks explore mercy after the crisis, not a way to earn rescue."},
+  bibleConnection: {"passage": "Acts 16:16–34", "text": "Paul and Silas were beaten and imprisoned, yet prayed and sang. An earthquake opened the doors; they stayed, and the jailer heard about Jesus. The jailer washed their wounds and fed them. His household heard the word of the Lord and was baptized."},
   world: 'World 8-6',
   title: 'Songs at Midnight',
   town: true,                 // houses get doors, windows, awnings (engine house kit)
@@ -165,13 +165,32 @@ const LEVEL = {
     }
     // listening spot at midnight
     NIGHT.listen = api.zone({
-      x: 0, z: -11, r: 2.4, time: 2.5, color: 0xfde68a,
+      x: 0, z: -11, r: 2.4, time: window.SQJourney?8:2.5, color: 0xfde68a,
       onDone() { api.task('listen'); LEVEL._midnight(api); }
     });
 
+    if(window.SQJourney){
+      NIGHT.song=[];
+      for(const side of [-1,1]){
+        const x=side*1.45;
+        const notes=Array.from({length:4},(_,i)=>{
+          const m=new T.Mesh(new T.SphereGeometry(.16,8,6),api.mat(0xffd257));
+          m.position.set(x+side*i*.44,2.6+i*.25,-12);api.add(m);return m;
+        });
+        NIGHT.song.push({notes,side});
+        api.interact({x,z:-11,r:1.7,priority:5,label:side<0?'Sing with Paul':'Answer with Silas',available:()=>!NIGHT.quake,
+          use(){if(NIGHT.quake)return;const now=api.time;
+            if(now-(NIGHT.noteAt||-2)<.24)return;
+            NIGHT.noteAt=now;
+            const melody=side<0?[1,3,5,4]:[5,4,2,1];
+            const n=NIGHT.sung||0;NIGHT.sung=n+1;api.bell(melody[n%4]);
+            NIGHT.reply=side;NIGHT.litUntil=now+.32;
+          }});
+      }
+    }
     // --- the jailer, and lamps for him ---
     const jailer = person(0x166534, 0xd6d3d1); jailer.position.set(4, 0, -23.5); jailer.visible = false; api.add(jailer); NIGHT.jailer = jailer;
-    [[-8, -24], [-10, -27], [-6, -28]].forEach(([x, z]) => {
+    (window.SQJourney?[]:[[-8, -24], [-10, -27], [-6, -28]]).forEach(([x, z]) => {
       const g = new T.Group();
       const bowl = new T.Mesh(new T.SphereGeometry(0.22, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), api.mat(0xb45309)); g.add(bowl);
       const flame = new T.Mesh(new T.ConeGeometry(0.09, 0.28, 8), new T.MeshBasicMaterial({ color: 0xfbbf24 })); flame.position.set(0.12, 0.12, 0); g.add(flame);
@@ -192,7 +211,7 @@ const LEVEL = {
       else { const b = new T.Mesh(new T.CylinderGeometry(0.45, 0.35, 0.3, 12), api.mat(0x92400e)); g.add(b); const l = new T.Mesh(new T.SphereGeometry(0.28, 8, 6), api.mat(0xd4a056)); l.position.y = 0.22; g.add(l); }
       const it = api.carryable({ x, z, mesh: g, name: kind === 'water' ? 'bowl of water' : 'bread', to: 'the jailer\'s table', deliverTo: { x: hx, z: hz, r: 2.6 },
         onDeliver(p) { api.task('care'); api.servant(p, 5, 'for caring for Paul and Silas!'); } });
-      it.blocked = () => (api.taskDone('light') ? true : 'Not yet: the jailer needs light first.');
+      it.blocked = () => ((window.SQJourney?NIGHT.asked:api.taskDone('light')) ? true : 'Not yet: the jailer needs light first.');
       NIGHT.care.push(it);
     });
 
@@ -227,10 +246,10 @@ const LEVEL = {
     api.story([
       { art: '🎵', title: 'Singing in the dark', text: 'And at midnight Paul and Silas prayed, and sang praises unto God: and the prisoners heard them.', ref: 'Acts 16:25' },
       { art: '🌍', text: 'And suddenly there was a great earthquake, so that the foundations of the prison were shaken: and immediately all the doors were opened, and every one\'s bands were loosed.', ref: 'Acts 16:26' }
-    ], () => { api.toast('🛡️ Stand firm! Shelter under the stone arches when the ground shakes. The doors are open, but nobody should run away: gather every prisoner to Paul.', 4500);
+    ], () => { api.toast(window.SQJourney?'The doors are open. Stay with the prisoners at the ring!':'🛡️ Stand firm! Shelter under the stone arches when the ground shakes. The doors are open, but nobody should run away: gather every prisoner to Paul.', 4500);
       NIGHT.quake = true; NIGHT.quakeT = 0;
       NIGHT.doors.forEach((d) => d.show(false));
-      NIGHT.prisoners.forEach((p) => { p.state = 'idle'; });
+      NIGHT.prisoners.forEach((p) => { p.state = window.SQJourney?'parked':'idle'; });
       NIGHT.ring.visible = true;
       NIGHT.stocks.visible = false;
       api.sfx('door');
@@ -238,6 +257,17 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    if(window.SQJourney){
+      for(const voice of NIGHT.song)voice.notes.forEach((m,i)=>{
+        m.visible=!NIGHT.quake;
+        m.scale.setScalar(voice.side===NIGHT.reply&&api.time<NIGHT.litUntil?1.6:(Math.floor(api.time*2)%4===i?1:.45));
+      });
+      if(NIGHT.quake&&!NIGHT.calmed&&NIGHT.quakeT>=3.8&&api.near(...NIGHT.GATHER,3.5).length){
+        NIGHT.calmed=true;NIGHT.shaking=false;NIGHT.ring.visible=false;
+        NIGHT.stones.forEach(s=>{s.rock.visible=s.warn.visible=false;});
+        NIGHT.jailer.visible=true;api.task('gather');
+      }
+    }
     // Hear two alternating voices as the family approaches. The quake has its own trigger.
     if(!NIGHT.quake&&api.near(0,-11,13).length){
       const beat=Math.floor(api.time*2);
@@ -301,6 +331,11 @@ const LEVEL = {
     }
   },
 
+  afterEpisode(api){
+    NIGHT.asked=true;NIGHT.jailer.position.set(0,0,NIGHT.HOUSE[1]-1.5);
+    NIGHT.paul.position.set(-1.2,0,NIGHT.HOUSE[1]-1.4);NIGHT.silas.position.set(1.2,0,NIGHT.HOUSE[1]-1.4);
+    api.toast('At the jailer’s house, bring water to wash their wounds and bread to share.',4200);
+  },
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
@@ -309,12 +344,13 @@ const LEVEL = {
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 2, held.deliverTo.z];
     if (!api.taskDone('listen')) return [0, 1.5, -11];
+    if(window.SQJourney&&!api.taskDone('gather'))return [0,1,-5];
     if (!api.taskDone('gather')) {
       if (NIGHT.prisoners.some((f) => f.state === 'follow')) return [NIGHT.GATHER[0], 1.5, NIGHT.GATHER[1]];
       const idle = NIGHT.prisoners.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 2, f.pos.z]);
       return idle.length ? near(idle) : null;
     }
-    const list = (api.taskDone('light') ? NIGHT.care : NIGHT.lamps).filter((it) => !it.delivered && !it.holder).map((it) => [it.x, it.y + 1, it.z]);
+    const list = ((window.SQJourney?NIGHT.asked:api.taskDone('light')) ? NIGHT.care : NIGHT.lamps).filter((it) => !it.delivered && !it.holder).map((it) => [it.x, it.y + 1, it.z]);
     return list.length ? near(list) : null;
   },
 

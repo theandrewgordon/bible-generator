@@ -407,6 +407,10 @@ const LEVEL = {
     const champion=HILLS.giant.userData.champion.actor;
     champion.body.position.y=Math.sin(api.time*1.4)*.008;
     champion.head.rotation.y=Math.sin(api.time*.35)*.035;
+    if(window.SQJourney&&api.taskDone('sheep')&&!api.taskDone('food')&&!HILLS.challenge&&api.near(...HILLS.CAMP,14).length){
+      HILLS.challenge=true;api.sfx('roar');
+      api.story([{scene:'champion',title:'A voice across the valley',text:'For forty days Goliath had challenged Israel. Choose one man to fight him! The soldiers shrank back in fear. (1 Samuel 17:8–16)'}]);
+    }
     HILLS.david.visible=api.taskDone('food')||!!HILLS.done;
     HILLS.shepherdDavid.visible=!api.taskDone('sheep');
     hillsAnimate(api,dt);
@@ -502,6 +506,7 @@ const LEVEL = {
         :{yaw:.15,height:10,back:17,focus:[0,1,-25],pull:.18});
   },
 
+  afterEpisode(){HILLS.giant.visible=false;},
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
@@ -529,7 +534,7 @@ const LEVEL = {
           { art: '⚔️', text: 'And all this assembly shall know that the LORD saveth not with sword and spear: for the battle is the LORD’s, and he will give you into our hands.', ref: '1 Samuel 17:47' },
           { art: '🏆', scene:'victory', title: 'God gave the victory', text: 'David struck Goliath with a stone from his sling and killed him. Then he cut off Goliath\'s head with the giant\'s own sword (1 Samuel 17:49–51). David trusted the LORD, who gave Israel the victory.' },
           { art: '💬', title: 'Just for our game', text: 'David: “The LORD gave Israel the victory. We can trust Him.”' }
-        ], () => { HILLS.endT = api.time; HILLS.giant.visible=false; HILLS.david.visible=true; });
+        ].slice(window.SQJourney?1:0,window.SQJourney?2:undefined), () => { HILLS.endT = api.time; HILLS.giant.visible=false; HILLS.david.visible=true; });
       }
       return HILLS.endT !== undefined && api.time - HILLS.endT > 4;
     }

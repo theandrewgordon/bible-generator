@@ -263,7 +263,9 @@ const LEVEL = {
     FURN.builderTalk = api.conversation({
       person: FURN.builder, speaker: 'Builder', label: 'Talk with the builder',
       clue(api) {
-        if (!api.taskDone('bricks')) { const b = FURN.bricks.find((it) => !it.got); return { text: 'Bricks are stacked across the square. Pick them up on your way here, and keep clear of the guards.', at: b ? [b.x, b.y + 1, b.z] : undefined }; }
+        if (!window.SQJourney&&!api.taskDone('bricks')) { const b = FURN.bricks.find((it) => !it.got); return { text: 'Bricks are stacked across the square. Pick them up on your way here, and keep clear of the guards.', at: b ? [b.x, b.y + 1, b.z] : undefined }; }
+        if(window.SQJourney&&!FURN.musicStarted)return {text:'Go to the square for the king’s command.',at:[-14,1,10]};
+        if(window.SQJourney&&FURN.out)return {text:'The officials are examining their clothes.',at:[7,1,-10]};
         if (!api.taskDone('stand')) return { text: 'Everyone bowed... but three men are still standing. Play the friends and stand firm.', at: [FURN.STAND[0], 1.5, FURN.STAND[1] + 2.2] };
         if (!FURN.out) return { text: 'Stay back from the furnace. Watch!' };
         const o = FURN.officials.find((f) => f.state === 'idle');
@@ -408,6 +410,15 @@ const LEVEL = {
       api.task('walk');F.inside=false;F.out=true;F.inFire.visible=false;F.view.pull=0;F.hint='';
       F.hidden.forEach(m=>m.visible=true);
       for(const j of SQ.state.jars)delete j.inBackstage;
+      if(window.SQJourney){
+        F.officials.forEach((f,i)=>{
+          f.state='parked';f.pos.set(6.1+i*.8,0,-11);f.mesh.position.copy(f.pos);
+          f.mesh.rotation.y=.45;
+        });
+        F.three.forEach((m,i)=>{m.visible=true;m.position.set(9.8,0,-9.4+i*1.4);});
+        F.hint='Come close to the officials. They are checking the friends’ clothes.';
+        api.toast(F.hint,4000);api.refreshHUD();return;
+      }
       F.cast.end();LEVEL.sceneActionsOnly=false;
       F.three.forEach((m,i)=>{m.visible=true;m.position.set(9.8,0,-9.4+i*1.4);m.rotation.y=-Math.PI/2;});
       F.hint='Daniel 3:27 · Their hair and coats did not burn. They did not even smell of smoke!';
@@ -432,15 +443,20 @@ const LEVEL = {
   _stood(api) {
     FURN.standZone.show(false);
     api.story([
-      { art: '🙏', text: 'If it be so, our God whom we serve is able to deliver us from the burning fiery furnace, and he will deliver us out of thine hand, O king.', ref: 'Daniel 3:17' },
+      { art:'👑',title:'The king demanded they bow. The friends answered', text: 'If it be so, our God whom we serve is able to deliver us from the burning fiery furnace, and he will deliver us out of thine hand, O king.', ref: 'Daniel 3:17' },
       { art: '✋', text: 'But if not, be it known unto thee, O king, that we will not serve thy gods, nor worship the golden image which thou hast set up.', ref: 'Daniel 3:18' },
-      { art: '🔥', title: 'The king was furious', text: 'He ordered the furnace heated seven times hotter. Soldiers tied up the three friends and threw them in. The heat killed the men who carried them.', retelling: 'Daniel 3:19–23' },
-      { art: '✨', title: 'Thrown into the fire... and four men!', text: 'He answered and said, Lo, I see four men loose, walking in the midst of the fire, and they have no hurt; and the form of the fourth is like the Son of God.', ref: 'Daniel 3:25' }
+      { art: '🔥', title: 'Seven times hotter! The heat killed the soldiers who threw them in. Then the king looked inside.', text: 'He answered and said, Lo, I see four men loose, walking in the midst of the fire, and they have no hurt; and the form of the fourth is like the Son of God.', ref: 'Daniel 3:25' }
     ], () => LEVEL._enter(api));
   },
 
   update(api, dt) {
+    if(window.SQJourney&&!FURN.musicStarted&&api.near(...FURN.BUILD,5).length)LEVEL._music(api);
     if (!FURN.musicStarted && api.taskDone('bricks') && api.near(FURN.BUILD[0], FURN.BUILD[1], 4).length) LEVEL._music(api);
+    if(window.SQJourney&&FURN.out&&!api.taskDone('see')&&api.near(7,-10,3.4).length){
+      api.task('see');FURN.hint='';FURN.cast.end();LEVEL.sceneActionsOnly=false;
+      FURN.three.forEach((m,i)=>{m.visible=true;m.position.set(9.8,0,-9.4+i*1.4);});
+      api.toast('Daniel 3:27 · No singed hair, no burned coats, no smell of smoke!',4400);
+    }
     // guards march back and forth across the square
     FURN.guards.forEach((g) => {
       g.t += dt;
@@ -465,11 +481,12 @@ const LEVEL = {
     if (!ps.length) return null;
     const c = ps[0].pos;
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - c.x, a[2] - c.z) - Math.hypot(b[0] - c.x, b[2] - c.z))[0];
-    if (!api.taskDone('bricks')) return near(FURN.bricks.filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z])) || null;
+    if (!window.SQJourney&&!api.taskDone('bricks')) return near(FURN.bricks.filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z])) || null;
     if (!FURN.musicStarted) return [FURN.BUILD[0], 2, FURN.BUILD[1]];
     if (!api.taskDone('stand')) return [FURN.STAND[0], 1.5, FURN.STAND[1] + 2.2];
     if(FURN.inside){const [x,z]=FURN.path[FURN.point];return [x,1,z];}
     if (!FURN.out) return null;
+    if(window.SQJourney)return [7,1,-10];
     if (FURN.officials.some((f) => f.state === 'follow')) return [FURN.FURNACE[0] - 5.5, 1.5, FURN.FURNACE[1] + 1];
     return near(FURN.officials.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 2, f.pos.z])) || null;
   },
