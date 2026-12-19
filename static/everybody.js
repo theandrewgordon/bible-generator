@@ -68,7 +68,8 @@ const Everybody = (() => {
     const p = s.party,
       h = find(".circle-handoff");
     if (!h) return;
-    if (p.challenge && p.challenge.step < 3) return challenge(s, phone);
+    if (p.challenge && p.challenge.step < 3)
+      return p.journey ? FamilyJourney.finale(s, phone, h) : challenge(s, phone);
     if (p.finale)
       h.querySelector(".party-banner").textContent =
         `Final picture · ${p.stars} stars banked · Solve for 200 more!`;
@@ -82,7 +83,7 @@ const Everybody = (() => {
       h.querySelector(".party-banner").textContent = "Youngest guesses first · Then everyone joins in";
     if (p.recovery)
       h.querySelector(".party-banner").insertAdjacentHTML("afterbegin", "<b>Team rescue · +50 extra! </b>");
-    if (!s.viewer.secret_prompt && (tv || p.single))
+    if ((!p.journey || p.intro) && !s.viewer.secret_prompt && (tv || p.single))
       h.querySelector(".round-meta").insertAdjacentHTML("afterend", map(s));
     if (p.intro && !s.viewer.secret_prompt) {
       h.querySelector(".party-banner").insertAdjacentHTML(
@@ -109,6 +110,7 @@ const Everybody = (() => {
   function tick(s) {
     if (!s?.party?.festival) return;
     const left = s.round_deadline - Date.now() / 1000;
+    document.body.classList.toggle("last-call", left > 0 && left <= 10);
     const intro = left > s.timer_seconds;
     app.inert = intro;
     document.body.classList.toggle("counting", intro);
@@ -158,7 +160,24 @@ const Everybody = (() => {
       .slice(first, first + per)
       .map((d) => {
         const art = pics.find((p) => p.round === d.round);
-        return `<figure>${art ? `<img src="${esc(art.src)}" alt="">` : "<b>Sketch saved on the other screen</b>"}<figcaption>#${d.round} · ${esc(d.answer)}</figcaption></figure>`;
+        const complete = s.show.votes >= s.family.order.length;
+        const index = (d.round - 1) % s.family.order.length;
+        const tags = [
+          ...new Set(
+            Object.values(s.party.journey?.tags || {})
+              .filter(([r]) => Number(r) === d.round)
+              .map(([, t]) => t),
+          ),
+        ];
+        const credit =
+          complete && s.party.journey
+            ? `<small><img alt="" src="/static/adventure/${s.party.avatars[index]}.svg"> ${esc(s.family.order[index])} ${tags.map(esc).join(" · ")}</small>`
+            : "";
+        const replay =
+          credit && !tv && !GameStage.quietMotion() && art?.lines?.length
+            ? `<button type="button" class="replay-art" data-replay="${d.round}">▶ Replay</button>`
+            : "";
+        return `<figure>${art ? `<img src="${esc(art.src)}" alt="">` : "<b>Sketch saved on the other screen</b>"}<figcaption>#${d.round} · ${esc(d.answer)}${credit}</figcaption>${replay}</figure>`;
       })
       .join(
         "",
@@ -237,6 +256,16 @@ const Everybody = (() => {
             button.append(fig);
           });
         }
+        art.querySelectorAll("[data-replay]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              const lines = GameInk.pictures().find((item) => item.round === Number(b.dataset.replay)).lines;
+              const canvas = Object.assign(document.createElement("canvas"), { width: 640, height: 420 });
+              if (GameStage.quietMotion()) return;
+              b.closest("figure").querySelector("img,canvas").replaceWith(canvas);
+              GameInk.replay({ canvas, lines });
+            }),
+        );
         const more = art.querySelector("#browse-art");
         if (more)
           more.onclick = () => {
@@ -310,6 +339,7 @@ const Everybody = (() => {
     }
     if (s.phase === "reveal") reveal(s, tv, phone);
     if (s.phase === "finished") finish(s, tv, phone);
+    if (s.party.journey) FamilyJourney.render(s, tv, phone);
   }
   return { render, tick };
 })();

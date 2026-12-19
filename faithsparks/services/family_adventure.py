@@ -5,6 +5,7 @@ from collections import Counter
 from functools import lru_cache
 from itertools import permutations
 
+from . import family_journey as journey
 from . import family_trails as trails
 from .game_content import load_family_game_content
 
@@ -217,6 +218,10 @@ def reveal(room, result, now):
     result["story"] = room["rounds"][room["round_index"]].get("story", "")
     room["undo_until"] = now + 12
     room["advance_at"] = now + 5 if room["auto_next"] else None
+    if room.get("journey") and (
+        list(journey.tasks(room)) or room["round_index"] == len(room["rounds"]) - 1
+    ):
+        room["advance_at"] = None
 
 
 def correct_result(room):
@@ -256,6 +261,8 @@ def control(room, action, value, now):
         and i == len(room["rounds"]) - 1
         and room["challenge_step"] < 3
     ):
+        if room.get("journey"):
+            return journey.finale(room, value)
         step = room["challenge_step"]
         if value != "skip":
             if step == 2:
@@ -277,7 +284,9 @@ def control(room, action, value, now):
         and not room.get("risk")
         and card["mode"] == "draw"
         and isinstance(value, str)
-        and value in trails.TWISTS
+        and (
+            value in trails.TWISTS or (room.get("journey") and value in journey.STUDIO)
+        )
         and not (room.get("single") and value == "blind")
     ):
         from .family_party import prepare
@@ -288,13 +297,15 @@ def control(room, action, value, now):
         room["advance_at"] = None
     elif action == "auto" and type(value) is bool:
         room["auto_next"] = value
-        if phase == "reveal":
+        if phase == "reveal" and not (room.get("journey") and journey.prompt(room)):
             room["advance_at"] = now + 5 if value else None
     elif action == "undo" and phase == "reveal" and now < (room.get("undo_until") or 0):
         correct_result(room)
     elif action == "power" and value in POWERS and value not in room["spent"]:
         if room.get("festival") and phase == "round" and room["round_started_at"] > now:
             raise ValueError("Wait for the countdown.")
+        if room.get("fun") and value == "risk":
+            raise ValueError("Just for fun has no score.")
         if room.get("untimed") and value in ("time", "risk", "hint"):
             raise ValueError("Play at your own pace.")
         live = phase == "round" and (
@@ -432,6 +443,7 @@ def festival_state(room):
     beat = trails.chapter(room, i)
     route = trails.TRAILS.get(room.get("trail"))
     return {
+        **({"journey": journey.state(room)} if room.get("journey") else {}),
         "festival": True,
         "album": room["album"],
         "studio": room.get("studio", False),
@@ -446,7 +458,7 @@ def festival_state(room):
         else ["Gather", "Explore", "Celebrate"],
         "map_art": room["map_art"],
         "chapter": min(2, 3 * i // last),
-        "intro": beat["text"]
+        "intro": (journey.intro(room, beat) if room.get("journey") else beat["text"])
         if beat
         and room["phase"] == "prepare"
         and (not i or trails.chapter(room, i - 1)["step"] != beat["step"])
@@ -456,7 +468,7 @@ def festival_state(room):
 
 
 def support(room):
-    if not room.get("festival"):
+    if not room.get("festival") or room.get("fun"):
         return 0
     if room["round_index"] == len(room["rounds"]) - 1:
         return 25 * room.get("stars", 0)

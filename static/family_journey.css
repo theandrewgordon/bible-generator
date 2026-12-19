@@ -1,0 +1,500 @@
+.journey {
+  --lake: #155965;
+  --ink5: #20204f;
+  --gold5: #ffda71;
+  --mist: #dcf6ee;
+}
+.journey.local-circle .room-code-block,
+.play-only
+  :is(
+    .circle-progress,
+    .score-pop,
+    .night-medal,
+    .memory-stats span:first-child,
+    [data-show="kindness"],
+    [data-value*="risk"],
+    .score-reason
+  ) {
+  display: none !important;
+}
+body.journey.party-phone .game-shell .circle-handoff {
+  animation: none;
+  transform: none;
+  transition: none;
+  gap: 8px;
+  padding-bottom: 16px;
+  margin-bottom: 88px;
+}
+body.journey.party-phone .circle-handoff .circle-buttons {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+body.journey.party-phone .circle-handoff .go-turn {
+  animation: none;
+  transition: background 0.2s;
+}
+body.journey .help-drawer {
+  width: 100%;
+  color: var(--ink5);
+  background: #edf3fa;
+  border-radius: 14px;
+  text-align: center;
+  scroll-margin-bottom: 100px;
+}
+.journey :is(.help-drawer, .club-save) summary {
+  padding: 13px 4px;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.93rem;
+}
+.journey .help-drawer[open] {
+  padding: 0 8px 12px;
+  margin-bottom: 65px;
+}
+.journey .help-drawer[open] > * {
+  margin: 5px auto;
+}
+.journey .coming {
+  display: block;
+  font-size: 0.85em;
+  font-weight: bold;
+}
+.journey .quest-options,
+.journey .quest-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+  align-items: stretch;
+}
+.journey :is(.quest-options button, .quest-options span, .quest-action, .quest-check, .club-save button),
+#clubhouse button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 13px;
+  border: 2px solid transparent;
+  box-shadow: 0 3px 0 #13244225;
+  border-radius: 14px;
+  color: white;
+  background: #45329a;
+  font: 800 0.98rem/1.18 system-ui;
+  min-height: 46px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.journey .quest-options :is(button, span) {
+  background: var(--gold5);
+  color: #302249;
+  flex: 1 1 26%;
+  flex-wrap: wrap;
+  min-width: 68px;
+}
+.journey .quest-options button[aria-pressed="true"] {
+  background: var(--lake);
+  color: white;
+  border-color: #75deb9;
+}
+.journey .quest-options img,
+.journey .quest-person img {
+  width: 46px;
+  height: 46px;
+  vertical-align: middle;
+}
+.journey .quest-options small {
+  display: block;
+  width: 100%;
+  font-size: 0.78em;
+}
+.journey .quest-options button:focus-visible {
+  outline: 4px solid #ff9040;
+}
+.journey .quest-check:disabled {
+  opacity: 0.6;
+}
+body.journey .stage-actions button:last-child,
+.journey .quest-controls button:last-child {
+  color: #292254;
+  background: #e9e4fa;
+}
+.journey .quest-follow {
+  width: 100%;
+  margin: 0 auto 12px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 14px;
+  border-radius: 22px;
+  color: var(--ink5);
+  background: linear-gradient(160deg, #fff8db, #daf7f2);
+  border: 2px solid white;
+  box-shadow: 0 6px 0 #15102b1f;
+  text-align: center;
+}
+body.journey .quest-follow :is(h2, p, strong) {
+  margin: 0;
+  color: var(--ink5);
+  text-shadow: none;
+  font-family: system-ui;
+}
+.journey .quest-follow h2 {
+  font-size: 1.42rem;
+}
+.journey .quest-person {
+  font: 800 0.9rem system-ui;
+  color: var(--lake);
+}
+.journey .quest-follow p {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+body.journey .quest-follow ~ .score-pop {
+  margin: 8px auto;
+}
+.journey.party-phone .act-reveal-stage:has(.quest-follow) {
+  padding-bottom: 160px;
+}
+.journey.party-phone .act-reveal-stage:has(.quest-follow) .circle-story {
+  margin-top: 12px;
+}
+.journey .club-save,
+.journey .steps-panel details {
+  color: var(--ink5);
+  padding: 8px;
+  background: #edf6f6;
+  border-radius: 14px;
+}
+.journey .club-save input[maxlength],
+.journey #art-tag {
+  color: #262353;
+  background: white;
+  padding: 10px;
+  border: 1px solid #8a82bd;
+  border-radius: 10px;
+  max-width: 100%;
+  font: inherit;
+}
+.journey .club-save > * {
+  display: block;
+  margin: 6px auto;
+}
+.journey .art-grid figcaption small {
+  display: block;
+  font-size: 0.8em;
+}
+.journey .art-grid figcaption img {
+  height: 24px !important;
+  width: 24px !important;
+  vertical-align: middle;
+}
+#clubhouse:not(:empty) {
+  background: #eaf5f1;
+  color: #1b314c;
+  padding: 16px;
+  border-radius: 20px;
+}
+#clubhouse summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 8px;
+}
+#clubhouse img {
+  max-width: 125px;
+  max-height: 100px;
+}
+#clubhouse button {
+  margin: 4px;
+  font-size: 0.88rem;
+}
+#clubhouse p {
+  overflow-wrap: anywhere;
+}
+body.journey[data-role="display"][data-land="water"] {
+  background-color: #185b72;
+}
+body.journey[data-role="display"][data-land="night"] {
+  background-color: #332562;
+}
+body.journey[data-role="display"][data-land="meadow"] {
+  background-color: #285d42;
+}
+body.journey[data-role="display"] {
+  background-blend-mode: soft-light;
+}
+body.journey[data-role="display"] .display-stage:has(.quest-follow) > :not(.quest-follow) {
+  display: none !important;
+}
+body.journey[data-role="display"] .quest-follow {
+  width: min(78vw, 124vh);
+  gap: 1.7vh;
+  padding: 2.6vh;
+  font-size: 3vh;
+}
+body.journey[data-role="display"] .quest-follow h2 {
+  font-size: 5.8vh;
+}
+body.journey[data-role="display"] .quest-follow :is(p, strong, .quest-person) {
+  font-size: 3.2vh;
+}
+body.journey[data-role="display"] .quest-follow .draw-display-panel,
+body.journey[data-role="display"] .quest-follow canvas {
+  max-height: 34vh;
+}
+body.journey[data-role="display"] .quest-options {
+  max-width: 75vw;
+}
+body.journey[data-role="display"] .quest-options :is(button, span) {
+  font-size: 3.1vh;
+  padding: 2vh;
+}
+body.journey[data-role="display"] .quest-stage :is(strong, small) {
+  font-size: 3vh;
+}
+body.journey[data-role="display"] .coming {
+  font-size: 2.2vh;
+  color: #ffdf84;
+}
+body.journey[data-role="display"] .act-timer:has([data-act-countdown]) {
+  width: 14vh;
+  height: 14vh;
+}
+body.journey[data-role="display"].last-call .act-timer {
+  outline: 6px solid #ff8c62;
+}
+body.journey[data-role="display"] .circle-handoff:not(.quest-stage) {
+  gap: 1vh;
+}
+body.journey[data-role="display"] .circle-handoff .story-map img {
+  max-height: 7vh;
+}
+body.journey[data-role="display"] .circle-handoff .party-trail {
+  flex-wrap: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.journey:not(.still) .quest-follow,
+  body.journey:not(.still) .score-pop {
+    animation: cheer-in 0.42s ease-out;
+  }
+  body.journey[data-role="display"]:not(.still) .leading .pal {
+    animation: cheer-in 0.5s ease-out;
+  }
+  @keyframes cheer-in {
+    from {
+      opacity: 0.3;
+      transform: scale(0.75) translateY(10px);
+    }
+    70% {
+      transform: scale(1.04) rotate(-2deg);
+    }
+  }
+}
+@media (max-height: 750px) {
+  body.journey.party-phone .circle-handoff :is(.story-map, .trail-ribbon, .coming) {
+    display: none;
+  }
+  body.journey.party-phone .circle-handoff > .pal {
+    max-height: 45px;
+  }
+  body.journey.party-phone .circle-handoff {
+    gap: 6px;
+    padding: 10px;
+  }
+  body.journey.party-phone .circle-handoff h1 {
+    font-size: 1.6rem;
+  }
+  body.journey .quest-follow {
+    gap: 6px;
+    padding: 8px;
+  }
+  body.journey .quest-follow .quest-options button {
+    padding: 5px;
+  }
+  body.journey .quest-follow img {
+    width: 35px;
+    height: 35px;
+  }
+}
+.journey .canvas-only .ink-tools {
+  display: none !important;
+}
+.journey .mirror-guide {
+  outline: 2px solid #7c5bac;
+}
+.journey .studio:has(.mirror-guide) {
+  position: relative;
+}
+.journey .studio:has(.mirror-guide):not(.expanded)::after {
+  position: absolute;
+  content: "";
+  top: 12%;
+  left: 50%;
+  height: 30%;
+  pointer-events: none;
+  border-left: 2px dashed #7c5bac66;
+}
+.journey .studio-caption {
+  flex-wrap: wrap;
+}
+.journey .stamps {
+  flex-wrap: wrap;
+}
+.journey .studio .stamps button {
+  min-width: 32px;
+}
+body.journey[data-role="display"] .game-shell .display-stage:has(.quest-follow) {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4vh 5vw;
+  min-height: 100vh;
+}
+body.journey[data-role="display"] .game-shell .display-stage .quest-follow .draw-display-panel {
+  width: min(100%, 58vh);
+  grid-column: auto;
+  grid-row: auto;
+  aspect-ratio: 640/420;
+  max-height: 34vh;
+  margin: 0;
+}
+body.journey[data-role="display"] .game-shell .display-stage .quest-follow .draw-display-panel canvas {
+  object-fit: contain;
+  width: auto;
+  height: 30vh;
+}
+body.journey .quest-stage .quest-options .quest-tile {
+  height: clamp(30px, 7vh, 72px);
+  width: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+body.journey .quest-stage .quest-options:has(.quest-tile) button {
+  padding: 7px;
+}
+body.journey.party-phone .quest-stage .quest-options {
+  max-width: 100%;
+}
+body.journey .quest-stage .quest-options:has(.quest-tile) :is(button, span) {
+  font-size: clamp(0.78rem, 2.5vh, 1.5rem);
+}
+body.journey.party-phone .help-drawer[open] {
+  max-height: min(50dvh, 440px);
+  overflow: auto;
+}
+body.journey.party-phone .help-drawer[open] summary {
+  position: sticky;
+  top: 0;
+  background: #edf3fa;
+  z-index: 1;
+}
+body.journey .quest-follow .quest-options small {
+  font-size: 0.75em;
+}
+.journey .art-grid canvas {
+  width: 100%;
+  aspect-ratio: 640/420;
+  object-fit: contain;
+}
+.journey .art-grid .replay-art {
+  border: none;
+  color: #352685;
+  background: #eeeaff;
+  padding: 7px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+.journey .hunt {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, 1vw, 18px);
+  width: min(100%, 105vh);
+  margin: auto;
+}
+.journey .hunt button {
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 16px;
+  border: 3px solid #ffda71;
+  overflow: hidden;
+  box-shadow: 0 4px 0 #1e174533;
+  background: #fff;
+}
+.journey .hunt button img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.68;
+  object-fit: cover;
+}
+.journey .hunt button.found {
+  border-color: #5cdbac;
+}
+.journey .hunt button.found b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #00574aaa;
+  font-size: clamp(26px, 6vh, 52px);
+}
+.journey .hunt + p img {
+  width: clamp(36px, 6vh, 70px);
+  vertical-align: middle;
+}
+.journey .hunt button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+body.journey[data-role="display"] .quest-stage:has(.hunt) h1 {
+  font-size: 5vh;
+}
+body.journey[data-role="display"] .quest-stage:has(.hunt) {
+  gap: 1vh;
+  padding: 3vh 6vw 6vh;
+}
+.journey .secret-ink.private-sketch::after {
+  content: "Secret sketch · Watch the artist for the reveal";
+}
+.journey .scene-label {
+  color: #ffdf83;
+  font: 800 2.55vh system-ui;
+  letter-spacing: 0.035em;
+}
+.journey .quest-stage .quest-kicker {
+  letter-spacing: 0.11em;
+}
+.journey .quest-person img {
+  border-radius: 100%;
+  background: white;
+  padding: 3px;
+}
+body.journey[data-role="display"] .display-stage:has(.draw-display-panel) .circle-progress.expedition {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.6em 1em;
+  width: 100%;
+  gap: 4px;
+}
+body.journey[data-role="display"] .display-stage:has(.draw-display-panel) .checkpoint small {
+  font-size: 0.7em;
+}
+body.journey[data-role="display"] .display-stage:has(.draw-display-panel) .expedition .route {
+  margin: 0.85em 2em 1.4em 0.25em;
+}
+body.journey[data-role="display"] .quest-follow .quest-options button {
+  opacity: 1;
+}
+body.journey[data-role="display"].last-call .act-timer strong {
+  color: #ffd394 !important;
+}
+body.journey .quest-stage .stage-actions:has(> button:only-child) {
+  width: max-content;
+  max-width: 94%;
+  box-shadow: none;
+}
+body.journey .quest-stage .stage-actions:has(> button:only-child) button {
+  padding-inline: 28px;
+}

@@ -7,6 +7,7 @@
     note = document.getElementById("crew-note");
   const fields = [
     "playlist",
+    "scoring",
     "clock",
     "device",
     "family_size",
@@ -38,6 +39,7 @@
   forget.onclick = () => {
     clear();
     form.reset();
+    clubhouse();
     portraits.forEach((el, i) => setPortrait(el, animals[i]));
     syncSeats();
   };
@@ -70,6 +72,96 @@
     }
   } catch {
     unavailable();
+  }
+  const club = document.getElementById("clubhouse");
+  const archive = "faithsparks.nights.v1";
+  function clubhouse() {
+    if (!club) return;
+    const nights = JSON.parse(localStorage.getItem(archive) || "[]");
+    const routes = Array.from(field("trail").options).slice(1);
+    const week = Math.floor((Date.now() + 3 * 86400000) / 604800000);
+    const pick = routes[week % routes.length];
+    const fresh = routes.find((r) => !nights.some((n) => n.trail === r.value)) || pick;
+    field("club_recent").value = nights
+      .slice(0, 5)
+      .flatMap((n) => n.answers)
+      .join("|");
+    club.replaceChildren();
+    function el(tag, label, parent = club) {
+      const node = document.createElement(tag);
+      node.textContent = label;
+      parent.append(node);
+      return node;
+    }
+    function action(label, fn, parent) {
+      const b = el("button", label, parent);
+      b.type = "button";
+      b.onclick = fn;
+      return b;
+    }
+    function choose(route) {
+      field("trail").value = route.value;
+      syncSeats();
+      field("trail").focus();
+    }
+    const box = el("details", "");
+    el("summary", "Family clubhouse · " + nights.length + " saved", box);
+    el("p", "This week · " + pick.text + " · Give everyone a turn to lead a sound effect.", box);
+    action("Choose this week’s story", () => choose(pick), box);
+    if (remember.checked) action("Play our usual game", () => form.requestSubmit());
+    if (!nights.length) {
+      el("p", "Save a night from Again after playing. This browser keeps up to 12 nights.", box);
+      return;
+    }
+    const tallies = {};
+    for (const n of nights) if (n.favorite) tallies[n.favorite] = (tallies[n.favorite] || 0) + 1;
+    const top = Object.keys(tallies).sort((a, b) => tallies[b] - tallies[a])[0];
+    el(
+      "p",
+      nights.map((n) => ["✦", "🥉", "🥈", "🥇"][n.medal]).join(" ") + (top ? " · Favorite: " + top : ""),
+      box,
+    );
+    action("Try " + fresh.text, () => choose(fresh), box);
+    nights.forEach((n) => {
+      const item = el("details", "", box);
+      el("summary", new Date(n.date).toLocaleDateString() + " · " + n.title, item);
+      if (n.note) el("p", n.note, item);
+      el("p", n.answers.join(" · "), item);
+      n.art.forEach((src, i) => {
+        if (!/^data:image\/png;base64,/.test(src)) return;
+        const a = el("a", "", item);
+        a.download = "family-sketch-" + (i + 1) + ".png";
+        a.href = src;
+        const image = el("img", "", a);
+        image.src = src;
+        image.alt = "Download drawing " + (i + 1);
+      });
+      action(
+        "Delete night",
+        () => {
+          if (!confirm("Remove this night and its saved sketches from this browser?")) return;
+          const current = JSON.parse(localStorage.getItem(archive) || "[]");
+          localStorage.setItem(archive, JSON.stringify(current.filter((x) => x.id !== n.id)));
+          clubhouse();
+        },
+        item,
+      );
+    });
+    action(
+      "Clear clubhouse",
+      () => {
+        if (confirm("Remove all nights and drawings saved to the clubhouse?")) {
+          localStorage.removeItem(archive);
+          clubhouse();
+        }
+      },
+      box,
+    );
+  }
+  try {
+    clubhouse();
+  } catch {
+    if (club) club.textContent = "This browser can’t open saved nights.";
   }
   form.addEventListener("submit", () => {
     if (!remember.checked) return;

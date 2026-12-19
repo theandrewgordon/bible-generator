@@ -11,6 +11,62 @@ from werkzeug.serving import make_server
 from faithsparks.views import act_it_out as game
 
 
+def finish_activity(pad):
+    for _ in range(15):
+        task = pad.evaluate("latestState.party.journey.activity")
+        if not task:
+            return
+        key = pad.evaluate("latestState.show.key")
+        kind = task["kind"]
+        cast = pad.evaluate("latestState.party.journey.cast")
+        if kind in ("lineup", "memory", "encore"):
+            if kind == "encore":
+                pad.click(".quest-controls [data-value*=skip]")
+            else:
+                for i in (
+                    cast[:3]
+                    if kind == "memory"
+                    else [cast.index(j) for j in range(len(cast))]
+                ):
+                    pad.locator(".quest-follow .quest-options button").nth(i).click()
+                pad.click(".quest-follow .quest-check")
+        else:
+            pad.click(".quest-controls [data-value*=done]")
+        pad.wait_for_function("k=>latestState.show.key!==k", arg=key)
+    pytest.fail("Activity did not end")
+
+
+def solve_mission(pad):
+    from faithsparks.services.family_journey import HUNTS, MISSIONS
+
+    state = pad.evaluate("latestState.party")
+    j = state["journey"]
+    for i, tile in enumerate(j["hunt"]["tiles"]):
+        if tile in HUNTS[j["trail"]][1]:
+            key = pad.evaluate("latestState.show.key")
+            pad.locator(".hunt button").nth(i).click()
+            pad.wait_for_function("k=>latestState.show.key!==k", arg=key)
+    pad.locator(".quest-options button").nth(
+        j["options"].index(MISSIONS[j["trail"]][2])
+    ).click()
+    pad.wait_for_function("latestState.party.challenge?.step===1")
+    for name in state["map"]:
+        pad.locator(".quest-options button").nth(j["places"].index(name)).click()
+    pad.click("#order-check")
+    pad.wait_for_function("latestState.party.challenge?.step===2")
+    puzzle = pad.evaluate("latestState.party.challenge")
+    choices = puzzle["choices"].copy()
+    for word in (puzzle["act"], puzzle["draw"]):
+        choice = choices.index(word)
+        choices[choice] = None
+        pad.locator(".quest-options button").nth(choice).click()
+    pad.locator(".quest-options button").nth(
+        next(i for i, w in enumerate(choices) if w)
+    ).click()
+    pad.click("#order-check")
+    pad.wait_for_selector("#ready-round")
+
+
 @pytest.mark.skipif(not os.environ.get("GAME_BROWSER"), reason="requires Playwright")
 @pytest.mark.parametrize(
     "size,studio",
@@ -46,8 +102,10 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
             pad.select_option("#circle-form [name=device]", "single")
             pad.select_option("#circle-form [name=trail]", "david")
             pad.check(f"#circle-form [name=family_size][value='{size}']")
-            pad.click("#circle-form summary")
+            pad.click("#circle-form > details > summary")
             if studio:
+                pad.set_viewport_size({"width": 360, "height": 640})
+                pad.select_option("#circle-form [name=scoring]", "fun")
                 pad.select_option("#circle-form [name=playlist]", "studio")
                 pad.select_option("#circle-form [name=clock]", "off")
             pad.fill("[name=seat1]", "Sam")
@@ -69,26 +127,14 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
                 mode = pad.evaluate("latestState.round.mode")
                 if mode == "draw" and not studio:
                     assert pad.locator(".twist-pick option[value=blind]").count() == 0
+                    pad.click(".help-drawer summary")
                     pad.select_option(".twist-pick select", "classic")
                     pad.wait_for_function("!latestState.party.special")
                 if mode != "guess":
                     pad.click("[data-show=uncover]")
                     pad.wait_for_selector(".secret-prompt-card")
                 if i == 2 * size:
-                    pad.click(".stage-actions button:first-child")
-                    pad.wait_for_selector('h1:has-text("Pass the picture")')
-                    pad.click(".stage-actions button:first-child")
-                    pad.wait_for_selector("[data-choice]")
-                    puzzle = pad.evaluate("latestState.party.challenge")
-                    choices = puzzle["choices"].copy()
-                    for word in (puzzle["act"], puzzle["draw"]):
-                        choice = choices.index(word)
-                        choices[choice] = None
-                        pad.click(f'[data-choice="{choice}"]')
-                    choice = next(i for i, w in enumerate(choices) if w)
-                    pad.click(f'[data-choice="{choice}"]')
-                    pad.click("#order-check")
-                    pad.wait_for_selector("#ready-round")
+                    solve_mission(pad)
                 assert pad.locator("#ready-round").evaluate(
                     "el=>el.getBoundingClientRect().bottom<=innerHeight"
                 )
@@ -100,7 +146,7 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
                     pad.wait_for_selector(".picture-board")
                     pad.click("#reveal-clue")
                     pad.wait_for_function(
-                        "document.querySelectorAll('.picture-board .open').length===5"
+                        "document.querySelectorAll('.picture-board .open').length===(latestState.party.journey.level==='little'&&!latestState.party.finale?7:5)"
                     )
                     if i == size * 2:
                         pad.wait_for_timeout(3300)
@@ -133,8 +179,12 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
                     pad.mouse.up()
                     pad.wait_for_selector("[data-tool=undo]:enabled")
                     pad.wait_for_timeout(950)
+                if studio:
+                    assert pad.locator("#correct-round").inner_text() == "Got it!"
+                    assert pad.locator(".circle-progress:visible").count() == 0
                 pad.click("#correct-round")
                 pad.wait_for_selector("#next-round")
+                finish_activity(pad)
                 if mode == "draw":
                     pad.wait_for_timeout(500)
                 assert pad.locator("#next-round").evaluate(
@@ -145,12 +195,14 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
             assert pad.locator(".certificates article").count() == size
             assert pad.evaluate("document.documentElement.scrollWidth<=innerWidth")
             pad.click(".step-forward")
+            pad.select_option("#art-tag", "Funniest")
             if studio:
                 pad.click("#browse-art")
                 assert pad.locator(".pick-art").count() == 4
             for n in range(size):
                 pad.click(f'[data-seat="{n}"] button:first-child')
             pad.wait_for_selector("h2:has-text('Family favorites')")
+            assert "Funniest" in pad.locator(".art-grid").text_content()
             pad.evaluate("window.scrollTo(0,0)")
             pad.screenshot(path=tmp_path / "results.png")
             pad.click(".steps-panel nav button:nth-child(3)")
@@ -172,6 +224,12 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
             pad.click(".encore button")
             pad.wait_for_selector(".encore", state="detached")
             pad.click(".steps-panel nav button:last-child")
+            pad.click(".club-save summary")
+            pad.fill(".club-save input[maxlength]", "A funny moment")
+            if studio:
+                pad.check(".club-save input[type=checkbox]")
+            pad.click(".club-save button")
+            pad.wait_for_selector(".club-save small:has-text('Saved')")
             pad.click("#make-card")
             pad.wait_for_selector(".postcard .primary:enabled")
             assert not pad.is_checked("#include-names")
@@ -189,6 +247,12 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
             assert pad.input_value("[name=level1]") == "little"
             assert pad.input_value("[name=avatar1]") == "owl"
             assert pad.input_value("#circle-form [name=device]") == "single"
+            assert pad.locator("#clubhouse img").count() == (8 if studio else 0)
+            assert "A funny moment" in pad.locator("#clubhouse").text_content()
+            pad.click("#clubhouse > details > summary")
+            pad.once("dialog", lambda dialog: dialog.accept())
+            pad.click("#clubhouse button:has-text('Clear clubhouse')")
+            assert pad.input_value('[name="club_recent"]') == ""
             pad.click("#forget-family")
             pad.reload()
             assert not pad.input_value("[name=seat1]")
@@ -207,7 +271,7 @@ def test_shared_studio(monkeypatch, tmp_path):
     code, clients = setup_game(
         monkeypatch,
         quick_start="1",
-        edition="together",
+        edition="journey",
         family_size="4",
         laps="2",
         playlist="studio",
@@ -251,6 +315,8 @@ def test_shared_studio(monkeypatch, tmp_path):
                 pad.wait_for_selector("[data-tool=undo]:enabled")
                 pad.wait_for_timeout(900)
                 pad.click("#correct-round")
+                pad.wait_for_selector("#next-round")
+                finish_activity(pad)
                 pad.click("#next-round")
             for step in range(3):
                 pad.wait_for_function(f"latestState.party.challenge?.step==={step}")

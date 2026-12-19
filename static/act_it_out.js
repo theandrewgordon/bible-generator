@@ -231,6 +231,12 @@ function topTeams(teams) {
 }
 
 const partyNames = {
+  back:["Back-to-back","Have a partner face away from the screen. Describe the shapes while they draw on paper, then compare."],
+  paper:["Everybody draws","Keep the answer private. Give shape directions to everyone drawing on paper. Reveal together."],
+  telephone:["Picture telephone","Draw privately. Show the next player for three seconds. They whisper their guess along the circle."],
+  mirror:["Mirror drawing","Draw one half. Pass to a partner to reflect it across the middle."],
+  combine:["Silly combination","Give your answer wings or wheels. Can everyone guess both parts?"],
+  detective:["Drawing detective","Leave one part out. Ask everyone to guess what is missing."],
   director:["Silent director","Peek with a partner. Direct their pose using gestures. Everyone else guesses."],
   vote:["Family vote","Youngest first! Offer two guesses, then everyone votes with one or two fingers."],
   chain:["Clue chain","Peek with a partner. Alternate one clue each. Everyone else guesses."],
@@ -972,7 +978,7 @@ function render(state) {
   document.body.classList.toggle("party-phone", playing);
   const changed = latestState?.show?.key !== state.show?.key;
   if (changed) StoryTrail.stop();
-  if (state.party?.marks && ["reveal","finished","lobby"].includes(state.phase)) {
+  if (state.party?.marks && ["finished","lobby"].includes(state.phase)) {
     try { sessionStorage.removeItem("adventure-ink:" + code); } catch {}
   }
   if (playing && changed) {

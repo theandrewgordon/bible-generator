@@ -8,6 +8,7 @@ const Adventure = (() => {
     return `<img class="pal" src="/static/adventure/${s.party.avatars[i]}.svg" alt="">`;
   }
   function challenge(s) {
+    if (s.party.journey?.cast.length) return s.party.journey.cast;
     const n = s.family.order.length;
     const indices = Array.from({ length: n }, (_, i) => i);
     let seed = Array.from(code).reduce((a, c) => a * 31 + c.charCodeAt(0), s.round_index + s.completion_number);
@@ -53,7 +54,7 @@ const Adventure = (() => {
     if (!p?.marks || s.viewer.controller_role !== "couch" || role === "display") return "";
     const available = [];
     const add = (key, label) => {
-      if (p.untimed && ["risk", "time", "hint"].includes(key)) return;
+      if ((p.untimed && ["risk", "time", "hint"].includes(key)) || (p.journey?.fun && key === "risk")) return;
       if (!p.spent.includes(key)) available.push(btn(label, "power", key));
     };
     if (s.phase === "prepare" && !p.finale && !s.family.opened) add("risk", "Double points · half time");
@@ -175,7 +176,7 @@ const Adventure = (() => {
       app.querySelector(".circle-handoff p")?.insertAdjacentHTML("afterend", team(s));
     }
     if (s.phase === "round") {
-      if (s.party.special === "lineup") {
+      if (s.party.special === "lineup" && !s.party.journey) {
         const order = challenge(s);
         const answer = order.map((_, i) => escapeHTML(s.family.order[order.indexOf(i)])).join(" → ");
         app
@@ -211,7 +212,7 @@ const Adventure = (() => {
       title?.insertAdjacentHTML("afterend", team(s));
     }
     if (s.phase === "reveal") {
-      if (s.party.special === "memory")
+      if (s.party.special === "memory" && !s.party.journey)
         app.querySelector(".circle-story")?.insertAdjacentHTML(
           "beforeend",
           `<div class="memory-row">${challenge(s)
@@ -279,7 +280,15 @@ const StoryTrail = (() => {
   }
   function picture(s) {
     const reveal = s.phase === "reveal";
-    const count = reveal ? 12 : [2, 5, 8, 12][Math.min(3, s.round.clue_index)];
+    const j = s.party.journey;
+    const tiles = j?.easy
+      ? [8, 10, 11, 12]
+      : j?.level === "little" && !s.party.finale
+        ? [4, 7, 10, 12]
+        : j?.level === "expert" && !s.party.finale
+          ? [1, 3, 6, 12]
+          : [2, 5, 8, 12];
+    const count = reveal ? 12 : tiles[Math.min(3, s.round.clue_index)];
     const order = [1, 10, 4, 7, 2, 9, 0, 11, 6, 5, 3, 8];
     return `<div class="picture-board" role="img" aria-label="${reveal ? escapeHTML(s.round.answer) : count + " of 12 tiles uncovered"}" style="background-image:url(/static/adventure/panel-${s.party.art}.svg)">${order.map((i) => `<i class="${i < count ? "open" : ""}"></i>`).join("")}</div>`;
   }
@@ -343,6 +352,7 @@ const StoryTrail = (() => {
           "beforeend",
           `<label class="twist-pick">Drawing challenge <select>${[
             "classic",
+            ...(p.journey ? ["paper", "mirror", "back", "combine", "telephone", "detective"] : []),
             "relay",
             "blind",
             "finish",
@@ -407,6 +417,8 @@ const StoryTrail = (() => {
         app
           .querySelector(".guess-clues")
           ?.insertAdjacentHTML("beforebegin", "<small>Look at the TV · Each clue uncovers more tiles</small>");
+      if (tv && ["telephone", "back", "paper"].includes(p.special))
+        app.querySelector(".draw-display-panel")?.classList.add("secret-ink", "private-sketch");
       if (tv && p.special === "mystery") app.querySelector(".draw-display-panel")?.classList.add("secret-ink");
       if (p.special === "finish") stage?.insertAdjacentHTML("afterbegin", "<strong data-finish></strong>");
     }

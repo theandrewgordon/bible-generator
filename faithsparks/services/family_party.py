@@ -4,6 +4,7 @@ import random
 from functools import lru_cache
 
 from . import family_adventure as adventure
+from . import family_journey as journey
 from . import family_trails as trails
 from .game_content import CONTENT_PATH, canonical_answer, load_family_game_content
 
@@ -193,6 +194,7 @@ def deal(room, recent, hidden=()):
                 mode == "guess" and not spare and p["answer"] not in trails.ART,
                 bool(beat) and p["answer"] not in beat["words"],
                 bool(previous) and i == count and p["id"] == previous[-1][-1],
+                p["answer"] in room.get("club_recent", ()),
                 p["id"] in age,
                 -age.get(p["id"], 0),
                 priority,
@@ -268,11 +270,15 @@ def deal(room, recent, hidden=()):
             )
     if room.get("festival"):
         adventure.groups(room, rng)
+    if room.get("journey"):
+        journey.deal(room, rng)
     adventure.reset(room)
 
 
 def prepare(room):
     i = room["round_index"]
+    if room.get("journey"):
+        room.update(easy=False, round_step=0)
     card = room["rounds"][i]
     special = card.get("special")
     room.update(
@@ -295,6 +301,12 @@ def prepare(room):
         )
 
     trails.pace(room)
+    if room.get("journey") and i < len(room["reserves"]):
+        level = room["levels"][i % len(room["levels"])]
+        if level == "little":
+            room["timer_seconds"] = max(75, room["timer_seconds"])
+        elif level == "kids":
+            room["timer_seconds"] = max(55, room["timer_seconds"])
     if room.get("festival"):
         room["rescue_turn"] = (
             i < len(room["reserves"])
@@ -316,15 +328,21 @@ def swap(room):
     card = room["rounds"][i]
     room["swapped"].append(seat)
     room["rounds"][i] = {**room["reserves"][i], "special": card.get("special")}
+    if room.get("journey"):
+        for key in ("cast", "circle"):
+            if key in card:
+                room["rounds"][i][key] = card[key]
     room["card_open"] = False
 
 
 def points(room):
+    if room.get("fun"):
+        return 0
     card = room["rounds"][room["round_index"]]
     special = card.get("special")
     if room.get("festival") and special in ("finale", "rescue"):
         return 200 + room.get("stars", 0) * 25
-    if room.get("untimed"):
+    if room.get("untimed") or room.get("easy"):
         return 150 if room.get("rescue_turn") else 100
     if special == "rescue":
         return 200
@@ -437,6 +455,9 @@ def adjust(room, level, change_mode=False):
             new["special"] = None if change_mode else old.get("special")
             if level == "little" and new["special"] in ("speed", "single"):
                 new["special"] = "relay" if mode == "draw" else "story"
+            for key in ("cast", "circle"):
+                if key in old:
+                    new[key] = old[key]
             changes.append((source, slot, new))
     for source, slot, new in changes:
         room[source][slot] = new

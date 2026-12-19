@@ -21,7 +21,7 @@ const FamilyFinale = (() => {
     const h = recap.highlight;
     if (h)
       slides.push(
-        `<small>Remember this turn? · +${h.points} points</small><h2>${esc(h.answer)}</h2><p>Everyone, act it out together!</p>`,
+        `<small>Remember this turn?${s.party.journey?.fun ? "" : " · +" + h.points + " points"}</small><h2>${esc(h.answer)}</h2><p>Everyone, act it out together!</p>`,
       );
     for (const d of drawings.filter((d) => favorites.includes(String(d.round)))) {
       const picture = GameInk.pictures().find((g) => g.round === d.round);
@@ -30,7 +30,7 @@ const FamilyFinale = (() => {
       );
     }
     slides.push(
-      `<small>One last high five!</small>${medal(s)}<h2>${medals[s.party.medal]} · ${s.family_score} pts</h2><p>Tell someone what you loved about their turn.</p>`,
+      `<small>One last high five!</small>${medal(s)}<h2>${s.party.journey?.fun ? "Adventure complete" : medals[s.party.medal] + " · " + s.family_score + " pts"}</h2><p>Tell someone what you loved about their turn.</p>`,
     );
     const el = document.createElement("section");
     el.className = "encore";
@@ -122,7 +122,15 @@ const FamilyFinale = (() => {
         );
       text("F A I T H   S P A R K S    /    F A M I L Y   G A M E   N I G H T", 600, 125, 26, gold);
       text(s.party.route?.name || "Our Bible adventure", 600, 241, 78);
-      text(medals[s.party.medal] + "  ·  " + s.family_score + " points", 600, 324, 52, gold);
+      text(
+        s.party.journey?.fun
+          ? "Adventure complete"
+          : medals[s.party.medal] + "  ·  " + s.family_score + " points",
+        600,
+        324,
+        52,
+        gold,
+      );
       if (art) {
         ctx.fillStyle = "white";
         ctx.fillRect(330, 366, 540, 355);

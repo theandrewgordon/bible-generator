@@ -452,7 +452,7 @@ def test_family_circle(monkeypatch, tmp_path):
                     ]
                 )
             tv.goto(url + "/family-game-night/play")
-            tv.click("#circle-form summary")
+            tv.click("#circle-form > details > summary")
             tv.click("#circle-form [value='5']")
             assert tv.locator(".circle-seats input:visible").count() == 5
             tv.click(".pick-pal >> nth=0")

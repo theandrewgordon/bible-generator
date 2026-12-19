@@ -274,7 +274,7 @@ const NightShow = (() => {
       return;
     }
     if (["change-mode","assist-level","swap","power","hold","undo","pause","resume"].includes(action)) panelOpen=false;
-    send(action, JSON.parse(b.dataset.value ?? "null"), { seat:Number(b.closest("[data-seat]")?.dataset.seat),category: b.closest("[data-category]")?.dataset.category });
+    send(action, JSON.parse(b.dataset.value ?? "null"), { tag:document.querySelector("#art-tag")?.value, seat:Number(b.closest("[data-seat]")?.dataset.seat),category: b.closest("[data-category]")?.dataset.category });
   });
   return { render, editor, teamData, special, send };
 })();

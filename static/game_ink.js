@@ -109,27 +109,70 @@ const GameInk = (() => {
           '<div class="stamps"><button data-stamp="circle" aria-label="Circle stamp">○</button><button data-stamp="box" aria-label="Square stamp">□</button><button data-stamp="triangle" aria-label="Triangle stamp">△</button></div>',
         );
     }
+    if (state.party?.journey) {
+      panel
+        .querySelector(".stamps")
+        ?.insertAdjacentHTML(
+          "beforeend",
+          '<button data-stamp="star" aria-label="Star stamp">☆</button><button data-stamp="fish" aria-label="Fish stamp">♢</button><button data-stamp="boat" aria-label="Boat stamp">⛵</button>',
+        );
+      panel
+        .querySelector(".studio-caption")
+        .insertAdjacentHTML(
+          "beforeend",
+          '<button type="button" data-tool="tools" aria-expanded="true">Hide tools</button>',
+        );
+      if (twist === "mirror") canvas.classList.add("mirror-guide");
+    }
     function stamp(shape, x = 320, y = 210) {
       const points =
-        shape === "circle"
-          ? Array.from({ length: 41 }, (_, i) => [
-              Math.round(66 * Math.cos((i * Math.PI) / 20)),
-              Math.round(66 * Math.sin((i * Math.PI) / 20)),
+        shape === "star"
+          ? Array.from({ length: 11 }, (_, i) => [
+              Math.round((i % 2 ? 30 : 70) * Math.sin((i * Math.PI) / 5)),
+              Math.round(-(i % 2 ? 30 : 70) * Math.cos((i * Math.PI) / 5)),
             ])
-          : shape === "box"
+          : shape === "fish"
             ? [
-                [-60, -60],
-                [60, -60],
-                [60, 60],
-                [-60, 60],
-                [-60, -60],
+                [-70, 0],
+                [-45, -24],
+                [0, -28],
+                [68, 30],
+                [68, -30],
+                [0, 28],
+                [-45, 24],
+                [-70, 0],
               ]
-            : [
-                [0, -75],
-                [75, 60],
-                [-75, 60],
-                [0, -75],
-              ];
+            : shape === "boat"
+              ? [
+                  [-75, 12],
+                  [75, 12],
+                  [45, 50],
+                  [-45, 50],
+                  [-75, 12],
+                  [0, 12],
+                  [0, -72],
+                  [52, -2],
+                  [0, -2],
+                ]
+              : shape === "circle"
+                ? Array.from({ length: 41 }, (_, i) => [
+                    Math.round(66 * Math.cos((i * Math.PI) / 20)),
+                    Math.round(66 * Math.sin((i * Math.PI) / 20)),
+                  ])
+                : shape === "box"
+                  ? [
+                      [-60, -60],
+                      [60, -60],
+                      [60, 60],
+                      [-60, 60],
+                      [-60, -60],
+                    ]
+                  : [
+                      [0, -75],
+                      [75, 60],
+                      [-75, 60],
+                      [0, -75],
+                    ];
       return [
         color === 8 ? 0 : color,
         size,
@@ -269,6 +312,12 @@ const GameInk = (() => {
       const button = e.target.closest("button");
       if (!button || pointer !== null) return;
       const d = button.dataset;
+      if (d.tool === "tools") {
+        const hide = panel.classList.toggle("canvas-only");
+        button.textContent = hide ? "Tools" : "Hide tools";
+        button.setAttribute("aria-expanded", String(!hide));
+        return;
+      }
       if (d.stamp) {
         shape = shape === d.stamp ? null : d.stamp;
         panel

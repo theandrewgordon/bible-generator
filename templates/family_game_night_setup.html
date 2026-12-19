@@ -13,6 +13,7 @@
     {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='bible_bee.css') }}?v={{ static_v|default(1) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='act_it_out.css') }}?v={{ static_v|default(1) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='family_journey.css', v=static_v) }}">
   </head>
   <body class="bee-body">
     <header class="bee-header">
@@ -37,7 +38,12 @@
           </div>
           <form id="circle-form" method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="edition" value="together">
+            <input type="hidden" name="edition" value="journey">
+            <input type="hidden" name="club_recent">
+            <div id="clubhouse"></div>
+            <label>How shall we celebrate?
+              <select name="scoring"><option value="points">Medals and points</option><option value="fun">Just for fun · no points</option></select>
+            </label>
             <input type="hidden" name="quick_start" value="1">
             <label>What shall we play?
               <select name="playlist"><option value="mix">Everybody Plays · all four games</option><option value="studio">Drawing studio · sketches + family finale</option></select>
@@ -116,6 +122,7 @@
             const goal = Math.round((turns*75+75)*factor/25)*25;
             for(const field of [fields.pace,fields.adaptive])field.closest("label").hidden=fields.clock.value==="off";
             document.getElementById("party-preview").textContent = turns + " turns + family finale · Silver at " + goal + " points";
+            if(fields.scoring.value==="fun")document.getElementById("party-preview").textContent=turns+" turns + family finale · Just for fun";
             circleForm.querySelectorAll(".party-seat").forEach((field, index) => {
               field.hidden = index >= Number(circleForm.elements.family_size.value);
             });
@@ -220,7 +227,7 @@
         </form>
         </details>
       {% else %}
-        <section class="setup-sign-in"><div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div><h2>Ready to host?</h2><p>For 4–6 players, choose Play as one family. Choose from 15 adventures. Play on one device or pair a phone with a TV. Pick a character, uncover picture clues and aim for Gold in the shared finale.</p><p>Only the host needs a Faith Sparks account. Players join free. Couch Play and Team Play use a private phone invite from your screen. Hosted Play uses the room code.</p><a class="bee-button primary large" href="{{ url_for('google.login', next=url_for('act_it_out.family_game_night_setup')) }}">Sign in to create a room</a></section>
+        <section class="setup-sign-in"><div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div><h2>Ready to host?</h2><p>For 4–6 players, choose Play as one family. Choose from 15 adventures. Play a family mission or start a drawing night. Play on one device or pair a phone with a TV. Pick a character, uncover picture clues and aim for Gold in the shared finale.</p><p>Only the host needs a Faith Sparks account. Players join free. Couch Play and Team Play use a private phone invite from your screen. Hosted Play uses the room code.</p><a class="bee-button primary large" href="{{ url_for('google.login', next=url_for('act_it_out.family_game_night_setup')) }}">Sign in to create a room</a></section>
       {% endif %}
 
       {% if active_rooms %}<section class="active-rooms"><h2>Continue a recent Family Game Night</h2>{% for room in active_rooms %}<div class="active-room-row"><a href="/group-games/act-it-out/host/{{ room.code }}"><span><strong>Room {{ room.code }}</strong><small>{{ room.players }} players · {{ room.phase|capitalize }}</small></span><b>Resume →</b></a></div>{% endfor %}</section>{% endif %}

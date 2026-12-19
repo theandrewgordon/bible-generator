@@ -22,6 +22,7 @@ from google.cloud import firestore as google_firestore
 
 from faithsparks.services import family_trails as trails
 from faithsparks.services import family_adventure as adventure
+from faithsparks.services import family_journey as journey
 from faithsparks.services import family_party as party
 from faithsparks.services import game_show as show
 from faithsparks.services.firestore import db
@@ -888,7 +889,7 @@ def _complete_round(room: dict, outcome: str, now: float | None = None) -> None:
         room["before_streak"]=room["streak"]
         if points:
             points = party.points(room)
-        room["streak"] = room["streak"] + 1 if points else 0
+        room["streak"] = room["streak"] + 1 if outcome=="correct" else 0
         if outcome!="correct":
             points=adventure.support(room)
     if player and points:
@@ -1501,7 +1502,10 @@ def create_family_game_night_room():
     if family_names:
         room.update(family_names=family_names, family_goal=600)
         if laps:
-            if request.form.get("edition")=="together":
+            if request.form.get("edition")=="journey":
+                recent=request.form.get("club_recent","")[:2400].split("|")[:90]
+                room.update(journey=True, fun=request.form.get("scoring")=="fun",club_recent=recent)
+            if request.form.get("edition") in ("together","journey"):
                 room.update(festival=True,studio=request.form.get("playlist")=="studio",untimed=request.form.get("clock")=="off")
             room.update(single=request.form.get("device")=="single",trail=trail,adaptive=request.form.get("adaptive")!="off",avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
             try:
@@ -1963,6 +1967,12 @@ def game_night_show(code):
         role = _controller_role(code, room)
         remote = _show_remote(room, code)
         phase = room["phase"]
+        if room.get("journey") and action in ("participate","simplify","collect"):
+            if role!="couch":
+                raise PermissionError
+            journey.control(room,action,value)
+            room["revision"]+=1
+            return
         if room.get("marks") and action in ("stage","twist","adaptive","undo","hold","auto","power","hide-helper","advance","assist-level","change-mode"):
             if not remote or (action in ("power","hide-helper") and value=="help" and role!="couch"):
                 raise PermissionError
@@ -1991,7 +2001,7 @@ def game_night_show(code):
                 party.swap(room)
                 room["revision"]=room.get("revision",0)+1
                 return
-            if action == "kindness" and phase == "reveal" and not room["kindness"]:
+            if action == "kindness" and phase == "reveal" and not room["kindness"] and not room.get("fun"):
                 room["kindness"] = True
                 room["team_score_adjustments"]["gold"] += 25
                 return
@@ -2036,6 +2046,10 @@ def game_night_show(code):
                 raise ValueError("Voting is closed for this card.")
             if not isinstance(value, str) or value not in options:
                 raise ValueError("Pick a listed choice.")
+            if room.get("journey") and category=="art":
+                tag=payload.get("tag","Creative")
+                if tag not in journey.AWARDS:raise ValueError("Choose an art award.")
+                room["art_tags"][voter]=[value,tag]
             room.setdefault("ballots", {}).setdefault(category, {})[voter] = value
             return
         if not remote:
