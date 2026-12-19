@@ -161,9 +161,11 @@ function editWriter(editing = false, forMatch = false) {
     else menu();
   };
 }
+{% include 'quill_interests.html' %}
 function menu() {
   reset();
   screen(`<section><h2>What would you like to do?</h2><div class="grid">${["Play & Practice", "Writer’s Workshop", "My Journal"].map((t, i) => btn(art("menu", [182, 586, 988][i], 292, 364, 292) + t, [practice, () => workshop(), () => journal()][i], "tile")).join("")}</div>
+  <p>${pathLink()}</p>
   ${btn("Switch Writer", start)} ${btn("Edit Profile", () => editWriter(true))} ${go("My Word Bank · " + me().words.length, () => collection())}</section>`);
 }
 const deck = [
@@ -684,6 +686,7 @@ const prompts = [
 function workshop(word) {
   reset();
   screen(`<section><h2>Writer’s Workshop</h2>${word !== undefined ? "Try using <b>" + deck[word][0] + "</b> in your writing." : ""}
+    <p>${pathLink()} ${me().interests ? "" : btn("Explore writing styles", () => writingPath())}</p>
     <div class="split">${prompts
       .map(([title, prompt], i) =>
         btn(title + '<p class="small">' + prompt + "</p>", () => {
@@ -704,7 +707,8 @@ function edit(
   reset();
   const change = (m, w = word) => edit(entry, w, m, draft);
   const history = draft.subject === 1;
-  const fields = history
+  const project = projectFor(entry);
+  const fields = project ? project[3] : history
     ? ["Topic sentence", "Two examples", "Closing sentence"]
     : ["Beginning", "Middle", "Ending"];
   const groups = mode === "words" ? bankGroups() : [];
@@ -717,7 +721,7 @@ function edit(
           ? '<p>“Life, Liberty and the pursuit of Happiness”</p><a target="_blank" rel="noopener noreferrer" href="https://www.archives.gov/founding-docs/declaration-transcript">Declaration of Independence · National Archives ↗</a>'
           : "")
       : mode === "check"
-        ? ["I answered the prompt.", "I used specific details.", "I checked spelling and punctuation."]
+        ? [project ? project[5] : "I answered the prompt.", "I used specific details.", "I checked spelling and punctuation."]
             .map((t) => '<label><input type="checkbox"> ' + t + "</label>")
             .join("")
         : !me().words.length
@@ -725,7 +729,8 @@ function edit(
           : `<div class="row small">${categoryPicker(groups)}
               <select id="wordPicker" aria-label="Choose a word"></select>
             </div><div id="bankPreview"></div>`;
-  screen(`<div class="split"><section><h3>${prompts[draft.subject][1]}</h3><div class="row">${[
+  screen(`<div class="split"><section><h3>${project ? project[2] : prompts[draft.subject][1]}</h3>
+    ${project ? `<details class="model"><summary>${project[0]} · See an example</summary><p>${project[4]}</p></details>` : ""}<div class="row">${[
     "Plan",
     "My Word Bank",
     "Check",
@@ -808,6 +813,7 @@ function journal(entry = me().entries[0], fresh = false) {
         "</p>",
     )
     .join("")}
+  ${nextProject(entry)}
   ${go("New Writing +", () => workshop())}</section>
   <section>${entry ? `<h2>${esc(entry.title)}</h2><p class="copy">${esc(entry.body)}</p>${btn(entry.done ? "Edit" : "Continue", () => edit(entry))} ${btn("Print", () => window.print())}` : "Your writing will appear here."}</section></div>`);
 }

@@ -1,0 +1,132 @@
+const interestQuestions = [
+  ["You find a tiny door in a tree. What would you write?",
+   "A tale about who lives inside", "A poem about the creaky little hinges", "Steps for making a tiny door", "A letter asking the owner to let you in"],
+  ["Rain cancels your picnic. What sounds fun?",
+   "Invent a race between two raindrops", "Make up a rhythm with rain sounds", "Teach a friend to build an indoor fort", "Convince everyone to picnic on the floor"],
+  ["What would you put in the animal newspaper?",
+   "A mystery about missing carrots", "A verse about moonlit paws", "A guide to finding animal tracks", "My reasons for choosing a class pet"],
+  ["How would you like your reader to feel?",
+   "I can’t wait to see what happens!", "I can almost hear it!", "Now I can do it myself!", "You changed my mind!"]
+];
+const writingPaths = [
+  {
+    name: "Stories", category: "Movement", art: 0,
+    intro: "Keep a reader curious by leaving clues. Then use those clues as evidence.",
+    projects: [
+      ["Mystery story", "The Missing Picnic", "Thea finds an empty basket, a trail of crumbs and a wet paw print. Who took lunch?",
+       ["What does Thea want?", "Where do the clues lead?", "How does she solve it?"],
+       "Thea lifted the lid. A single crumb rolled out.", "Did you plant a clue that makes the ending feel right?"],
+      ["Evidence report", "The Picnic Report", "Report what Thea found. What might the crumbs and wet paw print mean?",
+       ["What happened?", "Two things Thea saw", "What might they mean?"],
+       "The paw print was wet. That suggests a visitor came from the pond, but it doesn’t prove it.", "Can readers tell what you saw from what you guessed?"]
+    ]
+  },
+  {
+    name: "Poetry", category: "Sound", art: 4,
+    intro: "Play with sounds and images. Then use precise details in a descriptive paragraph.",
+    projects: [
+      ["Sound poem", "Rain on the Roof", "Write a short poem about a storm coming and going. Try repeating a sound.",
+       ["A quiet sound", "The loudest moment", "What is left afterward?"],
+       "Tick, tick, tin roof.\nA hundred tiny feet.", "Read it aloud. Where could a pause or repeated word help?"],
+      ["Descriptive paragraph", "After the Rain", "Describe one place after a storm so a reader can picture it.",
+       ["Name the place and mood", "A sight and a sound", "A final detail that fits the mood"],
+       "The garden was quiet after the storm. One drop tapped the metal gate. Even the sparrows sat still.", "Does each detail help your reader picture the same place?"]
+    ]
+  },
+  {
+    name: "How-to writing", category: "Time", art: 2,
+    intro: "Help a reader follow steps. Then explain why those steps work.",
+    projects: [
+      ["How-to guide", "A Book Fort", "Teach Bonnie to make a cozy reading fort using cushions and a blanket.",
+       ["What will she need?", "What should she do in order?", "How can she check it?"],
+       "First, set two cushions upright. Leave enough space between them for a reader.", "Try your directions in order. Did you leave out a step?"],
+      ["Explanatory paragraph", "A Cozy Reading Spot", "Explain how a reading spot can help someone focus on a book.",
+       ["Your main idea", "Two features and how they help", "Sum up the benefit"],
+       "Good light makes reading easier because the letters stand out on the page.", "Did you explain why each feature helps?"]
+    ]
+  },
+  {
+    name: "Opinion writing", category: "Connections", art: 1,
+    intro: "Give a reader a reason to agree. Then support your opinion with examples.",
+    projects: [
+      ["Persuasive letter", "Dear Library", "Ask the librarian to add a new reading spot. What would you choose?",
+       ["Greeting and request", "Why would readers like it?", "A polite closing"],
+       "Dear Librarian, could we put a reading bench under the oak tree?", "Will your reader know what you want and why?"],
+      ["Opinion essay", "Indoors or Outside?", "Where is the best place to read? Write a short essay in three parts.",
+       ["Opening paragraph with your opinion", "Two reasons with examples", "Closing paragraph that ties them together"],
+       "I prefer reading indoors. For example, when the wind blows outside, I keep losing my page.", "Does each example support your opinion?"]
+    ]
+  }
+];
+function interestQuiz(answers = []) {
+  reset();
+  const n = answers.length;
+  if (n === interestQuestions.length) {
+    const scores = writingPaths.map((_, i) => answers.filter(a => a === i).length);
+    me().interests = scores.flatMap((score, i) => score === Math.max(...scores) ? [i] : []);
+    save();
+    writingPath();
+    return;
+  }
+  const [question, ...options] = interestQuestions[n];
+  screen(`<section class="showdown interests">
+    <div class="row">${avatar(me())} Writing quiz · ${n + 1} of ${interestQuestions.length}</div>
+    <h2>${question}</h2><p>Pick what sounds fun. Any answer is fine!</p>
+    <div class="split">${options.map((_, j) => {
+      const i = (j + n) % options.length;
+      return btn(options[i], () => interestQuiz([...answers, i]));
+    }).join("")}</div>
+    <div class="row">${n ? btn("Back", () => interestQuiz(answers.slice(0, -1))) : ""}
+      ${btn("Skip to writing", () => writingPath())}</div></section>`);
+}
+function pathLink() {
+  return me().interests ? go("My Writing Path", () => writingPath())
+    : go("What do I like to write? · Take the quiz", () => interestQuiz());
+}
+function writingPath(index = me().interests?.[0] ?? 0) {
+  reset();
+  const path = writingPaths[index], matches = me().interests;
+  const projectLinks = path.projects.map(([form, title, prompt], part) => {
+    const existing = findProject(index, part);
+    return `<div class="project"><b>${part + 3} · ${form}</b><p>${prompt}</p>
+      ${go((existing ? existing.done ? "★ Read" : "Continue" : "Write") + " · " + title, () => openProject(index, part))}</div>`;
+  });
+  screen(`<section class="showdown interests"><h2>My Writing Path</h2>
+    <p>${matches ? "You might enjoy " + matches.map(i => writingPaths[i].name.toLowerCase()).join(" or ") + "." : "Try any kind of writing."} Choose where to start.</p>
+    <div class="row">${writingPaths.map((p, i) => btn(p.name, () => writingPath(i), "", i === index)).join("")}</div>
+    <div class="pathIntro">${picture(path.art)}<div><h3>${path.name}</h3>${path.intro}</div></div>
+    <div class="row">${btn("1 · Learn words · " + path.category, () => wordBank(path.category))}
+      ${btn("2 · Practice sentences", () => setup())}</div>
+    <div class="split">${projectLinks.join("")}</div>
+    <p><b>5 · Revise and share</b><br>Read your work aloud. Improve one sentence, then share your favorite line.</p>
+    <div class="row">${btn("Open My Journal", () => journal())}
+      ${btn(matches ? "Retake quiz" : "Take the quiz", () => interestQuiz())}</div></section>`);
+}
+function projectFor(entry) {
+  if (!entry.project) return;
+  const [index, part] = entry.project.split("-");
+  return writingPaths[index].projects[part];
+}
+
+function findProject(index, part) {
+  return me().entries.find(e => e.project === index + "-" + part);
+}
+function openProject(index, part) {
+  const existing = findProject(index, part);
+  if (existing) return existing.done ? journal(existing) : edit(existing);
+  const [, title] = writingPaths[index].projects[part];
+  const entry = { project: index + "-" + part, title, body: "", plan: ["", "", ""], done: false };
+  me().entries.unshift(entry);
+  save();
+  edit(entry);
+}
+function nextProject(entry) {
+  if (!entry?.project) return "";
+  const [index, part] = entry.project.split("-").map(Number);
+  const other = 1 - part;
+  const companion = findProject(index, other);
+  const link = entry.done && !companion?.done
+    ? go((companion ? "Continue" : "Try next") + " · " + writingPaths[index].projects[other][0], () => openProject(index, other))
+    : "";
+  return `<div class="row">${link}${btn("Back to My Writing Path", () => writingPath(index))}</div>`;
+}
