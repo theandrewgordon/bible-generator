@@ -1,0 +1,364 @@
+.show-panel {
+  color: #122c53;
+  font-family: system-ui, sans-serif;
+}
+.show-panel button,
+.club-editor select,
+.club-editor input,
+.show-panel input {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #b8cbe3;
+  border-radius: 12px;
+  background: white;
+  padding: 9px 12px;
+  color: #17345f;
+  font: 700 1rem/1.25 system-ui;
+}
+.show-panel button {
+  cursor: pointer;
+}
+.show-panel button[aria-pressed="true"],
+.show-panel .lock-answer button,
+.show-panel button[data-show="resume"] {
+  color: white;
+  background: #145747;
+}
+.night-remote {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: 12px;
+  z-index: 1100;
+  max-width: calc(100% - 24px);
+  border-radius: 18px;
+  background: #122c53;
+  color: white;
+  box-shadow: 0 5px 22px #081a3438;
+}
+.night-remote summary,
+.club-editor summary {
+  padding: 13px 18px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.night-remote > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 12px 12px;
+  max-height: 70dvh;
+  overflow: auto;
+  width: min(340px, calc(100vw - 24px));
+}
+.night-remote :is(small, strong),
+.night-remote button[data-show="end"] {
+  grid-column: 1/-1;
+}
+.night-remote small {
+  font-size: 0.86rem;
+  color: #dbeaff;
+  line-height: 1.45;
+}
+.night-remote button[data-show="end"] {
+  color: #922b34;
+}
+body:has(.night-remote) .game-shell {
+  padding-bottom: 86px;
+}
+.club-editor {
+  background: #edf4ff;
+  border-radius: 14px;
+  text-align: left;
+  color: #163659;
+}
+.club-editor form,
+.club-editor fieldset,
+.club-grid {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  margin: 0;
+}
+.club-editor legend {
+  font-size: 1rem;
+  font-weight: 900;
+}
+.club-editor label,
+.lock-answer label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.club-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+}
+.club-grid select {
+  padding-inline: 4px;
+}
+.custom-team,
+.club {
+  background: color-mix(in srgb, var(--club) 36%, white) !important;
+  border: 3px solid var(--club) !important;
+  color: #112748;
+}
+.team-entry,
+.duel-teams {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2vw;
+}
+.club {
+  text-align: left;
+  display: flex;
+  gap: 1vw;
+  align-items: center;
+  padding: 1.4vh 2vw;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+.club span {
+  font-size: clamp(32px, 6vmin, 88px);
+}
+.club b,
+.club small {
+  display: block;
+}
+.club b {
+  font-size: clamp(17px, 3vmin, 45px);
+}
+.club small {
+  font-size: clamp(14px, 2.2vmin, 31px);
+}
+.duel-teams article {
+  flex: 1;
+  max-width: 40vw;
+  min-width: 0;
+}
+.duel-teams strong {
+  display: block;
+  padding-top: 1vh;
+  font-size: clamp(1rem, 3.7vmin, 3rem);
+}
+.showdown {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2vh;
+}
+.showdown h1,
+.showdown p,
+.prize p {
+  margin: 0;
+  text-wrap: balance;
+}
+.showdown h1 {
+  font-size: clamp(1.5rem, 4vmin, 3rem);
+}
+.showdown .answer-number {
+  font-size: 6vmin;
+  font-weight: 900;
+}
+.showdown .answer-number small {
+  font-size: 0.55em;
+}
+.duel-label,
+.prize small {
+  font-size: clamp(1rem, 2.6vmin, 2.4rem);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-weight: 850;
+}
+body[data-role="display"] .showdown :is(.duel-label, .answer-number),
+.prize strong {
+  color: #ffdd80;
+}
+body[data-role="display"] .showdown p:not(.answer-number),
+.prize p {
+  font-size: 3.2vmin;
+}
+.lock-answer {
+  display: grid;
+  gap: 10px;
+}
+.show-panel.ballot,
+.ballot,
+.spoken {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.guess-wall {
+  border-radius: 16px;
+  background: #f3f8ff;
+  padding: 12px;
+  margin: 10px auto;
+  width: min(100%, 660px);
+}
+.guess-wall span {
+  display: inline-block;
+  padding: 4px 8px;
+  margin: 3px;
+  border-radius: 8px;
+  background: #dcecff;
+}
+.guess-wall strong {
+  display: block;
+  color: #65429f;
+}
+body[data-role="display"] .guess-wall {
+  margin: 0;
+  padding: 1.2vh;
+  font-size: 2.1vmin;
+  overflow-wrap: anywhere;
+}
+body[data-role="display"] .game-shell .display-stage:has(.guess-wall) {
+  gap: 1.2vh 3vw;
+}
+.ceremony {
+  margin: 1rem auto;
+  position: relative;
+  z-index: 1;
+}
+.certificates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+  margin-block: 22px;
+}
+.certificates article {
+  background: #fffdf4;
+  border: 5px double #d69f2a;
+  border-radius: 18px;
+  padding: 24px 14px;
+  break-inside: avoid;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.certificates h2 {
+  font: 700 1.55rem Georgia;
+  color: #734810;
+}
+.certificates strong {
+  font-size: 1.3rem;
+}
+.prize div {
+  font-size: 16vmin;
+  line-height: 1.2;
+}
+.prize strong {
+  font: 900 7vmin/1.05 system-ui;
+  overflow-wrap: anywhere;
+}
+.masterpiece div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2vw;
+}
+.masterpiece figure {
+  margin: 0;
+  font-size: 3.2vmin;
+  font-weight: 800;
+}
+.masterpiece :is(canvas, img) {
+  border-radius: 18px;
+  width: min(80vw, 96vh);
+  max-width: 100%;
+}
+@keyframes clubBounce {
+  0% {
+    transform: translateY(-46px);
+  }
+  60% {
+    transform: translateY(8px);
+  }
+}
+@keyframes clubSpin {
+  from {
+    transform: rotate(-14deg) scale(0.6);
+  }
+}
+@keyframes clubGlide {
+  from {
+    transform: translateX(-15%);
+    opacity: 0;
+  }
+}
+@keyframes clubRise {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+[data-entrance="Bounce"] {
+  animation: clubBounce 0.6s ease-out;
+}
+[data-entrance="Spin"] {
+  animation: clubSpin 0.6s ease-out;
+}
+[data-entrance="Glide"] {
+  animation: clubGlide 0.6s ease-out;
+}
+[data-entrance="Rise"] {
+  animation: clubRise 0.6s ease-out;
+}
+@media (max-width: 650px) {
+  .duel-teams {
+    width: 100%;
+    gap: 6px;
+  }
+  .duel-teams .club {
+    flex-direction: column;
+    text-align: center;
+    padding: 8px;
+    border-radius: 10px;
+  }
+  .showdown.game-stage {
+    padding: 18px 8px 68px;
+  }
+}
+@media print {
+  body:has(.certificates) *:not(:has(.certificates), .certificates, .certificates *) {
+    display: none !important;
+  }
+  body:has(.certificates) :is(.game-layout, .game-stage, .game-shell, .ceremony, .certificates) {
+    display: block !important;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    box-shadow: none;
+    border: 0;
+  }
+  .certificates article {
+    margin: 12mm auto;
+    padding: 14mm;
+  }
+  .certificates strong {
+    font-size: 28pt;
+  }
+  .certificates h2 {
+    font-size: 34pt;
+  }
+}
+.ink-gallery .gallery-focus img {
+  outline: 5px solid var(--accent);
+  outline-offset: 3px;
+}
+.club-editor[open] {
+  padding-bottom: 46px;
+}
+@media (max-width: 600px) {
+  body:has(.club-editor[open]) .night-remote:not([open]) {
+    opacity: 0.85;
+    bottom: 6px;
+  }
+}

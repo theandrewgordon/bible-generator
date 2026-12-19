@@ -464,7 +464,7 @@ def build_family_rounds(
         used_stories.add(prompt["story_group"])
         instruction = prompt["instructions"].get(mode, "")
         rounds.append({
-            "id": f"{prompt['id']}-{index}", "prompt_id": prompt["id"], "answer": prompt["answer"],
+            "id": f"{prompt['id']}-{index}", "difficulty": prompt.get("difficulty"), "prompt_id": prompt["id"], "answer": prompt["answer"],
             "mode": mode, "theme": prompt["category_label"], "category": prompt["category"],
             "testament": prompt["testament"], "familiarity": prompt["familiarity"],
             "book": prompt.get("book", ""), "reference": prompt.get("reference", ""),

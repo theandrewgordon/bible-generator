@@ -101,38 +101,7 @@ def test_phone_and_tv(monkeypatch, tmp_path):
             pad.click("#clear-drawing")
             assert canvas.evaluate(pixel) == 255
             # A multicolour drawing through actual pointer events.
-            for color, points in [
-                (0, [(100, 230), (490, 230), (422, 310), (180, 310), (100, 230)]),
-                (5, [(142, 248), (451, 248), (414, 291), (190, 291), (142, 248)]),
-                (0, [(305, 230), (305, 60), (169, 205), (305, 205)]),
-                (6, [(321, 86), (426, 199), (321, 199), (321, 86)]),
-                (4, [(485, 66), (520, 92), (493, 126), (456, 98), (485, 66)]),
-                (
-                    1,
-                    [
-                        (70, 336),
-                        (122, 318),
-                        (170, 341),
-                        (210, 325),
-                        (260, 344),
-                        (310, 323),
-                        (350, 347),
-                        (395, 325),
-                        (455, 344),
-                        (510, 321),
-                        (560, 337),
-                    ],
-                ),
-            ]:
-                pad.click(f'[data-color="{color}"]')
-                for i, (x, y) in enumerate(points):
-                    pad.mouse.move(
-                        rect["x"] + rect["width"] * x / 640,
-                        rect["y"] + rect["height"] * y / 420,
-                    )
-                    if not i:
-                        pad.mouse.down()
-                pad.mouse.up()
+            draw_boat(pad)
             pad.wait_for_timeout(1100)
             tv.screenshot(path=tmp_path / "round.png")
             pad.screenshot(path=tmp_path / "pad.png")
@@ -253,3 +222,181 @@ def check_themes(tv, url, host, monkeypatch, tmp_path):
     assert _post(host, api + "/reveal", json={}).status_code == 200
     tv.wait_for_selector(".display-reveal")
     tv.screenshot(path=tmp_path / "bee-reveal.png")
+
+
+@pytest.mark.skipif(
+    not os.getenv("GAME_BROWSER"), reason="requires Playwright browsers"
+)
+def test_ceremony_remote_and_duel(monkeypatch, tmp_path):
+    from playwright.sync_api import sync_playwright
+    from test_game_show import play, setup_game
+
+    code, clients = setup_game(monkeypatch, game_mode="draw")
+    phone = clients["couch"]
+    server = make_server("127.0.0.1", 0, app, threaded=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    errors = []
+    print("Ceremony", tmp_path)
+    try:
+        with sync_playwright() as p:
+            engine = getattr(p, os.environ["GAME_BROWSER"])
+            browser = engine.launch(executable_path=os.getenv("GAME_BROWSER_PATH"))
+            tv = browser.new_page(viewport={"width": 1280, "height": 720})
+            pad = browser.new_page(
+                viewport={"width": 390, "height": 844}, has_touch=True
+            )
+            for page in (tv, pad):
+                page.set_default_timeout(7000)
+                page.on("pageerror", lambda e: errors.append(str(e)))
+            pad.context.add_cookies(
+                [
+                    {"name": c.key, "value": c.value, "url": url}
+                    for c in phone._cookies.values()
+                ]
+            )
+            tv.goto(url + f"/group-games/act-it-out/display/{code}")
+            pad.goto(url + f"/group-games/act-it-out/play/{code}")
+            pad.click(".club-editor summary")
+            pad.fill("[name=gold]", "Fox Squad")
+            pad.fill("[name=gold-motto]", "Stronger together!")
+            for key, value in {
+                "mascot": "Fox",
+                "color": "Mint",
+                "entrance": "Rise",
+                "sound": "Harp",
+            }.items():
+                pad.select_option(f"[name=gold-{key}]", value)
+            pad.screenshot(path=tmp_path / "teams.png")
+            pad.click("#team-name-form button")
+            tv.wait_for_selector(".club:has-text('Fox Squad')")
+            tv.wait_for_timeout(750)
+            tv.screenshot(path=tmp_path / "lobby.png")
+            pad.click("#start-game")
+            pad.click("#ready-round")
+            pad.wait_for_selector("#draw-canvas")
+            pad.wait_for_timeout(3200)
+            draw_boat(pad)
+            tv.wait_for_function(
+                "document.querySelector('.draw-display-panel canvas')?.getContext('2d').getImageData(305,170,1,1).data[0]===20"
+            )
+            pad.wait_for_timeout(1300)
+
+            def remote(button):
+                if not pad.locator(".night-remote").evaluate("el=>el.open"):
+                    pad.click(".night-remote summary")
+                pad.locator(".night-remote").get_by_role(
+                    "button", name=button, exact=True
+                ).click()
+
+            remote("Pause game")
+            tv.wait_for_selector("body[data-phase=paused]")
+            remote("Resume game")
+            pad.wait_for_selector("#draw-canvas")
+            remote("Reduce motion")
+            tv.wait_for_selector("body.still")
+            remote("Reduce motion")
+            tv.wait_for_selector("body:not(.still)")
+            pad.click(".night-remote summary")
+            pad.click("#correct-round")
+            pad.fill(".spoken input", "Space potato")
+            pad.click(".spoken button")
+            pad.click(".ballot button")
+            tv.wait_for_selector(".guess-wall strong")
+            remote("Replay drawing")
+            pad.click(".night-remote summary")
+            tv.wait_for_timeout(3200)
+            tv.screenshot(path=tmp_path / "vote.png")
+            pad.click("#next-round")
+            pad.wait_for_selector("#ready-round")
+            for _ in range(13):
+                play(code, phone, "ready")
+                play(code, phone, "pass")
+                play(code, phone, "next")
+            tv.wait_for_selector(".duel-label")
+            pad.fill(".lock-answer input", "5")
+            pad.click(".lock-answer button")
+            pad.wait_for_selector(".lock-answer[data-team=blue]")
+            tv.wait_for_selector("text=✓ Locked")
+            tv.wait_for_timeout(500)
+            tv.screenshot(path=tmp_path / "duel.png")
+            assert not tv.locator(".answer-number").count()
+            pad.fill(".lock-answer input", "999")
+            pad.click(".lock-answer button")
+            tv.wait_for_selector(".answer-number")
+            tv.wait_for_timeout(600)
+            tv.screenshot(path=tmp_path / "solved.png")
+            pad.click("[data-show=duel-next]")
+            tv.wait_for_selector(".tv-podium")
+            pad.click("[data-category=art] button")
+            pad.wait_for_selector("[data-category=art] button[aria-pressed=true]")
+            pad.click("[data-category=spirit] button:first-child")
+            pad.wait_for_selector(".certificates article:has-text('Team Spirit')")
+            remote("Open gallery")
+            tv.wait_for_selector(".ink-gallery[open] img")
+            with tv.expect_download() as dl:
+                tv.click(".ink-gallery button")
+            assert dl.value.suggested_filename == "family-game-night.png"
+            remote("Replay masterpiece")
+            tv.wait_for_selector(".masterpiece canvas")
+            remote("Awards · start")
+            tv.wait_for_selector(".prize")
+            tv.wait_for_timeout(650)
+            tv.screenshot(path=tmp_path / "prize.png")
+            remote("Next award")
+            tv.wait_for_selector(".prize small:has-text('2 of')")
+            remote("Podium")
+            tv.wait_for_selector(".tv-podium")
+            pad.click(".night-remote summary")
+            pad.emulate_media(media="print")
+            assert pad.locator(".certificates article").first.is_visible()
+            pad.emulate_media(media="screen")
+            pad.click("#play-again")
+            tv.wait_for_selector(".display-lobby")
+            assert not errors
+            browser.close()
+    finally:
+        server.shutdown()
+
+
+def draw_boat(pad):
+    canvas = pad.locator("#draw-canvas")
+    canvas.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+    for color, points in [
+        (0, [(100, 230), (490, 230), (422, 310), (180, 310), (100, 230)]),
+        (5, [(142, 248), (451, 248), (414, 291), (190, 291), (142, 248)]),
+        (0, [(305, 230), (305, 60), (169, 205), (305, 205)]),
+        (6, [(321, 86), (426, 199), (321, 199), (321, 86)]),
+        (4, [(485, 66), (520, 92), (493, 126), (456, 98), (485, 66)]),
+        (
+            1,
+            [
+                (70, 336),
+                (122, 318),
+                (170, 341),
+                (210, 325),
+                (260, 344),
+                (310, 323),
+                (350, 347),
+                (395, 325),
+                (455, 344),
+                (510, 321),
+                (560, 337),
+            ],
+        ),
+    ]:
+        pad.click(f'[data-color="{color}"]')
+        canvas.scroll_into_view_if_needed()
+        rect = canvas.bounding_box()
+        for i, (x, y) in enumerate(points):
+            pad.mouse.move(
+                rect["x"] + rect["width"] * x / 640,
+                rect["y"] + rect["height"] * y / 420,
+            )
+            if not i:
+                pad.mouse.down()
+        pad.mouse.up()
+    assert (
+        canvas.evaluate("el=>el.getContext('2d').getImageData(305,170,1,1).data[0]")
+        == 20
+    )

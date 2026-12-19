@@ -20,6 +20,7 @@ from flask import Blueprint, abort, current_app, has_app_context, jsonify, redir
 from google.api_core import exceptions as google_exceptions
 from google.cloud import firestore as google_firestore
 
+from faithsparks.services import game_show as show
 from faithsparks.services.firestore import db
 from faithsparks.services.controller_capability import (
     read_controller_capability,
@@ -201,6 +202,7 @@ def _record_family_page_event(event: str) -> None:
 
 _local_rooms: dict[str, dict] = {}
 _room_cache_loaded_at: dict[str, float] = {}
+_display_seen: dict[str,float] = {}
 _local_lock = threading.RLock()
 RETRYABLE_STORAGE_ERRORS = (
     google_exceptions.ResourceExhausted,
@@ -327,6 +329,7 @@ def _delete_room(code: str) -> None:
     with _local_lock:
         _local_rooms.pop(code, None)
         _ink_frames.pop(code, None)
+        _display_seen.pop(code,None)
         _room_cache_loaded_at.pop(code, None)
     ref = _room_ref(code)
     if ref:
@@ -758,6 +761,8 @@ def _draw_guesser_ids(room: dict, connected_only: bool = True) -> list[str]:
 
 
 def _active_round(room: dict) -> dict | None:
+    if room.get("duel"):
+        return None
     index = int(room.get("round_index", 0))
     rounds = room.get("rounds", [])
     return rounds[index] if 0 <= index < len(rounds) else None
@@ -766,9 +771,12 @@ def _active_round(room: dict) -> dict | None:
 def _select_turn(room: dict) -> None:
     round_index = int(room.get("round_index", 0))
     if room.get("team_mode"):
-        team = TEAMS[round_index % len(TEAMS)]
+        offset = room.get("completion_number", 0) if show.competition(room) else 0
+        team = TEAMS[(round_index + offset) % len(TEAMS)]
         players = _available_players(room, team["id"], connected_only=True)
-        if not players:
+        if not players and show.competition(room):
+            players = _available_players(room, team["id"])
+        elif not players:
             players = _available_players(room, connected_only=True)
         room["active_team_id"] = team["id"] if players else None
     else:
@@ -783,8 +791,21 @@ def _select_turn(room: dict) -> None:
         room["active_team_id"] = player.get("team_id")
 
 
+def _tied(room):
+    teams = _team_state(room)
+    return len(teams) == 2 and teams[0]["score"] == teams[1]["score"]
+
+
+def _elapsed(room, now):
+    return max(0, now - room.get("round_started_at", now) - room.get("break_time", 0))
+
+
 def _start_round(room: dict, now: float | None = None) -> None:
     now = now or time.time()
+    room.pop("break_time", None)
+    if (show.competition(room) and len(room["rounds"]) % 2 and room["round_index"] == len(room["rounds"]) - 1):
+        show.duel(room, False)
+        return
     _select_turn(room)
     adaptive_prepare = room.get("control_mode", "hosted") in {"couch", "team_auto"} and (_active_round(room) or {}).get("mode") != "guess"
     room["phase"] = "prepare" if adaptive_prepare else "round"
@@ -811,6 +832,30 @@ def _finish_room(room: dict, now: float | None = None) -> None:
     room["completion_number"] = int(room.get("completion_number", 0)) + 1
     room["expires_at"] = now + FINISHED_ROOM_TTL_SECONDS
     room.pop("round_deadline", None)
+
+
+def _reveal(room, now):
+    result = room["round_results"][-1]
+    if room.get("game_type") == "family_game_night":
+        result["seconds"] = round(_elapsed(room, now), 1)
+        result["clues_used"] = room.get("clue_index", 0) + 1
+        if result["mode"] == "draw":
+            answers = room.get("draw_answers", {}).values()
+            result["guesses"] = [a["choice"] for a in answers if a.get("choice")]
+            result["wrong"] = sorted(
+                {
+                    a["choice"]
+                    for a in answers
+                    if a.get("choice") and not a.get("correct")
+                }
+            )
+            frame = _ink_frames.get(room.get("code"))
+            if frame and frame[1] == _turn_id(room):
+                result["has_art"] = frame[3].strip() != b"[]"
+            else:
+                result["has_art"] = bool(room.get("drawing_data"))
+    room["last_result"] = result
+    room["phase"] = "reveal"
 
 
 def _complete_round(room: dict, outcome: str, now: float | None = None) -> None:
@@ -845,8 +890,7 @@ def _complete_round(room: dict, outcome: str, now: float | None = None) -> None:
             else f"Correct · +{points}" if outcome == "correct" else "No points"
         ),
     })
-    room["last_result"] = room["round_results"][-1]
-    room["phase"] = "reveal"
+    _reveal(room, now)
     room.pop("round_deadline", None)
 
 
@@ -860,7 +904,19 @@ def _complete_draw_round(room: dict, outcome: str = "draw", now: float | None = 
     guesser_count = len(_draw_guesser_ids(room))
     drawer_bonus = 0
     active_player = room.get("players", {}).get(room.get("active_player_id") or "")
-    if active_player and guesser_count and correct_count >= max(1, (guesser_count + 1) // 2):
+    # Team draws are worth at most one award per side, even with uneven rosters.
+    if show.competition(room):
+        rewarded = set()
+        for pid,guess in sorted(answers.items(), key=lambda pair:pair[1].get("answered_at",0)):
+            player = room["players"].get(pid)
+            if player and guess.get("correct") and player["team_id"] not in rewarded:
+                player["score"] += POINTS_CORRECT
+                rewarded.add(player["team_id"])
+        if correct_count and active_player and active_player["team_id"] not in rewarded:
+            drawer_bonus = POINTS_CORRECT
+            active_player["score"] += drawer_bonus
+            rewarded.add(active_player["team_id"])
+    elif active_player and guesser_count and correct_count >= max(1, (guesser_count + 1) // 2):
         drawer_bonus = 50
         active_player["score"] = int(active_player.get("score", 0)) + drawer_bonus
     room.setdefault("round_results", []).append({
@@ -879,8 +935,9 @@ def _complete_draw_round(room: dict, outcome: str = "draw", now: float | None = 
         "drawer_bonus": drawer_bonus,
         "score_reason": f"Drawer bonus · +{drawer_bonus}" if drawer_bonus else "Drawing revealed",
     })
-    room["last_result"] = room["round_results"][-1]
-    room["phase"] = "reveal"
+    if show.competition(room):
+        room["round_results"][-1]["team_gains"] = {t:POINTS_CORRECT for t in rewarded}
+    _reveal(room, now)
     room.pop("round_deadline", None)
 
 
@@ -888,7 +945,7 @@ def _maybe_complete_draw_round(room: dict) -> bool:
     active = _active_round(room)
     if room.get("phase") != "round" or not active or active.get("mode") != "draw":
         return False
-    if time.time() - float(room.get("round_started_at", 0)) < DRAW_MIN_SECONDS:
+    if _elapsed(room, time.time()) < DRAW_MIN_SECONDS:
         return False
     guesser_ids = _draw_guesser_ids(room)
     if not guesser_ids:
@@ -903,7 +960,10 @@ def _maybe_complete_draw_round(room: dict) -> bool:
 def _advance_round(room: dict, now: float | None = None) -> None:
     next_index = int(room.get("round_index", 0)) + 1
     if next_index >= len(room.get("rounds", [])):
-        _finish_room(room, now)
+        if show.competition(room) and _tied(room):
+            show.duel(room, True)
+        else:
+            _finish_room(room, now)
         return
     room["round_index"] = next_index
     room.pop("last_result", None)
@@ -917,7 +977,7 @@ def _skip_round(room: dict, now: float | None = None) -> None:
         raise ValueError("There is no active card to skip.")
     if active.get("mode") == "draw":
         for player_id, answer in room.get("draw_answers", {}).items():
-            if answer.get("correct"):
+            if answer.get("correct") and not show.competition(room):
                 player = room.get("players", {}).get(player_id)
                 if player:
                     player["score"] = max(0, int(player.get("score", 0)) - POINTS_CORRECT)
@@ -1359,6 +1419,7 @@ def create_family_game_night_room():
         "host_email": email,
         "phase": "lobby",
         "game_type": "family_game_night",
+        "code": code,
         "theme": "Mixed Game Night" if game_mode == "mixed" else game_mode,
         "game_mode": game_mode,
         "control_mode": control_mode,
@@ -1714,23 +1775,244 @@ def replace_family_controller(code: str, role: str):
     return response
 
 
+def _show_remote(room, code):
+    return _is_host(code, room) or _controller_role(code, room) in (
+        "host",
+        "gold",
+        "couch",
+    )
+
+
+def _show_voter(room, code):
+    role = _controller_role(code, room)
+    if role:
+        return "controller-" + role
+    pid = _player_id(code)
+    if pid in room["players"]:
+        return pid
+    return "host" if _is_host(code, room) else None
+
+
+def _show_key(room):
+    return f"{room.get('completion_number', 0)}:{room['phase']}:{room.get('round_index', 0)}:{room.get('duel_count', 0)}"
+
+
+def _show_data(room, code):
+    phase = room["phase"]
+    voter = _show_voter(room, code)
+    with _local_lock:
+        if request.headers.get("X-Family-Display") == "1":
+            _display_seen[code] = time.monotonic()
+        screen_online = (
+            code in _display_seen and time.monotonic() - _display_seen[code] < 8
+        )
+    teams = _team_state(room)
+    data = dict(
+        key=_show_key(room),
+        display_online=screen_online,
+        remote=_show_remote(room, code),
+        voter=bool(voter),
+        styles=room.get("styles", show.DEFAULTS),
+        tv=room.get("tv", {}),
+        duel=show.public_duel(room),
+        competition=bool(show.competition(room)),
+        ballots={k: v[voter] for k, v in room.get("ballots", {}).items() if voter in v},
+    )
+    if phase == "finished":
+        data.update(
+            drawings=show.drawings(room),
+            awards=show.awards(room, teams),
+            favorites=show.favorite(room, "art"),
+        )
+    if phase == "reveal" and (room.get("last_result") or {}).get("mode") == "draw":
+        data["funny"] = show.favorite(room, "fun" + str(room["round_index"]))
+    return data
+
+
+@bp.post("/api/family-game-night/rooms/<code>/show")
+def game_night_show(code):
+    code = code.upper()
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        abort(400)
+    action = payload.get("action")
+    value = payload.get("value")
+
+    def apply(room):
+        if (
+            room.get("game_type") != "family_game_night"
+            or room.get("expires_at", 0) <= time.time()
+        ):
+            raise PermissionError
+        if payload.get("key") != _show_key(room):
+            raise ValueError("The game has moved on. Try again.")
+        role = _controller_role(code, room)
+        remote = _show_remote(room, code)
+        phase = room["phase"]
+        if action == "lock" and phase == "duel":
+            team = payload.get("team")
+            if not (
+                _is_host(code, room)
+                or role in ("couch", "host")
+                or (role in show.TEAMS and team == role)
+            ):
+                raise PermissionError
+            show.lock(room, team, value)
+            return
+        if action == "vote":
+            voter = _show_voter(room, code)
+            if not voter:
+                raise PermissionError
+            category = payload.get("category")
+            if phase == "finished" and category == "art":
+                options = {str(d["round"]) for d in show.drawings(room)}
+            elif phase == "finished" and category == "spirit":
+                options = show.TEAMS if room.get("team_mode") else list(room["players"])
+            elif phase == "reveal" and category == "fun" + str(room["round_index"]):
+                options = room["last_result"].get("wrong", [])
+            else:
+                raise ValueError("Voting is closed for this card.")
+            if not isinstance(value, str) or value not in options:
+                raise ValueError("Pick a listed choice.")
+            room.setdefault("ballots", {}).setdefault(category, {})[voter] = value
+            return
+        if not remote:
+            raise PermissionError
+        tv = room.setdefault("tv", {})
+        if (
+            action == "spoken"
+            and phase == "reveal"
+            and room["last_result"]["mode"] == "draw"
+        ):
+            if (
+                not isinstance(value, str)
+                or not SAFE_NAME_RE.fullmatch(value)
+                or is_unsafe_name(value)
+            ):
+                raise ValueError("Use a family-friendly guess up to 18 characters.")
+            result = room["round_results"][-1]
+            wrong = result.setdefault("wrong", [])
+            if len(wrong) >= 5 or value.casefold() in [
+                v.casefold() for v in [result["answer"], *wrong]
+            ]:
+                raise ValueError("Choose a different guess. Limit five per drawing.")
+            wrong.append(value)
+            room["last_result"] = result
+        elif action == "duel-next" and phase == "duel" and "answer" in room["duel"]:
+            if _tied(room):
+                show.duel(room, True)
+            else:
+                _finish_room(room)
+        elif action == "pause" and phase == "round" and room.get("round_deadline"):
+            left = room["round_deadline"] - time.time()
+            if left <= 0:
+                raise ValueError("This round is over.")
+            room.update(phase="paused", paused_left=left, paused_at=time.time())
+            room.pop("round_deadline")
+        elif action == "resume" and phase == "paused":
+            now = time.time()
+            room["break_time"] = room.get("break_time", 0) + now - room.pop("paused_at")
+            room.update(phase="round", round_deadline=now + room.pop("paused_left"))
+        elif action in ("effects", "music", "motion") and type(value) is bool:
+            tv[action] = value
+        elif (
+            action == "qr"
+            and phase == "lobby"
+            and room.get("control_mode") == "hosted"
+            and type(value) is bool
+        ):
+            tv["qr"] = value
+        elif (
+            action == "replay"
+            and phase == "reveal"
+            and room["last_result"]["mode"] == "draw"
+        ):
+            tv["replay"] = tv.get("replay", 0) + 1
+        elif (
+            action == "page"
+            and phase == "finished"
+            and (
+                value in ("podium", "gallery", "masterpiece")
+                or (
+                    type(value) is int
+                    and 0 <= value < len(show.awards(room, _team_state(room)))
+                )
+            )
+        ):
+            tv["page"] = value
+            tv["slide"] = tv.get("slide", 0) + 1
+        else:
+            raise ValueError("That control is unavailable right now.")
+
+    try:
+        result = _mutate_room(code, apply)
+    except PermissionError:
+        abort(403)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 409
+    if not result:
+        abort(404)
+    if action == "duel-next" and result[1]["phase"] == "finished":
+        _record_family_funnel_event("game_finished", result[1], code)
+    return jsonify(ok=True)
+
+
 @bp.post("/api/family-game-night/rooms/<code>/teams/names")
 def rename_family_teams(code: str):
     code = code.upper()
     room = _get_room(code)
-    if not _is_host(code, room):
+    if not room or not _show_remote(room, code):
         abort(403)
-    payload = request.get_json(silent=True) or {}
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        abort(400)
     names = {}
     for team in ("gold", "blue"):
         name = " ".join(str(payload.get(team) or "").strip().split())
-        if not SAFE_NAME_RE.fullmatch(name) or name.lower() in BLOCKED_NAMES or is_unsafe_name(name):
-            return jsonify({"error": "Use simple family-friendly team names up to 18 characters."}), 400
+        if (
+            not SAFE_NAME_RE.fullmatch(name)
+            or name.lower() in BLOCKED_NAMES
+            or is_unsafe_name(name)
+        ):
+            return jsonify(
+                {"error": "Use simple family-friendly team names up to 18 characters."}
+            ), 400
         names[team] = name
     if names["gold"].casefold() == names["blue"].casefold():
         return jsonify({"error": "Choose two different team names."}), 400
 
+    styles = payload.get("styles", room.get("styles", show.DEFAULTS))
+    if not isinstance(styles, dict) or set(styles) != set(show.TEAMS):
+        abort(400)
+    for style in styles.values():
+        if not isinstance(style, dict) or set(style) != set(show.DEFAULTS["gold"]):
+            abort(400)
+        for key, options in (
+            ("color", show.COLORS),
+            ("mascot", show.MASCOTS),
+            ("sound", show.SOUNDS),
+            ("entrance", show.ENTRANCES),
+        ):
+            if style[key] not in options:
+                abort(400)
+        motto = style["motto"]
+        if not isinstance(motto, str) or (
+            motto
+            and (
+                not re.fullmatch(r"[A-Za-z0-9 .!'?-]{1,36}", motto)
+                or is_unsafe_name(motto)
+            )
+        ):
+            return jsonify(
+                error="Use a family-friendly motto up to 36 characters."
+            ), 400
+    if styles["gold"]["color"] == styles["blue"]["color"]:
+        return jsonify(error="Choose different colors for the teams."), 400
+
     def rename(current):
+        if current["phase"] != "lobby" or not _show_remote(current, code):
+            abort(409)
+        current["styles"] = styles
         current["team_names"] = names
         for player in current.get("players", {}).values():
             if player.get("virtual_controller_team"):
@@ -2064,22 +2346,24 @@ def room_state(code: str):
         and active_for_timing
         and active_for_timing.get("mode") == "guess"
     ):
-        elapsed = max(0, time.time() - float(room.get("round_started_at", time.time())))
+        elapsed = _elapsed(room, time.time())
         scheduled_index = min(len(active_for_timing.get("clues", [])) - 1, int(elapsed // float(clue_interval)))
         if scheduled_index > int(room.get("clue_index", 0)):
             def advance_scheduled_clue(current):
+                if current["phase"] != "round" or _turn_id(current) != _turn_id(room):
+                    return
                 current["clue_index"] = max(int(current.get("clue_index", 0)), scheduled_index)
             result = _mutate_room(code, advance_scheduled_clue)
             if result:
                 room = result[1]
     if room.get("phase") == "round" and room.get("round_deadline") and time.time() >= float(room["round_deadline"]):
         def expire(current):
-            if current.get("phase") == "round":
+            if current.get("phase") == "round" and current.get("round_deadline") and current["round_deadline"] <= time.time():
                 active = _active_round(current)
                 if active and active.get("mode") == "draw":
                     _complete_draw_round(current, "timeout")
                 else:
-                    _complete_round(current, "pass")
+                    _complete_round(current, "timeout")
         result = _mutate_room(code, expire)
         if result is None:
             abort(404)
@@ -2130,7 +2414,7 @@ def room_state(code: str):
             or (control_mode == "couch" and can_judge and room.get("judge_answer_revealed"))
         )
     )
-    if active and not room.get("prompt_locked") and (
+    if active and room.get("phase") != "paused" and not room.get("prompt_locked") and (
         can_see_guess_answer
         or (active.get("mode") != "guess" and (host_can_run_game or can_prepare))
         or (active.get("mode") != "guess" and player and player_id == room.get("active_player_id"))
@@ -2149,6 +2433,8 @@ def room_state(code: str):
                 "choice": draw_answer.get("choice"),
                 "correct": bool(draw_answer.get("correct")),
             }
+    if room.get("game_type") == "family_game_night":
+        state["show"] = _show_data(room,code)
     state["viewer"] = viewer
     return jsonify(state)
 
@@ -2164,6 +2450,8 @@ def start_game(code: str):
         abort(403)
 
     def start(current):
+        if current["phase"] != "lobby":
+            raise ValueError("The game has already started.")
         pairings = current.get("controller_pairings", {})
         if current.get("control_mode") == "couch" and not pairings.get("couch", {}).get("claimed"):
             raise ValueError("Pair the Couch controller phone first. You do not add a second team manually.")
@@ -2189,6 +2477,8 @@ def start_game(code: str):
         current.pop("last_result", None)
         for player in current.get("players", {}).values():
             player["score"] = 0
+        if show.competition(current):
+            show.balance(current["rounds"])
         _start_round(current)
 
     try:
@@ -2206,7 +2496,8 @@ def _host_action(code: str, action: str):
     room = _get_room(code)
     controller_role = _controller_role(code)
     controller_allowed = bool(room and (
-        (action == "ready" and _controller_can_prepare(room, controller_role))
+        (action in {"end","next"} and _show_remote(room, code))
+        or (action == "ready" and _controller_can_prepare(room, controller_role))
         or (action in {"correct", "pass", "forbidden", "clue", "show-answer", "next"} and _controller_can_judge(room, controller_role))
         or (action == "skip" and (_controller_can_prepare(room, controller_role) or _controller_can_judge(room, controller_role)))
     ))
@@ -2214,6 +2505,8 @@ def _host_action(code: str, action: str):
         abort(403)
 
     def mutate(current):
+        if current["phase"] in {"finished","paused","duel"} and (action != "end" or current["phase"] == "finished"):
+            raise ValueError("That action is unavailable now.")
         if action == "ready":
             if current.get("phase") != "prepare":
                 raise ValueError("This prompt is not waiting for readiness.")
@@ -2421,10 +2714,12 @@ def submit_family_game_night_feedback(code: str):
 def play_again_same_players(code: str):
     code = code.upper()
     room = _get_room(code)
-    if not _is_host(code, room):
+    if not room or not _show_remote(room, code):
         abort(403)
 
     def reset(current):
+        if not _show_remote(current, code):
+            abort(403)
         if current.get("phase") != "finished":
             raise ValueError("Finish the current game before starting another one.")
         round_count = int(current.get("round_count") or len(current.get("rounds", [])) or DEFAULT_ROUNDS)
@@ -2445,6 +2740,9 @@ def play_again_same_players(code: str):
         current["team_score_adjustments"] = {"gold": 0, "blue": 0}
         current["score_adjustments"] = []
         current["phase"] = "lobby"
+        for key in ("duel", "duel_count", "ballots", "paused_left", "paused_at", "break_time"):
+            current.pop(key, None)
+        current["tv"] = {k:v for k,v in current.get("tv",{}).items() if k in ("effects","music","motion")}
         current.pop("finished_at", None)
         current.pop("last_result", None)
         current.pop("round_deadline", None)
@@ -2552,7 +2850,7 @@ def submit_draw_guess(code: str):
 
     def save(current):
         active = _active_round(current)
-        if current.get("phase") != "round" or not active or active.get("mode") != "draw":
+        if current.get("phase") != "round" or not active or active.get("mode") != "draw" or current.get("control_mode","hosted")!="hosted":
             raise ValueError("This is not a drawing guess round.")
         if current.get("active_player_id") == player_id:
             raise ValueError("The drawer does not guess this round.")
@@ -2567,7 +2865,7 @@ def submit_draw_guess(code: str):
         if player_id in answers:
             raise ValueError("Your answer is already locked.")
         correct = choice == active["answer"]
-        if correct:
+        if correct and not show.competition(current):
             player["score"] = int(player.get("score", 0)) + POINTS_CORRECT
         answers[player_id] = {
             "choice": choice,
@@ -2593,13 +2891,13 @@ def award_spoken_draw_guess(code: str):
     """Let the host record a correct Draw It guess called out aloud."""
     code = code.upper()
     room = _get_room(code)
-    if not _is_host(code, room):
+    if not _is_host(code, room) and _controller_role(code,room)!="host":
         abort(403)
     player_id = str((request.get_json(silent=True) or {}).get("player_id", "")).strip()
 
     def award(current):
         active = _active_round(current)
-        if current.get("phase") != "round" or not active or active.get("mode") != "draw":
+        if current.get("phase") != "round" or not active or active.get("mode") != "draw" or current.get("control_mode","hosted")!="hosted":
             raise ValueError("This is not a drawing guess round.")
         if player_id == current.get("active_player_id"):
             raise ValueError("The drawer cannot receive a guessing point.")
@@ -2610,7 +2908,8 @@ def award_spoken_draw_guess(code: str):
         answers = current.setdefault("draw_answers", {})
         if player_id in answers:
             raise ValueError("That player's answer is already locked.")
-        player["score"] = int(player.get("score", 0)) + POINTS_CORRECT
+        if not show.competition(current):
+            player["score"] = int(player.get("score", 0)) + POINTS_CORRECT
         answers[player_id] = {
             "choice": active["answer"],
             "correct": True,

@@ -34,6 +34,7 @@ const GameStage = (() => {
     tone(scale[index], 0.55, 0, 0.022);
     if (index % 4 === 0) tone(scale[index] / 2, 1.2, 0, 0.028);
   }
+  let sync = () => {};
   if (tv) {
     const controls = document.createElement("div");
     controls.className = "tv-tools";
@@ -44,6 +45,23 @@ const GameStage = (() => {
     const enable = () => {
       audio ||= new AudioContext();
       audio.resume();
+    };
+    document.addEventListener("pointerdown", enable, { once: true });
+    let applied = {};
+    sync = (settings) => {
+      for (const [key, btn] of [
+        ["music", song],
+        ["effects", fx],
+        ["motion", motion],
+      ]) {
+        if (
+          settings[key] !== undefined &&
+          settings[key] !== applied[key] &&
+          String(settings[key]) !== btn.getAttribute("aria-pressed")
+        )
+          btn.click();
+      }
+      applied = { ...settings };
     };
     fx.onclick = () => {
       enable();
@@ -123,6 +141,17 @@ const GameStage = (() => {
     }
   }
 
+  function victory(state, id, fallback) {
+    const tune = state.show?.styles[id]?.sound;
+    chime(
+      {
+        Brass: [392, 523, 659, 784],
+        Bells: [784, 988, 1175, 1568],
+        Arcade: [330, 660, 494, 988, 1318],
+        Harp: [440, 554, 659, 880, 1108],
+      }[tune] || fallback,
+    );
+  }
   function render(state, mode) {
     const stage = document.querySelector(".display-stage");
     if (!stage) return;
@@ -163,12 +192,17 @@ const GameStage = (() => {
     if (phase === "finished") podium(stage, state);
     if (!fresh) return;
     if (phase === "finished") {
-      chime([392, 494, 587, 784, 988, 1175]);
+      const winner =
+        state.scoring_style === "cooperative"
+          ? null
+          : [...(state.teams || [])].sort((a, b) => b.score - a.score)[0];
+      victory(state, winner?.id, [392, 494, 587, 784, 988, 1175]);
       celebrate(stage);
     } else if (phase === "reveal") {
       const win =
         mode === "bee" || state.last_result?.outcome === "correct" || state.last_result?.correct_guesses > 0;
-      chime(win ? [523, 659, 784, 1046] : [392, 330]);
+      if (win) victory(state, state.active_team_id, [523, 659, 784, 1046]);
+      else chime([392, 330]);
       if (win) celebrate(stage);
     } else if (phase === "prepare" || phase === "question") chime([392, 523]);
   }
@@ -178,5 +212,15 @@ const GameStage = (() => {
     lastTick = key;
     if (remaining <= 3 && remaining > 0) chime([740]);
   }
-  return { render, tick, beeTick, quietMotion };
+  return {
+    render,
+    tick,
+    beeTick,
+    quietMotion,
+    sync: (settings) => sync(settings),
+    fanfare: (stage) => {
+      chime([523, 659, 784, 1046]);
+      celebrate(stage);
+    },
+  };
 })();

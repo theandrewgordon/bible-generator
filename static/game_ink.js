@@ -222,8 +222,11 @@ const GameInk = (() => {
   function watch(state) {
     const board = app.querySelector(".draw-display-panel");
     const turn = state.round?.turn;
-    if (state.phase === "lobby" || (state.round_index === 0 && ["prepare", "round"].includes(state.phase)))
+    if (state.phase === "lobby" || (state.round_index === 0 && ["prepare", "round"].includes(state.phase))) {
       gallery.clear();
+      galleryIndex = -1;
+      gallerySlide = undefined;
+    }
     if (!board || !turn) {
       watched = null;
       return;
@@ -258,32 +261,115 @@ const GameInk = (() => {
       }
       if (role !== "display" || state.phase !== "reveal") return;
       const src = active.version ? canvas.toDataURL() : state.round.drawing;
-      if (src && (active.lines?.length ?? 1)) gallery.set(turn, { src, answer: state.round.answer });
-      if (!active.lines?.length || turn === lastReplay || GameStage.quietMotion()) return;
-      lastReplay = turn;
-      const count = active.lines.reduce((sum, line) => sum + line.length / 2 - 1, 0);
-      const start = performance.now();
-      function replay(now) {
-        if (!canvas.isConnected || active !== watched) return;
-        const fraction = GameStage.quietMotion() ? 1 : Math.min(1, (now - start) / 2200);
-        paint(canvas, active.lines, null, Math.ceil(count * fraction));
-        if (fraction < 1) requestAnimationFrame(replay);
+      if (src && (active.lines?.length ?? 1)) {
+        gallery.set(turn, {
+          src,
+          answer: state.round.answer,
+          round: state.round_index + 1,
+          lines: active.lines,
+        });
       }
-      requestAnimationFrame(replay);
+      if (turn !== lastReplay) {
+        lastReplay = turn;
+        replay();
+      }
     }
     update();
+  }
+
+  function replay(active = watched) {
+    if (!active?.lines?.length || GameStage.quietMotion()) return;
+    const { canvas, lines } = active;
+    const total = lines.reduce((sum, line) => sum + line.length / 2 - 1, 0);
+    const start = performance.now();
+    active.animation = start;
+    function step(now) {
+      if (!canvas.isConnected || active.animation !== start) return;
+      const fraction = GameStage.quietMotion() ? 1 : Math.min(1, (now - start) / 2200);
+      paint(canvas, lines, null, Math.ceil(total * fraction));
+      if (fraction < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function collage() {
+    const sheet = document.createElement("canvas");
+    const cols = Math.min(3, gallery.size);
+    sheet.width = cols * 670;
+    sheet.height = Math.ceil(gallery.size / cols) * 510 + 95;
+    const ctx = sheet.getContext("2d");
+    ctx.fillStyle = "#10264d";
+    ctx.fillRect(0, 0, sheet.width, sheet.height);
+    ctx.fillStyle = "#ffdc74";
+    ctx.font = "bold 36px system-ui";
+    ctx.fillText("Faith Sparks · Family Game Night", 22, 60);
+    app.querySelectorAll(".ink-gallery img").forEach((img, i) => {
+      const x = (i % cols) * 670 + 15,
+        y = Math.floor(i / cols) * 510 + 95;
+      ctx.drawImage(img, x, y, 640, 420);
+      ctx.font = "bold 24px system-ui";
+      ctx.fillStyle = "white";
+      ctx.fillText(img.nextElementSibling.textContent, x, y + 462, 638);
+    });
+    const link = document.createElement("a");
+    link.href = sheet.toDataURL();
+    link.download = "family-game-night.png";
+    link.click();
+  }
+
+  let galleryIndex = -1,
+    gallerySlide;
+  function present(page, favorites, slide) {
+    const details = app.querySelector(".ink-gallery");
+    if (!details) {
+      app
+        .querySelector(".display-final")
+        ?.insertAdjacentHTML("beforeend", "<p>No drawings saved in this TV tab.</p>");
+      return;
+    }
+    if (page === "gallery") {
+      details.open = true;
+      if (gallerySlide !== slide) {
+        galleryIndex = (galleryIndex + 1) % gallery.size;
+        gallerySlide = slide;
+      }
+      const figures = details.querySelectorAll("figure");
+      figures.forEach((figure, index) => figure.classList.toggle("gallery-focus", index === galleryIndex));
+      figures[galleryIndex]?.scrollIntoView({ block: "center" });
+      return;
+    }
+    const winners = [...gallery.values()].filter((g) => favorites.includes(String(g.round)));
+    if (!winners.length) return;
+    app.innerHTML =
+      '<section class="display-stage masterpiece"><h1>Masterpiece of the Night</h1><div></div></section>';
+    for (const item of winners) {
+      const fig = document.createElement("figure");
+      fig.innerHTML = `<figcaption>${escapeHTML(item.answer)}</figcaption>`;
+      const canvas = Object.assign(document.createElement("canvas"), { width: 640, height: 420 });
+      if (item.lines) {
+        fig.prepend(canvas);
+        paint(canvas, item.lines);
+      } else {
+        const img = new Image();
+        img.src = item.src;
+        fig.prepend(img);
+      }
+      app.querySelector(".masterpiece div").append(fig);
+      replay({ canvas, lines: item.lines });
+    }
   }
 
   function showGallery() {
     if (!gallery.size) return;
     const details = document.createElement("details");
     details.className = "ink-gallery";
-    details.innerHTML = `<summary>Tonight’s drawings · ${gallery.size}</summary><div>${Array.from(
+    details.innerHTML = `<summary>Tonight’s drawings · ${gallery.size}</summary><button class="bee-button secondary">Download collage</button><div>${Array.from(
       gallery.values(),
       (item) =>
-        `<figure><img src="${escapeHTML(item.src)}" alt=""><figcaption>${escapeHTML(item.answer)}</figcaption></figure>`,
+        `<figure><img src="${escapeHTML(item.src)}" alt=""><figcaption>#${item.round} · ${escapeHTML(item.answer)}</figcaption></figure>`,
     ).join("")}</div>`;
+    details.querySelector("button").onclick = collage;
     app.querySelector(".display-final")?.append(details);
   }
-  return { editor, attach, watch, showGallery, live: () => Boolean(watched?.version) };
+  return { editor, attach, watch, showGallery, replay, present, live: () => Boolean(watched?.version) };
 })();

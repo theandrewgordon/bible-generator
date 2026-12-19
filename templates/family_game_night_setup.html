@@ -29,7 +29,7 @@
       {% if error %}<p class="setup-error" role="alert">{{ error }}</p>{% endif %}
       {% if is_host_signed_in %}
         <section class="recommended-game" aria-labelledby="recommended-game-heading">
-          <div><span class="section-kicker">Fastest start</span><h2 id="recommended-game-heading">Play the recommended family game</h2><p>{% if owns_complete_game %}15 mixed rounds{% else %}10 free mixed rounds{% endif %}, whole-family difficulty, and standard pacing. Choose the phones you have, then open the lobby.</p></div>
+          <div><span class="section-kicker">Fastest start</span><h2 id="recommended-game-heading">Play the recommended family game</h2><p>{% if owns_complete_game %}14 alternating turns and a shared number challenge{% else %}10 free mixed rounds{% endif %}, whole-family difficulty, and standard pacing. Choose the phones you have, then open the lobby.</p></div>
           <form method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="quick_start" value="1"><fieldset class="journey-device-picker"><legend>Which phones can you use with the shared screen?</legend>
 <label><input type="radio" name="control_mode" value="couch" checked> One phone to pass around · Couch Play</label>
 <label><input type="radio" name="control_mode" value="team_auto"> One phone per team · Team Play</label>
@@ -67,7 +67,7 @@
 
           <fieldset><legend><b>4</b><span>How long?</span></legend><div class="setup-choice-grid three">
             <label><input type="radio" name="round_count" value="10" {% if not owns_complete_game %}checked{% endif %}><span><strong>Quick Game</strong><small>10 rounds</small></span></label>
-            <label class="{% if not owns_complete_game %}locked-choice{% endif %}"><input type="radio" name="round_count" value="15" {% if owns_complete_game %}checked{% else %}disabled{% endif %}><span><strong>Family Game</strong><small>15 rounds{% if not owns_complete_game %} · Complete{% endif %}</small></span></label>
+            <label class="{% if not owns_complete_game %}locked-choice{% endif %}"><input type="radio" name="round_count" value="15" {% if owns_complete_game %}checked{% else %}disabled{% endif %}><span><strong>Family Game</strong><small>15 rounds · Competitive teams share the last question{% if not owns_complete_game %} · Complete{% endif %}</small></span></label>
             <label class="{% if not owns_complete_game %}locked-choice{% endif %}"><input type="radio" name="round_count" value="20" {% if not owns_complete_game %}disabled{% endif %}><span><strong>Big Game Night</strong><small>20 rounds{% if not owns_complete_game %} · Complete{% endif %}</small></span></label>
           </div></fieldset>
 
