@@ -409,17 +409,27 @@ function practice() {
       ${btn('<span class="practiceIcon trophy" aria-hidden="true"></span>Sentence Showdown<small>Choose the word that fits</small>', () => setup())}
     </div></section>`);
 }
-function wordBank() {
+const learningGroups = new Map(bankGroups(deck.map((_, i) => i)));
+function wordBank(category) {
   reset();
-  const p = me(),
-    done = p.studied || [],
-    pending = p.lessons?.[p.lastLesson];
-  const next = pending?.id ?? deck.findIndex((_, i) => !done.includes(i));
-  const index = next < 0 ? 0 : next;
+  const p = me(), ids = learningGroups.get(category);
+  const earned = ids => ids.filter(i => p.words.includes(i)).length;
+  const pending = p.lessons?.[p.lastLesson];
+  const resume = pending && (!ids || ids.includes(pending.id)) ? pending.id : ids?.find(i => p.lessons?.[i]);
+  const tiles = [...learningGroups].map(([name, group]) => {
+    const count = earned(group);
+    return btn(`${picture(group[0])}<span>${name}</span>
+      <small>${count === group.length ? "★ " : ""}${count} of ${group.length} cards</small>
+      <progress aria-hidden="true" max="${group.length}" value="${count}"></progress>`,
+      () => wordBank(name), "learnTile");
+  });
+  const choices = ids?.map(i => btn(`${picture(i)}${deck[i][0]}
+    <small>${p.lessons?.[i] ? "Continue" : p.words.includes(i) ? "✓ Review" : "Learn"}</small>`,
+    () => lesson(i), "learnTile")).join("");
   screen(`<div class="split warmStart">
     <section class="warmGuide">
       <h2>How to Play</h2>
-      <p>Learn a word’s meaning to earn its card for <b>My Word Bank</b>. Then try it in a sentence.</p>
+      <p>Choose a category, then pick a word. Learn its meaning to earn a card for <b>My Word Bank</b>.</p>
       <ol>
         <li>Say the word and its definition <b>3 to 5 times</b>. Use the rhyme to help you remember.</li>
         <li>Fill in the missing words in the definition. Each round adds a blank.</li>
@@ -428,22 +438,13 @@ function wordBank() {
       </ol>
     </section>
     <section class="showdown warm"><h2>Word Bank Building</h2>
-      <div class="lessonGrid">
-        <div>${card(index, true)}</div>
-        <div>
-        <progress aria-label="Words learned" max="${deck.length}" value="${done.length}"></progress>
-        <p>${done.length} of ${deck.length} learned</p>
-        <div class="row">${go((pending ? "Continue" : next < 0 ? "Review" : "Start") + " · " + deck[index][0], () => lesson(index))}
-        <select aria-label="Choose a word" id="pickWord"><option value="">Choose a word</option>
-          ${deck.map(([w], i) => `<option value="${i}">${done.includes(i) ? "✓ " : ""}${w}</option>`).join("")}</select></div>
-      </div>
-    </div>
-      <p>${done.length ? "Try your latest words in Sentence Showdown." : "Earn your first card to play Sentence Showdown."}</p>
-      <div class="row">${btn("‹ Games", practice)}${done.length ? go("Play Sentence Showdown", () => play([user], true)) : ""}</div>
+      ${ids ? `<div class="row">${btn("‹ All categories", () => wordBank())}<h3>${category}</h3></div>` : ""}
+      <p>${esc(p.name)} · ${ids ? earned(ids) : p.words.length} of ${ids?.length ?? deck.length} cards earned</p>
+      ${resume !== undefined ? go("Continue · " + deck[resume][0], () => lesson(resume)) : ""}
+      <p>${ids ? "Pick a word to learn or review." : "Which kind of words would you like to learn?"}</p>
+      <div class="learnGrid">${choices ?? tiles.join("")}</div>
+      <div class="row">${btn("‹ Games", practice)}${p.studied?.length ? go("Play Sentence Showdown", () => play([user], true)) : ""}</div>
     </section></div>`);
-  root.querySelector("#pickWord").onchange = (e) => {
-    if (e.target.value !== "") lesson(Number(e.target.value));
-  };
 }
 const cleanWords = (s) =>
   s
@@ -451,6 +452,7 @@ const cleanWords = (s) =>
     .replace(/[^a-z0-9’']+/g, " ")
     .trim();
 function lesson(id) {
+  const category = questions[id][0];
   reset();
   const p = me(),
     [word, meaning] = deck[id],
@@ -468,7 +470,7 @@ function lesson(id) {
   const stage = step === 0 ? 0 : step <= 3 ? 1 : step - 2;
   function paint(content) {
     screen(`<section class="showdown warm">
-      <div class="row lessonTop">${btn("‹ All words", wordBank)}<h2 class="targetWord"><span>Practice word</span>${esc(word)}</h2><span>${stage + 1} of 4</span></div>
+      <div class="row lessonTop">${btn("‹ " + category, () => wordBank(category))}<h2 class="targetWord"><span>Practice word</span>${esc(word)}</h2><span>${stage + 1} of 4</span></div>
       <div class="lessonGrid${step ? "" : " studyWord"}">
         <div>${card(id, true)}${step ? "" : `<p class="studyExample">${esc(deck[id][2])}</p>`}</div>
         <div><h3>${names[stage]}</h3>${content}</div>
@@ -580,16 +582,20 @@ function lesson(id) {
     delete p.lastLesson;
     save();
     reset();
-    const next = deck.findIndex((_, i) => !done.includes(i));
+    const group = learningGroups.get(category);
+    const count = group.filter(i => p.words.includes(i)).length;
+    const next = group.find(i => !p.words.includes(i));
     screen(`<section class="showdown warm"><div class="lessonGrid"><div>${card(id)}</div>
       <div><h2>★ ${earned ? "You earned a word card!" : "Great review!"}</h2>
       <p><b>${word}</b> ${earned ? "is now in" : "is already in"} My Word Bank.</p>
-      <p>${esc(p.name)} · ${p.words.length} of ${deck.length} cards</p>
+      <p><b>${category}</b> · ${count} of ${group.length} cards earned${count === group.length ? " ★ Complete!" : ""}</p>
+      <p>${esc(p.name)} · ${p.words.length} of ${deck.length} cards overall</p>
       <div class="row">
         ${go("View in My Word Bank", () => collection(id))}
         ${btn("Try it in Sentence Showdown", () => play([user], true))}
-        ${next >= 0 ? btn("Next word · " + deck[next][0], () => lesson(next)) : ""}
-        ${btn("All words", wordBank)}
+        ${next !== undefined ? btn("Next word · " + deck[next][0], () => lesson(next)) : ""}
+        ${btn(category, () => wordBank(category))}
+        ${btn("All categories", () => wordBank())}
       </div></div></div></section>`);
   }
   function hint() {

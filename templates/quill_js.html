@@ -599,9 +599,9 @@ function finish() {
     ${go("Play again", () => practicedMatch ? play([user], true) : setup(second))}</section>`);
 }
 const used = (body, i) => new RegExp("\\b" + deck[i][0] + "\\b", "i").test(body);
-function bankGroups() {
+function bankGroups(cards = me().words) {
   const groups = new Map();
-  for (const id of me().words) {
+  for (const id of cards) {
     const category = questions[id][0];
     if (!groups.has(category)) groups.set(category, []);
     groups.get(category).push(id);
