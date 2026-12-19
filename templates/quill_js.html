@@ -599,48 +599,81 @@ function finish() {
     ${go("Play again", () => practicedMatch ? play([user], true) : setup(second))}</section>`);
 }
 const used = (body, i) => new RegExp("\\b" + deck[i][0] + "\\b", "i").test(body);
-function collection(selected = me().words[0]) {
+function bankGroups() {
+  const groups = new Map();
+  for (const id of me().words) {
+    const category = questions[id][0];
+    if (!groups.has(category)) groups.set(category, []);
+    groups.get(category).push(id);
+  }
+  for (const ids of groups.values()) ids.sort((a, b) => deck[a][0].localeCompare(deck[b][0]));
+  return [...groups].sort(([a], [b]) => a.localeCompare(b));
+}
+function categoryPicker(groups) {
+  return `<select id="category" aria-label="Word category">
+    <option value="">All categories</option>
+    ${groups.map(([name, ids]) => `<option value="${name}">${name} (${ids.length})</option>`).join("")}
+  </select>`;
+}
+function collection(selected) {
   reset();
   const {name, words, entries} = me();
-  const slots = words.map(i => btn(
-    card(i, true) + (entries.some(e => used(e.body, i)) ? '<span class="written" aria-label="Used in writing">✓</span>' : ""),
-    () => {
-      selected = i;
-      root.querySelectorAll(".collectible").forEach((button, index) => {
-        button.setAttribute("aria-pressed", words[index] === i);
-      });
-      const display = root.querySelector(".displayCard");
-      display.querySelector(".wordCard").outerHTML = card(i);
-      display.scrollIntoView({ block: "nearest" });
-    }, "collectible", selected === i,
-  ));
+  const groups = bankGroups();
+  selected ??= groups[0]?.[1][0];
+  const slots = groups.map(([category, ids]) =>
+    `<h3 class="bankHeading">${category}</h3>` + ids.map(i => btn(
+      card(i, true) + (entries.some(e => used(e.body, i)) ? '<span class="written" aria-label="Used in writing">✓</span>' : ""),
+      () => {
+        showCard(i);
+        root.querySelector(".displayCard").scrollIntoView({ block: "nearest" });
+      }, "collectible", selected === i,
+    )).join("")
+  ).join("");
   screen(`<div class="split album"><section><h2>My Word Bank</h2>
     ${esc(name)} · ${words.length} of ${deck.length} collected
     <progress aria-label="Word cards collected" value="${words.length}" max="${deck.length}"></progress>
     ${words.length ? `<div class="row small">
+      ${categoryPicker(groups)}
       <input type="search" id="findWord" aria-label="Find a word" placeholder="Find a word" size="12">
-      <select id="skill" aria-label="Writing skill"><option value="">All skills</option>
-        ${[...new Set(words.map(i => questions[i][0]))].sort().map(skill => `<option>${skill}</option>`).join("")}
-      </select></div><p id="noWords" hidden>No matching cards yet.</p>` : ""}
-    <div class="grid collection">${slots.join("")}
-      ${'<span class="cardBack" aria-hidden="true">✦</span>'.repeat(Math.max(0, 3 - slots.length))}
-    </div>
+      </div><p id="noWords" hidden>No matches. Try another category or word.</p>` : ""}
+    <div class="grid collection">${slots || '<span class="cardBack" aria-hidden="true">✦</span>'.repeat(3)}</div>
     ${go("Word Bank Building", wordBank)} ${me().studied?.length ? btn("Play Sentence Showdown", setup) : ""}</section>
     <section class="displayCard" aria-live="polite">${selected === undefined ? "Finish a definition in Word Bank Building to earn your first card." : card(selected) + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
   if (!words.length) return;
-  const find = root.querySelector("#findWord"), skill = root.querySelector("#skill");
+  const find = root.querySelector("#findWord"), category = root.querySelector("#category");
+  const display = root.querySelector(".displayCard");
+  const tiles = root.querySelectorAll(".collectible");
+  const headings = root.querySelectorAll(".bankHeading");
+  const ordered = groups.flatMap(([, ids]) => ids);
+  const active = root.querySelector(".collectible[aria-pressed=true]");
+  const shelf = root.querySelector(".collection");
+  if (active && active.getBoundingClientRect().bottom > shelf.getBoundingClientRect().bottom) {
+    shelf.scrollTop = active.getBoundingClientRect().top - shelf.getBoundingClientRect().top - 60;
+  }
+  function showCard(id) {
+    selected = id;
+    tiles.forEach((tile, index) => tile.setAttribute("aria-pressed", ordered[index] === id));
+    display.querySelector(".wordCard").outerHTML = card(id);
+  }
   function filter() {
-    let count = 0;
-    root.querySelectorAll(".collectible").forEach((tile, index) => {
-      const i = words[index];
-      tile.hidden = !deck[i][0].includes(find.value.trim().toLowerCase()) ||
-        (skill.value && skill.value !== questions[i][0]);
-      if (!tile.hidden) count++;
+    const query = find.value.trim().toLowerCase();
+    const matches = new Set();
+    let index = 0;
+    groups.forEach(([name, ids], group) => {
+      const before = matches.size;
+      for (const id of ids) {
+        const visible = (!category.value || category.value === name) && deck[id][0].toLowerCase().includes(query);
+        tiles[index++].hidden = !visible;
+        if (visible) matches.add(id);
+      }
+      headings[group].hidden = matches.size === before;
     });
-    root.querySelector("#noWords").hidden = count > 0;
+    root.querySelector("#noWords").hidden = matches.size > 0;
+    display.hidden = !matches.size;
+    if (matches.size && !matches.has(selected)) showCard(matches.values().next().value);
     root.querySelector(".collection").scrollTop = 0;
   }
-  find.oninput = skill.onchange = filter;
+  find.oninput = category.onchange = filter;
 }
 const prompts = [
   ["The Stolen Map", "A pirate must sneak past the sleeping captain. What happens next?"],
@@ -674,6 +707,7 @@ function edit(
   const fields = history
     ? ["Topic sentence", "Two examples", "Closing sentence"]
     : ["Beginning", "Middle", "Ending"];
+  const groups = mode === "words" ? bankGroups() : [];
   const tools =
     mode === "plan"
       ? fields
@@ -688,11 +722,9 @@ function edit(
             .join("")
         : !me().words.length
           ? "Earn cards in Word Bank Building first."
-          : `<label>My cards <select id="wordPicker">
-            <option value="">Choose a word</option>
-            ${[...me().words].sort((a,b) => deck[a][0].localeCompare(deck[b][0]))
-              .map(i => `<option value="${i}" ${word === i ? "selected" : ""}>${deck[i][0]}</option>`).join("")}
-            </select></label>${word === undefined ? "Choose a card" : card(word) + '<div id="status"></div>'}`;
+          : `<div class="row small">${categoryPicker(groups)}
+              <select id="wordPicker" aria-label="Choose a word"></select>
+            </div><div id="bankPreview"></div>`;
   screen(`<div class="split"><section><h3>${prompts[draft.subject][1]}</h3><div class="row">${[
     "Plan",
     "My Word Bank",
@@ -722,7 +754,27 @@ function edit(
         : go("Review →", () => change("check"))
     }</div></section></div>`);
   const picker = root.querySelector("#wordPicker");
-  if (picker) picker.onchange = () => edit(entry, picker.value === "" ? undefined : Number(picker.value), "words", draft);
+  if (picker) {
+    const category = root.querySelector("#category");
+    function preview() {
+      word = picker.value === "" ? undefined : Number(picker.value);
+      root.querySelector("#bankPreview").innerHTML = word === undefined
+        ? "Choose a word to see its card."
+        : card(word) + '<div id="status"></div>';
+      update();
+    }
+    function listWords() {
+      const visible = groups.filter(([name]) => !category.value || name === category.value);
+      picker.innerHTML = '<option value="">Choose a word</option>' + visible.map(([name, ids]) =>
+        `<optgroup label="${name}">${ids.map(i =>
+          `<option value="${i}" ${word === i ? "selected" : ""}>${deck[i][0]}</option>`).join("")}</optgroup>`
+      ).join("");
+      preview();
+    }
+    picker.onchange = preview;
+    category.onchange = listWords;
+    listWords();
+  }
   function update() {
     draft.title = document.querySelector("#title").value;
     draft.body = document.querySelector("#body").value;
