@@ -66,16 +66,26 @@ def test_phone_and_tv(monkeypatch, tmp_path):
             tv.wait_for_selector(".draw-display-panel")
             tv.wait_for_selector(".stage-count")
             tv.wait_for_selector(".stage-count", state="detached")
+            pad.wait_for_selector(".stage-count", state="detached")
+            pad.wait_for_function(
+                "document.querySelector('#draw-status')?.textContent==='Ready to draw'"
+            )
             pad.click('[data-color="6"]')
             pad.click('[data-size="2"]')
             canvas = pad.locator("#draw-canvas")
+            # Center the drawing surface before measuring it. Selecting a brush
+            # can scroll the controls into view while the canvas is offscreen.
+            canvas.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+            canvas.hover()
             rect = canvas.bounding_box()
-            pad.mouse.move(
-                rect["x"] + rect["width"] / 2, rect["y"] + rect["height"] / 2
-            )
+            pixel = "(c)=>c.getContext('2d').getImageData(320,210,1,1).data[0]"
             start = time.monotonic()
             pad.mouse.down()
-            tv.wait_for_selector(".draw-display-panel canvas")
+            assert canvas.evaluate(pixel) == 223, "Phone missed the first stroke"
+            tv.wait_for_function(
+                "document.querySelector('.draw-display-panel canvas')"
+                "?.getContext('2d').getImageData(320,210,1,1).data[0]===223"
+            )
             print("first ink ms", round((time.monotonic() - start) * 1000))
             pad.mouse.move(
                 rect["x"] + rect["width"] * 0.8,
@@ -83,7 +93,6 @@ def test_phone_and_tv(monkeypatch, tmp_path):
                 steps=12,
             )
             pad.mouse.up()
-            pixel = "(c)=>c.getContext('2d').getImageData(320,210,1,1).data[0]"
             assert canvas.evaluate(pixel) == 223
             pad.click('[data-tool="undo"]')
             assert canvas.evaluate(pixel) == 255
