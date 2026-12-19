@@ -284,6 +284,27 @@ def test_guided_practice_and_optional_songs(client):
         def click(action):
             page.locator(f'[data-action="{action}"]').first.click()
 
+        initial_state = client.get(path + "/state").json["state"]
+        page.evaluate("() => { window.speechSynthesis.speak = voice => { window.gospelReading = voice.text } }")
+        page.click("header [data-view=gospel]")
+        click("gospel-next")
+        click("gospel-back")
+        for index, ref in enumerate(("John 3:16", "Romans 3:23", "Romans 5:8",
+                                     "1 Corinthians 15:4", "Ephesians 2:8", "Mark 1:15")):
+            if index:
+                click("gospel-next")
+            assert page.inner_text(".gospel cite") == ref + " · NLT"
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            click("gospel-listen")
+            assert page.inner_text(".gospel .scripture-sheet p") in page.evaluate("window.gospelReading")
+            assert "Computer-generated" in page.inner_text("#gospel-status")
+            click("gospel-listen")
+        assert "trusted grown-up" in page.inner_text(".gospel-family")
+        page.get_by_role("button", name="Read again").click()
+        assert "John 3:16" in page.inner_text(".gospel cite")
+        page.click(".gospel [data-view=home]")
+        assert client.get(path + "/state").json["state"] == initial_state
+
         click("begin")
         assert page.locator(".partners .card").count() == 6
         assert page.locator(".partners button").count() == 18

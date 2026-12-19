@@ -188,6 +188,69 @@
       '<div class="launch"><button data-action="begin"><span aria-hidden="true"></span> Choose your adventure</button>'+resume+'</div>'+
       '<p>'+caption+'</p></div></section>';
   }
+  // Reading the Gospel is independent of saved lessons, scores and mastery.
+  const gospel=[
+    {guide:5,title:'God loves you',ref:'John 3:16',
+      text:'“For this is how God loved the world: He gave his one and only Son, so that everyone who believes in him will not perish but have eternal life.',
+      message:'Gospel means “good news.” The good news begins with God’s love for you. He sent his Son, Jesus, so we can live with him forever.'},
+    {guide:0,title:'We all need forgiveness',ref:'Romans 3:23',
+      text:'For everyone has sinned; we all fall short of God’s glorious standard.',
+      message:'Sin means going our own way instead of God’s way. When we lie or hurt someone, we sin. Sin separates us from God. Every one of us needs his forgiveness.'},
+    {guide:4,title:'Jesus died for us',ref:'Romans 5:8',
+      text:'But God showed his great love for us by sending Christ to die for us while we were still sinners.',
+      message:'Jesus never sinned. He loved us so much that he gave his life on the cross for our sins. He took our place so we could be forgiven and brought back to God.'},
+    {guide:1,title:'Jesus is alive',ref:'1 Corinthians 15:4',
+      text:'He was buried, and he was raised from the dead on the third day, just as the Scriptures said.',
+      message:'After Jesus died, his friends laid him in a tomb. On the third day, God raised him from the dead. This is called the resurrection. Jesus defeated death and is alive today!'},
+    {guide:2,title:'God gives us a gift',ref:'Ephesians 2:8',
+      text:'God saved you by his grace when you believed. And you can’t take credit for this; it is a gift from God.',
+      message:'Grace is God’s kindness that we haven’t earned. We can’t earn salvation by doing good things or memorizing Bible verses. We receive God’s gift by trusting Jesus.'},
+    {guide:3,title:'Turn to Jesus and believe',ref:'Mark 1:15',
+      text:'“The time promised by God has come at last!” he announced. “The Kingdom of God is near! Repent of your sins and believe the Good News!”',
+      message:'Repent means to turn away from sin and turn to God. You can tell God what you’ve done wrong, ask him to forgive you, and trust Jesus, who died for you and rose again. Ask him to help you follow him each day.'}
+  ];
+  let gospelPage=0;
+  function gospelHtml(){
+    const part=gospel[gospelPage],last=gospelPage===gospel.length-1;
+    return `<section class="panel lesson gospel" aria-labelledby="gospel-title"><div class="panel-inner">
+      <div class="gospel-heading">${portrait(part.guide)}<div>
+        <div>THE GOSPEL · ${gospelPage+1} of ${gospel.length} · ${guides[part.guide].name}</div>
+        <h2 id="gospel-title" tabindex="-1">${h(part.title)}</h2>
+      </div></div>
+      <div class="scripture-sheet"><p>${h(part.text)}</p><cite>${h(part.ref)} · NLT</cite></div>
+      <p class="gospel-message">${h(part.message)}</p>
+      ${last?'<p class="gospel-family">You can pray in your own words. If you have questions, ask a parent, a trusted grown-up, or a pastor to read the Gospel of John with you.</p>':''}
+      <div class="actions center">
+        ${gospelPage?'<button class="btn secondary" data-action="gospel-back">← Back</button>':''}
+        ${window.speechSynthesis&&window.SpeechSynthesisUtterance?'<button class="btn secondary" data-action="gospel-listen">Listen</button>':''}
+        ${last?'<button class="btn" data-view="home">Return home</button>':'<button class="btn" data-action="gospel-next">Next →</button>'}
+      </div>
+      <div class="lesson-progress" role="status" id="gospel-status"></div>
+      <div class="lesson-links"><button class="btn" data-view="${last?'gospel':'home'}">${last?'Read again':'Return home'}</button></div>
+    </div></section>`;
+  }
+  function listenToGospel(){
+    const button=screenEl.querySelector('[data-action=gospel-listen]');
+    const status=screenEl.querySelector('#gospel-status');
+    if(!sound){status.textContent='Turn sound on to listen.';return;}
+    if(button.dataset.playing){
+      window.speechSynthesis.cancel();
+      delete button.dataset.playing;
+      button.textContent='Listen';status.textContent='';return;
+    }
+    const part=gospel[gospelPage];
+    button.dataset.playing='yes';
+    button.textContent='Stop';
+    status.textContent='Computer-generated voice';
+    function finish(message){
+      if(!button.isConnected||!button.dataset.playing)return;
+      delete button.dataset.playing;
+      button.textContent='Listen';status.textContent=message;
+    }
+    const spokenRef=part.ref.replace(/^1 /,'First ').replace(/(\d+):(\d+)/,'chapter $1, verse $2');
+    readVerse([part.title+'.',spokenRef+'.',part.text,guides[part.guide].name+' says,',part.message,screenEl.querySelector('.gospel-family')?.textContent].filter(Boolean).join(' '),
+      ()=>finish(''),()=>finish('The voice couldn’t play. You can still read together.'));
+  }
   function beginAdventure(){
     setView('guides');
   }
@@ -871,11 +934,12 @@
     const subject=view==='choose'||(activeVerse&&guide.refs.includes(starterKey(activeVerse)))?guide.topic:'Verse practice';
     document.getElementById('partner').innerHTML=['briefing','result','choose','warm'].includes(view)
       ? portrait(guide.index)+'<strong>'+guide.name+' · '+h(subject)+'</strong><span class="sky-motif" aria-hidden="true">✧　✦　✧</span>' : '';
-    const pages={discussion:discussionHtml,home:landing,workshop,guides:guidePicker,mode:modeHtml,players:playersHtml,verses:versesHtml,form:verseForm,log:logHtml,history:historyHtml,help:helpHtml,choose:verseChoose,briefing:briefing,round:roundHtml,result:resultHtml};
+    const pages={gospel:gospelHtml,discussion:discussionHtml,home:landing,workshop,guides:guidePicker,mode:modeHtml,players:playersHtml,verses:versesHtml,form:verseForm,log:logHtml,history:historyHtml,help:helpHtml,choose:verseChoose,briefing:briefing,round:roundHtml,result:resultHtml};
     if(view==='warm')warmHtml();
     else screenEl.innerHTML=(pages[view]||landing)();
     if(view==='warm' && screenEl.getBoundingClientRect().bottom>innerHeight)screenEl.scrollIntoView({block:'start'});
     else if(view!=='round'||!round?.selected.length)window.scrollTo(0,0);
+    if(view==='gospel')document.getElementById('gospel-title').focus({preventScroll:true});
     if(view==='players'){
       const a=document.getElementById('team-a'),b=document.getElementById('team-b'),solo=document.getElementById('solo-player');
       if(a)a.value=teams[0];if(b)b.value=teams[1];if(solo)solo.value=playerId;
@@ -902,6 +966,11 @@
       setView('discussion');return;
     }
     if(action==='nlt'){openStarter(Number(value));return;}
+    if(action==='gospel-listen'){listenToGospel();return;}
+    if(action==='gospel-next'||action==='gospel-back'){
+      gospelPage=Math.max(0,Math.min(gospel.length-1,gospelPage+(action==='gospel-next'?1:-1)));
+      setView('gospel');return;
+    }
     if(action==='begin'){mode='solo';beginAdventure();return;}
     if(action==='resume'){resumeAdventure();return;}
     if(action==='sound'){
@@ -909,6 +978,7 @@
       const toggle=document.getElementById('sound');
       toggle.textContent=sound?'Sound on':'Sound off';
       toggle.setAttribute('aria-pressed',String(sound));
+      if(view==='gospel'){setView('gospel');return;}
       if(view==='warm' && screenEl.querySelector('#narration')){setView('warm');return;}
       if(!sound)window.speechSynthesis?.cancel();
       chime();return;
@@ -980,6 +1050,7 @@
   document.addEventListener('click',function(e){
     const el=e.target.closest('[data-action], [data-view]');
     if(!el||!root.contains(el))return;
+    if(el.dataset.view==='gospel')gospelPage=0;
     if(el.dataset.view){if(errorLoading)return;if(el.dataset.view==='verses'||el.dataset.view==='log')mode='solo';setView(el.dataset.view);return;}
     handle(el.dataset.action,el.dataset.value);
   });
