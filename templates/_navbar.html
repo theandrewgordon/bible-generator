@@ -22,7 +22,10 @@
   <div class="logo-nav">
     <a href="/" class="logo brand-lockup" aria-label="Faith Sparks{% if g.site_kind == 'learning' %} Learning{% endif %} home">
       {% if g.site_kind == 'learning' %}
-      <img class="learning-logo" src="{{ url_for('static', filename='learning-logo.svg', v=static_v|default(1)) }}" width="402" height="100" alt="Faith Sparks Learning">
+      <span class="learning-signature">
+        <img class="learning-logo" src="{{ url_for('static', filename='learning-logo.svg', v=static_v|default(1)) }}" width="402" height="100" alt="Faith Sparks Learning">
+        <span class="learning-motto">for the love of learning; to the glory of GOD</span>
+      </span>
       {% else %}
       <span class="brand-mark" aria-hidden="true">✦</span><span class="brand-name">Faith Sparks</span>
       {% endif %}

@@ -12,7 +12,7 @@
   <body class="bee-body">
     <header class="bee-header">
       <a class="bee-brand" href="{{ url_for('act_it_out.hub') }}">
-        <span class="faithsparks-wordmark">Faith<span>Sparks</span></span>
+        {% if g.site_kind == 'learning' %}<img src="{{ url_for('static', filename='learning-book-192.png', v=static_v|default(1)) }}" width="28" height="28" alt="" style="vertical-align:middle">{% endif %}<span class="faithsparks-wordmark">Faith<span>Sparks</span></span>
         <span class="brand-divider"></span>
         <strong>{{ game_title|default('Act It Out') }}</strong>
       </a>

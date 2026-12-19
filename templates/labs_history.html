@@ -109,7 +109,7 @@ dialog p { margin:6px 0 }
 </style>
 </head>
 <body class="welcome">
-<header><nav><a href="/">← Faith Sparks Learning</a><small>Admin-only preview</small></nav></header>
+<header><nav><a href="/"><img src="{{ url_for('static', filename='learning-book-192.png', v=static_v|default(1)) }}" width="36" height="36" alt="" style="vertical-align:middle"> Faith Sparks Learning</a><small>Admin-only preview</small></nav></header>
 <main>
 <div class="book">
 <aside>
@@ -148,7 +148,7 @@ dialog p { margin:6px 0 }
   <small class="rules">Solve with 1 clue for 3 points, 2 clues for 2, or 3 clues for 1.</small>
 </article>
 </div>
-<footer><a href="/labs">Back to Labs</a><span>Faith Sparks Learning</span></footer>
+<footer><a href="/labs">Back to Labs</a><span><img src="{{ url_for('static', filename='learning-book-192.png', v=static_v|default(1)) }}" width="36" height="36" alt="" style="vertical-align:middle"> Faith Sparks Learning</span></footer>
 </main>
 <dialog id="key" aria-label="Question bank and answer key">
   <div class="row"><button id="print">Print answer key</button><button id="close">Close</button></div>

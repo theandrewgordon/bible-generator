@@ -68,3 +68,51 @@ nav.labs-family > div a { font-size: 14px }
   width: clamp(215.8px, 27.3vw, 265.2px);
   height: auto;
 }
+
+.learning-signature {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  white-space: normal;
+  text-align: center;
+}
+.learning-motto {
+  font: italic 500 1rem/1.25 Georgia, serif;
+  letter-spacing: normal;
+  text-transform: none;
+  text-wrap: balance;
+  margin: .3rem 0 .75rem;
+}
+.main-header .learning-motto {
+  color: #fff3cf;
+  font-size: clamp(.8rem, 1.1vw, .875rem);
+  margin: 0;
+  max-width: 265px;
+}
+.site-footer .learning-footer-link {
+  color: inherit;
+  font-weight: bold;
+  text-decoration: none;
+}
+.lh-footer .lh-footer-brand { white-space: normal }
+.lh-footer p { font-style: italic; text-wrap: balance }
+
+/* Standalone games share this stylesheet, including the compiled labs. */
+nav.labs-family .labs-brand > span[aria-hidden="true"],
+.game-bar > a:first-child::before,
+.masthead > a:first-child::before,
+.quill-nav > a:first-child::before,
+.transparent-lobby > .subtitle:first-child::before,
+.lab-notices::before,
+footer#notice::before,
+.masthead + main > footer::before {
+  content: "";
+  display: inline-block;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  vertical-align: middle;
+  margin-right: .35rem;
+  background: url("learning-book-192.png") center / contain no-repeat;
+  font-size: 0;
+}

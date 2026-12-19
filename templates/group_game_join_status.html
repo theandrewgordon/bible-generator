@@ -11,7 +11,7 @@
   <body class="bee-body join-body">
     <main class="join-screen">
       <a class="bee-brand centered" href="{{ url_for('act_it_out.family_game_night') }}">
-        <span class="faithsparks-wordmark">Faith<span>Sparks</span></span>
+        {% if g.site_kind == 'learning' %}<img src="{{ url_for('static', filename='learning-book-192.png', v=static_v|default(1)) }}" width="28" height="28" alt="" style="vertical-align:middle">{% endif %}<span class="faithsparks-wordmark">Faith<span>Sparks</span></span>
         <strong>Family Game Night</strong>
       </a>
       <section class="join-card">

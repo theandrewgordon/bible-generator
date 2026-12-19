@@ -13,7 +13,7 @@
   <body class="bee-body room-body" data-room-code="{{ code }}" data-role="{{ role }}">
     <header class="bee-header room-header">
       <a class="bee-brand" href="{{ url_for('bible_bee.home') }}">
-        <span class="faithsparks-wordmark">Faith<span>Sparks</span></span>
+        {% if g.site_kind == 'learning' %}<img src="{{ url_for('static', filename='learning-book-192.png', v=static_v|default(1)) }}" width="28" height="28" alt="" style="vertical-align:middle">{% endif %}<span class="faithsparks-wordmark">Faith<span>Sparks</span></span>
         <span class="brand-divider"></span>
         <strong>Family Bible Bee</strong>
       </a>
