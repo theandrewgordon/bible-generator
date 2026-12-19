@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#163e35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Faith Sparks">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/family-mode.webmanifest">
+<link rel="apple-touch-icon" href="/static/learning-book-192.png">
+<link rel="icon" href="/static/learning-book.ico">
+<title>Family Mode · Faith Sparks</title>
+<style>
+@font-face{font-family:Trail;src:url('/static/learning-home/paint/fraunces.woff2') format('woff2');font-display:swap}
+*{box-sizing:border-box}body{background:#faf6eb;color:#163e35;margin:0;font:600 18px system-ui,sans-serif}
+header,nav,header a,.story,summary{display:flex;align-items:center;gap:1vw}header{background:#163e35;color:#fff8e6;justify-content:space-between;padding:12px 4vw;padding-top:max(12px,env(safe-area-inset-top))}
+a{color:inherit;text-decoration:none;touch-action:manipulation}a:focus-visible,summary:focus-visible{outline:4px solid #df8721;outline-offset:3px}
+.brand,h1,b{font-family:Trail,Georgia,serif}.brand{font-size:clamp(21px,2.3vw,36px)}.brand img{width:48px;border-radius:13px}
+nav a,summary{padding:12px 18px;border:1px solid #ffffff59;border-radius:28px;font-size:16px;cursor:pointer}nav a:last-child{background:#fae4b6;color:#163e35}
+main{max-width:1500px;margin:auto;padding:3vh 4vw max(28px,env(safe-area-inset-bottom))}
+h1{font-size:clamp(32px,4vw,60px);letter-spacing:-.04em;margin:0 0 2.5vh;line-height:1.1}
+.games,.stories{display:grid;gap:1.5vw;grid-template-columns:repeat(auto-fit,minmax(21%,1fr))}
+.game,.story{overflow:hidden;background:#fffdf7;border-radius:22px;border:1px solid #dedbcc;box-shadow:0 4px 0 #e9e2d2}
+.game img{display:block;width:100%;height:clamp(142px,27vh,295px);object-fit:cover;object-position:center}
+.game b{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:1.2vw;font-size:clamp(19px,1.95vw,32px);line-height:1.13;min-height:80px}
+.game b:after{content:'→';color:#9c561c}a:active{transform:scale(.98)}h2{font-size:15px;text-transform:uppercase;letter-spacing:.13em;margin:3.6vh 0 1.6vh;color:#536958}
+.stories{grid-template-columns:repeat(3,1fr)}.story{padding:1vh 1.3vw;font-size:clamp(17px,1.6vw,25px);background:#e7ecdc}.story:nth-child(2){background:#fae9c9}.story:last-child{background:#e4edf2}.story img{width:clamp(50px,5.3vw,82px);height:clamp(50px,5.3vw,82px);object-fit:contain}
+details{margin:2.6vh auto 0;font-size:16px;font-weight:450;line-height:1.55}summary{display:inline-flex;font-weight:600;border:1px solid #bdcbbd;padding:9px 17px}summary:before{content:"+"}details[open] summary:before{content:"−"}
+@media(max-width:850px){.games{grid-template-columns:repeat(2,1fr)}.game b{padding:14px;min-height:65px}.game img{height:19vh}.brand img{width:36px}.story{font-size:16px;flex-direction:column;text-align:center}nav a{font-size:14px;padding:11px}.games,.stories{gap:12px}}
+@media(max-width:560px){header{flex-wrap:wrap;gap:12px}.brand{font-size:20px}.brand img{display:none}nav{gap:6px}.game b{font-size:17px;padding:9px}.game img{height:135px}.stories{grid-template-columns:1fr}.story{flex-direction:row;gap:12px;padding:6px 16px}.game b:after{display:none}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/static/learning-book-192.png" alt="">Faith Sparks</a>
+<nav><a href="/">Home</a><a href="/labs/family">Learners</a></nav></header>
+<main>
+<h1>What shall we play?</h1>
+{% set covers = [('math-fact-rally','Math Fact Adventure','math-fact-adventure'),('latin-quest','Latin Quest','latin-rowdy'),('grammar-grove','Grammar Grove','grammar-bonnie'),('geo-detectives','Geo You Know','geo-you-know')] %}
+<div class="games">
+{% for key,title,art in covers %}{% for game in games if game.id == key %}
+<a class="game" href="{{ game.path }}"><img src="/static/learning-home/{{ art }}.webp" alt=""><b>{{ title }}</b></a>
+{% endfor %}{% endfor %}
+</div>
+<h2>Play together</h2>
+<div class="stories">
+{% for path,title,art in [('/family-bible-bee','Family Bible Bee','bible-bee'),('/family-game-night','Family Game Night','game-night'),('/labs/scroll-quest','Scroll Quest','scroll-quest')] %}
+<a class="story" href="{{ path }}"><img src="/static/learning-home/icons/{{ art }}.webp" alt="">{{ title }}</a>
+{% endfor %}
+</div>
+<details><summary>Install Family Mode</summary>
+<p>On iPhone or iPad, open this page in Safari. Tap Share, choose Add to Home Screen, turn on Open as Web App if offered, then tap Add.</p>
+<p>On Android, open this page in Chrome and use the menu to add it to your Home screen. On a computer, use the install icon in Chrome or Edge if available, or choose Add to Dock in Safari on Mac.</p>
+</details>
+</main></body></html>

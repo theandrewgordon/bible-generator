@@ -439,6 +439,37 @@ def cache_versioned_vendor_assets(response):
     return response
 
 
+@app.get("/.well-known/assetlinks.json")
+def learning_android_links():
+    if g.site_kind != "learning":
+        abort(404)
+    return jsonify([{
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "learning.faithsparks.app",
+            "sha256_cert_fingerprints": [
+                "17:A5:EE:22:C0:FF:96:E5:53:34:28:4F:49:BC:62:B8:FB:3C:63:6A:C3:0E:FD:FB:B0:C1:F4:72:39:98:46:CF"
+            ],
+        },
+    }])
+
+
+@app.get("/family-mode.webmanifest")
+def family_mode_manifest():
+    if g.site_kind != "learning":
+        abort(404)
+    response = jsonify(
+        name="Faith Sparks Family", short_name="Faith Sparks",
+        id="/family-mode", start_url="/family-mode", scope="/",
+        display="standalone", background_color="#faf6eb", theme_color="#163e35",
+        icons=[dict(src=f"/static/learning-book-{size}.png", sizes=f"{size}x{size}", type="image/png")
+               for size in (192, 512)],
+    )
+    response.mimetype = "application/manifest+json"
+    return response
+
+
 @app.route('/manifest.webmanifest')
 def pwa_manifest():
     """Serve the PWA manifest with minimal caching for quick updates."""

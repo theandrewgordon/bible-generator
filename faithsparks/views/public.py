@@ -175,6 +175,17 @@ def index():
     )
 
 
+@bp.get("/family-mode")
+def family_mode():
+    if g.site_kind != "learning":
+        abort(404)
+    admin = bool(_learning_admin_email())
+    games = [game for game in learning_adventures() if admin or not game.get("admin_only")]
+    response = make_response(render_template("family_mode.html", games=games))
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @bp.route('/about')
 def about():
     return render_template('about.html')
