@@ -71,7 +71,7 @@ function install(){
  }
  const player=S.players?.find(p=>p.joined),tasks={};for(const [id,value]of Object.entries(S.tasks||{}))tasks[id]=value.count||0;
  const plan=window.SQJourney?.scripts[S.level.id];
- if(plan?.when==='whole'){
+ if(plan?.when==='whole'&&(S.storyRoute||S.level.solemn)){
   for(const id of Object.keys(tasks))delete tasks[id];
   plan.steps.forEach((_,i)=>tasks['scene'+i]=S.phase==='results'||i<S.episode?.index?1:0);
  }

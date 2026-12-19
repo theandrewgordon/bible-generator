@@ -6,7 +6,7 @@ const LEVEL = {
   bibleConnection: { passage: 'Revelation 19–20', text: 'John saw Jesus return as King. He judges justly. Satan is defeated, the dead are raised for judgment and the book of life is opened. This is a serious part of the vision.' },
   time: 'sunset', trails: true, leafIcon: '⭐', leafShape: 'star', leafColor: 0xffcf55,
   spawn: [0,48], bounds: {minX:-20,maxX:20,minZ:-45,maxZ:53},
-  startMessage: 'Find the gold stairs. Jump onto each lookout and read its banner.',
+  startMessage: 'Follow John’s vision from one lookout to the next. Watch what changes beyond the steps.',
   intro: [{ text: 'And he hath on his vesture and on his thigh a name written, KING OF KINGS, AND LORD OF LORDS.', ref: 'Revelation 19:16' }],
   introStory: [
     { title: 'In our game', text: 'Climb three terraces to see pictures from John’s vision. We listen to what Jesus does. No player judges anyone or earns a place in the book of life.' }
@@ -50,9 +50,40 @@ const LEVEL = {
       sign(u,y+2,v-1.4,name,'Revelation '+ref);
       const light=star(u,y+4.45,v-1.55,.54);light.visible=false;
       const post={stairs,light};
-      api.interact({x:u,y,z:v,r:2,vRange:.65,label:'Read · '+name,
+      if(window.SQJourney){
+        flag.visible=false;
+        const T=api.THREE,view=new T.Group();view.position.set(u,y+1,v-5);api.add(view);view.visible=false;
+        function part(x,y,z,w,h,d,c){
+          const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.mat(c));m.position.set(x,y,z);view.add(m);return m;
+        }
+        if(!i){
+          const horse=api.animalMesh('horse');
+          horse.traverse(m=>{
+            if(![0xa0663a,0x8a5530,0x7a4a2a,0x3b2414].includes(m.material?.color?.getHex()))return;
+            m.material=m.material.clone();
+            m.material.color.setHex(m.material.color.getHex()===0xa0663a?0xfffbee:0xd9d4c6);
+          });
+          horse.rotation.y=1.25;horse.position.y=-.24;view.add(horse);
+          const rider=api.storyPerson(0xfaf6ee,0xc48727,1.23,{beard:true,register:false});rider.position.y=1.38;view.add(rider);
+          for(let j=0;j<3;j++)part(0,3.42+j*.11,0,.85,.085,.85,0xffc235);
+        }else if(i===1){
+          for(let j=0;j<12;j++){
+            const link=new T.Mesh(new T.TorusGeometry(.43,.095,6,14),api.mat(0x574570));
+            link.rotation.x=j%2?1.04:0;link.position.set((j-5.5)*.69,1+Math.abs(j-5.5)*.28,0);view.add(link);
+          }
+        }else{
+          part(0,2,-.9,2.4,3.25,.5,0xfffbef);part(0,1,0,3,.46,2,0xfffbef);
+          for(const a of [-1,1]){
+            part(a*1.2,1.3,0,.46,1.5,2,0xf7cb72);
+            part(a*1.05,.64,1.6,2.08,.33,1.46,0x90375a);
+            part(a*1.05,.86,1.6,2,.14,1.4,0xffefa7);
+          }
+        }
+        post.view=view;
+      }
+      api.interact({x:u,y,z:v,r:2,vRange:.65,label:window.SQJourney?'Look out · '+name:'Read · '+name,
         available:()=>!light.visible&&(!i||LEVEL.posts[i-1].light.visible),
-        use(){light.visible=true;flag.material=light.material;api.task('look');api.bell(i+2);api.story([{title:name+' · Revelation '+ref,text}]);}});
+        use(){if(post.view)post.view.visible=true;light.visible=true;flag.material=light.material;api.task('look');api.bell(i+2);api.story([{title:name+' · Revelation '+ref,text}]);}});
       return post;
     });
     api.leaves(trail);
@@ -71,7 +102,7 @@ const LEVEL = {
           { title: 'The second death', text: 'Death and hell were thrown into the lake of fire. John calls this the second death. Anyone whose name was missing from the book of life was thrown into the lake of fire too. Read Revelation 20:14–15.' },
           { title: 'What John saw next', text: 'Evil does not have the last word. Next John saw a new heaven and a new earth, where God will live with His people.' },
           { text: 'And I saw the dead, small and great, stand before God; and the books were opened: and another book was opened, which is the book of life: and the dead were judged out of those things which were written in the books, according to their works.', ref: 'Revelation 20:12' }
-        ],()=>{this.returned=api.time;});
+        ].slice(window.SQJourney?2:0),()=>{this.returned=api.time;});
       }
       return this.returned!==undefined&&api.time-this.returned>1.5;
     }

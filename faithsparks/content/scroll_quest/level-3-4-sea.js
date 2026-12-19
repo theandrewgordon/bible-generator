@@ -55,7 +55,7 @@ const LEVEL = {
   spawn: [0, 36],
   bounds: { minX: -19, maxX: 19, minZ: -76, maxZ: 42 },
   rim: false,                                                          // (the sea floor: no grassy bank at the edges)
-  startMessage: 'Help the travellers and pick up the bundles they dropped on the way! Follow the golden arrow ↓',
+  startMessage: 'The way is open! Help the families cross together. Dropped bundles are optional.',
 
   intro: [
     { text: 'Fear ye not, stand still, and see the salvation of the LORD, which he will shew to you to day:', ref: 'Exodus 14:13' },
@@ -539,7 +539,7 @@ const LEVEL = {
     const cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const todo = [];
     SEA.travellers.forEach((f) => { if (f.state === 'idle') todo.push([f.pos.x, f.pos.y + 1.5, f.pos.z]); });
-    SEA.bundles.forEach((b) => { if (!b.delivered && !b.got && !b.holder) todo.push([b.x, b.y + 1, b.z]); });
+    if(!window.SQJourney)SEA.bundles.forEach((b) => { if (!b.delivered && !b.got && !b.holder) todo.push([b.x, b.y + 1, b.z]); });
     if (!todo.length) return [SEA.SHORE[0], api.terrain(0, SEA.SHORE[1]) + 1, SEA.SHORE[1]];   // lead followers home
     todo.sort((a, b) => Math.hypot(a[0] - cx, a[2] - cz) - Math.hypot(b[0] - cx, b[2] - cz));
     return todo[0];

@@ -219,8 +219,10 @@ const LEVEL = {
   },
 
   // the ship runs aground; boards appear; God keeps everyone safe
+  afterEpisode(){STORM.mealShared=true;},
   _aground(api) {
     STORM.aground = true;
+    if(window.SQJourney)api.camZone({minX:-10,maxX:10,minZ:1,maxZ:14,yaw:1.3,height:7,back:15,focus:[0,1,7],pull:.18});
     STORM.bow.show(false);
     STORM.boards.forEach((b) => { b.mesh.visible = true; b.platform.on = true; });
     STORM.shoreZone.show(true);
@@ -239,7 +241,7 @@ const LEVEL = {
   _ashore(api) {
     if (STORM.cd && !STORM.cd.over) { STORM.cd.stop(); api.activePlayers().forEach((p) => api.servant(p, 3, 'for reaching the beach in time!')); }
     api.story([
-      { art: '🏝️', text: 'And the rest, some on boards, and some on broken pieces of the ship. And so it came to pass, that they escaped all safe to land.', ref: 'Acts 27:44' }
+      { art: '🏝️', title:'All 276 reached land!', text: 'And the rest, some on boards, and some on broken pieces of the ship. And so it came to pass, that they escaped all safe to land.', ref: 'Acts 27:44' }
     ], () => api.toast('🔥 The islanders showed great kindness and kindled a fire (Acts 28:2). Gather sticks for it!', 4000));
   },
 
@@ -286,7 +288,7 @@ const LEVEL = {
       });
     }
     // everyone gathered with Paul and the ship lightened: bread, then the ship runs aground
-    if (!STORM.fed && api.taskDone('gather') && api.taskDone('lighten')) {
+    if (!STORM.fed && (!window.SQJourney||STORM.mealShared) && api.taskDone('gather') && api.taskDone('lighten')) {
       STORM.fed = true;
       api.story([
         { art: '😊', title: 'Be of good cheer', text: 'Wherefore, sirs, be of good cheer: for I believe God, that it shall be even as it was told me.', ref: 'Acts 27:25' }

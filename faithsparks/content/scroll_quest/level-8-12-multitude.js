@@ -6,7 +6,7 @@ const LEVEL = {
   bibleConnection: { passage: 'Revelation 6–7', text: 'John saw people from every nation standing before God and the Lamb. They came through terrible suffering. They held palm branches and praised God for saving them.' },
   time: 'day', trails: true, leafIcon: '⭐', leafShape: 'star', leafColor: 0xffcf55,
   spawn: [0,48], bounds: {minX:-20,maxX:20,minZ:-45,maxZ:53},
-  startMessage: 'Follow the blue channels. Turn each bend so the water reaches the palms.',
+  startMessage: 'Follow the palms and listen. Who are the people in white?',
   intro: [{ text: 'And cried with a loud voice, saying, Salvation to our God which sitteth upon the throne, and unto the Lamb.', ref: 'Revelation 7:10' }],
   introStory: [
     { title: 'In our game', text: 'Turn the channels to guide water through three gardens. The streams remind us of the living waters in John’s vision.' }
@@ -43,6 +43,20 @@ const LEVEL = {
         bar(7*dir+a*1.6,1.65,z-2,.07,2,.07,0x558e46);
         for(let k=-2;k<=2;k++)bar(7*dir+a*1.6+k*.17,2.6,z-2,.2,1.1,.12,0x76ad46).rotation.z=-k*.32;
       }
+      if(window.SQJourney){
+        const lines=[
+          ['The multitude','People from every nation, tribe, people and language stood before the throne and the Lamb. They wore white and carried palm branches.'],
+          ['The elder’s question','An elder asked who they were. John answered that the elder knew. These people had come out of great tribulation. Their robes were washed white in the blood of the Lamb.'],
+          ['The Lamb will shepherd them','They will never hunger or thirst again. The Lamb will lead them to living water. God will wipe away every tear.']
+        ];
+        const [title,text]=lines[i];sign(0,3,z-3,title,'Walk to the palms');
+        garden.x=7*dir;
+        api.interact({x:garden.x,z,r:2.65,priority:4,label:i===1?'Answer the elder':'Listen · '+title,
+          available:()=>!garden.full&&api.taskCount('water')===i,
+          use(){if(garden.full)return;garden.full=true;pool.material=stream.material=api.mat(blue);
+            api.task('water');api.story([{art:'🌿',title,text}]);}});
+        trail.push([garden.x,z]);return garden;
+      }
       sign(0,3,z-3,'Turn the channels','Blue must reach the palms');
       for(let k=0;k<7;k++)trail.push([dir*(k-3),z+12-k*4]);
       garden.wheels=[-1,1].map((a,j)=>{
@@ -67,7 +81,7 @@ const LEVEL = {
     });
     api.leaves(trail);
   },
-  objective(){const w=LEVEL.gardens.find(g=>!g.full)?.wheels.find(w=>w.pipe.rotation.y);return w?[w.x,1,w.z]:null;},
+  objective(){if(window.SQJourney){const g=LEVEL.gardens.find(v=>!v.full);return g?[g.x,1,g.z]:null;}const w=LEVEL.gardens.find(g=>!g.full)?.wheels.find(w=>w.pipe.rotation.y);return w?[w.x,1,w.z]:null;},
 
   finale: {
     beacon:[0,2,-38],
@@ -80,7 +94,7 @@ const LEVEL = {
           { title: 'What did they come through?', text: 'An elder told John that these people came out of great tribulation. They had suffered terribly. Their robes were made white in the blood of the Lamb.' },
           { title: 'No more hunger', text: 'They praised God and the Lamb for saving them. They would never again suffer hunger or thirst.' },
           { text: 'For the Lamb which is in the midst of the throne shall feed them, and shall lead them unto living fountains of waters: and God shall wipe away all tears from their eyes.', ref: 'Revelation 7:17' }
-        ],()=>{this.returned=api.time;});
+        ].slice(window.SQJourney?2:0),()=>{this.returned=api.time;});
       }
       return this.returned!==undefined&&api.time-this.returned>1.5;
     }

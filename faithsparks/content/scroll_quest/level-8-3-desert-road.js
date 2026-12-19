@@ -180,17 +180,25 @@ const LEVEL = {
       D.s = Math.min(D.restS, D.s + dt * 1.5);
       if (D.s >= D.restS) D.phase = 'wait';
     }
+    if(window.SQJourney&&!D.heard&&api.near(ch.pos.x,ch.pos.z,7).length){
+      D.heard=true;api.toast('A voice reading Isaiah! Run alongside and jump onto the chariot.',3500);
+    }
     if ((D.phase === 'drive' || D.phase === 'wait') && aboard.length) {
       D.phase = 'told';
       api.task('catch'); aboard.forEach((p) => api.servant(p, 5, 'for running to the chariot!'));
       api.sfx('fanfare');
-      api.story([
+      if(window.SQJourney)D.phase='ride';
+      else api.story([
         { art: '📜', title: 'He was reading Isaiah', text: 'The place of the scripture which he read was this, He was led as a sheep to the slaughter; and like a lamb dumb before his shearer, so opened he not his mouth:', ref: 'Acts 8:32' },
         { art: '💬', title: 'He preached unto him Jesus', text: 'Then Philip opened his mouth, and began at the same scripture, and preached unto him Jesus.', ref: 'Acts 8:35' }
       ], () => { D.phase = 'ride'; api.toast('🐎 "Philip ran thither" (Acts 8:30) and sat with him. Ride along! The chariot moves while someone is on it.', 4500); });
     }
     if (D.phase === 'ride') {
       if (aboard.length) D.s = Math.min(D.len, D.s + dt * 2.4);
+      if(window.SQJourney&&aboard.length){
+        if(!D.rolling){D.rolling=true;api.toast('Ride with Philip. Stay on the chariot to keep moving.',3200);}
+        if(!D.sawWater&&D.len-D.s<9){D.sawWater=true;api.toast('Look, water! The official asked to be baptized.',3800);}
+      }
       if (D.s >= D.len) { D.phase = 'there'; api.task('ride'); api.activePlayers().forEach((p) => api.servant(p, 3)); }
     }
     const q = desertAt(D.s);

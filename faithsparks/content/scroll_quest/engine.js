@@ -2412,7 +2412,7 @@
     '🌾': 'grain', '🍎': 'round', '🍑': 'round', '🌿': 'leaf' };
   let leafTpl = null;
   function leafModel() {
-    if (leafTpl && leafTpl.userData.level === S.level) return leafTpl;
+    if (leafTpl && leafTpl.sourceLevel === S.level) return leafTpl;
     const L = S.level, shape = L.leafModel || LEAF_SHAPES[L.leafIcon] || (L.leafShape === 'round' ? 'round' : 'leaf');
     const DEF = { star: 0xfde047, shell: 0xfbcfe8, coin: 0xfacc15, drop: 0x60a5fa, olive: 0x65a30d, wool: 0xf5f5f4, bread: 0xd6a35c, flame: 0xfb923c, candle: 0xfef3c7,
       crown: 0xfacc15, brick: 0xb45309, basket: 0xc8a165, note: 0xfbbf24, scroll: 0xf5e6c4, horn: 0xeab308, flower: 0xf9a8d4, nut: 0x8b5a2b, fish: 0x93c5fd, grain: 0xeab308, round: 0xef4444, leaf: 0x84cc16 };
@@ -2476,7 +2476,8 @@
     } else {
       M(new THREE.SphereGeometry(0.22, 10, 8), shiny(col)).scale.set(1, 0.5, 1.6);
     }
-    g.userData = { shape, level: L };
+    g.userData = { shape };
+    g.sourceLevel = L; // Keep the live scene graph out of the JSON copied by Three.js.
     leafTpl = g;
     return g;
   }
@@ -6340,6 +6341,7 @@
     const t = S.tasks[id];
     if (!t) { showError('api.task: unknown task id "' + id + '"'); return; }
     if (t.count >= t.total) return;
+    if(t.optional){t.count=Math.min(t.total,t.count+n);return;}
     t.count = Math.min(t.total, t.count + n);
     if (t.count >= t.total) {if(!S.level.solemn)api.activePlayers().forEach(p=>p.happyT=1.2);Audio.cue('task');S.checkpointRequest={at:S.objective&&S.objective.slice(),label:t.label};}                       // (the board ticks it off)
     renderHUD();
@@ -11088,8 +11090,8 @@
   function updateFinale(dt) {
     if(S.episode)return;
     const cue=window.SQJourney?.scripts[S.level.id]?.when;
-    if(cue&&S.tasks[cue]&&taskComplete(cue)&&!S.episodeSeen){
-      if(S.phase==='play')playEpisode(cue,()=>{});
+    if(!S.level.excursion&&cue&&S.tasks[cue]&&taskComplete(cue)&&!S.episodeSeen){
+      if(S.phase==='play')playEpisode(cue,()=>S.level.afterEpisode?.(api));
       return;
     }
     const L = S.level;
@@ -11200,6 +11202,13 @@
   function playEpisode(when,done){
     const plan=window.SQJourney?.scripts[S.level.id];
     if(!plan||plan.when!==when||S.episodeSeen||S.level.excursion)return false;
+    if(when==='whole'&&!S.level.solemn){
+      if(new URLSearchParams(location.search).get('explore')==='1')return false;
+      S.storyRoute=true;
+      S.level.recordVariant='story';
+      S.level.tasks=plan.steps.map((line,i)=>({id:'scene'+i,icon:'📖',label:line.action,total:1}));
+      for(const task of S.level.tasks)S.tasks[task.id]={...task,count:0};
+    }
     S.episodeSeen=true;
     S.phase='play';
     S.episode=SQJourney.begin(S,api,Speech,Audio,done);
@@ -11306,6 +11315,7 @@
         '<div class="sq-progress" role="status">'+L.quiz.map(()=>'<i aria-hidden="true"></i>').join('')+'<span>0 / '+L.quiz.length+'</span></div>'+quiz : '') +
       (!L.practice&&!L.solemn&&window.SQ_BUILD?.edition!=='demo'&&loadProgress().levels[L.id]?.done?'<button class="sq-big" data-act="trail">Explore the secret trail</button>':'')+
       (L.practice?'</div>':'')+
+      (S.storyRoute?'<button class="sq-big" data-act="explore">Explore in 3D · Find the scrolls</button>':'')+
       '<div class="sq-result-controls"><button class="sq-big" data-act="next">'+nextText(L)+'</button><button class="sq-big" data-act="again">Play again</button><button class="sq-big" data-act="menu">Menu</button></div></div>';
     UI.results.classList.remove('hidden');
     quizState = { q: 0, o: 0, answered: {}, reading:true };
@@ -11315,6 +11325,7 @@
       const b = e.target.closest('button');
       if (!b) return;
       if(b.dataset.act==='arcade'){saveSetup(true);leave('practice.html?camp=1');return;}
+      if(b.dataset.act==='explore'){saveSetup(true);const url=new URL(location.href);url.searchParams.set('explore','1');leave(url.href);return;}
       if(b.dataset.act==='trail'){saveSetup(true);leave('practice.html?trail='+encodeURIComponent(L.id));return;}
       if (b.dataset.act==='review'){quizState.reading=false;focusQuiz();return;}
       if (b.classList.contains('sq-opt')) answerQuiz(+b.getAttribute('data-q'), +b.getAttribute('data-o'));
@@ -11340,7 +11351,7 @@
       if(on)active=b;
     });
     const next=host.querySelector('[data-act="next"]');
-    host.querySelectorAll('.sq-result-controls button,[data-act=trail]').forEach(b=>b.classList.toggle('sq-focus',done&&b===next));
+    host.querySelectorAll('.sq-result-controls button,[data-act=explore],[data-act=trail]').forEach(b=>b.classList.toggle('sq-focus',done&&b===next));
     // Keep the passage, answers and feedback together on a short screen.
     // At large type sizes follow the active option instead of clipping it.
     const card=active?.closest('.sq-question');
@@ -12577,7 +12588,10 @@
         S.episode=SQJourney.begin(S,api,Speech,Audio,enter,plan.opening);
       }else if(!playEpisode('start',enter))enter();
     };
-    if (S.level.introStory) showStory(S.level.introStory.map((pg,i)=>i===0?Object.assign({},pg,{connection:S.level.bibleConnection,bridge:CHAPTER_BRIDGES[S.level.id]}):pg), go); else go();
+    const chapter=window.SQJourney?.scripts[S.level.id];
+    if(chapter?.intro&&!S.level.excursion&&new URLSearchParams(location.search).get('explore')!=='1'){
+      showStory([{title:S.level.title,text:chapter.intro,bridge:CHAPTER_BRIDGES[S.level.id]}],go);
+    }else if (S.level.introStory) showStory(S.level.introStory.map((pg,i)=>i===0?Object.assign({},pg,{connection:S.level.bibleConnection,bridge:CHAPTER_BRIDGES[S.level.id]}):pg), go); else go();
   }
 
   function frame(dt) {
@@ -12595,7 +12609,7 @@
     if(anyPause&&S.phase!=='paused')S.pauseOwner=inputs.findIndex(i=>i&&i.pause);
     if(S.episode&&S.phase==='play'){
       if(anyPause)togglePause();
-      else S.episode.tick(dt,inputs);
+      else {S.runTime=(S.runTime||0)+dt;S.episode.tick(dt,inputs);}
       for(const k in pressedKeys)delete pressedKeys[k];
       return;
     }
@@ -13627,6 +13641,7 @@
       S.scene.add(ground); S.groundMesh = ground;
 
       (L.tasks || []).forEach((t) => (S.tasks[t.id] = { count: 0, total: t.total, label: t.label || t.id }));
+      window.SQJourney?.prepare?.(L,S.tasks);
       buildBeacon();
       L.build(api);
       buildApproach();

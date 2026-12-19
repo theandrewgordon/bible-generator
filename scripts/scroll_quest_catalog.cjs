@@ -21,6 +21,11 @@ for(const [saveId,page,label] of campaign){
  const L=context.chapter,pages=[];
  const episode=episodes[L.id];
  if(!episode)throw Error('Missing story for '+L.id);
+ if(episode.intro)L.introStory=[{title:L.title,text:episode.intro}];
+ for(const section of [episode.opening,episode].filter(Boolean)){
+   for(const line of section.steps)pages.push({title:line.action,text:line.text,ref:'',passage:section.passage,kind:'narration'});
+ }
+ story.window.SQJourney.prepare(L,Object.fromEntries((L.tasks||[]).map(t=>[t.id,{...t}])));
  if(episode.when==='whole'){
    L.tasks=episode.steps.map(({action},i)=>({id:'scene'+i,total:1,label:action}));
    L.startMessage=episode.steps[0].action;

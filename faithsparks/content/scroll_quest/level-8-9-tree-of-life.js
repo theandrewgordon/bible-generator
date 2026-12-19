@@ -32,7 +32,7 @@ const LEVEL = {
   trails: true,
   spawn: [0, 44],
   bounds: { minX: -19, maxX: 19, minZ: -42, maxZ: 48 },
-  startMessage: 'All things made new! Walk the river path and see the places from your whole journey.',
+  startMessage: 'Follow the river through the open gate. Visit memories on the way if you like.',
 
   intro: [
     { text: 'And God shall wipe away all tears from their eyes; and there shall be no more death, neither sorrow, nor crying, neither shall there be any more pain: for the former things are passed away.', ref: 'Revelation 21:4' },
@@ -208,7 +208,7 @@ const LEVEL = {
     if (!ps.length) return null;
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const m = LIFE.marks.filter((k) => !k.seen && k.z < cz + 6).sort((a, b) => b.z - a.z)[0] || LIFE.marks.filter((k) => !k.seen)[0];
-    if (m) return [m.x, Math.max(0, m.minY) + 2, m.z];
+    if (m&&!window.SQJourney) return [m.x, Math.max(0, m.minY) + 2, m.z];
     if (!api.taskDone('gate')) return [LIFE.GATE[0], 1.5, LIFE.GATE[1]];
     return [LIFE.TREE[0], 1.5, LIFE.TREE[1] + 4];
   },

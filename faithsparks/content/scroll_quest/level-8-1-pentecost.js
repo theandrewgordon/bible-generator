@@ -194,6 +194,10 @@ const LEVEL = {
       const p = api.near(v.x, v.z, 2.2).find((q) => Math.abs(q.pos.y - v.y) < 2);
       if (!p) return;
       v.heard = true; v.walkT = api.time;
+      if(window.SQJourney&&api.taskCount('visitors')>0){
+        const regions=['Judea','Egypt','Rome','Crete','Asia','Arabia'];
+        api.toast('Visitor from '+regions[api.taskCount('visitors')]+' · I hear them telling of God’s works in my own language!',3000);
+      }
       api.task('visitors'); api.servant(p, 4, 'for helping a visitor find the way!'); api.sfx('coin');
       api.puff(v.x, v.y + 1.4, v.z, 0xfde68a, 10);
       if (api.taskCount('visitors') === 1) api.toast('🌍 "Every man heard them speak in his own language" (Acts 2:6)! Off they go to the temple.', 4000);

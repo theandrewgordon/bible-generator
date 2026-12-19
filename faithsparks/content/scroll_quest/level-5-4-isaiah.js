@@ -217,12 +217,12 @@ const LEVEL = {
     if (!ps.length) return null;
     if (!api.taskDone('vision')) return [ISA.PORCH[0], 4.5, ISA.PORCH[1] + 1];
     if (ps.some((p) => p.holding === ISA.scroll)) {
-      const L = ISA.lamps.find((l) => !l.lit);
+      const L = !window.SQJourney&&ISA.lamps.find((l) => !l.lit);
       if (L) return [L.x, 4, L.z];
       return [ISA.SCRIBES[0], 1.5, ISA.SCRIBES[1]];
     }
     if (!ISA.scroll.delivered) return [ISA.scroll.x, ISA.scroll.y + 1, ISA.scroll.z];
-    const L = ISA.lamps.find((l) => !l.lit);
+    const L = !window.SQJourney&&ISA.lamps.find((l) => !l.lit);
     if (L) return [L.x, 4, L.z];
     return [ISA.SCRIBES[0], 1.5, ISA.SCRIBES[1]];
   },

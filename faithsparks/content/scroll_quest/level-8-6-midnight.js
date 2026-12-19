@@ -238,6 +238,15 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    // Hear two alternating voices as the family approaches. The quake has its own trigger.
+    if(!NIGHT.quake&&api.near(0,-11,13).length){
+      const beat=Math.floor(api.time*2);
+      if(beat!==NIGHT.lastNote){
+        NIGHT.lastNote=beat;
+        const note=[1,3,4,0,3,2,1,0][beat%8];
+        if(note)api.bell(note);
+      }
+    }
     // the earthquake: shaking for 4 seconds, calm for 4, until everyone is gathered
     if (NIGHT.quake && !NIGHT.calmed) {
       NIGHT.quakeT += dt;

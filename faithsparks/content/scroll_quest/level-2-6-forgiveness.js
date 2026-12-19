@@ -35,7 +35,7 @@ const LEVEL = {
   spawn: [0, 38],
   bounds: { minX: -19, maxX: 19, minZ: -42, maxZ: 42 },
   approach: ['meadow:lion', 'stones', 'ledge'],   // the way in (engine): a stretch before the level's own start
-  startMessage: "Call the scattered brothers together. Gather the gifts along the road, then head to Egypt with Benjamin.",
+  startMessage: "Call the scattered brothers together. Go to Egypt with Benjamin. Gifts along the road are optional.",
 
   intro: [
     { text: 'And they said one to another, We are verily guilty concerning our brother, in that we saw the anguish of his soul, when he besought us, and we would not hear; therefore is this distress come upon us.', ref: 'Genesis 42:21' },
@@ -238,7 +238,7 @@ const LEVEL = {
     if (CARAVAN.brothers.some((b) => b.state === 'follow')) return [hx, 2.5, hz];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const targets = CARAVAN.brothers.filter((b) => b.state === 'idle').map((b) => [b.pos.x, b.pos.y + 2.2, b.pos.z])
-      .concat(CARAVAN.gifts.filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z]));
+      .concat((window.SQJourney?[]:CARAVAN.gifts).filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z]));
     targets.sort((a, b) => Math.hypot(a[0] - cx, a[2] - cz) - Math.hypot(b[0] - cx, b[2] - cz));
     return targets[0] || null;
   },

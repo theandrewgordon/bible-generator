@@ -122,11 +122,11 @@ const LEVEL = {
       x: tx, z: tz, y: ZAC.TOP, r: 1.2, time: 1.5, color: 0x22c55e,
       onDone() {
         ZAC.climbed = true;
-        ZAC.items.forEach((it) => { it.hidden = false; });
+        if(!window.SQJourney) ZAC.items.forEach((it) => { it.hidden = false; });
         api.task('climb');
         api.story([
           { art: '👀', text: 'And when Jesus came to the place, he looked up, and saw him, and said unto him, Zacchæus, make haste, and come down; for to day I must abide at thy house.', ref: 'Luke 19:5' }
-        ], () => LEVEL._hurryHome(api) || api.toast('🍞 Jesus knew his name! Hurry down the street to his house, picking up food and things from the market on the way.', 4500));
+        ], () => LEVEL._hurryHome(api) || api.toast(window.SQJourney?'Jesus called Zacchaeus by name! Hurry down the street to welcome Him.':'🍞 Jesus knew his name! Hurry down the street to his house, picking up food and things from the market on the way.', 4500));
       }
     });
 
@@ -225,6 +225,12 @@ const LEVEL = {
     });
     LEVEL._poses(api, dt);
     // the house is ready: the people grumble, and Zacchaeus makes a promise
+    if(window.SQJourney){
+      if(ZAC.climbed&&!ZAC.promised&&api.near(...ZAC.HOUSE,5).length){
+        ZAC.promised=true;api.task('prepare');
+      }
+      return;
+    }
     if (!ZAC.promised && api.taskDone('prepare') && api.near(ZAC.HOUSE[0], ZAC.HOUSE[1], 7).length) {
       ZAC.promised = true;
       api.story([
@@ -298,6 +304,7 @@ const LEVEL = {
       person: seller, speaker: 'Fruit seller', label: 'Talk with the fruit seller',
       clue(api) {
         if (!ZAC.climbed) return { text: 'Everyone wants to see who is coming, but the crowd is so thick! Up in a tree you could see.', at: [ZAC.TREE[0], ZAC.TOP + 1.5, ZAC.TREE[1]] };
+        if(window.SQJourney)return {text:'Follow Zacchaeus home to welcome Jesus.',at:[ZAC.HOUSE[0],2,ZAC.HOUSE[1]]};
         if (!api.taskDone('prepare')) { const it = ZAC.items.find((x) => !x.got); return { text: 'A guest at Zacchaeus\' house! Pick up bread and things on your way down the street.', at: it ? [it.x, it.y + 1, it.z] : undefined }; }
         if (!ZAC.promised) return { text: 'Hurry along to his house, at the end of the street.', at: [ZAC.HOUSE[0], 2, ZAC.HOUSE[1]] };
         const b = ZAC.bags.find((x) => !x.paid);
@@ -307,6 +314,11 @@ const LEVEL = {
   },
 
   // After "make haste, and come down" (Luke 19:5–6) he is home, welcoming his guest.
+  afterEpisode(api) {
+    ZAC.bags.forEach(b=>{b.paid=true;b.mesh.visible=true;});
+    api.task('restore');
+    api.toast('Jesus came to seek and save the lost. Luke 19:10',4200);
+  },
   _hurryHome(api) {
     const z = ZAC.zac; if (!z) return false;
     z.position.set(ZAC.HOUSE[0] + 2.4, api.terrain(ZAC.HOUSE[0] + 2.4, ZAC.HOUSE[1] - 2.6), ZAC.HOUSE[1] - 2.6); z.rotation.y = -0.3; ZAC.zacAt = 'home';
@@ -330,6 +342,7 @@ const LEVEL = {
     if (!ps.length) return null;
     const [tx, tz] = ZAC.TREE;
     if (!ZAC.climbed) return [tx, ZAC.TOP + 1.5, tz];
+    if(window.SQJourney)return ZAC.promised?null:[ZAC.HOUSE[0],2,ZAC.HOUSE[1]];
     const list = ZAC.promised ? ZAC.bags.filter((b) => !b.paid) : ZAC.items.filter((i) => !i.got);
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const it = list.sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];

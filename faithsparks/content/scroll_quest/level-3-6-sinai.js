@@ -80,7 +80,7 @@ const LEVEL = {
   time:'storm',ambient:.95,exposure:1.08,courseTheme:'sand',leafIcon:'🪨',leafColor:0xc6d5dd,
   spawn:[0,42],bounds:{minX:-21,maxX:21,minZ:-23,maxZ:46},
   approach: ['ledge', 'crumbles', 'stones'],   // the way in (engine): a stretch before the level's own start
-  startMessage:'Follow the pale camp ledges. Stay below the mountain rope.',
+  startMessage:'Prepare the camp. Stay below the rope when the trumpet sounds.',
   intro:[{text:'Thou shalt have no other gods before me.',ref:'Exodus 20:3'}],
   introStory:[
     {art:'⛰️',title:'The holy LORD',text:'God rescued Israel from Egypt. At Sinai He commanded them to stay below the mountain boundary. Anyone who touched the mountain would be put to death. Thunder, lightning, cloud and a loud trumpet came; the people trembled (Exodus 19–20).'},
@@ -126,7 +126,12 @@ const LEVEL = {
       api.rockBox({x,z,w:4.4,d:4.4,h,color:0xb9b29f});
       const edge=new T.Mesh(new T.BoxGeometry(3.8,.05,.15),api.mat(0xf3e3bf));edge.position.set(x,h+.03,z+2);api.add(edge);
     });
-    [[0,31,0],[-4,11,2.2],[4,-1,1.1]].forEach(([x,z,y])=>SINAI.markers.push(api.zone({x,z,y,vRange:.65,r:1.5,time:.65,color:0xc9d8e2,onDone(){api.task('route');}})));
+    [[0,31,0],[-4,11,2.2],[4,-1,1.1]].forEach(([x,z,y])=>SINAI.markers.push(api.zone({x,z,y,vRange:.65,r:1.5,time:.65,color:0xc9d8e2,onDone(){
+      api.task('route');
+      const n=api.taskCount('route');
+      api.toast(['Wash your clothes. Get ready for the third day.','The mountain has a boundary. Tell the families to stay below it.','Listen! The trumpet is growing louder. Gather at the foot of Sinai.'][n-1],3200);
+      if(n===3)api.sfx('horn');
+    }})));
     // The optional crossing is a people-made camp device, far below the boundary.
     SINAI.side=api.box({x:10,z:20,w:3,d:4,h:1.2,hidden:true,color:0x9e7c53,tex:'wood',house:false});
     api.teamPads({pads:[[6,25],[10,25]],onOpen(players){SINAI.side.show(true);api.sfx('bridge');players.forEach(p=>api.servant(p,3));}});

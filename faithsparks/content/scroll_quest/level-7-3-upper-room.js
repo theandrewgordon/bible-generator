@@ -163,7 +163,8 @@ const LEVEL = {
       return g;
     };
     const names = { jar: 'water jar', basin: 'basin and towel', bread: 'bread', cup: 'cup', oil: 'lamp oil' };
-    [['jar', 10.6, -12.2, true], ['basin', -4, 8, false], ['bread', 6, 12, false], ['cup', -11.6, -3, false], ['oil', 3, -24, false]].forEach(([kind, x, z, heavy], i) => {
+    if(window.SQJourney)onTable.forEach(m=>m.visible=true);
+    else [['jar', 10.6, -12.2, true], ['basin', -4, 8, false], ['bread', 6, 12, false], ['cup', -11.6, -3, false], ['oil', 3, -24, false]].forEach(([kind, x, z, heavy], i) => {
       const it = api.gatherable({ x, z, mesh: makeItem(kind), task: 'prepare', onGet(p) { api.servant(p, 5, 'for getting the room ready!'); } });
       it.slot = onTable[i];                                         // set on the table once someone is in the upper room
       ROOM.items.push(it);
@@ -174,7 +175,8 @@ const LEVEL = {
       const stand = new T.Mesh(new T.CylinderGeometry(0.08, 0.12, 1.2, 6), api.mat(0x6b4a2b)); stand.position.set(x, ROOM.TOP + 0.6, z); api.add(stand);
       const flame = new T.Mesh(new T.SphereGeometry(0.16, 8, 6), new T.MeshBasicMaterial({ color: 0x57534e })); flame.position.set(x, ROOM.TOP + 1.32, z); api.add(flame);
       const L = { x, z, flame, lit: false };
-      L.zone = api.zone({
+      if(window.SQJourney){flame.material.color.setHex(0xffce62);flame.scale.y=1.5;L.lit=true;}
+      else L.zone = api.zone({
         x, z, y: ROOM.TOP, r: 1.3, time: 1.2, color: 0xfacc15,
         onDone(helpers) {
           L.lit = true; flame.material.color.setHex(0xfde047); flame.scale.set(1, 1.6, 1);
@@ -185,6 +187,16 @@ const LEVEL = {
       ROOM.lamps.push(L);
     });
 
+    if(window.SQJourney){
+      const towel=makeItem('basin');towel.position.set(-3.9,ROOM.TOP+.42,-36);api.add(towel);
+      api.interact({x:-3.9,y:ROOM.TOP,z:-36,r:2.4,label:'Take the basin and towel',
+        available:()=>ROOM.arrived&&!api.taskDone('prepare'),use(){
+          api.task('prepare');towel.visible=false;api.sfx('pickup');
+          api.toast('Come to the table. Jesus is taking the place of a servant.',3500);
+        }});
+      api.interact({x:0,z:ROOM.TABLE[1]+1.45,y:ROOM.TOP,r:2.35,label:'Sit at supper',
+        available:()=>api.taskDone('prepare')&&!api.taskDone('lamps'),use(){api.task('lamps');}});
+    }
     // --- the man with the water pitcher ---
     const man = person(0x854d0e, 0xf5f5f4, 1, { beard: true });
     const pitcher = new T.Mesh(new T.CylinderGeometry(0.22, 0.3, 0.55, 10), api.mat(0x1d4ed8)); pitcher.position.set(0, 1.9, 0); man.add(pitcher);
@@ -244,6 +256,10 @@ const LEVEL = {
     const G = ROOM.guide;
     if (!ROOM.arrived) return [G.x, api.terrain(G.x, G.z) + 2.6, G.z];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
+    if(window.SQJourney){
+      if(!ps.some(inUpperRoom))return [-6.9,2,-36];
+      return api.taskDone('prepare')?[0,ROOM.TOP+1,ROOM.TABLE[1]+1.45]:[-3.9,ROOM.TOP+1,-36];
+    }
     const it = ROOM.items.filter((i) => !i.got).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     if (it) return [it.x, it.y + 1, it.z];
     const L = ROOM.lamps.find((l) => !l.lit);

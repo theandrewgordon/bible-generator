@@ -154,7 +154,12 @@ const LEVEL = {
         deliverTo: { x: hx, z: hz, r: 2.8 },
         parkAt: (fo) => [hx - 1.2 + EPH.friends.indexOf(fo) * 2.4, 0, hz - 1],
         onDeliver(p) { api.task('friends'); api.servant(p, 6, 'for bringing ' + name + ' to safety!'); } });
-      f.callable = () => (EPH.rioting ? true : name + ' is listening in the theatre.');
+      if(window.SQJourney){
+        api.interact({x:tx+dx,z:tz,r:2.2,priority:4,label:'Stand with '+name,available:()=>EPH.rioting&&EPH.paulStopped&&!f.safe,
+          use(p){if(f.safe)return;f.safe=true;api.task('friends');api.servant(p,4);api.bell(2);
+            if(api.taskDone('friends'))api.toast('Stay together. The town clerk is speaking.',3000);}});
+      }
+      f.callable = () => (window.SQJourney?'Keep Paul outside. Stand with us in the theatre.':EPH.rioting ? true : name + ' is listening in the theatre.');
       EPH.friends.push(f);
     });
 
@@ -234,8 +239,8 @@ const LEVEL = {
   _uproar(api) {
     api.story([
       { art: '🔥', text: 'Many of them also which used curious arts brought their books together, and burned them before all men: and they counted the price of them, and found it fifty thousand pieces of silver.', ref: 'Acts 19:19' },
-      { art: '📣', title: 'Demetrius the silversmith stirred up the city', text: 'And when they heard these sayings, they were full of wrath, and cried out, saying, Great is Diana of the Ephesians.', ref: 'Acts 19:28' }
-    ], () => { api.toast('🛡️ (Our game\'s idea) Bring Paul\'s friends out of the theatre to the disciples\' house. Watch out for the crowds (the Breastplate helps you stand firm). And Paul wants to go in... stop him!', 5000);
+      { art: '📣', title: 'Later, Demetrius feared losing his trade making silver shrines', text: 'And when they heard these sayings, they were full of wrath, and cried out, saying, Great is Diana of the Ephesians.', ref: 'Acts 19:28' }
+    ], () => { api.toast(window.SQJourney?'Keep Paul outside. Then stand with his friends in the theatre.':'🛡️ (Our game\'s idea) Bring Paul\'s friends out of the theatre to the disciples\' house. Watch out for the crowds (the Breastplate helps you stand firm). And Paul wants to go in... stop him!', 5000);
       EPH.rioting = true;
       EPH.crowds.forEach((c) => { c.g.visible = true; });
       const pa = EPH.paul; pa.state = 'parked'; EPH.paulWalk = true;
@@ -287,7 +292,7 @@ const LEVEL = {
     }
     if (!api.taskDone('paul')) return [EPH.paul.pos.x, EPH.paul.pos.y + 2.2, EPH.paul.pos.z];
     if (EPH.friends.some((f) => f.state === 'follow')) return [EPH.HOUSE[0], 1.5, EPH.HOUSE[1]];
-    const f = EPH.friends.find((x) => x.state === 'idle');
+    const f = EPH.friends.find((x) => !x.safe&&x.state === 'idle');
     return f ? [f.pos.x, f.pos.y + 2, f.pos.z] : null;
   },
 

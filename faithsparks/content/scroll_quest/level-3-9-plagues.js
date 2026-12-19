@@ -214,6 +214,7 @@ const LEVEL = {
   _darkness(api) {
     PLAG.hail.on = false; api.rain(false);
     api.story([
+      { art:'👑', title:'Another broken promise',text:'When the hail stopped, Pharaoh hardened his heart again. Locusts ate what the hail had left. Pharaoh still refused to let Israel go. (Exodus 9:34–10:20)' },
       { art: '🌑', text: 'And Moses stretched forth his hand toward heaven; and there was a thick darkness in all the land of Egypt three days:', ref: 'Exodus 10:22' }
     ], () => {
       api.darkness(0.85); PLAG.dark = true;

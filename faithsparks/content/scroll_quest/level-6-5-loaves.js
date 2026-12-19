@@ -280,10 +280,18 @@ const LEVEL = {
       if (c.got) return;
       c.g.rotation.y += dt * 2;
       c.g.position.y = api.terrain(c.x, c.z) + 0.3 + Math.sin(api.time * 3 + i) * 0.08;
-      const p = api.near(c.x, c.z, 1.3)[0];
+      const p=api.near(c.x,c.z,window.SQJourney?3:1.3)[0];
       if (!p) return;
       c.got = true; c.g.visible = false;
-      api.task('gather'); api.sfx('coin'); api.puff(c.x, c.g.position.y, c.z, 0xe8b86d, 8);
+      api.task('gather');
+      if(window.SQJourney){
+        const n=api.taskCount('gather'),basket=new api.THREE.Mesh(new api.THREE.CylinderGeometry(.36,.27,.46,12),api.texMat(0xb97836,'wood'));
+        const x=LOAF.HILL[0]+(n%6-2.5)*.86,z=LOAF.HILL[1]+(n<=6?-1.46:-2.43);
+        basket.position.set(x,api.terrain(x,z)+.23,z);
+        const loaf=new api.THREE.Mesh(new api.THREE.SphereGeometry(.29,10,7),api.mat(0xf3be6e));loaf.position.y=.21;basket.add(loaf);api.add(basket);
+        if(n===12)api.toast('Every family ate. Twelve baskets left over!',3500);
+      }
+      api.sfx('coin'); api.puff(c.x, c.g.position.y, c.z, 0xe8b86d, 8);
       api.servant(p, 1);
     });
   },

@@ -144,6 +144,7 @@ const LEVEL = {
     W.lowerZone = api.zone({ x: W.WINDOW[0], z: W.WINDOW[1] + 0.2, y: TOP, r: 2.2, time: 3, color: 0xfde68a, hidden: true,
       onDone(helpers) {
         api.task('lower'); helpers.forEach((p) => api.servant(p, 4, 'for lowering Saul safely!'));
+        if(window.SQJourney)W.basketView=api.camZone({minX:-23,maxX:23,minZ:-52,maxZ:52,yaw:-1.27,height:7,back:16,focus:[W.WALLX-1,W.TOP/2,W.WINDOW[1]],pull:.96});
         W.lowered = true; W.lowerT = api.time; W.saul.state = 'parked';
         W.basketMesh.visible = true;
       } });
@@ -182,6 +183,7 @@ const LEVEL = {
     W.ananias.visible = true;
     api.story([
       { art: '👁️', title: 'God sent Ananias, and Saul could see', text: 'And immediately there fell from his eyes as it had been scales: and he received sight forthwith, and arose, and was baptized.', ref: 'Acts 9:18' },
+      {art:'📜',title:'From persecutor to preacher',text:'Saul began preaching in Damascus that Jesus is the Son of God. Many days later his enemies watched the gates day and night to kill him.'},
       { art: '🧺', title: 'A plot! Down the wall by night', text: 'Then the disciples took him by night, and let him down by the wall in a basket.', ref: 'Acts 9:25' }
     ], () => { api.toast('🪢 Bring a rope and a big basket up the stairs onto the wall, to the window.', 4500);
       W.band.visible = false;
@@ -202,6 +204,7 @@ const LEVEL = {
       W.basketMesh.position.set(W.WALLX - 1.4, W.TOP - 0.2 - k * (W.TOP - 0.5), W.WINDOW[1]);
       W.saul.mesh.visible = false;
       if (k >= 1 && !W.down) {
+        if(W.basketView){W.basketView.minX=1000;W.basketView.pull=0;}
         W.down = true; W.basketMesh.visible = false;
         const s = W.saul; s.mesh.visible = true; s.pos.set(W.OUT[0], 0, W.OUT[1]); s.mesh.position.copy(s.pos);
         api.toast('🧺 Saul is safely down! Jump down off the wall to join him outside.', 3000);

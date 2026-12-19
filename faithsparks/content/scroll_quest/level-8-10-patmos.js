@@ -6,7 +6,7 @@ const LEVEL = {
   bibleConnection: { passage: 'Revelation 1–3', text: 'Jesus told John to write to seven real churches. The lampstands represent those churches. Jesus knew their suffering and called them to repent and trust Him.' },
   time: 'sunset', trails: true, leafIcon: '⭐', leafShape: 'star', leafColor: 0xffcf55,
   spawn: [0,48], bounds: {minX:-20,maxX:20,minZ:-45,maxZ:53},
-  startMessage: 'Climb the stone steps. Use the action beside each unlit lamp.',
+  startMessage: 'Stand beside each lampstand and write the message for its church.',
   intro: [{ text: 'I am he that liveth, and was dead; and, behold, I am alive for evermore, Amen; and have the keys of hell and of death.', ref: 'Revelation 1:18' }],
   introStory: [
     { title: 'In our game', text: 'Walk the island trail. Light seven model lamps to read a message at each stop.' }
@@ -48,8 +48,14 @@ const LEVEL = {
       sign(x,y+3.9,z-1,name,'Revelation '+ref);
       trail.push([x*.4,z+3],[x,z,2],[x*.4,z-3]);
       const lamp={x,z,flame};
-      api.interact({x,y,z,r:2.1,vRange:.6,label:'Light lamp · '+name,available:()=>!flame.visible,
-        use(){flame.visible=true;api.task('lamps');api.bell(i);api.story([{title:name+' · Revelation '+ref,text}]);}});
+      api.interact({x,y,z,r:2.1,vRange:.6,label:window.SQJourney?'Write to '+name:'Light lamp · '+name,available:()=>!flame.visible,
+        use(){flame.visible=true;
+          if(window.SQJourney){
+            const page=new api.THREE.Mesh(new api.THREE.BoxGeometry(1.25,.07,1.66),api.mat(0xffedbc));
+            page.position.set(x,y+.12,z+.82);page.rotation.x=.29;api.add(page);
+            for(let k=-2;k<=2;k++){const ink=new api.THREE.Mesh(new api.THREE.BoxGeometry(.95,.025,.04),api.mat(0x6c4322));ink.position.set(0,.045,k*.21);page.add(ink);}
+          }
+          api.task('lamps');api.bell(i);api.story([{title:name+' · Revelation '+ref,text}]);}});
       return lamp;
     });
     api.leaves(trail);

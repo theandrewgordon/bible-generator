@@ -44,7 +44,7 @@ const LEVEL = {
   spawn: [-3, 40],
   bounds: { minX: -19, maxX: 19, minZ: -54, maxZ: 46 },
   approach: ['stones', 'meadow:ox', 'mover'],   // the way in (engine): a stretch before the level's own start
-  startMessage: 'Climb down the windy mountain! Run through the crystals to light them ↓',
+  startMessage: 'Come down the mountain and build Noah’s altar. The rainbow crystals are optional.',
 
   intro: [
     { text: 'And the ark rested in the seventh month, on the seventeenth day of the month, upon the mountains of Ararat.', ref: 'Genesis 8:4' },
@@ -380,7 +380,7 @@ const LEVEL = {
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length;
     const cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const todo = [];
-    RAIN.crystals.forEach((c) => { if (!c.lit) todo.push([c.x, c.y + 1, c.z]); });
+    if(!window.SQJourney)RAIN.crystals.forEach((c) => { if (!c.lit) todo.push([c.x, c.y + 1, c.z]); });
     RAIN.stones.forEach((s) => { if (!s.delivered && !s.holder) todo.push([s.x, s.y + 1, s.z]); });
     if (!todo.length) return null;
     // prefer what is downhill-next (larger z first), then nearest

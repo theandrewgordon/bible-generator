@@ -41,7 +41,7 @@ function risenGround(z) {
 
 const LEVEL = {
   id: '7-5',
-  bibleConnection: {"passage": "Luke 24; John 20", "text": "Jesus had already risen bodily from the dead. His followers found the empty tomb and saw Him alive. Our spice deliveries and messenger route are just for our game; they do not bring Him back to life."},
+  bibleConnection: {"passage": "Luke 24; John 20", "text": "Jesus had already risen bodily from the dead. His followers found the empty tomb and saw Him alive. Our garden paths and messenger route are just for our game; they do not bring Him back to life."},
   world: 'World 7-5',
   title: 'The Resurrection of Jesus',
   decor: { grass: 100, flowers: 24, pebbles: 35 },
@@ -54,7 +54,7 @@ const LEVEL = {
   leafShape: 'round',
   spawn: [0, 79],
   bounds: { minX: -18, maxX: 18, minZ: -44, maxZ: 84 },
-  startMessage: 'Our garden path is imagined. Hop the two stone gates, then bring the spices to the tomb.',
+  startMessage: 'It is dawn. Take the spices you brought and go to the tomb together.',
 
   intro: [
     { text: 'Now upon the first day of the week, very early in the morning, they came unto the sepulchre, bringing the spices which they had prepared, and certain others with them.', ref: 'Luke 24:1' },
@@ -164,7 +164,7 @@ const LEVEL = {
     api.camZone({minX:-17,maxX:17,minZ:-12,maxZ:0,yaw:.25,height:10,back:17,focus:[0,-.3,-6],pull:.2});
 
     // --- three jars of spices to carry ---
-    [[-6, 34], [7, 29], [3, 22]].forEach(([x, z]) => {
+    (window.SQJourney?[]:[[-6, 34], [7, 29], [3, 22]]).forEach(([x, z]) => {
       const g = new T.Group();
       const jar = new T.Mesh(new T.CylinderGeometry(0.28, 0.38, 0.7, 12), api.mat(0xd6a35c)); g.add(jar);
       const lid = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.1, 10), api.mat(0x7a5230)); lid.position.y = 0.4; g.add(lid);
@@ -180,6 +180,14 @@ const LEVEL = {
       }));
     });
 
+    if(window.SQJourney){
+      RISEN.jars=api.players().map(()=>null);
+      RISEN.jarFor=p=>{
+        const jar=new T.Group();risenJarDetail(api,jar);
+        jar.add(new T.Mesh(new T.CylinderGeometry(.22,.31,.57,16),api.mat(0xbd673a)));
+        jar.scale.setScalar(.68);api.add(jar);return jar;
+      };
+    }
     // garden trees and flowers
     [[-14, 36], [13, 38], [-13, 26], [14, 22], [10, 12], [-16.8, 9], [13, 2]].forEach(([x, z], i) => risenOlive(api,x,z,.9+(i%2)*.15));
 
@@ -258,7 +266,16 @@ const LEVEL = {
     RISEN.elapsed+=dt;
     risenPoses(api,dt);
     if(RISEN.entry&&!RISEN.entry.done&&api.activePlayers().some(p=>p.pos.z<44)){
-      RISEN.entry.done=true;api.checkpoint({x:0,z:42,label:'Tomb garden'});api.toast('Follow the spice jars to the empty tomb.',3000);
+      RISEN.entry.done=true;api.checkpoint({x:0,z:42,label:'Tomb garden'});api.toast('The stone is already rolled away. Gather at the tomb!',3000);
+    }
+    if(RISEN.jars){
+      for(const p of SQ.state.players){
+        if(!p.joined&&!RISEN.jars[p.slot])continue;
+        const jar=RISEN.jars[p.slot]??=RISEN.jarFor(p);
+        jar.visible=p.joined&&!p.bubble&&!RISEN.news;
+        jar.position.copy(p.pos);jar.position.y+=.93;jar.position.x+=.55;
+      }
+      if(!api.taskDone('spices')&&api.near(...RISEN.TOMB,3.75).length)api.task('spices');
     }
     // the news at the empty tomb
     if (!RISEN.news && api.taskDone('spices') && api.players().every(p=>!p.bubble&&Math.hypot(p.pos.x-RISEN.TOMB[0],p.pos.z-RISEN.TOMB[1])<8)) {
@@ -358,7 +375,7 @@ const LEVEL = {
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const jar = RISEN.spices.filter((j) => !j.delivered && !j.holder).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     if (jar) return [jar.x, jar.y + 1, jar.z];
-    if(!RISEN.news&&api.taskDone('spices'))return [RISEN.TOMB[0],api.terrain(...RISEN.TOMB)+1.5,RISEN.TOMB[1]];
+    if(!RISEN.news&&(RISEN.jars||api.taskDone('spices')))return [RISEN.TOMB[0],api.terrain(...RISEN.TOMB)+1.5,RISEN.TOMB[1]];
     return [RISEN.HOUSE[0], api.terrain(RISEN.HOUSE[0], RISEN.HOUSE[1]) + 1.5, RISEN.HOUSE[1] + 1];
   },
 
@@ -482,7 +499,7 @@ function risenClaudeDetails(api) {
   [['CommonTree_3',-15.6,31,4.4],['CommonTree_1',15.4,16,4.2],['CommonTree_5',-15.4,-28,4.6]].forEach(([name,x,z,h])=>{const m=api.model(name,h);if(!m)return;const t=new T.Group();t.position.set(x,api.terrain(x,z),z);t.add(m);api.add(t);api.fadeScenery(t,2.4);});
   const guide=api.storyPerson(0x5a6b3a,0xe9dcbc,.96,{});guide.position.set(4.6,api.terrain(4.6,40),40);guide.rotation.y=-.6;api.add(guide);RISEN.guide=guide;
   RISEN.guideTalk=api.conversation({person:guide,speaker:'A woman with spices',label:'Talk with her',clue(api){
-    if(!api.taskDone('spices')){const j=RISEN.spices.find(x=>!x.delivered&&!x.holder);return{text:'We are bringing spices to the tomb. Can you help carry a jar?',at:j?[j.x,j.y+1,j.z]:[RISEN.TOMB[0],1.5,RISEN.TOMB[1]]};}
+    if(!api.taskDone('spices')){const j=RISEN.spices.find(x=>!x.delivered&&!x.holder);return{text:'We brought spices. Come see what happened at the tomb!',at:j?[j.x,j.y+1,j.z]:[RISEN.TOMB[0],1.5,RISEN.TOMB[1]]};}
     if(!RISEN.readNews)return{text:'Gather everyone beside the empty tomb to hear the news.',at:[RISEN.TOMB[0],1.5,RISEN.TOMB[1]]};
     if(!api.taskDone('tell'))return{text:'He is not here: He is risen! Run and tell the disciples in the city!',at:[RISEN.HOUSE[0],api.terrain(...RISEN.HOUSE)+1.5,RISEN.HOUSE[1]+1]};
     return{text:'He is risen!'};

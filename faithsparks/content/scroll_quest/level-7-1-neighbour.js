@@ -119,7 +119,19 @@ const LEVEL = {
       else { const j = new T.Mesh(new T.CylinderGeometry(0.25, 0.35, 0.65, 12), api.mat(kind === 'oil' ? 0xca8a04 : 0x7f1d1d)); g.add(j); }
       return g;
     };
-    [['oil', 33, 2.4], ['wine', 21, -2.6], ['bandage', 9, 2.6]].forEach(([kind, z, off]) => {
+    if(window.SQJourney){
+      const kit=['oil','wine','bandage'];
+      const pieces=kit.map((kind,i)=>{
+        const obj=supply(kind);obj.position.set(mx-1+i,api.terrain(mx,mz)+.32,mz+1.1);api.add(obj);return obj;
+      });
+      api.interact({x:mx,z:mz,r:2.9,priority:4,available:()=>!api.taskDone('care'),
+        label:()=>['Pour on oil','Clean the wounds with wine','Bind the wounds'][api.taskCount('care')],
+        use(p){
+          const i=api.taskCount('care');if(i>=3)return;
+          pieces[i].visible=false;api.task('care');api.servant(p,4);api.sfx('build');
+          if(i===2)api.toast('Now take him to the inn. The Samaritan will pay for his care.',3200);
+        }});
+    }else [['oil', 33, 2.4], ['wine', 21, -2.6], ['bandage', 9, 2.6]].forEach(([kind, z, off]) => {
       const x = roadX(z) + off;
       ROAD.supplies.push(api.carryable({
         x, z, mesh: supply(kind), name: kind === 'bandage' ? 'bandages' : kind, to: 'the hurt man',
@@ -332,6 +344,7 @@ const LEVEL = {
     if (!ps.length) return null;
     if (ps.some((p) => p.holding && ROAD.supplies.indexOf(p.holding) >= 0)) return [ROAD.MAN[0], api.terrain(ROAD.MAN[0], ROAD.MAN[1]) + 1.5, ROAD.MAN[1]];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
+    if(window.SQJourney&&!api.taskDone('care'))return [ROAD.MAN[0],api.terrain(...ROAD.MAN)+1.4,ROAD.MAN[1]];
     const s = ROAD.supplies.filter((it) => !it.delivered && !it.holder).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     if (s) return [s.x, s.y + 1, s.z];
     const d = ROAD.donkey;

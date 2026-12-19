@@ -82,7 +82,7 @@ const LEVEL = {
   spawn: [0, 38],
   bounds: { minX: -19, maxX: 19, minZ: -54, maxZ: 42 },
   approach: ['stones', 'log', 'crumbles'],   // the way in (engine): a stretch before the level's own start
-  startMessage: 'Run past the fruit trees to gather good fruit! Follow the golden arrow ↓',
+  startMessage: 'Go to the tree. What did God say about its fruit?',
 
   intro: [
     { text: 'And the LORD God commanded the man, saying, Of every tree of the garden thou mayest freely eat:', ref: 'Genesis 2:16' },
@@ -175,7 +175,7 @@ const LEVEL = {
           fruit.forEach((f) => { f.visible = false; });
           api.puff(x, api.terrain(x, z) + 3, z, fruitColors[ti % 4], 12);
           api.sfx('coin');
-          if (api.taskCount('fruit') < 6) api.task('fruit');               // (6 are needed; the extra trees are a bonus)
+          if (!window.SQJourney&&api.taskCount('fruit') < 6) api.task('fruit');               // (6 are needed; the extra trees are a bonus)
           helpers.forEach((p) => api.servant(p, 2));
         }
       });
@@ -340,7 +340,7 @@ const LEVEL = {
     s.head.position.y = 1.0 + Math.sin(api.time * 2) * 0.1;
     s.head.rotation.y = Math.sin(api.time * 1.3) * 0.4;
     if (!ORCH.sawSerpent && api.near(0, 21, 7).length) {
-      ORCH.sawSerpent = true;
+      ORCH.sawSerpent = true;if(window.SQJourney)api.task('fruit');
       api.story([
         { art: '🐍', scene:'serpent', text: 'Now the serpent was more subtil than any beast of the field which the LORD God had made. And he said unto the woman, Yea, hath God said, Ye shall not eat of every tree of the garden?', ref: 'Genesis 3:1' }
       ], () => api.toast('🎗️ The serpent twisted God\'s words. Find the Belt of Truth: it shows the true paths!', 3500));
@@ -363,10 +363,12 @@ const LEVEL = {
     const near = (list) => list.sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     // Two extra trees are optional. The supply puzzle may move the belt
     // away from the original spawn, so follow its actual reward position.
-    if(api.taskCount('fruit')<6){
+    if(window.SQJourney&&!ORCH.sawSerpent)return [0,1,21];
+    if(!window.SQJourney&&api.taskCount('fruit')<6){
       const tree=near(ORCH.trees.filter(t=>!t.picked));
       if(tree)return [tree.x,api.terrain(tree.x,tree.z)+2,tree.z];
     }
+    if(window.SQJourney)return [0,2,-44];
     if(!api.players().some(p=>p.armor.belt)){
       const belt=ORCH.beltPickup;
       return belt?[belt.x,belt.y+1,belt.z]:null;
@@ -391,6 +393,11 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !ORCH.toldFall) {
         ORCH.toldFall = true;
+        const guard=()=>{ORCH.sword.visible=true;ORCH.guardians.visible=true;api.sfx('door');ORCH.endT=api.time;ORCH.departClock=0;};
+        if(window.SQJourney){
+          api.story([{scene:'promise',title:'A guarded garden',text:'God set cherubim and a flaming sword to guard the way to the tree of life. He had also promised that the woman’s offspring would crush the serpent’s head. (Genesis 3:15, 24)'}],guard);
+          return false;
+        }
         api.story([
           { art: '🍎', scene:'fall', title: 'They disobeyed', text: 'And when the woman saw that the tree was good for food, and that it was pleasant to the eyes, and a tree to be desired to make one wise, she took of the fruit thereof, and did eat, and gave also unto her husband with her; and he did eat.', ref: 'Genesis 3:6' },
           { art: '💔', scene:'judgment', title: 'What sin does', text: 'Adam and Eve disobeyed God. Sin brought death and separation from God. God sent them out of the garden. Every one of us has sinned too. God still cared for them and made them clothes of skins.' },

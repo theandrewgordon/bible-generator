@@ -36,7 +36,7 @@ const LEVEL = {
   leafColor: 0xfde68a,
   spawn: [0, 78],
   bounds: { minX: -19, maxX: 19, minZ: -42, maxZ: 81 },
-  startMessage: 'Just for our game: cross the watch path. Then bring the sheep into the fold.',
+  startMessage: 'Just for our game: cross the watch path. Bring a pair of sheep into the fold and listen.',
 
   intro: [
     { text: 'And there were in the same country shepherds abiding in the field, keeping watch over their flock by night.', ref: 'Luke 2:8' },
@@ -132,7 +132,7 @@ const LEVEL = {
       SHEP.sheep.push(api.follower({ x, z, kind: 'sheep',
         deliverTo: { x: fx, z: fz, r: 3 },
         parkAt: () => [fx - 1.8 + Math.random() * 3.6, 0, fz - 1.8 + Math.random() * 3.6],
-        onDeliver(p) { api.task('sheep'); api.servant(p, 3); if (api.taskDone('sheep')) LEVEL._angel(api); } }));
+        onDeliver(p) { api.task('sheep'); api.servant(p, 3); if (api.taskDone('sheep')&&!SHEP.heard){SHEP.heard=true;LEVEL._angel(api);} } }));
     });
     api.armor('helmet', 0, 38);                      // the helmet of salvation: a Saviour is born
 
