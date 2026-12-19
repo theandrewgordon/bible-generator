@@ -63,18 +63,24 @@ nav.labs-family > div a { font-size: 14px }
   nav.labs-family > div a { font-size: 12px; padding-inline: 8px }
 }
 
+.learning-brand {
+  --logo-width: clamp(215px, 24vw, 265px);
+  --half-motto: 5rem;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+/* The book occupies the first quarter of the logo artwork. */
+.learning-brand .brand-lockup {
+  margin-left: calc(var(--half-motto) - var(--logo-width) * .125);
+}
 .main-header .brand-lockup .learning-logo {
   display: block;
-  width: clamp(215.8px, 27.3vw, 265.2px);
+  width: var(--logo-width);
   height: auto;
 }
-
-.learning-signature {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  white-space: normal;
-  text-align: center;
+@media (max-width: 380px) {
+  .learning-brand { --logo-width: min(200px, 54vw) }
 }
 .learning-motto {
   font: 500 1rem/1.25 Georgia, serif;
@@ -84,12 +90,11 @@ nav.labs-family > div a { font-size: 14px }
   text-wrap: balance;
   margin: .3rem 0 .75rem;
 }
-.main-header:has(> .learning-motto) { row-gap: .25rem }
-.main-header > .learning-motto {
-  grid-column: 1 / -1;
+.learning-brand .learning-motto {
   margin: 0;
+  width: calc(2 * var(--half-motto));
   color: #fff9e8;
-  font: 600 clamp(1rem, 1.4vw, 1.25rem)/1.4 Georgia, serif;
+  font: italic 400 1rem/1.25 Georgia, serif;
 }
 .site-footer .learning-footer-link {
   color: inherit;

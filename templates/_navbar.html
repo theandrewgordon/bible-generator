@@ -20,15 +20,18 @@
 {% endmacro %}
 <header class="main-header" role="banner">
   <div class="logo-nav">
-    <a href="/" class="logo brand-lockup" aria-label="Faith Sparks{% if g.site_kind == 'learning' %} Learning{% endif %} home">
-      {% if g.site_kind == 'learning' %}
-      <span class="learning-signature">
+    {% if g.site_kind == 'learning' %}
+    <div class="learning-brand">
+      <a href="/" class="logo brand-lockup" aria-label="Faith Sparks Learning home">
         <img class="learning-logo" src="{{ url_for('static', filename='learning-logo.svg', v=static_v|default(1)) }}" width="402" height="100" alt="Faith Sparks Learning">
-      </span>
-      {% else %}
+      </a>
+      <p class="learning-motto">For the love of learning. To the glory of God.</p>
+    </div>
+    {% else %}
+    <a href="/" class="logo brand-lockup" aria-label="Faith Sparks home">
       <span class="brand-mark" aria-hidden="true">✦</span><span class="brand-name">Faith Sparks</span>
-      {% endif %}
     </a>
+    {% endif %}
     <button class="menu-toggle" id="menuToggle" type="button" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle menu">
       <span class="bar"></span><span class="bar"></span><span class="bar"></span>
     </button>
@@ -62,7 +65,4 @@
       {% endif %}
     </div>
   </div>
-  {% if g.site_kind == 'learning' %}
-  <p class="learning-motto">For the love of learning. To the glory of God.</p>
-  {% endif %}
 </header>
