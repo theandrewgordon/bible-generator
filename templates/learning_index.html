@@ -2,18 +2,18 @@
 {% block title %}Faith Sparks Learning | Learning Games for Families{% endblock %}
 {% set description = "Friendly learning games for homeschool families. Explore math and Latin with shared learner profiles and progress." %}
 {% set og_description = description %}
-{% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/millie-rowdy.webp', v=static_v) %}
+{% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/friends-on-the-trail.webp', v=static_v) %}
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', filename='learning-home.css', v=static_v) }}">
 {% endblock %}
 {% block content %}
 {% set order = ['math-fact-rally', 'latin-quest', 'grammar-grove', 'geo-detectives'] %}
 {% set card_titles = {'math-fact-rally': 'Math Fact Adventure', 'grammar-grove': 'Grammar Grove', 'geo-detectives': 'Geo You Know', 'latin-quest': 'Latin Quest'} %}
-{% set art_files = {'math-fact-rally': 'math-fact-adventure.webp', 'grammar-grove': 'grammar-grove.webp', 'geo-detectives': 'geo-you-know.webp', 'latin-quest': 'latin-quest.webp'} %}
+{% set art_files = {'math-fact-rally': 'math-fact-adventure.webp', 'grammar-grove': 'grammar-bonnie.webp', 'geo-detectives': 'geo-you-know.webp', 'latin-quest': 'latin-rowdy.webp'} %}
 {% set card_subjects = {'math-fact-rally': 'Math practice in a discovery journal', 'grammar-grove': 'Grammar puzzles in the grove', 'geo-detectives': 'Geography clues in the field atlas', 'latin-quest': 'Build Latin vocabulary'} %}
 <div class="learning-home">
   <section class="lh-hero" aria-labelledby="lh-title">
-    <img class="lh-hero-art" src="{{ url_for('static', filename='learning-home/millie-rowdy.webp', v=static_v) }}" alt="Millie the black Labrador and Rowdy the horse walk toward us along the path from the hillside village." fetchpriority="high">
+    <img class="lh-hero-art" src="{{ url_for('static', filename='learning-home/friends-on-the-trail.webp', v=static_v) }}" alt="Millie and Rowdy lead the way, Thea and Bonnie follow around the bend, and Mateo and Everett fly overhead." fetchpriority="high">
     <div class="lh-hero-copy">
       <h1 id="lh-title">Choose your<br>next adventure.</h1>
       <div class="lh-actions">
@@ -61,12 +61,12 @@
       {% if preview %}
       <a class="lh-game-card lh-writing" href="{{ url_for('public.labs_admin', preview='quill') }}">
         <div class="lh-card-art">
-          <img src="data:image/avif;base64,{% include 'quill_art/mateo.html' %}" alt="" loading="lazy" decoding="async">
+          <img src="{{ url_for('static', filename='learning-home/writing-thea.webp', v=static_v) }}" alt="" loading="lazy" decoding="async">
         </div>
         <div class="lh-card-copy">
           <span class="lh-card-subject">Admin-only preview</span>
           <h3>The World I Write</h3>
-          <p>Join Mateo at the writing desk and try your hand at Sentence Showdown.</p>
+          <p>Join Thea at the writing desk and try your hand at Sentence Showdown.</p>
           <span class="lh-card-link">Explore writing</span>
         </div>
       </a>
