@@ -62,7 +62,7 @@ function screen(body, home = false) {
   document.querySelector("#links").innerHTML = home
     ? ""
     : btn("Game Home", menu) +
-      btn("My Words", () => collection()) +
+      btn("My Word Bank", () => collection()) +
       btn(avatar(me()) + esc(me().name), start);
   root.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -164,7 +164,7 @@ function editWriter(editing = false, forMatch = false) {
 function menu() {
   reset();
   screen(`<section><h2>What would you like to do?</h2><div class="grid">${["Play & Practice", "Writer’s Workshop", "My Journal"].map((t, i) => btn(art("menu", [182, 586, 988][i], 292, 364, 292) + t, [practice, () => workshop(), () => journal()][i], "tile")).join("")}</div>
-  ${btn("Switch Writer", start)} ${btn("Edit Profile", () => editWriter(true))} ${go("My Words · " + me().words.length, () => collection())}</section>`);
+  ${btn("Switch Writer", start)} ${btn("Edit Profile", () => editWriter(true))} ${go("My Word Bank · " + me().words.length, () => collection())}</section>`);
 }
 const deck = [
   ["tiptoed", "Walked quietly on the tips of your toes.", "The fox tiptoed into the den."],
@@ -590,7 +590,7 @@ function finish() {
     ${team
       .map(
         (j) =>
-          `<p class="result">${avatar(players[j])} ${esc(players[j].name)} · ${scores[j]} / ${rounds * 10} ${btn("My Words", () => {
+          `<p class="result">${avatar(players[j])} ${esc(players[j].name)} · ${scores[j]} / ${rounds * 10} ${btn("My Word Bank", () => {
             user = j;
             collection();
           })}</p>`,
@@ -614,7 +614,7 @@ function collection(selected = me().words[0]) {
       display.scrollIntoView({ block: "nearest" });
     }, "collectible", selected === i,
   ));
-  screen(`<div class="split album"><section><h2>My Words</h2>
+  screen(`<div class="split album"><section><h2>My Word Bank</h2>
     ${esc(name)} · ${words.length} of ${deck.length} collected
     <progress aria-label="Word cards collected" value="${words.length}" max="${deck.length}"></progress>
     ${words.length ? `<div class="row small">
@@ -695,7 +695,7 @@ function edit(
             </select></label>${word === undefined ? "Choose a card" : card(word) + '<div id="status"></div>'}`;
   screen(`<div class="split"><section><h3>${prompts[draft.subject][1]}</h3><div class="row">${[
     "Plan",
-    "My Words",
+    "My Word Bank",
     "Check",
   ]
     .map((t, i) => {

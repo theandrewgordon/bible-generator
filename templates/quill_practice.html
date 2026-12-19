@@ -419,7 +419,7 @@ function wordBank() {
   screen(`<div class="split warmStart">
     <section class="warmGuide">
       <h2>How to Play</h2>
-      <p>Learn a word’s meaning to earn its card for <b>My Words</b>. Then try it in a sentence.</p>
+      <p>Learn a word’s meaning to earn its card for <b>My Word Bank</b>. Then try it in a sentence.</p>
       <ol>
         <li>Say the word and its definition <b>3 to 5 times</b>. Use the rhyme to help you remember.</li>
         <li>Fill in the missing words in the definition. Each round adds a blank.</li>
@@ -583,10 +583,10 @@ function lesson(id) {
     const next = deck.findIndex((_, i) => !done.includes(i));
     screen(`<section class="showdown warm"><div class="lessonGrid"><div>${card(id)}</div>
       <div><h2>★ ${earned ? "You earned a word card!" : "Great review!"}</h2>
-      <p><b>${word}</b> ${earned ? "is now in" : "is already in"} My Words.</p>
+      <p><b>${word}</b> ${earned ? "is now in" : "is already in"} My Word Bank.</p>
       <p>${esc(p.name)} · ${p.words.length} of ${deck.length} cards</p>
       <div class="row">
-        ${go("View in My Words", () => collection(id))}
+        ${go("View in My Word Bank", () => collection(id))}
         ${btn("Try it in Sentence Showdown", () => play([user], true))}
         ${next >= 0 ? btn("Next word · " + deck[next][0], () => lesson(next)) : ""}
         ${btn("All words", wordBank)}
