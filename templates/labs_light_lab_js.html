@@ -26,7 +26,7 @@
   const REVIEW_DAYS = [1,3,7,14,30,60,90];
   function initial() { return {verses:[],players:[{id:'p1',name:'Explorer 1'},{id:'p2',name:'Explorer 2'}],progress:{},goal:12}; }
   let state=initial(), view='home', mode='solo', playerId='p1', teams=['p1','p2'];
-  let verseId=null, editId=null, historyVerseId=null, round=null, outcome=null, turn=0, scores={}, roundsPlayed=0;
+  let verseId=null, historyVerseId=null, round=null, outcome=null, turn=0, scores={}, roundsPlayed=0;
   let roundTicker=null, deadline=null, remaining=0, pending=Promise.resolve(), errorLoading=true;
   function h(value) { return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function norm(value) { return String(value||'').toLocaleLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']+/g,' ').trim().replace(/\s+/g,' '); }
@@ -52,12 +52,18 @@
   }
   function playerName(pid){return findPlayer(pid)?.name||'Explorer';}
   function message(txt,isError) { statusEl.textContent=txt;statusEl.className='save-status'+(isError?' error':''); }
+  // Retain earlier translations and their history without using them in play.
+  let inactive=[];
+  function libraryFull(){return state.verses.length+inactive.length>=100;}
   async function load() {
     try {
       const res=await fetch(API,{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});
       if(!res.ok)throw new Error('The memory log could not load ('+res.status+').');
       const data=await res.json();
       if(data.state&&Array.isArray(data.state.verses)&&Array.isArray(data.state.players)&&data.state.progress&&typeof data.state.progress==='object')state=data.state;
+      const verified=new Set(data.verified||[]);
+      inactive=state.verses.filter(v=>!verified.has(v.id));
+      state.verses=state.verses.filter(v=>verified.has(v.id));
       if(!state.players.length)state.players=initial().players;
       if(!Number.isInteger(state.goal))state.goal=12;
       playerId=savedAdventure()?.pid||state.players[0].id;
@@ -67,7 +73,7 @@
     }catch(err){errorLoading=true;screenEl.innerHTML='<section class="panel"><div class="panel-inner"><h2>Lab connection unavailable</h2><p>'+h(err.message)+'</p><p>No changes will be made until the saved memory log can be loaded.</p><button class="btn" data-action="retry-load">Try again</button></div></section>';message('Your saved verses could not be loaded.',true);}
   }
   function store(){
-    const payload=JSON.stringify({state:state});
+    const payload=JSON.stringify({state:{...state,verses:state.verses.concat(inactive)}});
     message('Saving memory log…',false);
     pending=pending.catch(function(){}).then(async function(){
       const res=await fetch(API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':token},body:payload});
@@ -88,7 +94,7 @@
   const nltLabel = ref => ref+' (NLT)';
   function openStarter(i){
     const reference=catalog.references[i],text=catalog.passages[reference];
-    if(!text || state.verses.length>=80)return;
+    if(!text || libraryFull())return;
     verseId=id('nlt-');
     state.verses.unshift({id:verseId,reference:nltLabel(reference),text,addedAt:isoDay()});
     rememberAdventure();
@@ -99,35 +105,44 @@
   // memory record even when it belongs to more than one topic.
   const guides = [
     {name:'Thea',topics:[
-      ['Wisdom','Let’s ask God for wisdom and learn to follow his Word.', ['Psalm 119:105','James 1:5','Psalm 119:130','Psalm 119:18','Psalm 119:11']],
-      ['Gratitude','Let’s thank God for his goodness, even on hard days.', ['Psalm 100:4','Psalm 100:5','1 Thessalonians 5:18']]
+      ['Wisdom','Let’s ask God for wisdom and learn to follow his Word.', ['Psalm 119:105','James 1:5','Psalm 119:130','Psalm 119:18','Psalm 119:11','Proverbs 2:6']],
+      ['Gratitude','Let’s thank God for his goodness, even on hard days.', ['Psalm 100:4','Psalm 100:5','1 Thessalonians 5:18','Psalm 107:1','Psalm 118:24','Ephesians 5:20']],
+      ['Honesty', 'Let’s learn to speak the truth and do what’s right even when no one is watching.', ['Proverbs 12:22', 'Psalm 34:13', 'Ephesians 4:25', 'Proverbs 10:9', 'Zechariah 8:16', '1 John 1:9']]
     ]},
     {name:'Mateo',topics:[
-      ['Hope','Let’s remember why we can look ahead with hope in the Lord.', ['Psalm 31:24','Romans 12:12','John 8:12']],
-      ['Peace','Let’s learn about the peace Jesus gives and how to make peace with others.', ['John 14:27','Matthew 5:9','Proverbs 15:1']]
+      ['Hope','Let’s remember why we can look ahead with hope in the Lord.', ['Psalm 31:24','Romans 12:12','John 8:12','Romans 15:13','Psalm 62:5','Psalm 130:5']],
+      ['Peace','Let’s learn about the peace Jesus gives and how to make peace with others.', ['John 14:27','Matthew 5:9','Proverbs 15:1','Philippians 4:7','Isaiah 26:3','Romans 12:18']],
+      ['Joy', 'Let’s discover the joy of being with God, even on difficult days.', ['Philippians 4:4', 'Psalm 16:11', 'Psalm 118:24', 'Romans 15:13', 'Romans 12:12', 'Psalm 100:4']]
     ]},
     {name:'Everett',topics:[
-      ['Faith','Let’s look at what God made and learn to trust him even when we can’t see him.', ['Hebrews 11:1','Genesis 1:3','Psalm 19:1','Proverbs 3:5','Proverbs 3:6']],
-      ['Faithfulness','Let’s discover how God stays true to us day after day.', ['Lamentations 3:23','Psalm 100:5','1 John 1:9']]
+      ['Faith','Let’s look at what God made and learn to trust him even when we can’t see him.', ['Hebrews 11:1','Genesis 1:3','Psalm 19:1','Proverbs 3:5','Proverbs 3:6','2 Corinthians 5:7']],
+      ['Faithfulness','Let’s discover how God stays true to us day after day.', ['Lamentations 3:23','Psalm 100:5','1 John 1:9','Psalm 33:4','Hebrews 10:23','1 Thessalonians 5:24']],
+      ['Trust', 'Let’s bring our worries and plans to God and trust him to guide us.', ['Psalm 37:5', 'Proverbs 3:5', 'Proverbs 3:6', 'Psalm 56:3', 'Isaiah 26:3', 'Psalm 33:4']]
     ]},
     {name:'Bonnie',topics:[
-      ['Kindness','Let’s practice listening carefully and answering gently.', ['Ephesians 4:32','James 1:19','Proverbs 15:1']],
-      ['Patience','Let’s learn to wait for the Lord and be patient with each other.', ['Psalm 27:14','Romans 12:12','Colossians 3:13']]
+      ['Kindness','Let’s practice listening carefully and answering gently.', ['Ephesians 4:32','James 1:19','Proverbs 15:1','Luke 6:31','Colossians 3:12','Hebrews 13:16']],
+      ['Patience','Let’s learn to wait for the Lord and be patient with each other.', ['Psalm 27:14','Romans 12:12','Colossians 3:13','Proverbs 16:32','Psalm 40:1','Ephesians 4:2']],
+      ['Self-Control', 'Let’s ask God to help us pause and choose our words and actions with care.', ['Proverbs 25:28', '2 Timothy 1:7', 'James 1:19', 'Proverbs 16:32', 'Proverbs 15:1', 'Psalm 34:13']]
     ]},
     {name:'Rowdy',topics:[
-      ['Courage','Let’s remember who we can trust when we’re afraid.', ['Psalm 56:3','Psalm 31:24','Psalm 27:14']],
-      ['Perseverance & Endurance','Let’s keep doing good and praying, even when it gets hard.', ['James 1:3','Galatians 6:9','Romans 12:12']]
+      ['Courage','Let’s remember who we can trust when we’re afraid.', ['Psalm 56:3','Psalm 31:24','Psalm 27:14','Joshua 1:9','Isaiah 41:10','Psalm 46:1']],
+      ['Perseverance & Endurance','Let’s keep doing good and praying, even when it gets hard.', ['James 1:3','Galatians 6:9','Romans 12:12','Philippians 4:13','2 Thessalonians 3:13','Hebrews 12:1']],
+      ['Discipline & Hard Work', 'Let’s practice doing our best for the Lord, one small step at a time.', ['Colossians 3:23', 'Proverbs 14:23', '1 Timothy 4:8', 'Galatians 6:9', 'Hebrews 12:1', '2 Timothy 1:7']]
     ]},
     {name:'Millie',topics:[
-      ['Love','Let’s see how God’s love shines through the way we help others.', ['1 John 4:19','1 Corinthians 16:14','Galatians 6:2','Matthew 5:14','Matthew 5:16']],
-      ['Forgiveness','Let’s remember how God forgives us and learn to forgive others.', ['1 John 1:9','Colossians 3:13','Ephesians 4:32']]
+      ['Love','Let’s see how God’s love shines through the way we help others.', ['1 John 4:19','1 Corinthians 16:14','Galatians 6:2','Matthew 5:14','Matthew 5:16','John 13:34']],
+      ['Forgiveness','Let’s remember how God forgives us and learn to forgive others.', ['1 John 1:9','Colossians 3:13','Ephesians 4:32','Psalm 86:5','Luke 6:37','Psalm 103:12']],
+      ['Obedience', 'Let’s listen to Jesus and put his words into practice.', ['John 14:15', 'James 1:22', 'Ephesians 6:1', 'Psalm 119:9', 'John 13:34', 'Luke 6:31']]
     ]}
   ];
+  function topicIndex(topics,index){
+    return Number.isInteger(index)&&topics[index]?index:0;
+  }
   function guideFor(pid){
     const p=findPlayer(pid);
     const index=Number.isInteger(p?.guide)&&guides[p.guide]?p.guide:0;
     const {name,topics}=guides[index];
-    const [topic,intro,refs]=topics[p?.topic===1?1:0];
+    const [topic,intro,refs]=topics[topicIndex(topics,p?.topic)];
     return {index,name,topic,intro,refs};
   }
   let sound=true, audioContext;
@@ -188,7 +203,7 @@
     mode=a.mode==='team' && Array.isArray(a.teams) && a.teams.length===2 && a.teams.every(findPlayer)?'team':'solo';
     if(mode==='team')teams=a.teams.slice();
     if(Number.isInteger(a.guide)&&guides[a.guide]){
-      for(const pid of mode==='team'?teams:[playerId])Object.assign(findPlayer(pid),{guide:a.guide,topic:a.topic===1?1:0});
+      for(const pid of mode==='team'?teams:[playerId])Object.assign(findPlayer(pid),{guide:a.guide,topic:topicIndex(guides[a.guide].topics,a.topic)});
     }
     turn=a.turn||0;scores={...a.scores};
     setView('briefing');
@@ -225,8 +240,8 @@
   // Video IDs come from Seeds Kids Worship's own song pages, linked from
   // https://seedskidsworship.com/pages/songs-by-scripture. Other tracks
   // use Apple Music catalog links. Never send learner data to a provider.
-  const seeds=(title,passage,id)=>({
-    artist:'Seeds Kids Worship',title,passage:passage+' · ESV',
+  const seeds=(title,passage,id,esv=true)=>({
+    artist:'Seeds Kids Worship',title,passage:esv?passage+' · ESV':passage,
     service:'YouTube',url:'https://www.youtube.com/watch?v='+id
   });
   const apple=(artist,title,passage,path)=>({
@@ -235,6 +250,53 @@
   const lightSong=apple('Steve Green','You Are the Light of the World','Matthew 5:14 & 16','you-are-the-light-of-the-world-mathew-5-14-16/724152127?i=724152232');
   const trustSong=seeds('Trust','Proverbs 3:5–6','teCBUFf7zvA');
   const songs={
+    'Proverbs 12:22':apple('Of Scripture','Proverbs 12: 22 (K.J.V.)','Proverbs 12:22 · KJV','proverbs-12-22-k-j-v/1600221187?i=1600221514'),
+    'Psalm 34:13':apple('Steve Green','Keep Your Tongue from Evil','Psalm 34:13','keep-your-tounge-from-evil-psalm-34-13/724152127?i=724152236'),
+    'Ephesians 4:25':apple('Hannah Ploegstra','Ephesians 4 25-32','Ephesians 4:25–32','ephesians-4-25-32/1691208509?i=1691208520'),
+    'Proverbs 10:9':apple('NOAKIDS','He that Walketh Righteously (Proverbs 10:9)','Proverbs 10:9','he-that-walketh-righteously-proverbs-10-9/1490820605?i=1490820747'),
+    'Zechariah 8:16':apple('The Wonder Kids','Zechariah 8:16 Speak Truth','Zechariah 8:16','zechariah-8-16-speak-truth/1567370124?i=1567370232'),
+    'Philippians 4:4':apple('Awana','Philippians 4:4','Philippians 4:4 · NIV','philippians-4-4/380469726?i=380469792'),
+    'Psalm 16:11':apple('Awana','Psalm 16:11','Psalm 16:11 · ESV','psalm-16-11/1473750904?i=1473750961'),
+    'Psalm 37:5':apple('Verses','Psalm 37:5-8 (feat. Emery Clark)','Psalm 37:5–8','psalm-37-5-8-feat-emery-clark/1589082896?i=1589082898'),
+    'Proverbs 25:28':apple('Lantern Music','Self-Control (Proverbs 25:28)','Proverbs 25:28','self-control-proverbs-25-28/1543978419?i=1543978427'),
+    '2 Timothy 1:7':apple('Worship Together Kids','2 Timothy 1:7','2 Timothy 1:7','2-timothy-1-7/1506113037?i=1506113081'),
+    'Colossians 3:23':apple('Awana','Colossians 3:23','Colossians 3:23 · NIV','colossians-3-23/376212899?i=376213137'),
+    'Proverbs 14:23':apple('Sweeter Than Honey','In All Work There is a Reward (Proverbs 14:23)','Proverbs 14:23','in-all-work-there-is-a-reward-proverbs-14-23/1605246283?i=1605246286'),
+    '1 Timothy 4:8':apple('Lantern Music','Training (1 Timothy 4:8)','1 Timothy 4:8','training-1-timothy-4-8/1614870608?i=1614870609'),
+    'John 14:15':apple('JumpStart3','John 14:15 (Keep My Commandments)','John 14:15','john-14-15-keep-my-commandments/1885019866?i=1885020351'),
+    'James 1:22':apple('JumpStart3','James 1: 22 (Do What It Says)','James 1:22','james-1-22-do-what-it-says/1596241871?i=1596241874'),
+    'Ephesians 6:1':apple('Awana','Ephesians 6:1','Ephesians 6:1 · NIV','ephesians-6-1/906491100?i=906491117'),
+    'Psalm 119:9':apple('Awana','Psalm 119:9','Psalm 119:9 · NIV','psalm-119-9/376991297?i=376991489'),
+    'Proverbs 2:6':apple('Sandals Worship Kids','Wisdom (Proverbs 2:6)','Proverbs 2:6','wisdom-proverbs-2-6/1635835200?i=1635835204'),
+    'Psalm 107:1':apple('Aardvark Kids Music','Give Thanks to the Lord Psalm 107:1 (Split Track)','Psalm 107:1','give-thanks-to-the-lord-psalm-107-1-split-track/312196094?i=312196105'),
+    'Psalm 118:24':apple('The Wonder Kids','This Is the Day (Psalm 118:24)','Psalm 118:24','this-is-the-day-psalm-118-24/1512863091?i=1512863102'),
+    'Ephesians 5:20':apple('Port City Kids','Ephesians 5: 20','Ephesians 5:20','ephesians-5-20/1705205115?i=1705205348'),
+    'Romans 15:13':apple('Scripture Memory Songs','The God of Hope (Romans 15:13 - NIV)','Romans 15:13 · NIV','the-god-of-hope-romans-15-13-niv/1791135872?i=1791135879'),
+    'Psalm 62:5':apple('Carey Creed','Psalm 62:5','Psalm 62:5','psalm-62-5/960161240?i=960161250'),
+    'Psalm 130:5':apple('GIEL','Psalm 130:5 (Hope)','Psalm 130:5','psalm-130-5-hope/1009447021?i=1009447507'),
+    'Philippians 4:7':seeds('Do Not Be Anxious','Philippians 4:6–7','Z984DP2NDgU',false),
+    'Isaiah 26:3':seeds('The Rock Eternal','Isaiah 26:3–4','xz3nbuOx1d0',false),
+    'Romans 12:18':apple('Da Vonne Lee','Romans 12:18','Romans 12:18','romans-12-18/1634171462?i=1634171693'),
+    '2 Corinthians 5:7':apple('Verse Tunes','2 Corinthians 5:7 (Keka Mix)','2 Corinthians 5:7','2-corinthians-5-7-keka-mix/1148083835?i=1148083894'),
+    'Psalm 33:4':apple('The Wonder Kids','Psalm 33:4 The Word','Psalm 33:4','psalm-33-4-the-word/1567447530?i=1567448081'),
+    'Hebrews 10:23':seeds('He Is Faithful','Hebrews 10:23','eLU1XV9GWOc'),
+    '1 Thessalonians 5:24':apple("Emma's Dad",'1 Thessalonians 5:24','1 Thessalonians 5:24','1-thessalonians-5-24/1527828939?i=1527828946'),
+    'Luke 6:31':apple('Aardvark Kids Music','Do to Others Luke 6:31 (Split Track)','Luke 6:31','do-to-others-luke-6-31-split-track/312196094?i=312196161'),
+    'Colossians 3:12':seeds('Put On Love','Colossians 3:12','vRK31G_wiq0'),
+    'Hebrews 13:16':apple('The Wonder Kids','Sharing Is Caring (Hebrews 13:16)','Hebrews 13:16','sharing-is-caring-hebrews-13-16/579409950?i=579410197'),
+    'Proverbs 16:32':apple('Verses','Proverbs 16:32 (feat. Kacey Walkingstick)','Proverbs 16:32','proverbs-16-32-feat-kacey-walkingstick/6828619380?i=6828619381'),
+    'Psalm 40:1':seeds('Out of the Mud','Psalm 40:1–2','xSrQa7FLIhU',false),
+    'Ephesians 4:2':apple('Wonder Kids','Be Patient (Ephesians 4:2)','Ephesians 4:2','be-patient-ephesians-4-2/314085817?i=314085823'),
+    'Joshua 1:9':apple('Awana','Joshua 1:9','Joshua 1:9 · NIV','joshua-1-9/376212119?i=376212159'),
+    'Isaiah 41:10':apple('All Saints Kids','Isaiah 41:10','Isaiah 41:10','isaiah-41-10/1712941935?i=1712942151'),
+    'Psalm 46:1':apple('Awana','Psalm 46:1','Psalm 46:1 · ESV','psalm-46-1/1434356736?i=1434356863'),
+    'Philippians 4:13':apple('Kingdomcity Kids','Philippians 4:13','Philippians 4:13','philippians-4-13/1608541534?i=1608541724'),
+    '2 Thessalonians 3:13':apple('Lantern Music','Never Tire (2 Thessalonians 3:13)','2 Thessalonians 3:13','never-tire-2-thessalonians-3-13/1542367040?i=1542367047'),
+    'Hebrews 12:1':apple('Scripture Memory Songs','Fix Our Eyes on Jesus (Hebrews 12: 1 - 2 – Niv)','Hebrews 12:1–2 · NIV','fix-our-eyes-on-jesus-hebrews-12-1-2-niv/1808741678?i=1808741685'),
+    'John 13:34':apple('Port City Kids','John 13: 34','John 13:34','john-13-34/1705205115?i=1705205357'),
+    'Psalm 86:5':apple('Worship Together Kids','Psalm 86:5','Psalm 86:5','psalm-86-5/1506113037?i=1506113084'),
+    'Luke 6:37':apple('The Wonder Kids','Do Not Judge (Luke 6:37)','Luke 6:37','do-not-judge-luke-6-37/481816871?i=481816875'),
+    'Psalm 103:12':apple('Memorize Scripture On the Go!','Salvation Scriptures: Psalm 103:12','Psalm 103:12','salvation-scriptures-psalm-103-12/384577976?i=384577988'),
     'James 1:5':apple('Seeds Kids Worship','Let Him Ask God','James 1:5 · ESV','let-him-ask-god-james-1-5/1799427207?i=1799427210'),
     'Psalm 31:24':apple('Scripture Memory Songs','Be Strong and Take Heart','Psalm 31:24, Exodus 14:14, 1 Chronicles 16:11 · NIV','be-strong-and-take-heart-psalm-31-24-exodus-14-14-1/1808741400?i=1808741405'),
     'Romans 12:12':apple('Verse Tunes','Romans 12:12 (Jade Mix)','Romans 12:12','romans-12-12-jade-mix/1150947438?i=1150947441'),
@@ -270,7 +332,7 @@
     'Galatians 6:2':apple("Emma's Dad",'Galatians 6:2','Galatians 6:2','galatians-6-2/1527828939?i=1527828963')
   };
   function starterKey(v){
-    const ref=v.reference.replace(/\s*\(?(NLT|KJV|ESV|NIV|NKJV)\)?$/i,'').trim().replace(/\s+/g,' ');
+    const ref=v.reference.replace(/\s*\(?(NLT)\)?$/i,'').trim().replace(/\s+/g,' ');
     return catalog.references.find(r=>r.toLowerCase()===ref.toLowerCase());
   }
   function familySong(v){
@@ -280,7 +342,7 @@
     return `<details class="family-song"><summary>♫ Optional song for families</summary>
       <strong>${h(song.title)} · ${h(song.artist)}</strong>
       <div>${h(song.passage)}</div>
-      <p>Listen together for extra practice. The words may differ. Memorize the verse shown in Light Lab.</p>
+      <p>Songs may use another translation or additional verses. Practice the NLT wording shown in Light Lab.</p>
       <p>Parents, please preview this song. ${note}</p>
       <a href="${h(song.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open ${song.service} in a new tab ↗</a>
     </details>`;
@@ -306,19 +368,41 @@
       const stat=r.mastered?'✓ Mastered · review '+(r.reviewDue&&r.reviewDue<=isoDay()?'due now':r.reviewDue||'scheduled'):ready?'⚡ Challenge ready':'⚙ Practice '+r.correct+'/6';
       return '<div class="library-row"><div><strong>'+h(v.reference)+'</strong> <span class="badge '+(r.mastered?'green':'')+'">'+h(stat)+'</span><p>'+h(v.text)+'</p></div><div class="actions" style="margin-top:0"><button class="btn smallbtn" data-action="practice-verse" data-value="'+h(v.id)+'">Practice</button>'+discussionButton(v)+
       (r.mastered?'<button class="btn smallbtn secondary" data-action="review-verse" data-value="'+h(v.id)+'">Review</button>':'')+
-      '<button class="btn smallbtn ghost" data-action="edit-verse" data-value="'+h(v.id)+'">Edit</button><button class="btn smallbtn ghost" data-action="delete-verse" data-value="'+h(v.id)+'" aria-label="Delete '+h(v.reference)+'">✕</button></div></div>';
+      '<button class="btn smallbtn ghost" data-action="delete-verse" data-value="'+h(v.id)+'" aria-label="Delete '+h(v.reference)+'">✕</button></div></div>';
     }).join('');
-    return '<section class="panel"><div class="panel-inner"><div class="status-panel"><div><h2>My Verse Library</h2><button class="btn secondary smallbtn" data-view="players">Manage learners</button> <button class="btn ghost smallbtn" data-view="log">Memory log</button><p>Parents add the exact wording they want their children to memorize. Each passage is kept in your private admin log.</p></div><button class="btn" data-action="add-verse">＋ Add Verse</button></div><div class="form-row" style="max-width:300px"><label for="library-player">Showing progress for</label><select id="library-player">'+selectedPlayerOptions()+'</select></div>'+
+    return '<section class="panel"><div class="panel-inner"><div class="status-panel"><div><h2>My Verse Library</h2><button class="btn secondary smallbtn" data-view="players">Manage learners</button> <button class="btn ghost smallbtn" data-view="log">Memory log</button><p>Add verses by reference. Light Lab uses verified NLT text.</p>'+(inactive.length?'<p>Earlier entries without verified NLT wording are kept with their history outside practice. Add their references again to practice in NLT.</p>':'')+'<p class="small">Your memory log is private.</p></div><button class="btn" data-action="add-verse">＋ Add Verse</button></div><div class="form-row" style="max-width:300px"><label for="library-player">Showing progress for</label><select id="library-player">'+selectedPlayerOptions()+'</select></div>'+
     (due.length?'<div class="chip due">🔁 '+due.length+' review'+(due.length>1?'s':'')+' due</div>':'')+
     (rows?'<div class="log-grid">'+rows+'</div>':'<div class="empty-note">Your verse notebook is empty. Add your first passage to begin the experiment!</div>')+'</div></section>';
   }
   function verseForm(){
-    const v=editId?findVerse(editId):null;
-    return '<section class="panel"><div class="panel-inner"><span class="badge">Parent / Admin Verse Entry</span><h2>'+(v?'Edit This Verse':'Add a Verse to Your Lab')+'</h2><p class="lead">Enter the Bible reference and paste the exact wording you want to memorize. The game creates activities from <em>your</em> text, with different missing words on subsequent rounds.</p>'+
-    '<form id="verse-form"><div class="form-row"><label for="verse-ref">Scripture reference</label><input id="verse-ref" maxlength="100" placeholder="e.g., Psalm 119:105" required value="'+h(v?.reference||'')+'"></div>'+
-    '<div class="form-row"><label for="verse-text">Scripture text</label><textarea id="verse-text" maxlength="1800" required placeholder="Paste your chosen passage here…">'+h(v?.text||'')+'</textarea></div>'+
-    '<div class="admin-disclaimer">Include the translation in the reference. Your verses stay in your private account.</div>'+
-    '<div class="actions"><button class="btn" type="submit">✓ '+(v?'Save Changes':'Save Verse')+'</button><button class="btn ghost" type="button" data-view="verses">Cancel</button></div></form></div></section>';
+    return `<section class="panel"><div class="panel-inner"><h2>Add an NLT verse</h2>
+      <p>Enter one Bible reference. Verses outside the topics need a connected NLT provider.</p>
+      <form id="verse-form"><div class="form-row"><label for="verse-ref">Scripture reference</label>
+      <input id="verse-ref" maxlength="60" placeholder="John 3:16" required></div>
+      <p role="status"></p><div class="actions"><button class="btn" type="submit">Find and save verse</button>
+      <button class="btn ghost" type="button" data-view="verses">Cancel</button></div></form></div></section>`;
+  }
+  async function addNLT(form){
+    const submit=form.querySelector('[type=submit]'),status=form.querySelector('[role=status]');
+    if(submit.disabled)return;
+    submit.disabled=true;
+    status.textContent='Looking up the NLT verse…';
+    try{
+      const ref=form.querySelector('input').value.trim();
+      const res=await fetch('/labs/light-lab/nlt/lookup?ref='+encodeURIComponent(ref),{cache:'no-store'});
+      const passage=await res.json();
+      if(!res.ok)throw Error(passage.error||'NLT lookup unavailable.');
+      if(!form.isConnected)return;
+      if(state.verses.some(v=>v.reference.toLowerCase()===passage.reference.toLowerCase())){
+        throw Error('This NLT verse is already in your library.');
+      }
+      if(libraryFull())throw Error('Your library is full.');
+      state.verses.push({...passage,id:id('v'),addedAt:isoDay()});
+      store();setView('verses');
+    }catch(err){
+      status.textContent=err instanceof SyntaxError?'NLT lookup unavailable.':err.message;
+      submit.disabled=false;
+    }
   }
   function logHtml(){
     const pid=playerId,due=dueReviews(pid);
@@ -347,7 +431,7 @@
   }
   function helpHtml(){
     return header('Field Guide: How to Play','The path from first look to lasting recall. It is easy enough to begin right away and challenging enough to keep learning.')+
-    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Choose your adventure</h3><p>Each guide leads two Bible topics. Pick one to see suggested verses, or explore other passages. Each learner keeps a separate progress record.</p><h3>2 · Choose your learner or team</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Listen to the verse and repeat it aloud, fill in missing words, rebuild the verse, then write it from memory. Choose Mixed Practice for fourteen rotating activities.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
+    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Choose your adventure</h3><p>Each guide leads three Bible topics. Pick one to see suggested verses, or explore other passages. Each learner keeps a separate progress record.</p><h3>2 · Choose your learner or team</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Listen to the verse and repeat it aloud, fill in missing words, rebuild the verse, then write it from memory. Choose Mixed Practice for fourteen rotating activities.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
   }
   function verseChoose(){
     const pid=mode==='team'?teams[turn%2]:playerId;
@@ -367,7 +451,7 @@
         '<strong>'+h(saved?.reference||nltLabel(ref))+'</strong><p>'+h(saved?.text||catalog.passages[ref])+'</p>'+
         (label?'<span class="badge">'+h(label)+'</span>':'')+'</button>';
     }
-    const full=state.verses.length>=80;
+    const full=libraryFull();
     const available=s=>s.saved||!full;
     const recommended=featured.filter(available).map(s=>card(s,s===next?'Start here':'')).join('');
     const others=starters.filter(s=>!refs.includes(s.ref)&&available(s));
@@ -853,8 +937,7 @@
       }
       beginAdventure();return;
     }
-    if(action==='add-verse'){editId=null;setView('form');return;}
-    if(action==='edit-verse'){editId=value;setView('form');return;}
+    if(action==='add-verse'){setView('form');return;}
     if(action==='delete-verse'){
       const v=findVerse(value);if(!v||!window.confirm('Delete '+v.reference+' and all learners’ practice history for this verse?'))return;
       state.verses=state.verses.filter(function(x){return x.id!==value;});
@@ -904,15 +987,7 @@
     if(['library-player','log-player'].includes(e.target.id)){playerId=e.target.value;render();}
   });
   document.addEventListener('submit',function(e){
-    if(e.target.id==='verse-form'){
-      e.preventDefault();const reference=document.getElementById('verse-ref').value.trim();
-      const text=document.getElementById('verse-text').value.trim();
-      if(!reference||!text)return;
-      if(text.split(/\s+/).length<3){window.alert('Please enter at least three words to make memory puzzles.');return;}
-      if(editId){const v=findVerse(editId);if(v){const changed=v.text!==text;v.reference=reference;v.text=text;if(changed){Object.values(state.progress).forEach(function(rec){delete rec[v.id];});}}}
-      else state.verses.push({id:id('v'),reference:reference,text:text,addedAt:isoDay()});
-      editId=null;store();setView('verses');return;
-    }
+    if(e.target.id==='verse-form'){e.preventDefault();addNLT(e.target);return;}
     if(e.target.id==='answer-form'){
       e.preventDefault();if(!round)return;
       let good=false;

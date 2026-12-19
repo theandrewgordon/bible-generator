@@ -234,7 +234,7 @@ def test_each_starter_has_family_discussion(client):
     as_user(client, "admin@example.test")
     page = client.get("/labs/light-lab").get_data(as_text=True)
     catalog = json.loads(page.split('id="nlt-catalog">')[1].split("</script>")[0])
-    assert len(catalog["references"]) == 33
+    assert len(catalog["references"]) == 80
     assert set(catalog["passages"]) == set(catalog["references"])
     assert catalog["passages"]["John 8:12"].endswith("the light that leads to life.”")
     for reference in catalog["references"]:
@@ -286,7 +286,7 @@ def test_guided_practice_and_optional_songs(client):
 
         click("begin")
         assert page.locator(".partners .card").count() == 6
-        assert page.locator(".partners button").count() == 12
+        assert page.locator(".partners button").count() == 18
         page.get_by_role("button", name="Perseverance & Endurance with Rowdy").click()
         assert "Galatians 6:9" in page.inner_text(".topic-verses")
         assert "Psalm 119:105" not in page.inner_text(".topic-verses")
@@ -378,6 +378,24 @@ def test_guided_practice_and_optional_songs(client):
         assert "Rowdy · Perseverance & Endurance" in page.inner_text("#partner")
         click("start-practice")
         assert "1 of 5" in page.inner_text(".warm-stars")
+        click("return-briefing")
+        page.get_by_role("button", name="Choose another verse").click()
+        page.get_by_role("button", name="Change topic").click()
+        for name in ["Honesty with Thea", "Joy with Mateo", "Trust with Everett",
+                     "Self-Control with Bonnie", "Discipline & Hard Work with Rowdy",
+                     "Obedience with Millie"]:
+            page.get_by_role("button", name=name, exact=True).click()
+            assert page.locator(".topic-verses button").count() == 6
+            assert name.split(" with ")[0] in page.inner_text("#partner")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.get_by_role("button", name="Change topic").click()
+        page.get_by_role("button", name="Honesty with Thea").click()
+        with page.expect_response(lambda r: r.request.method == "POST" and "Proverbs 12:22" in r.request.post_data):
+            page.locator(".topic-verses button").first.click()
+        page.reload()
+        click("resume")
+        assert "Thea · Honesty" in page.inner_text("#partner")
+        assert "Proverbs 12:22" in page.inner_text("#screen")
         assert not external
         browser.close()
 
@@ -399,8 +417,12 @@ def test_full_verses_in_puzzles_and_song_coverage(client):
     """
     checks = """
     const topics = guides.flatMap(g=>g.topics);
-    assert.ok(guides.every(g=>g.topics.length===2));
-    assert.equal(new Set(topics.map(t=>t[0])).size,12);
+    assert.ok(guides.every(g=>g.topics.length===3));
+    assert.equal(new Set(topics.map(t=>t[0])).size,18);
+    for (const [topic,,refs] of topics) {
+      assert.equal(refs.length,6,topic);
+      assert.equal(new Set(refs).size,6,topic);
+    }
     assert.deepEqual(new Set(topics.flatMap(t=>t[2])),new Set(catalog.references));
     for (const reference of catalog.references) {
       const text = catalog.passages[reference];
@@ -423,3 +445,59 @@ def test_full_verses_in_puzzles_and_song_coverage(client):
     """
     subprocess.run(["node", "-", catalog], input=setup + script.replace("  load();", checks),
                    text=True, check=True, timeout=15)
+
+
+def test_two_learners_can_save_the_expanded_catalog(client):
+    as_user(client, "admin@example.test")
+    uri = "/labs/light-lab/state"
+    verses = [{"id": f"nlt-{i}", "reference": f"{ref} (NLT)", "text": text}
+              for i, (ref, text) in enumerate(public._LIGHT_LAB_NLT.items())]
+    players = [{"id": "p1", "name": "One"}, {"id": "p2", "name": "Two"}]
+    history = [{"activity": activity, "date": "2026-01-01", "correct": True,
+                "kind": "practice" if i < 6 else "challenge", "seconds": 12}
+               for i, activity in enumerate(["read", "multi", "multi", "multi", "puzzle",
+                                             "recall", "type", "phrase"])]
+    record = {"attempts": 8, "correct": 8, "mastered": True, "challengeWins": 2,
+              "history": history, "activities": ["read", "multi", "puzzle", "recall", "type", "phrase"]}
+    progress = {p["id"]: {v["id"]: record for v in verses} for p in players}
+    state = {"goal": 12, "players": players, "verses": verses, "progress": progress}
+    data = json.dumps({"state": state}, separators=(",", ":"), ensure_ascii=False).encode()
+    response = client.post(uri, data=data, content_type="application/json",
+                           headers={"X-CSRF-Token": "csrf-test"})
+    assert response.status_code == 200, len(data)
+    assert client.get(uri).json["state"] == state
+    oversized = client.post(uri, data=b" " * 400_001, content_type="application/json",
+                            headers={"X-CSRF-Token": "csrf-test"})
+    assert oversized.status_code == 413
+    assert client.get(uri).json["state"] == state
+
+
+def test_nlt_lookup_and_saved_text_verification(client, monkeypatch):
+    from faithsparks.services import scripture
+    url = "/labs/light-lab/nlt/lookup"
+    assert client.get(url, query_string={"ref": "John 3:16"}).status_code == 404
+    as_user(client, "admin@example.test")
+    calls = []
+
+    def provider(ref, edition):
+        calls.append((ref, edition))
+        return "Verified test verse" if ref == "John 3:16" else None
+
+    monkeypatch.setattr(scripture, "fetch_verse_text", provider)
+    assert client.get(url, query_string={"ref": "John 3:16 (KJV)"}).status_code == 400
+    starter = client.get(url, query_string={"ref": "psalm 119:105"}).json
+    assert starter["text"] == public._LIGHT_LAB_NLT["Psalm 119:105"]
+    assert not calls
+    assert client.get(url, query_string={"ref": "John 3:17"}).status_code == 503
+    custom = client.get(url, query_string={"ref": "John 3:16"}).json
+    assert calls == [("John 3:17", "nlt"), ("John 3:16", "nlt")]
+    state = {"goal": 12, "players": [{"id": "p1", "name": "Explorer"}], "progress": {},
+             "verses": [dict(starter, id="one"), dict(custom, id="two"),
+                        dict(starter, id="wrong", text="Thy word is a lamp"),
+                        dict(custom, id="changed", text="Some different wording"),
+                        dict(starter, id="older", reference="Psalm 119:105 (KJV)")]}
+    uri = "/labs/light-lab/state"
+    assert client.post(uri, json={"state": state}, headers={"X-CSRF-Token": "csrf-test"}).status_code == 200
+    loaded = client.get(uri).json
+    assert loaded["verified"] == ["one", "two"]
+    assert loaded["state"] == state

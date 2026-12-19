@@ -2011,6 +2011,194 @@ _LIGHT_LAB_DISCUSSION = {
         "When does this verse tell us to be thankful?",
         "What can we thank God for even on a difficult day?",
     ),
+    "Proverbs 2:6": (
+        "Where do knowledge and understanding come from?",
+        "What choice could we ask God to help us make today?",
+    ),
+    "Psalm 107:1": (
+        "What reasons does this verse give for thanking God?",
+        "When have you noticed God’s love this week?",
+    ),
+    "Psalm 118:24": (
+        "Who made the day we have today?",
+        "What small thing brought you joy today?",
+    ),
+    "Ephesians 5:20": (
+        "Whom does Paul tell us to thank, and in whose name?",
+        "What everyday gift do we sometimes forget to thank God for?",
+    ),
+    "Romans 15:13": (
+        "Where does our hope come from?",
+        "How could we pray this verse for someone who feels discouraged?",
+    ),
+    "Psalm 62:5": (
+        "Why can the writer wait quietly before God?",
+        "What might it look like to wait quietly with God today?",
+    ),
+    "Psalm 130:5": (
+        "What does the writer put his hope in?",
+        "Which words from the Bible do you remember when you feel unsure?",
+    ),
+    "Philippians 4:7": (
+        "What two things does God’s peace guard?",
+        "What worry could we bring to God in prayer together?",
+    ),
+    "Isaiah 26:3": (
+        "What do people who trust God keep their thoughts on?",
+        "What could help you remember God when your thoughts start racing?",
+    ),
+    "Romans 12:18": (
+        "What part of making peace is up to us?",
+        "What is one peaceful thing you could say during a disagreement?",
+    ),
+    "2 Corinthians 5:7": (
+        "What two ways of living does Paul compare?",
+        "When have you needed to trust God before you knew how things would turn out?",
+    ),
+    "Psalm 33:4": (
+        "What does this verse tell us about the Lord’s words?",
+        "Which promise from God would you like to remember this week?",
+    ),
+    "Hebrews 10:23": (
+        "Why can we hold tightly to our hope?",
+        "What could you tell a friend who is having a hard time waiting on God?",
+    ),
+    "1 Thessalonians 5:24": (
+        "What does this verse say about the one who calls us?",
+        "How is relying on God different from trying to do everything alone?",
+    ),
+    "Luke 6:31": (
+        "How does Jesus tell us to decide how to treat others?",
+        "If you were new to a group, how would you want someone to welcome you?",
+    ),
+    "Colossians 3:12": (
+        "What qualities are we invited to put on like clothes?",
+        "Which one could you put into practice at home today?",
+    ),
+    "Hebrews 13:16": (
+        "What kinds of sacrifices please God?",
+        "What could we share with someone who needs it?",
+    ),
+    "Proverbs 16:32": (
+        "What does the writer value more than power?",
+        "When might it take strength to pause instead of acting right away?",
+    ),
+    "Psalm 40:1": (
+        "How did the Lord respond to the writer’s cry?",
+        "What can we keep talking to God about while we wait?",
+    ),
+    "Ephesians 4:2": (
+        "What does love help us do when people make mistakes?",
+        "How could you help someone who needs another try?",
+    ),
+    "Joshua 1:9": (
+        "What reason did God give Joshua for being courageous?",
+        "What new place or task could we pray about together?",
+    ),
+    "Isaiah 41:10": (
+        "What does God promise to do for his people when they are afraid?",
+        "Which words in this verse would you like to remember on a hard day?",
+    ),
+    "Psalm 46:1": (
+        "What do you picture when you hear the word refuge?",
+        "How can we turn to God when we need help?",
+    ),
+    "Philippians 4:13": (
+        "Who gives Paul strength when he has a lot or very little?",
+        "When have you needed Christ’s help to be content?",
+    ),
+    "2 Thessalonians 3:13": (
+        "What does Paul tell us to keep doing?",
+        "What good thing could our family keep doing even if no one thanks us?",
+    ),
+    "Hebrews 12:1": (
+        "What does the writer say can trip us up as we run our race?",
+        "What might help us keep following Jesus when we feel like giving up?",
+    ),
+    "John 13:34": (
+        "Whose love shows us how to love each other?",
+        "What is one way Jesus showed love that we could copy today?",
+    ),
+    "Psalm 86:5": (
+        "What does this verse tell us about the Lord’s readiness to forgive?",
+        "What makes it easier to ask God for help after a mistake?",
+    ),
+    "Luke 6:37": (
+        "What does Jesus tell us to do instead of condemning others?",
+        "How could you show forgiveness while still asking for help with a hurt?",
+    ),
+    "Psalm 103:12": (
+        "What picture does this verse give us of how far God removes our sins?",
+        "What does that picture help you understand about God’s forgiveness?",
+    ),
+    "Proverbs 12:22": (
+        "What brings the Lord delight?",
+        "When might telling the truth take courage?",
+    ),
+    "Psalm 34:13": (
+        "What two ways of using words does this verse warn against?",
+        "How could we stop a rumor instead of passing it along?",
+    ),
+    "Ephesians 4:25": (
+        "Why does Paul say we should tell the truth to each other?",
+        "How can we tell the truth kindly when we make a mistake?",
+    ),
+    "Proverbs 10:9": (
+        "What do you think it means to walk with integrity?",
+        "What honest choice could you make even if no one was watching?",
+    ),
+    "Zechariah 8:16": (
+        "How are truth, fairness, and peace connected in this verse?",
+        "How could you be fair when two friends tell different stories?",
+    ),
+    "Philippians 4:4": (
+        "Who is the source of joy in this verse?",
+        "What could help us remember the Lord’s goodness on a sad day?",
+    ),
+    "Psalm 16:11": (
+        "Where does the writer find joy?",
+        "When do you especially enjoy spending time with God?",
+    ),
+    "Psalm 37:5": (
+        "What does the writer invite us to put in the Lord’s hands?",
+        "Which plan could we bring to God in prayer today?",
+    ),
+    "Proverbs 25:28": (
+        "How did walls help protect a city?",
+        "How could stopping to think before speaking protect a friendship?",
+    ),
+    "2 Timothy 1:7": (
+        "What three gifts does Paul name in this verse?",
+        "How could love and self-discipline help you respond when you feel afraid?",
+    ),
+    "Colossians 3:23": (
+        "Who does Paul ask us to think about as we work?",
+        "How might that change the way you do a chore no one sees?",
+    ),
+    "Proverbs 14:23": (
+        "What is the difference between talking about work and doing it?",
+        "What small step could we take on a job we keep putting off?",
+    ),
+    "1 Timothy 4:8": (
+        "What two kinds of training does this verse compare?",
+        "What could we practice each day to grow closer to God?",
+    ),
+    "John 14:15": (
+        "How does Jesus say we can show our love for him?",
+        "Which command of Jesus could we put into practice together?",
+    ),
+    "James 1:22": (
+        "Why is listening to God’s Word only the beginning?",
+        "What is one thing we can do because of a verse we learned?",
+    ),
+    "Ephesians 6:1": (
+        "What reason does Paul give children for obeying their parents?",
+        "What is one helpful family instruction you can follow today?",
+    ),
+    "Psalm 119:9": (
+        "Where does this verse tell young people to look for guidance?",
+        "Which verse could help you make a good choice this week?",
+    ),
 }
 _LIGHT_LAB_REFERENCES = tuple(_LIGHT_LAB_DISCUSSION)
 
@@ -2051,7 +2239,91 @@ _LIGHT_LAB_NLT = {
     "Lamentations 3:23": "Great is his faithfulness; his mercies begin afresh each morning.",
     "Psalm 100:4": "Enter his gates with thanksgiving; go into his courts with praise. Give thanks to him and praise his name.",
     "1 Thessalonians 5:18": "Be thankful in all circumstances, for this is God’s will for you who belong to Christ Jesus.",
+    "Proverbs 2:6": "For the LORD grants wisdom! From his mouth come knowledge and understanding.",
+    "Psalm 107:1": "Give thanks to the LORD, for he is good! His faithful love endures forever.",
+    "Psalm 118:24": "This is the day the LORD has made. We will rejoice and be glad in it.",
+    "Ephesians 5:20": "And give thanks for everything to God the Father in the name of our Lord Jesus Christ.",
+    "Romans 15:13": "I pray that God, the source of hope, will fill you completely with joy and peace because you trust in him. Then you will overflow with confident hope through the power of the Holy Spirit.",
+    "Psalm 62:5": "Let all that I am wait quietly before God, for my hope is in him.",
+    "Psalm 130:5": "I am counting on the LORD; yes, I am counting on him. I have put my hope in his word.",
+    "Philippians 4:7": "Then you will experience God’s peace, which exceeds anything we can understand. His peace will guard your hearts and minds as you live in Christ Jesus.",
+    "Isaiah 26:3": "You will keep in perfect peace all who trust in you, all whose thoughts are fixed on you!",
+    "Romans 12:18": "Do all that you can to live in peace with everyone.",
+    "2 Corinthians 5:7": "For we live by believing and not by seeing.",
+    "Psalm 33:4": "For the word of the LORD holds true, and we can trust everything he does.",
+    "Hebrews 10:23": "Let us hold tightly without wavering to the hope we affirm, for God can be trusted to keep his promise.",
+    "1 Thessalonians 5:24": "God will make this happen, for he who calls you is faithful.",
+    "Luke 6:31": "Do to others as you would like them to do to you.",
+    "Colossians 3:12": "Since God chose you to be the holy people he loves, you must clothe yourselves with tenderhearted mercy, kindness, humility, gentleness, and patience.",
+    "Hebrews 13:16": "And don’t forget to do good and to share with those in need. These are the sacrifices that please God.",
+    "Proverbs 16:32": "Better to be patient than powerful; better to have self-control than to conquer a city.",
+    "Psalm 40:1": "I waited patiently for the LORD to help me, and he turned to me and heard my cry.",
+    "Ephesians 4:2": "Always be humble and gentle. Be patient with each other, making allowance for each other’s faults because of your love.",
+    "Joshua 1:9": "This is my command—be strong and courageous! Do not be afraid or discouraged. For the LORD your God is with you wherever you go.”",
+    "Isaiah 41:10": "Don’t be afraid, for I am with you. Don’t be discouraged, for I am your God. I will strengthen you and help you. I will hold you up with my victorious right hand.",
+    "Psalm 46:1": "God is our refuge and strength, always ready to help in times of trouble.",
+    "Philippians 4:13": "For I can do everything through Christ, who gives me strength.",
+    "2 Thessalonians 3:13": "As for the rest of you, dear brothers and sisters, never get tired of doing good.",
+    "Hebrews 12:1": "Therefore, since we are surrounded by such a huge crowd of witnesses to the life of faith, let us strip off every weight that slows us down, especially the sin that so easily trips us up. And let us run with endurance the race God has set before us.",
+    "John 13:34": "So now I am giving you a new commandment: Love each other. Just as I have loved you, you should love each other.",
+    "Psalm 86:5": "O Lord, you are so good, so ready to forgive, so full of unfailing love for all who ask for your help.",
+    "Luke 6:37": "“Do not judge others, and you will not be judged. Do not condemn others, or it will all come back against you. Forgive others, and you will be forgiven.",
+    "Psalm 103:12": "He has removed our sins as far from us as the east is from the west.",
+    "Proverbs 12:22": "The LORD detests lying lips, but he delights in those who tell the truth.",
+    "Psalm 34:13": "Then keep your tongue from speaking evil and your lips from telling lies!",
+    "Ephesians 4:25": "So stop telling lies. Let us tell our neighbors the truth, for we are all parts of the same body.",
+    "Proverbs 10:9": "People with integrity walk safely, but those who follow crooked paths will be exposed.",
+    "Zechariah 8:16": "But this is what you must do: Tell the truth to each other. Render verdicts in your courts that are just and that lead to peace.",
+    "Philippians 4:4": "Always be full of joy in the Lord. I say it again—rejoice!",
+    "Psalm 16:11": "You will show me the way of life, granting me the joy of your presence and the pleasures of living with you forever.",
+    "Psalm 37:5": "Commit everything you do to the LORD. Trust him, and he will help you.",
+    "Proverbs 25:28": "A person without self-control is like a city with broken-down walls.",
+    "2 Timothy 1:7": "For God has not given us a spirit of fear and timidity, but of power, love, and self-discipline.",
+    "Colossians 3:23": "Work willingly at whatever you do, as though you were working for the Lord rather than for people.",
+    "Proverbs 14:23": "Work brings profit, but mere talk leads to poverty!",
+    "1 Timothy 4:8": "“Physical training is good, but training for godliness is much better, promising benefits in this life and in the life to come.”",
+    "John 14:15": "“If you love me, obey my commandments.",
+    "James 1:22": "But don’t just listen to God’s word. You must do what it says. Otherwise, you are only fooling yourselves.",
+    "Ephesians 6:1": "Children, obey your parents because you belong to the Lord, for this is the right thing to do.",
+    "Psalm 119:9": "How can a young person stay pure? By obeying your word.",
 }
+
+
+def _light_lab_proof(label, text):
+    # Bind saved provider passages to both the reference and the original wording.
+    from itsdangerous import Signer
+    signer = Signer(current_app.secret_key, salt="light-lab-nlt-v1")
+    return signer.get_signature(json.dumps([label, text]).encode()).decode()
+
+
+def _light_lab_verified(verse):
+    label, text = verse["reference"], verse["text"]
+    if not label.endswith(" (NLT)"):
+        return False
+    reference = label[:-6]
+    if reference in _LIGHT_LAB_NLT:
+        return text == _LIGHT_LAB_NLT[reference]
+    proof = verse.get("nltProof")
+    return (isinstance(proof, str) and proof.isascii()
+            and hmac.compare_digest(proof, _light_lab_proof(label, text)))
+
+
+@bp.get("/labs/light-lab/nlt/lookup")
+def light_lab_lookup():
+    _light_lab_admin_email()
+    from faithsparks.services.scripture import fetch_verse_text
+
+    ref = " ".join(request.args.get("ref", "").split())
+    ref = re.sub(r"\s*\(NLT\)$", "", ref, flags=re.I)
+    if not re.fullmatch(r"(?:[1-3] )?[a-zA-Z ]{2,35} [1-9]\d{0,2}:[1-9]\d{0,2}", ref):
+        return _light_lab_response(make_response(jsonify(error="Enter a single verse, like John 3:16."), 400))
+    ref = next((r for r in _LIGHT_LAB_REFERENCES if r.lower() == ref.lower()), ref)
+    text = _LIGHT_LAB_NLT.get(ref) or fetch_verse_text(ref, "nlt")
+    if not text or len(text) > 1800 or len(text.split()) < 3:
+        return _light_lab_response(make_response(jsonify(
+            error="NLT text unavailable for this reference. Check it or choose a verse from a topic."), 503))
+    label = f"{ref} (NLT)"
+    return _light_lab_response(jsonify(reference=label, text=text, nltProof=_light_lab_proof(label, text)))
 
 
 @bp.get("/labs/light-lab/nlt/<int:index>")
@@ -2093,7 +2365,8 @@ def light_lab_state():
             state = (snap.to_dict() or {}).get("state") if snap.exists else None
             if not isinstance(state, dict):
                 state = {"verses": [], "players": [], "progress": {}, "goal": 12}
-            return _light_lab_response(make_response(jsonify({"state": state})))
+            verified = [v["id"] for v in state.get("verses", []) if _light_lab_verified(v)]
+            return _light_lab_response(make_response(jsonify(state=state, verified=verified)))
         except Exception:
             current_app.logger.exception("Light Lab state read failed")
             return _light_lab_response(make_response(jsonify({"error": "Could not load your memory log."}), 503))
@@ -2104,14 +2377,16 @@ def light_lab_state():
     if (request.headers.get("Sec-Fetch-Site") == "cross-site"
             or not token or not expected or not hmac.compare_digest(token, expected)):
         abort(403)
-    if request.content_length is None or request.content_length > 100_000:
+    # A completed 80-verse library for two learners exceeds 100 KB before
+    # spaced reviews. Leave room for reviews while bounding the Firestore document.
+    if request.content_length is None or request.content_length > 400_000:
         return _light_lab_response(make_response(jsonify({"error": "Save is too large."}), 413))
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict) or set(payload) != {"state"} or not isinstance(payload.get("state"), dict):
         return _light_lab_response(make_response(jsonify({"error": "Invalid memory log."}), 400))
     state = payload["state"]
     verses, players, progress = state.get("verses"), state.get("players"), state.get("progress")
-    if not (isinstance(verses, list) and len(verses) <= 80
+    if not (isinstance(verses, list) and len(verses) <= 100
             and isinstance(players, list) and len(players) <= 12
             and isinstance(progress, dict) and len(progress) <= 12
             and isinstance(state.get("goal"), int) and 1 <= state["goal"] <= 100):
