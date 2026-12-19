@@ -363,10 +363,14 @@ const LEVEL = {
     const marker=new T.Mesh(new T.RingGeometry(.77,.9,32),new T.MeshBasicMaterial({color:0xffdc55,side:T.DoubleSide}));
     marker.rotation.x=-Math.PI/2;hall.add(marker);
     const cast=()=>api.walkingParty().filter(p=>SQ.outing.present(p)&&!p.bubble);
+    const attendants=['Palace attendant','Cupbearer','Table servant'].map((name,i)=>({
+      name,model:actor(name,[0x296459,0x355389,0x614671][i],0xeadac1)
+    }));
+    attendants.forEach(a=>a.model.visible=false);
     function role(p){
       b.cast?.end();b.lead=p;queen.visible=false;
-      if(p)b.cast=api.storyCast([{name:'Esther',model:queen}],{
-        assign:()=>b.lead,pose:()=>({talking:['plot','question','verdict'].includes(b.phase)})
+      if(p)b.cast=api.storyCast([{name:'Esther',model:queen},...attendants],{
+        assign:(i,party)=>i?party.filter(q=>q!==b.lead)[i-1]:b.lead,pose:i=>({talking:!i&&['plot','question','verdict'].includes(b.phase)})
       });
     }
     function act(phase,line,ref){
@@ -383,7 +387,13 @@ const LEVEL = {
       }
       if(phase==='accuse')king.rotation.y=-.25;
       if(phase==='verdict'){king.rotation.y=1.04;api.sfx('hit');}
-      if(phase==='seal'){king.rotation.y=0;api.sfx('page');}
+      if(phase==='seal'){
+        role(null);
+        const party=cast();b.lead=party.find(q=>q!==b.first)||party[0];
+        b.cast=api.storyCast([{name:'Esther',model:queen},{name:'Mordecai',model:mord},
+          {name:'Royal scribe',model:attendants[0].model},{name:'Courier',model:attendants[1].model}],
+          {assign:(i,ps)=>i?ps.filter(q=>q!==b.lead)[i-1]:b.lead});
+        king.rotation.y=0;api.sfx('page');}
       if(SQ.Speech.on())SQ.Speech.say(line);
       api.refreshHUD();
     }

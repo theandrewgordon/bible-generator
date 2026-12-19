@@ -5945,7 +5945,7 @@
         if(p){p.storyName=null;p.mesh.visible=p.joined&&!p.bubble?.crew;seatMark(p);}
         a.mesh.visible=false;a.player=null;
       }
-      const cast={actors,end(){
+      const cast={actors,allowSwap:!!options.allowSwap,end(){
         if(S.storyCast!==cast)return;
         actors.forEach(release);S.storyCast=null;
       },tick(dt){
@@ -12644,8 +12644,8 @@
             return;
           }
           if(S.level.boardMove){S.level.boardMove(p,inputs[i],dt);return;}
-          if (!S.storyCast && !S.level.sceneActionsOnly && inputs[i].swapBack) swapRole(p,-1);
-          else if (!S.storyCast && !S.level.sceneActionsOnly && inputs[i].swap) swapRole(p,1);
+          if ((!S.storyCast||S.storyCast.allowSwap) && !S.level.sceneActionsOnly && inputs[i].swapBack) swapRole(p,-1);
+          else if ((!S.storyCast||S.storyCast.allowSwap) && !S.level.sceneActionsOnly && inputs[i].swap) swapRole(p,1);
           const lens=S.dual?.find(v=>v.members.includes(p));
           if (lens||p.hadLens||(!inputs[i].mx&&!inputs[i].mz)||S.camSteerT>0) p.ctlYaw=yaw+(lens?.orbit||0)*(S.splitMix||0);
           p.hadLens=!!lens;          // authored camera changes preserve a held direction; manual orbit follows the view

@@ -226,6 +226,72 @@ episode('8-9','after','Revelation 21–22 • John’s vision',
  'garden|John|rest|tree|Look back at the tree of life|The way closed in Eden was open. There was no more curse. Jesus promised to come again.');
 
 
+// A row is a scene, in controller order. Null means the witness was alone.
+// Numbered group parts are game seats, not claims about names or group size.
+const four=part=>[1,2,3,4].map(i=>part+' '+i);
+const garden=['Adam','Eve'],ark=['Noah','Noah’s wife','Shem','Japheth'];
+const family=['Israelite father','Israelite mother','Son','Daughter'];
+const disciples=['Peter','James','John','Andrew'];
+const friends=['Shadrach','Meshach','Abed-nego'];
+const wise=['Wise man · Jade','Wise man · Ruby','Wise man · Indigo','Wise man · Gold'];
+const women=['Mary Magdalene','Joanna','Mary, mother of James','Woman from Galilee'];
+const companies={
+ '1-1':[null,null,garden], '1-2':[garden], '1-3':[ark], '1-4':[ark],
+ '1-5':[four('Brick maker'),four('Builder')],
+ '2-1':[null], '2-2':[['Abraham’s servant','Traveler 1','Traveler 2','Traveler 3'],['Abraham’s servant','Rebekah','Traveler 1','Traveler 2']],
+ '2-3':[null], '2-4':[['Isaac','Abraham']], '2-5':[null,null,['Joseph','Grain keeper 1','Grain keeper 2','Grain keeper 3']],
+ '2-6':[['Judah','Benjamin','Reuben','Simeon'],['Judah','Benjamin','Reuben','Simeon'],['Judah','Benjamin','Joseph','Simeon']],
+ '3-1':[['Moses’ sister','Pharaoh’s daughter','Attendant 1','Attendant 2'],['Moses’ sister','Pharaoh’s daughter','Attendant 1','Attendant 2'],['Moses’ sister','Pharaoh’s daughter','Moses’ mother','Attendant']],
+ '3-2':[null], '3-3':[['Israelite elder','Mother','Son','Daughter'],family],
+ '3-4':[['Israelite lookout','Moses','Aaron','Miriam'],['Israelite lookout','Moses','Aaron','Miriam']],
+ '3-5':[family,family,['Moses','Elder 1','Elder 2','Elder 3']], '3-6':[null,family],
+ '3-7':[['Bezalel','Aholiab','Weaver','Craft worker']], '3-8':[['Rahab','Spy 1','Spy 2'],null],
+ '3-9':[['Aaron','Moses'],four('Egyptian witness')],
+ '4-1':[['Boaz','Ruth','Reaper 1','Reaper 2']], '4-2':[null,null,['Samuel','Eli']],
+ '4-3':[['David','Israelite soldier 1','Israelite soldier 2','Israelite soldier 3'],null,four('Israelite soldier')],
+ '4-4':[['David','Companion 1','Companion 2','Companion 3']],
+ '4-5':[['Abigail','David','Servant','Companion']], '4-6':[four('Quarry worker'),four('Cedar worker')],
+ '5-1':[['Widow','Elijah'],null,['Widow','Elijah','Son']], '5-2':[null,null],
+ '5-3':[null], '5-4':[null], '5-5':[['Shadrach','Meshach','Abed-nego','Herald'],friends],
+ '5-6':[null,null,null], '5-7':[four('Royal scribe'),['Mordecai','Hathach'],['Esther','Hathach','Attendant 1','Attendant 2']],
+ '5-8':[['Lookout','Nehemiah','Trumpeter','Builder']],
+ '6-1':[['Shepherd 1','Mary','Joseph','Shepherd 2'],four('Shepherd')],
+ '6-2':[['Joseph','Mary'],null,['Joseph','Mary']], '6-3':[four('Friend'),['Healed man','Friend 1','Friend 2','Friend 3']],
+ '6-4':[['Simon Peter','James','John','Fisherman']], '6-5':[['Andrew','Boy','Philip','Disciple'],['Andrew','Disciple 1','Philip','Disciple 2']],
+ '6-6':[disciples,['Disciple 1','James','John','Andrew'],disciples], '6-7':[['Scribe',...wise.slice(0,3)],wise],
+ '7-1':[null,null], '7-2':[['Zacchaeus','Neighbor 1','Neighbor 2','Neighbor 3']], '7-3':[disciples],
+ '7-4':[['Peter','James','John'],four('Disciple'),four('Witness'),null,
+   ['Mary Magdalene','Mary, mother of Jesus','Beloved disciple','Mary of Clopas'],
+   ['Mary Magdalene','Mary, mother of Jesus','Beloved disciple','Mary of Clopas'],
+   four('Witness'),null,['Joseph of Arimathaea','Nicodemus','Mary Magdalene','The other Mary'],
+   ['Joseph of Arimathaea','Nicodemus','Mary Magdalene','The other Mary']],
+ '7-5':[women], '8-1':[disciples,four('Visitor')],
+ '8-2':[four('Disciple'),['Stephen','Philip','Prochorus','Nicanor']],
+ '8-3':[['Philip','Ethiopian official']], '8-4':[['Saul','Companion 1','Companion 2','Companion 3']],
+ '8-5':[four('Believer')], '8-6':[['Paul','Silas','Jailer'],['Paul','Silas','Jailer']],
+ '8-7':[four('Craft worker'),four('Disciple'),['Town clerk','Gaius','Aristarchus']],
+ '8-8':[['Sailor','Paul','Julius','Aristarchus'],['Soldier','Paul','Julius','Aristarchus'],['Sailor','Paul','Julius','Aristarchus']],
+ '8-10':[null], '8-11':[null], '8-12':[null], '8-13':[null], '8-9':[null]
+};
+function rolesFor(id,line,index,count){
+ const rows=companies[id];
+ const row=rows?.[Math.min(index,rows.length-1)];
+ if(!row||line.kind==='spring'||line.kind==='listen')return [line.role];
+ if(count===1)return [line.role==='Women from Galilee'?row[0]:line.role];
+ const roles=row.slice(0,count);
+ if(row.indexOf(line.role)>=count)roles[count-1]=line.role;
+ return roles;
+}
+function costume(name,i){
+ const female=/^Eve$|Rebekah|Widow|Abigail|Esther|sister|daughter|mother|Mary|Joanna|Woman|Rahab|Miriam|wife|Daughter|Mother|Ruth/.test(name);
+ const child=['Boy','Son','Daughter'].includes(name);
+ return {name,robe:[0x2873b6,0x9e3a46,0x476a32,0x7e478f][i],scarf:[0xffe6b4,0xf4b868,0xa3dfd4,0xd8b9ef][i],
+   look:{beard:!female&&!child,skin:[0xb5794e,0x9f6442,0xc18d61,0x854831][i],age:child?'child':undefined}};
+}
+function gardenCast(api){
+ return api.storyCast(garden.map(costume),{allowSwap:true,companion:(i,p)=>i===1?[p.pos.x+1.4,p.pos.z+.7]:null});
+}
+
 // A separate small stage keeps the world, checkpoint, timers and hero equipment intact.
 function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
  const T=api.THREE;
@@ -342,6 +408,8 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
    if(stage)scene.remove(stage);
    stage=group(0,0,0,scene);
    const {place,object}=line;
+   const team=S.players.filter(p=>p.joined);
+   const roles=rolesFor(S.level.id,line,index,team.length);
    const dark=['dark','night','cave','calvary'].includes(place),sea=['sea','river','ark'].includes(place),green=['garden','field','river','dawn','tomb'].includes(place);
    sky=dark?0x26304d:place==='dawn'?0xffd7a8:place==='tomb'?0xc79280:0x9adce9;
    scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,34,60);
@@ -393,7 +461,17 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
      });
    }
    if(kind==='listen')for(let i=0;i<7;i++)oval(5+Math.sin(i*2)*1.05,2.93+.56*Math.cos(i*2),.13,.16,.2,.16,0xc54728);
-   if(kind==='meet'){
+   // A played part replaces the matching scenery actor.
+   if((object==='queen'&&roles.includes('Pharaoh’s daughter'))||
+      (object==='captain'&&roles.includes('David'))||
+      (object==='elder'&&(roles.includes('Eli')||roles.includes('Ethiopian official')))){
+     prop.visible=false;
+   }
+   if(object==='family'&&['3-1','4-1','5-1','5-5'].includes(S.level.id)){
+     const represented={'3-1':['Moses’ mother'],'4-1':['Ruth'],'5-1':['Widow','Son'],'5-5':['Meshach','Abed-nego']}[S.level.id];
+     prop.children.forEach((actor,i)=>{actor.visible=!!represented[i]&&!roles.includes(represented[i]);});
+   }
+   if(kind==='meet'&&team.length===1){
      special=person('Adam',6,0,.3,0x2873b6);
      special.rotation.y=-1.23;
    }
@@ -423,12 +501,18 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
    if(kind==='build')special=group(5,0,.75);
    focus=group(goal,0,0);
    const ring=mesh('ring',()=>new T.TorusGeometry(.82,.065,8,32),gold,0,.07,0,focus);ring.rotation.x=Math.PI/2;
-   people=S.players.filter(p=>p.joined).map((p,i)=>{
-    const woman=/Rebekah|Eve|Widow|Abigail|Esther|Women|sister/.test(line.role);
+   people=team.map((p,i)=>{
+    const role=roles[i];
     let m;
-    if(!i)m=person('lead'+woman,-7,0,.59,0x2873b6,woman);
-    else{
-      // The first player takes the named role. Siblings keep their chosen hero.
+    if(role){
+      const id='part:'+i+':'+role;
+      if(!cast.has(id)){
+        const {robe,scarf,look}=costume(role,i);
+        const actor=api.storyPerson(robe,scarf,.97,{...look,register:false});
+        actor.name=role;cast.set(id,actor);
+      }
+      m=cast.get(id);stage.add(m);m.position.set(-7-i,0,i%2?-.59:.59);
+    }else{
       const id='helper'+p.slot;
       if(!cast.has(id)){
         const hero=window.SQ._playerMesh(p.roleIdx);
@@ -437,10 +521,13 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
       }
       m=cast.get(id);stage.add(m);m.position.set(-7-i,0,i%2?-.59:.59);
     }
+    // Reused actors must get up after sleeping and straighten after carrying.
+    m.rotation.set(0,0,0);
+    if(m.userData.storyActor)m.userData.storyActor.body.rotation.x=0;
     const shadow=oval(0,.035,0,.52,.025,.31,0x624634);
     const band=box(0,2.26,0,.47,.105,.1,[0x60caff,0xff8383,0xc5e354,0xd0a3fa][p.slot]);band.visible=S.players.filter(p=>p.joined).length>1;
     const arms=m.userData.storyActor?.arms||['armL','armR'].map(id=>m.getObjectByName(id)).filter(Boolean);
-    return {p,m,arms,shadow,band,x:-7-i*.98,v:0,h:0};});
+    return {p,m,role,arms,shadow,band,x:kind==='meet'&&team.length>1?(i===0?4:-4-i): -7-i*.98,v:0,h:0};});
  }
  function next(){
   if(++index===script.steps.length){
@@ -448,13 +535,18 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
     for(const g of geometries.values())g.dispose();
     for(const m of paints.values())m.dispose();
     for(const m of cast.values())m.traverse(o=>o.geometry?.dispose());
-    S.episode=null;done();return;
+    S.episode=null;
+    if(kind==='meet')S.level.onMeet?.(api);
+    done();return;
   }
   line=script.steps[index];kind=line.kind;age=success=work=phase=step=progress=shift=runner=0;special=carried=null;
   layout();
   $('strong').textContent=line.role+'   ·   '+(index+1)+' / '+script.steps.length+'   ·   '+script.passage;
   $('div').textContent=line.text;
-  $('small').textContent=kind==='cross'?'Luke 23:26 names Simon as the carrier. Extra helpers are just for our game.':people.length>1?'P'+(people[0].p.slot+1)+' plays this part. Extra helpers are just for our game.':'';
+  const seats=people.map(a=>'P'+(a.p.slot+1)+' '+(a.role||a.p.role.name)).join(' · ');
+  const note=kind==='cross'?'Luke 23:26 names Simon as the carrier. Extra helpers are just for our game.':
+    people.some(a=>!a.role)?'Extra helpers are just for our game.':'';
+  $('small').textContent=[people.length>1?seats:'',note].filter(Boolean).join(' — ');
   setHint(line.action);
   if(Speech.on())read();
  }
@@ -468,13 +560,13 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
    let incoming=pointer||inputs.find(i=>i&&Math.abs(i.mx)>.18)?.mx||0;
    const movingTogether=kind==='row'||phase&&['cross','seal','carry'].includes(kind);
    const key=people.some(a=>a.p.device.startsWith('gp'))?'Y':people[0].p.device==='kb2'?'Right Shift':'E';
-   const tap=key+' / Action',hop=key==='Y'?'A':key==='E'?'Space':'Enter';
+   const tap=(key==='E'&&people.some(a=>a.p.device==='kb2')?'E or Right Shift':key)+' / Action',hop=key==='Y'?'A':key==='E'?'Space':'Enter';
    press=false;
    if(kind==='spring'){
      const lead=Math.max(...people.map(a=>a.x));
      special.forEach(g=>g.scale.setScalar(Math.max(g.scale.x,Math.min(1,lead-g.position.x+1))));
    }
-   if(kind==='meet')api.posePerson(special,{dt,cheer:success>0});
+   if(kind==='meet'&&special)api.posePerson(special,{dt,cheer:success>0});
    if(success){
      success+=dt;
      if(kind==='sling'){
@@ -515,7 +607,7 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
      }
    }
    for(const [i,a] of people.entries()){
-     const input=inputs[a.p.slot],dx=pointer||input?.mx||0;
+     const input=inputs[a.p.slot],dx=(kind!=='meet'||!i?pointer:0)||input?.mx||0;
      a.m.visible=a.shadow.visible=a.p.joined;
      if(movingTogether){
        a.x=kind==='seal'?prop.position.x+1.53+i*.82:kind==='row'?carried.position.x+i*.78-1:-5+shift+(kind==='cross'?1.11-i*1.21:i*.82-.5);
@@ -536,9 +628,24 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
      a.shadow.position.set(a.x,.042+floor,a.m.position.z);
      a.band.position.set(a.x,2.3+a.h+floor,a.m.position.z);
      api.posePerson(a.m,{dt,stride:Math.abs(movingTogether?incoming:dx),headPitch:kind==='cross'?.23:0});
-     if(movingTogether||i)a.arms.forEach((arm,j)=>{
+     if(movingTogether||!a.role)a.arms.forEach((arm,j)=>{
        arm.rotation.x=movingTogether?-1.36+(j?.12:0):Math.sin(age*10+j*Math.PI)*.49*Math.abs(dx);
      });
+   }
+   if(kind==='meet'&&!special){
+     const [adam,eve]=people;
+     // Either sibling can close the distance. Helpers cannot strand the pair.
+     const together=Math.abs(adam.x-eve.x)<1.7;
+     if(age>6&&any&&!together){
+       // A child on another controller can call the pair together too.
+       const mid=(adam.x+eve.x)/2;
+       adam.x=mid+.55;eve.x=mid-.55;
+     }
+     focus.position.x=(adam.x+eve.x)/2;
+     adam.m.rotation.y=adam.x>=eve.x?-1.22:1.22;eve.m.rotation.y=-adam.m.rotation.y;
+     setHint(together?tap+' · Greet each other':age>6?tap+' · Call Adam and Eve together':'Move Adam and Eve together');
+     if(together&&any&&age>.4){success=.01;focus.visible=false;setHint('Adam and Eve together ✓');}
+     return;
    }
    const nearest=active.reduce((n,a)=>Math.abs(a.x-goal)<Math.abs(n.x-goal)?a:n,lead);
    const close=Math.abs(nearest.x-goal)<1.55;
@@ -594,7 +701,7 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
    camera.position.set(x,8,25);camera.lookAt(x,2.45,0);renderer.render(scene,camera);
  }
  next();
- return {tick,render,get line(){return line;},get index(){return index;},get progress(){return {goal,phase,shift,step,x:people[0].x,success};}};
+ return {tick,render,get roles(){return people.map(a=>a.role||null);},get line(){return line;},get index(){return index;},get progress(){return {goal,phase,shift,step,x:people[0].x,success};}};
 }
-window.SQJourney={scripts,begin};
+window.SQJourney={scripts,begin,rolesFor,gardenCast};
 })();

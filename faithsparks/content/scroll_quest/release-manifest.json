@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-19T21:03:18.381Z",
-  "sourceSha256": "07c2b806f8279b586be7cfd336bc556dede50db374f6411d9cf38e1fdb6538fa",
-  "engineSha256": "30eaf4148c71bfe41c5105ef521f2ac32bcb98161e9c23ab0243b17d4c1d4fee",
+  "builtAt": "2026-12-19T21:10:37.858Z",
+  "sourceSha256": "7c431a091d13e639bcffe5c325abbcf6acbf6177bb2a87ef69a07ccf45828b9e",
+  "engineSha256": "6612e3e65fc23255a58016d48b643f8b6fe65fc67a79f0db8cb337b52236a541",
   "edition": "full",
   "version": "0.2.1",
   "levels": 59,
@@ -19,12 +19,12 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "4994eee531e8518e912dd2d052cf1e48efba461e8b4777d3d8c39fcec2b3d347"
+      "sha256": "8c7d1e6127e25057505899bf57b4cd7d6f7e3f036b304c53439e6b4d4c4d3870"
     },
     {
       "file": "engine.js",
-      "bytes": 875522,
-      "sha256": "30eaf4148c71bfe41c5105ef521f2ac32bcb98161e9c23ab0243b17d4c1d4fee"
+      "bytes": 875602,
+      "sha256": "6612e3e65fc23255a58016d48b643f8b6fe65fc67a79f0db8cb337b52236a541"
     },
     {
       "file": "files.js",
@@ -38,13 +38,13 @@
     },
     {
       "file": "level-1-1-eden.js",
-      "bytes": 43826,
-      "sha256": "18394f26c8283d18027787822d121e7bb808405462a477e8cc8eae6794590998"
+      "bytes": 43946,
+      "sha256": "9b7d0e71933dc7e5b5f5d296bce4a81bd55465f85d477cec000f3a7a11a39040"
     },
     {
       "file": "level-1-2-orchard.js",
-      "bytes": 34872,
-      "sha256": "a280bb88d96d31f6fb1cbb69af4a5940961196a291afa3737c33f750032b3fc3"
+      "bytes": 34932,
+      "sha256": "c2f91731267fa18290b06d56f38dedc0928750806ac79757b73d4b02f3346a19"
     },
     {
       "file": "level-1-3-ark.js",
@@ -198,8 +198,8 @@
     },
     {
       "file": "level-5-7-esther.js",
-      "bytes": 32973,
-      "sha256": "92acfbd2754a18a5e06f88e45c925f35e47806e0314d5212163bd114115eb291"
+      "bytes": 33608,
+      "sha256": "e809caf44a7fac3b248aa37b78370337f32cea73d01c3c610425bdab6a839465"
     },
     {
       "file": "level-5-8-walls.js",
@@ -2028,8 +2028,8 @@
     },
     {
       "file": "story-journey.js",
-      "bytes": 47288,
-      "sha256": "f87c5de208abe2e05b4986965f8eb7f9f7cce3bd16fbc9d813f918d48dc75bf7"
+      "bytes": 54495,
+      "sha256": "2c294f5b25145f0fb04cfcd8b50c8a6cfe69bb2de7868e0cf64df7f7bf358f69"
     },
     {
       "file": "three.min.js",

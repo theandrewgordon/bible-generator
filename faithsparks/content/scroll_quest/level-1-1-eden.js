@@ -379,6 +379,12 @@ const LEVEL = {
 
   },
 
+  onMeet(api){
+    EDEN.adam.visible=false;
+    EDEN.conversation.remove();
+    window.SQJourney.gardenCast(api);
+  },
+
   update(api, dt) {
     if(EDEN.entry&&!EDEN.entry.done&&api.players().some(p=>p.pos.z<38)){EDEN.entry.done=true;api.checkpoint({x:0,z:36,label:'Garden meadow'});}
     api.posePerson(EDEN.adam,{dt,expression:'listen'});

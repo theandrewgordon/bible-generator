@@ -324,6 +324,10 @@ const LEVEL = {
 
   },
 
+  onPlay(api){
+    window.SQJourney?.gardenCast(api);
+  },
+
   update(api, dt) {
     (ORCH.song||orchardLampSong(api)).update();
     if(ORCH.sword.visible&&!api.settings.gentle)ORCH.sword.rotation.y+=dt*.85;
