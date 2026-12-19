@@ -75,6 +75,8 @@ const LEVEL = {
     bass: [40, 40, 45, 45, 47, 47, 40, 40]
   },
 
+  playHint(){return ESTHER.courierTip;},
+
   onCallText(kind, n) {
     if (kind === 'Queen Esther') return 'Queen Esther walks with you, bravely, to the king.';
     if (ESTHER.saidCall) return '';                                    // (said once; after that they just come)
@@ -168,7 +170,12 @@ const LEVEL = {
       const rider = person(0x0f766e, 0xf5f5f4, 0.8); rider.position.y = 1.1; g.add(rider);
       const rx = gx * 0.86, rz = gz + (side ? -2 : 0);
       g.position.set(rx, 0, rz); g.rotation.y = side ? 0 : (gx > 0 ? Math.PI / 2 : -Math.PI / 2); api.add(g);
-      ESTHER.riders.push({ g, x: rx, z: rz, dx: side ? 0 : Math.sign(gx), dz: side ? 1 : 0, go: undefined });
+      const tags=['Wait for the letters','Get the satchel first','Run past with letters'].map(line=>{
+        const sign=api.worldSign(['Royal courier',line],4.2);
+        if(sign){sign.position.set(rx,4.7,rz-.65);sign.visible=false;api.add(sign);}
+        return sign;
+      });
+      ESTHER.riders.push({ tags, g, x: rx, z: rz, dx: side ? 0 : Math.sign(gx), dz: side ? 1 : 0, go: undefined });
     });
 
     // --- fragments ---
@@ -276,7 +283,16 @@ const LEVEL = {
         if (api.taskDone('letters') && ESTHER.cd && !ESTHER.cd.over) { ESTHER.cd.stop(); api.activePlayers().forEach((q) => api.servant(q, 5, 'the posts were hastened!')); }
       });
     }
+    ESTHER.courierTip=null;
     ESTHER.riders.forEach((r) => {
+      const nearby=r.go===undefined&&api.near(r.x,r.z,7).length>0;
+      const stage=ESTHER.satchel.got?2:ESTHER.satchel.hidden?0:1;
+      if(nearby)ESTHER.courierTip=[
+        'Call people on foot. Riders wait for letters.',
+        'Get the letter bag from the table first.',
+        'Run past each rider. They take a letter automatically.'
+      ][stage];
+      r.tags.forEach((sign,i)=>{if(sign)sign.visible=nearby&&i===stage;});
       if (r.go === undefined) return;
       const k = Math.min(1, (api.time - r.go) / 3);
       r.g.position.set(r.x + r.dx * k * 14, Math.abs(Math.sin(api.time * 14)) * 0.15, r.z + r.dz * k * 14);

@@ -1029,7 +1029,7 @@
             const q=new URL(url,location.href).searchParams;
             a.dataset.return=q.get('game')||q.get('trail')||(q.has('cup')?'cup':q.has('camp')?'camp':q.has('adventure')?'ark':'yard');
           }
-          const game=url.startsWith('practice.html?secret=')?new URL(url,location.href).searchParams.get('secret'):url.startsWith('practice.html?game=')&&new URL(url,location.href).searchParams.get('game');
+          const game=url.includes('&clue=')?new URL(url,location.href).searchParams.get('clue'):url.startsWith('practice.html?secret=')?new URL(url,location.href).searchParams.get('secret'):url.startsWith('practice.html?game=')&&new URL(url,location.href).searchParams.get('game');
           a.innerHTML=((url.includes('&arcade=1')&&gamePicture('cave'))||(game&&gamePicture(game))||(typeof art==='string'?trailPicture(art):illustration(art)))+'<div><b></b><small></small></div>';
           a.querySelector('b').textContent=name;a.querySelector('small').textContent=text;
           host.appendChild(a);
@@ -1038,6 +1038,16 @@
           const count=Object.values(all.trails||{}).filter(t=>t?.done).length;
           card('practice.html?camp=1','Visit our campsite',count+' / '+chapters.length+' keepsakes · Visit Pip, try Story steps, play music or see the gallery',4);
           if(window.SQ_BUILD?.edition!=='demo'){
+            // First visits take you to the real object. Discovering it unlocks direct replay.
+            for(const [id,name,clue,art] of [
+              ['scroll','The Lost Scroll','Unroll the map beside the library. Jump across the painted valley.',3],
+              ['locust','The Hungry Locust','Meet the locust by the sunflower. Dodge the birds.',1],
+              ['chariot','Chariot Champions','Try the little chariot by the flag. Race three laps.',1],
+              ['cave','Secret Arcade','Knock three times at the cave door to meet the keeper.',4]
+            ])if(!all.arcade?.[id]?.found){
+              card('practice.html?camp=1&clue='+id,'Find · '+name,clue,art);
+              host.lastElementChild.dataset.return='find-'+id;
+            }
             if(all.arcade?.cave?.found===true){
               const played=['locust','scroll','chariot'].filter(id=>all.arcade[id]?.done===true).length;
               card('practice.html?camp=1&arcade=1','Secret Arcade',played+' / 3 prizes · Replay a game or find a clue',4);
@@ -1423,7 +1433,7 @@
         const trips=document.getElementById('outings-open');
         const playing=SQ.night.route(all);
         trips.hidden=false;trips.onclick=e=>{e.preventDefault();if(playing)outingPage=1;openPanel('outings');if(playing)focusReturn('night');};
-        trips.innerHTML=SQ.icon('star')+' Family outings'+(playing?' · Game night '+(playing.at+1)+'/'+playing.stops.length:'');
+        trips.innerHTML=SQ.icon('star')+' Family outings'+(window.SQ_BUILD?.edition==='demo'?'':' · Secret games')+(playing?' · Game night '+(playing.at+1)+'/'+playing.stops.length:'');
         list.hidden=false;
         if(!cont.hidden)cont.innerHTML=cont.innerHTML.replace('▶',SQ.icon('play','#82441d'));
         tiles.querySelector('[href="#shelf"] .nm').textContent='Bible journal';

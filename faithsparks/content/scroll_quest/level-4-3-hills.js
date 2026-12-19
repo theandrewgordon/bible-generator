@@ -107,7 +107,10 @@ function hillsChampion(api) {
   const mesh=(parent,geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
   // Shorter tunic exposes the separate greaves, rather than hiding armor under a floor-length robe.
   a.body.children[0].geometry=new T.CylinderGeometry(.26,.42,.7,20,3);a.body.children[0].position.y=.65;
-  a.body.children[2].position.y=.30;
+  // The woven belt now shares the yoke mesh. Find the separate robe
+  // edging by shape so changes to the costume never move the head pivot.
+  const hem=a.body.children.find(part=>part.geometry?.type==='TorusGeometry');
+  hem.position.y=.30;
   mesh(gear,new T.CylinderGeometry(.285,.43,.66,18),bronze,0,.66,0);
   for(let row=0;row<5;row++)for(let col=0;col<12;col++){
     const y=.39+row*.12,r=.423-row*.026,angle=(col+(row%2)*.5)/12*Math.PI*2;

@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-19T16:11:46.219Z",
-  "sourceSha256": "fbcbad7cfd4337fb8d99e50fc1e1d1b0c70bed53089dab78fc17686a2dd584d6",
-  "engineSha256": "1069ff76947dfaa8d8c336ce202093a72c0cd1d3b89992f9f998e1ce8ee0e26c",
+  "builtAt": "2026-12-19T16:57:00.501Z",
+  "sourceSha256": "8b35c402e616b20c0611d904eb1f1205529a1810c4535c3697d8350c53740348",
+  "engineSha256": "cbdb73b9e2b6c763026d5ac0851861469cd4b7b09c475d2fe87d14ee527bbdce",
   "edition": "full",
   "version": "0.2.1",
   "levels": 54,
@@ -19,17 +19,17 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "833a29f0586c673dc0d55e836dd3c10ebc8620d4fa0698c1444f90fa44028075"
+      "sha256": "3545156212011ef6a6dea59f5ab6c04742403ddbcbf41353c929039ef6652695"
     },
     {
       "file": "engine.js",
-      "bytes": 827120,
-      "sha256": "1069ff76947dfaa8d8c336ce202093a72c0cd1d3b89992f9f998e1ce8ee0e26c"
+      "bytes": 833530,
+      "sha256": "cbdb73b9e2b6c763026d5ac0851861469cd4b7b09c475d2fe87d14ee527bbdce"
     },
     {
       "file": "index.html",
-      "bytes": 119066,
-      "sha256": "795bac1a842796f9b133012a40468e9640827e0785e1c41de6014abdb45939aa"
+      "bytes": 119957,
+      "sha256": "dd26fbad9f3bde0769dfbc57bdd7724dbad0be9fbf88146cd47c8771fbda7f87"
     },
     {
       "file": "level-1-1-eden.js",
@@ -58,8 +58,8 @@
     },
     {
       "file": "level-2-1-stars.js",
-      "bytes": 33935,
-      "sha256": "563d3d85bd6bbc70b2149b4ca5e2cb3783ea1d7dab920721335626467183bf79"
+      "bytes": 34021,
+      "sha256": "4a9de856715a4e4767ca93c1af29eae47d51394334c28534d04a33421f78fed6"
     },
     {
       "file": "level-2-2-well.js",
@@ -108,8 +108,8 @@
     },
     {
       "file": "level-3-5-manna.js",
-      "bytes": 13167,
-      "sha256": "e9ff3bb1e15d42f8ff99d3ebd5818250afbea252acfc1354eb388e1c8bf106c8"
+      "bytes": 13184,
+      "sha256": "232bb5766523121692ce38e490f771b5e05c40a16b8d658e9f6d473f91cc629d"
     },
     {
       "file": "level-3-6-sinai.js",
@@ -143,8 +143,8 @@
     },
     {
       "file": "level-4-3-hills.js",
-      "bytes": 49421,
-      "sha256": "626f0d373c10c71d7a529d61c3eea73d851beec2e74956424f81c891f2babf4d"
+      "bytes": 49628,
+      "sha256": "6fd0c9abd7d43ab013c4c0e7b68589c305cf3408e467e9cec7c90829c3ca1595"
     },
     {
       "file": "level-4-4-cave.js",
@@ -193,8 +193,8 @@
     },
     {
       "file": "level-5-7-esther.js",
-      "bytes": 21516,
-      "sha256": "6c33a0a025c4ae25546c3efac02c90681ee5cd57edb1b643d30ea7afecca2868"
+      "bytes": 22306,
+      "sha256": "b3de749b27c6665bd2472f6f44d06493649b55cc7cf3d70a8d1343fee678d3b8"
     },
     {
       "file": "level-5-8-walls.js",
@@ -318,8 +318,8 @@
     },
     {
       "file": "practice-yard.js",
-      "bytes": 231989,
-      "sha256": "2e29e3030ed4499ee09f610252d95350fc2a1defc6810427d197bc422194b11a"
+      "bytes": 232691,
+      "sha256": "1e930c4d8a5dd44b13d40166bb9aa752f1f35c8ee6ead45556b7532dfcf01eb1"
     },
     {
       "file": "practice.html",

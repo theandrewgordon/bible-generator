@@ -62,7 +62,7 @@ const LEVEL = {
     const piece=()=>{const g=new T.Group();for(let i=0;i<5;i++){const m=new T.Mesh(new T.SphereGeometry(.12,7,5),api.mat(0xeee7cf));m.scale.y=.45;m.position.set(Math.cos(i)*.24,0,Math.sin(i)*.24);g.add(m);}return g;};
     [[-5,8,1.2],[-6,4,2.2],[-3,0,3.2],[0,-4,2.2],[4,-8,1.2]].forEach(([x,z,h])=>api.box({x,z,w:4,d:4,h,color:0xc8ae82,tex:'stone',house:false}));
     [[-5,35],[-6,26],[-5,8],[-3,0],[4,-8],[9,-19]].forEach(([x,z])=>MANNA.portions.push(api.gatherable({x,z,mesh:piece(),task:'manna',r:1.35})));
-    // A broad dry-wadi crossing. One solo player occupies a ring; a family uses both.
+    // A broad dry-wadi crossing. Cross both rings in sequence solo, or hold them together as a family.
     MANNA.bridge=api.box({x:-5,z:18,w:4,d:4,h:.3,y:-.05,hidden:true,color:0xc39b62,tex:'wood',house:false});
     MANNA.pads=api.teamPads({pads:[[-7.2,22],[-2.8,22]],onOpen(players){MANNA.bridgeOpen=true;MANNA.bridge.show(true);players.forEach(p=>api.servant(p,3));api.sfx('bridge');}});
     api.hazard({x:-10,z:18,w:20,d:2},{maxY:-.9,msg:'The dry wadi is deep. Work the two rings, then cross the broad plank.'});

@@ -40,7 +40,7 @@
    * ----------------------------------------------------------------- */
   const ROLES = [
     { id: 'shepherd', name: 'Shepherd', color: 0x3b82f6, css: '#3b82f6', speed: 10.5, jump: 12.0,
-      trait: 'Calls animals from far away', callRadius: 14 },
+      trait: 'Only the Shepherd can call animals', callRadius: 14 },
     { id: 'fisherman', name: 'Fisherman', color: 0x10b981, css: '#10b981', speed: 11.5, jump: 12.0,
       trait: 'Fastest. Wades deeper & casts a net', callRadius: 5, wade: 2.0 },
     { id: 'scribe', name: 'Scribe', color: 0xa855f7, css: '#a855f7', speed: 10.0, jump: 13.0,
@@ -973,9 +973,16 @@
       if(S.checkpointLabel)h+='<div class="small checkpoint">⚑ '+esc(S.checkpointLabel)+'</div>';
     }
     h += supplyHUD();
+    if(S.stoneHelp)h+='<div class="small">'+esc(S.stoneHelp)+'</div>';
+    if(S.ringHint)h+='<div class="row" style="color:#bbf7d0">'+esc(S.ringHint)+'</div>';
     if (S.finaleStarted && !S.finaleDone && S.finishMarker) {
       const ps = api.walkingParty(), n = ps.filter((p) => !p.bubble && L.finale.inZone(p)).length;
-      h += '<div class="row">📜 Gather at the scroll: ' + n + '/' + ps.length + '</div>';
+      if(!S.finaleT){
+        const jump=ps.map(p=>touchPrompt(p)?'Jump':p.device==='kb1'?'Space':p.device==='kb2'?'Enter':'A');
+        h+='<div class="row">Finish · '+(n<ps.length&&ps.length>1?'Gather at the Bible '+n+'/'+ps.length:'Jump onto the Bible stand ('+[...new Set(jump)].join(' / ')+')')+'</div>';
+        const left=S.fragments.length-S.fragCount;
+        if(left>0||S.gold&&!S.goldGot)h+='<div class="small">Still to find · '+[left>0?left+(left===1?' scroll piece':' scroll pieces'):'',S.gold&&!S.goldGot?'Golden Scroll':''].filter(Boolean).join(' · ')+'</div>';
+      }
     }
     const old=UI.hud.querySelector('.party');
     UI.hud.innerHTML = h;
@@ -995,8 +1002,8 @@
   // ---- Lobby ----
   function deviceName(d) {
     if (d === 'kb1') return 'Keys: WASD • Shift run • Space jump • E action • Q share';
-    if (d === 'kb2') return 'Keys: Arrows • R-Ctrl run • Enter jump • R-Shift action • / share';
-    if (d && d.indexOf('gp') === 0) return 'Controller ' + (+d.slice(2) + 1) + ': A jump • hold X run • Y use / special • B pick up / call animals • LB / RB characters • LT cheer • RT share • L3 catch up • right stick camera • R3 recenter';
+    if (d === 'kb2') return 'Keys: Arrows • R-Ctrl run • Enter jump • R-Shift action • [ ] character • / share';
+    if (d && d.indexOf('gp') === 0) return 'Controller ' + (+d.slice(2) + 1) + ': A jump • hold X run • Y use / special • B pick up / call people • Shepherd calls animals • LB / RB characters • LT cheer • RT share • L3 catch up • right stick camera • R3 recenter';
     if (d === 'vpt') return 'Touch screen: ' + (touchMode() === 'tap' ? 'tap where to go' : 'stick + JUMP / ACT');
     if (d && d.indexOf('vpn') === 0) return '📱 Phone: JUMP jump • ACT action • 👋 share';
     return 'Press A on a controller, E (WASD keys) or Enter (arrow keys) to join';
@@ -1007,9 +1014,9 @@
       '<div class="sq-scroll"><div class="sq-tag">Scroll Quest • ' + esc(L.world) + '</div><div class="sq-h">' + esc(L.title) + '</div>' + lobbyTrip(L) + intro +
       '<div class="sq-slots"></div><div class="sq-phones" style="display:none;gap:14px;align-items:center;margin:8px 0;font-size:14px"></div>' +
       '<details class="sq-help"><summary>Controls and how to join</summary><b>Join:</b> press A on a controller (the first controller becomes Player 1). Keyboard players join with <b>E</b> (WASD) or <b>Enter</b> (arrows). <b>Change character:</b> ◀ ▶ (A/D, ←/→ or D-pad). ' +
-      '<b>In game:</b> A jumps. Hold X to run. Y uses nearby puzzles and character actions. B picks up / puts down items; with nothing to pick up, B calls the animals near you (or lifts / throws a friend). LT cheers; RT shares equipment. Keyboard / phone ACTION still does the nearest job. ' +
-      '<b>Stand still and use Trick.</b> Shepherd jumps higher on the next jump. Fisherman opens a net. Scribe points to a scroll. Apostle shares a heart once per outing. Builder opens the trail bridge.<br>'+
-      '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll. Jump during a roll, then jump as you land twice for a high third leap. Trick in the air pounds down. Pound together to stop a charging animal for a moment. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net. With a shield, brace to spring each friend up once. With sandals, aim and press Jump again in the air to dash. Stand beside a friend and cheer for a high five. While riding, use Trick to gallop. Follow close behind to gallop together.<br>Solve supply-cache clues for equipment: one copy per player. Gather at the scroll-and-lantern marker to finish. '+
+      '<b>In game:</b> A jumps. Hold X to run. Y uses nearby puzzles and character actions. B picks up / puts down items; with nothing to pick up, B calls people (or lifts / throws a friend). Only the Shepherd can call animals. LT cheers; RT shares equipment. Keyboard / phone ACTION still does the nearest job. ' +
+      '<b>Stand still and use Trick.</b> Shepherd jumps higher on the next jump. Fisherman opens a net. Scribe points to a scroll and can read violet notes under loose stones. Apostle shares a heart once per outing. Builder opens the trail bridge.<br>'+
+      '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll. Jump during a roll, then jump as you land twice for a high third leap. Trick in the air pounds down. Pound together to stop a charging animal for a moment. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net. With a shield, brace to spring each friend up once. With sandals, aim and press Jump again in the air to dash. Stand beside a friend and cheer for a high five. While riding, use Trick to gallop. Follow close behind to gallop together.<br>Solve supply-cache clues for equipment: one copy per player. Gather at the Bible and jump onto the green stand to finish. '+
       (scoreFor(L)&&!L.practice&&L.id!=='7-5'?'<br><b>Build the band.</b> Jump together side by side or chain jumps after a roll. Each new part plays for eight beats.<br>':'')+
       (L.boardHelp?L.boardHelp+' ':L.overheadView?'Move to steer. Jump over birds. The garden stays in view. ':L.sideView?'The camera follows the scroll. Move left and right, then jump to bounce on the ink. ':'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. ')+
       'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</details>' +
@@ -1084,7 +1091,7 @@
       '<button class="sq-big" data-act="mute">Toggle sound (M)</button><br>' +
       '<button class="sq-big" data-act="menu">'+menuLabel(S.level,'Back to menu')+'</button>' +
       '<div class="sq-tag" style="margin-top:6px">▲ ▼ to choose • Space / A to press</div>' +
-      '<div class="sq-tag" data-pause-controls style="margin-top:4px;text-transform:none;letter-spacing:0">Right stick camera • R3 recenter • LB / RB previous / next character • hold X run • Y use / special • B pick up / call animals • LT cheer • RT share • L3 catch up • Tab / Shift+Tab characters • Shift run • E action • Q share / cheer • C catch up • R / Back read again • M mute</div></div>';
+      '<div class="sq-tag" data-pause-controls style="margin-top:4px;text-transform:none;letter-spacing:0">Right stick camera • R3 recenter • LB / RB previous / next character • hold X run • Y use / special • B pick up / call people • Shepherd calls animals • LT cheer • RT share • L3 catch up • Tab / Shift+Tab characters • Shift run • E action • Q share / cheer • C catch up • R / Back read again • M mute</div></div>';
     UI.pause.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (b) pauseAct(b.getAttribute('data-act'));
@@ -1303,6 +1310,7 @@
     } else if (dev === 'kb2') {
       if (keys.ArrowLeft) r.mx -= 1; if (keys.ArrowRight) r.mx += 1; if (keys.ArrowUp) r.mz -= 1; if (keys.ArrowDown) r.mz += 1;
       r.jump = !!keys.Enter; r.jumpP = !!pressedKeys.Enter; r.run = !!keys.ControlRight;r.trick=!!pressedKeys.Comma;r.runTap=!!pressedKeys.ControlRight;
+      r.swap=!!pressedKeys.BracketRight; r.swapBack=!!pressedKeys.BracketLeft;
       r.act = !!pressedKeys.ShiftRight; r.share = !!pressedKeys.Slash; r.catchup = !!pressedKeys.Period;
       r.left = !!pressedKeys.ArrowLeft; r.right = !!pressedKeys.ArrowRight; r.up = !!pressedKeys.ArrowUp; r.down = !!pressedKeys.ArrowDown;
     } else if (isPad(dev)) {
@@ -3080,7 +3088,7 @@
   }
 
   // ---- Team pads: "Two are better than one" (Ecclesiastes 4:9). Two players stand on the two pads together.
-  //      Playing alone, one pad is enough (nobody is ever stuck). ----
+  //      Solo players step on both in either order before the first light fades. ----
   const TWO = { text: 'Two are better than one; because they have a good reward for their labour.', ref: 'Ecclesiastes 4:9' };
   function makeTeamPads(o) {
     const t = { pads: o.pads.map((q) => ({ x: q[0], z: q[1], y: groundAt(q[0], q[1]), on: null })), open: false, hold: 0, onOpen: o.onOpen, told: false };
@@ -3160,7 +3168,9 @@
       Audio.cue('help');toast('Together!  +5 servant points each',2500);
     }
   }
+  const SOLO_RING_SECONDS=6;
   function updateTeamPads(dt) {
+    let hint='';
     const act = S.players.filter((q) => q.joined && !q.bubble);
     for (const t of S.teamPads) {
       if (t.open) {if(t.encore)teamEncore(t,act,dt);continue;}
@@ -3168,15 +3178,48 @@
       t.pads.forEach((pd) => {
         pd.on = act.find((q) => !used.has(q) && Math.hypot(q.pos.x - pd.x, q.pos.z - pd.z) < 1.0 && Math.abs(q.pos.y - pd.y) < 1.2) || null;
         if (pd.on) used.add(pd.on);
-        pd.mat.color.setHex(pd.on ? 0x22c55e : 0xf97316);
       });
       const n = t.pads.filter((pd) => pd.on).length;
-      const ready = n >= t.pads.length || (act.length === 1 && n >= 1);
-      if (n && !ready && !t.told) { t.told = true; toast('🤝 Two are better than one! A friend stands on the other ring.', 2600); }
-      t.hold = ready ? t.hold + dt : 0;
-      t.pads.forEach((pd) => pd.fill.scale.setScalar(0.3 + Math.min(1, t.hold / 0.8) * 0.7));
+      const solo=act.length===1&&t.pads.length===2;
+      const foot=solo&&act[0].onGround&&!act[0].carriedBy?t.pads.find(pd=>pd.on):null;
+      if(!solo||t.runner!==act[0]){
+        t.first=null;t.left=0;t.runner=null;
+      }
+      if(solo){
+        // While standing on the first ring, take as long as needed to read.
+        // Only game time away from the ring counts. Either end can start.
+        if(t.first&&foot!==t.first){
+          t.left=Math.max(0,t.left-dt);
+          if(!t.left){t.first=null;t.runner=null;t.retry=2;}
+        }
+        if(foot&&(!t.first||t.first===foot)){
+          if(!t.first)Audio.sfx('pickup');
+          t.retry=0;
+          t.first=foot;t.runner=act[0];t.left=SOLO_RING_SECONDS;
+        }
+      }
+      if(t.retry>0){
+        t.retry=solo?Math.max(0,t.retry-dt):0;
+        if(t.retry&&!hint)hint='Time up! Step on either ring to retry.';
+      }
+      const crossed=solo&&t.first&&foot&&foot!==t.first;
+      if(n&&!solo&&n<t.pads.length&&!t.told){
+        t.told=true;toast('Stand on one ring each. Hold them together!',2600);
+      }
+      t.hold=crossed ? .8 : n===t.pads.length ? t.hold+dt : 0;
+      for(const pd of t.pads){
+        const lit=solo?pd===t.first||pd===foot:!!pd.on;
+        pd.mat.color.setHex(lit?0x22c55e:0xf97316);
+        const fill=solo?(pd===t.first?t.left/SOLO_RING_SECONDS:0):Math.min(1,t.hold/.8);
+        pd.fill.scale.setScalar(.3+.7*fill);
+      }
+      if(t.first&&!crossed){
+        const target=t.pads.find(pd=>pd!==t.first);
+        target.fill.scale.setScalar(.92);
+        hint='1/2 · Step on the other ring · '+Math.ceil(t.left)+'s';
+      }
       if (t.hold >= 0.8) {
-        t.open = true; Audio.cue('help');
+        t.open = true;t.first=null;t.runner=null;t.left=0; Audio.cue('help');
         const who = t.pads.map((pd) => pd.on).filter(Boolean);
         who.forEach((q) => addServant(q, 3));
         t.pads.forEach((pd) => { pd.ring.visible = false; pd.fill.visible = false; spawnPuff(pd.x, pd.y + 0.3, pd.z, 0x4ade80, 6); });
@@ -3188,6 +3231,7 @@
         verse(who.length > 1 ? '🤝 Together you did it!' : '💪 You did it!', TWO.text, TWO.ref);
       }
     }
+    if(hint!==(S.ringHint||'')){S.ringHint=hint;renderHUD();}
   }
   // The engine puts one "heavy stone lid" in each level: two pads either side; lifted together, 5 leaves spill out.
   function autoTeamStone(taken) {
@@ -3542,7 +3586,7 @@
   function resolveSides(pos, r, footY) {
     for (const pl of S.platforms) {
       if (!pl.on) continue;
-      if (footY >= pl.top - T.stepUp || footY + 1.8 <= pl.bottom) continue;
+      if (pl.finishPad || footY >= pl.top - T.stepUp || footY + 1.8 <= pl.bottom) continue;
       const cx = Math.max(pl.minX, Math.min(pos.x, pl.maxX));
       const cz = Math.max(pl.minZ, Math.min(pos.z, pl.maxZ));
       const dx = pos.x - cx, dz = pos.z - cz;
@@ -5098,6 +5142,7 @@
   SQ.personMesh = personMesh; SQ._playerMesh = (i) => buildPlayerMesh(ROLES[i || 0]);
 
   const api = {
+    worldSign,
     get THREE() { return THREE; },
     /** the family's settings a level may honour: { gentle } (gentler sneaking) */
     get settings() { return { gentle: setting('gentle') === '1' }; },
@@ -5478,7 +5523,7 @@
       return api.leaves(pts);
     },
     /**
-     * (api.teamPads({ pads: [[x,z],[x,z]], onOpen(players) }): rings two players stand on together; alone, one is enough.)
+     * (api.teamPads({ pads: [[x,z],[x,z]], onOpen(players) }): rings two players stand on together; alone, light both in sequence.)
      * Clay jars or woven baskets that tip over when bumped and spill 2 hidden leaves (nothing breaks, nobody is hurt).
      * points: [[x,z],...]; kind: 'jar' | 'basket' (default: alternate). The engine also places a few by itself.
      */
@@ -7515,6 +7560,7 @@
       p.vel.y = p.role.jump+(p.riding?.gallop?1.25:0)+(p.vaultT?2.2:0)+(p.boundStep===3?1.65:p.boundStep===2?.7:0);
       if(p.vaultT){p.sprung=true;p.vaultT=0;playPhrase('shepherd');}
       p.onGround = false; p.coyote = 0; p.jumpBuf = 0;
+      p.finishJump=S.finishMarker?.ready&&Math.hypot(p.pos.x-S.finishMarker.x,p.pos.z-S.finishMarker.z)<4.5?S.time:null;
       p.squash = 1.25; Audio.sfx('jump');
       spawnPuff(p.pos.x, p.pos.y, p.pos.z, surfacePuff(p), 4);
       if(!S.level.solemn){
@@ -7824,6 +7870,14 @@
     return S.players.find((q) => q !== p && q.joined && !q.bubble && !q.carriedBy && !q.carrying && !q.holding &&
       Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 1.6 && Math.abs(q.pos.y - p.pos.y) < 1);
   }
+  function canLead(p,f){
+    return p.role.id==='shepherd'||!Object.hasOwn(ANIMALS,f.kind);
+  }
+  function shepherdHelp(p){
+    const guide=api.players().find(q=>q.role.id==='shepherd');
+    return guide?'P'+(guide.slot+1)+' is the Shepherd. Ask them to call.':
+      'Switch to Shepherd with '+(touchPrompt(p)?'Role':p.device==='kb1'?'Tab':p.device==='kb2'?'[ or ]':'LB / RB')+' to call animals.';
+  }
   function callAnimals(p) {
     p.callT = 0.6;
     let n = 0, kind = null;
@@ -7831,6 +7885,7 @@
     for (const f of S.followers) {
       if (f.state !== 'idle' || f.call === false) continue;
       if (Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) <= p.role.callRadius) {
+        if(!canLead(p,f)){refused=refused||shepherdHelp(p);continue;}
         const c = f.callable ? f.callable(p) : true;
         if (c !== true) { refused = c; continue; }
         f.state = 'follow'; f.leader = p; n++; kind = f.kind; f.joyT = S.time;   // a happy hop
@@ -7838,26 +7893,31 @@
     }
     if (!n && refused) { Audio.sfx('error'); toast(refused, 2600); return; }
     if (n) {
-      Audio.sfx(kind === 'lion' || kind === 'bear' ? 'roar' : 'bleat');
+      Audio.sfx(!Object.hasOwn(ANIMALS,kind)?'call':kind === 'lion' || kind === 'bear' ? 'roar' : 'bleat');
       const L = S.level;
       const msg = L.onCallText ? L.onCallText(kind, n) : 'Called ' + n + ' ' + kind + (n > 1 ? 's' : '') + '!';
       if (msg) toast(msg, 2000);                                   // (a level can return '' to keep it quiet: the hop and the sound say it)
     } else {
       Audio.sfx('call');
       if (p.role.id !== 'shepherd' && S.followers.some((f) => f.state === 'idle' && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) < 14))
-        toast('Get closer — only the Shepherd can call from far away.', 2000);
+        toast(S.followers.some(f=>f.state==='idle'&&f.call!==false&&!canLead(p,f)&&Math.hypot(f.pos.x-p.pos.x,f.pos.z-p.pos.z)<14)?shepherdHelp(p):'Move closer to call them.', 2500);
     }
   }
   // Resolve each action once for both its prompt and its button. Compact devices keep contextual ACTION.
   function animalAction(p) {
-    const inCall = S.followers.filter(ff => ff.state === 'idle' && ff.call !== false && Math.hypot(ff.pos.x-p.pos.x,ff.pos.z-p.pos.z) <= p.role.callRadius);
+    const nearby=S.followers.filter(ff=>ff.state==='idle'&&ff.call!==false&&Math.hypot(ff.pos.x-p.pos.x,ff.pos.z-p.pos.z)<=p.role.callRadius);
+    const inCall=nearby.filter(f=>canLead(p,f));
+    if(nearby.length&&!inCall.length){
+      const f=nearby[0],hint=shepherdHelp(p);
+      return {label:'Shepherd needed',guideTarget:f,hint,ok:false,run:()=>toast(hint,3000),at:f.pos.toArray()};
+    }
     const callF = inCall.find(ff => !ff.callable || ff.callable(p) === true) || inCall[0];
     if (!callF) return null;
     const callOk = !callF.callable || callF.callable(p) === true;
     const list = callOk ? inCall.filter(ff => !ff.callable || ff.callable(p) === true) : [callF];
     const k = list[0].kind, same = list.every(ff => ff.kind === k);
     const named = list.length <= 3 && list.every(ff => /^[A-Z]/.test(ff.kind));      // people with names: "Call Moses and Aaron"
-    const label = list.length === 1 ? 'Call '+k : named ? 'Call '+list.map(ff => ff.kind).join(' and ') : 'Call '+list.length+' '+(same ? (k === 'sheep' ? 'sheep' : k+'s') : 'animals');
+    const label = same&&k==='person' ? (list.length===1?'Call a townsperson':'Call '+list.length+' townspeople') : list.length === 1 ? 'Call '+k : named ? 'Call '+list.map(ff => ff.kind).join(' and ') : 'Call '+list.length+' '+(same ? (k === 'sheep' ? 'sheep' : k==='person'?'people':k==='man'?'men':k+'s') : list.every(f=>!Object.hasOwn(ANIMALS,f.kind))?'people':list.every(f=>Object.hasOwn(ANIMALS,f.kind))?'animals':'companions');
     return { label, guideLabel:label, guideTarget:callF, ok: callOk, run: () => callAnimals(p), at: [callF.pos.x,callF.pos.y,callF.pos.z] };
   }
   function resolveAction(p, kind = 'context') {
@@ -7906,11 +7966,11 @@
   }
   function apostleAction(p) {
     const door = (S.doors || []).find((d) => (d.interior||!d.visited) && Math.hypot(d.x - p.pos.x, d.z - p.pos.z) < 1.6 && Math.abs(d.y - p.pos.y) < 1.2);
-    if(door&&door.interior){
+    if(door){
+      door.interior??={title:'A family home',clue:householdClue};
       const reason=homeEntryReason(door);
       return {label:'Enter the family home',homeEntry:true,ok:!reason,hint:reason,at:[door.x,door.y+1,door.z],run:()=>reason?toast(reason,3000):enterHomeInterior(door)};
     }
-    if (door) return { label: 'Visit this home', ok: true, at: [door.x, door.y + 1, door.z], run: () => visitHome(p, door) };
     let best = null, bd = 2.3;
     for (const r of S.people) {
       if (r.wx === undefined || !r.g.visible || !r.g.parent || Math.abs(r.wy - p.pos.y) > 1.5) continue;
@@ -7919,11 +7979,10 @@
     if (best) return { label: 'Talk with them', guideTarget: best, talkPerson: best, ok: true, at: [best.wx, best.wy + 2, best.wz], run: () => askPerson(p, best) };
     return null;
   }
-  function visitHome(p, door) {
-    door.visited = true; Audio.sfx('door');
-    S.players.forEach((q) => { if (q.joined && !q.bubble) q.health = Math.max(q.health, 2); });
-    renderHUD(); spawnPuff(door.x, door.y + 1, door.z, 0xfde68a, 10); p.servant += 2;
-    toast('🏠 A family welcomes you in and shares bread: everyone\'s hearts are full ("breaking bread from house to house", Acts 2:46).', 3800);
+  function householdClue(){
+    const f=S.fragments.find(q=>!q.got&&!q.hidden&&q.mesh?.visible)||S.leaves.find(q=>!q.got&&!q.hidden&&q.mesh?.visible);
+    return f?{text:'Follow the gold light outside to a hidden find.',at:[f.x,f.y+1,f.z]}:
+      {text:'All visible treasures found. Check your next task outside.'};
   }
   const CLUES = ['I saw something shining over that way!', 'A scroll piece? Try over there, friend.', 'My children found a golden scroll near there.', 'Look that way. Peace be with you!'];
   function askPerson(p, r) {
@@ -7941,7 +8000,7 @@
   // Optional authored home visits use a separate cutaway scene and temporary avatars.
   // Outdoor positions, inventories, platforms and tasks stay untouched while the world is paused.
   function homeEntryReason(door){
-    if(S.phase!=='play'||S.finaleStarted||S.homeInterior)return 'Finish the current gathering before visiting.';
+    if(S.phase!=='play'||S.finaleT||S.homeInterior)return 'Finish the current gathering before visiting.';
     if(door.interior.available&& !door.interior.available(api))return 'Serve this household before visiting its home.';
     if(api.players().some(p=>p.bubble||p.carriedBy||p.carrying||p.riding||p.seat||!p.onGround))return 'Regroup on foot before entering the home.';
     if(api.players().some(p=>Math.hypot(p.pos.x-door.x,p.pos.z-door.z)>7||Math.abs(p.pos.y-door.y)>1.2))return 'Gather everyone near the door to visit together.';
@@ -7967,6 +8026,10 @@
     const camera=new THREE.PerspectiveCamera(48,window.innerWidth/window.innerHeight,.1,200);camera.position.set(0,12.5,15.5);camera.lookAt(0,.2,-.4);camera.updateMatrixWorld(true);
     const h=S.homeInterior={door,scene,camera,avatars:[],solids:[],age:0,walkT:0,pendingHint:null,stories:[],labelTextures:[],sharedMaterials:new Set(),sharedGeometries:new Set(),help:UI.help.innerHTML,helpClass:UI.help.className,hudPointer:UI.hud.style.pointerEvents,timerClass:UI.timer.className};
     S.scene.traverse(o=>{if(o.geometry)h.sharedGeometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])h.sharedMaterials.add(m);});
+    // Pause outdoor instructions with the yard. A room clue must be readable immediately.
+    h.outsideNotices=S.notices||[];
+    h.outsideNotices.forEach(n=>n.node.hidden=true);
+    S.notices=[];
     door.roomState=door.roomState||{clueRead:false};
     const box=(x,y,z,w,height,d,color,tex,solid=false)=>{
       const m=new THREE.Mesh(new THREE.BoxGeometry(w,height,d),texMat(color,tex));m.position.set(x,y+height/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
@@ -7993,7 +8056,7 @@
     for(let k=0;k<4;k++)box(-2.7,1.678,-2.85+k*.15,.7,.012,.025,0x73563b,null);
     const matDoor=new THREE.Mesh(new THREE.RingGeometry(.9,1.2,28),new THREE.MeshBasicMaterial({color:0x69bbb1,side:THREE.DoubleSide}));matDoor.rotation.x=-Math.PI/2;matDoor.position.set(0,.02,3.6);scene.add(matDoor);
     const exitSign=worldSign(['Return outside'],3.3);if(exitSign){exitSign.position.set(0,.5,4.8);scene.add(exitSign);h.labelTextures.push(exitSign.material.map);}
-    const clueSign=worldSign(['Household ledger'],2.8);if(clueSign){clueSign.position.set(-2.7,2.4,-4.1);scene.add(clueSign);h.labelTextures.push(clueSign.material.map);}
+    const clueSign=worldSign(['Loft scroll','Read the ledger'],2.8);if(clueSign){clueSign.position.set(-2.7,2.4,-4.1);scene.add(clueSign);h.labelTextures.push(clueSign.material.map);}
     h.tapRing=new THREE.Mesh(new THREE.RingGeometry(.35,.5,24),new THREE.MeshBasicMaterial({color:0xfde047,side:THREE.DoubleSide}));h.tapRing.rotation.x=-Math.PI/2;h.tapRing.visible=false;scene.add(h.tapRing);
     clearHomeTap();syncHomeAvatars();
     UI.help.textContent='Move • Jump • Use / ACT at the table or ledger • Controller B returns outside • Start / Esc pauses';UI.help.classList.remove('gone');UI.hud.style.pointerEvents='auto';UI.timer.classList.add('hidden');
@@ -8011,8 +8074,12 @@
   function homeUse(a,t){
     const h=S.homeInterior;if(!h||h.age<.25||!t)return;
     if(t.id==='exit'){exitHomeInterior();return;}
-    if(t.id==='bread'&&!h.door.visited){h.door.visited=true;for(const p of api.players())p.health=2;Audio.sfx('door');toast('The family shares bread; everyone’s hearts are full (Acts 2:46).',3200);}
+    if(t.id==='bread'&&!h.door.visited){h.door.visited=true;a.player.servant+=2;for(const p of api.players())p.health=2;Audio.sfx('door');toast('The family shares bread; everyone’s hearts are full (Acts 2:46).',3200);}
     if(t.id==='clue'){
+      if(!h.door.roomState.page&&S.fieldPlay){
+        h.door.roomState.page=true;
+        S.fieldPlay.collect.push({id:'home-'+S.level.id+'-'+S.doors.indexOf(h.door),name:'Household scroll '+(1+S.doors.indexOf(h.door))});
+      }
       const clue=typeof h.door.interior.clue==='function'?h.door.interior.clue(api):h.door.interior.clue;
       if(clue){h.pendingHint=clue;h.reader=a.player.slot;if(!h.door.roomState.clueRead){h.door.roomState.clueRead=true;a.player.servant+=2;}Audio.sfx('page');toast(clue.text,5500);if(Speech.on())Speech.say(clue.text);}
     }
@@ -8061,7 +8128,7 @@
   }
   function renderHomeUI(){
     const h=S.homeInterior;if(!h)return;h.camera.aspect=window.innerWidth/window.innerHeight;const fit=Math.max(1,1.35/h.camera.aspect);h.camera.position.set(0,.2+12.3*fit,-.4+15.9*fit);h.camera.lookAt(0,.2,-.4);h.camera.updateProjectionMatrix();h.camera.updateMatrixWorld(true);
-    const hud='<div class="t">'+esc(h.door.interior.title||'A family home')+'</div><div class="row">'+(h.door.visited?'✓':'○')+' Share bread at the table</div><div class="row">'+(h.door.roomState.clueRead?'✓':'○')+' Explore the loft ledger</div><div class="small">'+api.players().map(p=>'P'+(p.slot+1)+' '+'♥'.repeat(Math.max(0,p.health))).join(' · ')+'</div><div class="small">Optional visit · supplies kept outside</div><button class="sq-btn" data-home-exit>Return outside</button>';
+    const hud='<div class="t">'+esc(h.door.interior.title||'A family home')+'</div><div class="row">'+(h.door.visited?'✓':'○')+' Share bread at the table</div><div class="row">'+(h.door.roomState.clueRead?'✓':'○')+' Collect the loft scroll</div><div class="small">'+api.players().map(p=>'P'+(p.slot+1)+' '+'♥'.repeat(Math.max(0,p.health))).join(' · ')+'</div><div class="small">Optional visit · supplies kept outside</div><button class="sq-btn" data-home-exit>Return outside</button>';
     if(h.hudHTML!==hud){h.hudHTML=hud;UI.hud.innerHTML=hud;}
     const records=[],tags=[],solo=api.players().length===1;
     for(const a of h.avatars){
@@ -8076,6 +8143,10 @@
   }
   function exitHomeInterior(){
     const h=S.homeInterior;if(!h)return;if(S.phase==='paused')togglePause();S.homeInterior=null;clearHomeTap();
+    (S.notices||[]).forEach(n=>n.node.remove());
+    S.notices=h.outsideNotices;
+    if(S.notices.length)S.notices[0].node.hidden=false;
+    S.noticeLayoutTick=0;
     if(h.pendingHint&&h.pendingHint.at){S.hint={at:h.pendingHint.at.slice(),t:15,route:true,listener:h.reader,getRoute:typeof h.door.interior.clue==='function'?h.door.interior.clue:null};S.objectiveTimer=0;toast(h.pendingHint.text,4500);}
     UI.help.innerHTML=h.help;UI.help.className=h.helpClass;UI.hud.style.pointerEvents=h.hudPointer;UI.timer.className=h.timerClass;api.players().forEach(p=>p.promptStr=null);
     renderHUD();renderTimer();updateCamera(0,true);updateLabels();updateActionGuide();
@@ -8565,7 +8636,7 @@
     return '<div class="small">'+esc(text)+'</div>';
   }
 
-  // A scroll and lantern are an imagined meeting marker, not a sacred object the player activates.
+  // A raised landing beside an open Bible. Only a deliberate jump can end free exploration.
   // Find a supported point inside the level's actual finale zone, including rooftop and ship endings.
   function buildFinishMarker() {
     const F=S.level.finale;if(!F||!F.inZone||!F.beacon)return;
@@ -8581,19 +8652,40 @@
     const at=candidates[0];if(!at)throw new Error('No supported finish marker inside finale zone: '+S.level.id);
     const g=new THREE.Group();g.name='finish-scroll';g.position.set(at.x,at.y,at.z);S.scene.add(g);
     const ring=new THREE.Mesh(new THREE.RingGeometry(1.65,1.85,48),new THREE.MeshBasicMaterial({color:0xb6a78b,side:THREE.DoubleSide,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);
-    const lectern=new THREE.Mesh(new THREE.BoxGeometry(.85,.8,.6),texMat(0x846346,'wood'));lectern.position.set(0,.4,0);g.add(lectern);
-    const paper=new THREE.Mesh(new THREE.BoxGeometry(1.2,.05,.65),mat(0xffe8b5));paper.position.y=.85;paper.rotation.x=.2;g.add(paper);
-    [-.6,.6].forEach(x=>{const roll=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.8,10),texMat(0xa67e48,'wood'));roll.rotation.x=Math.PI/2;roll.position.set(x,.9,0);g.add(roll);});
+    const deck=new THREE.Group();g.add(deck);deck.visible=false;
+    const block=(x,y,z,w,h,d,color,angle=0)=>{
+      const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
+      part.position.set(x,y,z);part.rotation.z=angle;deck.add(part);return part;
+    };
+    block(0,.32,0,2.18,.64,2.18,0x805034);
+    block(0,.68,0,2.4,.08,2.4,0xf2bf51);
+    block(0,.75,0,2.32,.06,2.32,0x146758);
+    const book=new THREE.Group();g.add(book);book.position.set(0,1.29,-1.05);book.rotation.x=.85;
+    for(const side of [-1,1]){
+      const half=new THREE.Group();half.rotation.z=side*.19;book.add(half);
+      for(const [y,w,h,d,color] of [[0,1,.09,1.32,0x743332],[.1,.92,.13,1.19,0xffecb6]]){
+        const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));part.position.set(side*.49,y,0);half.add(part);
+      }
+      for(let j=0;j<5;j++){
+        const ink=new THREE.Mesh(new THREE.BoxGeometry(j===4?.4:.61,.012,.035),mat(0x855e39));
+        ink.position.set(side*.49,.171,j*.17-.34);half.add(ink);
+      }
+    }
+    const ribbon=new THREE.Mesh(new THREE.BoxGeometry(.09,.04,1.55),mat(0xb42738));ribbon.position.set(0,.2,.15);book.add(ribbon);
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.1,8),mat(0x675242));pole.position.set(1.1,1.05,0);g.add(pole);
     const lamp=new THREE.Mesh(new THREE.BoxGeometry(.35,.5,.35),mat(0xb4a184).clone());lamp.position.set(1.1,1.9,0);g.add(lamp);
     const ref=S.level.memoryVerse&&S.level.memoryVerse.ref||'';
-    const label=worldSign([S.level.solemn?'Gather quietly':'Gather here',ref],4.6);if(label){label.layers.set(GUIDE_LAYER);label.position.set(0,2.9,0);label.visible=false;g.add(label);}
-    S.finishMarker=Object.assign(at,{mesh:g,ring,lamp,label,ready:false});
+    const label=worldSign(['FINISH', 'Jump onto the stand · '+ref],5.8);if(label){label.layers.set(GUIDE_LAYER);label.position.set(0,5.1,-1);label.visible=false;g.add(label);}
+    S.finishMarker=Object.assign(at,{mesh:g,ring,lamp,label,deck,ready:false});
   }
   function updateFinishMarker() {
     const m=S.finishMarker;if(!m)return;
     const ready=S.finaleStarted|| (S.level.isComplete?S.level.isComplete(api):allTasksDone());
-    if(ready&&!m.ready){m.ready=true;if(m.label)m.label.visible=!m.captionHidden;m.ring.material.color.setHex(S.level.solemn?0xe4cc9e:0x86efac);m.lamp.material.color.setHex(0xffda83);m.lamp.material.emissive.setHex(0x916724);renderHUD();}
+    if(ready&&!m.ready){
+      m.ready=true;m.deck.visible=true;
+      m.pad=addPlatform(m.x-1.16,m.x+1.16,m.z-1.16,m.z+1.16,m.y,m.y+.78);
+      m.pad.finishPad=true;
+      if(m.label)m.label.visible=!m.captionHidden;m.ring.material.color.setHex(S.level.solemn?0xe4cc9e:0x86efac);m.lamp.material.color.setHex(0xffda83);m.lamp.material.emissive.setHex(0x916724);renderHUD();}
   }
 
   function updatePickups(dt) {
@@ -10283,7 +10375,7 @@
       S.objectiveTimer = 0.4;
       const L = S.level;
       let o = null;
-      if (S.finaleStarted && S.finishMarker) o = [S.finishMarker.x, S.finishMarker.y + 1, S.finishMarker.z];
+      if (S.finaleStarted && S.finishMarker) o = [S.finishMarker.x, S.finishMarker.y + 4, S.finishMarker.z];
       else if (S.finaleStarted && L.finale && L.finale.beacon) o = L.finale.beacon;
       else if (L.objective) o = L.objective(api);
       if (S.hint && S.hint.t > 0 && !S.finaleStarted) o = S.hint.at;
@@ -10675,7 +10767,19 @@
     if (S.finaleDone) return;
     const ps = api.walkingParty();
     const allIn = ps.length > 0 && ps.every((p) => !p.bubble && F.inZone(p));
-    if (!allIn && !S.finaleT) return;
+    if(!S.finaleT){
+      const m=S.finishMarker;
+      let landed=false;
+      if(m)for(const p of ps){
+        if(p.finishJump==null)continue;
+        if(p.bubble||S.time-p.finishJump>2){p.finishJump=null;continue;}
+        if(!p.onGround)continue;
+        if(p.standingOn===m.pad&&!p.carriedBy&&!p.bubble)landed=true;
+        p.finishJump=null;
+      }
+      if(!allIn||m&&!landed)return;
+      if(m?.label)m.label.visible=false;
+    }
     S.finaleT += dt;
     const finished = F.onUpdate ? F.onUpdate(api, S.finaleT) : S.finaleT > 1.5;
     if (finished) { S.finaleDone = true; setTimeout(party, 200); }
@@ -11192,7 +11296,7 @@
     const now=b.clock,gentle=S.gentleMotion;
     if(!available(b.lead))b.lead=S.players.find(available);
     if(!b.lead){root.visible=false;b.route=null;return;}
-    const clue=!camp&&S.hint?.route&&S.hint.t>0?S.hint:null;
+    const clue=S.hint?.route&&S.hint.t>0?S.hint:null;
     const listener=clue&&S.players[clue.listener];
     b.route=available(listener)?clue:null;
     if(b.route){
@@ -12275,7 +12379,19 @@
         const y=terrain(x,z),stone=put(new THREE.DodecahedronGeometry(.67,0),0x8f886b,x,y+.22,z);
         stone.scale.set(1,.45,.84);
         const shard=put(new THREE.OctahedronGeometry(.25),0x73ead7,x,y+.54,z);
-        fx.cache={stone,shard,x,y,z};break;
+        const cache=fx.cache={stone,shard,x,y,z};
+        cache.reveal=()=>api.interact({x,y,z,r:2.2,vRange:1.6,label:'Read the violet note',
+          available:()=>cache.done&&!cache.read,
+          can:p=>p.role.id==='scribe'||'Switch to the Scribe to read this note.',
+          use:p=>{
+            if(cache.read||p.role.id!=='scribe')return;
+            cache.read=true;shard.visible=false;p.servant+=2;
+            fx.collect.push({id:'ink-'+S.level.id,name:'Scribe’s violet note'});
+            const clue=householdClue();
+            if(clue.at){S.hint={at:clue.at,t:18};S.objectiveTimer=0;}
+            Audio.sfx('page');toast('Scribe +2 · '+clue.text,4200);
+          }});
+        break;
       }
     }
     // Eight signature routes use the level's own ground, goals and story triggers.
@@ -12386,13 +12502,20 @@
     if(cache&&!cache.done){
       const near=team.some(p=>Math.hypot(p.pos.x-cache.x,p.pos.z-cache.z)<3.5&&Math.abs(p.pos.y-cache.y)<2);
       if(near&&cache.hint===undefined){
-        cache.hint=worldSign(['Loose stone','Roll or pound'],3.4);
+        cache.hint=worldSign(['Loose stone','Roll into it or pound it'],4.3);
         if(cache.hint){
-          cache.hint.position.set(cache.x,cache.y+1.7,cache.z);
+          cache.hint.position.set(cache.x,cache.y+4,cache.z-.55);
           S.scene.add(cache.hint);
         }
       }
       if(cache.hint)cache.hint.visible=near;
+      const lines=near?team.filter(p=>Math.hypot(p.pos.x-cache.x,p.pos.z-cache.z)<3.5).map(p=>{
+        const key=touchPrompt(p)?'Trick':p.device==='kb1'?'V':p.device==='kb2'?'Comma':'X twice quickly';
+        return (team.length>1?'P'+(p.slot+1)+' · ':'')+'Move + '+key+' to roll. Jump, then '+key+' to pound.';
+      }):[];
+      S.stoneHelp=[...new Set(lines)].join(' ');
+    }else{
+      S.stoneHelp='';
     }
     for(const {bird,x,z,phase} of fx.birds){
       const b=bird.position,p=team.find(p=>b.distanceTo(p.pos)<2.65);
@@ -12426,7 +12549,9 @@
         if(Math.hypot(c.x-x,c.z-z)<2.2&&Math.abs(c.y-y)<1.6){
 
           if(p.impactAt===t||p.rollT||p.armor.helmet){
-            c.done=true;c.stone.rotation.z=1.2;c.stone.position.x+=.72;c.shard.visible=false;if(c.hint)c.hint.visible=false;
+            c.done=true;c.reveal();c.stone.rotation.z=1.2;c.stone.position.x+=.72;c.shard.material=mat(0xae69f5);c.shard.geometry=new THREE.BoxGeometry(.52,.65,.07);
+            c.shard.position.y=c.y+.91;
+            if(c.hint)c.hint.visible=false;
             fx.collect.push({id:'shard-'+S.level.id,name:'Hidden turquoise'});p.happyT=1;Audio.cue('find');spawnPuff(x,y+.5,z,0x9fffd4,8);
           }
         }

@@ -478,9 +478,9 @@ function starsFordBell(api){
   let rang=-10;
   const action=api.interact({x:x-.7,z,r:2.45,vRange:1.5,label:'Ring for the flock',
     available:ready,
-    can:p=>p.onGround&&!p.carriedBy?true:'Stand by the bell',
+    can:p=>p.role.id!=='shepherd'?'The Shepherd can ring for the flock.':p.onGround&&!p.carriedBy?true:'Stand by the bell',
     use(p){
-      if(!ready())return;
+      if(!ready()||p.role.id!=='shepherd')return;
       for(const f of STARS.flock.filter(canCall)){
         f.state='follow';f.leader=p;f.joyT=api.time;
       }

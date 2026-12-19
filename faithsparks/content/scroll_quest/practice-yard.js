@@ -2526,7 +2526,14 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         });
         if(query.get('nest')==='1')begin();
         const guide=api.storyPerson(0x386272,0xffbc68,1,{beard:true});guide.position.set(-4,0,10);api.add(guide);
-        api.conversation({person:guide,speaker:'Keeper',label:'Talk to the camp keeper',clue(){return {text:complete.length?'I remember '+(complete.find(c=>c.id===save.last)||complete[complete.length-1]).name+'. Your family has '+lit+' keepsakes by the fire.':'Welcome! Finish a chapter to bring its island and a new trail back to camp.'};}});
+        api.conversation({person:guide,speaker:'Keeper',label:'Talk to the camp keeper',clue(){
+          for(const [id,x,z,text] of [
+            ['scroll',8,-2.1,'Want a jumping game? Follow the light to the rolled map by the library.'],
+            ['locust',-9.4,-2.33,'Follow the light to the giant sunflower to play The Hungry Locust.'],
+            ['chariot',16.36,-.95,'Ready to race? Follow the light to the chariot at the flag.'],
+            ['cave',-16.6,4.5,'Knock three times on the wooden door to open the Secret Arcade.']
+          ])if(!save.arcade?.[id]?.found)return {text,at:[x,1,z]};
+          return {text:complete.length?'I remember '+(complete.find(c=>c.id===save.last)||complete[complete.length-1]).name+'. Your family has '+lit+' keepsakes by the fire.':'Welcome! Finish a chapter to bring its island and a new trail back to camp.'};}});
         actions.push((dt,t,team)=>api.posePerson(guide,{dt,talking:team.some(p=>p.pos.distanceTo(guide.position)<3),expression:'wonder'}));
         for(const [id,kind,x,z] of [['1-1','sheep',5,10],['1-3','donkey',-6,-4],['2-2','camel',7,-4],['4-3','sheep',4,12]]){
           if(!save.levels[id]?.done)continue;
@@ -2994,10 +3001,12 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
       groundColor:()=>0x61556f,artDirection:{checkpointSigns:false},
       startMessage:'Walk up to a covered game to play or get a clue.',
       music:{bpm:108,notes:[60,64,67,0,69,67,64,0,62,65,69,0,67,65,62,0],bass:[36,43,45,40,38,45,43,38]}});
-  }else if(camp&&!game&&!chapter&&save.arcade?.cave?.found===true&&['scroll','locust','chariot'].includes(query.get('clue'))){
+  }else if(camp&&!game&&!chapter&&query.get('clue')==='cave'){
+    l.spawn=[-15.1,5.3];l.startMessage='Keeper · Knock three times at the wooden door. Then step inside!';
+  }else if(camp&&!game&&!chapter&&['scroll','locust','chariot'].includes(query.get('clue'))){
     const garden=query.get('clue')==='locust',race=query.get('clue')==='chariot';
     l.spawn=race?[17.8,-.65]:garden?[-8.1,-1.56]:[9.3,-1.56];
-    l.startMessage=race?'Look for the checkered flag.':garden?'Look at the giant sunflower.':'Look at the rolled map.';
+    l.startMessage='Keeper · '+(race?'Try the little chariot at the flag!':garden?'Meet the locust at the sunflower!':'Unroll the map to play The Lost Scroll!');
   }
   if(chapter&&!camp&&!game){
     const [,name,theme]=paths[key];
