@@ -33,6 +33,7 @@ function ridgeTop(z) { return z >= 30 ? RAIN.TOP : z <= 2 ? 0 : RAIN.TOP * (z - 
 
 const LEVEL = {
   id: '1-4',
+  artDirection:{checkpointSigns:false},
   bibleConnection: {"passage": "Genesis 8:20–22; 9:8–17", "text": "Noah built an altar after the flood, and God gave the rainbow as His covenant sign. The ridge and colored crystals are game activities. They do not make God’s promise or create His rainbow."},
   world: 'World 1-4',
   title: 'The Rainbow Promise',
@@ -108,7 +109,13 @@ const LEVEL = {
   },
 
   /* ---------- build ---------- */
+  playHint(){return RAIN.liftHint||RAIN.shelters?.hint;},
+  teamContribution(p){
+    const n=RAIN.shelters?.owners[p.slot];
+    return n?n+(n===1?' shelter raised':' shelters raised'):'';
+  },
   build(api) {
+    RAIN.shelters=null;RAIN.trailArt=null;RAIN.liftHint='';
     const T = api.THREE;
 
     // --- the ark resting on the mountain ---
@@ -169,16 +176,18 @@ const LEVEL = {
 
     // tall rock with a lift beside it (indigo crystal on top)
     RAIN.tallRock = api.box({ x: -12, z: -20, w: 3.4, h: 6 - api.terrain(-12, -20), d: 3.4, y: api.terrain(-12, -20), color: 0x8b8178 });
-    api.mover({ w: 2.4, h: 0.4, d: 2.4, path: [[-9, api.terrain(-9, -20) - 0.1, -20], [-9, 5.6, -20]], speed: 1.8, wait: 1.2 });
+    RAIN.lift=api.mover({ w: 2.4, h: 0.4, d: 2.4, path: [[-9, api.terrain(-9, -20) - 0.1, -20], [-9, 5.6, -20]], speed: 1.8, wait: 1.2 });
 
-    // --- altar of thanks: carry 4 stones to it ---
+    // --- altar of thanks: carry 3 stones to it ---
     const ax = RAIN.ALTAR[0], az = RAIN.ALTAR[1];
     const base = new T.Mesh(new T.CylinderGeometry(2, 2.2, 0.3, 10), api.texMat(0xa8a29e, 'stone'));
     base.position.set(ax, api.terrain(ax, az) + 0.15, az); api.add(base);
     const pile = [];
     for (let i = 0; i < 3; i++) {
-      const s = new T.Mesh(new T.BoxGeometry(1.3 - i * 0.2, 0.6, 1.1 - i * 0.16), api.texMat(0x9ca3af, 'stone'));
-      s.position.set(ax, api.terrain(ax, az) + 0.55 + i * 0.55, az); s.rotation.y = i * 0.5; s.visible = false; api.add(s);
+      const s=new T.Mesh(new T.DodecahedronGeometry(1,0),api.texMat([0x9c8c73,0x897764,0xb8a083][i],'stone'));
+      s.scale.set(1.46-i*.15,.42,1.27-i*.12);
+      s.position.set(ax,api.terrain(ax,az)+.55+i*.55,az);
+      s.rotation.y=i*.67;s.visible=false;s.castShadow=s.receiveShadow=true;api.add(s);
       pile.push(s);
     }
     [[-6, -12, false], [2, -8, false], [7, -30, true]].forEach(([x, z, heavy]) => {
@@ -186,7 +195,7 @@ const LEVEL = {
       rock.castShadow = true;
       const g = new T.Group(); g.add(rock);
       RAIN.stones.push(api.carryable({
-        x, z, mesh: g, heavy,
+        x, z, mesh: g, heavy, name: 'altar stone', to: 'the altar',
         deliverTo: { x: ax, z: az, r: 3.2 },
         onDeliver(p) {
           api.task('altar');
@@ -221,7 +230,7 @@ const LEVEL = {
       RAIN.streaks.push({ mesh: s, off: Math.random() * 20, y: Math.random() * 3, z: (Math.random() - 0.5) * 12 });
     }
 
-    // --- the rainbow (appears when all crystals are lit) ---
+    // --- the rainbow (appears at the gathering) ---
     const bow = new T.Group();
     colors.forEach((c, i) => {
       const arc = new T.Mesh(new T.TorusGeometry(15 - i * 0.6, 0.32, 6, 64, Math.PI), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false }));
@@ -250,7 +259,7 @@ const LEVEL = {
 
     // --- camera: look down on the windy ridge (both edges in view); low and wide at the altar to see the rainbow ---
     api.camZone({ minX: -12, maxX: 12, minZ: 2, maxZ: 30, yaw: 0, height: 14, back: 10, pull: 0 });
-    api.camZone({ minX: -8, maxX: 8, minZ: -44, maxZ: -32, yaw: 0, height: 6.5, back: 13, focus: [0, 6, -48], pull: 0.35 });
+    RAIN.altarView=api.camZone({ minX: -8, maxX: 8, minZ: -44, maxZ: -32, yaw: 0, height: 6.5, back: 13, focus: [0, 6, -48], pull: 0.35 });
     LEVEL._dress(api);
   },
 
@@ -315,23 +324,41 @@ const LEVEL = {
     const cyc = api.time % 6, side = Math.floor(api.time / 6) % 2 ? 1 : -1;
     const warn = cyc > 3.8 && cyc < 4.8, blow = cyc >= 4.8;
     RAIN.gust = blow ? side * 2.2 : 0;   // 2.2 × 1.2 s ≈ 2.6 units: from the middle you stay on
-    const onRidge = api.activePlayers().filter((p) => p.pos.z < 30 && p.pos.z > 2);
+    if(!RAIN.trailArt)rainbowTrailArt(api);
+    const team=api.activePlayers();
+    const high=RAIN.crystals[5],lift=RAIN.lift;
+    // Park the empty lift at the loading mark. The first rider starts a
+    // short boarding window. Nobody has to hold a switch or wait upstairs.
+    const docked=lift.seg===0&&lift.segT===0;
+    const riding=team.some(p=>p.standingOn===lift.platform&&p.onGround&&!p.carriedBy);
+    if(docked&&!riding)lift.waitT=lift.o.wait;
+    let hint='';
+    if(!high.lit&&team.some(p=>Math.hypot(p.pos.x-high.x,p.pos.z-high.z)<7.75)){
+      if(riding)hint=lift.platform.top>5.55?'Step onto the rock':'Ride up to the indigo crystal';
+      else hint=docked?'Step onto the wooden lift':'Wait by the lift arrows';
+    }
+    if(RAIN.liftHint!==hint){RAIN.liftHint=hint;api.refreshHUD();}
+    const onRidge=team.filter(p=>p.pos.z<30&&p.pos.z>2&&!p.carriedBy);
+    // Load the optional equipment as the party approaches the descent.
+    if(!RAIN.shelters&&team.some(p=>p.pos.z<34&&p.pos.z>1))ridgeShelters(api);
+    const kit=RAIN.shelters;
+    kit?.update(onRidge,warn,blow,side);
     if (blow && onRidge.length) {
-      onRidge.forEach((p) => api.push(p, RAIN.gust, 0, dt));
+      onRidge.forEach((p) => api.push(p, kit.inside(p)?RAIN.gust*.12:RAIN.gust, 0, dt));
       if (RAIN.gustSeen === 0) {
         RAIN.gustSeen = 1;
         api.verse('A wind over the earth', 'And God remembered Noah, and every living thing, and all the cattle that was with him in the ark: and God made a wind to pass over the earth, and the waters asswaged;', 'Genesis 8:1');
       }
     }
     const cycleNo = Math.floor(api.time / 6);
-    if (warn && onRidge.length && RAIN.warned < 2 && RAIN.lastWarn !== cycleNo) {
+    if (warn && onRidge.some(p=>!p.armor.breastplate&&!kit.inside(p)) && RAIN.warned < 2 && RAIN.lastWarn !== cycleNo) {
       RAIN.lastWarn = cycleNo; RAIN.warned++;
-      api.toast('💨 Wind coming from the ' + (side > 0 ? 'left' : 'right') + '! Hold steady!', 1500);
+      api.toast(RAIN.warned===1?'The flags point where the wind blows!':'Raise screens by the gold rings.',1350);
     }
     // streaks follow the group on the ridge
     const c = onRidge[0];
     RAIN.streaks.forEach((s, i) => {
-      const show = c && (warn || blow);
+      const show = c && !SQ.state.gentleMotion && (warn || blow);
       s.mesh.material.opacity = show ? (blow ? 0.7 : 0.25) : 0;
       if (!show) return;
       const t = (api.time * 14 + s.off) % 20 - 10;
@@ -339,7 +366,7 @@ const LEVEL = {
     });
     if (api.taskDone('crystals') && !RAIN.crystalsSaid) {
       RAIN.crystalsSaid = true;
-      if (!api.taskDone('altar')) api.toast('💎 All seven crystals shine! Now build the altar to thank God.', 3000);
+      if (!api.taskDone('altar')) api.toast('All seven crystals shine!',1800);
     }
     // the rainbow fades in during the finale, when God sets it in the cloud
     if (RAIN.rainbowShown) RAIN.rainbow.children.forEach((a) => { a.material.opacity = Math.min(0.85, a.material.opacity + dt * 0.4); });
@@ -358,7 +385,11 @@ const LEVEL = {
     if (!todo.length) return null;
     // prefer what is downhill-next (larger z first), then nearest
     todo.sort((a, b) => Math.hypot(a[0] - cx, a[2] - cz) - Math.hypot(b[0] - cx, b[2] - cz));
-    return todo[0];
+    const next=todo[0],high=RAIN.crystals[5];
+    if(next[0]===high.x&&next[2]===high.z&&ps.every(p=>p.pos.y<4.5&&p.standingOn!==RAIN.lift.platform)){
+      return [-9,RAIN.lift.platform.top+.5,-20];
+    }
+    return next;
   },
 
   finale: {
@@ -366,6 +397,11 @@ const LEVEL = {
     beacon: [0, 3, -38],
     inZone(p) { return Math.hypot(p.pos.x - RAIN.ALTAR[0], p.pos.z - RAIN.ALTAR[1]) < 6; },
     onUpdate(api, t) {
+      if(!RAIN.gathered){
+        RAIN.gathered=true;
+        api.finishCaption(false,false);
+        Object.assign(RAIN.altarView,{back:17.2,height:6.3,pull:.5});
+      }
       if (t > 0.5 && !RAIN.rainbowShown) { RAIN.rainbowShown = true; api.sfx('fanfare'); }   // God sets His bow in the cloud
       if (t > 2.5 && !RAIN.saidPromise) {
         RAIN.saidPromise = true;
@@ -380,3 +416,284 @@ const LEVEL = {
     }
   }
 };
+
+
+// Optional ridge equipment. A traveler can raise each pair of cloth screens
+// once. They shelter only the marked stretch, for everyone who follows.
+function ridgeShelters(api){
+  const T=api.THREE,S=SQ.state;
+  const kit=RAIN.shelters={bays:[],owners:[0,0,0,0],count:0,phase:'calm',hint:''};
+  const oak=0x7c4226,rope=0xffcd74,ivory=0xfff1cf;
+  const cloth=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true});
+  const timber=new T.Group(),color=new T.Color();
+  function rod(x,y,z,r,h,c){
+    const m=new T.Mesh(new T.CylinderGeometry(r*.89,r,h,8),api.mat(c));
+    m.position.set(x,y,z);timber.add(m);
+  }
+  // The bands follow the actual edge, even where the ridge bends sharply.
+  function screen(b,d){
+    const rows=[0,.105,.17,.8,.88,1],cols=14;
+    const verts=[],tints=[],faces=[];
+    for(let i=0;i<=cols;i++){
+      const u=i/cols,z=b.lo+u*(b.hi-b.lo),x=ridgeX(z)+d*2.84,y=api.terrain(x,z);
+      if(i%(cols/2)===0){
+        rod(x,y+.65,z,.089,1.44,oak);
+        rod(x,y+1.28,z,.11,.118,rope);
+      }
+      for(let j=0;j<rows.length;j++){
+        const h=rows[j],fold=Math.sin(Math.PI*u*2)**2;
+        verts.push(x+d*.11*fold*Math.sin(Math.PI*h),y+.1+h*(1.08-.17*fold),z);
+        color.setHex(j===1||j===4?ivory:j===0||j===5?b.trim:b.tint);
+        tints.push(color.r,color.g,color.b);
+        if(i&&j){
+          const k=i*rows.length+j,a=k-rows.length;
+          faces.push(a-1,a,k,k,k-1,a-1);
+        }
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));
+    geo.setIndex(faces);geo.computeVertexNormals();
+    const panel=api.add(new T.Mesh(geo,cloth));
+    panel.visible=false;
+    return {panel,full:verts,stride:rows.length};
+  }
+  function unfold(b,u){
+    for(const {panel,full,stride} of b.panels){
+      panel.visible=true;
+      const pos=panel.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const bottom=full[3*(i-i%stride)+1];
+        pos.setY(i,bottom+(full[i*3+1]-bottom)*u);
+      }
+      pos.needsUpdate=true;
+      panel.geometry.computeBoundingSphere();
+    }
+  }
+  // Open fabric cone with a dark rim and alternating bands. The narrow
+  // end trails downwind, in world space even when the camera turns.
+  function sock(b,d){
+    const x=b.x+d*2.84,y=api.terrain(x,b.z);
+    rod(x,y+1.52,b.z,.087,3.15,oak);
+    rod(x,y+2.87,b.z,.113,.21,rope);
+    const g=api.add(new T.Group());
+    g.position.set(x,y+3.04,b.z);
+    const rim=new T.Mesh(new T.TorusGeometry(.333,.042,6,14),api.mat(0x553121));
+    rim.rotation.y=Math.PI/2;g.add(rim);
+    for(let i=0;i<5;i++){
+      const r=.33-.043*i;
+      const m=new T.Mesh(new T.CylinderGeometry(r-.043,r,.39,12,1,true),
+        api.mat(i%2?ivory:0xdb4027,{side:T.DoubleSide}));
+      m.rotation.z=-Math.PI/2;m.position.x=.19+i*.38;g.add(m);
+    }
+    return g;
+  }
+  // The gold pull ring retracts into the mat when the screens are raised.
+  function winch(b){
+    const g=new T.PlaneGeometry(1.73,1.32,8,6);
+    const pos=g.attributes.position,colors=[];
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),z=-pos.getY(i);
+      pos.setZ(i,api.terrain(b.x+x,b.z+z)-b.y+.065);
+      color.setHex(Math.abs(x)>.7||Math.abs(z)>.53?ivory:b.tint);
+      colors.push(color.r,color.g,color.b);
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+    const mat=api.add(new T.Mesh(g,cloth));
+    mat.rotation.x=-Math.PI/2;mat.position.set(b.x,b.y,b.z);
+    const pull=api.add(new T.Mesh(new T.TorusGeometry(.36,.089,7,18),api.mat(0xffb51f)));
+    pull.position.set(b.x,b.y+.5,b.z);
+    rod(b.x,b.y+.15,b.z,.27,.18,oak);
+    const stud=api.add(new T.Mesh(new T.CylinderGeometry(.21,.25,.15,10),api.mat(0x69eac4)));
+    stud.position.set(b.x,b.y+.29,b.z);stud.visible=false;
+    b.handle=pull;
+    b.action=api.interact({x:b.x,y:b.y,z:b.z,r:2.04,vRange:1.65,label:'Raise wind screens',
+      available:p=>!p.holding&&!p.carriedBy&&!p.carrying&&!p.riding&&!p.seat&&!p.bubble,
+      can:p=>p.onGround||'Land by the gold ring',
+      use(p){
+        if(b.owner!==null)return;
+        // Keep the interaction while the screens rise. A second child's
+        // simultaneous Use must not fall through to lifting a sibling.
+        b.owner=p.slot;b.start=api.time;b.action.label='Screens raised';
+        pull.visible=false;stud.visible=true;
+        kit.count++;kit.owners[p.slot]++;
+        api.gesture(p,'work',[b.x,b.y+.4,b.z],.3);
+        api.sfx('build');api.puff(b.x,b.y+.5,b.z,rope,8);
+        if(kit.count===3){
+          S.fieldPlay.collect.push({id:'ridge-shelter',name:'Wind crew'});
+          api.activePlayers().forEach(q=>q.happyT=.7);
+        }
+      }
+    });
+  }
+  for(const [z,lo,hi,d,tint,trim] of [
+    [25,20.65,27.1,-1,0x158c89,0x154f5e],
+    [14,9.7,16,1,0x336cbe,0x243c76],
+    [6,3,7.9,-1,0x9b5598,0x572f69]
+  ]){
+    const x=ridgeX(z),b={x,z,lo,hi,tint,trim,y:api.terrain(x,z),owner:null,raised:false};
+    b.panels=[screen(b,-1),screen(b,1)];
+    b.sock=sock(b,d);winch(b);kit.bays.push(b);
+  }
+  api.scenery(timber);
+  kit.inside=p=>kit.bays.find(b=>b.owner!==null&&p.pos.z>=b.lo&&p.pos.z<=b.hi&&
+    Math.abs(p.pos.x-ridgeX(p.pos.z))<3.2&&Math.abs(p.pos.y-ridgeTop(p.pos.z))<1.45);
+  kit.update=(players,warn,blow,side)=>{
+    kit.phase=blow?'gust':warn?'warning':'calm';
+    const t=api.time;
+    for(const b of kit.bays){
+      if(b.owner!==null&&b.action.alive&&t-b.start>=.36)b.action.remove();
+      if(b.owner!==null&&!b.raised){
+        const u=S.gentleMotion?1:Math.min(1,(t-b.start)*3.1);
+        unfold(b,1-(1-u)**3);
+        b.raised=u===1;
+      }
+      const sway=S.gentleMotion?0:Math.sin(8*t+b.z)*.055;
+      b.sock.rotation.y=side===1?0:Math.PI;
+      b.sock.rotation.z=blow?sway:warn?-.28+sway:-1.21+sway*.3;
+    }
+    const exposed=players.some(p=>!p.armor.breastplate&&!kit.inside(p));
+    let hint='';
+    if(players.length){
+      if(exposed&&(warn||blow)){
+        // Project the push onto the shared camera. Omit the single screen
+        // arrow in split view, where each lens can face a different way.
+        const dx=S.camera.position.x-S.camTarget.x,dz=S.camera.position.z-S.camTarget.z;
+        const arrows=['→','↘','↓','↙','←','↖','↑','↗'];
+        const arrow=S.splitMix>.1?'':arrows[(Math.round(Math.atan2(dx*side,dz*side)*4/Math.PI)+8)%8];
+        hint=(warn?'Wind soon ':'Wind ')+arrow+(blow?' · Keep to the middle':'');
+      }
+      else if(blow)hint='Sheltered from the wind';
+      else hint=kit.count===3?'Wind crew ✓':'Wind screens · '+kit.count+'/3';
+    }
+    if(kit.hint!==hint){kit.hint=hint;api.refreshHUD();}
+  };
+  return kit;
+}
+
+
+// Presentation follows the existing crystal zones and the actual moving
+// platform. No new landing surface and no change to the valley terrain.
+function rainbowTrailArt(api){
+  const T=api.THREE;
+  const stones=RAIN.crystals;
+  const ivory=0xffedbe,gold=0xe9a951;
+  // Draw the whole ring over the slope. Keep the high rock's circle flat.
+  for(const [i,c] of stones.entries()){
+    const gem=c.gem,base=new T.Group();
+    base.position.set(c.x,c.y,c.z);
+    if(i!==5){
+      for(const surface of [c.zone.ring,c.zone.fill]){
+        const pos=surface.geometry.attributes.position;
+        surface.position.y=api.terrain(c.x,c.z)+.081;
+        for(let k=0;k<pos.count;k++){
+          const x=c.x+pos.getX(k),z=c.z-pos.getY(k);
+          pos.setZ(k,api.terrain(x,z)-api.terrain(c.x,c.z));
+        }
+        pos.needsUpdate=true;surface.geometry.computeBoundingSphere();
+      }
+    }
+    // Crown facets and a contrasting base stay legible even at low quality.
+    const jewel=new T.OctahedronGeometry(.5);
+    gem.scale.set(.85,1.35,.85);
+    gem.material.flatShading=true;
+    for(const side of [-1,1]){
+      const shard=new T.Mesh(jewel,gem.material);
+      shard.scale.set(.45,.86,.45);
+      shard.position.set(side*.4,.93,0);shard.rotation.z=-side*.48;
+      base.add(shard);
+    }
+    for(const y of [.12,.57]){
+      const rim=new T.Mesh(new T.CylinderGeometry(y<.5?.717:.565,y<.5?.735:.586,.092,12),api.mat(gold));
+      rim.position.y=y;base.add(rim);
+    }
+    const glint=new T.Mesh(new T.OctahedronGeometry(.107),api.mat(0xfffbdd));
+    glint.position.set(-.124,1.63,.25);glint.scale.set(.5,1.3,.5);base.add(glint);
+    api.scenery(base);
+    c.zone.label='Light the '+c.name+' crystal';
+  }
+
+  const lift=RAIN.lift,platform=lift.mesh;
+  platform.material=api.texMat(0xac7547,'wood');
+  const frame=new T.Group();
+  function timber(x,y,z,w,h,d,r=0,c=0x805134){
+    const piece=new T.Mesh(new T.BoxGeometry(w,h,d),api.mat(c));
+    piece.position.set(x,y,z);piece.rotation.z=r;frame.add(piece);
+  }
+  for(const d of [-1,1]){
+    timber(-10.05,3.25,-20+d*1.26,.17,7.3,.17);
+    timber(-10.05,6.94,-20+d*1.26,.31,.19,.31,0,gold);
+    for(let j=1;j<=5;j++)timber(-10.05,j,-20+d*1.26,.195,.088,.195,0,ivory);
+    const trim=new T.Mesh(new T.BoxGeometry(2.4,.12,.123),api.mat(gold));
+    trim.position.set(0,.123,d*1.15);platform.add(trim);
+  }
+  // Chevrons on the deck and a permanent loading mark below it.
+  for(const d of [-1,1]){
+    const arrow=new T.Mesh(new T.BoxGeometry(.75,.043,.19),api.mat(ivory));
+    arrow.position.set(.29*d,.217,0);arrow.rotation.y=-.69*d;platform.add(arrow);
+  }
+  const bottom=api.terrain(-7.05,-20);
+  for(const d of [-1,1]){
+    const mark=new T.Mesh(new T.BoxGeometry(.89,.077,.215),api.mat(ivory));
+    mark.position.set(-7.05,bottom+.069,-20+d*.34);mark.rotation.y=-d*.73;frame.add(mark);
+  }
+  api.scenery(frame);
+
+  // The two cloud banks frame the sky before the gathering. The only
+  // colored arc is the one revealed by the finale.
+  const clouds=new T.InstancedMesh(new T.SphereGeometry(1,12,8),new T.MeshLambertMaterial({emissive:0x333346}),22);
+  const m=new T.Object3D(),color=new T.Color();
+  let k=0;
+  for(const side of [-1,1])for(let i=0;i<11;i++){
+    const u=i/10,cap=Math.sin(Math.PI*u);
+    m.position.set(side*(9.6+u*13),4.7+cap*1.16+.56*Math.sin(i*3.8),-59+1.1*Math.cos(i*2.4));
+    m.scale.set(2.8+cap,.72+cap*.94,1.55);
+    m.updateMatrix();clouds.setMatrixAt(k,m.matrix);
+    clouds.setColorAt(k++,color.setHex(i%2?0xf6f9ff:0xd9e5ff));
+  }
+  api.add(clouds);
+  RAIN.trailArt={clouds,bank:ridgeBanks(api)};
+}
+
+
+// The shared landscape samples every 1.5 m. At the tight bends this can
+// draw a drop under a player's feet. Trace the two 3.2 m edges directly
+// from ridgeX, with a thin turf lip and rocky sides down to the flood.
+function ridgeBanks(api){
+  const T=api.THREE,xyz=[],rgb=[],uv=[],indices=[],paint=new T.Color();
+  for(const d of [-1,1]){
+    for(let i=0;i<=140;i++){
+      const z=2.005+27.99*i/140,cx=ridgeX(z);
+      const y=api.terrain(cx+d*3.199,z);
+      const ledge=.88+.14*Math.sin(z*2.5+d),shelf=.28+.08*Math.cos(z*1.65);
+      const row=[
+        [1.14,-.14,0x9d9f79],[1.69,.036,0x9ba478],[2.4,.05,0x9da86a],
+        [3.18,.03,0x829358],[3.2,-shelf,0x6e7849],[3.21,-shelf-.04,0x938266],
+        [3.23,-ledge,0x78664f],[3.24,-ledge-.08,0x69605c],
+        [3.29,-y-2.45,0x454c59]
+      ];
+      for(let j=0;j<row.length;j++){
+        const [r,h,tint]=row[j],px=cx+d*r;
+        const py=(j<4?api.terrain(px,z):y)+h;
+        const n=xyz.length/3,a=n-row.length;
+        xyz.push(px,py,z);uv.push((px+py)/5,z/5);
+        paint.setHex(tint).multiplyScalar(1+.066*Math.sin(3*z+d));
+        rgb.push(paint.r,paint.g,paint.b);
+        if(i&&j){
+          if(d>0)indices.push(a-1,n-1,n,n,a,a-1);
+          else indices.push(a-1,a,n,n,n-1,a-1);
+        }
+      }
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const mat=api.texMat(0xffffff,'stone').clone();
+  mat.side=T.DoubleSide;mat.vertexColors=true;
+  const bank=api.add(new T.Mesh(geo,mat));bank.receiveShadow=true;
+  return bank;
+}

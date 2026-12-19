@@ -5,6 +5,8 @@
 const BABEL = { landings: [], pads: [], bridgeOpen: false, told: false, atGate: false };
 const LEVEL = {
   id: '1-5',
+  artDirection:{checkpointSigns:false},
+  playHint(){return BABEL.hint;},
   bibleConnection: {"passage": "Genesis 11:1–9", "text": "The people sought a great name and resisted being scattered. God confused their language and scattered them. Our scaffold course explores the unfinished city; finishing our route never completes their proud tower."},
   world: 'World 1-5',
   teamPads: false,
@@ -15,7 +17,7 @@ const LEVEL = {
   intro:[{text:'So the LORD scattered them abroad from thence upon the face of all the earth: and they left off to build the city.',ref:'Genesis 11:8'}],
   introStory:[
     {art:'🧱',title:'A name for ourselves',text:'After the flood, people settled in Shinar. They wanted a city and tower to make a name for themselves and avoid being scattered. The LORD confused their language and scattered them over the earth. Their proud plan could not overrule God (Genesis 11:1–9).'},
-    {art:'🪜',title:'Just for our game',text:"Our scaffold climb and bridge are imagined. Climb the marked landings, then go down the stairs. God scattered the proud builders; climbing does not cause Him to act."}
+    {art:'🪜',title:'Just for our game',text:"Explore the unfinished city. Reach three rings, then walk down. Our bridge and lifts are pretend."}
   ],
   tasks:[{id:'route',icon:'🪜',label:'Reach the three scaffold landings',total:3},{id:'outside',icon:'👣',label:'Descend to the outside meeting place',total:1,lockedUntil:'route'}],
   memoryVerse:{text:'So the LORD scattered them abroad from thence upon the face of all the earth: and they left off to build the city.',ref:'Genesis 11:8'},
@@ -52,10 +54,12 @@ const LEVEL = {
     for(let i=0;i<5;i++){const m=api.crowdPerson(i+80,0x8e6749,0xdfcda9);m.position.set(11+i%2*3,0,36-i*9);api.add(m);}
     const route=[[0,34,1],[-3,30,2],[-4,26,3],[0,22,4],[4,18,5],[5,14,6],[2,10,7],[0,6,8],[0,2,9],
       [0,-2,8],[3,-6,7],[5,-10,6],[3,-14,5],[0,-18,4],[-3,-22,3],[0,-26,2],[0,-30,1]];
+    BABEL.bridgeT=0;BABEL.lastBridgeT=null;BABEL.hint='';
     BABEL.steps=route.map(([x,z,top],i)=>api.box({x,z,w:4.6,d:4.6,h:.3,y:top-.3,hidden:i===7,color:i<9?0xc69a62:0xd4b889,tex:i<9?'wood':'stone',house:false}));
     BABEL.bridge=BABEL.steps[7];
     BABEL.bridge.mesh.visible=true;BABEL.bridge.mesh.rotation.x=Math.PI/2;BABEL.bridge.platform.on=false;
-    route.slice(0,9).forEach(([x,z,top])=>{
+    route.slice(0,9).forEach(([x,z,top],i)=>{
+      if(i===7)return;
       [-1.9,1.9].forEach(dx=>{const m=new T.Mesh(new T.CylinderGeometry(.1,.13,top,6),api.texMat(0x725234,'wood'));m.position.set(x+dx,top/2,z);api.add(m);});
       // Pale nosings make the playable deck distinct from the background tower.
       const edge=new T.Mesh(new T.BoxGeometry(4.5,.045,.16),api.mat(0xf0d7a3));edge.position.set(x,top+.025,z+2.15);api.add(edge);
@@ -67,11 +71,19 @@ const LEVEL = {
     [[3.4,14.8],[6.8,13.2]].forEach(([x,z])=>{
       const pad=api.zone({x,z,y:6,r:1,time:999,color:0xe7ba63});
       const station={x,z,y:6,pad,latched:false};BABEL.pads.push(station);
-      const post=new T.Mesh(new T.BoxGeometry(.2,2.5,.25),api.texMat(0x715033,'wood'));post.position.set(x,7.25,z-.4);api.add(post);
-      const wheel=new T.Mesh(new T.TorusGeometry(.35,.07,7,14),api.texMat(0x9a7a48,'bronze'));wheel.position.set(x,7.15,z-.23);api.add(wheel);station.wheel=wheel;
+      const post=new T.Mesh(new T.BoxGeometry(.2,2.5,.25),api.texMat(0x715033,'wood'));post.position.set(x,7.25,z-.12);api.add(post);
+      const wheel=new T.Mesh(new T.TorusGeometry(.35,.07,7,14),api.texMat(0x9a7a48,'bronze'));wheel.position.set(x,7.15,z+.05);api.add(wheel);station.wheel=wheel;
       const weight=new T.Mesh(new T.BoxGeometry(.6,.8,.6),api.texMat(0xb88661,'brick'));weight.position.set(x,8,z-.6);api.add(weight);station.weight=weight;
-      const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(x,8.5,z-.4),new T.Vector3(x,9,z-1),new T.Vector3(x<5?-1.5:1.5,9,6)]),new T.LineBasicMaterial({color:0x8d744c}));api.add(line);
-      api.interact({x,z,y:6,r:1.15,vRange:1,label:'Latch counterweight',can:p=>p.role.strong?true:'The Builder can latch a station alone; teammates can stand on both rings.',use(){station.latched=true;pad.show(false);this.remove();api.sfx('winch');}});
+
+      const rope=new T.CylinderGeometry(.043,.043,1,5),cord=api.mat(0xa37645);
+      station.travel=0;
+      station.haul=new T.Mesh(rope,cord);api.add(station.haul);
+      station.lead=new T.Mesh(rope,cord);api.add(station.lead);
+      station.action=api.interact({x,z,y:6,r:1.15,vRange:1,label:'Latch counterweight',
+        can:p=>p.standingOn!==BABEL.steps[5].platform?'Stand on the deck':
+          p.role.strong?true:'Switch to Builder or stand on separate rings.',
+        use(){station.latched=true;pad.show(false);this.remove();api.sfx('winch');}
+      });
     });
     // A side fragment is approached from the third landing, not another roof ladder.
     api.box({x:4.6,z:1,w:2.5,d:3,h:.3,y:8.7,color:0xd4b889,house:false});api.fragment({x:4.6,z:1,y:10.2});
@@ -85,22 +97,244 @@ const LEVEL = {
     api.camZone({minX:11,maxX:21,minZ:28,maxZ:41,yaw:-.3,height:10,back:14,focus:[16,3,34],pull:.2});
     api.trail([[0,40],[0,34],[-3,30],[-4,26],[0,22],[4,18],[5,14],[2,10],[0,6],[0,2],[0,-2],[3,-6],[5,-10],[3,-14],[0,-18],[-3,-22],[0,-26],[0,-30],[0,-36]],3);
     [[18,37],[6,25],[-6,8],[-24,-6]].forEach(([a,b],i)=>api.camZone({minX:-6,maxX:9,minZ:Math.min(a,b),maxZ:Math.max(a,b),yaw:i<2?.32:-.25,height:10,back:14,focus:i===0?[0,4,22]:i===1?[0,8,6]:i===2?[3,6,-10]:[0,2,-29],pull:.24}));
+    babelLifts(api);babelScaffoldArt(api,route);babelMechanism(api,0,[]);
   },
   update(api,dt){
     if(BABEL.entry&&!BABEL.entry.done&&api.activePlayers().some(p=>p.pos.z<46)){
       BABEL.entry.done=true;api.checkpoint({x:0,z:44,label:'Unfinished city'});api.toast('Climb the three marked scaffold landings.',2600);
     }
-    if(!BABEL.bridgeHint&&api.near(5,14,4.5).some(p=>p.pos.y>5)){BABEL.bridgeHint=true;api.toast('Two teammates hold separate rings. Alone? Switch to Builder and latch each counterweight.',4500);}
-    if(BABEL.bridgeOpen&&BABEL.bridgeT<1){BABEL.bridgeT=Math.min(1,BABEL.bridgeT+dt/.45);BABEL.bridge.mesh.rotation.x=Math.PI/2*(1-BABEL.bridgeT);BABEL.pads.forEach(s=>{s.weight.position.y=8-BABEL.bridgeT*.7;s.wheel.rotation.z=BABEL.bridgeT*Math.PI;});if(BABEL.bridgeT===1)BABEL.bridge.platform.on=true;}
-    if(!BABEL.bridgeOpen&&BABEL.pads.every(s=>s.latched||api.near(s.x,s.z,1.05).some(p=>Math.abs(p.pos.y-s.y)<.7))){
-      BABEL.bridgeOpen=true;BABEL.bridgeT=0;BABEL.bridge.show(true);BABEL.bridge.platform.on=false;BABEL.pads.forEach(s=>s.pad.show(false));api.sfx('bridge');api.toast('The counterweight footbridge is secure. The pale deck leads to the last landing.',3500);
-    }
+    const ps=api.activePlayers();
+    babelMechanism(api,dt,ps);
+    babelUpdateLifts(api,ps);
+    babelGuide(api,ps);
     if(api.taskDone('route')&&!BABEL.atGate&&api.near(0,-36,4).length){BABEL.atGate=true;api.task('outside');}
   },
-  objective(api){if(BABEL.entry&&!BABEL.entry.done){const p=api.activePlayers()[0];if(p)return BABEL.entry.route.find(r=>p.pos.z>r[2]+1)||[0,1,44];}const i=BABEL.landings.findIndex(z=>!z.done);if(i<0)return [0,1,-36];if(i===2&&!BABEL.bridgeOpen){const s=BABEL.pads.find(p=>!p.latched&&!api.near(p.x,p.z,1.05).some(q=>Math.abs(q.pos.y-6)<.7))||BABEL.pads.find(p=>!p.latched)||BABEL.pads[0];return [s.x,7,s.z];}const z=BABEL.landings[i];return [z.x,z.y+1,z.z];},
+  objective(api){
+    const b=BABEL,ps=api.activePlayers(),p=ps[0];
+    if(b.entry&&!b.entry.done&&p)return b.entry.route.find(r=>p.pos.z>r[2]+1)||[0,1,44];
+    const i=b.landings.findIndex(z=>!z.done);
+    if(i<0)return [0,1,-36];
+    // Show a return route after a fall without diverting a group still climbing.
+    if(p&&ps.every(q=>q.onGround&&q.pos.y<.7)){
+      const dock=babelReturnDock(p);
+      if(dock)return [dock.x,dock.m.platform.top+1,dock.z];
+    }
+    if(i===2&&!b.bridgeOpen){
+      const s=b.pads.find(p=>!p.latched&&!p.held)||b.pads.find(p=>!p.latched)||b.pads[0];
+      return [s.x,7,s.z];
+    }
+    const z=b.landings[i];
+    return [z.x,z.y+1,z.z];
+  },
   finale:{message:'Gather outside the unfinished city.',beacon:[0,1,-36],inZone:p=>Math.hypot(p.pos.x,p.pos.z+36)<5,
     onUpdate(api,t){if(t>.4&&!BABEL.told){BABEL.told=true;api.story([
       ...(api.shownRef('Genesis 11:8')?[]:[{art:'🌍',title:'Scattered over the earth',text:'So the LORD scattered them abroad from thence upon the face of all the earth: and they left off to build the city.',ref:'Genesis 11:8'}]),
       {art:'❤️',title:'A name God gives',text:'Pride cannot bring us to God. Later God promised to bless all families through Abraham (Genesis 12:3). Jesus saves people from every nation by grace, not by achievements or points (Ephesians 2:8–9).'}
     ],()=>{BABEL.end=api.time;});}return BABEL.end!==undefined&&api.time-BABEL.end>1.5;}}
 };
+
+// Each cleared landing releases a return lift on its outer edge. An empty
+// deck stays at ground level. There is no recall switch or ride requirement.
+function babelLifts(api){
+  const T=api.THREE,frame=new T.Group();
+  const oak=api.texMat(0x784427,'wood'),brass=api.mat(0xffca69),teal=api.mat(0x137977);
+  const box=new T.BoxGeometry(1,1,1);
+  function bar(group,x,y,z,w,h,d,mat){
+    const b=new T.Mesh(box,mat);b.scale.set(w,h,d);b.position.set(x,y,z);group.add(b);return b;
+  }
+  BABEL.lifts=BABEL.landings.map((zone,i)=>{
+    const side=i===2?-1:1,x=zone.x+side*3.54,z=zone.z,top=zone.y;
+    const m=api.mover({w:2.5,h:.28,d:2.6,speed:3.4,wait:1.2,path:[[x,-.1,z],[x,top-.28,z]]});
+    const car=m.mesh;
+    car.material=api.texMat(0xa3693d,'wood');
+    car.visible=m.platform.on=false;
+    // Outer guides leave the whole inside edge open to walk onto the scaffold.
+    const ropes=[];
+    for(const d of [-1,1]){
+      bar(frame,x+side*1.21,(top+1.1)/2,z+d*1.22,.18,top+1.1,.18,oak);
+      bar(frame,x+side*1.21,top+1.09,z+d*1.22,.27,.16,.27,brass);
+      bar(car,0,.12,d*1.21,2.47,.11,.13,brass);
+      const line=bar(car,side*1.05,0,d*1.18,.054,1,.054,brass);
+      ropes.push(line);
+    }
+    bar(car,0,.149,0,1.87,.035,1.67,teal);
+    const arrows=new T.Group();car.add(arrows);
+    for(const a of [-1,1])for(const b of [-1,1]){
+      bar(arrows,b*.286,.19,a*.32,.772,.055,.172,brass).rotation.y=-b*.64;
+    }
+    const flag=bar(api.scene,x+side*1.18,top+.73,z,.115,.53,2.42,teal);
+    flag.visible=false;
+    return {m,x,z,top,zone,side,arrows,ropes,flag,open:false};
+  });
+  api.scenery(frame);
+}
+function babelReturnDock(p){
+  if(p.pos.y>.7||!p.onGround||p.carriedBy||p.pos.z>33)return null;
+  let dock=null,dist=15;
+  for(const l of BABEL.lifts||[]){
+    if(!l.open)continue;
+    const d=Math.hypot(p.pos.x-l.x,p.pos.z-l.z);
+    if(d<dist){dock=l;dist=d;}
+  }
+  return dock;
+}
+function babelRide(l,p){return !p.carriedBy&&p.onGround&&p.standingOn===l.m.platform;}
+function babelUpdateLifts(api,ps){
+  for(const l of BABEL.lifts){
+    const {m,zone,top,ropes}=l;
+    if(!l.open&&zone.done){
+      l.open=m.mesh.visible=m.platform.on=l.flag.visible=true;
+      api.bell(BABEL.lifts.indexOf(l));
+      api.puff(l.x,top+.64,l.z,0x4de5cb,7);
+    }
+    const docked=m.seg===0&&m.segT===0;
+    if(docked&&(!l.open||!ps.some(p=>babelRide(l,p))))m.waitT=m.o.wait;
+    if(!l.open)continue;
+    // At the top both chevrons point toward the walk-off edge.
+    l.arrows.rotation.y=m.seg===1?-l.side*Math.PI/2:0;
+    for(const r of ropes){
+      const span=top+1.05-m.pos.y;
+      r.scale.y=span;r.position.y=span/2-.14;
+    }
+  }
+}
+
+// A weight can be held temporarily with a foot or pinned by a Builder.
+// The rope and wheel respond to each station even before both are ready.
+function babelMechanism(api,dt,ps){
+  const B=BABEL;
+  for(const s of B.pads){
+    s.held=ps.some(p=>p.onGround&&!p.carriedBy&&p.standingOn===B.steps[5].platform&&
+      Math.hypot(p.pos.x-s.x,p.pos.z-s.z)<=1.05);
+    const target=s.held||s.latched||B.bridgeOpen?1:0;
+    const delta=target-s.travel;
+    s.travel=SQ.state.gentleMotion?target:s.travel+Math.sign(delta)*Math.min(Math.abs(delta),dt*4.8);
+    s.pad.ringMat.color.setHex(target?0x23c8a1:0xffb52c);
+    s.weight.position.y=8.28-s.travel*1.46;
+    s.wheel.rotation.z=-s.travel*Math.PI*1.25;
+    s.pin.visible=s.latched;
+    const y=s.weight.position.y+.4;
+    s.haul.scale.y=9-y;s.haul.position.set(s.x,(9+y)/2,s.z-.6);
+  }
+  // One Builder must actually pin both wheels. With two players,
+  // two grounded feet work even if neither player has the Builder role.
+  if(!B.bridgeOpen&&(B.pads.every(s=>s.latched)||B.pads.every(s=>s.held))){
+    B.bridgeOpen=true;
+    for(const s of B.pads){s.pad.show(false);s.action.remove();}
+    api.sfx('bridge');
+  }
+  const bridge=B.bridge.mesh;
+  if(B.lastBridgeT===B.bridgeT&&(!B.bridgeOpen||B.bridgeT===1))return;
+  if(B.bridgeOpen&&B.bridgeT<1){
+    B.bridgeT=Math.min(1,B.bridgeT+dt/.45);
+    if(B.bridgeT===1){
+      B.bridge.platform.on=true;api.sfx('winch');
+      api.toast('Bridge down! Cross to the third landing.',2100);
+    }
+  }
+  // Rotate about the far hinge, not the center. Only the level deck
+  // supports a player. Its open position is the original solid volume.
+  B.lastBridgeT=B.bridgeT;
+  const t=B.bridgeT,a=Math.PI*.5*(1-t*t*(3-2*t));
+  bridge.rotation.x=-a;
+  bridge.position.set(0,7.85+2.3*Math.sin(a),3.7+2.3*Math.cos(a));
+  for(const s of B.pads){
+    const start=new api.THREE.Vector3(s.x,9,s.z-.6);
+    const end=new api.THREE.Vector3(s.x<5?-1.88:1.88,7.85+4.5*Math.sin(a),3.7+4.5*Math.cos(a));
+    s.lead.position.copy(start).lerp(end,.5);
+    s.lead.scale.y=start.distanceTo(end);
+    s.lead.quaternion.setFromUnitVectors(s.lead.up,end.sub(start).normalize());
+  }
+}
+function babelGuide(api,ps){
+  const b=BABEL;
+  let text='';
+  const waiting=b.landings.findIndex(z=>!z.done);
+  const rider=b.lifts.find(l=>l.open&&ps.some(p=>babelRide(l,p)));
+  const below=waiting>=0&&ps.map(babelReturnDock).find(Boolean);
+  if(rider){
+    if(rider.m.seg===1)text=rider.m.segT?'Lift going down':'Follow the arrows off the lift';
+    else text='Riding to landing '+(b.lifts.indexOf(rider)+1);
+  }
+  else if(below&&below.m.seg===0&&!below.m.segT)text='Step on the teal lift';
+  else if(below)text='Wait for the teal lift';
+  else if(!b.bridgeOpen&&ps.some(p=>p.pos.y>5&&Math.hypot(p.pos.x-5,p.pos.z-14)<4.7)){
+    const n=b.pads.filter(s=>s.held).length;
+    if(ps.length>1)text='Stand on separate rings · '+n+'/2';
+    else if(!ps.some(p=>p.role.strong)){
+      const button=api.roleButton(ps[0]);
+      text=button?button+' · Choose Builder':'Choose Builder';
+    }
+    else text=b.pads.some(s=>s.latched)?'Pin the other wheel':'Pin a wheel on each ring';
+  }else if(b.bridgeOpen&&b.bridgeT<1)text='Bridge lowering';
+  else if(waiting>=0&&ps.some(p=>p.pos.z<37&&p.pos.z>0)){
+    const zone=b.landings[waiting];
+    text=ps.some(p=>p.onGround&&Math.abs(p.pos.y-zone.y)<.65&&Math.hypot(p.pos.x-zone.x,p.pos.z-zone.z)<zone.r)?
+      'Stay in the ring · '+10*Math.floor(zone.progress*10)+'%':'Follow the arrows to landing '+(waiting+1);
+  }else if(waiting===-1&&!b.atGate)text='Follow the steps down';
+  if(text!==b.hint){b.hint=text;api.refreshHUD();}
+}
+
+// Pair each landing with a matching number of gold studs on the return dock.
+// Keep all dressing outside collision and batch the stationary timberwork.
+function babelScaffoldArt(api,route){
+  const T=api.THREE,g=new T.Group(),cube=new T.BoxGeometry(1,1,1);
+  const wood=api.texMat(0x73462c,'wood'),cut=api.texMat(0xd5a37a,'brick');
+  const ink=api.mat(0x814725),gold=api.mat(0xffdd85),chalk=api.mat(0xffedbf);
+  function beam(parent,x,y,z,w,h,d,mat){
+    const m=new T.Mesh(cube,mat);
+    m.scale.set(w,h,d);m.position.set(x,y,z);parent.add(m);return m;
+  }
+  for(let z=-3;z<25;z+=5){
+    beam(g,-6.49,6.2,z,.35,12.4,1.12,cut);
+    for(const y of [2.81,5.81,8.81,12.3])beam(g,-6.41,y,z,.51,.31,1.48,cut);
+  }
+  route.forEach(([x,z,y],i)=>{
+    const bridge=i===7,deck=bridge?BABEL.bridge.mesh:g;
+    if(!bridge){
+      if(i>8)for(const dx of [-1.9,1.9])beam(g,x+dx,y/2,z,.24,y,.24,wood);
+      if(y>1){
+        for(const side of [-1,1]){
+          beam(g,x+side*1.29,y-.89,z,.15,1.78,.16,wood).rotation.z=-side*.8;
+          beam(g,x+side*1.9,y-.93,z,.31,.19,.31,ink);
+        }
+      }
+      beam(g,x,y-.33,z,4.44,.2,.27,wood);
+    }else{
+      beam(deck,0,.175,2.15,4.5,.045,.16,chalk);
+      for(const side of [-1,1]){
+        beam(deck,side*2.14,.165,0,.17,.055,4.55,ink);
+        for(const dz of [-1.98,0,1.98])beam(deck,side*2.14,.205,dz,.15,.05,.15,gold);
+      }
+    }
+    const [nx,nz]=route[i+1]||[0,-36],yaw=Math.atan2(nx-x,nz-z);
+    const arrow=new T.Group();
+    arrow.position.set(bridge?0:x,bridge ? .18 : y+.03,bridge ? -1.55 : z-1.55);
+    arrow.rotation.y=yaw;
+    for(const side of [-1,1]){
+      beam(arrow,side*.29,0,0,.87,.04,.29,ink).rotation.y=side*.63;
+      beam(arrow,side*.29,.026,0,.76,.035,.14,chalk).rotation.y=side*.63;
+    }
+    deck.add(arrow);
+  });
+  BABEL.lifts.forEach(({x,z,side,top},i)=>{
+    for(let j=0;j<=i;j++){
+      const dz=z+.54*(j-i/2);
+      for(const y of [.82,top+.73]){
+        beam(g,x+side*1.18,y,dz,.18,.29,.29,gold).rotation.x=Math.PI/4;
+      }
+    }
+    beam(g,x+side*1.21,.82,z,.14,.53,2.42,ink);
+  });
+  for(const s of BABEL.pads){
+    beam(g,s.x,8.95,s.z-.59,.42,.24,1.05,wood);
+    beam(g,s.x,9.04,s.z-.59,.24,.18,.23,gold);
+    beam(g,s.x,7.45,s.z-1,.2,2.97,.2,wood);
+    for(let i=0;i<3;i++)beam(s.wheel,0,0,0,.069,.7,.07,gold).rotation.z=i*Math.PI/3;
+    beam(s.wheel,0,0,.03,.17,.17,.16,ink);
+    beam(s.weight,0,0,0,.65,.16,.65,ink);
+    s.pin=beam(s.wheel,0,0,.16,.92,.14,.16,gold);
+    s.pin.visible=false;
+  }
+  api.scenery(g);
+}

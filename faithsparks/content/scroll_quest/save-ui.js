@@ -9,7 +9,7 @@
     button('Save a backup',async()=>{
       const text=JSON.stringify(store.bundle(),null,2);
       if(window.SQDesktop){const saved=await SQDesktop.exportSave(text);note(saved?'Backup saved.':'Backup cancelled.');}
-      else{const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='scroll-quest-'+store.edition+'-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);note('Backup downloaded. Keep it somewhere safe.');}
+      else{const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='scroll-quest-'+store.edition+'-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);note('Check Downloads for '+a.download+'. Keep it somewhere safe.');}
     });
     async function restore(text){
       const data=store.inspect(text),done=Object.values(data.levels).filter(r=>r.done).length;

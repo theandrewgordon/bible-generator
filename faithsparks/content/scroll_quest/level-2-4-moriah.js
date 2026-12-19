@@ -4,7 +4,7 @@
  * Mount Moriah: three switchback ramps climb from the foot (north, z 40) to the top (south).
  *   Terraces: foot (h 0), first terrace (h 3.5), second terrace (h 7), the top (h 10.5).
  *   Abraham and Isaac walk slowly up the path ahead of you (they wait for you). Quiet, no rush.
- * Tasks: carry 4 bundles of wood to the top; help build the altar.
+ * Tasks: gather 4 bundles along the path; help build the altar.
  * Told gently: God provides a ram in Isaac's place. Thread: Jesus is the Lamb God provided.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
@@ -14,7 +14,7 @@ const MORIAH = {
   H: [0, 3.5, 7, 10.5],
   BANDS: [[20, 12, 9, 13], [2, -6, -13, -9], [-16, -24, 9, 13]],   // [north z, south z, lane min x, lane max x]
   ALTAR: [0, -31],
-  THICKET: [5, -34.5],
+  THICKET: [5.95, -34.5],
   PATH: [[2, 31], [11, 23], [11, 9], [-11, 4], [-11, -9], [11, -14], [11, -27], [-1.5, -29.5]],
   walkers: null,
   climbed: false,
@@ -37,12 +37,14 @@ const LEVEL = {
   world: 'World 2-2',            // shown as 2-2 (Genesis 22, before the well in 24); the id stays '2-4'
   title: 'The LORD Will Provide',
   time: 'day',
+  artDirection:{checkpointSigns:false},
+  playHint(){return MORIAH.hint;},
   leafIcon: '🌿',
   leafColor: 0x84cc16,
   spawn: [0, 36],
   bounds: { minX: -18, maxX: 18, minZ: -40, maxZ: 40 },
   approach: ['ledge', 'stones', 'crumbles'],   // the way in (engine): a stretch before the level's own start
-  startMessage: 'Walk with Abraham and Isaac up the mountain, and bring wood. There is no rush.',
+  startMessage: 'Walk over the bundles. Follow the striped banners uphill.',
 
   intro: [
     { text: 'And Abraham said, My son, God will provide himself a lamb for a burnt offering: so they went both of them together.', ref: 'Genesis 22:8' },
@@ -95,6 +97,10 @@ const LEVEL = {
     if (tr.band !== undefined) { const B = MORIAH.BANDS[tr.band]; return (x > B[2] && x < B[3]) ? 0xb59a6d : 0x8a7f6e; }
     if (h > 9) return Math.hypot(x - MORIAH.ALTAR[0], z - MORIAH.ALTAR[1]) < 3.2 ? 0xa59c7a : 0x9c9a6a;   // the top, worn bare round the altar place
     if (Math.abs(z - 31 + (x - 2) * 0.9) < 1.3 && z > 20) return 0xa8946a;                                // the track from the foot to the first ramp
+    for(const [low,,left,right] of MORIAH.BANDS){
+      const middle=(left+right)/2;
+      if(Math.abs(x)<=11.75&&Math.abs(z-(low+2.55+Math.abs(x-middle)*.14))<1.2)return 0xb29868;
+    }
     return Math.sin(x * 1.3) * Math.cos(z * 1.1) > 0.4 ? 0x7d8c52 : 0x86955a;
   },
 
@@ -125,6 +131,7 @@ const LEVEL = {
     const abraham = person(0x7c2d12, 0xf5f5f4, 1, { age: 'elder', beard: true });
     const isaac = person(0x1d4ed8, 0xfde68a, 0.75);
     const iw = woodMesh(false); iw.position.set(0, 0.95, -0.42); iw.scale.setScalar(0.8); isaac.userData.storyActor.body.add(iw);   // "laid it upon Isaac his son" (Genesis 22:6)
+    isaac.userData.firewood=iw;
     api.add(abraham); api.add(isaac);
     MORIAH.walkers = { abraham, isaac, i: 0, x: MORIAH.PATH[0][0], z: MORIAH.PATH[0][1] };
 
@@ -152,23 +159,52 @@ const LEVEL = {
     MORIAH.altarZone = api.zone({
       x: ax, z: az, r: 2, time: 3, color: 0xfacc15, hidden: true,
       onDone(helpers) {
-        MORIAH.built = true; altar.visible = true;
+        MORIAH.built = true; altar.visible = true;pile.visible=false;
         api.task('altar'); api.sfx('build');
         helpers.forEach((p) => api.servant(p, 4, 'for helping build the altar!'));
         LEVEL._provide(api);
       }
     });
+    // Follow the small undulations at the summit so the entire gold
+    // circle remains visible from the side camera.
+    for(const mesh of [MORIAH.altarZone.ring,MORIAH.altarZone.fill]){
+      const a=mesh.geometry.attributes.position;
+      for(let i=0;i<a.count;i++)a.setZ(i,api.terrain(ax+a.getX(i),az-a.getY(i))-MORIAH.altarZone.y);
+      a.needsUpdate=true;mesh.geometry.computeBoundingSphere();
+    }
     const thicket = new T.Group();
     // a tangled thicket: dark leafy clumps and bare thorny branches
     for (let i = 0; i < 7; i++) { const b = new T.Mesh(new T.SphereGeometry(0.62 + (i % 3) * 0.12, 9, 7), api.mat([0x3f6212, 0x365314, 0x4d6b1f][i % 3])); b.scale.y = 0.75; b.position.set(Math.cos(i * 0.9) * 1.0, 0.45 + (i % 2) * 0.35, Math.sin(i * 0.9) * 0.65); thicket.add(b); }
     for (let i = 0; i < 9; i++) { const tw = new T.Mesh(new T.CylinderGeometry(0.025, 0.04, 1.3, 4), api.texMat(0x5b4630, 'bark')); tw.position.set(Math.cos(i * 1.7) * 0.9, 0.9 + (i % 3) * 0.2, Math.sin(i * 1.7) * 0.7); tw.rotation.set(Math.sin(i) * 0.9, i, Math.cos(i * 2) * 0.9); thicket.add(tw); }
     thicket.position.set(MORIAH.THICKET[0], H[3], MORIAH.THICKET[1]); api.add(thicket);
     // the ram: a woolly sheep with curled horns, caught in the thicket by his horns (Genesis 22:13)
-    const ram = api.animalMesh('sheep'); ram.scale.setScalar(1.15);
-    const head = ram.getObjectByName('head') || ram, hornMat = api.texMat(0xcbb994, 'bark');
-    [-1, 1].forEach((sd) => { const h = new T.Mesh(new T.TorusGeometry(0.16, 0.055, 6, 12, Math.PI * 1.6), hornMat); h.position.set(sd * 0.22, 0.95, 0.42); h.rotation.set(0, sd * Math.PI / 2, 0.6); ram.add(h); });
+    const ram = api.animalMesh('sheep'); ram.scale.setScalar(1.38);
+    const head=ram.getObjectByName('head');
+    // A tapered curl on each side of the actual skull. The tip turns
+    // forward alongside the cheek rather than joining into a full circle.
+    for(const side of [-1,1]){
+      const points=[];
+      for(let k=0;k<=18;k++){
+        const t=k/18,a=t*Math.PI*1.65,r=.32-.165*t;
+        points.push(new T.Vector3(side*(.17+.22*Math.sin(t*Math.PI*.65)),.025+r*Math.cos(a),-.04-r*Math.sin(a)));
+      }
+      const curve=new T.CatmullRomCurve3(points);
+      const geo=new T.TubeGeometry(curve,36,.1,8,false),pos=geo.attributes.position;
+      for(let k=0;k<=36;k++){
+        const t=k/36,mid=curve.getPointAt(t);
+        for(let j=0;j<9;j++){
+          const n=k*9+j;
+          const v=new T.Vector3().fromBufferAttribute(pos,n);
+          v.sub(mid).multiplyScalar((1-.82*t)*(k%3===0?1.09:1)).add(mid);
+          pos.setXYZ(n,v.x,v.y,v.z);
+        }
+      }
+      geo.computeVertexNormals();
+      const horn=new T.Mesh(geo,api.texMat(0xedbf78,'bark'));
+      horn.name='curled-horn';head.add(horn);
+    }
     [[0.4, 1.05, 0.55, 0.8], [-0.35, 1.0, 0.6, -0.7]].forEach(([x, y, z, r]) => { const tw = new T.Mesh(new T.CylinderGeometry(0.025, 0.035, 1.0, 4), api.texMat(0x5b4630, 'bark')); tw.position.set(x, y, z); tw.rotation.set(0.3, 0, r); ram.add(tw); });   // branches round his horns
-    ram.position.set(MORIAH.THICKET[0] - 0.4, H[3], MORIAH.THICKET[1] + 1.2); ram.rotation.y = -0.6; ram.visible = false; api.add(ram); MORIAH.ram = ram;
+    ram.position.set(MORIAH.THICKET[0] - 0.4, H[3], MORIAH.THICKET[1] + 1.2); ram.rotation.y = -1.23; ram.visible = false; api.add(ram); MORIAH.ram = ram;
 
     // --- fragment 1: a rock pillar at the foot (only the Scribe jumps that high) ---
     api.box({ x: -14, z: 28.6, w: 1.8, d: 1.8, h: 0.8 - api.terrain(-14, 28.6) + 0.2, y: api.terrain(-14, 28.6) - 0.2, color: 0x8a8f98 });
@@ -200,7 +236,11 @@ const LEVEL = {
     api.camZone({ minX: 7, maxX: 15, minZ: 11, maxZ: 21, yaw: 0.8, height: 10, back: 12, focus: [11, H[1], 11], pull: 0.4 });
     api.camZone({ minX: -15, maxX: -7, minZ: -7, maxZ: 3, yaw: -0.8, height: 10, back: 12, focus: [-11, H[2], -7], pull: 0.4 });
     api.camZone({ minX: 7, maxX: 15, minZ: -25, maxZ: -15, yaw: 0.8, height: 10, back: 12, focus: [11, H[3], -26], pull: 0.4 });
+    MORIAH.summit=api.camZone({minX:-8,maxX:8,minZ:-39,maxZ:-27,yaw:-.28,
+      height:8,back:13,focus:[1,11,-32],pull:.38});
     LEVEL._dress(api);
+    MORIAH.highestPass=-1;MORIAH.hint='';
+    moriahTrail(api);
   },
 
   /* ---------- presentation only: nothing here is solid, and no rule changes ---------- */
@@ -227,7 +267,7 @@ const LEVEL = {
     MORIAH.servantTalk = api.conversation({
       person: MORIAH.servants[0], speaker: 'Abraham\'s young man', label: 'Talk with the young man',
       clue(api) {
-        if (!api.taskDone('wood')) { const w = MORIAH.wood.find((x) => !x.got); return { text: 'Abraham told us to wait here with the donkey. Go up with them, and gather wood on the way.', at: w ? [w.x, api.terrain(w.x, w.z) + 1.5, w.z] : undefined }; }
+        if (!api.taskDone('wood')) return {text:'We wait with the donkey. Find the wood by the striped paths. A rope opens below each climb.',at:LEVEL.objective(api)};
         if (!api.taskDone('altar')) return { text: 'The wood is at the top now. Abraham is building the altar.', at: [MORIAH.ALTAR[0], MORIAH.H[3] + 1.5, MORIAH.ALTAR[1]] };
         return { text: 'They are coming back down together!' };
       }
@@ -238,7 +278,7 @@ const LEVEL = {
     const W = MORIAH.walkers, t = api.time, walking = moved > 0.4, provided = MORIAH.ram && MORIAH.ram.visible;
     [W.abraham, W.isaac].forEach((m, i) => {
       api.posePerson(m, { dt, stride: walking ? 0.8 : 0, expression: provided ? 'wonder' : i ? 'listen' : 'calm', headPitch: provided ? -0.25 : 0 });
-      if (i === 1 && !provided) { const a = m.userData.storyActor; a.arms.forEach((arm) => { arm.rotation.x = -2.6; arm.rotation.z *= 0.3; }); }   // both hands up, steadying the wood on his back
+      if (i === 1 && m.userData.firewood.visible) { const a = m.userData.storyActor; a.arms.forEach((arm) => { arm.rotation.x = -2.6; arm.rotation.z *= 0.3; }); }   // both hands up, steadying the wood on his back
     });
     if (provided && MORIAH.endT === undefined) { const a = W.abraham.userData.storyActor; a.arms[0].rotation.x = -2.2; }   // Abraham lifts a hand to the LORD
     (MORIAH.servants || []).forEach((m) => api.posePerson(m, { dt, expression: 'calm' }));
@@ -248,31 +288,55 @@ const LEVEL = {
   _provide(api) {
     api.music(false);
     api.story([
-      { art: '✋', text: 'And he said, Lay not thine hand upon the lad, neither do thou any thing unto him: for now I know that thou fearest God, seeing thou hast not withheld thy son, thine only son from me.', ref: 'Genesis 22:12' },
+      { art: '✋', bridge:{title:'God stopped Abraham',passage:'Genesis 22:9–11',
+        text:'Abraham bound Isaac and laid him on the altar. He took the knife to kill his son. The angel of the LORD called to him from heaven.'},
+        text: 'And he said, Lay not thine hand upon the lad, neither do thou any thing unto him: for now I know that thou fearest God, seeing thou hast not withheld thy son, thine only son from me.', ref: 'Genesis 22:12' },
       { art: '🐏', text: 'And Abraham lifted up his eyes, and looked, and behold behind him a ram caught in a thicket by his horns: and Abraham went and took the ram, and offered him up for a burnt offering in the stead of his son.', ref: 'Genesis 22:13' }
-    ], () => { api.music(true); });
-    MORIAH.ram.visible = true;
+    ], () => {
+      MORIAH.ram.visible=true;
+      if(!SQ.state.gentleMotion)Object.assign(MORIAH.summit,{height:4.4,back:10.5,yaw:-.18,focus:[1.7,10.85,-32],pull:.68});
+      api.music(true);
+    });
   },
 
   update(api, dt) {
     // Abraham and Isaac walk slowly up the path, waiting when nobody is near
     const W = MORIAH.walkers, P = MORIAH.PATH;
+    const ps=api.activePlayers();
+    moriahPasses(api,ps);
     P.forEach(([px, pz], k) => { if (k > (MORIAH.reached || 0) && api.near(px, pz, 4).length) MORIAH.reached = k; });   // how far up anyone has walked
     if (W.i < P.length - 1) {
       const ahead = (MORIAH.reached || 0) > W.i;
       if (ahead || api.near(W.x, W.z, 11).length > 0) {
         const [tx, tz] = P[W.i + 1], dx = tx - W.x, dz = tz - W.z, d = Math.hypot(dx, dz);
-        const sp = ((MORIAH.reached || 0) > W.i + 1 ? 6 : 2.4) * dt;      // hurry to catch up if you are far ahead
+        // Catch up along the path when the family runs ahead. Stay at
+        // walking pace for a child exploring alongside the two travellers.
+        const lead=(MORIAH.reached||0)-W.i;
+        const sp=(lead>=2?12:lead===1?8:2.4)*dt;
         if (d <= sp) { W.x = tx; W.z = tz; W.i++; } else { W.x += dx / d * sp; W.z += dz / d * sp; }
         W.face = Math.atan2(dx, dz);
       }
     }
-    const fx = Math.sin(W.face || Math.PI), fz = Math.cos(W.face || Math.PI);
+    const fx = Math.sin(W.face ?? Math.PI), fz = Math.cos(W.face ?? Math.PI);
     const moved = W.lastX === undefined ? 0 : Math.hypot(W.x - W.lastX, W.z - W.lastZ) / Math.max(dt, 1e-3); W.lastX = W.x; W.lastZ = W.z;
-    W.abraham.position.set(W.x, api.terrain(W.x, W.z), W.z); W.abraham.rotation.y = W.face || 0;
+    const top=W.i>=P.length-2;
+    const settle=top?Math.min(1,Math.max(0,(6-W.x)/7.5)):0;
+    const bx=W.x-settle, bz=W.z-2.7*settle;
+    W.abraham.position.set(bx,api.terrain(bx,bz),bz);
+    W.abraham.rotation.y=(W.face||0)*(1-settle)+settle*(MORIAH.ram.visible?1.7:.9);
     const ix = W.x - fx * 1.2 + fz * 0.6, iz = W.z - fz * 1.2 - fx * 0.6;
-    W.isaac.position.set(ix, api.terrain(ix, iz), iz); W.isaac.rotation.y = W.face || 0;
+    const sx=ix+(2.35-ix)*settle,sz=iz+(-32.05-iz)*settle;
+    W.isaac.position.set(sx,api.terrain(sx,sz),sz);
+    W.isaac.rotation.y=(W.face||0)*(1-settle)+settle*(MORIAH.ram.visible?2.12:-.9);
     LEVEL._poses(api, dt, moved);
+    // Set each course of stones in place as the shared ring fills.
+    const m=MORIAH,z=m.altarZone;
+    if(z.progress>0){
+      m.altar.visible=true;
+      m.altar.children.forEach((stone,i)=>{stone.visible=z.done||i<Math.floor(z.progress*19);});
+      if(z.progress>.74)m.pile.visible=false;
+      W.isaac.userData.firewood.visible=false;
+    }
     // on the first terrace: Isaac's question
     if (!MORIAH.climbed && api.activePlayers().some((p) => p.pos.y > MORIAH.H[1] - 0.3 && p.pos.z < 12)) {
       MORIAH.climbed = true;
@@ -283,23 +347,14 @@ const LEVEL = {
     }
     if (!MORIAH.zoneShown && api.taskDone('wood')) {
       MORIAH.zoneShown = true; MORIAH.altarZone.show(true);
-      api.toast('🪨 All the wood is here. Help Abraham build the altar (stand in the gold ring).', 3500);
+      api.toast('Stand in the gold ring at the top.', 2600);
     }
   },
 
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
-    const [ax, az] = MORIAH.ALTAR;
-    if (!api.taskDone('wood')) {
-      const cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
-      const free = MORIAH.wood.filter((it) => !it.got);
-      const target = free.length ? [free[0].x, free[0].z] : [ax, az];
-      // point to the next ramp lane on the way up, if the target is on a higher terrace
-      for (const [zn, zs, l0, l1] of MORIAH.BANDS) if (cz > zs && target[1] < zs) return [(l0 + l1) / 2, api.terrain((l0 + l1) / 2, (zn + zs) / 2) + 2, (zn + zs) / 2];
-      return [target[0], api.terrain(target[0], target[1]) + 1.5, target[1]];
-    }
-    if (!api.taskDone('altar')) return [ax, MORIAH.H[3] + 1.5, az];
+    if(!api.taskDone('altar'))return moriahGoal(api,ps[0]);
     return null;
   },
 
@@ -308,7 +363,8 @@ const LEVEL = {
     beacon: [0, 13, -31],
     inZone(p) { return Math.hypot(p.pos.x - MORIAH.ALTAR[0], p.pos.z - MORIAH.ALTAR[1]) < 6; },
     onUpdate(api, t) {
-      if (t > 0.5 && !MORIAH.told) {
+      api.finishCaption(false,false);
+      if (t > 1.5 && !MORIAH.told) {
         MORIAH.told = true;
         api.story([
           { art: '✝️', title: 'The Lamb God provided', text: 'Jehovah-jireh means "the LORD will provide." God provided a ram in Isaac\'s place. Many years later God gave His own Son: Jesus is the Lamb who took our place, for our sin.' },
@@ -319,3 +375,160 @@ const LEVEL = {
     }
   }
 };
+
+// Each section is a return route, unlocked by walking up the original
+// switchback and finding its bundle. The family never needs to use a rope.
+function moriahTrail(api){
+  const T=api.THREE,m=MORIAH,g=new T.Group();
+  const ivory=api.mat(0xffedb7),teal=api.mat(0x136963),gold=api.mat(0xf1b953);
+  const dark=api.texMat(0x806046,'wood'),stone=api.texMat(0xb6a584,'stone');
+  const cube=new T.BoxGeometry(1,1,1);
+  function bar(group,x,y,z,w,h,d,mat){
+    const a=new T.Mesh(cube,mat);a.position.set(x,y,z);a.scale.set(w,h,d);group.add(a);return a;
+  }
+  function arrow(x,z,dx,dz){
+    const a=new T.Group();
+    a.position.set(x,api.terrain(x,z)+.092,z);a.rotation.y=Math.atan2(dx,dz);
+    for(const side of [-1,1]){
+      bar(a,side*.32,0,0,.98,.05,.38,teal).rotation.y=side*.59;
+      bar(a,side*.32,.04,0,.86,.034,.19,ivory).rotation.y=side*.59;
+    }
+    g.add(a);
+  }
+  // Each sibling keeps a separate visible length of rope in flight.
+  // The shared anchor still owns movement, landing and cancellation.
+  m.lines=Array.from({length:4},()=>{
+    const line=new T.Mesh(new T.CylinderGeometry(.042,.042,1,6),api.mat(0xffd67a));
+    line.visible=false;api.add(line);return line;
+  });
+  m.passes=m.BANDS.map(([low,high,left,right],i)=>{
+    const x=(left+right)/2,side=Math.sign(x),color=[0x19736e,0x405992,0x97412a][i];
+    const cloth=api.texMat(color,'cloth');
+    // Waymarks use both a colour and a count of broad ivory stripes.
+    for(const edge of [left-.3,right+.3]){
+      const y=m.H[i],z=low+.14;
+      bar(g,edge,y+2,z,.23,4.18,.23,dark);
+      bar(g,edge,y+4.1,z,.36,.17,.36,gold);
+      bar(g,edge,y+2.65,z+.15,.8,1.9,.09,cloth);
+      for(let k=0;k<=i;k++)bar(g,edge,y+2.58+(k-i/2)*.36,z+.21,.81,.15,.05,ivory);
+    }
+    for(let j=0;j<4;j++){
+      const z=low-1.25-j*1.65;
+      for(const edge of [x-1.34,x+1.34]){
+        const a=bar(g,edge,api.terrain(edge,z)+.04,z,.19,.07,1.35,ivory);
+        a.rotation.x=Math.atan(3.5/8);
+      }
+    }
+    // Inset blocks break up the long cliff face. They have no collision.
+    for(let j=-16;j<=16;j+=4){
+      if(j>left-1.8&&j<right+1.8)continue;
+      bar(g,j,m.H[i]+1.85,low+.03,.46,3.65,.23,stone);
+      bar(g,j,m.H[i]+3.64,low+.06,.75,.26,.32,stone);
+    }
+    for(const tx of [-6,-2,2,6])arrow(tx,low+2.55+Math.abs(tx-x)*.14,side,-.14);
+    arrow(x,low+1.35,0,-1);
+    arrow(x-side*1.75,high-1.55,-side,-.38);
+    const pennant=new T.Group();
+    pennant.position.set(x+side*1.7,api.terrain(x+side*1.7,high-1.1),high-1.1);
+    bar(pennant,0,1,0,.12,2,.12,dark);
+    bar(pennant,.5,1.65,0,1,.65,.09,cloth);
+    for(let j=0;j<=i;j++)bar(pennant,.48+(j-i/2)*.25,1.65,.06,.12,.58,.05,ivory);
+    api.add(pennant);
+    const medallion=bar(pennant,0,2.22,0,.34,.34,.21,gold);
+    medallion.rotation.z=Math.PI/4;medallion.visible=false;
+    return {i,x,low,high,medallion,rope:null};
+  });
+  api.scenery(g);
+}
+
+function moriahOpenPass(api,pass){
+  const T=api.THREE,z=pass.low;
+  const start=[0,api.terrain(0,z+4.5),z+4.5];
+  const end=[0,api.terrain(0,z-3.9),z-3.9];
+  const a=api.ropeAnchor({from:start,to:end,fixedRope:true,arc:3.85,duration:1.17,label:'Swing up to the next terrace'});
+  pass.rope=a;pass.medallion.visible=true;
+  const hook=new T.Vector3(start[0],start[1]+1.5,start[2]+.85);
+  const cord=new T.Mesh(new T.CylinderGeometry(.044,.05,a.pivot.distanceTo(hook),7),api.texMat(0xc89047,'weave'));
+  cord.position.copy(hook).lerp(a.pivot,.5);
+  cord.quaternion.setFromUnitVectors(cord.up,a.pivot.clone().sub(hook).normalize());
+  api.add(cord);pass.cord=cord;
+  const mat=new T.Mesh(new T.CylinderGeometry(1.35,1.4,.13,24),api.texMat(0x146b68,'weave'));
+  mat.position.set(...start);api.add(mat);
+  const edge=new T.Mesh(new T.TorusGeometry(1.22,.052,6,32),api.mat(0xffd575));
+  edge.rotation.x=Math.PI/2;edge.position.y=.09;mat.add(edge);
+  api.bell(pass.i+1);
+}
+
+function moriahPasses(api,ps){
+  const m=MORIAH;
+  let hint='';
+  for(const line of m.lines)line.visible=false;
+  for(const p of ps){
+    const a=p.ropeSwing?.anchor;
+    if(!a?.o.fixedRope)continue;
+    const line=m.lines[p.slot],hand=p.pos.clone();hand.y+=1.55;
+    line.visible=true;line.position.copy(a.pivot).lerp(hand,.5);
+    line.scale.y=hand.distanceTo(a.pivot);
+    line.quaternion.setFromUnitVectors(line.up,a.pivot.clone().sub(hand).normalize());
+  }
+  for(const pass of m.passes){
+    const {i,low,high,x}=pass;
+    if(!pass.rope&&m.wood[i+1].got&&ps.some(p=>p.onGround&&!p.carriedBy&&
+      p.pos.z<=high&&p.pos.y>m.H[i+1]-.35)){
+      moriahOpenPass(api,pass);
+      // Only advance once. A returning player cannot farm hearts by
+      // crossing a flag repeatedly or move a summit checkpoint downhill.
+      if(i>m.highestPass&&!m.built){
+        m.highestPass=i;
+        api.checkpoint({x,z:high-1.1,label:'Mountain path '+(i+1)});
+      }
+    }
+    if(pass.rope){
+      pass.cord.visible=!ps.some(p=>p.ropeSwing?.anchor===pass.rope);
+      if(ps.some(p=>p.pos.z>=low&&p.pos.z<low+9&&Math.abs(p.pos.x)<5.5))hint='Teal mat · Swing back up';
+    }else if(!hint&&ps.some(p=>p.pos.z>low&&p.pos.z<low+10)){
+      hint='Path '+(i+1)+' · Look for '+(i+1)+(i?' stripes':' stripe');
+    }
+  }
+  if(!m.wood[0].got&&ps.some(p=>p.pos.z<28))hint='First bundle · Near the donkey camp';
+  if(m.built)hint='';
+  if(m.hint!==hint){m.hint=hint;api.refreshHUD();}
+}
+
+// A waypoint on the correct side of a switchback prevents the arrow
+// from aiming straight through the wall toward a missed bundle.
+function moriahGoal(api,p){
+  const m=MORIAH,wood=m.wood.find(w=>!w.got);
+  const [x,z]=wood?[wood.x,wood.z]:m.ALTAR;
+  const point=(x,z)=>[x,api.terrain(x,z)+1.45,z];
+  if(!p||!m.passes)return point(x,z);
+  const here=p.pos;
+  // If a player took a side route onto the cliff above a missed
+  // bundle, approach the mouth from the upper terrace, not through rock.
+  const own=m.passes.find(b=>here.z<=b.low&&here.z>=b.high);
+  if(own&&Math.abs(here.x-own.x)>2.2&&z>=own.high&&z<=own.low){
+    return point(own.x,own.high-1.2);
+  }
+  if(own&&Math.abs(here.x-own.x)<=2.2){
+    if(z>own.low)return point(own.x,own.low+1.35);
+    if(z<own.high)return point(own.x,own.high-1.2);
+  }
+  if(here.z>z){
+    for(const pass of m.passes){
+      if(here.z<=pass.low||z>=pass.low)continue;
+      if(pass.rope&&!p.ropeSwing&&here.z<pass.low+11&&Math.abs(here.x)<6)return point(0,pass.low+4.5);
+      if(!p.ropeSwing&&Math.abs(here.x-pass.x)>2.2)return point(pass.x,pass.low+1.3);
+      if(!p.ropeSwing&&z<pass.high)return point(pass.x,pass.high-1.2);
+      break;
+    }
+  }else{
+    for(let i=m.passes.length-1;i>=0;i--){
+      const pass=m.passes[i];
+      if(here.z>=pass.high||z<=pass.high)continue;
+      if(Math.abs(here.x-pass.x)>2.2)return point(pass.x,pass.high-1.15);
+      if(z>pass.low)return point(pass.x,pass.low+1.35);
+      break;
+    }
+  }
+  return point(x,z);
+}

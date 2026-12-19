@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "db9990e71ea4c62ecb00f526501886cb5c67281e62d05805aa9bcaa623519131",
+  "engineSha256": "9bac4996549328919f4ed8cb720938a7be32da2f07c91057a33543dbf58ac288",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -501,27 +501,45 @@
           "passage": "Genesis 4:8; Genesis 6:5–8",
           "kind": "narration"
         },
-        "569e4a7e826e488e": {
+        "a1bb9524658a9ce8": {
           "title": "Game dialogue",
-          "text": "Some sheep are still out in the meadow. Cross the log lanes at the bottom or the top of the slope.",
+          "text": "Ring the brass bell by the steps to bring in your parade.",
           "ref": "",
           "kind": "dialogue"
         },
-        "c5bd2468f8438635": {
+        "fda0316ab9c94b78": {
           "title": "Game dialogue",
-          "text": "The goats are up on their rocks by the slope. Climb up beside them, then call.",
+          "text": "Call the sheep. Walk beside the rolling logs.",
           "ref": "",
           "kind": "dialogue"
         },
-        "6c77d89ffc848698": {
+        "205a2ededd1bd9f2": {
           "title": "Game dialogue",
-          "text": "Lay planks across the ravine first. The Builder can, or two helpers together.",
+          "text": "Climb onto the rock with the goats. Call from the gold circle.",
           "ref": "",
           "kind": "dialogue"
         },
-        "6c2f2e1a3f3d427f": {
+        "da58a97d969451e1": {
           "title": "Game dialogue",
-          "text": "Look for the lions and the bears out on the hilltop, and a rabbit hiding in a bush.",
+          "text": "Build the bridge with the Builder or two friends.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "903da60c9c926c94": {
+          "title": "Game dialogue",
+          "text": "Call the lions and bears on the hilltop. Walk slowly for the bears.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "227eea26f930fc8b": {
+          "title": "Game dialogue",
+          "text": "A rabbit hopped out! Go close and call it.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "09b369fb722c0285": {
+          "title": "Game dialogue",
+          "text": "Lead your parade into the gold circle by the steps.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -542,6 +560,12 @@
           "text": "I am the door: by me if any man enter in, he shall be saved, and shall go in and out, and find pasture.",
           "ref": "John 10:9",
           "kind": "scripture"
+        },
+        "dc1e3fabb0d010e3": {
+          "title": "Game dialogue",
+          "text": "God told Noah to build three levels in the ark and store food (Genesis 6:16, 21). Just for our game, help with the hay, the cargo lift and the water troughs.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -746,7 +770,7 @@
         {
           "art": "🪜",
           "title": "Just for our game",
-          "text": "Our scaffold climb and bridge are imagined. Climb the marked landings, then go down the stairs. God scattered the proud builders; climbing does not cause Him to act."
+          "text": "Explore the unfinished city. Reach three rings, then walk down. Our bridge and lifts are pretend."
         }
       ],
       "ending": {
@@ -820,9 +844,9 @@
           "ref": "",
           "kind": "narration"
         },
-        "29071a54f9449e68": {
+        "4b00ed4393a51c75": {
           "title": "Just for our game",
-          "text": "Our scaffold climb and bridge are imagined. Climb the marked landings, then go down the stairs. God scattered the proud builders; climbing does not cause Him to act.",
+          "text": "Explore the unfinished city. Reach three rings, then walk down. Our bridge and lifts are pretend.",
           "ref": "",
           "kind": "narration"
         },
@@ -1030,9 +1054,9 @@
           "ref": "",
           "kind": "dialogue"
         },
-        "ad0dd62f995afd39": {
+        "c456a8bce9509bb0": {
           "title": "Game dialogue",
-          "text": "Lead the flock across the shallow ford. Look for the glowing posts.",
+          "text": "Cross between the glowing posts. Ring the bell there for any animals left behind.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -1572,7 +1596,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "Walk with Abraham and Isaac up the mountain, and bring wood. There is no rush.",
+      "startMessage": "Walk over the bundles. Follow the striped banners uphill.",
       "cues": {
         "28c1c38673cba044": {
           "title": "",
@@ -1635,9 +1659,9 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "ed2d96f6fab7447f": {
+        "7ead85e5a8fecffd": {
           "title": "Game dialogue",
-          "text": "Abraham told us to wait here with the donkey. Go up with them, and gather wood on the way.",
+          "text": "We wait with the donkey. Find the wood by the striped paths. A rope opens below each climb.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -1650,6 +1674,12 @@
         "3a1ca20a9b5af394": {
           "title": "Game dialogue",
           "text": "They are coming back down together!",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "53d5424891e22516": {
+          "title": "Game dialogue",
+          "text": "Abraham bound Isaac and laid him on the altar. He took the knife to kill his son. The angel of the LORD called to him from heaven.",
           "ref": "",
           "kind": "dialogue"
         },

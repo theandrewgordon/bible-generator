@@ -45,6 +45,8 @@ const LEVEL = {
   leafIcon: '🌿',
   leafColor: 0x84cc16,
   spawn: [0, 38],
+  crewFloat: true,
+  artDirection:{checkpointSigns:false},
   bounds: { minX: -21, maxX: 21, minZ: -92, maxZ: 44 },
   approach: ['stones', 'crumbles'],   // the way in (engine): a stretch before the level's own start
   startMessage: 'Call the sheep with B on a controller (E on the keyboard) and lead the parade to the ark!',
@@ -241,7 +243,8 @@ const LEVEL = {
     const stream = new T.Mesh(new T.PlaneGeometry(60, 6), new T.MeshLambertMaterial({ color: 0x1d4ed8 }));
     stream.rotation.x = -Math.PI / 2; stream.position.set(0, -0.6, -41);
     api.add(stream);
-    const bridge = api.box({ x: 0, z: -41, w: 6, h: 0.4, d: 11.5, y: P - 0.4, color: 0xa47442, hidden: true });
+    const bridge = api.box({ x: 0, z: -41, w: 6, h: 0.4, d: 11.5, y: P - 0.4, color: 0x69402b, tex:'wood', hidden: true });
+    const trestle=buildTrestle(api);
     api.hazard({ x: 0, z: -41, w: 50, d: 10 }, { maxY: P - 2, msg: 'Down the ravine! A teammate can float down to pop the bubble.' });
     const stakes = new T.Group();
     [-3, 3].forEach((x) => {
@@ -267,11 +270,15 @@ const LEVEL = {
       can(p) {
         if (p.role.strong) return true;
         if (api.near(0, -34.5, 4.5).length >= 2) return true;
-        return 'The Builder can lay this bridge — or two helpers together! (Alone? Press Tab to switch.)';
+        if(p.device==='kb2')return 'Bring a friend or a Builder to the posts.';
+        return 'Bring a friend here or switch to Builder '+(p.device==='kb1'?'with Tab.':p.device?.startsWith('gp')?'with a bumper.':'with the character button.');
       },
       use(p) {
         ARK.bridgeBuilt = true;
-        bridge.show(true);
+        bridge.show(true);trestle.visible=true;
+        if(!api.taskCount('sheep')&&!api.taskCount('goats')&&!api.taskCount('pairs')){
+          api.checkpoint({x:-4.4,y:P,z:-33.6,label:'Ravine bridge'});
+        }
         stakes.remove(planksPile);
         this.remove();
         api.sfx('build');
@@ -344,6 +351,8 @@ const LEVEL = {
       const prog = (api.taskCount('sheep') + api.taskCount('goats') + api.taskCount('pairs')) / 20;
       api.water(-3 + prog * 2.4);
     }
+    ARK.gangway.update(api.time);
+    if(ARK.hatch)ARK.hatch(dt);
     LEVEL._habits(api, dt);
     LEVEL._poses(api, dt);
   },
@@ -477,12 +486,25 @@ const LEVEL = {
     ARK.noahTalk = api.conversation({
       person: ARK.noah, speaker: 'Noah', label: 'Talk with Noah',
       clue(api) {
-        const left = (kind) => api.followers().filter((f) => f.kind === kind && f.state !== 'delivered' && f.state !== 'parked').map((f) => [f.pos.x, f.pos.y + 1.2, f.pos.z]);
-        const sheep = left('sheep'), goats = left('goat'), pairs = left('lion').concat(left('bear'), left('rabbit'));
-        if (sheep.length) return { text: 'Some sheep are still out in the meadow. Cross the log lanes at the bottom or the top of the slope.', at: sheep[0] };
-        if (goats.length) return { text: 'The goats are up on their rocks by the slope. Climb up beside them, then call.', at: goats[0] };
-        if (!ARK.bridgeBuilt) return { text: 'Lay planks across the ravine first. The Builder can, or two helpers together.', at: [0, P + 1, -34.5] };
-        if (pairs.length) return { text: 'Look for the lions and the bears out on the hilltop, and a rabbit hiding in a bush.', at: pairs[0] };
+        const waiting=api.followers().filter(f=>f.state==='idle'&&f.mesh.visible);
+        const at=f=>[f.pos.x,f.pos.y+1.2,f.pos.z];
+        const stray=waiting.find(f=>f.wasFollowing);
+        if(stray)return {text:stray.kind==='bear'?'The bear sat down. Call it again and walk slowly.':'Look for the light. Call the animal waiting underneath.',at:at(stray)};
+        if(ARK.gangway?.canRing?.())return {text:'Ring the brass bell by the steps to bring in your parade.',at:[3.65,P+2,-67.7]};
+        const sheep=waiting.find(f=>f.kind==='sheep'),goat=waiting.find(f=>f.kind==='goat');
+        if(sheep)return {text:'Call the sheep. Walk beside the rolling logs.',at:at(sheep)};
+        if(goat)return {text:'Climb onto the rock with the goats. Call from the gold circle.',at:at(goat)};
+        if(!ARK.bridgeBuilt)return {text:'Build the bridge with the Builder or two friends.',at:[0,P+1,-34.5]};
+        const big=waiting.find(f=>f.kind==='lion'||f.kind==='bear');
+        if(big)return {text:'Call the lions and bears on the hilltop. Walk slowly for the bears.',at:at(big)};
+        const rabbit=waiting.find(f=>f.kind==='rabbit');
+        if(rabbit)return {text:'A rabbit hopped out! Go close and call it.',at:at(rabbit)};
+        const hidden=ARK.rabbits.find(f=>f.state==='parked'&&!f.mesh.visible);
+        if(hidden){
+          const [x,z]=hidden.bush;
+          return {text:hidden.thorns?'Find the Sword of the Spirit. Cut the thorns to free the rabbit.':'Look in the rustling bush for a rabbit.',at:[x,api.terrain(x,z)+1,z]};
+        }
+        if(api.followers().some(f=>f.state==='follow'))return {text:'Lead your parade into the gold circle by the steps.',at:[0,P+1,-70]};
         return { text: 'Everyone is here. Come up onto the deck!', at: [0, D + 1, -80] };
       }
     });
@@ -532,6 +554,11 @@ const LEVEL = {
       return Math.abs(p.pos.x) < 13.5 && p.pos.z < -76 && p.pos.z > -88 && p.pos.y > ARK.DECK - 0.5;
     },
     onUpdate(api, t) {
+      // Let the last pair clear the stairs before the outer door starts to swing.
+      if(ARK.gangway.animals.some(f=>f.state==='delivered'&&f.pos.z>-77.4)){
+        ARK.boardWait=t;return false;
+      }
+      t-=ARK.boardWait||0;
       // the door swings shut by itself
       const k = Math.min(1, t / 2.5);
       ARK.door.rotation.x = (Math.PI / 2 - 0.25) * (1 - k);
@@ -555,16 +582,245 @@ const LEVEL = {
 // delivery settings shared by every animal
 const ARK_DELIVER = {
   deliverTo: { x: 0, z: -70, r: 4.5 },
-  parkAt: () => [-10 + Math.random() * 20, ARK.DECK, -86 + Math.random() * 7],
+  guidePair(x,z,side,row){
+    const p=this.pos,l=this.leader.pos;
+    // Keep both files on the planks even when the leader turns on the opposite bank.
+    if(!ARK.bridgeBuilt){
+      if(p.z>=-36&&z<-35)return [x,-35];
+      if(p.z<=-46&&z>-47)return [x,-47];
+    }else{
+      const crossing=p.z>=-46.9&&p.z<=-35.1;
+      const forward=p.z>-35.1&&l.z<-36&&(z<-35.1||l.z<-47);
+      const back=p.z<-46.9&&l.z>-46&&(z>-46.9||l.z>-35);
+      // A long tail waits on this bank instead of trying to cross back when
+      // the leader walks sideways toward the next pair.
+      if(p.z<-46.9&&l.z<-47&&z>-47)return [side*(1.2+1.46*(row%4)),-47.5-1.47*Math.floor(row/4)];
+      if(p.z>-35.1&&l.z>-35&&z<-35)return [side*(1.2+1.46*(row%4)),-34.5+1.47*Math.floor(row/4)];
+      if(forward||back){
+        if(Math.abs(p.x)>1.8)return [side,forward?-34.7:-47.3];
+        return [side,forward?-35.6:-46.4];
+      }
+      if(crossing){
+        if(l.z<-47)return [side,-47.4];
+        if(l.z>-35)return [side,-34.6];
+        return [side,Math.max(-46.6,Math.min(-35.4,z))];
+      }
+    }
+    // Turning at the stairs shouldn't swing the tail back out of the entrance.
+    if(this.invited||p.z<-48&&Math.abs(l.x)<3&&l.z<=-69&&l.z>=-88){
+      this.invited=true;return [this.lane,-70];
+    }
+    return [x,z];
+  },
+  board(dt){
+    // A scene may begin with the delivery already credited. Settle it directly
+    // without scoring a second time or playing the whole boarding animation.
+    if(!this.arrival){
+      this.pos.set(this.berth[0],ARK.DECK,this.berth[1]);
+      this.mesh.position.copy(this.pos);this.state='parked';return;
+    }
+    const a=this.arrival,phase=a.leg;
+    const [x,z]=a.path[phase],p=this.pos;
+    const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+    const advance=Math.min(d,dt*8.4);
+    if(d>.001){
+      p.x+=dx*advance/d;p.z+=dz*advance/d;
+      this.mesh.rotation.y=Math.atan2(dx,dz);
+    }
+    a.walk+=advance;
+    // Match the stair treads, including the last half-step onto the deck.
+    p.y=ARK.PLATEAU+Math.max(0,Math.min(2,(-p.z-72.15)/2.05));
+    if(d<=advance+.001&&++a.leg===a.path.length){
+      this.state='parked';p.set(x,ARK.DECK,z);
+      this.mesh.rotation.y=-Math.sign(x)*.38;
+    }
+    const hop=this.state==='parked'||SQ.state.gentleMotion?0:.105*Math.abs(Math.sin(a.walk*2.8));
+    this.mesh.position.set(p.x,p.y+hop,p.z);
+  },
   onDeliver(p, f) {
+    const [x,z]=f.berth;
+    f.arrival={at:SQ.api.time,leg:0,walk:0,path:[[f.lane,-71.7],[f.lane,-77.5],[f.lane,z],[x,z]]};
+    f.mesh.scale.setScalar(1);
+    ARK.gangway.light(f);
     const task = f.kind === 'sheep' ? 'sheep' : f.kind === 'goat' ? 'goats' : 'pairs';
     SQ.api.task(task);
     SQ.api.servant(p, 3);
-    SQ.api.sfx('bleat');
-    const n = SQ.api.taskCount('sheep') + SQ.api.taskCount('goats') + SQ.api.taskCount('pairs');
     SQ.api.puff(f.pos.x, f.pos.y + 1, f.pos.z, 0xfde047, 6);                 // safe aboard: a sparkle (the count is on the board)
   }
 };
+
+// Keep a single smooth walking surface beneath the lashed cross timbers.
+function buildTrestle(api){
+  const T=api.THREE,g=new T.Group();
+  g.position.set(0,ARK.PLATEAU,-41);
+  const boards=[0xb07b45,0xb9814c,0xa36c3e].map(c=>api.texMat(c,'wood'));
+  const post=api.texMat(0x62402a,'bark'),rope=api.mat(0xe4bc7a),band=api.mat(0x215853);
+  function piece(geo,mat,x,y,z){
+    const m=new T.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m;
+  }
+  for(let k=0;k<14;k++){
+    const z=(k-6.5)*.8;
+    piece(new T.BoxGeometry(5.96,.12,.75),boards[k%3],0,-.025,z);
+    for(const s of [-1,1]){
+      piece(new T.CylinderGeometry(.065,.068,.07,6),post,s*2.46,.035,z);
+      if(k%2===0)piece(new T.BoxGeometry(.19,.14,.15),rope,s*2.82,0,z);
+    }
+  }
+  for(const s of [-1,1]){
+    piece(new T.BoxGeometry(.42,.46,11.6),post,s*2.6,-.37,0);
+    for(let j=-2;j<=2;j++){
+      const z=j*2.74;
+      piece(new T.CylinderGeometry(.11,.15,1.67,8),post,s*2.96,.2,z);
+      piece(new T.CylinderGeometry(.16,.16,.27,8),band,s*2.96,.82,z);
+      for(const y of [.7,.93])piece(new T.CylinderGeometry(.165,.165,.05,8),rope,s*2.96,y,z);
+      if(j===2)continue;
+      const curve=new T.CatmullRomCurve3([0,.5,1].map(t=>new T.Vector3(s*2.96,.83-.19*Math.sin(t*Math.PI),z+2.74*t)));
+      piece(new T.TubeGeometry(curve,6,.048,5,false),rope,0,0,0);
+    }
+  }
+  api.scenery(g);g.visible=false;ARK.trestle=g;return g;
+}
+
+// An inner passage in the optional adventure. It opens onto the game rooms.
+// The outer door and the account of God shutting it remain part of the finale.
+function buildHatch(api,run){
+  const T=api.THREE,D=ARK.DECK,z=-87.05;
+  const timber=api.texMat(0x613b24,'wood'),oak=api.texMat(0xb67942,'wood'),teal=api.mat(0x245755);
+  const dark=api.mat(0x261b1c),brass=api.mat(0xe8ad4a),light=new T.MeshBasicMaterial({color:0xffe6a1});
+  const frame=new T.Group();frame.position.set(0,D,z);
+  function box(g,w,h,d,m,x,y,z){
+    const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);g.add(mesh);return mesh;
+  }
+  box(frame,4.4,4.65,.13,dark,0,2.32,0);
+  box(frame,5.8,.46,.58,timber,0,4.75,.19);
+  box(frame,5.4,.095,.09,brass,0,4.88,.49);
+  for(let i=0;i<4;i++){
+    box(frame,4.1-i*.38,.17,.06,oak,0,.11+i*.27,.105);
+  }
+  const leaves=[];
+  for(const side of [-1,1]){
+    box(frame,.45,4.7,.42,timber,2.4*side,2.35,.18);
+    for(const x of [4.8,9.3]){
+      box(frame,.23,5.8,.27,timber,x*side,3,-.22);
+      box(frame,1.9,.23,.29,timber,(x+.68)*side,5.15,-.21).rotation.z=side*.8;
+    }
+    for(const y of [.4,4.14])box(frame,.51,.24,.5,teal,2.4*side,y,.2);
+    const leaf=new T.Group();leaf.position.set(side*1.07,D,z+.25);
+    for(let j=0;j<5;j++)box(leaf,.407,4.45,.14,j%2?oak:timber,(j-2)*.42,2.25,0);
+    for(const y of [.55,3.96]){
+      box(leaf,2.12,.27,.16,teal,0,y,.11);
+      for(const x of [-.83,.83])box(leaf,.11,.11,.06,brass,x,y,.21);
+    }
+    box(leaf,.29,3.54,.12,teal,0,2.25,.1).rotation.z=side*.54;
+    const ring=new T.Mesh(new T.TorusGeometry(.18,.048,6,16),brass);ring.position.set(-side*.65,2.12,.26);leaf.add(ring);
+    api.scenery(leaf);leaves.push(leaf);
+    box(frame,.36,.55,.34,light,side*2.43,3.21,.56);
+    for(const y of [2.88,3.54])box(frame,.51,.13,.45,brass,side*2.43,y,.56);
+  }
+  api.scenery(frame);
+  let t=0;
+  ARK.hatch=dt=>{
+    const open=run.ready&&!run.stage;
+    t=SQ.state.gentleMotion?+open:Math.max(0,Math.min(1,t+(open?1:-1)*dt*1.4));
+    for(const [i,l] of leaves.entries())l.position.x=(i?1:-1)*(1.07+2.19*t*t*(3-2*t));
+  };
+}
+
+// A game-only bell gathers the end of an existing parade. A sibling can ring
+// while the leader walks in, or one player can do both. Idle animals still need
+// their original calls, including the two shelves, sleepy bears and thorn bush.
+function buildGangway(api){
+  const T=api.THREE,P=ARK.PLATEAU,D=ARK.DECK;
+  const tally={},animals=api.followers().filter(f=>f.deliverTo===ARK_DELIVER.deliverTo);
+  const dim=new T.Color(0x765026),bright=new T.Color(0xffdf83);
+  const rail=new T.Group();rail.position.set(0,P+.095,-70);api.add(rail);
+  const arc=new T.RingGeometry(3.73,4.25,6,1,0,Math.PI/10-.045);
+  // A single draw for the dial. Angular order follows species, while
+  // instance order stays paired with each individual animal.
+  const dial=new T.InstancedMesh(arc,new T.MeshBasicMaterial(),animals.length);
+  // All slices rotate about the same origin. Bound the whole circle,
+  // so it can be culled safely when the family leaves the gangway.
+  arc.boundingSphere=new T.Sphere(new T.Vector3(),4.26);
+  dial.frustumCulled=true;rail.add(dial);
+  const mark=new T.Object3D();
+  mark.rotation.order='YXZ';mark.rotation.x=-Math.PI/2;
+  for(const [index,f] of animals.entries()){
+    const k=f.kind,i=tally[k]||0;tally[k]=i+1;
+    const side=k==='sheep'?-1:k==='goat'?1:i?1:-1;
+    const seat=k==='rabbit'?7:k==='lion'?8:k==='bear'?9:i;
+    f.lane=side*.84;
+    f.berth=[side*(3.2+1.84*(seat%5)),seat<5?-80.35:-83.35];
+    f.seatMark=index;
+    mark.rotation.y=(k==='sheep'?i:k==='goat'?i+7:14+(seat-7)*2+i)*Math.PI/10;
+    mark.updateMatrix();dial.setMatrixAt(index,mark.matrix);dial.setColorAt(index,dim);
+  }
+  // Two woven runners keep the animal rows clear of Noah, the central door
+  // and the optional lookout steps. No collision faces on the cloth.
+  const cloth=new T.Group();cloth.position.set(0,D+.016,ARK.Z);
+  const straw=api.texMat(0xd5a563,'wood'),trim=api.mat(0x87492c);
+  for(const sign of [-1,1])for(const z of [-80.35,-83.35]){
+    const mat=new T.Mesh(new T.BoxGeometry(9.45,.025,2.25),straw);
+    mat.position.set(sign*6.88,0,z-ARK.Z);cloth.add(mat);
+    for(const offset of [-.88,.88]){
+      const band=new T.Mesh(new T.BoxGeometry(9.44,.023,.12),trim);
+      band.position.set(sign*6.88,.012,z-ARK.Z+offset);cloth.add(band);
+    }
+  }
+  api.scenery(cloth);
+  const g=ARK.gangway={last:-10,sound:-10,animals,dial,
+    light(f){
+      dial.setColorAt(f.seatMark,bright);dial.instanceColor.needsUpdate=true;
+      if(api.time-g.sound>.17){
+        api.bell(f.kind==='sheep'?0:f.kind==='goat'?1:2);
+        g.sound=api.time;
+      }
+    },
+    update(t){
+      if(!g.bell)return;
+      const age=t-g.last;
+      g.bell.rotation.z=SQ.state.gentleMotion||age>1.9?0:Math.sin(age*12)*.72*Math.exp(-age*1.7);
+    }
+  };
+  // The original chapter keeps its exact interaction layout.
+  if(!ARK.adventure)return;
+  const stand=new T.Group();stand.position.set(4.65,P,-67.7);
+  const wood=api.texMat(0x82512c,'wood'),brass=api.mat(0xe8a136),patina=api.mat(0x30756a);
+  function piece(parent,geo,mat,x,y,z){
+    const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;
+  }
+  piece(stand,new T.CylinderGeometry(.41,.61,.34,8),wood,0,.17,0);
+  piece(stand,new T.BoxGeometry(.28,3.25,.3),wood,0,1.63,0);
+  piece(stand,new T.BoxGeometry(1.95,.23,.32),wood,-.62,3.08,0);
+  for(const y of [.56,2.78])piece(stand,new T.BoxGeometry(.34,.16,.35),patina,0,y,0);
+  api.scenery(stand);
+  const bell=g.bell=new T.Group();bell.position.set(-.99,2.98,0);stand.add(bell);
+  const outline=[[.06,0],[.11,-.21],[.28,-.26],[.38,-.44],[.43,-.88],[.57,-1.02],[.57,-1.11],[.46,-1.11],[.36,-.9],[.24,-.4],[0,-.4]];
+  piece(bell,new T.LatheGeometry(outline.map(([x,y])=>new T.Vector2(x,y)),16),brass,0,0,0);
+  piece(bell,new T.CylinderGeometry(.39,.4,.11,16),patina,0,-.61,0);
+  piece(bell,new T.SphereGeometry(.15,10,8),brass,0,-1.15,0);
+  const ready=f=>f.state==='follow'&&!f.invited&&f.pos.z<-47&&
+    f.leader&&!f.leader.bubble&&f.leader.pos.z<-55;
+  // Front pairs often reach the ring while the leader turns toward the bell.
+  // Count that same wave, without ever recalling an already boarded animal.
+  const wave=()=>animals.filter(f=>ready(f)||f.state==='follow'&&f.invited||
+    f.arrival&&api.time-f.arrival.at<=3).length;
+  g.canRing=()=>animals.some(ready)||!g.earned&&wave()>=7;
+  api.interact({x:3.65,y:P,z:-67.7,r:3.85,vRange:1.2,priority:2,
+    label:'Ring the parade bell',available:g.canRing,
+    use(p){
+      const parade=animals.filter(ready),count=wave();
+      if(!parade.length&&(count<7||g.earned))return;
+      for(const f of parade)f.invited=true;
+      g.last=api.time;api.bell(0);api.bell(2,.17);
+      p.happyT=.6;api.puff(3.66,P+2,-67.7,0xffdf83,8);
+      if(count>=7&&!g.earned){
+        g.earned=true;
+        SQ.state.fieldPlay.collect.push({id:'ark-bell',name:'Parade bell'});
+        api.toast('Seven or more together! Parade bell added to field notes.',2400);
+      }
+    }
+  });
+}
 
 /* ---------- the ark itself ---------- */
 function buildArk(api) {
@@ -638,4 +894,368 @@ function buildArk(api) {
   });
   api.fragment({ x: -12 + 4 * 1.7, z: -86.5, y: D + 6 + 1.4 });
   LEVEL._dress(api);
+  buildGangway(api);
+}
+
+// The extended route shares the original campaign ID, animal count, quiz and ending.
+// Only the family outings link requests this edition. The plain URL stays Two by Two.
+if(new URLSearchParams(location.search).get('adventure')==='1')installArkAdventure();
+
+function installArkAdventure(){
+  const original={build:LEVEL.build,update:LEVEL.update,objective:LEVEL.objective};
+  const run=ARK.adventure={room:null,stage:0,ready:false,transition:null,medals:[],rooms:[]};
+  const S=SQ.state,Y=16;
+  const titles=['The hay loft','The cargo winch','Water for the animals'];
+  const dock=[0,ARK.DECK,-83];
+  LEVEL.title='The Great Ark Adventure';
+  LEVEL.approach=false;
+  LEVEL.recordVariant='three-decks';
+  LEVEL.tasks.push({id:'decks',icon:'⚓',label:'Explore the three decks',total:3});
+  LEVEL.introStory=LEVEL.introStory.concat({
+    title:'Three decks',art:'🪵',
+    text:'God told Noah to build three levels in the ark and store food (Genesis 6:16, 21). Just for our game, help with the hay, the cargo lift and the water troughs.'
+  });
+  LEVEL.build=function(api){
+    original.build.call(this,api);
+    const T=api.THREE;
+    const start=SQ.state.scene.children.length;
+    buildHatch(api,run);
+    ARK.timbers.push(...SQ.state.scene.children.slice(start));
+    const entrance=SQ.outing.sign(['Three decks','Go inside together'],5);
+    if(entrance){entrance.position.set(0,16.35,-86.5);entrance.visible=false;api.add(entrance);}
+    run.entrance=entrance;
+    api.interact({x:0,z:-83,y:11,r:3.6,vRange:1.55,priority:6,
+      label:'Go inside the ark',available:()=>run.ready&&!run.stage,
+      use:()=>request(1,api)});
+    // Carved pawprints show the optional collection in the field notes.
+    run.medallion=(room,x,y,z,kind,name)=>{
+      const token=new T.Group();api.add(token);
+      const disc=new T.Mesh(new T.CylinderGeometry(.59,.59,.14,24),api.mat(0xeeb43c));
+      disc.rotation.x=Math.PI/2;token.add(disc);
+      const critter=api.animalMesh(kind);
+      const size=new T.Box3().setFromObject(critter),v=size.getSize(new T.Vector3());
+      const scale=.84/Math.max(v.x,v.y,v.z,.01);
+      critter.scale.multiplyScalar(scale);
+      critter.position.copy(size.getCenter(new T.Vector3())).multiplyScalar(-scale);
+      critter.position.z+=.33;token.add(critter);api.addGlow(token,0xffce63,2,.42);
+      token.position.set(x,y,z);
+      room.medal={token,x,y,z,name};
+    };
+  };
+  function request(next,api){
+    if(run.transition!==null||next!==run.stage+1)return;
+    const players=api.walkingParty();
+    if(!api.canEnterSection()){
+      api.toast('Land safely and put things down before going through.',2400);return;
+    }
+    if(next===1&&players.some(p=>Math.abs(p.pos.x)>13.5||p.pos.z>=-76||p.pos.y<10.45)){
+      api.toast('Bring everyone up onto the ark first.',2200);return;
+    }
+    run.transition=next;
+  }
+  function change(api,n){
+    run.transition=null;
+    // Another player may have picked something up in the same frame.
+    if(!api.canEnterSection()){api.toast('Put things down and try the door again.',2400);return;}
+    if(run.room){
+      run.room.nodes.forEach(m=>m.visible=false);
+      run.room=null;
+    }
+    if(run.entrance)run.entrance.visible=false;
+    run.stage=n;
+    if(n===4){
+      api.enterSection(null,dock,'Aboard the ark');
+      api.task('decks');
+      if(run.medals.length===3)S.fieldPlay.collect.push({id:'ark-cabinet',name:'Three animal carvings'});
+      return;
+    }
+    const z=-312-64*(n-1),start=S.scene.children.length;
+    const room=run.room={n,z,done:false,exit:[0,Y,z-10],items:[],animate:[]};
+    run.rooms.push(room);
+    buildRoom(api,room);
+    room.nodes=S.scene.children.slice(start);
+    api.enterSection({minX:-12.6,maxX:12.6,minZ:z-12.5,maxZ:z+12.5},[0,Y,z+10],titles[n-1],[-5.4,Y,z+10]);
+    if(n>1)api.task('decks');
+    api.toast(titles[n-1]+' · '+room.tip,4500);
+  }
+  LEVEL.update=function(api,dt){
+    if(run.transition!==null)change(api,run.transition);
+    const r=run.room;
+    if(!r){
+      original.update.call(this,api,dt);
+      if(!run.stage&&!run.ready&&['sheep','goats','pairs'].every(id=>api.taskDone(id))){
+        run.ready=true;
+        if(run.entrance)run.entrance.visible=true;
+        api.toast('Everyone aboard! Meet by the sign on deck to go inside.',3400);
+      }
+      return;
+    }
+    const team=api.activePlayers(),t=api.time;
+    r.animate.forEach(f=>f(team,t,dt));
+    const m=r.medal;
+    if(m&&!m.found){
+      m.token.rotation.y=S.gentleMotion?0:Math.sin(t*2)*.52;
+      m.token.position.y=m.y+(S.gentleMotion?0:.13*Math.sin(t*3));
+      if(team.some(p=>Math.hypot(p.pos.x-m.x,p.pos.y+1-m.y,p.pos.z-m.z)<1.23)){
+        m.found=true;m.token.visible=false;run.medals.push(m.name);
+        S.fieldPlay.collect.push({id:'ark-'+r.n,name:m.name});
+        api.sfx('coin');api.puff(m.x,m.y,m.z,0xffde83,10);
+        api.toast(m.name+' · '+run.medals.length+' of 3',1900);
+      }
+    }
+  };
+  LEVEL.objective=function(api){
+    const r=run.room;
+    if(r)return r.done?[r.exit[0],Y+1,r.exit[2]]:r.target();
+    if(run.ready&&!run.stage)return [0,12,-83];
+    return original.objective.call(this,api);
+  };
+  function buildRoom(api,r){
+    const T=api.THREE,z=r.z;
+    const wood=0x88502e,beams=0x593825,straw=0xe3ab4e,cream=0xffedbb;
+    const color=[0,0x4b9780,0xb65339,0x32749c][r.n];
+    const fixed=new T.Group();
+    const shape=(geo,c,x,h,d,parent=fixed)=>{
+      const m=new T.Mesh(geo,api.mat(c));m.position.set(x,h,d);parent.add(m);return m;
+    };
+    const block=(x,h,d,w,b,l,c,g)=>shape(new T.BoxGeometry(w,b,l),c,x,h,d,g);
+    const post=(x,h,d,rad,b,c,g)=>shape(new T.CylinderGeometry(rad,rad,b,14),c,x,h,d,g);
+    const world=(g,x,h,d)=>{g.position.set(x,Y+h,z+d);api.add(g);return g;};
+    const slab=(x,h,d,w,l,c=wood,height=.36)=>api.box({x,z:z+d,y:Y+h-height,w,d:l,h:height,tex:'wood',color:c,house:false,aimFloor:h===0,aimPad:h>0});
+    const sign=(x,h,d,a,b,width=4.2)=>{
+      const m=SQ.outing.sign([a,b],width);if(m)world(m,x,h,d);return m;
+    };
+    const target=(x,h,d)=>[x,Y+h+1,z+d];
+    const action=(x,h,d,label,use,enabled=()=>true,radius=1.8)=>{
+      const item=api.interact({x,y:Y+h,z:z+d,r:radius,vRange:1.05,priority:4,
+        label,available:p=>run.room===r&&enabled(p),use});
+      r.items.push(item);return item;
+    };
+    const disc=(x,h,d,rad,c)=>{
+      const g=world(new T.Group(),x,h,d);
+      post(0,.055,0,rad,.105,beams,g);
+      const gem=post(0,.124,0,rad*.84,.07,c,g);
+      gem.material=gem.material.clone();
+      return gem;
+    };
+    const light=m=>{m.material.color.setHex(0x71e5ae);m.material.emissive.setHex(0x156441);};
+    const finish=()=>{
+      if(r.done)return;
+      r.done=true;r.doorTime=api.time;api.sfx('bridge');
+      api.puff(0,Y+1,z-10,0xffdf85,14);
+      S.objectiveTimer=0;
+      api.toast(r.n===3?'Take the open door back to Noah.':'The next deck is open!',2100);
+    };
+    // Cutaway ship ribs, nailed planks, portholes, wool pennants and warm oil lamps.
+    slab(0,0,0,27.4,27.4,0xa77546,.8);
+    for(let i=-13;i<=13;i++){
+      block(0,.014,i,26.9,.014,.025,0x6a402c);
+      for(const x of [-11,-5,5,11])post(x,.019,i+.15,.039,.026,beams);
+    }
+    for(const side of [-1,1]){
+      block(side*13.25,.64,0,.42,1.27,27,wood);
+      block(side*13.25,1.32,0,.55,.16,27,straw);
+      for(let d=-12;d<=12;d+=4){
+        block(side*13.18,1.4,d,.4,3,.46,beams).rotation.z=-side*.12;
+        block(side*13.41,2.96,d,.65,.2,.62,color);
+      }
+      for(let j=0;j<9;j++)block(side*7.6,.32+j*.62,-13,11.45,.61,.42,j%2?0x905330:0xa4643c);
+      for(let x=3;x<13;x+=3){
+        block(side*x,2.85,-12.62,.28,5.7,.38,beams);
+        if(x<12){
+          const glass=post(side*(x+1.45),3.23,-12.72,.65,.15,0x83c9d0);
+          glass.rotation.x=Math.PI/2;
+          shape(new T.TorusGeometry(.69,.095,6,24),straw,side*(x+1.45),3.23,-12.56);
+          block(side*(x+1.45),3.23,-12.53,1.23,.08,.09,cream);
+        }
+      }
+      for(const d of [-9,3,10]){
+        const x=side*12.3;
+        post(x,1.48,d,.10,2.96,beams);
+        const lamp=world(new T.Mesh(new T.CylinderGeometry(.27,.22,.61,8),new T.MeshBasicMaterial({color:0xffda7c})),x,3,d);
+        api.addGlow(lamp,0xffb347,1.85,.52);
+        post(x,3.38,d,.35,.16,beams);
+      }
+      block(side*8,.09,13.38,10.4,.23,.4,wood);
+    }
+    // Inlaid lines lead toward the far door. Three wool bands mark the decks.
+    for(const side of [-1,1]){
+      block(11.82*side,.035,0,.26,.03,25,color);
+      block(11.57*side,.034,0,.06,.025,25,cream);
+      for(const d of [-7,1,8]){
+        block(13*side,1.8,d,.085,1.88,2.1,color);
+        block(12.94*side,1.11,d,.07,.11,2.1,straw);
+      }
+    }
+    for(let i=0;i<r.n;i++){
+      const stripe=block((i-(r.n-1)/2)*.68,.043,6.93,.42,.024,.42,color);
+      stripe.rotation.y=Math.PI*.25;
+    }
+    block(0,2.18,-13.25,3.8,4.36,.12,0x452818);
+    block(0,5.42,-12.65,27,.39,.68,beams);
+    block(0,4.81,-12.55,4.74,.82,.6,color);
+    const doors=[-1,1].map(d=>{
+      const g=world(new T.Group(),d*.94,0,-12.72);
+      block(0,2.15,0,1.88,4.3,.38,wood,g);
+      for(const h of [.4,3.85])block(0,h,.2,1.83,.19,.07,straw,g);
+      block(0,2.16,.23,.21,3.76,.1,beams,g).rotation.z=-d*.42;
+      return g;
+    });
+    const exit=disc(0,0,-10,1.52,color);
+    const destination=r.n===3?'Return to Noah':'Go to deck '+(r.n+1);
+    const board=sign(0,4.55,-12.15,destination,'Use the open door',4.6);
+    if(board)board.visible=false;
+    action(0,0,-10,destination,()=>request(r.n+1,api),()=>r.done,2.55);
+    r.animate.push((team,t)=>{
+      if(!r.done)return;
+      if(board)board.visible=true;
+      light(exit);
+      const u=S.gentleMotion?1:Math.min(1,(t-r.doorTime)*1.6);
+      doors.forEach((g,i)=>g.position.x=(i?1:-1)*(.94+1.93*u));
+    });
+    if(r.n===1){
+      r.tip='Jump on each straw stack to fill all three feeders.';
+      r.pads=[];
+      for(const [i,x] of [-8,0,8].entries()){
+        const d=i===1?-4:-2,h=1.95+i*.42;
+        slab(x,.84,d+5.6,3.6,2.8,straw,.84);
+        slab(x,1.66,d+2.85,3.4,2.5,0xd29541,1.66);
+        slab(x,h,d,3.8,3,straw,h);
+        for(const [rise,depth,width,len] of [[.84,d+5.6,3.6,2.8],[1.66,d+2.85,3.4,2.5],[h,d,3.8,3]]){
+          for(const side of [-1,1]){
+            const bx=x+side*(width/2-.45);
+            block(bx,rise+.014,depth,.11,.035,len,beams);
+            block(bx,rise*.5,depth+len/2+.013,.11,rise,.034,beams);
+          }
+          for(let b=1;b<rise*4;b++)block(x,b*.24,depth+len/2+.012,width,.026,.022,0xb8782a);
+        }
+        const pad=disc(x,h,d,1.31,0xffd060);
+        const bale=world(new T.Group(),x,h+1,d-1.6);
+        block(0,0,0,1.16,.75,.68,straw,bale);
+        for(const dx of [-.36,.36])block(dx,0,0,.09,.8,.72,cream,bale);
+        const f={x,d,h,pad,bale,done:false};r.pads.push(f);
+        // The two animals are game decorations. The real parade stays parked on the deck.
+        for(const dx of [-1.35,1.35]){
+          const animal=world(api.animalMesh(i===1?'goat':'sheep'),x+dx,0,d-4.25);
+          animal.rotation.y=-dx*.35;
+          r.animate.push((team,t)=>{animal.position.y=Y+(f.done&&!S.gentleMotion?.12*Math.abs(Math.sin(t*5)):0);});
+        }
+        for(const dx of [-1.9,1.9])block(x+dx,.55,d-4.7,.16,1.1,.18,beams);
+        block(x,.67,d-4.7,4,.19,.15,wood);
+        block(x,.25,d-3.2,2.14,.5,.89,wood);
+        r.animate.push((team,t)=>{
+          if(!f.done&&team.some(p=>p.onGround&&Math.abs(p.pos.y-Y-h)<.15&&Math.hypot(p.pos.x-x,p.pos.z-z-d)<1.65)){
+            f.done=true;f.at=t;light(pad);api.sfx('pickup');
+            if(r.pads.every(a=>a.done))finish();
+          }
+          if(f.done){
+            const u=S.gentleMotion?1:Math.min(1,(t-f.at)*1.38);
+            bale.position.set(x,Y+.79+(h+.21)*(1-u)+1.1*Math.sin(Math.PI*u),z+d-1.6-u*1.6);
+          }
+        });
+      }
+      r.target=()=>{const f=r.pads.find(a=>!a.done);return f&&target(f.x,f.h,f.d);};
+      run.medallion(r,8,Y+4.4,z-2,'sheep','Carved lamb');
+    }else if(r.n===2){
+      r.tip='Ride up. Jump across the cargo to the gold handle.';
+      const steps=[[-2,3.1,2],[1,3.9,-1.4],[4,4.7,-4.7],[7,5.45,-8]];
+      for(const [x,h,d] of steps){
+        slab(x,h,d,3.45,3.55,0xbd8247,h);
+        for(const dx of [-1.35,1.35])block(x+dx,h/2,d+1.8,.13,h,.09,straw);
+        const rows=Math.ceil(h/2.8),size=h/rows;
+        for(let k=0;k<rows;k++){
+          block(x,k*size+.09,d+1.8,3.32,.15,.12,beams);
+          for(const side of [-1,1]){
+            const brace=block(x,(k+.5)*size,d+1.81,Math.hypot(2.6,size-.25),.13,.1,wood);
+            brace.rotation.z=side*Math.atan2(size-.25,2.6);
+          }
+        }
+        block(x,h-.1,d+1.8,3.32,.15,.12,beams);
+      }
+      r.lift=api.teamLift({x:-6,z:z+4,bottom:Y+.15,top:Y+3.1,w:5,d:4.6,
+        control:[-9,Y,z+6],release:[7,Y+5.45,z-8],releaseLabel:'Turn the cargo winch',
+        onLatch:()=>{shortcut.forEach(s=>s.show(true));finish();}});
+      const shortcut=[0,1,2,3].map(j=>slab(10,1.1+j*1.1,2.6-j*2.9,2.45,2.6,color));
+      shortcut.forEach(s=>s.show(false));
+      r.target=()=>{
+        const rider=api.activePlayers().find(p=>p.pos.y>=Y+2.9);
+        if(!rider)return target(-6,r.lift.y-Y,4);
+        const a=steps.find(([x,h,d])=>z+d<rider.pos.z-1)||steps[3];
+        return target(...a);
+      };
+      for(const x of [-10,-7,-4]){
+        const barrel=post(x,1.1,-6,1.03,2.2,wood);
+        for(const y of [.3,1.88])post(x,y,-6,1.07,.15,beams);
+      }
+      r.flight=api.kiteRun({from:[7,Y+5.45,z-8],to:[-9,z-8],open:()=>run.room===r&&r.done,
+        win:()=>S.fieldPlay.collect.push({id:'ark-kite',name:'Wind ribbon'})});
+      run.medallion(r,1,Y+5.65,z-1.4,'rabbit','Carved rabbit');
+    }else{
+      r.tip='Start by the tank. Each wheel turns its channel and the next one.';
+      r.valves=[];
+      const water=[];
+      for(let j=0;j<3;j++){
+        const x=-6+j*6;
+        post(x,.3,0,.54,.6,beams);
+        post(x,.51,0,.83,.13,straw);
+        const g=world(new T.Group(),x,.65,0);
+        block(0,0,0,5.88,.16,1.1,wood,g);
+        for(const side of [-1,1])block(0,.14,side*.49,5.9,.38,.16,straw,g);
+        const stream=block(0,.14,0,6,.07,.8,0x58d2ef,g);stream.visible=false;
+        water.push(stream);
+        const dial=disc(x,0,3,1.25,color);
+        const wheel=world(new T.Group(),x,.178,3);
+        post(0,0,0,.22,.09,straw,wheel);
+        for(let k=0;k<3;k++)block(0,0,0,1.72,.067,.09,cream,wheel).rotation.y=k*Math.PI/3;
+        const v={x,g,dial,wheel,straight:false};r.valves.push(v);
+        g.rotation.y=Math.PI/2;
+        // The rightmost wheel always turns alone. Fixing the leftmost dry
+        // joint can never undo a working section upstream.
+        if(j<2){
+          block(x+3,.052,3,3.55,.06,.13,beams);
+          for(const side of [-1,1])block(x+4.2,.087,3+side*.22,.74,.055,.14,cream).rotation.y=side*.64;
+        }
+        action(x,0,3,j<2?'Turn channels '+(j+1)+' and '+(j+2):'Turn channel 3',()=>{
+          if(r.done)return;
+          const next=r.valves[j+1];
+          v.straight=!v.straight;
+          if(next)next.straight=!next.straight;
+          api.sfx('winch');
+          if(r.valves.every(a=>a.straight))finish();
+        },()=>!r.done,2.25);
+      }
+      const letters=sign(-10,3.8,0,'Water tank','Start here',3.5);
+      post(-10.35,1.12,0,1.3,2.24,wood);
+      for(const h of [.26,1.94])post(-10.35,h,0,1.36,.19,beams);
+      post(-10.35,2.26,0,1.15,.1,0x54ceeb);
+      block(10.45,.42,0,2.82,.84,2.4,wood);
+      const trough=world(new T.Group(),10.45,.54,0);
+      block(0,0,0,2.5,.11,2.1,0x58d2ef,trough);
+      for(let j=0;j<10;j++){
+        const m=world(new T.Mesh(new T.SphereGeometry(.105,6,5),api.mat(0xeafcff)),0,.91,0);
+        r.animate.push((team,t)=>{
+          const u=(j*.1+(S.gentleMotion?0:t*.28))%1;
+          m.position.x=-9+18*u;m.visible=water[Math.floor(u*3)].visible;
+        });
+      }
+      r.animate.push((team,t,dt)=>{
+        let flowing=true;
+        r.valves.forEach((v,j)=>{
+          const a=v.straight?0:Math.PI/2;
+          v.g.rotation.y+=(a-v.g.rotation.y)*(S.gentleMotion?1:Math.min(1,dt*9));
+          v.wheel.rotation.y=v.g.rotation.y;
+          flowing=flowing&&v.straight&&v.g.rotation.y<.1;
+          water[j].visible=flowing;
+          if(flowing)light(v.dial);
+          else {v.dial.material.color.setHex(color);v.dial.material.emissive.setHex(0);}
+        });
+        if(flowing)trough.position.y=Math.min(Y+.93,trough.position.y+dt*.47);
+      });
+      r.target=()=>target(r.valves.find(v=>!v.straight)?.x||0,0,3);
+      for(const [i,x] of [-8,-5,-2].entries())slab(x,.87*(3-i),-6.1,2.5,2.5,color);
+      run.medallion(r,-8,Y+3.65,z-6.1,'goat','Carved goat');
+    }
+    fixed.position.set(0,Y,z);api.scenery(fixed);
+    api.camZone({minX:-14,maxX:14,minZ:z-14,maxZ:z+14,yaw:0,height:13,back:13,focus:[0,Y+1,z],pull:.12});
+  }
 }

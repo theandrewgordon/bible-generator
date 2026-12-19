@@ -30,7 +30,41 @@ function hillsPerson(api,robe,scarf,scale=1,look={}) {
   actor.phase=HILLS.actors.length*1.17;g.userData.hillsActor=actor;HILLS.actors.push(actor);return g;
 }
 function hillsTalk(api,options) { return api.conversation(options); }
-function hillsTent(api,x,z,color,distant) { const g=api.clothTent({x,z,color,distant});HILLS.tents.push(g);return g; }
+function hillsTent(api,x,z,color,distant) {
+  const T=api.THREE,g=api.clothTent({x,z,color,distant});
+  HILLS.tents.push(g);
+  if(distant)return g;
+  // Woven stripes and lozenges follow the pitched panels. One extra draw
+  // per nearby tent, so the entire design fades with its own canvas.
+  const points=[],colors=[];
+  const linen=new T.Color(0xffdfa1),dye=new T.Color(x<0?0x8b3e28:0x21626a);
+  for(const side of [-1,1]){
+    function stitch(col,...pts){
+      for(const [u,d] of pts){
+        points.push(side*(1.45*(1-u)+.009),.132+2.06*u,d);
+        colors.push(col.r,col.g,col.b);
+      }
+    }
+    for(const e of [-1,1]){
+      for(const [start,end,col] of [[.79,.84,linen],[.88,1.2,dye],[1.24,1.3,linen]]){
+        const a=[0,e*start],b=[0,e*end],c=[1,e*end],d=[1,e*start];
+        stitch(col,a,b,c,a,c,d);
+      }
+      for(let i=0;i<6;i++){
+        const u=(i+.5)/6,a=[u-.061,e*1.04],b=[u,e*.916],c=[u+.061,e*1.04],d=[u,e*1.164];
+        // Lift the pattern just clear of the darker band.
+        const offset=points.length;stitch(linen,a,b,c,a,c,d);
+        for(let k=offset;k<points.length;k+=3)points[k]+=side*.009;
+      }
+    }
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+  const trim=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+  trim.name='hills-woven-bands';trim.receiveShadow=true;g.add(trim);
+  return g;
+}
+
 
 function hillsDress(api) {
   const T=api.THREE,g=new T.Group();g.name='camp-and-fold-details';
@@ -129,6 +163,7 @@ const LEVEL = {
   title: 'The Shepherd\'s Hills',
   sky: 0xbacbd1,
   ambient: .86,
+  courseTheme: 'green',  // Meadow landings stay distinct from the rock along the rim.
   artDirection: {textureStrength:.35,storyPlants:14,ambientCount:12,checkpointSigns:false},
   decor: {grass:54,flowers:8,pebbles:18,plants:false},
   leafIcon: '🐑',
@@ -207,6 +242,8 @@ const LEVEL = {
     if (Math.abs(z - HILLS.STREAM) < 1.6) return 0x3b82c4;
     if (Math.abs(z + 14) < 1.3) return 0x9fb7c9;
     if (z < -26) return 0xb59d73;
+    if (Math.abs(x)>20) return 0x91a551;
+    if (Math.abs(x)>17) return Math.sin(z*.65+x*.43)>.12?0xa9956b:0x8a815b;
     // A quiet worn path links the left crossing, pasture and camp; the brook remains distinct.
     const trail=z>14?-2:Math.sin(z*.12);
     if(z<23&&z>-26&&Math.abs(x-trail)<1.6)return 0xbcae8d;
@@ -232,10 +269,12 @@ const LEVEL = {
     }});
 
     // --- the stream with stepping stones ---
-    const water = new T.Mesh(new T.PlaneGeometry(42, 3.4), new T.MeshLambertMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.85 }));
+    const water = new T.Mesh(new T.PlaneGeometry(42, 4.4), new T.MeshLambertMaterial({ color: 0x288ebb, transparent: true, opacity: 0.92 }));
     water.rotation.x = -Math.PI / 2; water.position.set(0, -0.6, HILLS.STREAM); api.add(water);
     api.hazard({ x: 0, z: HILLS.STREAM, w: 44, d: 3.2 }, { maxY: -0.6, except: (p) => p.role.id === 'fisherman', msg: 'Splash! Use the stepping stones (the Fisherman can wade).' });
-    [[-2, 19.6], [0.2, 18], [-1.4, 16.4], [8, 19.4], [9.8, 17.8], [8.4, 16.4]].forEach(([x, z]) => hillsLanding(api,{ x, z, w: 1.3, d: 1.3, h: 0.5, y: -0.1, color: 0x9ca3af }));
+    const crossings=[[-2, 19.6], [0.2, 18], [-1.4, 16.4], [8, 19.4], [9.8, 17.8], [8.4, 16.4]].map(([x, z]) => hillsLanding(api,{ x, z, w: 1.3, d: 1.3, h: 0.5, y: -0.1, color: 0x9ca3af }));
+
+    hillsFishRun(api,crossings);
 
     // --- the sheep, scattered in the pasture ---
     [[-12, 12], [-5, 9], [3, 13], [10, 10], [14, 5], [-15, 5]].forEach(([x, z]) => {
@@ -249,6 +288,8 @@ const LEVEL = {
           }
         } }));
     });
+
+    hillsFlock(api);
 
     // --- a lion and a bear (1 Samuel 17:34): dodge them, never fight them. Jump aside at the red sign, or climb up high ---
     HILLS.lion = api.critter({ kind: 'lion', x: 13, z: 8, r: 7, sight: 6.5, speed: 8.5, msg: '🦁 A lion came for the flock (1 Samuel 17:34)! Watch for the red sign and jump aside, or climb up high.' });
@@ -283,19 +324,23 @@ const LEVEL = {
     api.rockBox({ x: 0, z: -28.5, w: 42, d: 0.8, h: 1.2, color: 0x9c8b6e });  // the edge of the valley floor (stay on Israel's side)
     // five smooth stones in the brook (shown after the giant's challenge)
     [[-8, -14], [-4, -13.6], [0, -14.3], [4, -13.8], [8, -14.2]].forEach(([x, z]) => {
-      const m = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), api.mat(0xd6d3d1)); m.scale.y = 0.6; m.position.set(x, api.terrain(x, z) + 0.12, z); m.visible = false; api.add(m);
+      const m = new T.Mesh(new T.SphereGeometry(.285, 16, 12), new T.MeshPhongMaterial({color:0xffda89,specular:0xfff9ca,shininess:23})); m.scale.set(1,.68,.87); m.position.set(x, api.terrain(x, z) + .205, z); m.visible = false; api.add(m);
       // A pale seam and a glint separate each stone from the ground.
-      const seam=new T.Mesh(new T.TorusGeometry(.218,.014,5,18),api.mat(0xfff2cf));
+      const seam=new T.Mesh(new T.TorusGeometry(.279,.019,5,24),api.mat(0xfff2cf));
       seam.rotation.x=1.12;m.add(seam);
-      api.addGlow(m,0xffebb0,1.35,.36);
+      api.addGlow(m,0xffebb0,1.45,.52);
       const st = { m, x, z, got: false };
       st.inter = api.interact({ x, z, r: 1.8, label: 'Choose a smooth stone',
         can: () => (api.taskDone('food') ? true : 'A smooth stone in the brook.'),
-        use(p) { this.remove(); m.visible = false; st.got = true; api.task('stones'); api.servant(p, 2); api.sfx('coin');
+        use(p) { this.remove(); m.visible = false; st.got = true; st.taken=api.time;
+          api.task('stones'); api.servant(p, 2);
+          api.bell([0,1,2,1,2][api.taskCount('stones')-1]);
         } });
       st.inter.alive = false;
       HILLS.stones.push(st);
     });
+
+    hillsBrook(api);
 
     // --- fragments ---
     // 1: in the stream (the Fisherman nets it)
@@ -313,17 +358,19 @@ const LEVEL = {
     // --- Golden Scroll challenge course: on the west hills ---
     const plan = [['block', 1.0], ['float', 1.0], ['crumble', 0.9], ['float', 0.8], ['spring', 0.2], ['float', 4.2], ['crumble', 0.6]];
     let ctop = 0;
-    api.course(plan.map(([kind, rise], i) => {
+    const climb=plan.map(([kind, rise], i) => {
       const z = 12 - i * 2.9, x = -19 + (i % 2 ? 0.3 : -0.3);
       ctop = i === 0 ? api.terrain(x, z) + 1.0 : ctop + rise;
       return { x, z, top: ctop, kind };
-    }));
+    });
+    api.course(climb);
+    hillsDescent(api,climb[climb.length-1]);
 
     api.leaves([[0, 26], [-6, 22], [4, 22], [-8, 10], [6, 8], [0, 4], [-4, -2], [4, -6], [0, -10], [-6, -16], [6, -17], [12, 14], [16.4, 27.6, api.terrain(16.4, 27.6) + 3.2]]);
     // Give the high west-hill route room before the stream's closer, sideways view.
     api.camZone({ minX: -21, maxX: -17.5, minZ: -8, maxZ: 15, yaw: -0.12, height: 16, back: 22, focus: [-19, 7, 2], pull: 0.3 });
-    // camera: from the side at the stepping stones, and over the brook where the stones are
-    api.camZone({ minX: -19, maxX: 19, minZ: HILLS.STREAM - 4, maxZ: HILLS.STREAM + 4, yaw: 0.5, height: 11, back: 12, focus: [0, 0, HILLS.STREAM], pull: 0.35 });
+    // Look down the two stepping-stone lanes so a held direction stays predictable.
+    api.camZone({ minX: -19, maxX: 19, minZ: HILLS.STREAM - 4, maxZ: HILLS.STREAM + 4, yaw: 0.04, height: 14.5, back: 12, focus: [3.8, 0, HILLS.STREAM], pull: 0.22 });
     HILLS.conversation=hillsTalk(api,{person:jesse,speaker:'Jesse',label:'Ask Jesse about David',clue(){
       if(!api.taskDone('sheep')){const sheep=HILLS.sheep.find(f=>f.state==='idle');return {text:'God chose David, our shepherd. Bring the scattered sheep back to the fold.',at:sheep?[sheep.pos.x,sheep.pos.y+1,sheep.pos.z]:[HILLS.FOLD[0],1,HILLS.FOLD[1]]};}
       if(!api.taskDone('food')){const held=api.players().some(p=>HILLS.food.includes(p.holding)),food=HILLS.food.find(f=>!f.delivered&&!f.holder);return {text:'Take this food to David’s brothers at the camp.',at:held?[HILLS.CAMP[0],1,HILLS.CAMP[1]]:food?[food.x,food.y+1,food.z]:[HILLS.CAMP[0],1,HILLS.CAMP[1]]};}
@@ -360,6 +407,9 @@ const LEVEL = {
     HILLS.david.visible=api.taskDone('food')||!!HILLS.done;
     HILLS.shepherdDavid.visible=!api.taskDone('sheep');
     hillsAnimate(api,dt);
+    HILLS.run.update(dt);
+    HILLS.flockUpdate();
+    HILLS.brook.update();
   },
 
   // Story views use the existing reading layout; no player moves or extra page/task is added.
@@ -457,3 +507,293 @@ const LEVEL = {
     }
   }
 };
+
+// Optional Fish Run. These are the six existing stepping stones at the deep
+// crossing, separate from David's five smooth stones in the valley.
+function hillsFish(api) {
+  const T=api.THREE,positions=[],colors=[];
+  // Bake the curved back, pale belly, fins and eyes into a single shared mesh.
+  function part(geo,color,x,y,z,sx,sy,sz,angle=0) {
+    const pts=(geo.index?geo.toNonIndexed():geo).attributes.position,c=new T.Color(color);
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    for(let i=0;i<pts.count;i++){
+      const u=pts.getX(i)*sx,v=pts.getY(i)*sy;
+      positions.push(x+u*cos-v*sin,y+u*sin+v*cos,z+pts.getZ(i)*sz);
+      colors.push(c.r,c.g,c.b);
+    }
+  }
+  const round=new T.SphereGeometry(1,16,10),fin=new T.ConeGeometry(1,1,8);
+  part(round,0xff9a19,0,0,0,.53,.246,.175);
+  part(round,0xffebaa,.06,-.087,0,.43,.171,.153);
+  part(round,0xee611a,-.05,.145,0,.35,.127,.11);
+  part(fin,0xd84c16,-.06,.285,0,.13,.203,.053,.42);
+  for(const side of [-1,1]){
+    part(fin,0xe05519,-.59,side*.093,0,.158,.4,.054,Math.PI/2+side*.42);
+    part(round,0xf66b13,-.08,-.038,side*.173,.158,.059,.034,.37);
+    part(round,0x462b29,.31,.055,side*.139,.063,.064,.035);
+    part(round,0xfffbdf,.333,.076,side*.17,.019,.019,.01);
+    for(let i=0;i<3;i++)part(round,0xffdb6e,.12-i*.15,.086,side*(.16-i*.003),.032,.047,.012,.28);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  return new T.Mesh(geo,new T.MeshPhongMaterial({vertexColors:true,shininess:32,specular:0x664827}));
+}
+
+function hillsFishRun(api,landings) {
+  const T=api.THREE,S=SQ.state;
+  const run=HILLS.run={count:0,duets:0,tiles:[],finish:0};
+  const fish=hillsFish(api);
+  const icon=new T.Shape();
+  icon.moveTo(-.19,0);icon.quadraticCurveTo(.045,.32,.38,0);
+  icon.quadraticCurveTo(.045,-.32,-.19,0);icon.lineTo(-.37,-.155);
+  icon.lineTo(-.33,0);icon.lineTo(-.37,.155);icon.closePath();
+  const eye=new T.Path();eye.absarc(.207,.03,.037,0,2*Math.PI,false);icon.holes.push(eye);
+  const stamp=new T.ShapeGeometry(icon),rim=new T.RingGeometry(.46,.505,32);
+  const ring=new T.RingGeometry(.85,1,32),seal=new T.RingGeometry(.39,.54,8);
+  for(const [i,h] of landings.entries()){
+    const lane=i<3?0:1,side=lane?1:-1,row=i%3;
+    const x=h.mesh.position.x,z=h.mesh.position.z;
+    const face=new T.MeshBasicMaterial({color:0x135961,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    let border;
+    for(const geo of [stamp,rim]){
+      const m=new T.Mesh(geo,face);
+      if(geo===rim)border=m;
+      m.rotation.x=-Math.PI/2;m.rotation.z=lane?Math.PI:0;
+      m.position.set(x,h.platform.top+.006,z);api.add(m);
+    }
+    const jumper=fish.clone();jumper.visible=false;api.add(jumper);
+    const wave=new T.Mesh(ring,new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0xcfffff}));
+    wave.rotation.x=-Math.PI/2;wave.visible=false;api.add(wave);
+    run.tiles.push({x,z,side,row,platform:h.platform,face,border,jumper,wave,lit:false,age:9});
+  }
+  // The arc runs alongside the pads. No moving hitboxes or automatic jumps.
+  function leap(tile,delay,from,to,z,height){
+    Object.assign(tile,{age:-delay,from,to,waterZ:z,height});
+  }
+  function hit(tile,p){
+    tile.lit=true;tile.face.color.setHex(0xd67d04);tile.border.geometry=seal;
+    tile.player=p.slot;tile.at=api.time;run.count++;
+    const other=run.tiles.find(t=>t.side!==tile.side&&t.row===tile.row);
+    const pair=other.lit&&other.player!==p.slot&&api.time-other.at<1.6;
+    if(pair)run.duets++;
+    const start=4+tile.side*2.9,end=4+tile.side*.18;
+    leap(tile,0,start,end,18+(tile.row-1)*.8,2.45);
+    if(pair)leap(other,0,8-start,8-end,tile.waterZ,2.45);
+    api.bell(tile.row);
+    if(pair)api.bell((tile.row+2)%3,.09);
+    if(run.count===6){
+      run.finish=.95;
+      S.fieldPlay.collect.push({id:'hills-fish',name:'Leaping fish'});
+      api.toast('All six! Leaping fish · Field notes',2800);
+    }else if(run.count===1)api.toast('Fish Run · Jump on all 6 fish stones for a secret!',3100);
+    else if(pair&&run.duets===1)api.toast('Twin leap! '+run.count+' of 6',1800);
+    else if(run.count===3&&run.tiles.filter(t=>t.lit).every(t=>t.side===tile.side))api.toast('3 of 6 · Try the other crossing too!',2000);
+  }
+  run.update=dt=>{
+    if(S.phase!=='play')return;
+    for(const p of api.activePlayers()){
+      if(!p.onGround||!p.standingOn||p.carriedBy||p.seat||p.riding||p.perch)continue;
+      const tile=run.tiles.find(t=>!t.lit&&t.platform===p.standingOn);
+      if(tile)hit(tile,p);
+    }
+    if(run.finish>0&&(run.finish-=dt)<=0){
+      for(const t of run.tiles){
+        const mid=4.1+t.side*(.5+t.row*.62);
+        leap(t,t.row*.19,mid+t.side*2.1,mid-t.side*2.1,17.34+t.row*.66,2.65+t.row*.55);
+        if(t.side===1)api.bell(t.row,t.row*.19);
+      }
+    }
+    for(const t of run.tiles){
+      if(!t.lit||t.age>1.5)continue;
+      t.age+=dt;
+      const u=t.age/.87;
+      t.jumper.visible=!S.gentleMotion&&u>=0&&u<1;
+      if(t.jumper.visible){
+        const dx=t.to-t.from;
+        t.jumper.position.set(t.from+dx*u,-.74+4*t.height*u*(1-u),t.waterZ);
+        t.jumper.rotation.set(0,dx<0?Math.PI:0,Math.atan2(4*t.height*(1-2*u),Math.abs(dx)),'YXZ');
+      }
+      // Ripples mark takeoff and splashdown, even when large motion is off.
+      const r=u>=1?u-1:u;
+      t.wave.visible=r>=0&&r<.52;
+      if(t.wave.visible){
+        t.wave.position.set(u>=1?t.to:t.from,-.525,t.waterZ);
+        const scale=S.gentleMotion ? .49 : .16+r*1.45;
+        t.wave.scale.set(scale,scale*.72,1);t.wave.material.opacity=.9-r*1.7;
+      }
+    }
+  };
+}
+
+// Idle sheep used to wander right into the submerged stream bed. Turn them
+// around at the bank. Called sheep can paddle after their own shepherd.
+function hillsFlock(api) {
+  const T=api.THREE,S=SQ.state,stream=HILLS.STREAM;
+  const ripple=new T.RingGeometry(.93,1,28);
+  const foam=new T.MeshBasicMaterial({color:0xe0fffa,opacity:.78,transparent:true,depthWrite:false});
+  for(const sheep of HILLS.sheep){
+    const wake=api.add(new T.Mesh(ripple,foam));
+    wake.rotation.x=-Math.PI/2;wake.visible=false;sheep.wake=wake;
+  }
+  HILLS.flockUpdate=()=>{
+    for(const f of HILLS.sheep){
+      const {pos,mesh,wake}=f;
+      wake.visible=false;
+      if(f.state==='idle'){
+        // If a controller is lost in deep water, wait on the closest bank.
+        const x=Math.min(16.7,Math.max(-16.7,pos.x));
+        const z=Math.abs(pos.z-stream)<2.6?stream+(pos.z>stream?2.6:-2.6):Math.min(34,Math.max(-27,pos.z));
+        if(x!==pos.x||z!==pos.z){
+          f.wanderA=Math.atan2(x!==pos.x?-Math.sign(pos.x):0,z!==pos.z?Math.sign(z-pos.z):0);
+          f.wanderT=1.6;
+          pos.set(x,api.groundAt(x,z),z);mesh.position.copy(pos);mesh.rotation.y=f.wanderA;
+        }
+      }else if(f.state==='follow'&&Math.abs(pos.z-stream)<1.8&&pos.y<-.78){
+        const bob=S.gentleMotion?0:Math.sin(f.walkPh)*.04;
+        mesh.position.y=Math.max(mesh.position.y,-.96+bob);
+        if(mesh.position.y<-.72){
+          wake.visible=true;wake.position.set(pos.x,-.53,pos.z);
+          wake.scale.set(.72+bob,.82+bob,1);
+          const head=mesh.userData.parts?.head;
+          if(head)head.rotation.x=-.17;
+        }
+      }
+    }
+  };
+}
+
+// This brook is shallow and follows a sloping bed. A level plane would bury
+// some stones and leave the others floating. Keep the deep ford separate.
+function hillsBrook(api) {
+  const T=api.THREE,S=SQ.state;
+  const geo=new T.PlaneGeometry(34,2,96,10);
+  geo.rotateX(-Math.PI/2);
+  const pos=geo.attributes.position,colors=[];
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),v=pos.getZ(i);
+    const z=-14+v*(1.33+.102*Math.sin(x*1.76)+.061*Math.cos(x*3))+.07*Math.sin(x);
+    const edge=Math.abs(v);
+    const y=api.terrain(x,z)+.115-.23*Math.pow(edge,6);
+    pos.setXYZ(i,x,y,z);
+    const c=new T.Color(0x25889c).lerp(new T.Color(0x9fe6c9),edge*edge);
+    c.multiplyScalar(.94+.06*Math.cos(x*2.8+z*4));
+    colors.push(c.r,c.g,c.b);
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+  const water=api.add(new T.Mesh(geo,new T.MeshPhongMaterial({
+    vertexColors:true,specular:0x75a8bd,shininess:46,transparent:true,opacity:.88,depthWrite:false
+  })));
+  water.name='hills-shallow-brook';water.renderOrder=1;
+  // Gather the bank into one draw per material. Leave both approaches to every stone open.
+  const bank=new T.Group(),reed=api.mat(0x55753f),seed=api.mat(0x995523);
+  const rocks=[0x766b54,0x8e876d,0x505a56].map(c=>api.texMat(c,'stone'));
+  const pebble=new T.DodecahedronGeometry(1),blade=new T.ConeGeometry(.048,.72,5);
+  const place=(geo,mat,x,z,y)=>{
+    const m=new T.Mesh(geo,mat);m.position.set(x,api.terrain(x,z)+y,z);bank.add(m);return m;
+  };
+  [-16,-11,-6.2,-2.6,1.8,6.1,10.3,13.4,16.2].forEach((x,i)=>{
+    const z=-14+(i%2?-1:1)*1.67;
+    for(let j=0;j<6;j++){
+      const s=.11+.065*(1+Math.sin(i+j*4));
+      const m=place(pebble,rocks[(i+j)%3],x+.3*j-.7,z+.12*Math.cos(j*3),-.01);
+      m.scale.set(s*1.24,s*.74,s);m.rotation.y=j;
+    }
+    for(let j=-2;j<=2;j++){
+      const m=place(blade,reed,x+.12*j,z+.06*j,.23);
+      m.rotation.z=-j*.31;m.scale.y=.9+j*.07;
+    }
+    place(pebble,seed,x,z,.61).scale.set(.052,.136,.052);
+  });
+  api.scenery(bank);bank.name='hills-reed-banks';
+  // A single glint mesh keeps reflection cost constant for all the little ripples.
+  const glints=[],paths=[];
+  for(let i=0;i<78;i++){
+    const x=-16.3+32.6*((i*47)%79)/79,z=-14+Math.sin(i*2.1)*.81;
+    const width=.066+.17*(.5+.5*Math.sin(i*5.4));
+    const base=glints.length/3;
+    for(const [dx,dz] of [[-width,0],[0,.032],[width,0],[-width,0],[width,0],[0,-.032]])
+      glints.push(x+dx,api.terrain(x+dx,z+dz)+.144,z+dz);
+    paths.push({x,z,base});
+  }
+  const lines=new T.BufferGeometry();lines.setAttribute('position',new T.Float32BufferAttribute(glints,3));
+  const streaks=api.add(new T.Mesh(lines,new T.MeshBasicMaterial({transparent:true,opacity:.73,color:0xf8ffec,depthWrite:false})));
+  streaks.renderOrder=2;
+  const ring=new T.RingGeometry(.89,1,32);
+  for(const st of HILLS.stones){
+    st.ripple=api.add(new T.Mesh(ring,new T.MeshBasicMaterial({color:0xfff0a5,transparent:true,depthWrite:false})));
+    st.ripple.rotation.x=-Math.PI/2;
+    st.ripple.position.set(st.x,api.terrain(st.x,st.z)+.174,st.z);
+    st.ripple.visible=false;st.ripple.renderOrder=3;
+  }
+  HILLS.brook={water,bank,streaks,update(){
+    const t=api.time,quiet=S.gentleMotion;
+    streaks.visible=(S.quality||0)<3;
+    if(!quiet&&streaks.visible&&api.activePlayers().some(p=>Math.abs(p.pos.z+14)<21)){
+      const a=lines.attributes.position;
+      for(const {base,x,z} of paths){
+        const dx=.29*Math.sin(x*2+z+t*1.36);
+        const dy=api.terrain(x+dx,z)-api.terrain(x,z);
+        for(let k=base;k<base+6;k++)a.setXYZ(k,glints[k*3]+dx,glints[k*3+1]+dy,glints[k*3+2]);
+      }
+      a.needsUpdate=true;
+    }
+    for(const st of HILLS.stones){
+      const wave=st.ripple,age=t-st.taken;
+      const fading=st.got&&age<.55;
+      wave.visible=st.m.visible||fading;
+      if(!wave.visible)continue;
+      const pulse=quiet?0:Math.sin(t*3-st.x*.37);
+      const radius=fading&&!quiet ? .46+age*1.3:.49+pulse*.04;
+      wave.scale.setScalar(radius);
+      wave.material.opacity=fading ? .9*(1-age/.55):.83+pulse*.13;
+    }
+  }};
+}
+
+// A soft way down from the Golden Scroll. The landing cloth is only a bonus.
+// Its pattern sits on the actual slope instead of a new solid platform.
+function hillsDescent(api,summit) {
+  const T=api.THREE,S=SQ.state;
+  const target=api.add(new T.Group()),x=5,z=-5.4,y=api.terrain(x,z);
+  target.visible=false;target.position.set(x,y,z);target.name='hills-landing-rug';
+  const positions=[],colors=[];
+  const cloth=(r,angle)=>[Math.cos(angle)*r,Math.sin(angle)*r];
+  function triangle(a,b,c,color){
+    const col=new T.Color(color);
+    for(const [dx,dz] of [a,b,c]){
+      positions.push(dx,api.terrain(x+dx,z+dz)-y+.06,dz);
+      colors.push(col.r,col.g,col.b);
+    }
+  }
+  for(let i=0;i<32;i++){
+    const a=i*Math.PI/16,b=(i+1)*Math.PI/16;
+    let inner=0;
+    for(const [r,c] of [[.65,0xffd552],[1.14,0x154454],[1.91,i%2?0x1cb3a0:0x179585],[2.06,0xfff3be],[2.34,0xb74924],[2.48,0xfed571]]){
+      const u=cloth(inner,a),v=cloth(r,a),w=cloth(r,b),q=cloth(inner,b);
+      triangle(u,v,w,c);if(inner)triangle(u,w,q,c);inner=r;
+    }
+  }
+  const rug=new T.BufferGeometry();
+  rug.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  rug.setAttribute('color',new T.Float32BufferAttribute(colors,3));rug.computeVertexNormals();
+  target.add(new T.Mesh(rug,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})));
+  const arrow=new T.Shape();
+  arrow.moveTo(-.63,.42);arrow.lineTo(0,0);arrow.lineTo(-.63,-.42);arrow.lineTo(-.26,-.42);
+  arrow.lineTo(.43,0);arrow.lineTo(-.26,.42);arrow.closePath();
+  const chevron=new T.ShapeGeometry(arrow),sun=new T.MeshBasicMaterial({color:0xffd345,side:T.DoubleSide});
+  for(let i=0;i<6;i++){
+    const m=new T.Mesh(chevron,sun);
+    m.position.set(-21+i*3.75,11.7-i*1.84,.88);m.rotation.x=-.52;
+    target.add(m);
+  }
+  HILLS.glide=api.summitKites({...summit,target,guide:'Steer the kite to the round rug',landed(p,course){
+    if(Math.hypot(p.pos.x-x,p.pos.z-z)>2.48||Math.abs(p.pos.y-y)>.75)return false;
+    if(!course.winners.size)S.fieldPlay.collect.push({id:'hills-landing',name:'Valley flight'});
+    p.happyT=1;api.bell(1);api.bell(2,.16);
+    if(!S.gentleMotion)api.puff(p.pos.x,p.pos.y+.45,p.pos.z,0xffd054,12);
+    api.toast('P'+(p.slot+1)+' landed on the rug! · Valley flight',2400);
+    return true;
+  }});
+}

@@ -537,7 +537,31 @@
   .sq-act{font:bold 11px/1.35 sans-serif;color:#fde68a;text-align:center;margin-top:1px;white-space:pre-line}
   .sq-cheer{font:bold 14px sans-serif;color:#fff;background:#f59e0b;border-radius:10px;padding:2px 8px;margin-bottom:2px;text-align:center;animation:sq-pop .3s ease}
   .sq-label{text-align:center;position:absolute;max-width:calc(100vw - 12px);transform:translate(-50%,-100%);font:bold 12px sans-serif;color:#fff;background:rgba(15,18,24,.8);border:2px solid #fff;border-radius:10px;padding:2px 8px;white-space:nowrap}
+  .sq-label.sq-near{padding:2px 5px;border-radius:8px;background:rgba(14,22,32,.93)}
+  .sq-near .sq-name{font-size:0}
+  .sq-near .sq-name::after{content:attr(data-seat);font:bold 12px/15px sans-serif}
+  .sq-near::after{content:"";position:absolute;top:100%;left:50%;width:2px;height:var(--tail);
+    background:var(--thread);box-shadow:0 0 2px #142633;transform-origin:top;transform:rotate(var(--tilt))}
   .sq-overlay{position:fixed;inset:0;background:rgba(12,15,20,.88);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+  .sq-story-copy{display:contents}
+  @media(max-height:550px),(max-width:650px){
+    .sq-reading{padding:6px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+    .sq-reading .sq-scroll{display:flex;flex-direction:column;max-height:100%;width:100%;max-width:820px!important;border-width:8px;padding:8px 12px;overflow:hidden}
+    .sq-reading .sq-scroll>*{flex:none}
+    .sq-reading .sq-story-copy{display:block;flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 4px}
+    .sq-reading .sq-page-art{font-size:34px!important}
+    .sq-reading .sq-story-copy .sq-v{font-size:17px!important;line-height:1.35}
+    .sq-reading .sq-story-copy .sq-h{font-size:21px}
+    .sq-reading .sq-story-copy aside{font-size:15px!important;line-height:1.32!important;padding:7px 10px!important;margin:0 0 5px!important}
+    .sq-reading .sq-story-actions{position:relative;margin-top:5px!important}
+    .sq-reading .sq-story-copy.has-more + .sq-story-actions::before{
+      content:"More ↓";position:absolute;left:0;top:50%;transform:translateY(-50%);
+      color:#533514;font:bold 13px sans-serif
+    }
+    .sq-reading .sq-story-actions button{min-height:44px;min-width:46px;padding:6px 14px;margin:1px 4px}
+    .sq-reading .sq-tag{letter-spacing:.5px}
+    .sq-reading .sq-readbar{margin-top:4px}
+  }
   .sq-overlay.hidden{display:none}
   @media(min-width:1100px) and (min-height:600px){
     .sq-overlay.sq-scene-reading{justify-content:flex-end;padding:24px;background:linear-gradient(90deg,rgba(12,15,20,.12),rgba(12,15,20,.25) 52%,rgba(12,15,20,.68))}
@@ -558,6 +582,17 @@
   .sq-slot .tr{font-size:11px;color:#4a3520;min-height:28px}
   .sq-slot .dv{font-size:10px;color:#6e481f;background:rgba(140,88,40,.12);border-radius:6px;padding:3px;margin-top:4px}
   .sq-btn{font:bold 13px sans-serif;background:#7c4d1f;color:#fff6e5;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;margin:2px}
+  .sq-launch{position:sticky;bottom:-12px;z-index:2;margin:6px -5px 0;padding:6px 0;background:linear-gradient(#e7cc91,#dfbc75);border-top:1px solid #b18142}
+  .sq-launch [data-act=start]{background:#16574d}
+  @media(max-width:540px),(max-height:490px){
+    .sq-launch{display:flex;justify-content:center;align-items:center;padding:4px;gap:4px}
+    .sq-launch .sq-big{margin:0;font-size:14px;padding:8px 12px;min-height:44px}
+    .sq-night .sq-big{padding:9px;font-size:14px}
+  }
+  .sq-night{border-radius:14px;padding:10px 14px;background:#16494b;color:#fff1c5;font:15px/1.4 system-ui;margin:10px auto;text-align:center}
+  .sq-night b{font:bold 19px Georgia;color:#ffdf8d}
+  .sq-night span{display:inline-block;margin:4px 3px;padding:3px 8px;border-radius:9px;background:#0d3235}
+  .sq-night .earned{background:#256855;color:white}.sq-night .current,.sq-night .sq-big{color:#3d2917;background:#ffdc87}
   .sq-big{font:bold 16px sans-serif;background:#6e3f14;color:#f7ebd2;border:none;border-radius:24px;padding:10px 26px;cursor:pointer;margin:6px}
   .sq-big:hover,.sq-btn:hover{background:#5c3713}
   .sq-help{font:12px/1.5 sans-serif;text-align:left;background:rgba(255,250,235,.7);border:1px solid #b5894c;border-radius:8px;padding:8px 12px;color:#3d2208}
@@ -617,6 +652,63 @@
   #sq-hud .row{color:#fff8cf}
   .reunion{align-items:start;font:13px system-ui}
   .reunion>div{width:23%;min-width:98px}
+  .sq-result-controls{margin-top:12px}
+  .sq-question{border-radius:12px;border:2px solid transparent;border-top-color:#bd925b;text-align:left;padding:8px 12px;margin:10px auto;scroll-margin:6px}
+  .sq-question.current{background:#fff4ce;border-color:#9c6326}
+  .sq-question.solved{background:#ecf1d3;border-color:#739566}
+  .sq-question .sq-q{margin:4px 0 8px;line-height:1.28}
+  .sq-question .sq-fb{min-height:0;line-height:1.35;font-size:15px}
+  .sq-question.solved .sq-fb{color:#164636}
+  .sq-question .sq-opt.focus{outline:3px solid #165565;outline-offset:-3px}
+  .sq-question .sq-opt{min-height:44px}
+  .sq-question .sq-opt.right:before{content:"✓ ";color:#154925}
+  .sq-question .sq-opt.wrong:before{content:"× ";color:#842019}
+  .sq-progress{display:flex;gap:5px;justify-content:center;align-items:center;margin:2px auto 10px;font:bold 14px system-ui;color:#533317}
+  .sq-progress i{height:10px;width:17px;border:1px solid #714a1f;border-radius:6px;background:#fff5cf}
+  .sq-progress i.on{background:#21655b;border-color:#18473f}
+  .sq-progress span{margin-left:4px}
+  @media(max-height:480px){
+    .sq-question{padding:5px 8px}
+    .sq-question .sq-q{margin:2px 0 4px}
+    .sq-question .sq-opt{padding:5px 9px}
+    .sq-question .sq-place{margin-top:0;font-size:13px}
+    .sq-question .sq-place svg{height:22px;width:auto}
+  }
+  .sq-place{display:flex;align-items:center;gap:10px;margin-top:6px;color:#684523;font:bold 14px Georgia}
+  body.sq-bigtext .sq-question .sq-fb{font-size:18px}
+  .sq-results .sq-big{min-height:44px}
+  .sq-recap{display:contents}
+  @media(max-height:540px),(max-width:540px){
+    .sq-results{padding:8px}
+    .sq-results .sq-scroll{width:100%;max-height:calc(100% - 4px);border-width:9px;padding:8px 12px}
+    .sq-results .reunion{gap:6px;align-items:start}
+    .sq-results .reunion>div{min-width:0;width:calc(25% - 6px);line-height:1.22;overflow-wrap:anywhere}
+    .sq-results .reunion canvas[data-traveler]{max-width:clamp(68px,21vh,105px)}
+    .sq-results .sq-tagline{margin:3px auto}
+    .sq-results .sq-tagline svg{max-height:32px;width:auto}
+    .sq-results .sq-big{padding:7px 12px;margin:3px}
+    .sq-result-controls{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px;padding-bottom:4px}
+    .sq-result-controls .sq-big{margin:0;min-width:90px}
+    /* Keep game controls in reach even with large text or game night ribbons.
+       Chapters retain one reading surface for the verse and review questions. */
+    .sq-results .sq-quick{display:flex;flex-direction:column;overflow:hidden}
+    .sq-quick .sq-recap{display:block;overflow:auto;overscroll-behavior:contain;min-height:0}
+    .sq-quick .sq-result-controls{flex:none;border-top:1px solid #ad7842;padding-top:7px}
+    .sq-recap>p{margin:4px auto}
+    .sq-recap .island-open{padding:4px 10px}
+    .sq-recap .sq-v{margin:2px auto}
+  }
+  @media(max-width:500px){
+    .sq-results .reunion>div{width:47%}
+    .sq-result-controls .sq-big{flex:1 1 105px}
+    .sq-result-controls .sq-big:first-child{flex-basis:100%}
+  }
+  @media(max-height:360px) and (min-width:501px){
+    .sq-results .sq-scroll{padding:4px 9px;border-width:6px}
+    .sq-results .reunion canvas[data-traveler]{max-width:56px}
+    .sq-results .sq-tagline svg{max-height:22px}
+    .sq-quick .sq-result-controls{margin-top:4px;padding-top:4px}
+  }
   @media(prefers-reduced-motion:no-preference){
     .unroll{animation:unfold .55s ease-out}
     .sq-star.on,.party .pulse{animation:salute .48s both}
@@ -651,10 +743,10 @@
     UI.labels = el('div', { id: 'sq-labels' });
     UI.lobby = el('div', { class: 'sq-overlay' });
     UI.pause = el('div', { class: 'sq-overlay hidden' });
-    UI.results = el('div', { class: 'sq-overlay hidden' });
+    UI.results = el('div', { class: 'sq-overlay sq-results hidden' });
     UI.gameover = el('div', { class: 'sq-overlay hidden', id: 'sq-gameover' });
     UI.gameover.onclick = e => { const b=e.target.closest('button');if(!b)return;if(b.dataset.act==='retry')SQ.restart();else if(b.dataset.act==='menu')goMenu(); };
-    UI.story = el('div', { class: 'sq-overlay hidden' });
+    UI.story = el('div', { class: 'sq-overlay sq-reading hidden' });
     UI.story.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.getAttribute('data-act') === 'speak') { if (S.story) speakPage(S.story.pages[S.story.i]); return; }
@@ -670,13 +762,28 @@
   }
 
   // One readable notice at a time; Scripture remains on its own paused story cards.
-  function toast(msg, ms) {
+  function toast(msg, ms, replaceKey) {
     const queue = S.notices || (S.notices = []);
     if (queue.some(n => n.msg === msg)) return;
     if (S.stats) { S.stats.toasts++; if (S.stats.msgs.length < 200) S.stats.msgs.push(msg); }
-    const history = S.noticeHistory || (S.noticeHistory = []); history.push(msg); if (history.length > 8) history.shift();
+    const history = S.noticeHistory || (S.noticeHistory = []);
+    // Rapid role changes are one status update per player. A queued role
+    // should never announce someone the player already switched away from.
+    const prior=replaceKey&&queue.find(n=>n.replaceKey===replaceKey);
+    if(prior){
+      const at=history.lastIndexOf(prior.msg);
+      if(at>=0)history.splice(at,1);
+    }
+    history.push(msg); if (history.length > 8) history.shift();
+    const left=Math.max(ms||0,3500)/1000;
+    if(prior){
+      prior.msg=prior.node.textContent=msg;
+      prior.left=left;
+      S.noticeLayoutTick=0;
+      return;
+    }
     const node = el('div', { class: 'sq-toast', role: 'status' }); node.textContent = msg; node.hidden = queue.length > 0; UI.toasts.appendChild(node);
-    queue.push({ msg, node, left: Math.max(ms || 0, 3500) / 1000 });
+    queue.push({ msg, node, left, replaceKey });
     if (queue.length > 4) { const old = queue.splice(1, 1)[0]; old.node.remove(); }
     S.noticeLayoutTick = 0;
   }
@@ -733,6 +840,20 @@
     });
     if(tasks.length)h+='<div class="sq-task-summary">Tasks '+tasks.filter(t=>taskComplete(t.id)).length+'/'+tasks.length+' · Pause for all</div>';
     const fr = '●'.repeat(S.fragCount) + '○'.repeat(Math.max(0, S.fragments.length - S.fragCount));
+    if(L.outing?.cup){
+      const cup=L.outing.cup;
+      h+='<div class="row">'+esc(cup.tip)+'</div><div class="small">Best streak this game · '+cup.best+'</div>';
+    }
+    const playHint=L.playHint?.();
+    if(playHint)h+='<div class="small sq-play-hint">'+esc(playHint)+'</div>';
+    if(L.outing?.reef?.count){
+      const sea=L.outing.reef;
+      h+='<div class="small">'+(sea.pearl===2?'Gold pearl!':sea.pearl?'Pearl!':'Fish '+sea.count+'/5')+' · High rings '+sea.high+'/2</div>';
+    }
+    if(L.outing?.climb){
+      const n=L.outing.climb.suns;
+      h+='<div class="row">☀ '+n+' / 8 · '+(n===8?'Perfect climb!':n>=3?'Sun badge earned':'Land in the center')+'</div>';
+    }
     if(L.outing?.turn)h+='<div class="row">P'+L.outing.turn+' · Take the next ring</div>';
     if (S.waiting) h += '<div class="row" style="color:#fde68a">🐾 ' + S.waiting + ' waiting behind <span style="font-weight:normal;font-size:12px">(look for the light)</span></div>';
     h += '<div class="small">' + SQ.icon('leaf','#96d978') + ' ' + S.leafCount + ' &nbsp; ' + SQ.icon('scroll') + ' '+fr + (S.gold ? ' &nbsp; ' + SQ.icon('star',S.goldGot?'#ffd553':'#aaa') : '') + '</div>';
@@ -742,7 +863,7 @@
     }
     h += supplyHUD();
     if (S.finaleStarted && !S.finaleDone && S.finishMarker) {
-      const ps = api.players(), n = ps.filter((p) => !p.bubble && L.finale.inZone(p)).length;
+      const ps = api.walkingParty(), n = ps.filter((p) => !p.bubble && L.finale.inZone(p)).length;
       h += '<div class="row">📜 Gather at the scroll: ' + n + '/' + ps.length + '</div>';
     }
     const old=UI.hud.querySelector('.party');
@@ -751,7 +872,7 @@
       const party=el('div',{class:'party'});
       api.players().forEach(p=>{
         const hp=Math.max(0,p.health);
-        const chip=el('span',{'data-slot':p.slot,'data-health':hp},badge(p)+' P'+(p.slot+1)+(S.lifeMode==='practice'?'':[1,2].map(j=>SQ.icon('heart',j<=hp?'#ff6962':'#8c7d72')).join(''))+(p.tools?.rope?SQ.icon('rope'):''));
+        const chip=el('span',{'data-slot':p.slot,'data-health':hp},badge(p)+' P'+(p.slot+1)+(p.bubble?.crew?' 🔌':S.lifeMode==='practice'?'':[1,2].map(j=>SQ.icon('heart',j<=hp?'#ff6962':'#8c7d72')).join(''))+(p.tools?.rope?SQ.icon('rope'):''));
         const prior=old?.querySelector('[data-slot="'+p.slot+'"]');
         if(prior&&Number(prior.dataset.health)!==hp)chip.className='pulse';
         party.appendChild(chip);
@@ -772,17 +893,17 @@
   function buildLobby(L) {
     const intro = (L.intro || []).map((v) => '<div class="sq-v">“' + esc(v.text) + '”</div><div class="sq-r">— ' + esc(v.ref) + ' (KJV)</div>').join('');
     UI.lobby.innerHTML =
-      '<div class="sq-scroll"><div class="sq-tag">Scroll Quest • ' + esc(L.world) + '</div><div class="sq-h">' + esc(L.title) + '</div>' + intro +
+      '<div class="sq-scroll"><div class="sq-tag">Scroll Quest • ' + esc(L.world) + '</div><div class="sq-h">' + esc(L.title) + '</div>' + lobbyTrip(L) + intro +
       '<div class="sq-slots"></div><div class="sq-phones" style="display:none;gap:14px;align-items:center;margin:8px 0;font-size:14px"></div>' +
       '<details class="sq-help"><summary>Controls and how to join</summary><b>Join:</b> press A on a controller (the first controller becomes Player 1). Keyboard players join with <b>E</b> (WASD) or <b>Enter</b> (arrows). <b>Change character:</b> ◀ ▶ (A/D, ←/→ or D-pad). ' +
       '<b>In game:</b> A jumps. Hold X to run. Y uses nearby puzzles and character actions. B picks up / puts down items; with nothing to pick up, B calls the animals near you (or lifts / throws a friend). LT cheers; RT shares equipment. Keyboard / phone ACTION still does the nearest job. ' +
       '<b>Stand still and use Trick.</b> Shepherd jumps higher on the next jump. Fisherman opens a net. Scribe points to a scroll. Apostle shares a heart once per outing. Builder opens the trail bridge.<br>'+
-      '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll, jump during a roll to leap, or use Trick in the air to pound. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net.<br>Solve supply-cache clues for equipment: one copy per player. Gather at the scroll-and-lantern marker to finish. '+
+      '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll. Jump during a roll, then jump as you land twice for a high third leap. Trick in the air pounds down. Pound together to stop a charging animal for a moment. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net.<br>Solve supply-cache clues for equipment: one copy per player. Gather at the scroll-and-lantern marker to finish. '+
       'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. '+
       'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</details>' +
       '<div class="sq-tag" style="text-transform:none;letter-spacing:0;margin:8px 0">Adventure: 2 hearts, 5 shared lives + 1 per teammate. Hits use up equipment; pits cost a life. Checkpoints restore hearts. Practice gives unlimited retries.</div>'+
       '<button class="sq-big" data-act="challenge" '+(L.practice?'disabled':'')+'>'+(L.practice||setting('challenge')==='practice'?'🌱 Practice: unlimited retries':'♥ Adventure: hearts and shared lives')+'</button><br>'+
-      '<button class="sq-big" data-act="start">▶ Start (Space / Start)</button> <button class="sq-big" data-act="menu">Menu</button></div>';
+      '<div class="sq-launch"><button class="sq-big" data-act="start">▶ Start (Space / Start)</button> <button class="sq-big" data-act="menu">'+menuLabel(L,'Menu')+'</button></div></div>';
     UI.lobby.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -790,7 +911,8 @@
       const a = b.getAttribute('data-act');
       const i = +b.getAttribute('data-i');
       if (a === 'challenge') {setSetting('challenge',setting('challenge')==='practice'?'adventure':'practice');b.textContent=setting('challenge')==='practice'?'🌱 Practice: unlimited retries':'♥ Adventure: hearts and shared lives';renderLobby();}
-      if (a === 'start') startPlay();
+      if (a === 'edition') switchArk();
+      else if (a === 'start') startPlay();
       else if (a === 'menu') goMenu();
       else if (a === 'join') joinSlot(i, i === 1 ? 'kb2' : 'click');
       else if (a === 'leave') leaveSlot(i);
@@ -848,7 +970,7 @@
       '<button class="sq-big" data-act="restart">Restart level</button><br>' +
       '<button class="sq-big" data-act="respawn">Return to checkpoint</button><br>' +
       '<button class="sq-big" data-act="mute">Toggle sound (M)</button><br>' +
-      '<button class="sq-big" data-act="menu">Back to menu</button>' +
+      '<button class="sq-big" data-act="menu">'+menuLabel(S.level,'Back to menu')+'</button>' +
       '<div class="sq-tag" style="margin-top:6px">▲ ▼ to choose • Space / A to press</div>' +
       '<div class="sq-tag" data-pause-controls style="margin-top:4px;text-transform:none;letter-spacing:0">Right stick camera • R3 recenter • LB / RB previous / next character • hold X run • Y use / special • B pick up / call animals • LT cheer • RT share • L3 catch up • Tab / Shift+Tab characters • Shift run • E action • Q share / cheer • C catch up • R / Back read again • M mute</div></div>';
     UI.pause.addEventListener('click', (e) => {
@@ -907,22 +1029,101 @@
     showStory(S.lastStory.slice(), null, true);
   }
   function leave(url) { if (UI.fade) UI.fade.classList.remove('out'); setTimeout(() => { if (url) location.href = url; else location.reload(); }, 380); }   // a soft fade, then go
-  SQ.restart = function () {saveSetup();leave();};
-  function goMenu() { leave('index.html'); }
-  function goNext() { saveSetup();if(S.level.excursion)return leave(S.level.excursion==='trail'?'index.html#trails':'index.html#games'); leave(window.SQ_BUILD&&SQ_BUILD.edition==='demo'?'index.html':'index.html?next=' + encodeURIComponent(S.level.id)); }
+  SQ.restart = function () {saveSetup(true);leave();};
+  function hasArkChoice(L){
+    return L.id==='1-3'&&window.SQ_BUILD?.edition!=='demo';
+  }
+  function longArk(L){return hasArkChoice(L)&&L.recordVariant==='three-decks';}
+  function lobbyTrip(L){
+    if(hasArkChoice(L)){
+      const other=longArk(L)?'Original chapter':'The Great Ark Adventure';
+      return '<div class="sq-night"><b>'+(longArk(L)?'Long trip · Explore three decks':'Short trip · The original chapter')+
+        '</b><div><button class="sq-big" data-act="edition">Switch to '+other+' · Y / T</button></div>Both trips count for the same chapter.</div>';
+    }
+    return L.excursion?SQ.night.ribbon(SQ.night.match(L,loadProgress())):'';
+  }
+  function switchArk(){
+    if(S.phase!=='lobby'||!hasArkChoice(S.level)||lockedBy('1-3')||S.switchingArk)return;
+    S.switchingArk=true;
+    saveSetup(true);leave('world-1-3-ark.html'+(longArk(S.level)?'':'?adventure=1'));
+  }
+  function backTrip(L){
+    if(!L||window.SQ_BUILD?.edition==='demo')return null;
+    if(longArk(L))return ['outings/ark','Family outings'];
+    if(L.id==='practice-yard')return ['outings/yard','Family outings'];
+    if(!L.excursion)return null;
+    if(L.excursion==='cup')return ['outings/cup','Family outings'];
+    if(L.excursion==='camp')return new URLSearchParams(location.search).get('nest')==='1'?['pip/nest','Pip’s book']:['outings/camp','Family outings'];
+    if(SQ.night.match(L,loadProgress()))return ['night','Game night'];
+    return L.excursion==='trail'?['trails/'+L.key,'Secret trails']:['games/'+L.key,'Team games'];
+  }
+  function menuLabel(L,fallback){
+    const back=backTrip(L);
+    return back?'Back to '+back[1]:fallback;
+  }
+  function goMenu(home=false){
+    saveSetup();
+    const back=!home&&backTrip(S.level);
+    leave('index.html'+(back?'#'+back[0]:''));
+  }
+  function nextText(L){
+    if(L.nightResult)return L.nightResult.at===L.nightResult.stops.length?'Visit camp':'Next stop ▶';
+    if(L.excursion||L.id==='practice-yard')return backTrip(L)?.[1]||'Menu';
+    return window.SQ_BUILD?.edition==='demo'?'Demo menu':'Continue ▶';
+  }
+  function goNext(){
+    saveSetup(true);
+    const L=S.level,r=L.nightResult;
+    if(r){
+      if(r.at===r.stops.length)return leave('practice.html?camp=1');
+      const next=SQ.night.route(loadProgress());
+      return leave(next&&next.tag===r.tag&&next.at===r.at?next.url:'index.html#night');
+    }
+    if(L.excursion||L.id==='practice-yard')return goMenu();
+    leave(window.SQ_BUILD?.edition==='demo'?'index.html':'index.html?next='+encodeURIComponent(L.id));
+  }
   // the family's player setup carries over to the next level in this browser tab
-  function saveSetup() {
-    try { sessionStorage.setItem('scrollquest.setup', JSON.stringify(S.players.map((p) => (p.joined ? { device: p.device, role: p.roleIdx } : null)))); } catch (e) { /* storage blocked */ }
+  // Only carry physical pads directly into a replay or the next round. A
+  // controller must still be present at its slot, and a return is consumed
+  // once. Never create a second player controlled by the same keyboard.
+  function saveSetup(together=false) {
+    try {
+      const setup=S.players.map(p=>p.joined?{device:p.device,role:p.roleIdx}:null);
+      sessionStorage.setItem('scrollquest.setup',JSON.stringify(setup));
+      sessionStorage.removeItem('scrollquest.padReturn');
+      if(together){
+        const pads=setup.map(st=>st&&/^gp[0-3]$/.test(st.device)?gpNow[padKey(st.device)]:null);
+        if(pads.some(g=>g?.on))sessionStorage.setItem('scrollquest.padReturn',JSON.stringify({
+          at:Date.now(),names:pads.map(g=>g?.on?g.id:null)
+        }));
+      }
+    }catch(e){ /* A blocked session store just gives a normal lobby. */ }
   }
   function loadSetup() {
-    try { return JSON.parse(sessionStorage.getItem('scrollquest.setup')) || []; } catch (e) { return []; }
+    try {
+      const list=JSON.parse(sessionStorage.getItem('scrollquest.setup'));
+      return Array.isArray(list)?list.slice(0,4).map(s=>s&&Number.isInteger(s.role)&&s.role>=0&&s.role<ROLES.length?s:null):[];
+    } catch (e) { return []; }
   }
   function restoreSetup() {
-    const setup = loadSetup();
-    setup.forEach((st, i) => {
-      if (!st) return;
-      if (i === 0) return;                                                     // Player 1 got their character in joinSlot
-      if (st.device === 'kb1' || st.device === 'kb2') joinSlot(i, st.device);   // keyboards rejoin; controllers press A
+    const setup=loadSetup();
+    let pads;
+    try{
+      const restored=JSON.parse(sessionStorage.getItem('scrollquest.padReturn'));
+      sessionStorage.removeItem('scrollquest.padReturn');
+      const age=Date.now()-restored?.at;
+      if(age>=0&&age<120000&&Array.isArray(restored?.names)){
+        pollGamepads(); // also ignore the held Start or Y that changed pages
+        pads=restored.names;
+      }
+    }catch(e){}
+    setup.forEach((st,i)=>{
+      if(!st||deviceInUse(st.device))return;
+      const g=pads&&/^gp[0-3]$/.test(st.device)&&gpNow[padKey(st.device)];
+      if(g?.on&&g.id===pads[i]){
+        if(i===0)S.players[0].device=st.device;
+        else joinSlot(i,st.device);
+      }else if(i>0&&(st.device==='kb1'||st.device==='kb2'))joinSlot(i,st.device);
     });
   }
 
@@ -936,6 +1137,8 @@
   window.addEventListener('keydown', (e) => {
     if(!S.level)return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].indexOf(e.code) >= 0) e.preventDefault();
+    if(touchUI&&S.phase==='play'&&touchOwner()?.device==='kb1'&&
+      /^(Key[WASDEFRVQ]|Space|ShiftLeft|Tab)$/.test(e.code))touchUI.keyboard=true;
     if (!keys[e.code]) pressedKeys[e.code] = true;
     keys[e.code] = true;
   });
@@ -1059,7 +1262,7 @@
       if(p.device&&p.device.startsWith('gp'))touchUI.gamepad=p.device;
       touchUI.clear();touchUI.slot=p.slot;p.device='vpt';p.promptStr=null;renderLobby();
     }
-    touchUI.skipPadFrame=true;vpads.vpt.touched=true;touchDisplay();
+    touchUI.keyboard=false;touchUI.skipPadFrame=true;vpads.vpt.touched=true;touchDisplay();
   }
   // A deliberate new controller input can return to the same touchscreen player.
   // Held buttons/sticks and another player's controller never steal touch ownership.
@@ -1082,6 +1285,12 @@
       p.device=d;p.promptStr=null;touchUI.gamepad=d;touchUI.clear();renderLobby();touchDisplay();break;
     }
   }
+  // Show the visible button before the first tap. Keep input ownership until
+  // a real touch so a keyboard on a convertible still works immediately.
+  function touchPrompt(p){
+    return touchUI&&touchOwner()===p&&(p.device==='vpt'||
+      (p.device==='kb1'&&touchUI.shown&&!touchUI.keyboard));
+  }
   function touchActionLabel(p) {
     const a=S.homeInterior?(()=>{const avatar=S.homeInterior.avatars.find(a=>a.player===p),t=avatar&&homeActionFor(avatar);return t?{label:t.label,ok:true}:null;})():p&&actionInfo(p);
     const full=a&&a.label||'Use nearby things';let short='Use';
@@ -1089,6 +1298,14 @@
     else if(a&&a.guideTarget&&a.guideTarget.item)short='Pick up';
     else if(/^Put down/.test(full))short='Put down';
     else if(/^Call/.test(full))short='Call';
+    else if(/^Swing up to the next terrace/.test(full))short='Swing';
+    else if(/^Ring (the parade bell|for the flock)/.test(full))short='Ring';
+    else if(/^Go inside the ark/.test(full))short='Enter';
+    else if(/^Latch counterweight/.test(full))short='Pin';
+    else if(/^Roll up camp screen/.test(full))short='Roll';
+    else if(/^Turn the cargo winch/.test(full))short='Turn';
+    else if(/^Kick |^Lob /.test(full))short=full.startsWith('Lob')?'Lob':'Kick';
+    else if(/^Climb back up/.test(full))short='Climb';
     else if(/^Throw/.test(full))short='Throw';
     else if(/^Lift/.test(full))short='Lift';
     else if(/^Get off/.test(full))short='Get off';
@@ -1125,8 +1342,45 @@
       #sq-touch .knob{width:54px;height:54px;margin:-27px 0 0 -27px;background:#fff8e7bf}
       #sq-actions.sq-touch-space{width:min(620px,calc(100vw - 24px))!important;bottom:calc(230px*var(--sq-touch-scale,1) + env(safe-area-inset-bottom,0px))}
       @media(orientation:landscape) and (min-width:700px){#sq-actions.sq-touch-space{width:min(620px,calc(100vw - 470px*var(--sq-touch-scale,1)))!important;bottom:calc(18px + env(safe-area-inset-bottom,0px));grid-template-columns:1fr}.sq-touch-space .sq-action-card{padding:6px 8px;font-size:13px}.sq-touch-space .sq-action-player{margin-bottom:2px}}
+      @media(orientation:landscape) and (min-width:480px) and (max-height:350px){
+        body:not(.sq-bigtext):has(#sq-actions.sq-touch-space) .sq-toast{font-size:13px;line-height:1.18;padding:4px 6px}
+        body.sq-bigtext:has(#sq-actions.sq-touch-space) .sq-toast{font-size:17px;line-height:1.1;padding:4px 6px}
+        #sq-touch .cheer{bottom:min(calc(162px*var(--touch-scale)),calc(100vh - 142px))}
+      }
+      @media(orientation:portrait) and (max-width:440px){
+        body:has(#sq-actions.sq-touch-space) #sq-hud{width:calc(100vw - 151px - env(safe-area-inset-right,0px))}
+        #sq-touch .trick{left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(84px*var(--touch-scale))}
+        #sq-touch .run{left:calc(10px + env(safe-area-inset-left,0px))}
+        body:has(#sq-actions:not(.hidden)) #sq-touch .look{visibility:hidden}
+      }
+      /* On short landscape phones the portrait action tray would cover the
+         objectives and pause buttons. Leave both thumb regions free instead. */
+      @media(orientation:landscape) and (min-width:480px) and (max-width:699px){
+        #sq-actions.sq-touch-space{
+          left:calc(min(24vw,145px) + env(safe-area-inset-left,0px));right:calc(218px*var(--sq-touch-scale,1) + env(safe-area-inset-right,0px));
+          width:auto!important;transform:none;bottom:calc(9px + env(safe-area-inset-bottom,0px));
+          grid-template-columns:1fr;gap:3px
+        }
+        .sq-touch-space .sq-action-card{padding:4px 7px;font-size:13px;line-height:1.23;overflow-wrap:anywhere}
+        .sq-touch-space .sq-action-player{margin-bottom:1px}
+        .sq-touch-space .sq-action-hint{margin-top:2px}
+      }
+      @media(orientation:landscape) and (min-width:480px) and (max-height:520px){
+        #sq-touch :is(.run,.trick){bottom:min(calc(148px*var(--touch-scale)),max(12px,calc(100vh - var(--status-edge,165px) - max(44px,48px*var(--touch-scale)))))}
+        body:has(#sq-actions.sq-touch-space) #sq-toasts{width:min(320px,calc(65vw - 157px - env(safe-area-inset-right,0px)))}
+        body:has(#sq-actions.sq-touch-space) #sq-hud{width:min(265px,35vw)}
+        body:has(#sq-actions.sq-touch-space) #sq-hud :is(.sq-task-summary,.checkpoint){display:none}
+        body:has(#sq-toasts .sq-toast:not([hidden])) #sq-touch .look{visibility:hidden}
+      }
     `));
     const root=el('div',{id:'sq-touch'});
+    // Measure when the objectives change size, outside the frame loop.
+    if(window.ResizeObserver&&UI.hud){
+      const observer=new window.ResizeObserver(()=>{
+        root.style.setProperty('--status-edge',Math.ceil(UI.hud.getBoundingClientRect().bottom+7)+'px');
+      });
+      observer.observe(UI.hud);
+    }
     root.innerHTML='<div class="base"></div><div class="knob"></div>'+
       '<button class="tb jump" data-b="jump" aria-label="Jump">JUMP</button><button class="tb act" data-b="act" aria-label="Use nearby things">Use</button>'+
       '<button class="tb sm trick" data-b="trick" aria-label="Roll, brace or ground pound">Trick</button>'+
@@ -2980,11 +3234,35 @@
 
   // Landing magnet: falling just short of a platform (within T.magnet of its edge, and not pushing away),
   // you drift gently onto it. Only for platforms below your feet and not far below.
+  // Only marked dry steps get this help. The outline is directly under
+  // the player's feet, never a prediction or an automatic jump.
+  function steadyFeet(p){
+    return !S.level.solemn&&!p.holding&&!p.carrying&&!p.carriedBy&&!p.seat&&!p.riding&&
+      !p.stun&&!p.kite&&!p.slam&&!p.ropeSwing&&!p.perch&&!p.sprung&&!p.boundStep;
+  }
+  function landingCue(p,pl){
+    if(!pl?.aimPad||p.onGround||p.vel.y>=0||p.pos.y-pl.top<=.16||
+      p.seatTwin||!steadyFeet(p)||S.waterY>=pl.top)return;
+    let ring=p.shadow.userData.aimRing;
+    if(!ring){
+      const outline=(a,b,c)=>new THREE.Mesh(new THREE.RingGeometry(a,b,24),
+        new THREE.MeshBasicMaterial({color:c,transparent:true,depthWrite:false}));
+      ring=p.shadow.userData.aimRing=outline(.48,.68,0x173039);
+      const light=outline(.525,.635,0xffed99);
+      ring.renderOrder=2;light.renderOrder=3;ring.position.z=.022;light.position.z=.006;
+      ring.add(light);p.shadow.add(ring);
+    }
+    ring.visible=true;ring.scale.setScalar(1/p.shadow.scale.x);
+  }
   function landingMagnet(p, inp, dt) {
     const x = p.pos.x, z = p.pos.z, under = groundInfo(x, z, p.pos.y);
-    if (under.pl) return;                                           // already over a platform
+    // The Ark's large interior floor used to suppress the usual landing
+    // help above it. Assist only the last part of a hands-off descent.
+    const deck=under.pl?.aimFloor;
+    if(under.pl&&(!deck||!steadyFeet(p)||Math.hypot(inp.mx,inp.mz)>.2))return;
     let best = null, bd = T.magnet, bx = 0, bz = 0;
-    for (const pl of S.platforms) {
+    for (const pl of deck?S.aimPads:S.platforms) {
+      if(deck&&(pl.top<=S.waterY||p.pos.y-pl.top>1.55))continue;
       if (!pl.on || pl.top > p.pos.y - 0.05 || p.pos.y - pl.top > 4 || pl.top < under.h + 0.3) continue;
       const cx = Math.max(pl.minX + 0.3, Math.min(x, pl.maxX - 0.3)), cz = Math.max(pl.minZ + 0.3, Math.min(z, pl.maxZ - 0.3));
       const ex = Math.max(pl.minX - x, 0, x - pl.maxX), ez = Math.max(pl.minZ - z, 0, z - pl.maxZ);
@@ -3034,7 +3312,7 @@
       const d = Math.hypot(dx, dz), min = r + c.r;
       if (d < min && d > 1e-4) { pos.x = c.x + (dx / d) * min; pos.z = c.z + (dz / d) * min; }
     }
-    const B = S.level.bounds;
+    const B = S.roomBounds || S.level.bounds;
     if (B) {
       pos.x = Math.max(B.minX, Math.min(B.maxX, pos.x));
       pos.z = Math.max(B.minZ, Math.min(B.maxZ, pos.z));
@@ -4173,7 +4451,7 @@
   const T=api.THREE,g=new T.Group();g.position.set(x,api.terrain(x,z),z);g.name=distant?'distant-cloth-tent':'camp-cloth-tent';
   const cloth=api.texMat(color,'cloth').clone();cloth.side=T.DoubleSide;
   const edge=api.texMat(new T.Color(color).multiplyScalar(.75).getHex(),'cloth'),wood=api.texMat(0x746049,'wood');
-  const panel=(pts)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));geo.setAttribute('uv',new T.Float32BufferAttribute(pts.length===4?[0,0,1,0,1,1,0,1]:[0,0,1,0,.5,1],2));geo.setIndex(pts.length===4?[0,1,2,0,2,3]:[0,1,2]);geo.computeVertexNormals();const m=new T.Mesh(geo,cloth);m.castShadow=true;m.receiveShadow=true;g.add(m);};
+  const panel=(pts,surface=cloth)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));geo.setAttribute('uv',new T.Float32BufferAttribute(pts.length===4?[0,0,1,0,1,1,0,1]:[0,0,1,0,.5,1],2));geo.setIndex(pts.length===4?[0,1,2,0,2,3]:[0,1,2]);geo.computeVertexNormals();const m=new T.Mesh(geo,surface);m.castShadow=true;m.receiveShadow=true;g.add(m);};
   const bar=(a,b,r,mat)=>{const v=new T.Vector3(...b).sub(new T.Vector3(...a)),m=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),6),mat);m.position.copy(new T.Vector3(...a).addScaledVector(v,.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());m.castShadow=true;g.add(m);};
   [-1,1].forEach(sd=>{
     panel([[sd*1.45,.12,1.45],[sd*1.45,.12,-1.45],[0,2.18,-1.45],[0,2.18,1.45]]);
@@ -4186,7 +4464,27 @@
   bar([0,2.18,-1.5],[0,2.18,1.5],.045,wood);
   bar([0,.04,-1.4],[0,2.18,-1.4],.045,wood);
   const floor=new T.Mesh(new T.PlaneGeometry(2.7,2.7),api.texMat(0x6e6552,'weave'));floor.rotation.x=-Math.PI/2;floor.position.y=.03;g.add(floor);
-  api.scenery(g);api.fadeScenery(g,2.3);
+  if(o.trim){
+    const linen=api.texMat(0xffe6a9,'cloth',{side:T.DoubleSide});
+    const rope=api.mat(0xeaca8d);
+    // A pair of broad woven bands follows the sloping canvas at each end.
+    for(const side of [-1,1])for(const end of [-1,1]){
+      const pt=(u,z)=>[side*(1.45*(1-u)+.012),.138+2.06*u,z*end];
+      for(const [lo,hi] of [[.97,1.16],[1.23,1.27]])panel([pt(0,lo),pt(0,hi),pt(1,hi),pt(1,lo)],linen);
+      bar(pt(.56,1.38),[side*1.93,.15,end*1.62],.018,rope);
+      bar([side*1.94,.01,end*1.62],[side*1.89,.34,end*1.62],.044,wood);
+    }
+    const matEdge=new T.Mesh(new T.PlaneGeometry(1.53,1.28),api.texMat(0xb65e32,'weave'));
+    matEdge.rotation.x=-Math.PI/2;matEdge.position.set(0,.048,1.46);g.add(matEdge);
+    for(const z of [1.8,1.95])bar([-.72,.055,z],[.72,.055,z],.022,linen);
+    for(const end of [-1,1]){
+      bar([0,2.13,1.44*end],[0,2.36,1.44*end],.064,wood);
+      const cap=new T.Mesh(new T.SphereGeometry(.088,8,6),linen);
+      cap.position.set(0,2.34,1.44*end);g.add(cap);
+    }
+  }
+  api.scenery(g);api.fadeScenery(g,o.trim?(o.fadeRadius||1.35):2.3);
+  if(o.trim)g.children.find(m=>m.material===cloth).name='dyed-canvas';
   if(glow){const wick=new T.Mesh(new T.SphereGeometry(.065,8,6),new T.MeshBasicMaterial({color:0xffd394}));wick.position.set(.25,.24,1.18);wick.scale.y=1.4;g.add(wick);}
   return g;
 }
@@ -4285,6 +4583,12 @@
     get scene() { return S.scene; },
     get time() { return S.time; },
     get roles() { return ROLES; },
+    roleButton(p) {
+      if(touchPrompt(p))return 'Role';
+      if(p.device==='kb1')return 'Tab';
+      if(p.device?.startsWith('gp'))return 'L / R';
+      return '';
+    },
     mat,
     terrain,
     groundAt,
@@ -4351,6 +4655,11 @@
         mesh, platform, color: o.color,
         show(v) { mesh.visible = v; if (platform) platform.on = v; }
       };
+      if(platform&&(o.aimPad||o.aimFloor)&&!o.lie&&!o.truth){
+        S.aimPads=S.aimPads||[];
+        if(o.aimPad){platform.aimPad=true;S.aimPads.push(platform);}
+        if(o.aimFloor)platform.aimFloor=true;
+      }
       if (o.hidden) h.show(false);
       if (houseLike(o)) (S.houseBoxes = S.houseBoxes || []).push({ o, mesh, platform });
       if (o.h >= 1.2 && !o.truth && !o.lie && !o.hidden && o.solid !== false && o.ao !== false && Math.min(o.w, o.d) >= 0.6 && Math.abs(y - terrain(o.x, o.z)) < 0.4)
@@ -4737,7 +5046,7 @@
           const clue=o.clue(api,p);if(!clue||!clue.text)return;
           const at=clue.at;
           if(Array.isArray(at)&&at.length===3&&at.every(Number.isFinite)){
-            S.hint={at:at.slice(),t:18,route:true,getRoute:()=>o.clue(api,p)};S.objectiveTimer=0;
+            S.hint={at:at.slice(),t:18,route:true,listener:p.slot,getRoute:()=>o.clue(api,p)};S.objectiveTimer=0;
           }
           Audio.sfx('page');toast('💬 '+(o.speaker||'Neighbor')+' · Just for our game\n“'+clue.text+'”',5200);
           if(Speech.on())Speech.say((o.speaker||'Neighbor')+'. Just for our game. '+clue.text,o.speaker);
@@ -4888,11 +5197,47 @@
     /** true when a card with this Scripture ref has already been read this level (to skip a repeat) */
     shownRef(ref) { return !!(S.shownRefs || {})[ref]; },
     sfx(n) { Audio.sfx(n); },
+    refreshHUD(){renderHUD();},
+    bell(n,delay=0){
+      const f=[523.25,659.25,783.99][n];
+      Audio.tone(f,.82,'sine',.105,null,delay);
+      Audio.tone(f*2.01,.28,'sine',.045,null,delay);
+      Audio.tone(f*3.93,.11,'sine',.018,null,delay);
+    },
 
     /** players currently in the game (joined) */
     players() { return S.players.filter((p) => p.joined); },
     /** joined players that are not in a bubble */
     activePlayers() { return S.players.filter((p) => p.joined && !p.bubble); },
+    // A disconnected traveler can ride along. Ordinary rescue bubbles still count.
+    walkingParty(){return S.players.filter(p=>p.joined&&!p.bubble?.crew);},
+    // An authored room uses normal floor, jump, interaction and split-camera logic.
+    // Its footprint limits the party only. Keep the outdoor rim and followers in world coordinates.
+    canEnterSection(){
+      const ps=api.walkingParty();
+      return ps.length>0&&!ps.some(p=>p.bubble||p.carriedBy||p.carrying||p.holding||p.riding||p.seat||p.ropeSwing);
+    },
+    enterSection(bounds,at,label,checkpoint=at){
+      if(!api.canEnterSection())return false;
+      const ps=api.players();
+      for(const n of (S.notices||[]))n.node.remove();
+      S.notices=[];
+      const [x,y,z]=at;
+      S.roomBounds=bounds;S.checkpointRequest=null;
+      S.hint=null;S.objectiveTimer=0;S.objective=null;
+      S.dual=null;S.splitMix=S.splitWait=S.camOrbitYaw=S.camOrbitPitch=0;
+      clearHomeTap();
+      ps.forEach((p,i)=>{
+        resetTricks(p);p.pos.set(x+1.55*(i-(ps.length-1)/2),y,z);
+        p.lastSafe.copy(p.pos);p.mesh.position.copy(p.pos);p.vel.set(0,0,0);
+        if(p.bubble?.crew)Object.assign(p.bubble,{x:p.pos.x,y:y+2.2,z});
+        p.fallPeak=y;p.fallPrev=p.pos.clone();p.standingOn=null;p.onGround=true;
+        p.jumpBuf=0;p.ctlYaw=0;p.hitCd=.5;
+        p.shadow.position.copy(p.pos);p.shadow.position.y+=.04;
+      });
+      setRunCheckpoint(new THREE.Vector3(...checkpoint),label);updateCamera(0,true);
+      Audio.sfx('door');return true;
+    },
     /** all carryable items / all followers (read-only use, e.g. for objective arrows) */
     carryables() { return S.carryables; },
     followers() { return S.followers; },
@@ -4947,9 +5292,9 @@
     const latchPost=new THREE.Mesh(new THREE.BoxGeometry(.14,.8,.14),texMat(0x795735,'wood'));latchPost.position.y=.4;latchMarker.add(latchPost);
     f.releaseLever=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.12),mat(0xe4bc5c));f.releaseLever.position.set(0,.85,0);latchMarker.add(f.releaseLever);
     f.control=api.interact({x:control[0],y:control[1],z:control[2],r:1.7,vRange:.9,whileHolding:true,
-      available:()=>f.mover.mesh.visible,label:()=>f.y>low+.1?'Call the lift':api.players().length===1?'Latch and raise the lift':'Raise the lift for a friend',
+      available:()=>f.mover.mesh.visible,label:()=>f.y>low+.1?'Call the lift':api.walkingParty().length===1?'Latch and raise the lift':'Raise the lift for a friend',
       status:()=>f.moving?'Lift moving…':null,
-      can:()=>f.moving?true:f.y>low+.1?(f.riders().length?'Let riders step onto the landing.':true):(api.players().length===1||f.riders().some(p=>p.onGround&&p.standingOn===f.mover.platform)?true:'Let a friend land on the deck first.'),
+      can:()=>f.moving?true:f.y>low+.1?(f.riders().length?'Let riders step onto the landing.':true):(api.walkingParty().length===1||f.riders().some(p=>p.onGround&&p.standingOn===f.mover.platform)?true:'Let a friend land on the deck first.'),
       use(){if(f.y>low+.1){if(!f.riders().length)f.request(low);}else f.request(high);}
     });
     f.deck=api.interact({x:o.x,y:low,z:o.z,r:Math.min(f.w,f.d)/2,vRange:3.2,priority:1,whileHolding:true,available:p=>f.mover.mesh.visible&&f.above(p),
@@ -4962,6 +5307,129 @@
     });
     (S.teamLifts||(S.teamLifts=[])).push(f);return f;
   };
+  // One flight per visit. Stands are authored only on optional routes.
+  // A sibling never consumes another player's turn or closes their rings.
+  api.kiteRun=function(o){
+    const [x,y,z]=o.from,dx=o.to[0]-x,dz=o.to[1]-z;
+    const course={gates:[],winners:new Set(),o};
+    const rack=new THREE.Group();rack.position.set(x,y+.045,z);S.scene.add(rack);
+    const rug=new THREE.Mesh(new THREE.RingGeometry(.75,1.08,32),mat(0xffc05e));
+    rug.rotation.x=-Math.PI/2;rack.add(rug);
+    const cloth=new THREE.Mesh(new THREE.ConeGeometry(.63,.06,4),mat(0x47c0b4));
+    cloth.scale.z=1.35;cloth.rotation.y=Math.atan2(dx,dz);rack.add(cloth);
+    for(const [i,u] of [.47,.71,.95].entries()){
+      const gate=new THREE.Mesh(new THREE.TorusGeometry(1.64,.108,8,32),
+        new THREE.MeshBasicMaterial({color:0xffce52}));
+      gate.position.set(x+dx*u,y+4.52-Math.hypot(dx,dz)*u*.286,z+dz*u);
+      gate.rotation.y=Math.atan2(dx,dz);S.scene.add(gate);
+      gate.visible=false;course.gates.push(gate);
+    }
+    const open=()=>o.open()&&!S.level.solemn&&!S.finaleStarted;
+    rack.visible=false;
+    api.interact({x,y,z,r:1.84,vRange:.78,priority:3,
+      available:p=>open()&&!p.kite&&!p.holding&&!p.carrying&&!p.seat&&!p.riding,
+      label:'Take a kite · hold Jump to glide',can:p=>p.onGround?true:'Land beside the kite.',
+      use(p){
+        if(!open()||p.kite||!p.onGround)return;
+        p.kite={course,next:0,time:2.2,air:false,open:false};
+        Audio.sfx('pickup');toast('Hold Jump and steer through the three hoops. Let go to drop.',3200);
+      }});
+    (S.kiteRuns||(S.kiteRuns=[])).push(course);
+    course.update=()=>{
+      const enabled=open();rack.visible=enabled;
+      const flyers=S.players.filter(p=>p.kite?.course===course);
+      for(const p of flyers){
+        const k=p.kite;
+        if(!enabled||!present(p)||p.bubble||p.carriedBy||p.seat||p.riding||p.holding||p.carrying||
+           p.ropeSwing||p.slam||p.stun||p.perch||p.onGround&&(k.air||Math.hypot(p.pos.x-x,p.pos.z-z)>3)){
+          foldKite(p);continue;
+        }
+        if(!p.onGround)k.air=true;
+        showKite(p,k.open);
+        const gate=course.gates[k.next];
+        if(!k.open||!gate)continue;
+        const a=gate.position;
+        if(Math.hypot(p.pos.x-a.x,p.pos.z-a.z)>1.65||Math.abs(p.pos.y+1-a.y)>1.95)continue;
+        api.bell(k.next++);p.happyT=.48;
+        if(!S.gentleMotion)spawnPuff(a.x,a.y,a.z,0xfde37d,6);
+        if(k.next===3){
+          const first=!course.winners.size;
+          course.winners.add(p.slot);
+          if(first&&o.win)o.win();
+          toast('P'+(p.slot+1)+' flew through all three hoops!',2400);
+        }
+      }
+      const pilots=flyers.filter(p=>p.kite);
+      course.gates.forEach((g,i)=>{
+        g.visible=enabled&&pilots.length>0;
+        g.material.color.setHex(pilots.every(p=>p.kite.next>i)?0x6edde0:0xffce52);
+      });
+    };
+    return course;
+  };
+  // One automatic descent for each child who reaches a high, crumbling summit.
+  // Other kites still need a rack and a held Jump. No lift or horizontal impulse.
+  api.summitKites=function(o){
+    const course={gates:[o.target],guide:o.guide,winners:new Set(),update(){
+      let flying=false;
+      for(const p of S.players){
+        const ours=p.kite?.course===course;
+        if(!present(p)||p.bubble||p.carriedBy||p.seat||p.riding||p.holding||p.carrying||
+          p.ropeSwing||p.slam||p.stun||p.perch||S.level.solemn){
+          if(ours)foldKite(p);
+          continue;
+        }
+        if(!p.kite&&S.goldGot&&p.pos.y>=o.top-1.9&&Math.hypot(p.pos.x-o.x,p.pos.z-o.z)<=1.65){
+          p.kite={course,next:0,autoBelow:o.top-.65,time:4,air:false,open:false};
+        }
+        const k=p.kite;
+        if(k?.course!==course)continue;
+        if(k.open)k.air=true;
+        if(p.onGround&&(k.air||p.pos.y<k.autoBelow||Math.hypot(p.pos.x-o.x,p.pos.z-o.z)>4)){
+          foldKite(p);
+          if(k.air&&!course.winners.has(p.slot)&&o.landed(p,course))course.winners.add(p.slot);
+          continue;
+        }
+        flying=true;
+        showKite(p,k.open);
+      }
+      o.target.visible=flying;
+    }};
+    (S.kiteRuns||(S.kiteRuns=[])).push(course);
+    return course;
+  };
+  function foldKite(p){
+    p.kite=null;if(p.kiteMesh)p.kiteMesh.visible=false;
+  }
+  function showKite(p,open){
+    if(!p.kiteMesh){
+      const g=p.kiteMesh=new THREE.Group();S.scene.add(g);
+      const V=THREE.Vector3;
+      const bar=(a,b,width,c)=>{
+        const dir=b.clone().sub(a);
+        const m=new THREE.Mesh(new THREE.CylinderGeometry(width,width,dir.length(),6),mat(c));
+        m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(new V(0,1,0),dir.normalize());g.add(m);
+      };
+      const top=new V(0,.45,.14),nose=new V(0,.1,1.04),tail=new V(0,-.05,-1.23);
+      for(const side of [-1,1]){
+        const tip=new V(side*1.94,-.15,-.43);
+        for(const [end,col] of [[nose,0xffe8a8],[tail,p.role.color]]){
+          const geo=new THREE.BufferGeometry().setFromPoints([top,end,tip]);geo.computeVertexNormals();
+          const m=new THREE.Mesh(geo,mat(col,{side:THREE.DoubleSide}));g.add(m);
+          if(end===tail)g.userData['panel'+side]=m;
+          bar(end,tip,.034,0xb57532);
+        }
+        bar(tip,top,.026,0xffc347);
+        bar(new V(side*.48,-1.51,0),new V(side*1.39,.03,-.26),.023,0x774225);
+      }
+    }
+    const g=p.kiteMesh;g.visible=true;
+    for(const side of [-1,1])g.userData['panel'+side].material=mat(p.role.color,{side:THREE.DoubleSide});
+    g.rotation.set(open?-.08:1.48,p.facing,0,'YXZ');
+    g.scale.setScalar(open?1:.38);
+    g.position.copy(p.pos);g.position.y+=open?2.95:1.28;
+    if(!open){g.position.x-=Math.sin(p.facing)*.66;g.position.z-=Math.cos(p.facing)*.66;}
+  }
   api.ropeKit = function(o) {
     const kit={o,coils:[]},g=new THREE.Group();g.position.set(o.x,o.y===undefined?groundAt(o.x,o.z):o.y,o.z);S.scene.add(g);
     const base=new THREE.Mesh(new THREE.BoxGeometry(2.5,.25,1.6),texMat(0x8c6943,'wood'));base.position.y=.125;g.add(base);
@@ -4981,10 +5449,13 @@
     const crossbar=new THREE.Mesh(new THREE.BoxGeometry(3.3,.18,.2),texMat(0x795735,'wood'));crossbar.position.copy(a.pivot);crossbar.castShadow=true;S.scene.add(crossbar);
     const post=new THREE.Mesh(new THREE.BoxGeometry(.18,2,.18),texMat(0x795735,'wood'));post.position.set(o.from[0],o.from[1]+1,o.from[2]+.85);S.scene.add(post);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.28,.07,6,18),mat(0xe4b957));ring.position.set(o.from[0],o.from[1]+1.5,o.from[2]+.85);S.scene.add(ring);a.ring=ring;
+    // Some routes have their own installed rope. It grants no equipment
+    // and does not change the requirements at other anchors.
+    const hasRope=p=>o.fixedRope===true||p.armor.belt||p.tools?.rope;
     a.inter=api.interact({x:o.from[0],y:o.from[1],z:o.from[2],r:1.6,vRange:.75,whileHolding:true,label:o.label||'Swing across with your rope',
-      can:p=>!p.armor.belt&&!p.tools?.rope?'Take your rope coil from the timber stand.':p.carriedBy||p.carrying||p.riding||p.seat?'Stand on foot to use the rope.':!p.onGround?'Land beside the rope marker.':!safeStanding(p,{x:a.to.x,y:a.to.y,z:a.to.z})?'The landing is not clear.':true,
+      can:p=>!hasRope(p)?'Take your rope coil from the timber stand.':p.carriedBy||p.carrying||p.riding||p.seat?'Stand on foot to use the rope.':!p.onGround?'Land beside the rope marker.':!safeStanding(p,{x:a.to.x,y:a.to.y,z:a.to.z})?'The landing is not clear.':true,
       use(p){
-        if(p.ropeSwing||(!p.armor.belt&&!p.tools?.rope)||!p.onGround||p.carriedBy||p.carrying||p.riding||p.seat)return;
+        if(p.ropeSwing||!hasRope(p)||!p.onGround||p.carriedBy||p.carrying||p.riding||p.seat)return;
         const offset=api.players().length>1?[(p.slot%2-.5)*.85,(Math.floor(p.slot/2)-.5)*.85]:[0,0];
         const end=safeStanding(p,{x:a.to.x+offset[0],y:a.to.y,z:a.to.z+offset[1]})||safeStanding(p,{x:a.to.x,y:a.to.y,z:a.to.z});if(!end)return;
         p.ropeSwing={anchor:a,start:p.pos.clone(),end,t:0};p.vel.set(0,0,0);p.onGround=false;p.standingOn=null;
@@ -5135,7 +5606,7 @@
   // Checkpoints must be dry, stable, supported and clear of walls. A role exception is not dry land.
   function safeStanding(p,point) {
     if(!point||![point.x,point.y,point.z].every(Number.isFinite))return null;
-    const B=S.level.bounds;if(point.x<B.minX+.5||point.x>B.maxX-.5||point.z<B.minZ+.5||point.z>B.maxZ-.5)return null;
+    const B=S.roomBounds||S.level.bounds;if(point.x<B.minX+.5||point.x>B.maxX-.5||point.z<B.minZ+.5||point.z>B.maxZ-.5)return null;
     const gi=groundInfo(point.x,point.z,point.y+.6),y=gi.h;
     if(S.waterY-y>.25||y<(S.level.killY===undefined?-40:S.level.killY)+1)return null;
     if(S.hazards.some(h=>h.on!==false&&(h.maxY===undefined||y<=h.maxY)&&inShape(h,point.x,point.z)))return null;
@@ -5161,7 +5632,7 @@
     const surfaces=S.platforms.filter(pl=>pl.on).map(pl=>new THREE.Vector3((pl.minX+pl.maxX)/2,pl.top,(pl.minZ+pl.maxZ)/2));
     const origin=want||S.checkpoint||spawn;surfaces.sort((a,b)=>a.distanceToSquared(origin)-b.distanceToSquared(origin));
     for(const q of surfaces){const safe=safeStanding(p,q);if(safe)return safe;}
-    const B=S.level.bounds;
+    const B=S.roomBounds||S.level.bounds;
     for(let z=B.minZ+1;z<B.maxZ;z+=3)for(let x=B.minX+1;x<B.maxX;x+=3){const safe=safeStanding(p,new THREE.Vector3(x,groundAt(x,z),z));if(safe)return safe;}
     return spawn; // campaign spawn/recovery tests exercise every level
 
@@ -5203,7 +5674,7 @@
   }
   function showGameOver() {
     S.phase='gameover';S.gameOverAge=0;S.gameOverSel=0;Audio.sfx('hit');
-    UI.gameover.innerHTML='<div class="sq-scroll" style="max-width:500px"><div class="sq-h">Out of team lives</div><div class="sq-v">Restart this level with fresh lives and equipment puzzles. Completed levels and saved verses stay saved.</div><button class="sq-big sq-focus" data-act="retry">Try this level again</button><button class="sq-big" data-act="menu">Back to menu</button></div>';
+    UI.gameover.innerHTML='<div class="sq-scroll" style="max-width:500px"><div class="sq-h">Out of team lives</div><div class="sq-v">Restart this level with fresh lives and equipment puzzles. Completed levels and saved verses stay saved.</div><button class="sq-big sq-focus" data-act="retry">Try this level again</button><button class="sq-big" data-act="menu">'+menuLabel(S.level,'Back to menu')+'</button></div>';
     UI.gameover.classList.remove('hidden');renderHUD();
   }
 
@@ -5424,22 +5895,52 @@
     updateLabel(p);
     return p;
   }
+  // Duplicate characters keep their outfits. Match a number, color and shape
+  // on each nameplate with a thin marker attached to that player's shadow.
+  const seatMarks=[['●','#76e6ff',32],['◆','#ffbd52',4],['▲','#ff9ed7',3],['⬡','#a3f09d',6]];
+  function seatMark(p){
+    const same=!p.bubble?.crew&&S.players.some(q=>q!==p&&q.joined&&!q.bubble?.crew&&q.role.id===p.role.id);
+    if(p.seatTwin===same&&p.markShadow===p.shadow)return;
+    const [symbol,color,n]=seatMarks[p.slot];
+    if(p.markShadow!==p.shadow){
+      if(p.footMark)p.shadow.add(p.footMark);
+      p.markShadow=p.shadow;
+    }
+    if(same&&!p.footMark){
+      const outer=n===3?1.04:n===4?.94:.81;
+      const m=p.footMark=new THREE.Mesh(new THREE.RingGeometry(outer-.105,outer,n,1,Math.PI/2),
+        new THREE.MeshBasicMaterial({color,depthWrite:false,transparent:true,opacity:.95}));
+      m.position.z=.018;m.renderOrder=2;p.shadow.add(m);
+    }
+    if(p.footMark)p.footMark.visible=same;
+    p.seatTwin=same;
+    p.label.style.borderColor=same?color:p.role.css;
+    p.labelName.style.color=same?color:'#fff';
+    p.labelName.setAttribute('aria-label','Player '+(p.slot+1)+' '+(p.bubble?.crew?'away':p.role.name));
+    p.labelName.dataset.seat='P'+(p.slot+1)+(p.bubble?.crew?' 🔌':same?' '+symbol:'');
+    p.label.style.setProperty('--thread',same?color:p.role.css);
+    p.labelName.textContent='P'+(p.slot+1)+' '+(p.bubble?.crew?'🔌 Away':(same?symbol+' ':'')+p.role.name);
+  }
   function updateLabel(p) {
     p.label.style.borderColor = p.role.css;
     if (!p.labelName) {
-      p.labelName = el('div', {}); p.labelAct = el('div', { class: 'sq-act' });
+      p.labelName = el('div', {class:'sq-name'}); p.labelAct = el('div', { class: 'sq-act' });
       p.label.appendChild(p.labelName); p.label.appendChild(p.labelAct);
     }
-    p.labelName.textContent = 'P' + (p.slot + 1) + ' ' + p.role.name;
+    p.seatTwin=null;seatMark(p);
     p.promptStr = null;
   }
   const ACT_KEY = { kb1:'E',kb2:'R-Shift',click:'Tap' };
   function promptActions(p) {
     if(S.phase !== 'play' || p.bubble || p.carriedBy)return [];
     if(p.ropeSwing)return [['',resolveAction(p)]];
+    if(p.kite?.course?.guide){
+      const label=p.kite.course.guide;
+      return [['',{label,status:label,ok:true,guideTarget:p.kite.course}]];
+    }
     return p.device && p.device.indexOf('gp') === 0
       ? [['Y',resolveAction(p,'use')],['B',resolveAction(p,'carry')]].filter(([,a])=>a.label)
-      : [[p.device==='vpt'&&touchUI?touchActionLabel(p).short:ACT_KEY[p.device] || 'ACT',actionInfo(p)]].filter(([,a])=>a);
+      : [[touchPrompt(p)?touchActionLabel(p).short:ACT_KEY[p.device] || 'ACT',actionInfo(p)]].filter(([,a])=>a);
   }
   function updatePrompt(p) {
     const ready=S.phase === 'play' && !p.bubble && !p.carriedBy;
@@ -5456,7 +5957,10 @@
     // In co-op the shared guide owns instructions; the world tags identify players only.
     p.labelAct.style.display=str && api.players().length===1 ? '' : 'none';
     if (str === p.promptStr) return;
-    p.promptStr=str;p.labelAct.textContent=str;
+    p.promptStr=str;
+    // The full instruction is already in the lower guide. A short tap
+    // label keeps long actions from hiding the ledge on narrow phones.
+    p.labelAct.textContent=touchPrompt(p)&&a?.ok&&!a.status?'Tap '+actions[0][0]:str;
     p.labelAct.style.opacity=actions.length && actions.every(([,a])=>!a.ok) ? '0.7' : '1';
   }
 
@@ -5595,12 +6099,12 @@
     if (p.bubble) p.mesh.userData.bubble.visible = true;
   }
   function swapRole(p, direction = 1) {
-    const taken = S.players.filter((q) => q.joined && q !== p).map((q) => q.roleIdx);
+    const taken = S.players.filter((q) => q.joined && q !== p && !q.bubble?.crew).map((q) => q.roleIdx);
     for (let k = 1; k < ROLES.length; k++) {
       const idx = (p.roleIdx + direction * k + ROLES.length) % ROLES.length;
       if (taken.indexOf(idx) < 0) {
         setRole(p, idx);
-        toast('P' + (p.slot + 1) + ' is now the ' + p.role.name + ' — ' + p.role.trait, 2500);
+        toast('P' + (p.slot + 1) + ' is now the ' + p.role.name + ' — ' + p.role.trait, 2500, 'role-'+p.slot);
         Audio.sfx('pickup');
         return;
       }
@@ -5618,7 +6122,10 @@
     if (saved && saved.role !== undefined && saved.role !== p.roleIdx && S.phase === 'lobby') setRole(p, saved.role);   // same character as last level
     if (S.phase !== 'lobby') {
       const lead = S.players.find((q) => q.joined && q !== p && !q.bubble);
-      if (lead) { p.pos.copy(lead.pos); p.pos.x += 1.5; p.lastSafe.copy(lead.lastSafe); }
+      if(S.level.crewFloat){
+        p.pos.copy(crewLanding(p,lead));p.lastSafe.copy(p.pos);
+        p.fallPeak=p.pos.y;p.fallPrev=p.pos.clone();p.vel.set(0,0,0);p.hitCd=.6;
+      }else if (lead) { p.pos.copy(lead.pos); p.pos.x += 1.5; p.lastSafe.copy(lead.lastSafe); }
       if(S.runStarted&&!S.lifeJoined[i]){S.lifeJoined[i]=true;S.teamLives=Math.min(8,S.teamLives+1);p.health=2;p.lifeEpoch=1;p.recoveryUsed=0;}
       toast('👋 Player ' + (i + 1) + ' joined!');
     }
@@ -5654,7 +6161,13 @@
     S.players.forEach((p) => {
       const here = present(p);
       if (here) { p.wasHere = p.device; p.lostSaid = false; }
-      else if (p.joined && isPad(p.device) && p.wasHere === p.device && !p.lostSaid && S.phase !== 'lobby') { p.lostSaid = true; toast('🔌 P' + (p.slot + 1) + '\'s controller stopped. Press A on any other controller (or E on the keyboard) to take over P' + (p.slot + 1) + '.', 5000); }
+      else if (p.joined && isPad(p.device) && p.wasHere === p.device && !p.lostSaid && S.phase !== 'lobby') {
+        p.lostSaid=true;
+        const help=S.level.crewFloat&&S.players.some(present)?
+          'They’ll float along. Reconnect or press A on a spare controller.':
+          'Press A on a spare controller'+(deviceInUse('kb1')?'':' or E on the keyboard')+' to take over.';
+        toast("🔌 P"+(p.slot+1)+"'s controller stopped. "+help,5000);
+      }
     });
     // Enter = second keyboard player; A/Start on an unused controller = new player
     if (pressedKeys.Enter && !deviceInUse('kb2') && S.phase === 'lobby') {
@@ -5821,12 +6334,29 @@
   }
 
   // Tricks are deliberate. A double tap of Run is separate from holding it.
+  // Two optional timed jumps after a rolling leap. Separate from red spring chains.
+  function endBounds(p){p.boundStep=0;p.boundWindow=0;}
+  function startBound(p,n,x,z){
+    p.boundStep=n;p.boundWindow=0;p.boundX=x;p.boundZ=z;
+    p.longT=n===1?.55:.38;
+    const v=n===3?19:18;
+    p.vel.x=x*v;p.vel.z=z*v;
+    if(n>1){
+      p.happyT=.45;
+      if(!S.gentleMotion)spawnPuff(p.pos.x,p.pos.y+.1,p.pos.z,n===2?0x95e5ee:0xffcc51,6);
+      Audio.sfx(n===2?'pop':'coin');
+    }
+  }
   function resetTricks(p){
+    endBounds(p);
+    if(p.kite)foldKite(p);
+    p.stompOffer=null;
     p.rollT=p.braceT=p.longT=p.popT=p.wallT=p.chain=0;
     p.slam=false;p.perch=null;p.vaultT=0;p.lastRun=null;p.lastSpring=null;
     if(p.catchNet)p.catchNet.visible=false;
   }
   function launchHelper(p,power){
+    endBounds(p);
     p.vel.y=power;p.sprung=true;p.onGround=false;p.standingOn=null;
     p.jumpBuf=p.coyote=0;p.squash=1.18;p.perch=null;
     Audio.sfx('jump');spawnPuff(p.pos.x,p.pos.y,p.pos.z,0xffd67c,5);
@@ -5842,10 +6372,18 @@
     }
     const push=Math.hypot(i.mx,i.mz),moving=push>.28;
 
+    if(p.boundStep){
+      if(i.trick||p.sprung||p.perch||p.boundX*i.mx+p.boundZ*i.mz<-.1)endBounds(p);
+      else if(p.boundWindow>0){
+        p.boundWindow=Math.max(0,p.boundWindow-dt);
+        if(!p.onGround||!p.boundWindow)endBounds(p);
+      }
+    }
     if(p.braceT&&i.jumpP&&p.onGround&&p.role.id==='shepherd'&&!p.holding)p.vaultT=.2;
     else p.vaultT=Math.max(0,(p.vaultT||0)-dt);
     if(moving||i.jumpP)p.braceT=0;
     if(i.trick){
+      if(p.kite)foldKite(p);
       if(!p.onGround&&!p.perch){
         p.slam=true;p.sprung=false;p.vel.y=-22;p.vel.x*=.22;p.vel.z*=.22;
         p.rollT=p.longT=p.jumpBuf=p.coyote=0;
@@ -5855,7 +6393,7 @@
       }else{
         p.braceT=3.5;
         // Optional field skills share the existing stationary Trick. They never complete story tasks.
-        if(p.role.id==='scribe'&&!S.level.excursion){
+        if(p.role.id==='scribe'&&!S.level.excursion&&!S.roomBounds){
           const scroll=S.fragments.filter(f=>!f.hidden&&!f.got&&f.mesh?.visible)
             .sort((a,b)=>Math.hypot(p.pos.x-a.x,p.pos.z-a.z)-Math.hypot(p.pos.x-b.x,p.pos.z-b.z))[0];
           if(scroll){S.hint={at:[scroll.x,scroll.y+.5,scroll.z],t:7};Audio.sfx('page');}
@@ -5916,6 +6454,8 @@
       p.slam=false;p.popT=.18;p.squash=.6;
       spawnPuff(p.pos.x,p.pos.y+.22,p.pos.z,0xffd987,10);Audio.sfx('land');
       p.impactAt=S.time;
+      if(!(p.stompCooldown>S.time)&&S.players.some(q=>q!==p&&present(q)))
+        p.stompOffer={at:S.time,point:p.pos.clone()};
       for(const j of S.jars)if(!j.tipped&&Math.hypot(j.x-p.pos.x,j.y-p.pos.y,j.z-p.pos.z)<3.1){
         tipJar(j,p);if(j.kind!=='basket'){j.mesh.visible=false;if(j.blob)j.blob.visible=false;}
       }
@@ -5928,7 +6468,9 @@
     m.balance=(m.balance||0)+((edge?1:0)-(m.balance||0))*Math.min(1,dt*10);
     const open=p.braceT?1.75:m.balance*1.18;
     rig.arms[0].rotation.z-=open;rig.arms[1].rotation.z+=open;
-    if(p.slam){body.rotation.x=.66;rig.arms.forEach(a=>a.rotation.x=-1.8);}
+    if(p.kite?.open){
+      rig.arms[0].rotation.z-=2.32;rig.arms[1].rotation.z+=2.32;
+    }else if(p.slam){body.rotation.x=.66;rig.arms.forEach(a=>a.rotation.x=-1.8);}
     else if(p.rollT){
       const u=1-p.rollT*2;
       p.mesh.rotation.x=0;
@@ -5941,6 +6483,10 @@
         p.mesh.position.x-=Math.sin(a)*Math.sin(p.facing);p.mesh.position.z-=Math.sin(a)*Math.cos(p.facing);
         rig.roleTool.visible=false;
       }
+    }else if(p.boundStep>1&&!p.onGround){
+      const spread=gentle?.32:p.boundStep===3?1.28:.88;
+      rig.arms[0].rotation.z-=spread;rig.arms[1].rotation.z+=spread;
+      if(!gentle)body.rotation.x+=.21;
     }else if(p.popT||p.giggleT)body.rotation.z+=.19*Math.sin(S.time*25);
     else if(!gentle&&p.idleT>2){
       const t=S.time+p.slot,look=Math.sin(t*2);
@@ -5953,10 +6499,55 @@
       }
     }
   }
+  // Never spawn on the empty side of a ledge or on a moving platform.
+  function crewLanding(p,host){
+    if(host&&present(host)&&host.onGround&&!host.bubble&&!host.carriedBy&&safeStanding(p,host.pos)){
+      for(const [dx,dz] of [[1.45,0],[-1.45,0],[0,1.45],[0,-1.45],[0,0]]){
+        const point=host.pos.clone();point.x+=dx;point.z+=dz;
+        const at=safeStanding(p,point);
+        if(at&&Math.abs(at.y-host.pos.y)<.55&&!S.players.some(q=>q!==p&&q.joined&&!q.bubble&&q.pos.distanceTo(at)<1.1))return at;
+      }
+      return host.pos;
+    }
+    return safeReturn(p,S.checkpoint||p.lastSafe);
+  }
+  // Opt-in for long animal routes. Keep the slot, equipment and replacement-pad
+  // behavior, but do not leave a vanished controller on a lift or holding a flock.
+  function updateCrew(dt){
+    for(const p of api.players()){
+      const away=!present(p)&&isPad(p.device)&&p.wasHere===p.device;
+      p.awayTime=away?(p.awayTime||0)+dt:0;
+      if(p.bubble?.crew){
+        if(!away){
+          const host=p.bubble.to;
+          // An airborne teammate or moving lift is not a respawn surface.
+          p.pos.copy(crewLanding(p,host));
+          popBubble(p,null);p.standingOn=null;
+          updateLabel(p);renderHUD();
+        }
+        continue;
+      }
+      if(p.awayTime<1.25||p.bubble||p.seat||p.riding||S.finaleDone)continue;
+      const hosts=api.activePlayers().filter(q=>present(q)&&(!q.carriedBy||q.carriedBy===p));
+      hosts.sort((a,b)=>a.pos.distanceToSquared(p.pos)-b.pos.distanceToSquared(p.pos));
+      const host=hosts[0];if(!host)continue;
+      enterBubble(p,false);
+      if(!p.bubble)continue;
+      p.bubble.crew=true;p.bubble.to=host;
+      p.standingOn=null;
+      for(const f of S.followers){
+        if(f.state!=='follow'||f.leader!==p)continue;
+        if(host.pos.distanceTo(p.pos)<24){f.leader=host;f.calm=3;}
+        else{f.state='idle';f.wasFollowing=true;f.leader=null;f.home.copy(f.pos);}
+      }
+      updateLabel(p);renderHUD();
+    }
+  }
   function updatePlayer(p, inp, dt) {
     p.mesh.rotation.x=0;
     const L = S.level;
     resetPlayerArms(p);
+    if(p.shadow.userData.aimRing)p.shadow.userData.aimRing.visible=false;
     p.inp = inp;                                                         // (a level can read the stick, e.g. to steer a ride)
     if (p.riding && (p.bubble || p.carriedBy || !p.joined)) dismount(p);
     p.mesh.visible=!!p.joined&&(!!p.bubble||p.hitCd<=0||Math.floor(p.hitCd*12)%2===0);
@@ -5994,7 +6585,16 @@
       const b = p.bubble;
       b.t += dt;
       const others = S.players.filter((q) => q.joined && q !== p && !q.bubble);
-      if(b.death){if(b.t>1.2){p.pos.copy(safeReturn(p,S.checkpoint));popBubble(p,null);}}
+      if(b.crew){
+        // A quiet passenger trails a connected player, outside puzzle and rescue logic.
+        if(!b.to||!present(b.to)||b.to.bubble)b.to=others.find(present);
+        if(b.to){
+          const q=b.to.pos,k=1-Math.exp(-dt*3.5);
+          b.x+=(q.x+(p.slot%2?1:-1)*2.15-b.x)*k;
+          b.z+=(q.z+1.7+Math.floor(p.slot/2)*2.1-b.z)*k;
+          b.y+=(q.y+2.1-b.y)*k;
+        }
+      }else if(b.death){if(b.t>1.2){p.pos.copy(safeReturn(p,S.checkpoint));popBubble(p,null);}}
       else if (!others.length) {
         if (b.t > 1.2) { p.pos.set(b.x, b.y - 2.2, b.z); popBubble(p, null); }
       } else {
@@ -6076,6 +6676,19 @@
     if (inp.run && !dragging) speed *= T.runBoost || 1.45;       // hold X (or Shift) to run
     p.running = !!inp.run && Math.hypot(inp.mx, inp.mz) > 0.3;
     if (p.stun > 0) p.stun = Math.max(0, p.stun - dt);
+    // Full touch stick also asks for sprint. Trim speed for predictable flight.
+    if(p.kite&&(inp.jump||p.kite.autoBelow!==undefined)){
+      speed=Math.min(speed,p.kite.autoBelow!==undefined?9.5:11.5);
+      // Give digital directions the same reach as a stick. Never steer a
+      // stationary pilot or override turning away from the next hoop.
+      const gate=p.kite.course.gates[p.kite.next],push=Math.hypot(inp.mx,inp.mz);
+      if(gate&&push>.54){
+        const dx=gate.position.x-p.pos.x,dz=gate.position.z-p.pos.z,len=Math.hypot(dx,dz);
+        if(len>1.25&&dx*inp.mx+dz*inp.mz>.875*len*push){
+          inp.mx=dx/len*push;inp.mz=dz/len*push;
+        }
+      }
+    }
     if(p.rollT){
       const drop=g-groundAt(p.pos.x+p.rollX,p.pos.z+p.rollZ,p.pos.y);
       const slope=drop>.06&&drop<1.3;
@@ -6100,19 +6713,38 @@
     if (p.onGround) p.coyote = T.coyote; else p.coyote -= dt;
     if (p.jumpBuf > 0 && p.coyote > 0 && !dragging) {
       if(p.rollT){
-        p.longT=.55;p.vel.x=p.rollX*18;p.vel.z=p.rollZ*18;p.rollT=0;
-      }
-      p.vel.y = p.role.jump+(p.vaultT?2.2:0);
+        startBound(p,1,p.rollX,p.rollZ);p.rollT=0;
+      }else if(p.boundWindow>0&&!inMud&&inp.mx*p.boundX+inp.mz*p.boundZ>.5){
+        const len=Math.hypot(inp.mx,inp.mz);
+        startBound(p,p.boundStep+1,inp.mx/len,inp.mz/len);
+      }else endBounds(p);
+      p.vel.y = p.role.jump+(p.vaultT?2.2:0)+(p.boundStep===3?1.65:p.boundStep===2?.7:0);
       if(p.vaultT){p.sprung=true;p.vaultT=0;playPhrase('shepherd');}
       p.onGround = false; p.coyote = 0; p.jumpBuf = 0;
       p.squash = 1.25; Audio.sfx('jump');
       spawnPuff(p.pos.x, p.pos.y, p.pos.z, surfacePuff(p), 4);
+      S.level.onTakeoff?.(p);
+    } else if (inp.jumpP && !dragging && !p.onGround && S.level.airJump?.(p)) {
+      // Only an explicit new press can spend a level's midair jump.
+      endBounds(p);
+      p.vel.y=12.2;p.jumpBuf=0;p.coyote=0;p.sprung=true;p.squash=1.16;
     }
     if (p.sprung && (p.vel.y <= 0 || p.onGround)) p.sprung = false;    // a spring launch is not cut short
     if (!inp.jump && p.vel.y > 0 && p.stun <= 0 && !p.sprung) p.vel.y *= Math.pow(T.jumpCut, dt * 10);
     const hang = inp.jump && Math.abs(p.vel.y) < 2.5 && !p.onGround ? T.apexHang : 1;   // a little float at the top: time to aim
     p.vel.y -= T.gravity * (p.vel.y < 0 ? T.fallMult : 1) * hang * dt;
     if (p.vel.y < -30) p.vel.y = -30;
+    if(p.kite){
+      const k=p.kite;
+      const automatic=k.autoBelow!==undefined;
+      k.open=!!((automatic?p.pos.y<k.autoBelow:inp.jump)&&!p.onGround&&!p.slam&&p.vel.y<0&&k.time>0);
+      if(k.open){
+        k.time-=dt;
+        p.vel.y=Math.max(automatic?-4.8:-3.25,p.vel.y);
+        // Only the drop after folding can cause a hard landing.
+        p.fallPeak=p.pos.y;
+      }
+    }
     if (!p.onGround && p.vel.y < 0 && p.stun <= 0) landingMagnet(p, inp, dt);
 
     // ---- integrate & collide ----
@@ -6137,8 +6769,11 @@
       if (landing && gi.pl && Math.abs(inp.mx) + Math.abs(inp.mz) < 0.5) { p.vel.x *= 0.25; p.vel.z *= 0.25; }   // stick the landing on a platform
       if (landing && gi.pl) {                                            // landed on the very edge: nudge onto the platform
         const pl = gi.pl;
-        p.pos.x = Math.max(pl.minX + 0.05, Math.min(pl.maxX - 0.05, p.pos.x));
-        p.pos.z = Math.max(pl.minZ + 0.05, Math.min(pl.maxZ - 0.05, p.pos.z));
+        if(pl.aimPad&&!p.carriedBy&&!p.seat){p.aimTouch=pl;p.aimAt=S.time;}
+        const settle=pl.aimPad&&tilt<=.2&&steadyFeet(p)&&S.waterY<pl.top;
+        const edge=settle ? .2 : .05;
+        p.pos.x = Math.max(pl.minX + edge, Math.min(pl.maxX - edge, p.pos.x));
+        p.pos.z = Math.max(pl.minZ + edge, Math.min(pl.maxZ - edge, p.pos.z));
       }
       if(gi.pl&&S.level.excursion==='trail'&&gi.pl.ribbonBit){
         const run=S.level.outing;
@@ -6154,6 +6789,13 @@
     if (wasGround && !p.onGround && p.vel.y <= 0 && p.pos.y - g < T.stepUp) { p.pos.y = g; p.onGround = true; }
     p.standingOn = p.onGround ? gi.pl : null;
     stuntLanding(p,prevY);
+    if(!wasGround&&p.onGround&&p.boundStep){
+      if(p.boundStep===3||inMud||!landing)endBounds(p);
+      else{
+        p.boundWindow=.23;
+        if(!S.gentleMotion)spawnPuff(p.pos.x,g+.13,p.pos.z,0x95e5ee,4);
+      }
+    }
     if(p.onGround){p.longT=0;p.wallSide=null;p.wallT=0;}
     }
     // ---- hazards ----
@@ -6290,6 +6932,8 @@
     p.shadow.scale.setScalar(Math.max(0.35, 1 - (p.pos.y - g) * 0.12));
     const air = !p.onGround && p.pos.y - g > 0.6, sm = p.shadow.material;     // in the air: the landing spot glows gold over a platform
     if (sm && sm.color) { sm.color.setHex(air && gi.pl ? 0xfbbf24 : 0x000000); sm.opacity = air ? 0.55 : 0.3; }
+
+    if(S.aimPads)landingCue(p,gi.pl);
 
     // held item follows
     if (p.holding) {
@@ -6541,7 +7185,7 @@
     if(t.id==='bread'&&!h.door.visited){h.door.visited=true;for(const p of api.players())p.health=2;Audio.sfx('door');toast('The family shares bread; everyone’s hearts are full (Acts 2:46).',3200);}
     if(t.id==='clue'){
       const clue=typeof h.door.interior.clue==='function'?h.door.interior.clue(api):h.door.interior.clue;
-      if(clue){h.pendingHint=clue;if(!h.door.roomState.clueRead){h.door.roomState.clueRead=true;a.player.servant+=2;}Audio.sfx('page');toast(clue.text,5500);if(Speech.on())Speech.say(clue.text);}
+      if(clue){h.pendingHint=clue;h.reader=a.player.slot;if(!h.door.roomState.clueRead){h.door.roomState.clueRead=true;a.player.servant+=2;}Audio.sfx('page');toast(clue.text,5500);if(Speech.on())Speech.say(clue.text);}
     }
     renderHomeUI();
   }
@@ -6590,21 +7234,20 @@
     const h=S.homeInterior;if(!h)return;h.camera.aspect=window.innerWidth/window.innerHeight;const fit=Math.max(1,1.35/h.camera.aspect);h.camera.position.set(0,.2+12.3*fit,-.4+15.9*fit);h.camera.lookAt(0,.2,-.4);h.camera.updateProjectionMatrix();h.camera.updateMatrixWorld(true);
     const hud='<div class="t">'+esc(h.door.interior.title||'A family home')+'</div><div class="row">'+(h.door.visited?'✓':'○')+' Share bread at the table</div><div class="row">'+(h.door.roomState.clueRead?'✓':'○')+' Explore the loft ledger</div><div class="small">'+api.players().map(p=>'P'+(p.slot+1)+' '+'♥'.repeat(Math.max(0,p.health))).join(' · ')+'</div><div class="small">Optional visit · supplies kept outside</div><button class="sq-btn" data-home-exit>Return outside</button>';
     if(h.hudHTML!==hud){h.hudHTML=hud;UI.hud.innerHTML=hud;}
-    const records=[],placed=[],solo=api.players().length===1;
+    const records=[],tags=[],solo=api.players().length===1;
     for(const a of h.avatars){
-      const p=a.player,t=homeActionFor(a),key=p.device&&p.device.startsWith('gp')?'Y':p.device==='vpt'&&touchUI?touchActionLabel(p).short:ACT_KEY[p.device]||'ACT';
+      const p=a.player,t=homeActionFor(a),key=p.device&&p.device.startsWith('gp')?'Y':touchPrompt(p)?touchActionLabel(p).short:ACT_KEY[p.device]||'ACT';
       const v=new THREE.Vector3(a.pos.x,a.pos.y+2.7,a.pos.z).project(h.camera);p.label.style.display='';
-      p.labelAct.textContent=t?key+': '+t.label:'';p.labelAct.style.display=t&&solo?'':'none';p.labelAct.style.opacity='1';
-      const bounds=p.label.getBoundingClientRect(),side=Math.min(bounds.width||140,window.innerWidth-12)/2+6;
-      const x=Math.max(side,Math.min(window.innerWidth-side,(v.x*.5+.5)*window.innerWidth)),height=bounds.height||(solo?42:22);let y=(-v.y*.5+.5)*window.innerHeight;
-      for(let k=0;k<placed.length;k++){const[px,py,ph]=placed[k];if(Math.abs(px-x)<140&&y>py-ph-6&&y-height<py+6){y=py-ph-6;k=-1;}}placed.push([x,y,height]);p.label.style.left=x+'px';p.label.style.top=y+'px';
+      seatMark(p);p.labelAct.textContent=t?(touchPrompt(p)?'Tap '+key:key+': '+t.label):'';p.labelAct.style.display=t&&solo?'':'none';p.labelAct.style.opacity='1';
+      tags.push({p,pane:-1,anchor:(v.x*.5+.5)*window.innerWidth,y:(.5-v.y*.5)*window.innerHeight});
       if(t&&S.phase==='play')records.push({p,key,target:'home:'+t.id,label:t.label,ok:true});
     }
+    layoutTags(tags,window.innerWidth/2);
     renderActionGuide(records);
   }
   function exitHomeInterior(){
     const h=S.homeInterior;if(!h)return;if(S.phase==='paused')togglePause();S.homeInterior=null;clearHomeTap();
-    if(h.pendingHint&&h.pendingHint.at){S.hint={at:h.pendingHint.at.slice(),t:15,route:true,getRoute:typeof h.door.interior.clue==='function'?h.door.interior.clue:null};S.objectiveTimer=0;toast(h.pendingHint.text,4500);}
+    if(h.pendingHint&&h.pendingHint.at){S.hint={at:h.pendingHint.at.slice(),t:15,route:true,listener:h.reader,getRoute:typeof h.door.interior.clue==='function'?h.door.interior.clue:null};S.objectiveTimer=0;toast(h.pendingHint.text,4500);}
     UI.help.innerHTML=h.help;UI.help.className=h.helpClass;UI.hud.style.pointerEvents=h.hudPointer;UI.timer.className=h.timerClass;api.players().forEach(p=>p.promptStr=null);
     renderHUD();renderTimer();updateCamera(0,true);updateLabels();updateActionGuide();
     const geometries=new Set(),materials=new Set();h.scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);});Object.values(roundCache).forEach(g=>h.sharedGeometries.add(g));[matCache,texMatCache,charCache].forEach(cache=>Object.values(cache).forEach(m=>h.sharedMaterials.add(m)));geometries.forEach(g=>{if(!h.sharedGeometries.has(g))g.dispose();});materials.forEach(m=>{if(!h.sharedMaterials.has(m))m.dispose();});h.labelTextures.forEach(t=>t&&t.dispose());
@@ -6734,6 +7377,8 @@
       if (f.rideInter) { f.rideInter.x = f.pos.x; f.rideInter.z = f.pos.z; f.rideInter.y = f.pos.y; }
       if (f.state === 'parked') return;
       if (f.state === 'delivered') {
+        // A level can animate a boarding route before settling into a berth.
+        if(f.board){f.board(dt);return;}
         const t = typeof f.parkAt === 'function' ? f.parkAt(f) : f.parkAt;
         if (t) {
           f.pos.x += (t[0] - f.pos.x) * Math.min(1, dt * 2);
@@ -6759,7 +7404,8 @@
         // two by two: pairs in rows behind the leader
         const row = Math.floor((k - 1) / 2), side = k % 2 ? -0.7 : 0.7;
         const fx = Math.sin(L.facing), fz = Math.cos(L.facing);
-        const tx = L.pos.x - fx * (1.8 + row * 1.4) + fz * side, tz = L.pos.z - fz * (1.8 + row * 1.4) - fx * side;
+        let tx = L.pos.x - fx * (1.8 + row * 1.4) + fz * side, tz = L.pos.z - fz * (1.8 + row * 1.4) - fx * side;
+        if(f.guidePair)[tx,tz]=f.guidePair(tx,tz,side,row);
         const dx = tx - f.pos.x, dz = tz - f.pos.z;
         const dd = Math.hypot(dx, dz);
         const d = Math.hypot(L.pos.x - f.pos.x, L.pos.z - f.pos.z);
@@ -7350,8 +7996,73 @@
     if (api.activePlayers().some((q) => q.pos.z < A.z0 - 0.5 && !q.bubble)) crossApproach();
   }
   SQ._approach = () => S.approach;
+  // A second intentional pound nearby seals the pair. Resolve after all input
+  // slots so a same-frame landing works in either order. No player is displaced.
+  function updateTeamStomp(){
+    const t=S.time;
+    const ready=[];
+    for(const p of S.players){
+      const offer=p.stompOffer;
+      if(offer){
+        if(t-offer.at>.85||S.level.solemn||S.finaleStarted||!present(p)||p.bubble||p.stun||
+           !p.onGround||p.carriedBy||p.carrying||p.holding||p.riding||p.ropeSwing||p.seat||
+           p.pos.distanceTo(offer.point)>1.8)p.stompOffer=null;
+        else ready.push(p);
+      }
+      const ring=p.stompRing;
+      if(ring&&ring.visible){
+        const u=(t-ring.userData.start)/.55;
+        if(u>=1)ring.visible=false;
+        else{
+          ring.scale.setScalar(S.gentleMotion?1:1+5*u);
+          ring.material.opacity=.82*(1-u);
+        }
+      }
+    }
+    for(const p of ready){
+      if(!p.stompOffer)continue;
+      const a=p.stompOffer.point;
+      const q=ready.find(other=>other!==p&&other.stompOffer&&
+        Math.abs(a.y-other.stompOffer.point.y)<1.2&&a.distanceTo(other.stompOffer.point)<5.5);
+      if(!q)continue;
+      const points=[a,q.stompOffer.point];
+      for(const player of [p,q]){
+        const point=player.stompOffer.point;
+        player.stompOffer=null;player.stompCooldown=t+3;player.happyT=.8;
+        if(!player.stompRing){
+          const m=new THREE.Mesh(new THREE.RingGeometry(.92,1,40),
+            new THREE.MeshBasicMaterial({color:0xffdd6a,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+          m.rotation.x=-Math.PI/2;S.scene.add(m);player.stompRing=m;
+        }
+        const ring=player.stompRing;
+        ring.position.copy(point);ring.position.y+=.09;
+        ring.userData.start=t;ring.material.opacity=.82;ring.scale.setScalar(1);ring.visible=true;
+      }
+      const reaches=(x,y,z)=>points.some(pt=>Math.abs(pt.y-y)<1.45&&Math.hypot(pt.x-x,pt.z-z)<=6);
+      for(const c of S.critters||[]){
+        if(c.off||c.mode==='hop'||(c.state!=='warn'&&c.state!=='charge')||!reaches(c.pos.x,c.pos.y,c.pos.z))continue;
+        c.state='tired';c.t=0;
+        if(c.alert)c.alert.visible=false;
+      }
+      for(const j of S.jars){
+        if(j.tipped||!reaches(j.x,j.y,j.z))continue;
+        tipJar(j,p);
+        if(j.kind!=='basket'){j.mesh.visible=false;if(j.blob)j.blob.visible=false;}
+      }
+      if(S.teamStomp?.at!==t)S.teamStomp={at:t,slots:[],points:[]};
+      S.teamStomp.slots.push(p.slot,q.slot);
+      S.teamStomp.points.push(...points);
+      Audio.cue('help');
+      if(!S.taughtStomp){
+        S.taughtStomp=true;
+        toast('Team stomp! Nearby pots pop and charging animals stop for a rest.',3300);
+      }
+    }
+  }
   function updateGadgets(dt) {
     updateApproach();
+    for(const c of S.kiteRuns||[])c.update();
+    updateTeamStomp();
     updateCritters(dt); updateDarkness(dt);
     const act = S.players.filter((p) => p.joined && !p.bubble);
     for (const c of S.crumbles) {
@@ -7592,7 +8303,8 @@
       '1-1':'grove -18 12 1.2 | falls 13 17 1.1 | grove 23 14 .8',
       '1-2':'falls -20 15 .8 | grove -10 19 1 | peak 21 25 .9',
       '1-3':'ship -14 19 1.15 | peak 17 22 1.2 | pine 9 14 .7',
-      '1-4':'peak -18 23 1.1 | bow 0 27 1.05 | pine 14 15 .96',
+      // The rainbow in 1-4 belongs to the gathering, not the static horizon.
+      '1-4':'peak -18 23 1.1 | pine 14 15 .96',
       '1-5':'zig -14 19 1.34 | town 12 20 .83 | clay 23 24 1.1',
       '2-1':'camp -14 17 1.2 | camp -23 22 .85 | peak 17 18 .84',
       '2-4':'peak -16 19 1.21 | grove 19 19 .82 | peak 10 25 .61',
@@ -7654,7 +8366,7 @@
       const limestone=night?0xa49495:0xe4c59b,tile=0xb75d39,shade=night?0x5a5067:0x926456;
       const shape=(kind,u,v,d,a,b,c,color,roll=0)=>add(kind,x+s*u,base+s*v,z+s*d,s*a,s*b,s*c,color,roll);
       const block=(...args)=>shape(0,...args),rock=(...args)=>shape(1,...args),post=(...args)=>shape(2,...args);
-      if(key!=='ship'&&key!=='bow'){
+      if(key!=='ship'){
         const depth=Math.max(10,(2-(S.islandFloor??-17))/s);
         // A broad foothill and a shelf under the soil prevent pedestal-shaped outcrops.
         const bank=desert?0xa57859:0x4b7669, grass=desert?0xd09960:0x79a151;
@@ -7685,11 +8397,6 @@
           for(let i=-2;i<=2;i++){
             const h=key==='peak'?16-4*Math.abs(i):11+2*Math.cos(i*3);
             rock(i*3,0,0,4.84,h,5.2,desert?sand[(i+2)%3]:[0x767b89,0x646d77,0x87898a][(i+2)%3]);
-          }break;
-        case 'bow':
-          for(let k=0;k<5;k++)for(let i=0;i<=30;i++){
-            const a=(i/30*1.32-.16)*Math.PI,r=16-k*.79;
-            shape(3,r*Math.cos(a),r*Math.sin(a),0,.84,2.3,.48,[0xe99c81,0xf4c474,0xb3da82,0x70bace,0xb397cd][k],a);
           }break;
         case 'palm':
           for(const d of [-1,1]){
@@ -8467,12 +9174,25 @@
     if (entering && S.level.storyScene) S.level.storyScene(api, pg, st.again);
     if (st.spokenI !== st.i) { st.spokenI = st.i; if (Speech.on()) speakPage(pg); S.stats.pages++; S.stats.chars += ((pg.title || '') + (pg.text || '') + (pg.connection ? pg.connection.text : '') + (pg.bridge ? pg.bridge.text : '')).length; S.stats.cards.push(pg.ref || pg.title || (pg.text || '').slice(0, 30)); }
     UI.story.classList.toggle('sq-scene-reading',!!(S.readingShot || (pg.scene&&S.level.storyScene)));
+    const previousScroll=UI.story.querySelector('.sq-story-copy')?.scrollTop;
     UI.story.innerHTML = '<div class="sq-scroll' + (turned ? ' sq-turn' : '') + '" style="max-width:640px">' +
-      chapterBridgeHTML(pg.bridge) + (S.level.recall && (S.readingShot || pg.scene || pg.bridge || pg.connection) ? chapterEmblem(S.level.recall.kind) : pg.art ? '<div style="font-size:64px;line-height:1.2">' + pg.art + '</div>' : '') +
-      (pg.title ? '<div class="sq-h">' + esc(pg.title) + '</div>' : '') + body + bibleConnectionHTML(pg.connection) +
-      '<div style="margin-top:12px"><button class="sq-big" data-act="next">' + (st.i < st.pages.length - 1 ? 'Next ▶' : 'Continue ▶') +
+      '<div class="sq-story-copy">' + chapterBridgeHTML(pg.bridge) + (S.level.recall && (S.readingShot || pg.scene || pg.bridge || pg.connection) ? chapterEmblem(S.level.recall.kind) : pg.art ? '<div class="sq-page-art" style="font-size:64px;line-height:1.2">' + pg.art + '</div>' : '') +
+      (pg.title ? '<div class="sq-h">' + esc(pg.title) + '</div>' : '') + body + bibleConnectionHTML(pg.connection) + '</div>' +
+      '<div class="sq-story-actions" style="margin-top:12px"><button class="sq-big" data-act="next">' + (st.i < st.pages.length - 1 ? 'Next ▶' : 'Continue ▶') +
       '</button><button class="sq-big sq-say" data-act="speak" title="Read it to me (RT / Q)">🔊</button></div>' + readyChips() + '<div class="sq-tag" style="margin-top:6px">' + (st.again ? 'Reading again • ' : '') + (st.i + 1) + ' / ' + st.pages.length +
       ({ all: ' • everyone press A / Space when you have read it', p1: ' • Player 1 turns the page', any: ' • Space / A' })[readerMode()] + '</div><div class="sq-readbar"><div></div></div></div>';
+    // In all-reader mode, repainting ready chips should not send a
+    // sibling back to the beginning of a long passage.
+    const copy=UI.story.querySelector('.sq-story-copy');
+    if(!entering&&previousScroll)copy.scrollTop=previousScroll;
+    const mark=()=>copy.classList.toggle('has-more',copy.scrollHeight-copy.clientHeight-copy.scrollTop>2);
+    copy.addEventListener('scroll',mark);
+    // The text panel can change height on rotation or when a sibling joins.
+    if(typeof ResizeObserver!=='undefined'){
+      if(UI.readingSize)UI.readingSize.disconnect();
+      UI.readingSize=new ResizeObserver(mark);UI.readingSize.observe(copy);
+    }
+    mark();
     updateReadBar();
   }
   // a short wait so the words get read (longer cards wait longer, never more than 3 seconds)
@@ -8667,7 +9387,11 @@
   }
   function updateBeacon(dt) {
     S.objectiveTimer -= dt;
-    if(S.hint&&S.hint.route&&S.hint.getRoute){const next=S.hint.getRoute(api);if(next&&next.at)S.hint.at=next.at.slice();}
+    if(S.hint?.route&&S.hint.getRoute){
+      const next=S.hint.getRoute(api)?.at;
+      if(Array.isArray(next)&&next.length===3&&next.every(Number.isFinite))S.hint.at=next.slice();
+      else {S.hint=null;S.objectiveTimer=0;}
+    }
     if (S.hint) { S.hint.t -= dt; const h = S.hint.at, f = !S.hint.route&&S.fragments.concat(S.leaves).find((q) => Math.abs(q.x - h[0]) < 0.01 && Math.abs(q.z - h[2]) < 0.01); if (S.hint.t <= 0 || (f && f.got)) { S.hint = null; S.objectiveTimer = 0; } }
     if (S.objectiveTimer <= 0) {
       S.objectiveTimer = 0.4;
@@ -8904,38 +9628,110 @@
   function updateLabels() {
     const w = window.innerWidth / 2, h = window.innerHeight / 2;
     const v = new THREE.Vector3();
-    const placed = [],edgePlaced=[],coop=api.players().length>1;
+    const tags=[],edgePlaced=[],coop=api.players().length>1;
     S.players.forEach((p) => {
       if(p.edge)p.edge.hidden=true;
       if (!p.joined) return;
+      seatMark(p);
       const pane=S.dual?S.dual.findIndex(a=>a.members.includes(p)):-1;
-      v.set(p.pos.x, p.pos.y + 2.9, p.pos.z).project(pane<0?S.camera:S.dual[pane].camera);
+      v.set(p.pos.x, p.pos.y + (p.kite?.open?4.32:2.9), p.pos.z).project(pane<0?S.camera:S.dual[pane].camera);
       if(pane>=0)v.x=(v.x+(pane===0?-1:1))*.5;
       if(p.edge&&coop&&S.phase==='play'&&!S.homeInterior&&(v.z>1||Math.abs(v.x)>.90||Math.abs(v.y)>.88)){
         const flip=v.z>1?-1:1,dx=v.x*flip,dy=-v.y*flip,angle=Math.atan2(dy,dx),dirs=['→','↘','↓','↙','←','↖','↑','↗'];
         let x=Math.max(40,Math.min(window.innerWidth-40,w+dx*w)),y=Math.max(40,Math.min(window.innerHeight-85,h+dy*h));
         const hud=UI.hud.getBoundingClientRect();if(x<hud.right+40&&y<hud.bottom+22)y=hud.bottom+26;
         y=Math.min(window.innerHeight-85,y);for(const a of edgePlaced)if(Math.abs(a[0]-x)<85&&Math.abs(a[1]-y)<30)y=Math.max(32,y-32);
-        edgePlaced.push([x,y]);p.edge.hidden=false;p.edge.style.left=x+'px';p.edge.style.top=y+'px';p.edge.style.setProperty('--player-color',p.role.css);
+        edgePlaced.push([x,y]);p.edge.hidden=false;p.edge.style.left=x+'px';p.edge.style.top=y+'px';p.edge.style.setProperty('--player-color',p.seatTwin?seatMarks[p.slot][1]:p.role.css);
         p.edge.textContent='P'+(p.slot+1)+' '+dirs[(Math.round(angle/(Math.PI/4))+8)%8];p.edge.setAttribute('aria-label','Player '+(p.slot+1)+' near the screen edge');
         p.label.style.display='none';p.targetRing.visible=false;p.destRing.visible=false;return;
       }
       if (v.z > 1) { p.label.style.display = 'none'; p.targetRing.visible = false; p.destRing.visible = false; return; }
       p.label.style.display = '';
       updatePrompt(p);
-      const bounds=p.label.getBoundingClientRect(),side=Math.min(bounds.width||140,window.innerWidth-12)/2+6;
-      const low=pane===1?w:0,high=pane===0?w:window.innerWidth;
-      const x=Math.max(low+side,Math.min(high-side,v.x*w+w));
-      let y = -v.y * h + h;
-      const height=bounds.height || 22+(p.labelAct.style.display!=='none'&&p.promptStr ? p.promptStr.split('\n').length*16 : 0);
-      for (let k=0;k<placed.length;k++) { // Keep nearby player names apart.
-        const [px,py,ph]=placed[k];
-        if(Math.abs(px-x)<140 && y>py-ph-6 && y-height<py+6){y=py-ph-6;k=-1;}
-      }
-      placed.push([x,y,height]);
-      p.label.style.left = x + 'px';
-      p.label.style.top = y + 'px';
+      tags.push({p,pane,anchor:v.x*w+w,y:h-v.y*h});
     });
+    layoutTags(tags,w);
+  }
+
+  // A close group reads left to right. Collapse just those names to seat
+  // numbers, keeping twin symbols and a short thread to the right player.
+  function layoutTags(tags,w){
+    if(tags.length===1&&!tags[0].p.nearTag){
+      const {p,pane,anchor,y}=tags[0],bounds=p.label.getBoundingClientRect();
+      const half=Math.min(bounds.width||140,window.innerWidth-12)/2+6,left=pane===1?w:0,right=pane===0?w:w*2;
+      p.label.style.left=Math.max(left+half,Math.min(right-half,anchor))+'px';
+      p.label.style.top=Math.max(bounds.height+5,y)+'px';
+      return;
+    }
+    for(const t of tags){
+      const close=tags.some(other=>{
+        if(t===other||t.pane!==other.pane)return false;
+        const keep=t.p.nearTag&&other.p.nearTag;
+        return Math.abs(t.anchor-other.anchor)<(keep?129:110)&&Math.abs(t.y-other.y)<(keep?43:32);
+      });
+      t.close=close;
+    }
+    for(const t of tags){
+      if(t.p.nearTag===t.close)continue;
+      t.p.nearTag=t.close;
+      t.p.label.classList.toggle('sq-near',t.close);
+    }
+    // Read dimensions in one pass before placing any tags. Pack overlapping
+    // intervals in the same camera pane, preserving gaps between distant tags.
+    for(const t of tags){
+      const bounds=t.p.label.getBoundingClientRect();
+      t.h=bounds.height||23;
+      t.half=Math.min(bounds.width||140,window.innerWidth-12)/2+2;
+      t.bottom=Math.max(t.h+5,t.y);
+    }
+    const rows=[];
+    for(const t of tags.sort((a,b)=>a.y-b.y||a.p.slot-b.p.slot)){
+      let row=rows.find(r=>r.pane===t.pane&&r.bottom+4>t.bottom-t.h);
+      if(!row){row={pane:t.pane,bottom:t.bottom,members:[]};rows.push(row);}
+      row.bottom=Math.max(row.bottom,t.bottom);row.members.push(t);
+    }
+    for(const {pane,members} of rows){
+      const left=pane===1?w+4:4,right=pane===0?w-4:w*2-4;
+      members.sort((a,b)=>a.anchor-b.anchor||a.p.slot-b.p.slot);
+      // Pool adjacent tags until the whole group fits around its average.
+      const groups=[];
+      for(const t of members){
+        let g={items:[t],sum:t.anchor,width:t.half*2,mid:t.anchor};
+        while(groups.length){
+          const prev=groups[groups.length-1];
+          if(prev.mid+prev.width/2<=g.mid-g.width/2)break;
+          groups.pop();g.items=prev.items.concat(g.items);g.sum+=prev.sum;g.width+=prev.width;
+          g.mid=g.sum/g.items.length;
+        }
+        groups.push(g);
+      }
+      let cursor=left,remaining=groups.reduce((n,g)=>n+g.width,0);
+      if(remaining>right-left){
+        // Very narrow panes and the first frame before fonts have measured.
+        let bottom=Math.max(...members.map(t=>t.bottom));
+        for(const t of members){
+          t.p.label.style.left=((left+right)/2)+'px';
+          t.p.label.style.top=Math.max(t.h+4,bottom)+'px';
+          t.p.label.style.setProperty('--tail','0px');
+          bottom-=t.h+4;
+        }
+        continue;
+      }
+      for(const g of groups){
+        cursor=Math.max(cursor,Math.min(right-remaining,g.mid-g.width/2));
+        remaining-=g.width;
+        for(const t of g.items){
+          const x=cursor+t.half,style=t.p.label.style;
+          cursor+=2*t.half;
+          style.left=Math.round(x)+'px';style.top=Math.round(t.bottom)+'px';
+          if(t.close){
+            const dx=t.anchor-x;
+            style.setProperty('--tail',Math.round(Math.min(46,Math.hypot(dx,9)))+'px');
+            style.setProperty('--tilt',Math.atan2(-dx,9).toFixed(2)+'rad');
+          }
+        }
+      }
+    }
   }
 
   /* -------------------------------------------------------------------
@@ -8959,7 +9755,7 @@
       return;
     }
     if (S.finaleDone) return;
-    const ps = api.players();
+    const ps = api.walkingParty();
     const allIn = ps.length > 0 && ps.every((p) => !p.bubble && F.inZone(p));
     if (!allIn && !S.finaleT) return;
     S.finaleT += dt;
@@ -9021,17 +9817,34 @@
     const found=(S.discoveries||[]).filter(d=>d.found).concat(S.fieldPlay?.collect||[]);
     const discoveries=found.length?'<div>🔎 Discoveries: '+found.map(d=>esc(d.name)).join(' · ')+'</div>':'';
     const category=setting('records')==='1'&&!L.solemn&&!L.practice?'<div style="font-size:12px">Team record · '+Object.keys(S.lifeJoined||{}).length+(Object.keys(S.lifeJoined||{}).length===1?' player · ':' players · ')+(S.lifeMode==='practice'?'Practice':'Adventure')+'</div>':'';
-    const scores = '<div style="font-size:17px;font-weight:bold">'+SQ.icon('heart','#ef7461')+' What we did together</div>' + done + extra + discoveries + category +
+    const scores = '<div style="font-size:17px;font-weight:bold">'+SQ.icon('heart','#ef7461')+' What we did together</div>' + done + extra + discoveries +
+      (S.newPlume?'<div data-pip-award>World '+S.newPlume+' feather earned · See Pip’s book in Family outings</div>':'') + category +
       '<div style="margin-top:6px">Team Servant\'s Towel: <b>' + teamTowel + '</b> points</div>' + timeLine +
       (ps.length > 1 ? '<div style="font-size:12px;margin-top:2px">Thank you, helpers! ' + helpers + '</div>' : '');
     const E = L.ending || {};
     const quiz = (L.quiz || []).map((q, qi) =>
-      (L.recall ? '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;color:#684523;font:bold 14px Georgia">'+chapterEmblem(L.recall.kind)+'<span>'+esc(L.recall.place)+'</span></div>' : '') +
-      '<div class="sq-q">' + (qi + 1) + '. ' + esc(q.q) + (q.ref ? ' <span style="font-weight:normal;font-size:12px">(' + esc(q.ref) + ')</span>' : '') + '</div>' +
+      '<section class="sq-question" aria-labelledby="sq-q-'+qi+'">'+
+      (L.recall ? '<div class="sq-place">'+chapterEmblem(L.recall.kind)+'<span>'+esc(L.recall.place)+'</span></div>' : '') +
+      '<div class="sq-q" id="sq-q-'+qi+'">' + (qi + 1) + '. ' + esc(q.q) + (q.ref ? ' <span style="font-weight:normal;font-size:12px">(' + esc(q.ref) + ')</span>' : '') + '</div>' +
       q.options.map((o, oi) => '<button class="sq-opt" data-q="' + qi + '" data-o="' + oi + '">' + 'ABCD'[oi] + ') ' + esc(o) + '</button>').join('') +
-      '<div class="sq-fb" id="sq-fb-' + qi + '"></div>').join('');
-    const tableau=L.solemn?'':'<div class="reunion">'+ps.map(p=>'<div>'+castCard(p)+'<b>P'+(p.slot+1)+' · '+p.role.name+'</b><br>'+esc(p.lastHelp?'Thanks '+p.lastHelp:p.servant?p.servant+' teamwork points':'Reached the finish')+'</div>').join('')+'</div>';
-    UI.results.innerHTML = '<div class="sq-scroll '+(L.solemn?'quiet':'unroll')+'">' + tableau +
+      '<div class="sq-fb" role="status" id="sq-fb-' + qi + '"></div></section>').join('');
+    const contribution=p=>{
+      const cup=L.outing?.cup;
+      if(cup){
+        const g=cup.goals[p.slot],a=cup.assists[p.slot];
+        return [g?g+(g===1?' goal':' goals'):'',a?a+(a===1?' assist':' assists'):''].filter(Boolean).join(' · ')||'On the team';
+      }
+      const bonus=L.teamContribution?.(p);
+      if(bonus)return bonus;
+      const fish=L.outing?.reef?.credit[p.slot];
+      if(fish)return fish+' fish guided';
+      const suns=L.outing?.climb?.credit[p.slot];
+      if(suns)return suns+(suns===1?' sun for the team':' suns for the team');
+      return p.lastHelp?'Thanks '+p.lastHelp:p.servant?p.servant+' teamwork points':'Reached the finish';
+    };
+    const tableau=L.solemn?'':'<div class="reunion">'+ps.map(p=>'<div>'+castCard(p)+'<b>P'+(p.slot+1)+' · '+p.role.name+'</b><br>'+esc(contribution(p))+'</div>').join('')+'</div>';
+    UI.results.innerHTML = '<div class="sq-scroll '+(L.solemn?'quiet':'unroll')+(L.practice?' sq-quick':'')+'">' +
+      (L.practice?'<div class="sq-recap" tabindex="0" aria-label="Team results">':'') + tableau +
       '<div class="sq-tagline">'+chapterEmblem(L.recall?.kind||(['','garden','grain','sea','harvest','lamp','sea','lamp','lamp'][Number(L.id.split('-')[0])]||'lamp'))+
       '<div class="sq-tag">' + esc(L.world) + (L.solemn ? ': remember' : ' complete!') + '</div></div>' +
       (E.verse ? '<div class="sq-h" style="font-size:22px">“' + esc(E.verse.text) + '”</div><div class="sq-r">— ' + esc(E.verse.ref) + ' (KJV)</div>' : '') +
@@ -9041,39 +9854,56 @@
       '<div class="sq-scores">' + scores +
       '<div style="font-size:12px;font-style:italic;margin-top:4px">“And whosoever of you will be the chiefest, shall be servant of all.” (Mark 10:44)</div>' +
       '<div style="margin-top:6px">' + SQ.icon('leaf','#87bd73') + ' ' + S.leafCount + '/' + S.leaves.length + ' &nbsp; ' + SQ.icon('scroll')+' ' + S.fragCount + '/' + S.fragments.length + ' fragments</div></div>') +
-      (quiz ? '<div><button class="sq-big" data-act="review">'+SQ.icon('book')+' Scroll Review · A / Space</button></div>'+quiz : '') +
+      (quiz ? '<div><button class="sq-big" data-act="review">'+SQ.icon('book')+' Scroll Review'+(ps.some(touchPrompt)?'':ps.some(p=>p.device?.startsWith('gp'))?' · A':' · Space')+'</button></div>'+
+        '<div class="sq-progress" role="status">'+L.quiz.map(()=>'<i aria-hidden="true"></i>').join('')+'<span>0 / '+L.quiz.length+'</span></div>'+quiz : '') +
       (!L.practice&&!L.solemn&&window.SQ_BUILD?.edition!=='demo'&&loadProgress().levels[L.id]?.done?'<button class="sq-big" data-act="trail">Explore the secret trail</button>':'')+
-      '<div style="margin-top:12px"><button class="sq-big" data-act="next">'+(L.excursion?'Family outings':window.SQ_BUILD&&SQ_BUILD.edition==='demo'?'Demo menu':'Continue ▶')+'</button><button class="sq-big" data-act="again">Play again</button><button class="sq-big" data-act="menu">Menu</button></div></div>';
+      (L.practice?'</div>':'')+
+      '<div class="sq-result-controls"><button class="sq-big" data-act="next">'+nextText(L)+'</button><button class="sq-big" data-act="again">Play again</button><button class="sq-big" data-act="menu">Menu</button></div></div>';
     UI.results.classList.remove('hidden');
     quizState = { q: 0, o: 0, answered: {}, reading:true };
-    if(L.excursion)UI.results.querySelector('[data-act="again"]').classList.add('sq-focus');
+    if(L.practice)UI.results.querySelector(L.nightResult?'[data-act="next"]':'[data-act="again"]').classList.add('sq-focus');
     UI.results.querySelector('.sq-scroll').scrollTop=0;
     UI.results.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if(b.dataset.act==='trail'){saveSetup();leave('practice.html?trail='+encodeURIComponent(L.id));return;}
+      if(b.dataset.act==='trail'){saveSetup(true);leave('practice.html?trail='+encodeURIComponent(L.id));return;}
       if (b.dataset.act==='review'){quizState.reading=false;focusQuiz();return;}
       if (b.classList.contains('sq-opt')) answerQuiz(+b.getAttribute('data-q'), +b.getAttribute('data-o'));
-      else if (b.getAttribute('data-act') === 'again') { saveSetup(); leave(); }
+      else if (b.getAttribute('data-act') === 'again') { saveSetup(true); leave(); }
       else if (b.getAttribute('data-act') === 'next') goNext();
-      else if (b.getAttribute('data-act') === 'menu') goMenu();
+      else if (b.getAttribute('data-act') === 'menu') goMenu(true);
     };
   }
   function focusQuiz() {
-    const done = Object.keys(quizState.answered).length >= S.level.quiz.length;
-    UI.results.querySelectorAll('.sq-opt').forEach((b) => {
-      const on = !done && +b.getAttribute('data-q') === quizState.q && +b.getAttribute('data-o') === quizState.o;
-      b.classList.toggle('focus', on);
-      if (on && b.scrollIntoView) b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const count=Object.keys(quizState.answered).length,done=count===S.level.quiz.length;
+    const host=UI.results,scroll=host.querySelector('.sq-scroll');
+    const meter=host.querySelector('.sq-progress');
+    meter.querySelector('span').textContent=count+' / '+S.level.quiz.length+(done?' · Review complete':'');
+    meter.querySelectorAll('i').forEach((dot,i)=>dot.classList.toggle('on',!!quizState.answered[i]));
+    host.querySelectorAll('.sq-question').forEach((card,i)=>{
+      card.classList.toggle('current',!done&&quizState.q===i);
+      card.classList.toggle('solved',!!quizState.answered[i]);
     });
-    const menuBtn = UI.results.querySelector('[data-act="next"]');
-    if (menuBtn) {
-      menuBtn.classList.toggle('sq-focus', done);
-      if (done && menuBtn.scrollIntoView) menuBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
+    let active;
+    host.querySelectorAll('.sq-opt').forEach(b=>{
+      const on=!done&&+b.dataset.q===quizState.q&&+b.dataset.o===quizState.o;
+      b.classList.toggle('focus',on);
+      if(on)active=b;
+    });
+    const next=host.querySelector('[data-act="next"]');
+    host.querySelectorAll('.sq-result-controls button,[data-act=trail]').forEach(b=>b.classList.toggle('sq-focus',done&&b===next));
+    // Keep the passage, answers and feedback together on a short screen.
+    // At large type sizes follow the active option instead of clipping it.
+    const card=active?.closest('.sq-question');
+    const target=card&&card.offsetHeight+12<=scroll.clientHeight?card:(active||next);
+    target.scrollIntoView?.({block:done?'nearest':'center',behavior:S.gentleMotion?'auto':'smooth'});
   }
   function answerQuiz(qi, oi) {
     quizState.reading=false;
+    // Re-read any question, including one the family already answered.
+    // A pointer click does not move the controller onto a wrong answer.
+    if(quizState.q!==qi){quizState.q=qi;quizState.o=0;}
+    delete quizState.answered[qi];
     const q = S.level.quiz[qi];
     UI.results.querySelectorAll('.sq-opt[data-q="' + qi + '"]').forEach((b) => {
       const o = +b.getAttribute('data-o');
@@ -9083,14 +9913,28 @@
     });
     const fb = document.getElementById('sq-fb-' + qi);
     const explanation=q.explain || S.level.recall?.answers?.[qi] || '';
-    if (oi === q.answer) { fb.textContent = '✅ Correct! ' + explanation; Audio.sfx('coin'); quizState.answered[qi] = true; if (qi < S.level.quiz.length - 1) { quizState.q = qi + 1; quizState.o = 0; } }
+    if (oi === q.answer) {
+      fb.textContent='✅ Correct! '+explanation;Audio.sfx('coin');quizState.answered[qi]=true;
+      // Touch can start anywhere. Hand the controller the next unfinished
+      // question, wrapping around when a child started at the bottom.
+      for(let k=1;k<S.level.quiz.length;k++){
+        const next=(qi+k)%S.level.quiz.length;
+        if(!quizState.answered[next]){quizState.q=next;quizState.o=0;break;}
+      }
+    }
     else { fb.textContent = 'Not quite — look at ' + (q.ref || 'the verse') + ' again!' + (S.level.recall?' '+explanation:''); Audio.sfx('error'); }
     focusQuiz();
   }
   function quizInput(inp) {
-    if(S.level.excursion||quizState&&S.level.quiz?.length&&Object.keys(quizState.answered).length>=S.level.quiz.length){
+    if(S.level.practice||quizState&&S.level.quiz?.length&&Object.keys(quizState.answered).length>=S.level.quiz.length){
       const buttons=[...UI.results.querySelectorAll('button[data-act]:not([data-act="review"])')];
       const old=buttons.findIndex(b=>b.classList.contains('sq-focus'));
+      const recap=(inp.up||inp.down)&&UI.results.querySelector('.sq-recap');
+      if(recap&&recap.scrollHeight>recap.clientHeight+1){
+        const before=recap.scrollTop;
+        recap.scrollTop+=inp.down?100:-100;
+        if(before!==recap.scrollTop)return;
+      }
       if(inp.left||inp.right||inp.up||inp.down){
         const next=(Math.max(0,old)+(inp.left||inp.up?-1:1)+buttons.length)%buttons.length;
         buttons.forEach((b,j)=>b.classList.toggle('sq-focus',j===next));
@@ -9195,7 +10039,9 @@
     try {
       const all = loadProgress();
       const prev = all.levels[L.id] || {};
-      const key=teamRecordKey(),records=Object.assign({},prev.teamRecords||{}),tm=Math.round(S.finishTime===undefined?(S.runTime||0):S.finishTime);
+      const plume=!L.solemn&&window.SQ_BUILD?.edition!=='demo'&&S.fragments.length&&S.fragCount===S.fragments.length
+        ?SQ.pip.book(all).find(row=>row.world===Number(L.id[0])&&!row.earned&&row.pages.some(c=>c.id===L.id)):null;
+      const key=teamRecordKey()+(L.recordVariant?':'+L.recordVariant:''),records=Object.assign({},prev.teamRecords||{}),tm=Math.round(S.finishTime===undefined?(S.runTime||0):S.finishTime);
       S.prevBestTime=setting('records')==='1'&&records[key]?records[key].seconds:null;
       if(setting('records')==='1'&&!L.solemn){const old=records[key]||{};records[key]={seconds:Math.min(Number.isFinite(old.seconds)?old.seconds:1e9,tm),plays:(old.plays||0)+1};}
       const discovered=[...new Set((Array.isArray(prev.discovered)?prev.discovered:[]).concat((S.discoveries||[]).filter(d=>d.found).map(d=>d.id)))];
@@ -9216,9 +10062,11 @@
         const curios=all.curios||(all.curios={});
         curios[L.id]=[...new Set([...(Array.isArray(curios[L.id])?curios[L.id]:[]),...S.fieldPlay.collect.map(c=>c.name)])];
       }
+      if(hasArkChoice(L))all.levels[L.id].lastEdition=longArk(L)?'three-decks':'original';
       all.last = L.id;                                                   // the menu's Continue / Play again
       const before = totalStars();
-      persistProgress(all);
+      const saved=persistProgress(all);
+      if(plume&&saved!==false)S.newPlume=plume.world;
       const after = totalStars(), fresh = OUTFITS.filter((o) => o.stars > before && o.stars <= after);
       if (fresh.length) { S.newOutfit = fresh[fresh.length - 1]; setTimeout(() => toast('👘 New outfit: ' + S.newOutfit.icon + ' ' + S.newOutfit.name + '! Choose it in Family settings.', 4000), 1500); }
     } catch (e) { /* private window or blocked storage: just don't save */ }
@@ -9228,19 +10076,389 @@
     ['pots','Clay Pot Pop','1-1','Roll or land a ground pound to pop the painted pots.'],
     ['flock','Sheep Roundup','1-3','Call the sheep and bring them into the green pen.'],
     ['caravan','Camel Slalom','2-2','Mount a camel and ride through each gold arch.'],
-    ['vault','Cliffside Climb','3-6','Jump between the striped cliffs to collect the pennants.'],
+    ['vault','Cliffside Climb','3-6','Jump onto eight striped ledges. Land on three suns for a camp badge.'],
     ['harvest','Harvest Sprint','4-1','Run through the barley and jump over the sweepers.'],
     ['treasure','Lantern Seekers','5-7','Search the tent village for six hidden lanterns.'],
     ['relay','Rooftop Relay','6-3','Take turns touching the gold rings above the awnings.'],
     ['fish','Cast Away','6-4','Stand by the pool and press Use when a fish enters the gold ring.']
   ];
+  // Pip belongs to the family game, never to the cast of a Scripture scene.
+  // The book is derived from existing scroll records, including older saves.
+  const plumeColors=[0x19b8bb,0xe98a34,0x628ce9,0x73b859,0xda6191,0x8466d5,0xc87854,0xf2bd39];
+  SQ.pip={
+    enabled:()=>setting('pip')==='1',
+    change(on){setSetting('pip',on?'1':'0');return this.enabled();},
+    book(save){
+      return plumeColors.map((color,i)=>{
+        const pages=CAMPAIGN_ORDER.filter(([id])=>+id[0]===i+1).map(([id,url,name])=>{
+          const r=save?.levels?.[id],total=Number.isSafeInteger(r?.fragTotal)&&r.fragTotal>0?r.fragTotal:0;
+          const got=Number.isSafeInteger(r?.frags)?Math.min(total,Math.max(0,r.frags)):0;
+          return {id,url,name,got,total,complete:!!(r?.done&&total&&got===total)};
+        });
+        return {color,pages,earned:pages.some(a=>a.complete),world:i+1};
+      });
+    },
+    keepNest(){
+      const a=loadProgress();
+      if(a.pipNest===true)return true;
+      a.pipNest=true;
+      try{return persistProgress(a)!==false;}catch(e){return false;}
+    }
+  };
+
+  function makePip(){
+    const T=THREE,root=new T.Group(),head=new T.Group(),tail=new T.Group(),wings=[],eyes=[];
+    const navy=0x153251,blue=0x196ea7,teal=0x23c4c4,cream=0xffefc5,orange=0xf39739;
+    const ball=(g,c,x,y,z,w,h,d)=>{
+      const m=new T.Mesh(new T.SphereGeometry(1,12,8),mat(c));m.position.set(x,y,z);
+      m.scale.set(w,h,d);g.add(m);return m;
+    };
+    const group=(parent,x,y,z)=>{
+      const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;
+    };
+    // Merge the rigid colored pieces of each moving part independently.
+    const body=group(root,0,0,0);
+    ball(body,blue,0,0,-.035,.35,.35,.51);
+    ball(body,orange,0,-.065,.13,.322,.301,.386);
+    ball(body,cream,0,.125,.265,.277,.174,.26);
+    for(const side of [-1,1]){
+      const foot=ball(body,0xe78939,side*.126,-.338,.085,.073,.046,.124);
+      foot.rotation.y=side*.21;
+      const w=group(root,side*.27,.106,-.08);
+      wings.push(w);
+      for(let i=0;i<4;i++){
+        const pen=ball(w,[teal,blue,blue,navy][i],side*(.37-.036*i),0,.154-i*.107,
+          .42-i*.045,.052,.098);
+        pen.rotation.y=side*(.1+.09*i);
+      }
+      ball(w,teal,side*.18,.045,0,.221,.084,.22);
+      ball(w,cream,side*.34,.09,.018,.042,.019,.19).rotation.y=side*-.18;
+      mergeStatic(w,[]);
+    }
+    mergeStatic(body,[]);
+    root.add(tail);tail.position.set(0,.04,-.38);
+    for(let j=-1;j<=1;j++){
+      ball(tail,j?blue:teal,j*.105,0,-.18,.092,.05,.251).rotation.y=-j*.19;
+    }
+    mergeStatic(tail,[]);
+    head.position.set(0,.305,.218);root.add(head);
+    const cap=group(head,0,0,0);
+    ball(cap,blue,0,.04,0,.353,.302,.335);
+    ball(cap,teal,0,.185,-.053,.32,.173,.32);
+    for(let j=-1;j<=1;j++){
+      const crest=ball(cap,j?blue:teal,j*.114,.295,-.198,.08,.072,.23);
+      crest.rotation.x=.41;crest.rotation.y=-j*.17;
+    }
+    for(const side of [-1,1]){
+      ball(cap,cream,side*.255,-.059,.072,.103,.123,.18);
+      ball(cap,navy,side*.239,.043,.14,.129,.092,.19);
+      const eye=group(head,side*.235,.065,.228);eyes.push(eye);
+      ball(eye,0x111827,0,0,0,.076,.089,.074);
+      ball(eye,0xffffff,side*.024,.034,.054,.024,.024,.024);
+    }
+    const bill=new T.Mesh(new T.ConeGeometry(.111,.44,8),mat(navy));
+    bill.rotation.x=Math.PI/2;bill.position.set(0,-.002,.468);cap.add(bill);
+    ball(cap,orange,0,-.055,.435,.071,.041,.17);
+    mergeStatic(cap,[]);
+    const badge=group(root,0,.045,.493);
+    ball(badge,0xf9c756,0,0,0,.092,.107,.039);
+    ball(badge,0x157880,0,0,.035,.047,.057,.02);
+    const data=loadProgress(),book=SQ.pip.book(data);
+    badge.visible=data.pipNest===true;
+    const plumes=book.filter(w=>w.earned);
+    for(let i=0;i<plumes.length;i++){
+      const side=i%2?1:-1;
+      const gem=ball(tail,plumes[i].color,side*(.061+.046*Math.floor(i/2)),.058,-.36,.035,.035,.135);
+      gem.rotation.y=-side*(.11+.089*Math.floor(i/2));
+    }
+    root.name='Pip';root.visible=false;S.scene.add(root);
+    root.traverse(o=>{if(o.isMesh)o.castShadow=false;});
+    return {root,head,wings,tail,eyes,badge,goal:new T.Vector3(),lead:null,clock:0,mode:'wait',
+      lastCount:S.fragCount,inspectAt:0,cheer:0,target:null};
+  }
+
+  function setupPip(){
+    const L=S.level;
+    if(L.solemn)return;
+    if(L.excursion==='camp'||(SQ.pip.enabled()&&S.fragments.length&&CAMPAIGN_ORDER.some(c=>c[0]===L.id))){
+      S.pip=makePip();
+    }
+  }
+
+  // A bearing for an explicitly requested clue, never an instruction to
+  // walk straight through a hazard. The bird stays within a few steps of
+  // the listener. The existing gold beacon still marks the destination.
+  function pipCompass(){
+    const compass=new THREE.Group();
+    const fin=(color,scale,y)=>{
+      const geom=new THREE.BufferGeometry();
+      geom.setAttribute('position',new THREE.Float32BufferAttribute([
+        0,0,.96, -.68,0,-.55, 0,0,-.24,
+        0,0,.96, 0,0,-.24, .68,0,-.55
+      ],3));
+      const mesh=new THREE.Mesh(geom,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
+      mesh.scale.setScalar(scale);mesh.position.y=y;compass.add(mesh);
+    };
+    fin(0x102d40,1,0);fin(0xffe178,.79,.025);
+    compass.name='Pip compass';S.scene.add(compass);
+    return compass;
+  }
+
+  function updatePip(dt){
+    const b=S.pip;if(!b)return;
+    const {root,goal}=b,camp=S.level.excursion==='camp';
+    if(S.phase==='paused')return;
+    if(b.compass)b.compass.visible=false;
+    if(S.phase!=='play'||S.homeInterior||S.finaleStarted||S.level.solemn||S.roomBounds||S.introCam>.15||(S.approach&&!S.approach.crossed)){
+      root.visible=false;b.target=null;b.route=null;return;
+    }
+    const available=p=>p&&present(p)&&!p.bubble&&!p.seat&&!p.carriedBy;
+    b.clock+=dt;
+    const now=b.clock,gentle=S.gentleMotion;
+    if(!available(b.lead))b.lead=S.players.find(available);
+    if(!b.lead){root.visible=false;b.route=null;return;}
+    const clue=!camp&&S.hint?.route&&S.hint.t>0?S.hint:null;
+    const listener=clue&&S.players[clue.listener];
+    b.route=available(listener)?clue:null;
+    if(b.route){
+      // An explicit request wins over passive scroll spotting, including
+      // a sibling's nearby scroll. No interaction or collection is triggered.
+      b.lead=listener;b.target=null;b.inspectAt=0;b.lastCount=S.fragCount;
+    }else if(camp){
+      const nest=S.level.outing.nest;
+      if(!nest){root.visible=false;return;}
+      b.badge.visible=nest.complete;
+      b.target=nest.active?nest.bits.find(part=>!part.got):null;
+      if(b.target){
+        // In split view, lead the closest sibling to the next item.
+        const dest=b.target.mesh.position;
+        for(const p of S.players)if(available(p)&&p.pos.distanceTo(dest)+2<b.lead.pos.distanceTo(dest))b.lead=p;
+      }
+      if(nest.found!==b.nestCount){
+        if(nest.found)b.cheer=.85;
+        b.nestCount=nest.found;
+      }
+    }else{
+      if(S.fragCount!==b.lastCount){
+        b.cheer=.85;b.lastCount=S.fragCount;b.target=null;b.inspectAt=now+1;
+      }
+      if(b.target&&(b.target.got||!b.target.mesh.visible))b.target=null;
+      if(now>=b.inspectAt){
+        b.inspectAt=now+.18;
+        let best=Infinity,chosen=null,visitor=b.lead;
+        for(const f of S.fragments){
+          if(f.got||!f.mesh.visible)continue;
+          for(const p of S.players){
+            if(!available(p))continue;
+            const d=p.pos.distanceTo(f.mesh.position);
+            if(d>(b.target===f?10:7.8))continue;
+            const score=d-(b.target===f?2:0)-(b.lead===p ? .65 : 0);
+            if(score<best){best=score;chosen=f;visitor=p;}
+          }
+        }
+        b.target=chosen;b.lead=visitor;
+      }
+    }
+    const lead=b.lead,foot=lead.pos,perch=camp&&!b.target;
+    let face=lead.facing;
+    if(b.route){
+      const [x,y,z]=b.route.at,dx=x-foot.x,dz=z-foot.z,range=Math.hypot(dx,dz);
+      const arrive=range<=2.25&&Math.abs(y-foot.y)<3;
+      b.arrived=arrive;
+      if(!arrive&&range>.5){
+        const distance=Math.min(3.45,range*.78);
+        face=Math.atan2(dx,dz);
+        goal.set(foot.x+dx*distance/range,foot.y+2.26,foot.z+dz*distance/range);
+        const ground=groundAt(goal.x,goal.z,foot.y+2.65);
+        goal.y=Math.max(goal.y,ground+1.48);
+        const compass=b.compass||(b.compass=pipCompass());
+        compass.position.set(goal.x,goal.y-.91,goal.z);
+        compass.rotation.y=face;compass.visible=true;
+        compass.scale.setScalar(gentle ? .92 : .92+.055*Math.sin(now*4));
+      }else{
+        // Hover to one side and leave the target and interaction unobstructed.
+        goal.set(x+(lead.slot%2?1.25:-1.25),Math.max(foot.y+1.8,Math.min(y+.94,foot.y+4)),z+.55);
+        face=Math.atan2(x-goal.x,z-goal.z);
+      }
+    }else if(b.target){
+      const a=b.target.mesh.position;
+      goal.set(a.x+.92,a.y+.99,a.z+.45);
+      face=Math.atan2(a.x-goal.x,a.z-goal.z);
+      if(camp){
+        const dx=a.x-foot.x,dz=a.z-foot.z,range=Math.hypot(dx,dz);
+        if(range>6){
+          // Wait just ahead, in view, instead of racing off to the other end of camp.
+          goal.set(foot.x+dx/range*4.4,foot.y+2.18,foot.z+dz/range*4.4);
+          face=Math.atan2(dx,dz);
+        }else{
+          goal.set(a.x+1.34,Math.max(a.y+1.04,2.25),a.z-.5);
+          face=Math.atan2(-1.34,.5);
+        }
+      }
+    }else if(perch){
+      goal.set(3,1.92,16);
+      face=Math.atan2(foot.x-3,foot.z-16);
+    }else{
+      const side=lead.slot%2?1:-1;
+      goal.copy(foot);goal.x+=1.35*side;goal.z+=.72;
+      goal.y=Math.max(foot.y+1.89,groundAt(goal.x,goal.z,foot.y+2.5)+1);
+      if(lead.kite?.open)goal.x+=side*1.25;
+    }
+    if(!b.target&&!camp&&lead.cheerN!==undefined&&lead.cheerN!==b.cheerCount){
+      b.cheerCount=lead.cheerN;
+      if(lead.cheerT>1.2)b.cheer=.85;
+    }
+    b.cheer=Math.max(0,b.cheer-dt);
+    const preen=!gentle&&!b.route&&!b.target&&!b.cheer&&lead.idleT>3&&now%5.3<1.22;
+    b.mode=b.route?(b.arrived?'arrived':'guide'):b.cheer?'celebrate':b.target?'hint':preen?'preen':perch?'perch':'follow';
+    const a=b.cheer/.85;
+    if(!gentle){
+      if(!perch)goal.y+=.12*Math.sin(now*4);
+      if(b.cheer)goal.y+=.75*Math.sin(a*Math.PI);
+    }
+    const d=root.position.distanceTo(goal);
+    if(!root.visible||d>24)root.position.copy(goal);
+    else root.position.lerp(goal,Math.min(1,1-Math.exp(-dt*(gentle?5:8)),dt*16/Math.max(d,.01)));
+    root.visible=true;
+    const flying=!perch||d>.15||b.cheer>0;
+    if(!b.route&&d>.95&&d<24)face=Math.atan2(goal.x-root.position.x,goal.z-root.position.z);
+    const turn=face-root.rotation.y;
+    root.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*10);
+    root.rotation.z=gentle?0:Math.sin(now*5)*.055+(b.cheer ? .23*Math.sin(a*12) : 0);
+    b.head.rotation.z=gentle?0:b.target ? -.26 : .17*Math.sin(now*2.4);
+    b.head.rotation.x=b.target ? .32 : preen ? .54+.13*Math.sin(now*19) : 0;
+    b.head.rotation.y=preen ? 1.65*Math.sin(Math.PI*(now%5.3)/1.22) : 0;
+    b.tail.rotation.x=gentle ? .2 : .22+.15*Math.sin(now*6);
+    const beat=gentle ? .32 : .27+Math.sin(now*(b.cheer?23:16))*.77;
+    b.wings.forEach((w,i)=>{w.rotation.z=(i?1:-1)*(flying?beat:-1.24);w.rotation.y=(i?1:-1)*(flying ? .06 : 1.14);});
+    b.eyes.forEach(e=>e.scale.y=!gentle&&now%3.72<.098 ? .13 : 1);
+  }
+
+  // Individual routes keyed by permanent chapter ID (the visible chapter order can change).
+  // One column per landing, 3 is the centre. Each crossing has its own line and scenery.
+  SQ.trailPaths={
+    '1-1':['35432123','Orchid Canopy','grove'],'1-2':['32123454','Fig Tree Bend','grove'],
+    '1-3':['33553311','Shipwright’s Scaffold','wharf'],'1-4':['34565432','Mist Falls','falls'],
+    '1-5':['31234565','Brickmaker’s Spiral','arch'],
+    '2-1':['35313531','Constellation Walk','night'],'2-2':['32101353','Well of Echoes','falls'],
+    '2-3':['33445566','Stairway at Dusk','night'],'2-4':['31012345','Mountain Pass','cave'],
+    '2-5':['35533113','Under the Granary','arch'],'2-6':['32464213','Palace Garden','grove'],
+    '3-1':['32131234','Papyrus Pools','falls'],'3-2':['34654210','Ember Ridge','cave'],
+    '3-3':['31335543','Doorway Lanterns','night'],'3-4':['35311353','Under the Waves','reef'],
+    '3-5':['34202453','Windblown Dunes','arch'],'3-6':['33101235','Thunder Caves','cave'],
+    '3-7':['34531345','Woven Courtyard','arch'],'3-8':['35421346','Watchtower Run','arch'],
+    '3-9':['32453542','Reed Rafts','wharf'],
+    '4-1':['32012353','Gleaner’s Garden','grove'],'4-2':['33542102','Lamp in the Night','night'],
+    '4-3':['34321024','Five Stone Canyon','cave'],'4-4':['31024313','Crystal Hollow','cave'],
+    '4-5':['35342354','Vineyard Pass','grove'],'4-6':['34664202','Cedar Beams','arch'],
+    '5-1':['32245654','Olive Terrace','grove'],'5-2':['35543202','Whispering Gorge','cave'],
+    '5-3':['32024564','Deep Sea Grotto','reef'],'5-4':['31345642','Marble Hall','arch'],
+    '5-5':['35321013','Blazing Kilns','cave'],'5-6':['31013421','Den of Shadows','night'],
+    '5-7':['34642135','Queen’s Courtyard','grove'],'5-8':['32466421','Rampart Run','arch'],
+    '6-1':['33201346','Moonlit Pasture','night'],'6-2':['35653101','Oasis Springs','falls'],
+    '6-3':['35423531','Awning Alley','roof'],'6-4':['31245643','Fishermen’s Wharf','wharf'],
+    '6-5':['32453113','Picnic Hill','grove'],'6-6':['33564642','Whitecaps','reef'],
+    '7-1':['35313432','Innkeeper’s Road','arch'],'7-2':['33134532','Sycamore Branches','grove'],
+    '7-3':['34532310','Lamplit Rooftops','roof'],'7-4':['32345644','Olive Grove','grove'],
+    '7-5':['32102464','Morning Garden','falls'],
+    '8-1':['33531356','Sunrise Stairs','roof'],'8-2':['31235321','Bread Market','roof'],
+    '8-3':['32113464','Desert Spring','falls'],'8-4':['35642131','Basket Makers','roof'],
+    '8-5':['31202464','Iron Gate','arch'],'8-6':['34645310','Midnight Song','night'],
+    '8-7':['33464231','Aqueduct','arch'],'8-8':['35321246','Broken Mast','wharf'],
+    '8-9':['34210246','The River Garden','falls']
+  };
   SQ.chapters=()=>CAMPAIGN_ORDER.map(([id,,name])=>({id,name}));
+  // One playable mascot per world, in campaign order. Only an actual
+  // completed trail contributes, even in the free-selection setting.
+  SQ.cupWorlds=save=>[...new Set(CAMPAIGN_ORDER.filter(([id])=>
+    save.trails?.[id]?.done===true&&SQ.canVisit(id,save)).map(([id])=>Number(id[0])))];
   SQ.canVisit=(id,save)=>!!save.levels[id]?.done||setting('order')==='all';
   // Freeze the weekly choice at launch. A change of date never relocks a chapter.
   SQ.week=Math.floor((Date.now()-Date.UTC(2024,0,1))/604800000);
   SQ.pickGame=save=>{
     const pool=SQ.games.filter(row=>SQ.canVisit(row[2],save));
     return pool.length?pool[SQ.week%pool.length][0]:null;
+  };
+  // Game night records activity keys, never URLs. Derive every destination
+  // from the live catalog and recheck chapter access on each page change.
+  SQ.night={
+    pool(save){
+      if(window.SQ_BUILD?.edition==='demo')return [];
+      const pool=[];
+      for(const [key,name,gate,rule] of SQ.games){
+        if(SQ.canVisit(gate,save))pool.push({key,name,rule,kind:'game',world:+gate[0]});
+      }
+      for(const {id,name} of SQ.chapters()){
+        if(SQ.canVisit(id,save))pool.push({key:id,name:SQ.trailPaths[id][1],kind:'trail',world:+id[0],rule:name});
+      }
+      return pool;
+    },
+    total(save){
+      const n=save.nightsDone;
+      return Number.isSafeInteger(n)&&n>0?n:0;
+    },
+    route(save){
+      const r=save.gameNight;
+      if(!r||typeof r.tag!=='string'||!/^gn[0-9a-z]{4,40}$/.test(r.tag)||
+        !Array.isArray(r.keys)||![2,3].includes(r.keys.length)||new Set(r.keys).size!==r.keys.length||
+        !Number.isInteger(r.at)||r.at<0||r.at>=r.keys.length)return null;
+      const pool=this.pool(save),stops=r.keys.map(key=>pool.find(row=>row.key===key));
+      if(stops.some(s=>!s))return null;
+      const current=stops[r.at];
+      return {stops,current,at:r.at,tag:r.tag,url:'practice.html?'+current.kind+'='+current.key+'&night='+r.tag};
+    },
+    begin(keys){
+      const save=loadProgress();
+      if(this.route(save))return null;
+      save.gameNight={tag:'gn'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),keys,at:0};
+      const route=this.route(save);
+      if(!route)return null;
+      try{return persistProgress(save)===false?null:route;}catch(e){return null;}
+    },
+    swap(expected,index,key){
+      // Only edit unfinished stops, and never roll back a sibling's newer save.
+      const save=loadProgress(),live=this.route(save);
+      if(!live||live.tag!==expected.tag||live.at!==expected.at||
+        !Number.isInteger(index)||index<live.at||index>=live.stops.length||
+        live.stops.some((s,i)=>s.key!==expected.stops[i]?.key||s.key===key))return null;
+      save.gameNight.keys[index]=key;
+      const route=this.route(save);
+      if(!route)return null;
+      try{return persistProgress(save)===false?null:route;}catch(e){return null;}
+    },
+    match(L,save){
+      if(!['game','trail'].includes(L.excursion))return null;
+      const route=this.route(save);
+      return route&&route.tag===new URLSearchParams(location.search).get('night')&&
+        L.excursion===route.current.kind&&L.key===route.current.key?route:null;
+    },
+    // Only called from the usual outing finish. The stamp and personal record
+    // go into the same write. A replay or stale browser tab cannot skip a stop.
+    stamp(L,save){
+      const r=this.match(L,save);
+      if(!r){
+        const latest=this.route(save);
+        if(latest&&latest.tag===new URLSearchParams(location.search).get('night')&&
+          latest.stops.slice(0,latest.at).some(s=>s.key===L.key&&s.kind===L.excursion))return latest;
+        return null;
+      }
+      r.at++;
+      if(r.at===r.stops.length){
+        delete save.gameNight;
+        save.nightsDone=this.total(save)+1;
+      }else save.gameNight.at=r.at;
+      return r;
+    },
+    ribbon(r,finished=false){
+      if(!r)return '';
+      const end=r.at===r.stops.length;
+      const title=end?'Game night complete!':finished?'Next up · '+r.stops[r.at].name:
+        'Game night · Stop '+(r.at+1)+' of '+r.stops.length;
+      return '<div class="sq-night"><b>'+esc(title)+'</b><div>'+
+        r.stops.map((s,i)=>'<span class="'+(i<r.at?'earned':i===r.at?'current':'')+'">'+
+          (i<r.at?'✓ ':i+1+' · ')+esc(s.name)+'</span>').join('')+
+          '</div>'+(end?'See your pennant at the Games tent in camp.':'')+'</div>';
+    }
   };
   SQ.outing={
     records:()=>setting('records')==='1',
@@ -9272,6 +10490,18 @@
     },
     finish(L){
       if(!L.excursion||L.excursion==='camp')return '';
+      if(L.excursion==='cup'){
+        const c=L.outing.cup;
+        if(!c||c.scored!==c.rounds)return '';
+        const save=loadProgress(),prev=save.keepsakeCup;
+        const high=Number.isInteger(prev?.best)&&prev.best>0&&prev.best<=8?prev.best:0;
+        const clean=c.shots===c.rounds;
+        save.keepsakeCup={best:Math.max(high,c.best),gold:clean||prev?.gold===true};
+        let kept=false;
+        try{kept=persistProgress(save)!==false;}catch(e){}
+        return '<div class="island-open">'+(clean?'Perfect cup!':'Cup won!')+' · '+c.scored+' goals in '+c.shots+' kicks</div>'+
+          '<p>'+(kept?(clean?'Gold cup':'Trophy')+' at camp':'Finished · Could not save')+'</p>';
+      }
       const a=loadProgress(),run=L.excursion==='game',k=run?'games':'trails';
       const list=a[k]||(a[k]={}),key=L.key;
       const entry=list[key]||(list[key]={});
@@ -9288,14 +10518,23 @@
         }
       }
       if(run&&L.outing.weekly)entry.week=SQ.week;
+      const climb=key==='vault'&&run&&L.outing.climb;
+      if(climb){
+        const prior=Number.isInteger(entry.suns)&&entry.suns>=0&&entry.suns<=8?entry.suns:0;
+        entry.suns=Math.max(prior,climb.suns);
+      }
       if(!run&&L.outing.clean&&L.outing.landed===255)entry.ribbon=true;
       if(!run&&L.outing.star)entry.teamStar=true;
+      const pearl=!run&&key==='3-4'&&L.outing.reef?.pearl;
+      if(pearl)entry.pearl=Math.max(entry.pearl===2?2:0,pearl);
       entry.done=true;entry.plays=(entry.plays||0)+1;
+      const stamp=SQ.night.stamp(L,a);
       let stored=false;
       try{stored=persistProgress(a)!==false;}catch(e){}
-      const reward=run?(L.outing.weekly?'Weekly game complete!':'Team challenge complete'):L.keepsake+' · Added to camp'+
-        (L.outing.clean&&L.outing.landed===255?' · Perfect crossing!':'')+(L.outing.star?' · Team star!':'');
-      return '<div class="island-open">'+(stored?esc(reward):'Finished · Could not save')+'</div>'+
+      L.nightResult=stored?stamp:null;
+      const reward=climb?('☀ '+climb.suns+' / 8 · '+(climb.suns===8?'Perfect climb!':climb.suns>=3?'Sun badge at camp!':'All eight flags raised!')):run?(L.outing.weekly?'Weekly game complete!':'Team challenge complete'):L.keepsake+' · Added to camp'+
+        (L.outing.clean&&L.outing.landed===255?' · Perfect crossing!':'')+(L.outing.star?' · Team star!':'')+(pearl===2?' · Gold pearl!':pearl?' · Pearl!':'');
+      return SQ.night.ribbon(L.nightResult,true)+'<div class="island-open">'+(stored?esc(reward):'Finished · Could not save')+'</div>'+
         (record?'<p>'+seconds.toFixed(2)+' s · '+players+' playing · '+(fresh?'New best!':'Best '+Number(best[players]).toFixed(2)+' s')+'</p>':'');
     }
   };
@@ -9350,7 +10589,8 @@
         if (inp.right || inp.swap) cycleRole(p, 1);
       });
       const padOf = (p) => (isPad(p.device) ? p.device : null);
-      if (pressedKeys.Space || S.players.some((p) => p.joined && padOf(p) && gpPressed(padKey(padOf(p)), 9))) startPlay();
+      if(hasArkChoice(S.level)&&(pressedKeys.KeyT||S.players.some(p=>p.joined&&isPad(p.device)&&gpPressed(padKey(p.device),3))))switchArk();
+      else if (pressedKeys.Space || S.players.some((p) => p.joined && padOf(p) && gpPressed(padKey(padOf(p)), 9))) startPlay();
     } else if(S.phase==='gameover'){
       S.gameOverAge+=dt;const i=inputs.find((i,k)=>i&&present(S.players[k]))||{};
       if(i.up||i.down||i.left||i.right)S.gameOverSel=1-S.gameOverSel;
@@ -9361,6 +10601,7 @@
       else if (inputs.some((i) => i && i.reread)) reread();
       else {
         checkJoins();
+        if(S.level.crewFloat)updateCrew(dt);
         updateAdventure(dt);
         updateMovers(dt);
         (S.bouncers || []).forEach((b) => {                                 // the canopy cloth dips and springs back
@@ -9421,6 +10662,14 @@
         if(S.level.animateReading)S.level.animateReading(api,S.story.pages[S.story.i],S.story.shotTime,S.gentleMotion);
       }
       if (S.story && inputs.some((i) => i && i.share)) speakPage(S.story.pages[S.story.i]);   // RT / Q (or the phone share button): read it to me
+      // Scroll a long passage without turning the page or moving a player.
+      const stick=inputs.find(i=>i&&Math.abs(i.cameraY)>.12);
+      const scroll=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)||(stick?.cameraY||0);
+      if(scroll){
+        const copy=UI.story.querySelector('.sq-story-copy');
+        const panel=copy?.clientHeight?copy:UI.story.querySelector('.sq-scroll');
+        if(panel)panel.scrollTop+=scroll*dt*210;
+      }
       const p1in = inputs[0], mode = readerMode();
       updateReadBar();
       if (mode === 'p1') { if (p1in && (p1in.jumpP || p1in.act)) nextStory(); }          // the reader turns the pages
@@ -9438,7 +10687,10 @@
     } else if(S.phase==='celebrate'){
       api.players().forEach(p=>{p.mesh.position.copy(p.pos);p.mesh.position.y+=Math.abs(Math.sin((S.time-S.partyStart)*Math.PI*3))*.35;const body=p.mesh.userData.body;if(body)for(const name of ['armL','armR']){const arm=body.getObjectByName(name);if(arm)arm.rotation.x=-2.4;}});
     } else if (S.phase === 'results') {
-      inputs.forEach((i) => i && quizInput(i));
+      // Two siblings pressing A together should open the review once,
+      // never answer the next question or leave results on the same frame.
+      const action=inputs.find(i=>i?.jumpP)||inputs.find(i=>i&&(i.left||i.right||i.up||i.down));
+      if(action)quizInput(action);
     }
     updateParticles(dt);
     updateRain(dt);
@@ -9458,6 +10710,7 @@
       if(p?.joined&&!p.bubble&&!S.gentleMotion)v.copy(p.pos);else v.set(9999,0,9999);
     });
     updateDecor(dt);updateValley(dt);walkNeighbor(dt);
+    updatePip(dt);
     ScrollQuestGFX.update(S.scene, dt);
     if (S.skyDome) S.skyDome.position.copy(S.camera.position);
     updateLabels();
@@ -10215,6 +11468,7 @@
       // until authored placement and character setup finish, preserving seeded layouts.
       S.gfxReady=true;
       buildValley(L);addNeighbor(L);S.players.forEach(outfitDetails);
+      setupPip();
       S.divider=el('div',{'aria-hidden':'true'});
       S.divider.style.cssText='position:fixed;top:0;bottom:0;left:50%;width:3px;background:#231d17cc;pointer-events:none;z-index:1';
       S.divider.hidden=true;document.body.appendChild(S.divider);

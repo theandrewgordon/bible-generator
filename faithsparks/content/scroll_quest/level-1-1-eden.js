@@ -31,6 +31,15 @@ function edenRoots(api,x,z,scale=1) {
 }
 
 const LEVEL = {
+  onTakeoff(p){EDEN.grove?.takeoff(p);},
+  airJump(p){return EDEN.grove?.boost(p);},
+  playHint(){return EDEN.grove?.prompt;},
+  teamContribution(p){
+    const grove=EDEN.grove;
+    if(grove?.caught!==3)return '';
+    const n=grove.credit[p.slot];
+    return n?(n===1?'One butterfly hop':n+' butterfly hops'):'';
+  },
   id: '1-1',
   bibleConnection: {"passage": "Genesis 2:15–20", "text": "God gave Adam work in the garden and brought the animals to him to name. Tending plants and meeting animals helps us explore that care; our puzzles are imagined."},
   world: 'World 1-1',
@@ -159,6 +168,7 @@ const LEVEL = {
   build(api) {
     const T = api.THREE;
     // A gentle imagined garden trail replaces the generic pit course. Misses land on grass.
+    EDEN.grove=null;
     EDEN.entry={done:false,route:[]};
     [[0,56,.65,5,3],[3,52,1.25,5,3],[0,48,.65,5,3]].forEach(([x,z,rise,w,d])=>{
       const base=api.terrain(x,z);const bank=api.rockBox({x,z,y:base,w,d,h:rise,color:0x8b9270,house:false});const cap=new T.Mesh(new T.PlaneGeometry(w-.08,d-.08),api.texMat(0x99ac73,'ground'));cap.rotation.x=-Math.PI/2;cap.position.y=rise/2+.006;cap.receiveShadow=true;bank.mesh.add(cap);EDEN.entry.route.push([x,base+rise,z]);
@@ -167,7 +177,8 @@ const LEVEL = {
     [[-5,43],[5,43]].forEach(([x,z])=>api.tree(x,z,1.1,0x3f9b51));
     api.leaves([[0,59],[0,56,api.terrain(0,56)+1.7],[3,52,api.terrain(3,52)+2.3],[0,48,api.terrain(0,48)+1.7],[0,44],[0,40]]);
     api.discovery({id:'garden-blossoms',name:'The blossom grove',x:-8,z:53,y:api.terrain(-8,53),r:2});
-    [[-8,53],[-9,51],[-6.5,52]].forEach(([x,z])=>{const f=new T.Mesh(new T.IcosahedronGeometry(.3,1),api.mat(0xf8c4d3));f.position.set(x,api.terrain(x,z)+.4,z);api.add(f);});
+    EDEN.buds=[];
+    [[-8,53],[-9,51],[-6.5,52]].forEach(([x,z])=>{const f=new T.Mesh(new T.IcosahedronGeometry(.3,1),api.mat(0xf8c4d3));f.position.set(x,api.terrain(x,z)+.4,z);api.add(f);EDEN.buds.push(f);});
     api.camZone({minX:-10,maxX:10,minZ:39,maxZ:65,yaw:.28,height:10,back:15,focus:[0,api.terrain(0,48),48],pull:.18});
 
     const path = (z) => Math.sin(z * 0.12) * 2.2;                        // x of the path at z (it winds a little)
@@ -364,6 +375,12 @@ const LEVEL = {
     api.posePerson(EDEN.adam,{dt,expression:'listen'});
     if(EDEN.brook.material.map)EDEN.brook.material.map.offset.x+=dt*.012;
     const ps = api.activePlayers();
+    // Delay additional meshes until the seeded placement pass is complete.
+    if(!EDEN.grove){
+      EDEN.buds.forEach(m=>m.parent?.remove(m));
+      edenBlossoms(api);
+    }
+    EDEN.grove.tick(ps,api.time);
     if(EDEN.dressTree && ps.some(p=>p.pos.z<12))EDEN.dressTree();
     EDEN.pairs.forEach((pr, i) => {
       // God brings them: when the family comes near, the pair walks to meet them beside the path
@@ -442,3 +459,212 @@ const LEVEL = {
     }
   }
 };
+
+// Optional garden game. Three different flowers, in any order, give every
+// traveler a second jump in the opening meadow. No new obstacles or Bible tasks.
+function edenBlossoms(api){
+  const S=SQ.state,T=api.THREE;
+  const grove=EDEN.grove={beds:[],seeds:[],wings:[],open:0,caught:0,credit:[0,0,0,0]};
+  const rose=0xff83a0,apricot=0xff935a,lilac=0xbda3ff,cream=0xfff0c7;
+  const globe=new T.SphereGeometry(1,10,7);
+  function oval(parent,color,x,y,z,w,h,d){
+    const m=new T.Mesh(globe,new T.MeshPhongMaterial({color,shininess:8}));
+    m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;
+  }
+  // Reuse the meadow's textured forewings, hindwings and antennae. Clone
+  // only the children (the ambient controller keeps its own wing references).
+  function butterfly(index){
+    const model=S.life?.flies[index],root=new T.Group();
+    if(model){
+      for(const part of model.children)root.add(part.clone());
+    }else{
+      for(const d of [-1,1])oval(root,rose,d*.22,0,0,.22,.035,.24);
+      oval(root,0x39251f,0,0,0,.04,.05,.24);
+    }
+    api.add(root);return root;
+  }
+  function flap(m,t){
+    const a=S.gentleMotion ? .49:.61+.52*Math.cos(t*12);
+    m.children[0].rotation.z=-a;m.children[1].rotation.z=a;
+  }
+  const jumpKey=p=>p.device==='kb1'?'Space':p.device==='kb2'?'Enter':p.device==='vpt'?'Jump':'A';
+  const free=p=>!p.bubble&&!p.carriedBy&&!p.carrying&&!p.holding&&!p.riding&&!p.seat&&!p.slam&&!p.kite&&!p.stun;
+  const near=p=>p.pos.z>=32&&p.pos.z<62&&Math.abs(p.pos.x)<13&&!S.finaleStarted;
+  const blooms=[[-5.3,57,rose],[-8,53,apricot],[-5.6,49,lilac]];
+  // Use one draw for all leaf blades and petals. The surface follows the
+  // downhill grade so a marked center and the actual launch point agree.
+  const petals=new T.InstancedMesh(globe,new T.MeshPhongMaterial({shininess:8}),3*24);
+  const sprigs=new T.InstancedMesh(globe,new T.MeshLambertMaterial(),9*7+6*7+EDEN.entry.route.length*2*20);
+  for(const group of [petals,sprigs]){group.receiveShadow=true;api.add(group);}
+  const matrix=new T.Object3D(),color=new T.Color();
+  function place(group,i,x,y,z,w,h,d,a,tilt,c){
+    matrix.position.set(x,y,z);matrix.scale.set(w,h,d);
+    matrix.rotation.set(tilt,a,0,'YXZ');matrix.updateMatrix();
+    group.setMatrixAt(i,matrix.matrix);group.setColorAt(i,color.setHex(c));
+  }
+  function dress(b,i){
+    for(let j=0;j<24;j++){
+      const leaf=j<8,outer=j<16,a=j*Math.PI/4+(outer?0:.39);
+      const r=leaf?1.23:outer ? .94:.65;
+      const x=b.x+Math.sin(a)*r,z=b.z+Math.cos(a)*r;
+      place(petals,i*24+j,x,api.terrain(x,z)+(leaf ? .08:outer ? .21:.29),z,
+        leaf ? .49:outer ? .45:.33,leaf ? .14:.185,leaf?1.02:outer ? .73:.49,a,
+        leaf?-.13:b.lit ? .025:-.19,leaf?(j%2?0x26784d:0x54a54e):b.lit?(outer?cream:0xffca66):(outer?b.color:cream));
+    }
+    petals.instanceMatrix.needsUpdate=petals.instanceColor.needsUpdate=true;
+  }
+  blooms.forEach(([x,z,c],i)=>{
+    const y=api.terrain(x,z);
+    const heart=oval(S.scene,0xffbf33,x,y+.25,z,.74,.22,.74);
+    const fly=butterfly([0,3,2][i]);fly.scale.setScalar(1.81);
+    const b={x,y,z,color:c,fly,heart,lit:false};
+    grove.beds.push(b);dress(b,i);
+  });
+  // Mixed fern fronds, little golden centers and trailing vines on the bank
+  // edges are one static batch. Leave the playing surface and apples clear.
+  let j=0;
+  for(let i=0;i<9;i++){
+    const z=59-i*1.69,x=-9.33-2.08*Math.sin(i*.39);
+    for(let k=0;k<7;k++){
+      const a=k*2.4+i,r=.29+(k%3)*.15;
+      const w=.19+.08*Math.abs(Math.sin(k*3+i)),h=.59+.26*Math.cos(i*4+k);
+      place(sprigs,j++,x+r*Math.sin(a),api.terrain(x,z)+h*.38,z+r*Math.cos(a),
+        w,.087,h,a,-.63-.29*Math.sin(i+k),[0x558e34,0x246a45,0x4fa64e,0x96c84d][(i+k)%4]);
+    }
+    if(i%3===1)continue;
+    const height=api.terrain(x,z)+.88;
+    for(let k=0;k<6;k++){
+      const a=k*Math.PI/3;
+      place(sprigs,j++,x+.28*Math.sin(a),height,z+.28*Math.cos(a),.19,.11,.29,a,-.36,i%2?cream:rose);
+    }
+    place(sprigs,j++,x,height+.13,z,.22,.15,.22,0,0,0xffb631);
+  }
+  for(const [x,y,z] of EDEN.entry.route){
+    for(const d of [-1,1]){
+      for(let k=0;k<9;k++){
+        const along=k*.33-1.3;
+        place(sprigs,j++,x+d*2.4,y-.015,z+along,.28,.123,.29,k*.78,0,k%2?0x55984a:0x8fbe4e);
+      }
+      for(let k=0;k<7;k++){
+        const a=k*2.4;
+        place(sprigs,j++,x+2.1*d+.16*Math.cos(a),y+.158,z+1.13+.16*Math.sin(a),
+          .104,.088,.14,-a,0,k===6?0xffbe38:cream);
+      }
+      for(let k=0;k<4;k++){
+        place(sprigs,j++,x+d*(1.95-.23*k),y-.12-.071*k,z+1.49,.145,.21,.086,.5*k,.4,k%2?0x6eb548:0x42884e);
+      }
+    }
+  }
+  sprigs.count=j;grove.border=sprigs;
+  [[-3.1,46],[0,41.5],[.5,36.6]].forEach(([x,z],i)=>{
+    const y=api.terrain(x,z),m=new T.Group();api.add(m);m.visible=false;
+    const core=oval(m,0xffb220,0,0,0,.35,.49,.35);core.material.emissive.setHex(0x935311);
+    for(const d of [-1,1]){
+      const vane=oval(m,cream,d*.45,.31,0,.45,.168,.15);
+      vane.rotation.z=d*.58;
+    }
+    for(const [radius,width,tint] of [[.96,.102,0xaa5626],[.91,.075,0xffe18a]]){
+      const rim=new T.Mesh(new T.TorusGeometry(radius,width,7,28),new T.MeshBasicMaterial({color:tint}));m.add(rim);
+    }
+    m.position.set(x,y+4.26,z);
+    const mark=new T.Mesh(new T.RingGeometry(.91,1.06,32),new T.MeshBasicMaterial({color:0xffdf7d,side:T.DoubleSide}));
+    const edge=mark.geometry.attributes.position;
+    for(let k=0;k<edge.count;k++)edge.setZ(k,api.terrain(x+edge.getX(k),z-edge.getY(k))-y);
+    mark.rotation.x=-Math.PI/2;mark.position.set(x,y+.075,z);api.add(mark);mark.visible=false;
+    // A missed jump leaves the landing ring in place. A catch grows a
+    // flower there, so a sibling approaching from behind sees what changed.
+    const bloom=new T.InstancedMesh(globe,new T.MeshLambertMaterial(),17);
+    for(let k=0;k<16;k++){
+      const leaf=k<8,a=k*Math.PI/4+(leaf ? .39:0),r=leaf ? .69:.53;
+      const px=r*Math.sin(a),pz=r*Math.cos(a);
+      place(bloom,k,px,api.terrain(x+px,z+pz)-y+(leaf ? .063:.135),pz,
+        leaf ? .26:.222,leaf ? .079:.12,leaf ? .52:.43,a,-.17,leaf?0x53a549:blooms[i][2]);
+    }
+    place(bloom,16,0,.19,0,.38,.23,.38,0,0,0xffc345);
+    bloom.position.set(x,y,z);bloom.visible=false;api.add(bloom);
+    grove.seeds.push({x,y,z,m,mark,bloom,got:false});
+  });
+  function prompt(text){
+    if(grove.prompt===text)return;
+    grove.prompt=text;api.refreshHUD();
+  }
+  grove.takeoff=p=>{
+    p.petalJump=null;
+    if(!near(p)||!free(p))return;
+    const b=grove.beds.find(b=>!b.lit&&Math.hypot(p.pos.x-b.x,p.pos.z-b.z)<1.76&&Math.abs(p.pos.y-b.y)<.75);
+    if(b){
+      b.lit=true;b.owner=p.slot;dress(b,grove.beds.indexOf(b));
+      b.heart.material.emissive.setHex(0xcf7600);
+      grove.open++;grove.credit[p.slot]++;api.bell(grove.open-1);
+      api.puff(b.x,b.y+.45,b.z,b.color,11);
+      if(grove.open===3)api.toast('Butterfly jump! Jump again in the air.',2300);
+    }
+    if(grove.open===3)p.petalJump={spent:false};
+  };
+  grove.boost=p=>{
+    const j=p.petalJump;
+    if(!j||j.spent||!free(p)||!near(p)||p.onGround||p.pos.y-api.groundAt(p.pos.x,p.pos.z,p.pos.y)<.46)return false;
+    j.spent=true;p.happyT=.55;
+    api.puff(p.pos.x,p.pos.y,p.pos.z,0xffcc8a,8);api.sfx('jump');
+    return true;
+  };
+  grove.tick=(ps,t)=>{
+    const team=ps.filter(p=>!p.carriedBy&&near(p));
+    for(const p of S.players)if(!p.joined||!near(p)||p.onGround||!free(p))p.petalJump=null;
+    if(!team.length&&!grove.active)return;
+    grove.active=!!team.length;
+    let standing=null;
+    grove.beds.forEach((b,i)=>{
+      const u=t*2.7+i;
+      b.fly.visible=grove.open<3;
+      b.fly.position.set(b.x,b.y+(b.lit ? .71:1.64)+(S.gentleMotion?0:.16*Math.sin(u)),b.z-.31);
+      b.fly.rotation.y=S.gentleMotion?0:.39*Math.sin(u);
+      flap(b.fly,t+i);
+      if(!b.lit&&!standing)standing=team.find(p=>p.onGround&&Math.hypot(p.pos.x-b.x,p.pos.z-b.z)<1.76);
+    });
+    if(grove.open===3){
+      for(const p of S.players){
+        const visible=team.includes(p)&&free(p);
+        if(!visible&&!grove.wings[p.slot])continue;
+        const m=grove.wings[p.slot]||(grove.wings[p.slot]=butterfly(p.slot));
+        m.visible=visible;
+        if(!visible)continue;
+        const burst=p.petalJump?.spent;
+        m.scale.setScalar(burst?4.24:1.36);
+        m.rotation.x=burst ? .92:.37;
+        m.position.set(p.pos.x+(burst?0:.89),p.pos.y+(burst?1.24:1.78),p.pos.z-(burst ? .46:.3));
+        flap(m,t+p.slot);
+      }
+      for(const seed of grove.seeds){
+        if(seed.got){
+          if(seed.bloom.scale.y<1){
+            const u=Math.min(1,(t-seed.planted)*2.7);
+            seed.bloom.scale.setScalar(S.gentleMotion?1:1-(1-u)**3);
+          }
+          continue;
+        }
+        seed.m.visible=seed.mark.visible=true;
+        seed.m.rotation.y=S.gentleMotion?0:.35*Math.sin(t*2);
+        const p=team.find(p=>p.petalJump?.spent&&Math.hypot(p.pos.x-seed.x,p.pos.z-seed.z)<1.5&&
+          Math.abs(p.pos.y+1.12-seed.m.position.y)<1.42);
+        if(!p)continue;
+        seed.got=true;seed.m.visible=seed.mark.visible=false;seed.owner=p.slot;
+        seed.planted=t;seed.bloom.visible=true;seed.bloom.scale.setScalar(S.gentleMotion?1:.04);
+        grove.credit[p.slot]++;api.bell(grove.caught++);api.puff(seed.x,seed.y+4,seed.z,0xffeab8,11);
+        if(grove.caught===3){
+          S.fieldPlay.collect.push({id:'eden-wings',name:'Butterfly leap'});
+          api.toast('Butterfly leap! Three winged seeds.',2200);
+          team.forEach(q=>q.happyT=1);
+        }
+      }
+    }
+    const pilot=standing||team[0];
+    if(!pilot)return prompt('');
+    const button=jumpKey(pilot);
+    const hint=standing&&team.length>1?'P'+(pilot.slot+1)+' · ':'';
+    const key=button==='Jump'?'':button+' · ';
+    prompt(grove.open===3?(grove.caught===3?'Butterfly leap ✓':button+' twice · Winged seeds '+grove.caught+'/3'):
+      standing?hint+key+'Jump from this flower':grove.open?'Jump from flowers · '+grove.open+'/3':
+      team.some(p=>p.pos.x< -1.8&&p.pos.z>=54)?key+'Jump from three flowers':'');
+  };
+}

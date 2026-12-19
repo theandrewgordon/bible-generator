@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-18T23:13:33.018Z",
-  "sourceSha256": "88b81ed731447fec3e8df29cc813e9ae0c9153e828c9876b93508e64abbad1eb",
-  "engineSha256": "db9990e71ea4c62ecb00f526501886cb5c67281e62d05805aa9bcaa623519131",
+  "builtAt": "2026-12-19T11:24:09.281Z",
+  "sourceSha256": "4a99959123aaf13bd90db0cc7611c1e134b41c25be8c62ea871fb314f3559c26",
+  "engineSha256": "9bac4996549328919f4ed8cb720938a7be32da2f07c91057a33543dbf58ac288",
   "edition": "full",
   "version": "0.2.1",
   "levels": 54,
@@ -19,47 +19,47 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "f56a0c5185a9126ea90fab810f28d918d304aa0264ede147caa70461e87670fc"
+      "sha256": "7ceade0767d3cb29e776877d910b614fee0e7032bac18fe7933910c5fdce15e5"
     },
     {
       "file": "engine.js",
-      "bytes": 690389,
-      "sha256": "db9990e71ea4c62ecb00f526501886cb5c67281e62d05805aa9bcaa623519131"
+      "bytes": 752953,
+      "sha256": "9bac4996549328919f4ed8cb720938a7be32da2f07c91057a33543dbf58ac288"
     },
     {
       "file": "index.html",
-      "bytes": 76778,
-      "sha256": "aaec52511750747e2cf7e4916f6a15689cf620b2cb931f684ada917e702cb27e"
+      "bytes": 104509,
+      "sha256": "90b2b8d182d6b92a2134aca6a494be771444aeff4798cd09f51706b35e1fc762"
     },
     {
       "file": "level-1-1-eden.js",
-      "bytes": 26994,
-      "sha256": "45d308d6165ae0d8af47234f2fa5f8bf092661e709cacc8a50f4143142710d63"
+      "bytes": 37570,
+      "sha256": "d1614d68525c057a72eb22a77f805931692b088247cf16568a54cb0769c85a03"
     },
     {
       "file": "level-1-2-orchard.js",
-      "bytes": 23725,
-      "sha256": "d7df8a97583dada789d74092ff790f3c0d53bd5904148ff46cfe1366ef96a5af"
+      "bytes": 34872,
+      "sha256": "a280bb88d96d31f6fb1cbb69af4a5940961196a291afa3737c33f750032b3fc3"
     },
     {
       "file": "level-1-3-ark.js",
-      "bytes": 37753,
-      "sha256": "94ef01a5ea3b2b66d184c5353884b58e98444288cde3d40a1f0fb3f1ee2fb507"
+      "bytes": 66838,
+      "sha256": "0058e87d38f93f11a4c34c84952dcbffaad0bc3dde641ee518f0a7d18f91f4ec"
     },
     {
       "file": "level-1-4-rainbow.js",
-      "bytes": 22941,
-      "sha256": "ea25ccc030be2e78e1ea36dae14f22d8cb1ce67552b2e27f6b82519a9245b2d3"
+      "bytes": 36848,
+      "sha256": "081148717d123ba64837f8493b160b4cd8abdd5e69e6a193199b7c3f8f85c757"
     },
     {
       "file": "level-1-5-babel.js",
-      "bytes": 11481,
-      "sha256": "810a40a3459d788127bf4342077f82aff00e9b9f5ca5d1c7e32c1f9c018048d3"
+      "bytes": 19968,
+      "sha256": "8eea8d6c39b87044b4c893e58b65beb9267b534904d5fd5770df5a2e9d092a1c"
     },
     {
       "file": "level-2-1-stars.js",
-      "bytes": 23234,
-      "sha256": "fb4b80e558935e9b4f5fba3dbd5ba0dded85bf262e5cafa7f7cb23b5b66c7792"
+      "bytes": 33935,
+      "sha256": "563d3d85bd6bbc70b2149b4ca5e2cb3783ea1d7dab920721335626467183bf79"
     },
     {
       "file": "level-2-2-well.js",
@@ -73,8 +73,8 @@
     },
     {
       "file": "level-2-4-moriah.js",
-      "bytes": 22119,
-      "sha256": "6a45fb3858fb840bcd1ad5aa120701cda817cca2c5e16046f87df8f606d62c01"
+      "bytes": 31058,
+      "sha256": "053c3e386bc6230b97dffe2316e512f231471db187fdd3a502ed52f16faf799a"
     },
     {
       "file": "level-2-5-storehouses.js",
@@ -143,8 +143,8 @@
     },
     {
       "file": "level-4-3-hills.js",
-      "bytes": 30457,
-      "sha256": "337fa646e09be885c67983d0f47511028aba26ffd927cbd32a8f84bfbd67812b"
+      "bytes": 46153,
+      "sha256": "0f2ee7f82c8c4ea08f28fe866769b384dad6f747b58e67ad4fc64b078ea23584"
     },
     {
       "file": "level-4-4-cave.js",
@@ -318,8 +318,8 @@
     },
     {
       "file": "practice-yard.js",
-      "bytes": 49423,
-      "sha256": "be34f6309e659e8e437014e24209f8a43a9a9e679426ada1d62c6b9af2191c2c"
+      "bytes": 111262,
+      "sha256": "dccbdb7083a46d179c1501d6183b2dad510155e13c4bf11da7b0099a99db2b1d"
     },
     {
       "file": "practice.html",
@@ -333,8 +333,8 @@
     },
     {
       "file": "save-ui.js",
-      "bytes": 3063,
-      "sha256": "1b5f68ea774e8c82f7364d58eb4702461aeb40274aaaa3fa1740867a419d4e90"
+      "bytes": 3080,
+      "sha256": "02d9b96be167b46babc3fa0559c31cf0c1030e97c0ca8f51ef761752a1a98fa7"
     },
     {
       "file": "sounds/CREDITS.md",

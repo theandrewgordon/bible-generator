@@ -74,6 +74,27 @@ const root=path.resolve(__dirname,'..');
   await page.goto(base+'/labs/scroll-quest/play');await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.SQSave);
   frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));await frame.waitForFunction(()=>window.SQSave);
   assert.equal(await frame.evaluate(()=>SQSave.read().levels['1-1'].stars),2);
+  // Exercise the real browser download and both Ark entries inside the account frame.
+  await frame.locator('a.tile[href="#settings"]').click();
+  await frame.getByRole('button',{name:'Family saves'}).click();
+  const [backup]=await Promise.all([
+   page.waitForEvent('download'),frame.getByText('Save a backup',{exact:true}).click()
+  ]);
+  assert.equal(backup.suggestedFilename(),'scroll-quest-full-backup.json');
+  const saved=JSON.parse(await require('node:fs/promises').readFile(await backup.path(),'utf8'));
+  assert.equal(saved.progress.levels['1-1'].stars,2);
+  assert.ok(frame.url().endsWith('/bundle/index.html'));
+  const map=frame.url();
+  await frame.evaluate(()=>SQSave.write({w8:1,levels:{'1-1':{done:true,stars:2},'1-2':{done:true}}}));
+  await frame.goto(map+'?test=ark#outings');
+  await frame.locator('#outing-list .outing').filter({hasText:'The Great Ark Adventure'}).click();
+  await frame.waitForFunction(()=>window.SQ?.state?.level?.title==='The Great Ark Adventure');
+  assert.equal(new URL(frame.url()).searchParams.get('adventure'),'1');
+  await frame.goto(map+'#w1');
+  await frame.locator('a.level[data-id="1-3"]').click();
+  await frame.waitForFunction(()=>window.SQ?.state?.level?.title==='Two by Two');
+  assert.equal(await frame.evaluate(()=>SQSave.read().levels['1-1'].stars),2);
+  console.log('PASS embedded backup, extended Ark and original campaign chapter');
   await context.addCookies([{name:'sq_test_access',value:'free',url:base}]);
   const denied=await context.request.get(base+'/labs/scroll-quest/bundle/models/nature.js');assert.equal(denied.status(),403);
   assert.deepEqual(errors,[]);

@@ -7,7 +7,8 @@ const engine=fs.readFileSync(path.join(dir,'engine.js'),'utf8');
 const objectLiteral=name=>{const match=engine.match(new RegExp('  const '+name+' = (\\{[\\s\\S]*?\\n  \\});'));if(!match)throw Error('Reviewed engine data not found: '+name);return vm.runInNewContext('('+match[1]+')');};
 const armor=objectLiteral('ARMOR'),bridges=objectLiteral('CHAPTER_BRIDGES');
 for(const filename of fs.readdirSync(dir).filter(n=>/^level-.*\.js$/.test(n)).sort()){
- const context={};vm.createContext(context);
+ // Read the campaign chapter with no optional adventure selected.
+ const context={URLSearchParams,location:{search:''}};vm.createContext(context);
  vm.runInContext(fs.readFileSync(path.join(dir,'three.min.js'),'utf8'),context);
  const source=fs.readFileSync(path.join(dir,filename),'utf8');
  vm.runInContext(source+';globalThis.chapter=LEVEL;',context);

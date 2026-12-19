@@ -124,6 +124,12 @@ const LEVEL = {
     h += Math.max(0, Math.abs(x) - 15) * 1.6;                          // hills at the sides
     const ds = Math.abs(z);                                             // stream across z = 0
     if (ds < 4.5) h -= 2.6 * Math.min(1, (4.5 - ds) / 0.8);
+    // The left bank sat a few centimetres too low for a walking step
+    // onto the true bridge. Round the grassy approach up to its near edge.
+    if(z< -20&&z> -22&&Math.abs(x+4)<2.5){
+      const across=Math.min(1,2.5-Math.abs(x+4));
+      h+=.09*across*Math.sin(Math.PI*(-20-z)*.5)**2;
+    }
     const dc = Math.abs(z + 26);                                        // chasm across z = -26
     if (dc < 4) h -= 8 * Math.min(1, (4 - dc) / 0.6);
     return h;
@@ -139,11 +145,20 @@ const LEVEL = {
   },
 
   /* ---------- build ---------- */
+  playHint(){return ORCH.song?.hint;},
+  teamContribution(p){
+    const n=ORCH.song?.credit[p.slot];
+    return n ? n+(n===1?' note played':' notes played') : '';
+  },
+
   build(api) {
+    ORCH.song=null;
+    ORCH.crossings=[];
+    const crossing=o=>ORCH.crossings.push(api.box(o));
     const T = api.THREE;
     const fruitColors = [0xef4444, 0xf59e0b, 0xa855f7, 0xfb923c];
 
-    // --- good fruit trees: press ACTION at a tree to gather its fruit ---
+    // --- good fruit trees: brush past six of the eight ---
     [[-9, 33], [9, 31], [-12, 25], [12, 23], [-9, 16], [9, 14], [-13, 9], [13, 8]].forEach(([x, z], ti) => {
       api.tree(x, z, 1.1, 0x2f8f3a);
       const fruit = [];
@@ -208,7 +223,7 @@ const LEVEL = {
     ORCH.serpent = { mesh: snake, head };
 
     // --- Belt of Truth, right on the path ---
-    api.armor('belt', ORCH.BELT[0], ORCH.BELT[1]);
+    ORCH.beltPickup=api.armor('belt', ORCH.BELT[0], ORCH.BELT[1]);
 
     // --- fragment 1: climb the stumps in the orchard corner ---
     api.stump(-11, 37, 1.0);
@@ -226,7 +241,7 @@ const LEVEL = {
     api.box({ x: -6, z: 0, w: 3, h: 0.3, d: 10, y: -0.05, lie: true, color: 0xa0703c });
     [-7.4, -4.6].forEach((rx) => api.box({ x: rx, z: 0, w: 0.2, h: 0.9, d: 10, y: 0.25, lie: true, color: 0x7a5230 }));
     // right: the true path (only seen with the Belt of Truth)
-    [[6, 3], [6, 0], [6, -3]].forEach(([x, z]) => api.box({ x, z, w: 2.6, h: 0.7, d: 2.6, y: -0.4, truth: true }));
+    [[6, 3], [6, 0], [6, -3]].forEach(([x, z]) => crossing({ x, z, w: 2.6, h: 0.7, d: 2.6, y: -0.4, truth: true }));
     api.camZone({ minX: -11, maxX: 11, minZ: -5, maxZ: 7, yaw: 0.45, height: 10, back: 13.5, focus: [5, 0, -2], pull: 0.3 });   // both bridges in view
     api.fragment({ x: -13, z: 0, y: 0.6, net: true });                 // fragment 2: the Fisherman nets it
 
@@ -236,13 +251,13 @@ const LEVEL = {
       post.position.set(x, y + 1.1, z); api.add(post);
       const glass = new T.Mesh(new T.SphereGeometry(0.42, 12, 8), new T.MeshLambertMaterial({ color: 0x78716c, emissive: 0x000000 }));
       glass.position.set(x, y + 2.45, z); api.add(glass);
-      const L = { x, z, glass, lit: false };
+      const L = { x, z, post, glass, lit: false };
       L.zone = api.zone({
         x, z, y, r: 1.9, time: 0.5, color: 0xfacc15,
         onDone(helpers) {
           L.lit = true;
           glass.material.color.setHex(0xfde047); glass.material.emissive.setHex(0xf59e0b);
-          api.puff(x, y + 2.4, z, 0xfde047, 14);
+          api.puff(post.position.x+1.14,post.position.y+2,post.position.z,0xfde047,14);
           api.sfx('fanfare');
           api.task('lamps');
           helpers.forEach((p) => api.servant(p, 4));
@@ -256,7 +271,7 @@ const LEVEL = {
     lamp(0, -9, api.terrain(0, -9));
 
     // --- truth staircase up to a high ledge (lamp 2) ---
-    [[-7.5, -13, 0.7], [-9.5, -15.5, 1.9], [-11.5, -18, 3.1]].forEach(([x, z, y]) => api.box({ x, z, w: 2.2, h: 0.5, d: 2.2, y, truth: true }));
+    [[-7.5, -13, 0.7], [-9.5, -15.5, 1.9], [-11.5, -18, 3.1]].forEach(([x, z, y]) => crossing({ x, z, w: 2.2, h: 0.5, d: 2.2, y, truth: true }));
     const ledgeY = api.terrain(-14, -20.5);
     api.box({ x: -14, z: -20.5, w: 4, h: 4.3 - ledgeY, d: 3.5, y: ledgeY, color: 0x8b6b4a });
     lamp(-14, -20.5, 4.3);
@@ -268,7 +283,7 @@ const LEVEL = {
     api.camZone({ minX: -10, maxX: 15, minZ: -32, maxZ: -19, yaw: 0, height: 12.5, back: 13, focus: [0, 0, -31], pull: 0.35 });   // see across the chasm
     api.box({ x: 5, z: -26, w: 3, h: 0.3, d: 10, y: -0.1, lie: true, color: 0xa0703c });          // lie bridge
     [3.6, 6.4].forEach((rx) => api.box({ x: rx, z: -26, w: 0.2, h: 0.9, d: 10, y: 0.2, lie: true, color: 0x7a5230 }));
-    api.box({ x: -4, z: -26, w: 3, h: 0.4, d: 10, y: -0.2, truth: true });                        // truth bridge
+    crossing({ x: -4, z: -26, w: 3, h: 0.4, d: 10, y: -0.2, truth: true });                        // truth bridge
     // a slow moving platform on the right, with fragment 3 floating above its path
     api.mover({ w: 3, h: 0.5, d: 3, path: [[12, -0.5, -20.5], [12, -0.5, -31.5]], speed: 2.2, wait: 1.0 });
     api.fragment({ x: 12, z: -26, y: 2.4 });
@@ -310,6 +325,7 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    (ORCH.song||orchardLampSong(api)).update();
     if(ORCH.sword.visible&&!api.settings.gentle)ORCH.sword.rotation.y+=dt*.85;
     if(ORCH.endT!==undefined){
       ORCH.departClock=(ORCH.departClock||0)+dt;const u=Math.min(1,ORCH.departClock/2.4);
@@ -341,12 +357,26 @@ const LEVEL = {
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length;
     const cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const near = (list) => list.sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
-    const tree = near(ORCH.trees.filter((t) => !t.picked));
-    if (tree) return [tree.x, api.terrain(tree.x, tree.z) + 2, tree.z];
-    if (!api.players().some((p) => p.armor.belt)) return [ORCH.BELT[0], api.terrain(ORCH.BELT[0], ORCH.BELT[1]) + 1, ORCH.BELT[1]];
-    const L = ORCH.lamps.find((l) => !l.lit);                          // lamps in order along the path
-    if (L) return [L.x, L.zone.y + 0.5, L.z];
-    return null;
+    // Two extra trees are optional. The supply puzzle may move the belt
+    // away from the original spawn, so follow its actual reward position.
+    if(api.taskCount('fruit')<6){
+      const tree=near(ORCH.trees.filter(t=>!t.picked));
+      if(tree)return [tree.x,api.terrain(tree.x,tree.z)+2,tree.z];
+    }
+    if(!api.players().some(p=>p.armor.belt)){
+      const belt=ORCH.beltPickup;
+      return belt?[belt.x,belt.y+1,belt.z]:null;
+    }
+    const index=ORCH.lamps.findIndex(l=>!l.lit);
+    if(index<0)return null;
+    const lamp=ORCH.lamps[index];
+    // Guide the leading traveler to the real crossing, never directly
+    // over a gap. Keep an alternate route or a teammate ahead moving on.
+    const front=Math.min(...ps.map(p=>p.pos.z));
+    if(index===0&&front>4.5)return [6,1,3];
+    if(index===1&&ps.every(p=>p.pos.y<1&&p.pos.z> -15))return [-7.5,1.7,-13];
+    if(index===2&&front> -22&&ps.every(p=>p.pos.x<9))return [-4,1,-23];
+    return [lamp.x,lamp.zone.y+.5,lamp.z];
   },
 
   finale: {
@@ -368,3 +398,225 @@ const LEVEL = {
     }
   }
 };
+
+
+// Built after world generation so the decorative meshes cannot change the
+// seeded orchard. All nine notes use the existing Belt of Truth supports.
+function orchardLampSong(api){
+  const S=SQ.state,T=api.THREE;
+  const song=ORCH.song={tiles:[],count:0,credit:[0,0,0,0],hint:''};
+  const bronze=0x8f4929,honey=0xf0af50,clay=0xc86238,ink=0x263146,teal=0x176570;
+  function part(group,geometry,color,x,y,z){
+    const obj=new T.Mesh(geometry,api.mat(color));
+    obj.position.set(x,y,z);group.add(obj);return obj;
+  }
+  const ball=new T.SphereGeometry(1,14,9);
+  function oval(parent,c,x,y,z,w,h,d){
+    const m=part(parent,ball,c,x,y,z);
+    m.scale.set(w,h,d);return m;
+  }
+  function disk(parent,c,r1,r2,h,x,y,z){
+    return part(parent,new T.CylinderGeometry(r1,r2,h,18),c,x,y,z);
+  }
+  function ring(parent,c,r,w,x,y,z){
+    return part(parent,new T.TorusGeometry(r,w,6,24),c,x,y,z);
+  }
+  // A low foot, glazed collar, shallow clay reservoir, handle and pinched
+  // spout. The flame lives outside the static batch and grows from the wick.
+  for(const L of ORCH.lamps){
+    const base=new T.Group();
+    // Set the post behind the standing spot. In the two grassy circles
+    // the ground slopes enough to swallow part of a flat ring.
+    const ledge=L===ORCH.lamps[1];
+    const x=L.x-.83,z=L.z-1.13,y=ledge?L.zone.y:api.terrain(x,z);
+    if(!ledge){
+      for(const surface of [L.zone.ring,L.zone.fill]){
+        const edge=surface.geometry.attributes.position;
+        for(let k=0;k<edge.count;k++){
+          edge.setZ(k,api.terrain(L.x+edge.getX(k),L.z-edge.getY(k))-L.zone.y);
+        }
+        edge.needsUpdate=true;
+        surface.geometry.computeBoundingSphere();
+      }
+    }
+    base.position.set(x,y,z);
+    L.post.position.set(x,y+1.1,z);
+    disk(base,bronze,.36,.53,.24,0,.13,0);
+    disk(base,honey,.31,.39,.12,0,.29,0);
+    disk(base,teal,.22,.22,.61,0,1.38,0);
+    for(const y of [1.08,1.68,1.97])disk(base,honey,.268,.268,.086,0,y,0);
+    disk(base,bronze,.52,.19,.29,0,2.13,0);
+    disk(base,honey,.56,.52,.1,0,2.28,0);
+    oval(base,clay,0,2.52,0,.82,.34,.66);
+    disk(base,bronze,.54,.64,.09,0,2.75,0);
+    ring(base,honey,.48,.052,0,2.8,0).rotation.x=Math.PI/2;
+    disk(base,ink,.38,.38,.035,0,2.812,0);
+    ring(base,clay,.32,.094,-.79,2.65,0);
+    oval(base,clay,.71,2.63,0,.64,.21,.28).rotation.z=.28;
+    oval(base,honey,1.13,2.85,0,.22,.071,.19);
+    disk(base,ink,.055,.078,.19,1.14,2.94,0);
+    for(let k=-2;k<=2;k++){
+      const a=k*.51;
+      part(base,new T.OctahedronGeometry(.118),k%2?honey:teal,.8*Math.sin(a),2.52,.635*Math.cos(a));
+    }
+    api.scenery(base);
+    L.zone.label='Stay here to light the lamp';
+    const flame=L.flame=api.add(new T.Group());
+    flame.position.set(x+1.14,y+3,z);
+    flame.visible=false;
+    // Reuse the original per-lamp glow material; leave shared clay alone.
+    const ember=L.glass;flame.add(ember);ember.position.set(0,.32,0);
+    ember.scale.set(.73,.84,.64);
+    ember.material.color.setHex(0xff911d);ember.material.emissive.setHex(0xd04904);
+    const tip=part(flame,new T.ConeGeometry(.285,.85,13),honey,.052,.84,0);
+    tip.rotation.z=-.156;tip.material=new T.MeshBasicMaterial({color:0xffaf25});
+    const core=oval(flame,0xfffada,-.04,.29,.2,.175,.264,.143);
+    core.material=new T.MeshBasicMaterial({color:0xfffada});
+    // These three brass studs record the approach, independent of lamp progress.
+    L.studs=[];
+    for(const d of [-1,0,1]){
+      const stud=oval(S.scene,ink,x+d*.335,y+2.23,z+.464-.095*Math.abs(d),.104,.107,.09);
+      stud.material=new T.MeshBasicMaterial({color:ink});L.studs.push(stud);
+    }
+  }
+  // Each measure spans three landings. Play a rising phrase, its answer,
+  // then a descending phrase that settles on the home note.
+  const melody=[0,1,2,1,0,2,2,1,0];
+  const gold=new T.MeshBasicMaterial({color:0xffcc49});
+  const score=song.score=api.add(new T.Group());
+  const pen=new T.Object3D(),paint=new T.Color();
+  function batch(parent,shape,count,mat=new T.MeshBasicMaterial()){
+    const m=new T.InstancedMesh(shape,mat,count);parent.add(m);return m;
+  }
+  function stamp(m,index,x,y,z,w,h,d,tilt,yaw,color){
+    pen.position.set(x,y,z);pen.scale.set(w,h,d);
+    pen.rotation.set(tilt,yaw,0,'YXZ');pen.updateMatrix();
+    m.setMatrixAt(index,pen.matrix);m.setColorAt(index,paint.setHex(color));
+    m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;
+  }
+  // All nine medallions, including note stems and flags, take four draws.
+  const n=melody.length;
+  const faces=batch(score,new T.CylinderGeometry(.72,.72,.045,28),n);
+  const rims=batch(score,new T.TorusGeometry(.783,.064,6,24),n);
+  const heads=batch(score,ball,n);
+  const strokes=batch(score,new T.BoxGeometry(1,1,1),2*n);
+  function drawTile(i){
+    const {x,y,z,owner}=song.tiles[i],checked=owner!==null;
+    stamp(faces,i,x,y,z,1,1,1,0,0,checked?0x198260:0x184f65);
+    stamp(rims,i,x,y,z,1,1,1,Math.PI/2,0,checked?0xffcc49:bronze);
+    // Turn the note into a check. The shape stays readable without color.
+    const c=0xfff1be;
+    stamp(heads,i,x-.125,checked?y:y+.049,z+.235,.232,checked ? .001:.038,.146,0,.36,c);
+    if(checked){
+      stamp(strokes,i*2,x+.115,y+.058,z-.02,.129,.056,.66,0,-.63,c);
+      stamp(strokes,i*2+1,x-.186,y+.058,z+.115,.39,.059,.143,0,-.84,c);
+    }else{
+      stamp(strokes,i*2,x+.041,y+.048,z-.072,.101,.056,.66,0,0,c);
+      stamp(strokes,i*2+1,x+.183,y+.048,z-.305,.352,.059,.143,0,-.4,c);
+    }
+  }
+  function tile(platform,z){
+    const i=song.tiles.length,x=(platform.minX+platform.maxX)/2;
+    song.tiles.push({platform,x,y:platform.top+.046,z,pitch:melody[i],owner:null});
+    drawTile(i);
+  }
+  for(const b of ORCH.crossings){
+    const pl=b.platform;
+    if(pl.maxZ-pl.minZ>8){
+      for(const z of [-23,-26,-29])tile(pl,z);
+    }else tile(pl,(pl.minZ+pl.maxZ)/2);
+  }
+  // Gravel, reeds and low flowers keep the banks recognizable from both
+  // directions. No collision or cover on the landings. One static draw.
+  const border=[];
+  function scatter(x,z,h,w,b,d,tilt,yaw,c){
+    border.push([x,api.terrain(x,z)+h,z,w,b,d,tilt,yaw,c]);
+  }
+  for(const [j,bank] of [5.28,-5.28,-21.28,-30.72].entries()){
+    for(let k=0;k<29;k++){
+      const x=k-14+.18*Math.cos(k*1.3),z=bank+.18*Math.sin(k*5.2+j);
+      if((j<2?Math.abs(x-6)<2.25||Math.abs(x+6)<2.3:
+        Math.abs(x+4)<2.42||Math.abs(x-5)<2.35||Math.abs(x-12)<2.5||x< -10))continue;
+      const a=k*2.4+j;
+      scatter(x,z,.014,.46+.12*Math.sin(a),.18,.37,.06,a,k%2?0x9b9274:0xc6bc91);
+      scatter(x+.42,z-.21,.048,.24,.127,.15,0,a,0x766958);
+      if(k%3!==1)continue;
+      for(let r=0;r<5;r++){
+        const t=a+r*2.4;
+        scatter(x+.24*Math.sin(t),z+.24*Math.cos(t),.36,.14,.073,.61+.15*Math.sin(t),-.96,t,r%2?0x2a754f:0x709d40);
+      }
+      if(j<2){
+        scatter(x,z,.68,.049,.68,.049,0,0,0x5e843b);
+        scatter(x,z,1.28,.091,.26,.091,0,0,0x844729);
+      }else{
+        for(let r=0;r<5;r++){
+          const t=a+r*Math.PI*.4;
+          scatter(x+.17*Math.sin(t),z+.17*Math.cos(t),.76,.13,.071,.2,-.5,t,k%2?0xffcea0:0xffedbb);
+        }
+        scatter(x,z,.79,.14,.136,.14,0,0,0xffb735);
+      }
+    }
+  }
+  const bankMesh=batch(S.scene,new T.SphereGeometry(1,8,6),border.length,new T.MeshLambertMaterial());
+  border.forEach((v,i)=>stamp(bankMesh,i,...v));
+  // A lit lamp casts stepping lights onto safe ground up to the next jump.
+  // Stop at the bank. Only the Belt of Truth may reveal the actual crossing.
+  song.paths=[
+    [[-2.52,-9.35],[-3.45,-9.63],[-4.32,-10],[-5.1,-10.5],[-5.78,-11.12]],
+    [[-11.38,-19.65],[-10.15,-19.32],[-8.92,-19.1],[-7.64,-19.06],[-6.38,-19.22],[-5.34,-19.58],[-4.42,-20.17]],
+  ].map(points=>{
+    const lights=batch(S.scene,new T.SphereGeometry(1,10,6),points.length*2);
+    points.forEach(([x,z],i)=>{
+      const [tx,tz]=points[i+1]||[x+.4,z-.68],a=Math.atan2(tx-x,tz-z);
+      for(const d of [-1,1]){
+        const px=x+d*.128*Math.cos(a),pz=z-d*.128*Math.sin(a);
+        stamp(lights,i*2+(d===1?1:0),px,api.terrain(px,pz)+.064,pz,.092,.055,.245,0,a-d*.57,d===1?0xffbf40:0xffed92);
+      }
+    });
+    return lights;
+  });
+  function hint(s){
+    if(s===song.hint)return;
+    song.hint=s;api.refreshHUD();
+  }
+  function play(t,i,p){
+    t.owner=p.slot;song.count++;song.credit[p.slot]++;
+    drawTile(i);
+    ORCH.lamps[Math.floor(i/3)].studs[i%3].material=gold;
+    api.bell(t.pitch);api.puff(t.x,t.y+.32,t.z,0xffdc76,5);
+    if(song.count===9){
+      S.fieldPlay.collect.push({id:'orchard-song',name:'Lamp song'});
+      api.activePlayers().forEach(q=>q.happyT=.75);
+      api.bell(1,.17);api.bell(2,.34);
+    }
+  }
+  song.update=()=>{
+    const team=api.activePlayers().filter(p=>!p.carriedBy);
+    for(const L of ORCH.lamps){
+      const f=L.flame,v=L.zone.progress;
+      f.visible=v>0;
+      if(!f.visible)continue;
+      const t=api.time*9+L.x;
+      f.scale.setScalar(.19+.81*v);
+      f.rotation.z=S.gentleMotion?0:.079*Math.sin(t);
+      if(!S.gentleMotion)f.scale.y*=1+.051*Math.sin(t*1.66);
+    }
+    const crossing=team.some(p=>p.pos.z<10&&p.pos.z>-38);
+    score.visible=S.truthOn;
+    song.paths.forEach((path,i)=>{
+      path.visible=S.truthOn&&ORCH.lamps[i].lit&&!ORCH.lamps[i+1].lit&&!S.finaleStarted;
+    });
+    for(const [i,t] of song.tiles.entries()){
+      // A sibling may still be crossing when the third lamp is lit.
+      // Close the optional game only when the family starts the gate scene.
+      if(!crossing||!t.platform.on||t.owner!==null||S.phase!=='play'||S.finaleT>0)continue;
+      const p=team.find(q=>q.onGround&&q.standingOn===t.platform&&
+        Math.abs(q.pos.x-t.x)<1.17&&Math.abs(q.pos.z-t.z)<1.17);
+      if(p)play(t,i,p);
+    }
+    if(!S.truthOn||!crossing||S.finaleT>0||(S.finaleStarted&&!team.some(p=>p.pos.z> -31)))return hint('');
+    if(song.count===9)return hint('Lamp song ✓ · 9/9');
+    hint(song.count?'Lamp song · '+song.count+'/9 notes':'Jump on the music notes');
+  };
+  return song;
+}
