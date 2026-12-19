@@ -191,7 +191,7 @@
         const voices=(window.speechSynthesis.getVoices?.()||[]).filter(v=>/^en(-|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService)-Number(a.localService)||a.name.localeCompare(b.name));
         if(voices.length)u.voice=voices[idx%voices.length];
         u.lang=u.voice?.lang||'en-US';u.pitch=pitch;u.rate=rate;
-        const end=()=>{if(this.serial===serial)this.active=false;};u.onstart=()=>{if(this.serial===serial)this.active=true;};u.onend=end;u.onerror=end;window.speechSynthesis.speak(u);
+        const end=()=>{if(this.serial===serial)this.active=false;};u.onstart=()=>{if(this.serial===serial){this.active=true;Audio.clearScore();}};u.onend=end;u.onerror=end;window.speechSynthesis.speak(u);
       } catch (e) {this.active=false;}
     },
     stop() {this.serial=(this.serial||0)+1;this.active=false;if (this.ok()) try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
@@ -207,6 +207,49 @@
   // Sound files: drop sounds/<name>.mp3 (or .ogg) next to the game and they are used instead of the
   // synthesized sound. Missing files are fine: the built-in sound plays. See sounds/README.md.
   const SFX_FILES = ['jump', 'land', 'step', 'step-grass', 'step-stone', 'step-wood', 'step-sand', 'coin', 'pickup', 'drop', 'fanfare', 'win', 'bubble', 'pop', 'hit', 'block', 'bleat', 'roar', 'call', 'error', 'door', 'build', 'splash', 'cheer', 'page', 'winch', 'bridge', 'rope', 'thunder'];
+  // The recorded scores are 16 bars in 4/4. The entries are [tonic MIDI,
+  // tempo, mode]. tests/score-grid.test.js compares every row with the
+  // offline recording manifest so this also works without fetching JSON.
+  const chapterScores={
+    '1-1':[60,94,'major'],'1-2':[62,98,'major'],'1-3':[58,90,'major'],'1-4':[60,94,'major'],'1-5':[62,88,'dorian'],
+    '2-1':[57,80,'dorian'],'2-2':[64,102,'major'],'2-3':[60,94,'major'],'2-4':[62,98,'major'],'2-5':[64,102,'major'],'2-6':[60,94,'major'],
+    '3-1':[57,88,'major'],'3-2':[59,84,'dorian'],'3-3':[55,84,'dorian'],'3-4':[57,88,'dorian'],'3-5':[59,96,'major'],'3-6':[55,80,'dorian'],'3-7':[57,102,'major'],'3-8':[59,106,'major'],'3-9':[55,98,'major'],
+    '4-1':[62,100,'major'],'4-2':[64,68,'dorian'],'4-3':[60,92,'major'],'4-4':[62,96,'major'],'4-5':[64,100,'major'],'4-6':[60,92,'major'],
+    '5-1':[59,86,'dorian'],'5-2':[61,90,'dorian'],'5-3':[57,82,'dorian'],'5-4':[59,86,'dorian'],'5-5':[61,90,'dorian'],'5-6':[57,68,'dorian'],'5-7':[59,86,'dorian'],'5-8':[61,90,'dorian'],
+    '6-1':[65,86,'dorian'],'6-2':[67,90,'dorian'],'6-3':[63,96,'major'],'6-4':[65,96,'major'],'6-5':[67,104,'major'],'6-6':[63,96,'major'],
+    '7-1':[60,80,'minor'],'7-2':[62,84,'minor'],'7-3':[58,76,'minor'],'7-5':[62,76,'minor'],'7-5-joy':[62,108,'major'],
+    '8-1':[62,104,'major'],'8-2':[64,108,'major'],'8-3':[60,100,'major'],'8-4':[62,104,'major'],'8-5':[64,94,'dorian'],'8-6':[60,86,'dorian'],'8-7':[62,104,'major'],'8-8':[64,108,'major'],'8-9':[60,100,'major'],
+  };
+  const scales={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10]};
+  // Chord degrees from the arrangements in tools/compose-storybook.py.
+  const harmony={
+    '1-1':[0,0,3,4,0,5,3,4,0,3,5,4,3,4,0,0],
+    '2-1':[0,5,3,0,3,4,0,0,5,3,0,4,3,4,0,0],
+    '6-4':[0,3,0,4,5,3,0,4,0,5,3,4,3,4,0,0],
+    common:[0,3,5,4,0,5,3,4,5,3,0,4,3,4,0,4]
+  };
+  function scoreFor(L){
+    if(!L||L.solemn)return null;
+    const key=L.id==='7-5'&&/music-7-5-joy(?:[.](?:mp3|ogg))?$/.test(L.musicFile||'')?'7-5-joy':L.id;
+    if(!Object.prototype.hasOwnProperty.call(chapterScores,key))return null;
+    const [root,bpm,mode]=chapterScores[key];
+    return {key,root,bpm,mode,beat:60/bpm,changes:harmony[key]||harmony.common};
+  }
+  function noteAt(score,seconds,degree){
+    const bar=Math.floor((seconds+.0001)/(score.beat*4))%16;
+    const chord=score.changes[bar],scale=scales[score.mode];
+    // Invert the upper chords to keep the response near the melody.
+    const n=chord+degree-(chord>3?7:0);
+    return score.root+scale[(n%7+7)%7]+12*Math.floor(n/7);
+  }
+  const concertPitch=n=>440*Math.pow(2,(n-69)/12);
+  function beatGrid(score,divisions=4){
+    const main=Audio.musicEls?.main;
+    const time=main&&!main.paused&&Number.isFinite(main.currentTime)?Math.max(0,main.currentTime):0;
+    const unit=score.beat/divisions;
+    const tick=Math.ceil(time/unit-.0001);
+    return {time,tick,unit,delay:Math.max(0,tick*unit-time)};
+  }
   const Audio = {
     ctx: null, master: null, muted: false, musicTimer: null, step: 0, files: {}, tried: false, musicEls: null,
     init() {
@@ -270,9 +313,9 @@
     },
     tone(freq, dur, type, vol, slideTo, delay,channel='effects') {
       if (!this.ctx || this.muted || !channelVolume(channel) || !isFinite(freq) || freq <= 0) return;
-      try { this._tone(freq, dur, type,(vol===undefined?.15:vol)*channelVolume(channel), slideTo, delay); } catch (e) { console.warn('sound', e); }
+      try { this._tone(freq, dur, type,(vol===undefined?.15:vol)*channelVolume(channel), slideTo, delay,channel); } catch (e) { console.warn('sound', e); }
     },
-    _tone(freq, dur, type, vol, slideTo, delay) {
+    _tone(freq, dur, type, vol, slideTo, delay,channel) {
       const t0 = this.ctx.currentTime + (delay || 0);
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();
@@ -282,6 +325,11 @@
       g.gain.setValueAtTime(Math.max(.0001,vol), t0);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       o.connect(g); g.connect(this.master);
+      if(channel==='music'){
+        const voices=this.voices||(this.voices=new Set());
+        const v={osc:o,gain:g.gain,at:t0};voices.add(v);
+        o.onended=()=>voices.delete(v);
+      }
       o.start(t0); o.stop(t0 + dur + 0.02);
     },
     noise(dur, vol) {
@@ -389,27 +437,45 @@
         });
       }, 120);
     },
-    // Eight answering phrases, each with a different ending for a find, a task, help or a finish.
-    // Shared tonic and tempo rules with tools/compose-storybook.py. Open fifths work in all three modes.
+    scoreFor,noteAt,beatGrid,
+    // Shared sync point for actions, hidden finds and the story arrangements.
     cue(event){
-      const L=SQ.state.level,[w,n]=String(L.id).split('-').map(Number);
-      if(L.solemn||!this.wantMusic||!this.ctx||this.muted||Speech.active||!channelVolume('music')||
-         !(w>=1&&w<=8&&n>=1))return;
+      const L=SQ.state.level,score=scoreFor(L);
+      if(!score||!this.wantMusic||!this.ctx||this.muted||Speech.active||S.phase==='paused'||!channelVolume('music'))return;
       if(event!=='finish'&&this.ctx.currentTime<(this.tailUntil||0))return;
-      const roots=[0,60,62,57,62,59,65,60,62],base=L.id==='2-1'?57:roots[w]+(n%3-1)*2;
-      const tempo={'1-5':88,'2-1':80,'3-1':88,'3-2':84,'3-5':96,'3-6':80,'4-1':100,'4-2':68,'4-6':92,'6-4':96,'7-5':108};
-      const bpm=tempo[L.id]||[0,94,98,102,96,86,100,80,104][w]+(n%3-1)*4-(L.time==='night'?14:0);
-      const phrase=L.id==='8-9'?[0,7,14,12]:[[],[0,7,14],[7,12,7],[0,2,7],[12,7,2],[7,5,0],[12,14,19],[5,2,0],[0,12,14]][w];
-      const answer={find:[19,14],help:[5,7,12],task:[7,12],finish:[7,14,19,24]}[event];
-      const seq=phrase.concat(answer),step=15/bpm;
-      this.tailUntil=this.ctx.currentTime+seq.length*step;
-      const hz=semi=>440*Math.pow(2,(base+semi-69)/12);
-      seq.forEach((note,i)=>{
-        const lead=i===seq.length-1;
-        this.scoreTone(hz(note),lead ? .86 : .42,'triangle',.048,null,i*step);
-        this.scoreTone(hz(note+12),.26,'sine',.015,null,i*step+.014);
-        if(i===0||lead)this.scoreTone(hz(i===0?-12:0),.88,'sine',.052,null,i*step);
+      const w=Number(L.id[0]);
+      const phrase=L.id==='8-9'?[0,4,8,7]:[[],[0,4,8],[4,7,4],[0,1,4],[7,8,4],[4,3,0],[7,8,11],[3,1,0],[0,7,8]][w];
+      const answer={find:[11,8],help:[3,4,7],task:[4,7],finish:[7,8,11,14]}[event];
+      if(!answer)return;
+      const seq=phrase.concat(answer),grid=beatGrid(score);
+      this.tailUntil=this.ctx.currentTime+grid.delay+seq.length*grid.unit;
+      seq.forEach((degree,i)=>{
+        const delay=grid.delay+i*grid.unit,lead=i===seq.length-1;
+        const f=concertPitch(noteAt(score,grid.time+delay,degree));
+        this.scoreTone(f,lead?.86:.42,'triangle',.048,null,delay);
+        this.scoreTone(2*f,.26,'sine',.015,null,delay+.014);
+        if(i===0||lead)this.scoreTone(concertPitch(noteAt(score,grid.time+delay,i===0?-7:0)),.88,'sine',.052,null,delay);
       });
+    },
+    // Only stop the synthesized score. Game effects and speech have separate controls.
+    clearScore(){
+      this.tailUntil=0;
+      if(!this.voices)return;
+      for(const voice of this.voices){
+        try{
+          const t=this.ctx.currentTime;
+          if(voice.at>t){voice.osc.stop(t);continue;}
+          if(voice.gain.cancelAndHoldAtTime)voice.gain.cancelAndHoldAtTime(t);
+          else voice.gain.cancelScheduledValues(t);
+          voice.gain.setTargetAtTime(0,t,.006);
+          voice.osc.stop(t+.036);
+        }catch(e){ /* already over */ }
+      }
+      this.voices.clear();
+    },
+    hush(){
+      this.clearScore();
+      for(const a of Object.values(this.musicEls||{}))if(a&&typeof a==='object')a.volume=0;
     },
     scoreTone(...args){while(args.length<6)args.push(undefined);args[3]=(args[3]===undefined?.15:args[3])*((SQ.state.phase==='story'||Speech.active) ? .24 : 1);this.tone(...args,'music');},
     startMusic(music) {
@@ -428,6 +494,14 @@
         if (lay >= 1 && this.step % 4 === 2) this.scoreTone(2600, 0.015, 'triangle', 0.012);
         if (lay >= 2 && n && this.step % 2 === 0) this.scoreTone(midi(n + 12), stepSec * 1.6, 'sine', 0.022);
         if (lay >= 3 && n) this.scoreTone(midi(n + (SQ.state.level.sideView?7:4)), stepSec * 0.9, 'sine', 0.02);
+        if(m.arrange){
+          const [pulse,string]=m.arrange(this.step);
+          if(pulse)this.scoreTone(110,.21,'sine',.093,49);
+          if(string){
+            this.scoreTone(midi(string),stepSec*1.8,'sine',.038);
+            this.scoreTone(midi(string+12),stepSec*.61,'triangle',.012);
+          }
+        }
         if (m.bass && this.step % 2 === 0) {
           const b = m.bass[(this.step / 2) % m.bass.length];
           if (b) this.scoreTone(midi(b), stepSec * 1.8, 'sine', 0.06);
@@ -441,14 +515,16 @@
       if(st.level.sideView)return st.tasks.pages?.count||0;
       let c = 0, t = 0; for (const k in st.tasks) { c += Math.min(st.tasks[k].count, st.tasks[k].total); t += st.tasks[k].total; }
       const f = t ? c / t : 0;
-      return f >= 0.67 ? 2 : f >= 0.34 ? 1 : 0;
+      const earned=f >= 0.67 ? 2 : f >= 0.34 ? 1 : 0;
+      return Math.max(earned,st.fieldPlay?.band?.parts||0);
     },
     stopMusic() {
+      this.clearScore();
       this.wantMusic = false;
       if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
       if (this.musicEls) { ['main', 'drum', 'harp', 'finale', 'ambience','water'].forEach((k) => { const a = this.musicEls[k]; if (a) try { a.pause(); } catch (e) { /* ignore */ } }); clearInterval(this.musicMix); this.musicEls = null; }
     },
-    toggleMute() { this.muted = !this.muted; return this.muted; }
+    toggleMute() { this.muted = !this.muted; if(this.muted)this.hush();return this.muted; }
   };
   const DEFAULT_MUSIC = {
     bpm: 112,
@@ -565,6 +641,32 @@
     .sq-reading .sq-story-actions button{min-height:44px;min-width:46px;padding:6px 14px;margin:1px 4px}
     .sq-reading .sq-tag{letter-spacing:.5px}
     .sq-reading .sq-readbar{margin-top:4px}
+  }
+  /* A reading with an authored view keeps its subject in the free half of the
+     picture. Long passages scroll independently of the reader controls. */
+  body:has(.sq-framed:not(.hidden)) :is(#sq-hud,#sq-labels,#sq-help){visibility:hidden}
+  @media (max-width:1099px),(max-height:599px),(max-aspect-ratio:11/10){
+    .sq-overlay.sq-framed{padding:max(7px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));justify-content:flex-end;background:linear-gradient(90deg,transparent 30%,#14162133 50%,#11141cbe)}
+    .sq-reading.sq-framed>.sq-scroll{display:flex;flex-direction:column;width:48%;max-height:100%;max-width:620px!important;padding:9px 13px;border-width:8px;overflow:hidden}
+    .sq-framed .sq-scroll>*{flex:none}
+    .sq-framed .sq-story-copy{display:block;flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 3px}
+    .sq-framed .sq-story-actions{position:relative;margin-top:6px!important}
+    .sq-framed .sq-story-actions button{min-width:46px;min-height:44px;padding:5px 12px;margin:0 3px}
+    .sq-framed .sq-story-copy.has-more + .sq-story-actions::before{content:"More ↓";position:absolute;left:0;top:50%;transform:translateY(-50%);font:bold 13px sans-serif;color:#533514}
+    .sq-framed .sq-tag{letter-spacing:.4px}
+  }
+  @media (max-aspect-ratio:11/10),(max-width:559px) and (min-height:470px){
+    .sq-overlay.sq-reading.sq-framed{align-items:flex-end;justify-content:center;background:linear-gradient(180deg,transparent 32%,#17171b55 46%,#10171ef7 61%)}
+    .sq-overlay.sq-reading.sq-framed>.sq-scroll{width:100%;height:54%;justify-content:center;max-width:740px!important}
+  }
+  @media(max-height:550px),(max-width:650px){
+    .sq-framed .sq-story-copy>:is(svg,.sq-page-art){display:none}
+    .sq-framed .sq-chips{margin:4px 0 0}
+    .sq-framed .sq-chip{padding:2px 4px;font-size:13px}
+    .sq-framed .sq-story-copy .sq-h{font-size:20px;margin:1px 0 4px}
+    .sq-framed .sq-story-copy .sq-v{line-height:1.28}
+    .sq-framed .sq-story-actions:has(button){display:flex;justify-content:center}
+    .sq-framed .sq-story-copy.has-more + .sq-story-actions{justify-content:flex-end}
   }
   .sq-overlay.hidden{display:none}
   @media(min-width:1100px) and (min-height:600px){
@@ -908,7 +1010,8 @@
       '<b>In game:</b> A jumps. Hold X to run. Y uses nearby puzzles and character actions. B picks up / puts down items; with nothing to pick up, B calls the animals near you (or lifts / throws a friend). LT cheers; RT shares equipment. Keyboard / phone ACTION still does the nearest job. ' +
       '<b>Stand still and use Trick.</b> Shepherd jumps higher on the next jump. Fisherman opens a net. Scribe points to a scroll. Apostle shares a heart once per outing. Builder opens the trail bridge.<br>'+
       '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll. Jump during a roll, then jump as you land twice for a high third leap. Trick in the air pounds down. Pound together to stop a charging animal for a moment. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net. With a shield, brace to spring each friend up once. With sandals, aim and press Jump again in the air to dash. Stand beside a friend and cheer for a high five. While riding, use Trick to gallop. Follow close behind to gallop together.<br>Solve supply-cache clues for equipment: one copy per player. Gather at the scroll-and-lantern marker to finish. '+
-      (L.overheadView?'Move to steer. Jump over birds. The garden stays in view. ':L.sideView?'The camera follows the scroll. Move left and right, then jump to bounce on the ink. ':'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. ')+
+      (scoreFor(L)&&!L.practice&&L.id!=='7-5'?'<br><b>Build the band.</b> Jump together side by side or chain jumps after a roll. Each new part plays for eight beats.<br>':'')+
+      (L.boardHelp?L.boardHelp+' ':L.overheadView?'Move to steer. Jump over birds. The garden stays in view. ':L.sideView?'The camera follows the scroll. Move left and right, then jump to bounce on the ink. ':'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. ')+
       'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</details>' +
       '<div class="sq-tag" style="text-transform:none;letter-spacing:0;margin:8px 0">Adventure: 2 hearts, 5 shared lives + 1 per teammate. Hits use up equipment; pits cost a life. Checkpoints restore hearts. Practice gives unlimited retries.</div>'+
       '<button class="sq-big" data-act="challenge" '+(L.practice?'disabled':'')+'>'+(L.practice||setting('challenge')==='practice'?'🌱 Practice: unlimited retries':'♥ Adventure: hearts and shared lives')+'</button><br>'+
@@ -1007,7 +1110,7 @@
   function renderPause() {
     const checklist=UI.pause.querySelector('[data-pause-tasks]');if(checklist)checklist.innerHTML='<b>Level tasks</b><br>'+(S.level.tasks||[]).map(t=>(taskComplete(t.id)?'✓ ':((S.tasks[t.id]||{}).count||0)+'/'+t.total+' ')+esc(t.label)).join('<br>')+((S.noticeHistory||[]).length?'<br><br><b>Latest notice</b><br>'+esc(S.noticeHistory.at(-1)):'');
     const directions=UI.pause.querySelector('[data-act="reread"]');if(directions)directions.textContent=S.homeInterior?'Read room directions (R)':'Read the last story again (R)';
-    const controls=UI.pause.querySelector('[data-pause-controls]');if(controls){if(!controls.outdoorText)controls.outdoorText=controls.textContent;controls.textContent=S.level.overheadView?'Steer along paths • Jump over birds • Gold fruit lets everyone chase birds':S.level.sideView?'Move left or right • Jump onto ink blots • Collect blue drops for gold • No camera controls needed':S.homeInterior?'Move • Jump • Use at the table or ledger • Return outside together • Fixed shared room view':touchUI&&touchOwner()&&!String(touchOwner().device).startsWith('gp')?'Left thumb: move • Drag right side: camera • JUMP • Labelled button: use nearby things • RUN toggles • Role changes character • Share equipment • CENTER resets the camera':controls.outdoorText;}
+    const controls=UI.pause.querySelector('[data-pause-controls]');if(controls){if(!controls.outdoorText)controls.outdoorText=controls.textContent;controls.textContent=S.level.boardHelp?S.level.boardHelp:S.level.overheadView?'Steer along paths • Jump over birds • Gold fruit lets everyone chase birds':S.level.sideView?'Move left or right • Jump onto ink blots • Collect blue drops for gold • No camera controls needed':S.homeInterior?'Move • Jump • Use at the table or ledger • Return outside together • Fixed shared room view':touchUI&&touchOwner()&&!String(touchOwner().device).startsWith('gp')?'Left thumb: move • Drag right side: camera • JUMP • Labelled button: use nearby things • RUN toggles • Role changes character • Share equipment • CENTER resets the camera':controls.outdoorText;}
     for(const key of ['music','effects','voice']){const b=UI.pause.querySelector('[data-act="volume-'+key+'"]');if(b)b.textContent=({music:'🎵 Music',effects:'🔔 Sound effects',voice:'🗣️ Narration'}[key])+': '+volumeName(key);}
     const ts=UI.pause.querySelector('[data-act="touch-size"]'),to=UI.pause.querySelector('[data-act="touch-opacity"]');if(ts)ts.textContent='Touch buttons: '+touchSize();if(to)to.textContent='Button background: '+touchOpacity()+'%';
     const btns = UI.pause.querySelectorAll('button');
@@ -1029,7 +1132,7 @@
     if (inp.jumpP) { const b = UI.pause.querySelectorAll('button')[S.pauseSel || 0]; if (b) pauseAct(b.getAttribute('data-act')); }
   }
   function togglePause() {
-    if (S.phase === 'play' || S.phase === 'story') { S.pauseFrom = S.phase; S.phase = 'paused'; S.pauseSel = 0; renderPause(); UI.pause.classList.remove('hidden'); }
+    if (S.phase === 'play' || S.phase === 'story') { S.pauseFrom = S.phase; S.phase = 'paused'; Audio.hush();S.pauseSel = 0; renderPause(); UI.pause.classList.remove('hidden'); }
     else if (S.phase === 'paused') { S.phase = S.pauseFrom || 'play'; UI.pause.classList.add('hidden'); if (S.story && S.phase === 'story') renderStory(); }
   }
   // reopen the last story cards (for anyone who missed them)
@@ -1063,6 +1166,7 @@
     if(!L.excursion)return null;
     if(L.excursion==='secret')return ['outings/'+L.key,'Family outings'];
     if(L.excursion==='cup')return ['outings/cup','Family outings'];
+    if(L.id==='outing-arcade')return ['outings/cave','Family outings'];
     if(L.excursion==='camp')return new URLSearchParams(location.search).get('nest')==='1'?['pip/nest','Pip’s book']:['outings/camp','Family outings'];
     if(SQ.night.match(L,loadProgress()))return ['night','Game night'];
     return L.excursion==='trail'?['trails/'+L.key,'Secret trails']:['games/'+L.key,'Team games'];
@@ -1076,8 +1180,11 @@
     const back=!home&&backTrip(S.level);
     leave('index.html'+(back?'#'+back[0]:''));
   }
+  function fromArcade(){
+    return new URLSearchParams(location.search).get('from')==='cave'&&loadProgress().arcade?.cave?.found===true;
+  }
   function nextText(L){
-    if(L.excursion==='secret')return 'Visit camp';
+    if(L.excursion==='secret')return fromArcade()?'Back to arcade':'Visit camp';
     if(L.nightResult)return L.nightResult.at===L.nightResult.stops.length?'Visit camp':'Next stop ▶';
     if(L.excursion||L.id==='practice-yard')return backTrip(L)?.[1]||'Menu';
     return window.SQ_BUILD?.edition==='demo'?'Demo menu':'Continue ▶';
@@ -1085,7 +1192,7 @@
   function goNext(){
     saveSetup(true);
     const L=S.level,r=L.nightResult;
-    if(L.excursion==='secret')return leave('practice.html?camp=1');
+    if(L.excursion==='secret')return leave(fromArcade()?'practice.html?camp=1&arcade=1':'practice.html?camp=1');
     if(r){
       if(r.at===r.stops.length)return leave('practice.html?camp=1');
       const next=SQ.night.route(loadProgress());
@@ -1316,6 +1423,9 @@
     else if(/^Wear golden sandals/.test(full))short='Wear';
     else if(/^Put away golden sandals/.test(full))short='Remove';
     else if(/^Tap the drum/.test(full))short='Drum';
+    else if(full==='Sit by the fire')short='Sit';
+    else if(full==='Stand up')short='Stand';
+    else if(full==='Play the pipes')short='Pipes';
     else if(/^High five Neri/.test(full))short='High five';
     else if(/^Play with Neri/.test(full))short='Play';
     else if(a&&a.guideTarget&&a.guideTarget.item)short='Pick up';
@@ -1441,6 +1551,9 @@
         if(name==='run'){v.b[6]=!v.b[6];b.classList.toggle('on',v.b[6]);b.setAttribute('aria-pressed',String(v.b[6]));return;}
         v.b[TB[name]]=true;touchUI.pulses.add(TB[name]);b.classList.add('on');return;
       }
+      // These top-down courses use the whole board. A right-hand tap
+      // must reach the target before the usual camera gesture handler.
+      if(S.level.tapCell&&touchMode()==='tap'){touchTapAt(e.clientX,e.clientY);return;}
       if(e.clientX>=window.innerWidth*.5){startCamera(e);return;}
       if(touchMode()==='tap'){touchTapAt(e.clientX,e.clientY);return;}
       if(touchUI.sid!==null)return;
@@ -3182,6 +3295,7 @@
       }
       if(!pair.touched&&t>=.315){
         pair.touched=true;
+        gatherBand(p,q,'high five');
         p.happyT=.95;if(q)q.happyT=.95;
         const {x,y,z}=pair.point;
         if(!S.gentleMotion)spawnPuff(x,y,z,0xffd858,6);
@@ -4644,24 +4758,52 @@
 
 
   // Opt-in body pose. World position, facing and every gameplay rule remain with the level.
+  // A page borrows the visible joints, never the character's world position,
+  // talk target or walking clock. Restore even on a quick skip or replay.
+  function readingPose(g,options={}){
+    const st=S.story,a=g?.userData.storyActor;
+    if(!st||!a||!S.readingShot)return;
+    const poses=st.poses||(st.poses=new Map());
+    if(!poses.has(a)){
+      const saved=[...(options.place?[g]:[]),a.body,a.head,a.eyes,a.smile,a.mouthOpen,...a.brows,...a.arms,...a.feet]
+        .map(m=>[m,m.position.clone(),m.quaternion.clone(),m.scale.clone(),m.visible]);
+      const {expression,eyeHeight}=a;
+      poses.set(a,()=>{
+        for(const [m,p,q,s,v] of saved){m.position.copy(p);m.quaternion.copy(q);m.scale.copy(s);m.visible=v;}
+        a.expression=expression;a.eyeHeight=eyeHeight;
+      });
+    }
+    poseStoryPerson(g,{...options,talking:!!options.talking&&!S.gentleMotion,ambient:true,at:S.gentleMotion?0:st.shotTime});
+    a.body.rotation.x=options.lean||0;
+    if(options.place){
+      const [x,z,yaw]=options.place;
+      g.position.set(x,api.terrain(x,z),z);g.rotation.y=yaw;
+    }
+  }
+  function releasePoses(st){
+    if(st.poses){for(const restore of st.poses.values())restore();st.poses.clear();}
+  }
+
   function poseStoryPerson(g,o={}) {
     const a=g.userData.storyActor;if(!a)return false;
-    const t=S.time,blend=Math.min(1,Math.max(0,o.dt||0)*6),stride=o.stride||0;
+    const reading=Number.isFinite(o.at);
+    const t=reading?o.at:S.time,blend=reading?1:Math.min(1,Math.max(0,o.dt||0)*6),stride=o.stride||0;
     const talk=o.talking===undefined ? a.talkUntil>t : o.talking;
     if(!o.ambient)a.authoredPose=true;
-    if(a.poseTime!==t){
+    if(!reading&&a.poseTime!==t){
       a.poseTime=t;
       a.walkCycle=(a.walkCycle??(-Math.PI/2))+Math.min(.05,o.dt||0)*7*Math.min(1,Math.abs(stride)*1.3);
     }
     const amount=S.gentleMotion ? .35 : 1;
-    const cadence=a.walkCycle,walk=Math.abs(stride);
+    const cadence=a.walkCycle??(-Math.PI/2),walk=Math.abs(stride);
     const speaking=talk&&!S.level.solemn;
     a.body.position.y=amount*(Math.sin(t*1.8+a.phase)*.012+walk*.028*Math.abs(Math.sin(cadence)));
     a.body.rotation.z=Math.cos(cadence)*walk*.025*amount;
     const nod=speaking ? Math.sin(t*5+a.phase)*.05 : Math.sin(t*1.3+a.phase)*.017;
-    const pitch=(o.headPitch||0)+(nod+a.greeting)*amount;
+    const pitch=(o.headPitch||0)+(nod+(reading?0:a.greeting))*amount;
+    const glance=reading?(o.turn||0):a.glance*amount;
     a.head.rotation.x+=(pitch-a.head.rotation.x)*blend;
-    a.head.rotation.y+=(a.glance*amount-a.head.rotation.y)*blend;
+    a.head.rotation.y+=(glance-a.head.rotation.y)*blend;
     a.feet.forEach((f,i)=>{
       const phase=cadence+i*Math.PI;
       f.position.z=.08+Math.cos(phase)*walk*.2;
@@ -4684,9 +4826,9 @@
     const syllable=speaking ? Math.max(0,Math.sin(t*16+a.phase)*.64+Math.sin(t*9)*.4+.25) : 0;
     a.eyeHeight+=( (wonder?1.19:worry ? .88:speaking ? .94:1)-a.eyeHeight )*blend;
     // Unregistered travellers have no townsperson record, so use their own blink cycle.
-    const lid=a.registered ? (a.lid??1) : lidHeight((t+a.phase)%4.25);
+    const lid=reading&&S.gentleMotion?1:a.registered&&!reading ? (a.lid??1) : lidHeight((t+a.phase)%4.25);
     a.eyes.scale.y=lid*a.eyeHeight;
-    a.eyes.position.x=a.glance*.075;
+    a.eyes.position.x=glance*.075;
     a.smile.visible=!wonder&&syllable<.34;
     a.smile.rotation.z=worry?0:Math.PI;
     a.smile.position.y=worry ? .064:.10;
@@ -4723,7 +4865,7 @@
     /** Opt-in jointed person; userData.storyActor holds presentation joints. Same color/size/look arguments as person. */
     storyPerson(robe,scarf,s,o) { return storyPersonMesh(robe,scarf,s,o); },
     /** Animate a storyPerson's joints only: {dt,stride?,talking?,headPitch?,expression?:calm|listen|worry|wonder,cheer?}. */
-    posePerson: poseStoryPerson,
+    posePerson: poseStoryPerson, readingPose,
     highFive(p,actor,hit){return offerFive(p,null,actor,hit);},
     addGlow,
     /** Batched, non-solid pitched tent {x,z,color?,distant?,glow?}; softens behind players. */
@@ -5361,7 +5503,12 @@
       Audio.tone(465+34*n,.048,'triangle',.055,153);
     },
     bell(n,delay=0){
-      const f=[523.25,659.25,783.99][n];
+      // These bells are immediate gameplay feedback. Keep their own effects
+      // volume and tune their pitch to the backing chord when one is playing.
+      const score=scoreFor(S.level);
+      const f=score&&Audio.wantMusic&&Audio.musicEls?.main?
+        concertPitch(noteAt(score,beatGrid(score).time+delay,[7,9,11][n])):
+        [523.25,659.25,783.99][n];
       Audio.tone(f,.82,'sine',.105,null,delay);
       Audio.tone(f*2.01,.28,'sine',.045,null,delay);
       Audio.tone(f*3.93,.11,'sine',.018,null,delay);
@@ -5834,6 +5981,8 @@
       if(S.goldenFeet)S.players.forEach(gildSandals);
       S.gardenSuit=saved.gardenSuit===true&&saved.arcade?.locust?.done===true;
       if(S.gardenSuit)S.players.forEach(dressLocust);
+      S.raceHelmet=saved.raceHelmet===true&&saved.arcade?.chariot?.done===true;
+      if(S.raceHelmet)S.players.forEach(dressRacer);
       if(saved.badgePins){
         const book=medalBook(saved);
         for(let slot=0;slot<4;slot++)S.pinnedArt[slot]=pinsFor(saved,slot,book).map(m=>medalImage(m,true)).join('');
@@ -6003,6 +6152,7 @@
   function syncArmor(p) {
     const a = p.mesh.userData.armor;
     ARMOR_TYPES.forEach((t) => { a[t].visible = !!p.armor[t]; });
+    if(S.raceHelmet)dressRacer(p);
   }
 
   // Small things (up to about a metre across) are held in the hands; bigger loads go overhead.
@@ -6214,7 +6364,7 @@
   }
   const ACT_KEY = { kb1:'E',kb2:'R-Shift',click:'Tap' };
   function promptActions(p) {
-    if(S.phase !== 'play' || p.bubble || p.carriedBy)return [];
+    if(S.phase !== 'play' || p.bubble || p.carriedBy || p.byFire)return [];
     if(p.ropeSwing)return [['',resolveAction(p)]];
     if(p.kite?.course?.guide){
       const label=p.kite.course.guide;
@@ -6384,7 +6534,7 @@
     S.scene.remove(p.mesh); S.scene.remove(p.shadow);
     const m = buildPlayerMesh(p.role);
     shineUp(m.group); playerLamp(m.group);
-    p.mesh = m.group; p.shadow = m.shadow;if(S.goldenFeet)gildSandals(p);if(S.gardenSuit)dressLocust(p);if(S.gfxReady)outfitDetails(p); p.eyes = null; p.ghost = null;p.brows=null;p.gesture=null;
+    p.mesh = m.group; p.shadow = m.shadow;if(S.goldenFeet)gildSandals(p);if(S.gardenSuit)dressLocust(p);if(S.raceHelmet)dressRacer(p);if(S.gfxReady)outfitDetails(p); p.eyes = null; p.ghost = null;p.brows=null;p.gesture=null;
     if(p.shieldStep)p.mesh.add(p.shieldStep);
     if(p.windTails)p.mesh.add(p.windTails);
     p.mesh.visible = vis; p.shadow.visible = vis;
@@ -6637,6 +6787,7 @@
     p.vel.x=x*v;p.vel.z=z*v;
     if(n>1){
       p.happyT=.45;
+      gatherBand(p,null,n===3?'triple leap':'double leap');
       if(!S.gentleMotion)spawnPuff(p.pos.x,p.pos.y+.1,p.pos.z,n===2?0x95e5ee:0xffcc51,6);
       Audio.sfx(n===2?'pop':'coin');
     }
@@ -6818,6 +6969,7 @@
         p.pos.y=y;p.fallPeak=y;p.slam=false;b.happyT=p.happyT=1;
         if(shield){
           b.shieldGuests|=1<<p.slot;b.stepAt=S.time;
+          gatherBand(p,b,'shield spring');
           launchHelper(p,18.5);
           api.bell((p.slot+b.slot)%3);
           if(!api.activePlayers().some(q=>q!==b&&!(b.shieldGuests&(1<<q.slot)))){
@@ -7118,10 +7270,11 @@
       p.onGround = false; p.coyote = 0; p.jumpBuf = 0;
       p.squash = 1.25; Audio.sfx('jump');
       spawnPuff(p.pos.x, p.pos.y, p.pos.z, surfacePuff(p), 4);
-      if(!S.duetDone&&!S.level.solemn){
+      if(!S.level.solemn){
         const prev=S.lastLeap;
         if(prev&&prev.p!==p&&prev.p.joined&&!prev.p.bubble&&S.time-prev.t<=.16&&prev.p.pos.distanceTo(p.pos)<5){
-          familyFeat('duet');S.duetDone=true;
+          if(!S.duetDone){familyFeat('duet');S.duetDone=true;}
+          gatherBand(p,prev.p,'together');
         }
         S.lastLeap={p,t:S.time};
       }
@@ -7231,7 +7384,11 @@
     // ---- visuals ----
     const rig=p.mesh.userData,motion=rig.motion;
     const gentle=S.gentleMotion,amplitude=gentle ? .42 : 1;
-    const seated=!!(p.riding||p.seat),quiet=!!(L.solemn||p.bubble||p.stun>0);
+    // A voluntary rest is a pose only. Walking, jumping or helping a friend
+    // always works, including on a phone with a single action button.
+    if(p.byFire&&(!p.onGround||p.riding||p.seat||p.carrying||p.carriedBy||p.holding||
+       Math.hypot(p.pos.x-p.byFire.x,p.pos.z-p.byFire.z)>.38||p.rollT>0))p.byFire=null;
+    const seated=!!(p.riding||p.seat||p.byFire),quiet=!!(L.solemn||p.bubble||p.stun>0);
     const free=!seated&&!p.holding&&!p.carrying&&!p.ropeSwing;
     const landed=p.onGround&&motion.wasAir;
     if(landed)motion.impact=Math.min(1,Math.max(0,-motion.airSpeed-3)/12);
@@ -7334,6 +7491,15 @@
         const lean=Math.max(-.16,Math.min(.16,(p.vel.x*Math.cos(p.facing)-p.vel.z*Math.sin(p.facing))*.025));
         rig.body.rotation.z-=lean;rig.head.rotation.z+=lean*.55;
       }
+    }
+    if(p.byFire){
+      const swing=gentle?0:p.byFire.pulse||0;
+      p.mesh.rotation.y=p.facing=Math.atan2(-p.byFire.x,5-p.byFire.z);
+      body.rotation.x=.08-swing*.18;
+      body.rotation.z=swing*.075*(p.slot%2?1:-1);
+      p.mesh.position.y+=.18+swing*.055;
+      rig.arms.forEach((arm,i)=>{arm.rotation.x=-.87-.46*swing;arm.rotation.z=(i?1:-1)*.23;});
+      rig.feet.forEach(f=>{f.group.position.z=.54;f.group.position.y=.04;});
     }
     if(p.riding){
       const mount=p.riding,pace=Math.min(1,spd/14);
@@ -7486,6 +7652,8 @@
       if (mate) return { label:'Lift friend',ok:true,run:()=>{p.carrying=mate;mate.carriedBy=p;Audio.sfx('pickup');},at:[mate.pos.x,mate.pos.y,mate.pos.z] };
     }
     if (callIt) return callIt;
+    const flute=S.level.outing?.flute;
+    if(kind!=='carry'&&flute?.ready(p))return {label:'Play the pipes',ok:true,run:()=>flute.play(p)};
     return { label:null,ok:true,run:()=>{if(kind === 'context')callAnimals(p);} };
   }
   function apostleAction(p) {
@@ -7883,7 +8051,7 @@
         if(d>.05){
           f.pos.x+=dx*step/d;f.pos.z+=dz*step/d;
           f.mesh.rotation.y=Math.atan2(dx,dz);
-        }else f.mesh.rotation.y=Math.atan2(-x,9.7-z);
+        }else f.mesh.rotation.y=Math.atan2((f.listenAt[2]??0)-x,(f.listenAt[3]??9.7)-z);
       } else if(!f.waitForRider&&!f.bedtime){
         f.wanderT -= dt;
         if (f.wanderT <= 0) {
@@ -8518,6 +8686,7 @@
       if(S.teamStomp?.at!==t)S.teamStomp={at:t,slots:[],points:[]};
       S.teamStomp.slots.push(p.slot,q.slot);
       S.teamStomp.points.push(...points);
+      gatherBand(p,q,'team stomp');
       Audio.cue('help');
       if(!S.taughtStomp){
         S.taughtStomp=true;
@@ -9063,7 +9232,8 @@
     // A broken silhouette of terraces, distant villages and headlands replaces empty horizons.
     // Everything is outside the playable bounds; roofs never suggest a new reachable platform.
     // (On an island level the edge is a cliff with water below, so these are left out.)
-    for (let side = -1; side <= 1 && !S.island; side += 2) {
+    // The arcade has its own rock walls. Outdoor cliffs poke through on wide screens.
+    for (let side = -1; side <= 1 && !S.island && L.id!=='outing-arcade' && L.id!=='bonus-chariot'; side += 2) {
       for (let j = 0; j < 7; j++) {
         const x = (side < 0 ? B.minX : B.maxX) + side * (9 + rand() * 12);
         const z = B.minZ + (j + rand() * 0.65) / 7 * (B.maxZ - B.minZ), y = terrain(x, z);
@@ -9582,7 +9752,7 @@
     if (!pages || !pages.length) { if (onDone) onDone(); return; }
     if (!again) S.lastStory = pages;
     S.story = { pages, i: 0, onDone, prev: S.phase === 'story' ? 'play' : S.phase, age: 0, again: !!again, ready: {} };
-    S.phase = 'story';
+    S.phase = 'story';Audio.clearScore();
     renderStory();
     if (Audio.files.page) Audio.sfx('page');                         // the scroll unrolls (only with a recording)
     UI.story.classList.remove('hidden');
@@ -9631,7 +9801,7 @@
       : '<div class="sq-v" style="font-style:normal;font-size:19px">' + esc(pg.text) + '</div>';
     const entering = st.shownI !== st.i, turned = st.shownI !== undefined && entering; st.shownI = st.i;
     // Opt-in presentation only. Re-reading gets the same scene; ready-chip redraws do not restart it.
-    if(entering)st.shotTime=0;
+    if(entering){releasePoses(st);st.shotTime=0;}
     if (entering && S.level.readingShot) {
       const previous=S.readingShot;
       S.readingShot=S.level.readingShot(api,pg);
@@ -9639,6 +9809,7 @@
     }
     if (entering && S.level.storyScene) S.level.storyScene(api, pg, st.again);
     if (st.spokenI !== st.i) { st.spokenI = st.i; if (Speech.on()) speakPage(pg); S.stats.pages++; S.stats.chars += ((pg.title || '') + (pg.text || '') + (pg.connection ? pg.connection.text : '') + (pg.bridge ? pg.bridge.text : '')).length; S.stats.cards.push(pg.ref || pg.title || (pg.text || '').slice(0, 30)); }
+    UI.story.classList.toggle('sq-framed',!!S.readingShot);
     UI.story.classList.toggle('sq-scene-reading',!!(S.readingShot || (pg.scene&&S.level.storyScene)));
     const previousScroll=UI.story.querySelector('.sq-story-copy')?.scrollTop;
     UI.story.innerHTML = '<div class="sq-scroll' + (turned ? ' sq-turn' : '') + '" style="max-width:640px">' +
@@ -9698,6 +9869,7 @@
     if (st.i < st.pages.length) { renderStory(); return; }
     UI.story.classList.add('hidden');
     Speech.stop();
+    releasePoses(st);
     S.phase = st.prev;
     S.story = null;
     if(S.readingShot){S.readingShot=null; updateCamera(0,true);}
@@ -9929,14 +10101,20 @@
 
   function updateCamera(dt, snap) {
     // Hold an authored shot only while its page is open. Leave the follow camera's target intact.
-    if(S.phase==='story' && S.readingShot && window.innerWidth>=1100 && window.innerHeight>=600){
-      // Shift the picture to the left without moving the lens into walls or the water.
+    if(S.phase==='story' && S.readingShot){
       const [x,y,z,d,rise=.42,yaw=0]=S.readingShot;
-      const width=1000*S.camera.aspect;
-      if(!S.readingWidth || S.readingWidth!==width){
+      const w=window.innerWidth,h=window.innerHeight,aspect=w/h;
+      // Widen the projection around the subject instead of backing the
+      // camera into walls. The CSS above reserves the same stage area.
+      const stacked=aspect<=1.1||(w<560&&h>=470);
+      const large=w>=1100&&h>=600&&!stacked;
+      const width=1000*aspect;
+      if(S.readingWidth!==width||S.readingLarge!==large||S.readingStacked!==stacked){
+        const scale=stacked?Math.min(.44,aspect):large?1:Math.min(1,aspect/1.86);
+        const cx=stacked?.5:large?.29:.26,cy=stacked?.23:.5;
         S.camera.layers.disable(GUIDE_LAYER);
-        S.camera.setViewOffset(width,1000,width*.21,0,width,1000);
-        S.readingWidth=width;
+        S.camera.setViewOffset(width,1000,width*(.5-cx/scale),1000*(.5-cy/scale),width/scale,1000/scale);
+        S.readingWidth=width;S.readingLarge=large;S.readingStacked=stacked;
       }
       aimSun(x,y,z);
       const travel=S.gentleMotion?0:Math.min(1,(S.story?.shotTime||0)/5);
@@ -10133,7 +10311,7 @@
       updatePrompt(p);
       // The bottom action strip already shows how to dismount. Clear the
       // view through the upcoming arch while a solo rider is moving.
-      if(S.phase==='celebrate'||(!coop&&p.palmPair)||
+      if(S.phase==='celebrate'||(!coop&&S.level.id==='outing-arcade')||(!coop&&p.palmPair)||
          (!coop&&S.level.outing?.echo?.phase&&S.level.outing.echo.phase!=='idle'&&S.level.outing.echo.here)){
         p.label.style.display='none';return;
       }
@@ -10941,9 +11119,12 @@
     pot:'M10 5H22L20 11Q31 19 22 27H10Q1 19 12 11ZM9 17H23M10 21H22',
     scroll:'M8 4H25Q30 4 28 10H22V24Q22 28 18 28H6Q2 28 3 22H8ZM8 22H15Q14 28 18 28M22 10Q21 4 25 4M12 11H18M12 15H17',
     book:'M3 6Q10 4 16 9Q22 4 29 6V25Q22 23 16 27Q10 23 3 25ZM16 9V27',
+    cabinet:'M6 3H26L24 16L28 21V29H4V21L8 16ZM10 7H22L21 14H11ZM5 21H27M11 25H13M19 25H21',
+    token:'M16 2A14 14 0 1 1 15.99 2ZM16 7L19 13L25 14L20 18L21 24L16 21L11 24L12 18L7 14L13 13Z',
+    crown:'M5 22L2 8L10 15L16 4L22 15L30 8L27 22ZM6 26H26M16 15V18',
     lamp:'M5 18H28Q26 28 16 28Q9 28 5 18M8 14Q2 9 10 3Q16 13 8 14M24 18Q32 10 28 21'
   };
-  const medalColors=['#116d74','#a74325','#97406a','#37613c','#62499a','#28518a'];
+  const medalColors=['#116d74','#a74325','#97406a','#37613c','#62499a','#28518a','#913949'];
   function medalImage(m,small=false){
     const face=m.earned?medalColors[m.group]:'#43535a';
     const edge=m.earned?'#ffd373':'#94a4ac';
@@ -10959,7 +11140,7 @@
     const gamesWon=SQ.games.filter(([key,,id])=>SQ.canVisit(id,data)&&games[key]?.done);
     const trail=id=>trails.some(t=>t.id===id)?data.trails[id]:{};
     const starCount=trails.filter(t=>trail(t.id).teamStar).length;
-    const groupNames=['Explorer','Adventurer','Good Neighbor','Animal Friend','Arcade Champion','Scripture Scholar'];
+    const groupNames=['Explorer','Adventurer','Good Neighbor','Animal Friend','Team games','Scripture Scholar','Secret Arcade'];
     const camp='practice.html?camp=1',yard='practice.html',first=CAMPAIGN_ORDER[0][1];
     const link=id=>SQ.canVisit(id,data)?'practice.html?trail='+id:'';
     const game=key=>SQ.canVisit(SQ.games.find(g=>g[0]===key)[2],data)?'practice.html?game='+key:'';
@@ -10988,6 +11169,18 @@
     add(5,'scroll','First page','Finish one Scroll Review. Try again as often as you like.',reviews.length,1,first);
     add(5,'lamp','Light keeper','Finish a Scroll Review in each world.',new Set(reviews.map(c=>c.id[0])).size,8,linkChapter(next?.id));
     add(5,'book','Open book','Answer every chapter’s Scroll Review correctly.',reviews.length,chapters.length,linkChapter(next?.id));
+    // Keep the original rows and pin IDs stable. Only complete records count.
+    const secrets=['scroll','locust','chariot'];
+    const found=k=>data.arcade?.[k]?.found===true;
+    const won=k=>found(k)&&data.arcade[k].done===true;
+    const gold=k=>won(k)&&data.arcade[k].medal===3;
+    function nextGame(goal){
+      const key=secrets.find(k=>found(k)&&!goal(k));
+      return key?'practice.html?secret='+key:camp;
+    }
+    add(6,'cabinet','Secret seeker','Find the three game toys at camp. Look by the map, sunflower and chariot.',secrets.filter(found).length,secrets.length,camp);
+    add(6,'token','Token collector','Finish each secret game once. Any medal counts.',secrets.filter(won).length,secrets.length,nextGame(won));
+    add(6,'crown','Arcade Champion','Win gold in all three games. Get all 12 ink drops, tag all three birds and race in 24 seconds or less.',secrets.filter(gold).length,secrets.length,nextGame(gold));
     return rows;
     function linkChapter(id){
       const i=CAMPAIGN_ORDER.findIndex(c=>c[0]===id);
@@ -11119,17 +11312,35 @@
   // toward chapter progress, party routes, team game totals or verses.
   SQ.arcade={
     discover(id){
-      if(window.SQ_BUILD?.edition==='demo'||!['scroll','locust'].includes(id))return false;
+      if(window.SQ_BUILD?.edition==='demo'||!['scroll','locust','cave','chariot'].includes(id))return false;
       const data=loadProgress();
       if(data.arcade?.[id]?.found===true)return true;
       data.arcade={...data.arcade,[id]:{found:true}};
       try{return persistProgress(data)!==false;}catch(e){return false;}
     },
     finish(L){
-      if(!['scroll','locust'].includes(L.key)||!L.outing?.finished)return '';
+      if(!['scroll','locust','chariot'].includes(L.key)||!L.outing?.finished)return '';
       const data=loadProgress(),prior=data.arcade?.[L.key];
       if(prior?.found!==true)return '';
       const o=L.outing,garden=L.key==='locust';
+      if(L.key==='chariot'){
+        const ms=o.first?.ms;if(!Number.isSafeInteger(ms)||ms<=0)return '';
+        const grade=ms<=o.gold*1000?3:ms<=o.silver*1000?2:1;
+        if(!o.award){
+          const old=Number.isSafeInteger(prior.best)&&prior.best>0?prior.best:Infinity;
+          const record={found:true,done:true,best:Math.min(ms,old),medal:Math.max(grade,[1,2,3].includes(prior.medal)?prior.medal:0),
+            wins:(Number.isSafeInteger(prior.wins)?prior.wins:0)+1};
+          if(ms<=old)record.splits=o.first.splits.slice();
+          else if(o.pace)record.splits=o.pace.slice(1);
+          data.arcade.chariot=record;
+          if(!prior.done)data.raceHelmet=true;
+          let saved=false;try{saved=persistProgress(data)!==false;}catch(e){}
+          o.award={saved,record};
+        }
+        const places=o.places.map(a=>'P'+(a.slot+1)+' '+(a.ms/1000).toFixed(2)+'s').join(' · ');
+        return '<div class="sq-v"><b>'+['','Bronze','Silver','Gold'][grade]+' · '+places+'</b><br>Family best '+(o.award.record.best/1000).toFixed(2)+'s · Gold '+o.gold+'s'+
+          '<br>'+(o.award.saved?'Racing helmet · Change by the camp chariot.':'Could not save this prize.')+'</div>';
+      }
       const count=garden?o.tagged.size:o.ink.filter(a=>a.got).length;
       const total=garden?o.birds.length:o.ink.length;
       const grade=count===total?3:count>=(garden?1:total/2)?2:1;
@@ -11146,6 +11357,13 @@
       return '<div class="sq-v"><b>'+['','Bronze','Silver','Gold'][grade]+' · '+count+' / '+total+
         (garden?' birds tagged':' ink drops')+'</b><br>Best '+o.award.record.best+
         (o.links?(garden?' · Shared fruit helps ':' · Ink assists ')+o.links:'')+'<br>'+(o.award.saved?prize:'Could not save this prize.')+'</div>';
+    },
+    helmet(on){
+      const data=loadProgress();
+      if(data.arcade?.chariot?.done!==true||S.level.solemn)return false;
+      data.raceHelmet=!!on;
+      try{if(persistProgress(data)===false)return false;}catch(e){return false;}
+      S.raceHelmet=!!on;S.players.forEach(dressRacer);return true;
     },
     costume(on){
       const data=loadProgress();
@@ -11166,6 +11384,20 @@
   };
   // Cosmetic, like the sandals. The camera, jumps and collision size are
   // independent of these pieces. Attach antennae to each role's own hat.
+  function dressRacer(p){
+    const rig=p.mesh?.userData;if(!rig?.head)return;
+    let hat=rig.head.getObjectByName('racing-helmet');
+    if(!hat&&S.raceHelmet){
+      hat=new THREE.Group();hat.name='racing-helmet';rig.head.add(hat);
+      hat.position.y=Math.min(.84,Math.max(.47,rig.headBounds?.max.y||.62))-.14;
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.565,18,9,0,Math.PI*2,0,Math.PI/2),mat(0x2364b0));
+      cap.scale.y=.75;hat.add(cap);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.56,.046,6,20),mat(0xf8bb41));rim.rotation.x=Math.PI/2;hat.add(rim);
+      const plume=new THREE.Mesh(new THREE.SphereGeometry(1,14,9),mat(0xffae22));
+      plume.scale.set(.088,.28,.5);plume.position.set(0,.46,-.04);hat.add(plume);
+    }
+    if(hat)hat.visible=!!S.raceHelmet&&!p.armor?.helmet;
+  }
   function dressLocust(p){
     const rig=p.mesh?.userData;if(!rig?.head||!rig.body)return;
     let band=rig.head.getObjectByName('garden-feelers');
@@ -11265,6 +11497,36 @@
   };
   SQ.outing={
     records:()=>setting('records')==='1',
+    present,
+    keepsake(key){
+      if(!['hearthSong','bellStairs','campPipes'].includes(key))return false;
+      const data=loadProgress();
+      if(data[key]===true)return true;
+      data[key]=true;
+      try{return persistProgress(data)!==false;}catch(e){return false;}
+    },
+    // One eighth note at a time. Nothing waits in a timer after a pause or exit.
+    fireside(beat,players){
+      const line=[0,2,4,7,9,7,4,null,5,9,12,9,7,4,2,null,
+                  9,7,4,2,0,4,7,12,11,7,2,5,4,2,0,null];
+      const root=[0,-5,-7,-5,-3,-7,-5,0][Math.floor(beat/4)];
+      const hz=n=>261.626*Math.pow(2,n/12);
+      const pitch=line[beat];
+      if(pitch!==null){
+        Audio.scoreTone(hz(pitch+12),.39,'sine',.077);
+        Audio.scoreTone(hz(pitch+24),.17,'triangle',.013);
+      }
+      if(beat%4===0)Audio.scoreTone(hz(root-12),.93,'triangle',.066);
+      if(beat%4===2||players>=2&&beat%2===0)Audio.scoreTone(hz(root+7),.36,'sine',.044);
+      if(players>=3||beat%4===0)Audio.scoreTone(124,.125,'sine',.052,49);
+      if(players>=4&&beat%2===1)Audio.scoreTone(hz(root+19),.25,'triangle',.024);
+    },
+    pipeNote(i){
+      const f=[523.25,659.25,783.99,880][i];
+      if(!f)return;
+      Audio.scoreTone(f*.982,.47,'sine',.078,f);
+      Audio.scoreTone(f*2,.25,'sine',.019);
+    },
     lightDrums(){
       const a=loadProgress();
       if(a.campEcho===true)return true;
@@ -11295,7 +11557,11 @@
       this.song.play()?.catch(()=>toast('Music unavailable',1800));
     },
     updateSong(){
-      if(this.song)this.song.volume=S.phase==='play'&&!Speech.active?Audio.fileVol('music')*.65:0;
+      if(this.song){
+        const o=S.level?.outing;
+        const quiet=o?.hearth?.playing||o?.flute?.left>0||o?.duckChoir?.playing;
+        this.song.volume=S.phase==='play'&&!Speech.active&&!quiet?Audio.fileVol('music')*.65:0;
+      }
     },
     finish(L){
       if(!L.excursion||L.excursion==='camp')return '';
@@ -11573,52 +11839,126 @@
   // Short answers to the score. Every part uses the existing music volume and narration ducking.
   function playPhrase(voice,step=0,manual=false){
     if(S.level.solemn||Audio.muted||!Audio.ctx||Speech.active||!channelVolume('music')||(!manual&&!Audio.wantMusic))return;
-    const w=Number(S.level.id[0])||1,n=Number(S.level.id.split('-')[1])||1;
-    const key=S.level.id==='2-1'?57:[0,60,62,57,62,59,65,60,62][w]+(n%3-1)*2;
-    const lines={garden:[0,7,14,12],shepherd:[12,14,19],fisherman:[7,2,0],builder:[-12,-5,0],scribe:[14,19,14,12],apostle:[0,5,7,12]};
+    const score=scoreFor(S.level);
+    const lines={garden:[0,4,8,7],shepherd:[7,8,11],fisherman:[4,1,0],builder:[-7,-3,0],scribe:[8,11,8,7],apostle:[0,3,4,7]};
     const line=lines[voice]||lines.garden;
-    line.forEach((semi,i)=>{
-      const f=440*Math.pow(2,(key+semi+[0,5,7,12][step%4]-69)/12);
-      Audio.scoreTone(f,.44,voice==='builder'?'triangle':'sine',.059,null,i*.135);
-      Audio.scoreTone(f*2,.19,'triangle',.016,null,i*.135+.011);
+    const grid=score?beatGrid(score):{delay:0,unit:.135,time:0};
+    line.forEach((degree,i)=>{
+      const delay=grid.delay+i*grid.unit;
+      const offset=degree+[0,3,4,7][step%4];
+      const f=concertPitch(noteAt(score||{root:60,mode:'major',beat:.54,changes:harmony.common},grid.time+delay,offset));
+      Audio.scoreTone(f,.44,voice==='builder'?'triangle':'sine',.059,null,delay);
+      Audio.scoreTone(f*2,.19,'triangle',.016,null,delay+.011);
     });
   }
-  // One short, orchestrated response for each showcase. Attack and release are driven
-  // by game time so pausing never accumulates queued notes or timers.
+
+  // Each instrumental answer has a different rhythm and contour. The crossing
+  // answers the opening of the path, and joy waits for the reading at the tomb.
+  const answers={
+    '1-1':[0,4,8,7,9,8,4,7],
+    '1-3':[-7,0,4,7,4,1,4,0],
+    '3-4':[0,4,7,8,9,8,4,7],
+    '4-3':[7,4,2,4,7,8,11,7],
+    '6-3':[4,7,8,11,9,8,7,4],
+    '7-5-joy':[0,4,7,9,11,9,11,14],
+    '8-9':[0,4,8,7,11,9,11,14]
+  };
   function sceneScore(team,t){
     const fx=S.fieldPlay,L=S.level;
-    if(!fx||fx.scored||S.phase!=='play'||!Audio.wantMusic||!Audio.ctx||Audio.muted||Speech.active||!channelVolume('music'))return;
-    if(!['1-1','1-3','3-4','4-3','6-3','8-9'].includes(L.id))return;
-    const trigger={
-      '1-1':()=>api.taskDone('tend'),
-      '1-3':()=>S.followers.filter(f=>f.state==='follow').length>=4,
-      '3-4':()=>team.some(p=>p.pos.z<18),
-      '4-3':()=>api.taskDone('food'),
-      '6-3':()=>team.some(p=>p.pos.y>=4&&p.pos.z<-25),
-      '8-9':()=>team.some(p=>p.pos.z<S.level.spawn[1]-4)
-    }[L.id];
-    if(!trigger||(!fx.bar&&!trigger()))return;
-    const [key,bpm,notes]={
-      '1-1':[60,94,[0,7,14,12,16,14,7,12]],
-      '1-3':[64,98,[0,0,7,12,7,2,7,0]],
-      '3-4':[57,102,[0,7,12,14,15,14,7,12]],
-      '4-3':[64,100,[0,-5,0,7,2,0,-5,0]],
-      '6-3':[67,104,[7,12,14,19,16,14,12,7]],
-      '8-9':[64,108,[0,7,14,12,19,16,14,24]]
-    }[L.id];
-    const bar=fx.bar||(fx.bar={next:t,n:0});
-    if(t<bar.next)return;
-    const i=bar.n++,beat=30/bpm;
-    bar.next=t+beat;fx.scored=bar.n===notes.length;
-    const hz=n=>440*Math.pow(2,(key+n-69)/12);
-    // Plucked high strings, a sustained open fifth and a soft low drum.
-    Audio.scoreTone(hz(notes[i]),beat*2.4,'triangle',.049);
-    Audio.scoreTone(hz(notes[i]+12),beat,'sine',.021,null,.014);
-    if(i%2===0){
-      Audio.scoreTone(hz(-12),beat*4,'sine',.064);
-      Audio.scoreTone(hz(-5),beat*3,'triangle',.024,null,.031);
+    if(!fx||L.solemn||fx.scored||S.phase!=='play'||!Audio.wantMusic||!Audio.ctx||Audio.muted||Speech.active||!channelVolume('music'))return;
+    const score=scoreFor(L),notes=score&&answers[score.key];if(!notes)return;
+    if(!fx.bar){
+      const trigger={
+        '1-1':()=>api.taskDone('tend'),
+        '1-3':()=>S.followers.filter(f=>f.state==='follow').length>=4,
+        '3-4':()=>team.some(p=>p.pos.z<18),
+        '4-3':()=>api.taskDone('food'),
+        '6-3':()=>team.some(p=>p.pos.y>=4&&p.pos.z<-25),
+        '7-5-joy':()=>true,
+        '8-9':()=>team.some(p=>p.pos.z<L.spawn[1]-4)
+      }[score.key];
+      if(!trigger()||Audio.ctx.currentTime<(Audio.tailUntil||0))return;
+      fx.bar={n:0,next:t};
     }
-    if(i%4===0&&L.id!=='1-1')Audio.scoreTone(116,.36,'sine',.061,49);
+    const bar=fx.bar;
+    if(t<bar.next)return;
+    const grid=beatGrid(score,2),beat=grid.unit;
+    // Wait for the next eighth note without queuing a bar of future sound.
+    if(grid.delay>.067)return;
+    if(grid.time>0&&bar.tick===grid.tick)return;
+    bar.tick=grid.tick;
+    const i=bar.n++;
+    bar.next=t+beat*(grid.time>0?.65:1);fx.scored=bar.n===notes.length;
+    const delay=grid.delay,hz=degree=>concertPitch(noteAt(score,grid.time+delay,degree));
+    Audio.scoreTone(hz(notes[i]),beat*2.4,'triangle',.048,null,delay);
+    Audio.scoreTone(hz(notes[i]+7),beat,'sine',.018,null,delay+.014);
+    if(i%2===0){
+      Audio.scoreTone(hz(-7),beat*4,'sine',.056,null,delay);
+      Audio.scoreTone(hz(-3),beat*3,'triangle',.021,null,delay+.031);
+    }
+    if(i%4===0&&L.id!=='1-1')Audio.scoreTone(116,.36,'sine',.055,49,delay);
+  }
+  // A double or triple leap, high five or sibling launch brings in a part
+  // for eight beats. This never changes a task, a jump or a saved award.
+  function gatherBand(p,partner,move){
+    const fx=S.fieldPlay,L=S.level;
+    if(!fx||L.practice||L.solemn||S.phase!=='play'||S.finaleStarted||S.homeInterior)return;
+    const score=scoreFor(L);
+    if(!score||score.key==='7-5'||!Audio.wantMusic||Audio.muted||Speech.active||!channelVolume('music'))return;
+    const band=fx.band||(fx.band={parts:0,left:0,rest:0,marks:[]});
+    if(band.rest>0)return;
+    // If tasks already earned the drums, the first jump should add harp.
+    band.parts=Math.min(3,Audio.layer()+1);
+    band.left=score.beat*8;band.rest=score.beat*.76;band.last=move;
+    // An action gives an immediate visual response. Let the cue resolve on
+    // the beat, even when the music is already leading up to the finale.
+    if(Audio.ctx&&!(Audio.ctx.currentTime<Audio.tailUntil)){
+      playPhrase(p.role.id);
+      Audio.tailUntil=Audio.ctx.currentTime+score.beat*1.3;
+    }
+    if(S.gentleMotion)return;
+    if(!band.marks.length){
+      const head=new THREE.SphereGeometry(1,10,6),stick=new THREE.BoxGeometry(1,1,1);
+      for(const c of [0xffbf32,0x4ce7dc,0xff83a0]){
+        const root=new THREE.Group();root.name='ensemble-note';
+        const body=new THREE.MeshBasicMaterial({color:c}),rim=new THREE.MeshBasicMaterial({color:0x302135});
+        function add(geometry,x,y,w,h,z){
+          for(const m of [rim,body]){
+            const q=new THREE.Mesh(geometry,m),k=m===rim?.061:0;
+            q.position.set(x,y,-k);q.scale.set(w+k,h+k,z);root.add(q);
+          }
+        }
+        add(head,-.033,0,.167,.13,.08);
+        add(stick,.09,.233,.079,.47,.077);
+        add(stick,.19,.44,.25,.099,.074);
+        root.visible=false;S.scene.add(root);band.marks.push(root);
+      }
+    }
+    band.age=0;
+    band.origin=p.pos.clone();
+    if(partner)band.origin.lerp(partner.pos,.5);
+    band.origin.y=Math.max(p.pos.y,partner?.pos.y??p.pos.y)+3.56;
+    const right=band.right=new THREE.Vector3(1,0,0).applyQuaternion(S.camera.quaternion);
+    right.y=0;right.normalize();
+    band.rise=move==='together'||move==='shield spring'||move.endsWith('leap')?1.82:.16;
+  }
+  function conductBand(fx,dt){
+    const band=fx.band;if(!band)return;
+    band.rest=Math.max(0,band.rest-dt);band.left=Math.max(0,band.left-dt);
+    const hush=Audio.muted||!channelVolume('music')||S.finaleStarted||S.level.solemn;
+    if(!band.left||hush)band.parts=0;
+    if(!band.origin)return;
+    const u=band.age+=dt;
+    band.marks.forEach((mark,i)=>{
+      mark.visible=!S.gentleMotion&&!hush&&u<1.02&&i<band.parts;
+      if(!mark.visible)return;
+      const angle=(i-(band.parts-1)*.5)*.87;
+      mark.position.copy(band.origin).addScaledVector(band.right,angle*(.85+u));
+      mark.position.y+=band.rise*Math.min(1,u*4)+u*1.12+.24*Math.sin(u*4+i);
+      mark.quaternion.copy(S.camera.quaternion);mark.rotateZ(-angle*.36-.17);
+      mark.scale.setScalar(Math.min(1.39,.48+u*6,(1.02-u)*4));
+    });
+    if(u>=1.02)band.origin=null;
   }
   function setupFieldPlay(){
     const L=S.level;
@@ -11792,7 +12132,7 @@
   function updateFieldPlay(dt){
     const fx=S.fieldPlay;if(!fx)return;
     const team=api.activePlayers(),t=S.time;
-    if(!S.level.practice)sceneScore(team,t);
+    if(!S.level.practice){conductBand(fx,dt);sceneScore(team,t);}
     for(const fn of fx.scenes)fn(team,t);
     const cache=fx.cache;
     if(cache&&!cache.done){
@@ -12123,6 +12463,20 @@
     return '<svg width="23" height="23" viewBox="0 0 32 32" aria-label="'+p.role.name+'"><circle cx="16" cy="16" r="16" fill="'+p.role.css+'"/><ellipse cx="16" cy="18" rx="11" ry="12" fill="#603621"/><ellipse cx="16" cy="19" rx="9" ry="8" fill="#edb57c"/><path fill="'+(p.role.id==='fisherman'?'#ffdf82':p.role.css)+'" stroke="#fff1c2" d="'+hat[p.role.id]+'"/><path stroke="#402629" stroke-width="2" d="M12 17v3M20 17v3M13 23q3 2 6 0" fill="none"/></svg>';
   }
   function renderFrame() {
+    if(!S.readingShot||S.phase!=='story')return renderView();
+    // Helpers can finish right in the doorway of a close-up. Hide them only
+    // for this draw so the camera sees the story, even with four players.
+    const hidden=[];
+    try{
+      function hide(m){if(m?.visible){hidden.push(m);m.visible=false;}}
+      hide(S.finishMarker?.mesh);hide(S.beacon);hide(S.checkpointFlag);
+      for(const p of S.players)if(p.joined){hide(p.mesh);hide(p.shadow);}
+      for(const item of S.leaves){hide(item.mesh);hide(item.shadow);}
+      for(const piece of S.fragments){hide(piece.mesh);hide(piece.shadow);}
+      renderView();
+    }finally{for(const m of hidden)m.visible=true;}
+  }
+  function renderView() {
     drawTravelers();
     if(S.dual&&S.phase==='play'&&!S.homeInterior)return drawPair(S.renderer);
     const O=S.occlusion,R=S.renderer,scene=S.homeInterior?S.homeInterior.scene:S.scene,camera=S.homeInterior?S.homeInterior.camera:S.camera;

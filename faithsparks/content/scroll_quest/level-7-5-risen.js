@@ -79,7 +79,7 @@ const LEVEL = {
 
   recall: {kind:'tomb',place:'The empty tomb'},
   readingShot(api,page){
-    if(page.scene==='tomb')return [-8.5,api.terrain(-9,16)+1.25,21,page.ref==='Luke 24:2–3'?12:10,.34];
+    if(page.scene==='tomb')return [-8.9,api.terrain(-9,16)+1.28,21.45,page.ref==='Luke 24:2–3'?12:10,.34];
     if(page.scene==='house')return [0,1.4,-33,15,.5];
     return null;
   },
@@ -297,11 +297,32 @@ const LEVEL = {
   },
 
   animateReading(api,page,age,gentle){
+    const t=gentle?3.4:age;
+    if(page.scene==='house'){
+      RISEN.disciples.forEach((m,i)=>api.readingPose(m,{expression:'listen',
+        turn:(i===2?1:-1)*.31,headPitch:.16*Math.max(0,1-t*.7+i*.15)}));
+      RISEN.women.forEach((m,i)=>api.readingPose(m,{expression:'wonder',talking:i===0&&t<3,
+        turn:i===2?-.16:.16,lean:i===0?.07:0}));
+      return;
+    }
     if(page.scene!=='tomb'||!RISEN.doorLight)return;
     const k=gentle?1:Math.min(1,age/2.8);
     RISEN.doorLight.intensity=.3+1.2*k*k*(3-2*k);
     RISEN.doorLight.position.y=3+1.8*k;
     const second=page.ref==='Luke 24:5–6',first=page.ref==='Luke 24:2–3';
+    // Luke 24:5 describes the women bowing their faces to the earth.
+    // The messengers gesture toward the empty space. The stone stays aside.
+    RISEN.women.forEach((m,i)=>{
+      const bow=first?0:second?Math.min(1,Math.max(0,(t-i*.17)*1.2)):Math.max(0,1-t*.85);
+      // The women keep the entrance in view and leave the linen visible.
+      const place=[[-6.36,23.72,-2.31],[-5.45,23.03,-1.96],[-11.52,23.54,2.41]][i];
+      api.readingPose(m,{place,expression:first?'worry':'wonder',headPitch:.1+.56*bow,lean:.32*bow,turn:(i-1)*.13});
+    });
+    RISEN.angels.forEach((g,i)=>{
+      const show=second?Math.min(1,t*1.32):0;
+      api.readingPose(g.userData.man,{expression:'listen',talking:second&&!i&&t<3.8,turn:i?-.27:.21,
+        headPitch:.1*show,grip:!i&&second?[null,[.46+.34*show,.88+.35*show,.22]]:null});
+    });
     const light=first?.15+.32*k:second?.47+.53*k:1;
     const dawn=RISEN.dawn;
     dawn.group.visible=true;

@@ -114,11 +114,13 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
 // Only the practice page reads these parameters. Never trust a link to grant access.
 (function(){
   const query=new URLSearchParams(location.search),save=SQ.loadProgress(),chapters=SQ.chapters();
+  if(query.get('secret')==='chariot'&&window.SQ_BUILD?.edition!=='demo')return chariotChampions(save);
   if(query.get('secret')==='locust'&&window.SQ_BUILD?.edition!=='demo')return hungryGarden(save);
   if(query.get('secret')==='scroll'&&window.SQ_BUILD?.edition!=='demo')return enterPaperAdventure(save);
   const game=SQ.games.find(row=>row[0]===query.get('game'));
   const chapter=chapters.find(row=>row.id===query.get('trail'));
   const camp=query.has('camp'),S=SQ.state;
+  const cave=camp&&!game&&!chapter&&query.get('arcade')==='1'&&save.arcade?.cave?.found===true;
   const cup=query.get('cup')==='1'&&!camp&&!game&&!chapter;
   const worlds=SQ.cupWorlds(save);
   if(cup&&!worlds.length){
@@ -182,16 +184,18 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
       function sign(x,y,z,title,hint){
         const a=SQ.outing.sign([title,hint],4.3);
         // Only nearby signs need text. Distant landmarks retain the colored flags.
+        const post=disc(x,y+.9,z,.065,1.8,0x775334);
         if(camp&&a)actions.push((dt,t,team)=>{
           const distance=Math.min(...team.map(p=>Math.hypot(p.pos.x-x,p.pos.z-z)));
-          const threshold=title==='Story steps'||title==='Family gallery'||(title==='Hearth'&&state.duckChoir)?5.4:2.55;
+          const threshold=title==='Story steps'||title==='Family gallery'||title==='Hearth'||title==='Four bells'?6.5:2.55;
+          const musicView=state.hearth?.playing||team.some(p=>p.byFire);
+          post.visible=!musicView&&(distance>threshold||!['Hearth','Four bells'].includes(title));
           // Foreground garden boards can cover the action prompt by the cup.
           const garden=z===19&&Math.abs(x)===15;
           const nearGarden=!garden||team.some(p=>Math.abs(p.pos.x-x)<9&&p.pos.z>z-5.6);
-          a.visible=nearGarden&&distance<17&&distance>threshold;a.material.opacity=Math.max(0,Math.min(1,(17-distance)/4,(distance-threshold)*1.45));
+          a.visible=!musicView&&nearGarden&&distance<17&&distance>threshold;a.material.opacity=Math.max(0,Math.min(1,(17-distance)/4,(distance-threshold)*1.45));
         });
         if(a){a.position.set(x,y+2.2,z);api.add(a);}
-        disc(x,y+.9,z,.065,1.8,0x775334);
       }
       function tent(x,z,c){
         const cabin=api.clothTent({x,z,color:c,trim:true,fadeRadius:1.98,glow:camp});
@@ -1521,12 +1525,277 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           api.toast(state.wind?'Jump twice to dash through the hoops on the left!':title,state.wind?3100:1900);
         });
       }
-      if(key!=='canyon'&&!['reef','cave','roof','arch'].includes(state.theme))for(let j=0;j<(camp?6:7);j++)for(const d of [-1,1])if(key!=='1-3'||d===1||j>4)api.tree(d*(18+j%2),19-j*7,.86+.12*(j%3));
+      // Three lanterns mark the hidden door. Finding the room never grants a game.
+      function buildArcade(inside){
+        const room=state.arcadeRoom={inside,knocks:0,open:save.arcade?.cave?.found===true,cabinets:[]};
+        const group=new T.Group();group.name=inside?'secret-arcade':'knocking-door';
+        group.position.set(inside?0:-16.6,0,inside?-4:2.2);api.add(group);
+        const brass=0xffbf42,wood=0x783d29,ink=0x25233a,mint=0x48ddd3;
+        const stone=new T.DodecahedronGeometry(1,0);
+        function rock(x,y,z,w,h,d,i){
+          const m=new T.Mesh(stone,api.texMat([0x655c7e,0x786b89,0x514761,0x886fa0][i%4],'stone'));
+          m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;group.add(m);
+          m.rotation.y=i*2.32;m.scale.set(w,h,d);return m;
+        }
+        function light(x,y,z,r,c,parent=group){
+          const a=orb(x,y,z,r,c,parent);a.material.emissive.setHex(c).multiplyScalar(.8);
+          return a;
+        }
+        function plaque(x,y,z,line,hint,width){
+          const name=SQ.outing.sign([line,hint],width);
+          if(name){name.position.set(x,y,z);group.add(name);}
+          return name;
+        }
+        function visit(url){SQ.outing.saveSetup(true);location.href=url;}
+        const keeper=api.person(0x236976,0xf8ad39,1.1,{age:'elder',beard:true});
+        keeper.name='arcade-keeper';group.add(keeper);
+        if(!inside){
+          for(let i=0;i<11;i++){
+            const t=i*Math.PI/10;
+            rock(2.15*Math.cos(t),3.34*Math.sin(t),0,1.03,1.28,1.38,i);
+          }
+          box(0,1.44,0,3.2,3.2,1.02,ink,group);
+          const panel=new T.Group();panel.position.set(-1.35,0,.66);group.add(panel);
+          for(let i=0;i<7;i++)box(.205+i*.38,1.39,0,.36,2.78,.16,i%2?wood:0x9e5430,panel);
+          for(const y of [.35,2.42])box(1.34,y,.12,2.73,.16,.09,0xd59247,panel);
+          orb(2.24,1.2,.22,.14,brass,panel);
+          const lamps=[-.74,0,.74].map(x=>{
+            orb(x,3.2,1.09,.32,ink,group);
+            return light(x,3.2,1.31,.222,brass);
+          });
+          const label=plaque(0,4.98,0,room.open?'Secret Arcade':'Knock three times',room.open?'Meet the keeper':'Listen for the bells',4.4);
+          let progress=room.open?1:0;
+          function show(dt,t){
+            progress=S.gentleMotion?Number(room.open):Math.min(1,progress+(room.open?dt*1.9:0));
+            panel.rotation.y=progress*1.44;keeper.visible=progress>.36;
+            keeper.position.set(1.44*progress,0,.55+progress*1.31);
+            keeper.rotation.y=S.gentleMotion?0:.19*Math.sin(t*2);
+            if(label)label.visible=(!room.open||save.arcade?.cave?.found===true)&&api.activePlayers().some(p=>p.pos.z>5&&Math.abs(p.pos.x+16.6)<14);
+            lamps.forEach((m,i)=>m.visible=room.open||i<room.knocks);
+          }
+          show(0,0);actions.push(show);
+          spot(-16.6,4.5,()=>room.open?'Enter the Secret Arcade':'Knock · '+room.knocks+'/3',()=>{
+            if(room.open)return visit('practice.html?camp=1&arcade=1');
+            api.bell(room.knocks++);
+            if(room.knocks<3)return;
+            if(!SQ.arcade.discover('cave')){
+              room.knocks=2;api.toast('Could not save. Knock again to retry.',2200);return;
+            }
+            room.open=true;api.puff(-16.6,2,4,brass,14);
+            api.toast('Keeper · Welcome! I save your best medals inside.',3400);
+          },2.1);
+          return;
+        }
+        // A cutaway hall. Warm lights on the floor lead back to the exit.
+        // Layers of basalt hide the horizon behind the cutaway room.
+        box(0,3,-6.75,70,19,2,0x28213e,group);
+        for(const d of [-1,1]){
+          box(18*d,0,-1.5,12,5,21,0x211937,group);
+          for(let i=0;i<6;i++)rock(d*(14+.48*Math.sin(i)),.15,i*2.7-3,3,7.5-i*.93,3,i+2);
+        }
+        for(let i=0;i<14;i++){
+          rock(-11+i*1.72,2,-2.4,2.4,4.8+.61*Math.cos(i*4),2.1,i);
+          for(const d of [-1,1])if(i<8)rock(d*11,1,i*1.75-1,1.67,Math.max(1,4-i*.46),2,i);
+        }
+        for(const d of [-1,1])for(let j=0;j<3;j++){
+          const c=mesh(new T.OctahedronGeometry(.52),j===1?0x996dff:mint,d*(8.9+.51*j),.73,1+j*.41,group);
+          c.scale.y=1.8+j*.72;c.rotation.z=d*(1-j)*.38;c.material.emissive.copy(c.material.color).multiplyScalar(.56);
+        }
+        for(let i=0;i<15;i++){
+          const y=5.94+.35*Math.cos(i*.9);
+          if(i<14){
+            const dy=5.94+.35*Math.cos((i+1)*.9)-y;
+            box(i*1.23-8,y+dy/2+.13,0,1.3,.046,.05,wood,group).rotation.z=Math.atan2(dy,1.23);
+          }
+          box(i*1.23-8.61,y+.081,.06,.19,.15,.19,wood,group);
+        }
+        for(const x of [-5.4,5.4]){
+          disc(x,.042,2.8,2.34,.065,0xb7864d,group);
+          disc(x,.086,2.8,2.2,.054,x<0?0x255c64:0x7e3347,group);
+        }
+        box(0,.032,6,4.65,.045,11.4,brass,group);
+        box(0,.065,6,4.38,.04,11.4,0x97414c,group);
+        for(let i=0;i<6;i++)for(const side of [-1,1]){
+          const tile=box(side*1.88,.096,1.45+i*1.85,.34,.025,.34,brass,group);tile.rotation.y=.785;
+        }
+        keeper.position.set(-2.75,0,5.25);
+        const wins=['scroll','locust','chariot'].filter(k=>save.arcade?.[k]?.done===true).length;
+        plaque(0,6.98,.2,'Secret Arcade',wins+' / 3 prizes won',4.25);
+        for(let i=0;i<15;i++)light(i*1.23-8.61,5.94+.35*Math.cos(i*.9),.06,.125,[brass,mint,0xff9779][i%3]);
+        const lamp=new T.PointLight(0xffbd67,1.09,18);lamp.position.set(0,5,5);group.add(lamp);
+        spot(-2.75,1.25,'Talk to the keeper',()=>{
+          api.toast(wins===3?'Keeper · Try for all three golds!':'Keeper · Try the sunflower, the map and the tiny chariot at camp.',3500);
+          for(let i=0;i<3;i++)api.bell(i,i*.16);
+        },1.22);
+        for(const side of [-1,1])box(.44*side,.097,10.55,1.31,.021,.27,0xffeda7,group).rotation.y=side*.64;
+        plaque(0,.65,12,'Camp','Go back outside',3);
+        spot(0,7.1,'Return to camp',()=>visit('practice.html?camp=1'),1.75);
+        function cabinet(x,id,title,hint,total){
+          const rec=save.arcade?.[id],found=rec?.found===true,garden=id==='locust';
+          const metal=found&&rec.done&&[1,2,3].includes(rec.medal)?rec.medal:0;
+          const best=Number.isInteger(rec?.best)?Math.max(0,Math.min(total,rec.best)):0;
+          const race=id==='chariot';
+          const finish=metal?['','Bronze','Silver','Gold'][metal]+' · '+(race?(best/1000).toFixed(2)+'s':best+'/'+total+(garden?' birds':' drops')):'Play together';
+          const g=new T.Group();g.position.set(x,0,2);g.name='cabinet-'+id;group.add(g);
+          const face=new T.Group();g.add(face);
+          const tone=race?0x365aa0:garden?0x158a76:0xb34831;
+          box(0,1.79,0,3.22,3.58,1.48,wood,face);
+          box(0,2.27,.76,2.8,1.84,.15,ink,face);
+          for(const side of [-1,1]){
+            box(side*1.49,1.8,.8,.23,3.65,.38,0xc37f42,face);
+            for(let i=0;i<3;i++)light(side*1.49,1.79+i*.72,1.01,.074,brass,face);
+          }
+          box(0,.67,.78,2.76,1.19,.19,tone,face);
+          box(0,1.27,1.09,3.36,.17,1.09,brass,face);
+          disc(-.79,1.56,1.35,.072,.43,ink,face);
+          orb(-.79,1.84,1.35,.22,0xfa4343,face);
+          for(let i=0;i<2;i++)disc(.48+i*.46,1.42,1.37,.18,.17,i?mint:0xff6139,face);
+          box(0,3.54,.2,3.46,.36,1.97,tone,face);
+          const picture=new T.Group();picture.position.set(0,2.39,1.05);face.add(picture);
+          if(race){
+            const car=toyChariot(api,0x1484fe);car.rotation.y=.84;car.scale.setScalar(.59);car.position.y=-.59;picture.add(car);
+          }else if(garden){
+            const insect=gardenInsect(api,0);insect.rotation.x=1.16;insect.scale.setScalar(.66);picture.add(insect);
+            for(const d of [-1,1])orb(d*.91,.03,0,.21,0x8edd50,picture).scale.x=.61;
+          }else{
+            box(0,0,0,1.73,1.04,.085,0xffe2a1,picture);
+            for(const d of [-1,1])disc(d*.88,0,0,.152,1.29,brass,picture);
+            for(let j=0;j<3;j++)box(0,.27-j*.224,.073,1-j*.11,.068,.06,wood,picture);
+            orb(.45,-.23,.12,.2,tone,picture);
+          }
+          if(metal){
+            const prize=disc(0,.66,1.01,.39,.13,[0,0xc78153,0xb5deff,brass][metal],face);
+            prize.rotation.x=Math.PI/2;
+            for(let i=0;i<metal;i++)box((i-(metal-1)*.5)*.17,.67,1.092,.08,.32,.04,wood,face);
+          }
+          face.visible=false;
+          const cover=new T.Group();cover.position.y=3.8;g.add(cover);
+          box(0,-1.89,.38,3.56,3.88,2.72,0x675d84,cover);
+          const mystery=orb(0,-1.89,1.86,.63,ink,cover);mystery.scale.z=.19;
+          const curve=mesh(new T.TorusGeometry(.206,.075,7,18,4.25),brass,0,-1.73,2,cover);
+          curve.rotation.z=-1.18;
+          box(.015,-1.99,2,.137,.21,.11,brass,cover);
+          orb(.015,-2.24,2,.085,brass,cover);
+          for(let i=0;i<10;i++){
+            const fold=box(i*.35-1.575,-1.87+.06*Math.sin(i),1.75,.35,3.81,.1,i%2?0x82749b:0x70638e,cover);
+            fold.rotation.y=i%2?.34:-.34;
+          }
+          box(0,-3.45,1.85,3.59,.14,.1,brass,cover);
+          const name=plaque(x,4.69,2,found?title:'Under wraps',found?finish:hint,4.55);
+          const entry={id,found,metal,best,cover,face,revealed:false};room.cabinets.push(entry);
+          let lift=0;
+          actions.push((dt,t,team)=>{
+            const near=team.some(p=>Math.hypot(p.pos.x-x,p.pos.z)<4.3);
+            if(found&&near&&!entry.revealed){
+              entry.revealed=true;api.bell(garden?2:1);
+              if(!S.gentleMotion)api.puff(x,2.6,-.83,brass,9);
+            }
+            if(entry.revealed)lift=S.gentleMotion?1:Math.min(1,lift+dt*2.5);
+            cover.scale.y=Math.max(.01,1-lift);cover.visible=lift<1;face.visible=lift>0;
+            if(!S.gentleMotion)picture.position.y=2.39+.085*Math.sin(t*3);
+            if(name)name.visible=!near||!found||lift>.9;
+          });
+          spot(x,.72,()=>found?'Play '+title:'Find it · '+hint,()=>{
+            if(!found)return visit('practice.html?camp=1&clue='+id);
+            visit('practice.html?secret='+id+'&from=cave');
+          },2.48);
+        }
+        cabinet(-5.4,'locust','Hungry Locust','Behind the wardrobe',3);
+        cabinet(5.4,'scroll','Lost Scroll','Behind the library',12);
+        cabinet(0,'chariot','Chariot Champions','Past the library',86400000);
+        // Win either game to build its instrument. Both parts follow the same
+        // musical clock, so a child can start them in either order, even alone.
+        const band=room.band={drum:false,harp:false};
+        const strings=[0,72,76,79,0,76,72,69,0,74,77,81,79,77,74,0];
+        l.music.arrange=i=>[band.drum&&i%4===0,band.harp?strings[i%16]:0];
+        const festival=new T.Group();group.add(festival);
+        for(let j=0;j<12;j++){
+          const a=j*Math.PI/6;
+          const gem=mesh(new T.OctahedronGeometry(.14),j%2?brass:mint,1.07*Math.sin(a),0,.62*Math.cos(a),festival);
+          gem.material.emissive.setHex(j%2?0xe89014:0x249ca9);gem.scale.y=1.74;
+        }
+        festival.visible=false;
+        actions.push((dt,t)=>{
+          festival.visible=band.drum&&band.harp;
+          festival.position.set(-2.75,2.51,5.25);
+          if(!S.gentleMotion&&festival.visible){
+            festival.rotation.y=t*.88;
+            keeper.position.y=.2*Math.abs(Math.sin(t*Math.PI*1.8));
+            keeper.rotation.z=.1*Math.cos(t*Math.PI*1.8);
+          }else keeper.position.y=keeper.rotation.z=0;
+        });
+        function instrument(x,id,key,name){
+          const active=save.arcade?.[id]?.done===true&&save.arcade[id].found===true;
+          const g=new T.Group();g.position.set(x,0,9.55);group.add(g);
+          const base=disc(0,.16,0,1.04,.3,ink,g);
+          const trim=disc(0,.34,0,.96,.09,active?brass:0x685e83,g);
+          if(!active){
+            const keyhole=orb(0,.54,0,.22,0x9d92b1,g);
+            keyhole.scale.y=.6;
+            spot(x,5.55,'Look at the stand',()=>api.toast('Win '+(id==='scroll'?'The Lost Scroll':'The Hungry Locust')+' to earn a '+name+'.',2600),1.65);
+            return;
+          }
+          const stage=new T.Group();stage.position.y=.41;g.add(stage);
+          const notes=[-1,1].map(d=>{
+            const note=new T.Group();g.add(note);
+            orb(0,0,0,.135,brass,note).scale.set(1.38,.85,.74);
+            box(.12,.25,0,.066,.55,.066,brass,note);
+            box(.225,.48,0,.263,.079,.061,brass,note).rotation.z=-.33;
+            note.rotation.z=-d*.23;return note;
+          });
+          if(key==='drum'){
+            disc(0,.58,0,.72,1.06,0xc15538,stage);
+            for(const y of [.11,1.12])disc(0,y,0,.77,.14,0xffd998,stage);
+            for(let j=0;j<12;j++){
+              const a=j*Math.PI/6;
+              const strip=box(.745*Math.sin(a),.61,.745*Math.cos(a),.069,1.06,.062,0xffe3b1,stage);
+              strip.rotation.order='YXZ';strip.rotation.y=a;strip.rotation.z=j%2?.34:-.34;
+            }
+          }else{
+            box(0,.14,0,1.51,.25,.42,wood,stage);
+            for(let j=0;j<6;j++)box(-.45+.18*j,.74+.06*j,0,.034,1.13+.12*j,.05,0xffe8a2,stage);
+            for(const d of [-1,1])disc(.64*d,1+.2*d,0,.105,1.9+.4*d,brass,stage);
+            box(0,1.87,0,1.86,.24,.28,brass,stage).rotation.z=.54;
+          }
+          const aura=new T.Mesh(new T.RingGeometry(1.22,1.36,36),new T.MeshBasicMaterial({color:mint,side:T.DoubleSide}));
+          aura.rotation.x=-Math.PI/2;aura.position.y=.14;g.add(aura);
+          actions.push((dt,t)=>{
+            aura.visible=band[key];
+            notes.forEach((n,j)=>{
+              n.visible=band[key];
+              const u=S.gentleMotion?.53:(t*.81+j*.5)%1;
+              n.position.set((j?1:-1)*(.69+u*.23),1.65+u*1.45,.17);
+              n.scale.setScalar(S.gentleMotion?.85:Math.sin(u*Math.PI));
+            });
+            const beat=band[key]&&!S.gentleMotion?Math.max(0,Math.sin(t*Math.PI*1.8)):0;
+            stage.scale.y=1+beat*.085;
+            trim.material.emissive.setHex(band[key]?0xab6713:0);
+            base.material.color.setHex(band[key]?0x1d827c:ink);
+          });
+          spot(x,5.55,()=>(band[key]?'Stop the ':'Play the ')+name,()=>{
+            band[key]=!band[key];
+            if(band[key]){
+              api.puff(x,1,5.55,brass,6);
+              if(band.drum&&band.harp)api.toast('The keeper is dancing!',2200);
+            }
+          },1.95);
+        }
+        instrument(-5.4,'locust','drum','drum');
+        instrument(5.4,'scroll','harp','harp');
+
+      }
+      if(cave){buildArcade(true);return;}
+      if(key!=='canyon'&&!['reef','cave','roof','arch'].includes(state.theme))for(let j=0;j<(camp?6:7);j++)for(const d of [-1,1]){
+        // Keep the keeper's three lamps and the knocking sign in view.
+        if(camp&&(d===-1&&j===2||d===1&&j>=4))continue;
+        if(key!=='1-3'||d===1||j>4)api.tree(d*(18+j%2),19-j*7,.86+.12*(j%3));
+      }
       if(cup){
         keepsakePitch({T,api,S,state,actions,worlds,keepsakes,carving,mesh,box,disc,orb});
         return;
       }
       if(camp){
+        buildArcade(false);
         // The village changes with the family's progress. All four colors are local save data.
         state.tents=[];
         for(let j=0;j<4;j++){
@@ -1581,20 +1850,6 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         const earned=SQ.games.filter(([id])=>save.games?.[id]?.done).length;
         const ribbons=chapters.filter(c=>save.trails?.[c.id]?.ribbon).length;
         sign(15,0,19,earned+' games won',ribbons+' perfect crossings');
-        // Musical pavilion. Each pad plays the motif of whoever lands on it.
-
-        sign(13,0,-8,'Music steps','Jump to play a tune');
-        for(let i=0;i<4;i++){
-          const x=10.5+(i%2)*3.3,z=-11-Math.floor(i/2)*3;
-          const a=platform(x,.52,z,2.7,2.4,colors[i]);
-          disc(x,.56,z,.65,.085,0xffe5a8);
-          let held=false;
-          actions.push((dt,t,team)=>{
-            const p=team.find(p=>p.standingOn===a.platform&&p.onGround);
-            if(p&&!held){SQ.outing.playPhrase(p.role.id,i,true);api.puff(x,1,z,colors[i],5);p.happyT=.8;}
-            held=!!p;
-          });
-        }
         // Answer by walking to a side and pressing Use. Only already-finished accounts appear here.
         const deck=[
           ['1-1','Who tended Eden?','Adam','Noah',0,'Genesis 2:15','God put Adam in the garden to tend and keep it.'],
@@ -1781,7 +2036,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           flames.forEach((f,j)=>f.scale.y=1+.09*Math.sin(t*8+j*2));light.intensity=1.45+.2*Math.sin(t*6);
         });
         let song=-1;
-        sign(0,0,7,'Hearth','Change the music');
+        sign(0,0,7,'Hearth','Sit for a family song');
         spot(0,6,'Choose campfire music',()=>{
           song=(song+1)%(unlocked.length+1);
           SQ.outing.tune(unlocked[song]);
@@ -1790,7 +2045,24 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         function desk(x,z,c,title,hint,run){
           tent(x,z,c);sign(x,0,z+2.4,title,hint);spot(x,z+3,hint,run,2.8);
         }
-        const go=url=>()=>{SQ.outing.saveSetup();location.href=url;};
+        const go=url=>()=>{SQ.outing.saveSetup(url.startsWith('practice.html?secret='));location.href=url;};
+        const toy=toyChariot(api,0x2078db);toy.position.set(16.36,.48,-2.32);api.add(toy);
+        disc(16.36,.24,-2.32,1.87,.48,0xc78237);
+        for(let i=0;i<6;i++)for(let j=0;j<2;j++)box(15.55+i*.32,2.85-j*.34,-3.12,.32,.34,.08,(i+j)%2?0x292135:0xfff6d3);
+        disc(15.33,1.55,-3.12,.068,3.1,0x734123);
+        actions.push((dt,t)=>{toy.rotation.y=.83+(S.gentleMotion?0:.26*Math.sin(t*1.6));});
+        spot(16.36,-.95,save.arcade?.chariot?.found?'Race in Chariot Champions':'Try the little chariot',()=>{
+          if(!SQ.arcade.discover('chariot'))return api.toast('Could not save the race. Try again.',2300);
+          go('practice.html?secret=chariot')();
+        },2.08);
+        if(save.arcade?.chariot?.done){
+          disc(19,.46,-1,.68,.92,0x75361e);
+          orb(19,1.14,-1,.48,0x256cd8);box(19,1.65,-1,.15,.37,.72,0xffc530);
+          let on=save.raceHelmet===true;
+          spot(19,-.72,()=>on?'Put away racing helmet':'Wear racing helmet',()=>{
+            if(SQ.arcade.helmet(!on)){on=!on;api.bell(1);}
+          },1.52);
+        }
         const stalk=new T.Group();stalk.position.set(-9.4,0,-2.33);api.add(stalk);
         disc(0,.21,0,1.04,.42,0x9d5741,stalk);
         disc(0,.81,0,.088,1.24,0x5ba549,stalk);
@@ -1932,6 +2204,229 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         desk(-9,12,0xa45233,'Games',trip?'Continue game night':'Pick a team game',go(trip?'index.html#night':'index.html#games'));
         desk(9,12,0x3977a6,'Trails','Find keepsakes',go('index.html#trails'));
         echoCircle();
+        // Four free places, including solo. Resting never captures the controls.
+        function musicByTheFire(){
+          const hearth=state.hearth={places:[],playing:false,beat:0,songs:0,earned:save.hearthSong===true};
+          const bells=state.bells={order:[0,2,3,1],pads:[],steps:[],count:0,open:false};
+          const pipe=state.flute={earned:save.campPipes===true,left:0,plays:0};
+          const canSit=p=>p.onGround&&!p.riding&&!p.seat&&!p.carrying&&!p.carriedBy&&!p.holding&&!p.bubble&&!p.rollT;
+          const party=()=>api.players().filter(SQ.outing.present);
+          const gold=0xffc546,wood=0x754028,cream=0xffefa9;
+          const hints=l.playHint;
+          l.playHint=()=>hints?.()||hearth.hint||bells.hint||'';
+          function hint(o,line){if(o.hint!==line){o.hint=line;api.refreshHUD();}}
+          function lantern(x,y,z){
+            const root=new T.Group();root.position.set(x,y,z);api.add(root);
+            const core=mesh(new T.CylinderGeometry(.23,.23,.42,8),0xffc235,0,0,0,root);
+            mesh(new T.TorusGeometry(.124,.027,6,12),wood,0,.416,0,root);
+            const tail=mesh(new T.ConeGeometry(.068,.22,8),0xd94621,0,-.421,0,root);
+            tail.rotation.z=Math.PI;
+            core.scale.y=1.36;
+            for(const side of [-1,1])disc(0,side*.3,0,.19,.07,wood,root);
+            return {root,core};
+          }
+          // Embroidered cushions on low split logs. The open middle preserves
+          // the camp jukebox, the duck choir and the completed-campaign finale.
+          for(let i=0;i<4;i++){
+            const side=i%2?1:-1,x=side*3.08,z=i<2?6.24:3.54;
+            const g=new T.Group();g.position.set(x,0,z);g.rotation.y=Math.atan2(-x,5-z);
+            const log=mesh(new T.CylinderGeometry(.24,.24,1.64,10),wood,0,.22,0,g);log.rotation.z=Math.PI/2;
+            for(const sd of [-1,1]){
+              const cap=disc(sd*.83,.22,0,.21,.045,0xd89a53,g);cap.rotation.z=Math.PI/2;
+              box(sd*.54,.43,0,.087,.16,.84,cream,g);
+            }
+            box(0,.434,0,1.26,.14,.83,colors[i],g);
+            box(0,.51,0,.31,.018,.31,cream,g).rotation.y=Math.PI/4;
+            api.scenery(g);
+            const seat={x,z,pulse:0,gem:orb(x,.56,z,.15,cream)};
+            hearth.places.push(seat);
+            const it=spot(x,z,()=>seat.who?'Stand up':'Sit by the fire',p=>{
+              if(p.byFire===seat){p.byFire=null;seat.who=null;return;}
+              if(seat.who||!canSit(p)||p.byFire)return;
+              p.pos.set(x,0,z);p.vel.set(0,0,0);p.standingOn=null;p.byFire=seat;
+              seat.who=p;seat.pulse=1;api.bell(i%3);
+            },1.39);
+            it.priority=2;
+            it.available=p=>p.byFire===seat||(!seat.who&&!p.byFire&&canSit(p));
+          }
+          const lanterns=hearth.lanterns=[];
+          for(let j=0;j<8;j++){
+            const a=j*Math.PI/4;
+            lanterns.push(lantern(1.93*Math.sin(a),3.11+.24*Math.cos(2*a),5+1.93*Math.cos(a)));
+          }
+          function listen(dt,t){
+            const ps=party();
+            for(const seat of hearth.places){
+              const p=seat.who;
+              if(p&&(!ps.includes(p)||p.byFire!==seat||!canSit(p))){
+                if(p.byFire===seat)p.byFire=null;
+                seat.who=null;
+              }
+              seat.pulse=Math.max(0,seat.pulse-dt*3);
+              seat.gem.visible=!seat.who;
+              seat.gem.material.emissive.setHex(hearth.earned?0xca6b0a:0x8b500a);
+            }
+            const seated=ps.filter(p=>p.byFire);
+            const ready=seated.length&&seated.length===ps.length;
+            if(!ready)hearth.finished=false;
+            if(!seated.length)hearth.playing=false;
+            if(ready&&!hearth.playing&&!hearth.finished){
+              hearth.playing=true;hearth.beat=0;hearth.wait=.28;
+              if(state.duckChoir)state.duckChoir.playing=false;
+              pipe.left=0;
+            }
+            if(hearth.playing){
+              hearth.wait-=dt;
+              if(hearth.wait<=0){
+                const b=hearth.beat++;
+                hearth.wait+=.28;
+                if(b===32){
+                  hearth.playing=false;hearth.finished=true;hearth.songs++;
+                  if(!hearth.earned){
+                    hearth.earned=SQ.outing.keepsake('hearthSong');
+                    api.toast(hearth.earned?'Eight lanterns for your family song!':'Family song finished. Could not save.',2600);
+                  }
+                }else{
+                  SQ.outing.fireside(b,seated.length);
+                  const lead=seated[b%seated.length];lead.byFire.pulse=1;
+                  lead.happyT=.35;lanterns[b%8].pulse=1;
+                  if(b%4===0&&!S.gentleMotion)api.puff(0,2.1,5,colors[b/4%4],4);
+                }
+              }
+            }
+            for(const [i,a] of lanterns.entries()){
+              a.pulse=Math.max(0,(a.pulse||0)-dt*2);
+              a.root.visible=hearth.earned||hearth.playing&&hearth.beat>i;
+              const angle=i*Math.PI/4+(S.gentleMotion?0:t*.22);
+              a.root.position.set(2.04*Math.sin(angle),3.46+.36*Math.cos(angle*2)+(S.gentleMotion?0:.49*a.pulse),5+2.04*Math.cos(angle));
+              a.core.material.emissive.setHex(a.pulse>.32?0xffbc32:0xb0641d);
+            }
+            const msg=hearth.playing?'Family song · '+Math.min(8,1+Math.floor(hearth.beat/4))+' / 8':
+              hearth.finished?'Family song complete':seated.length+' / '+ps.length+' seated';
+            hint(hearth,seated.length?msg+' · Move to stand':'');
+          }
+          // The musical steps are still free to play. Lit bells remember a
+          // shared ascending phrase. No time limit or reset for a wrong note.
+          sign(12,0,-8,'Four bells','Jump to the light');
+          function pipes(parent,scale){
+            const g=new T.Group();
+            for(let j=0;j<6;j++){
+              const h=.96-j*.09,x=(j-2.5)*.155;
+              disc(x,.48-h/2,0,.075,h,j%2?0xffbd45:0xffdf86,g);
+              disc(x,.49,0,.055,.028,0x613114,g);
+            }
+            for(let i=0;i<2;i++)box(0,.1+i*.18,0,.97,.07,.179,0x288884,g);
+            g.scale.setScalar(scale);parent.add(g);return g;
+          }
+          function reveal(earned){
+            if(bells.open)return;
+            bells.open=true;bells.count=4;
+            const specs=[[16.84,-11],[19.84,-11],[19.84,-14.15],[16.84,-14.15]];
+            for(const [i,[x,z]] of specs.entries()){
+              const y=1.38+i*.88;
+              const block=platform(x,y,z,2.64,2.55,i===3?0xcf832c:0x905c30);
+              const step={x,y,z,block};bells.steps.push(step);
+              // Timber posts beneath the ascending wood treads. The spans
+              // are high enough to keep the return route open on the ground.
+              for(const side of [-1,1]){
+                box(x+side*1.07,y-.49,z,.19,.29,2.1,wood);
+                for(const d of [-1,1])box(x+side*1.07,(y-.4)/2,z+d*.98,.21,y-.4,.21,0x875033);
+              }
+              for(const side of [-1,1])box(x,y-.12,z+side*1.23,2.64,.13,.12,0xfbc565);
+              const next=specs[i+1];
+              if(next){
+                const angle=Math.atan2(next[0]-x,next[1]-z);
+                for(const side of [-1,1]){
+                  const bar=box(x+.24*side*Math.cos(angle),y+.022,z-.24*side*Math.sin(angle),.14,.04,.82,cream);
+                  bar.rotation.y=angle-side*.69;
+                }
+              }else{
+                disc(x,y+.08,z,.84,.145,0x287477);
+                bells.prize=pipes(S.scene,1.23);bells.prize.position.set(x,y+1.08,z);
+                bells.crown=lantern(x,y+1.14,z);
+              }
+              if(earned&&!S.gentleMotion)api.puff(x,y+.24,z,cream,6);
+            }
+            if(earned){
+              const saved=SQ.outing.keepsake('bellStairs');
+              api.toast(saved?'Follow the golden steps to the pipes!':'Steps open! Could not save.',2600);
+            }
+          }
+          for(let i=0;i<4;i++){
+            const x=10.5+i%2*3.3,z=-11-Math.floor(i/2)*3;
+            const block=platform(x,.52,z,2.7,2.4,colors[i]);
+            const number=bells.order.indexOf(i)+1;
+            const ring=disc(x,.56,z,.78,.085,0xf4dda1);
+            for(let j=0;j<number;j++)disc(x+(j-(number-1)/2)*.304,.615,z,.112,.036,wood);
+            const bell=new T.Group();api.add(bell);bell.position.set(x,2.58,z);
+            const cup=mesh(new T.CylinderGeometry(.204,.43,.64,12),gold,0,0,0,bell);
+            disc(0,-.28,0,.456,.103,gold,bell);orb(0,.32,0,.107,wood,bell);orb(0,-.39,0,.13,wood,bell);
+            bells.pads.push({x,z,block,ring,bell,cup,held:false,number,pulse:0});
+          }
+          if(save.bellStairs===true||pipe.earned)reveal(false);
+          function steps(dt,t,team){
+            for(const i of bells.order){
+              const a=bells.pads[i],p=team.find(q=>q.standingOn===a.block.platform&&q.onGround);
+              if(p&&!a.held){
+                a.pulse=1;p.happyT=.66;
+                SQ.outing.pipeNote(a.number-1);
+                if(!hearth.playing)SQ.outing.playPhrase(p.role.id,i,true);
+                if(!S.gentleMotion)api.puff(a.x,1,a.z,colors[i],5);
+                if(i===bells.order[bells.count]){
+                  bells.count++;
+                  if(bells.count===bells.order.length)reveal(true);
+                }
+              }
+              a.held=!!p;a.pulse=Math.max(0,a.pulse-2.75*dt);
+              const next=a.number===bells.count+1,lit=a.number<=bells.count;
+              a.ring.material.color.setHex(lit?0x59d6a5:next?0xffdd60:0xb69870);
+              a.cup.material.emissive.setHex(next?0xffa80a:lit?0x168064:0x4b2300);
+              a.bell.rotation.z=S.gentleMotion?0:.53*Math.sin(a.pulse*7)*a.pulse;
+              a.bell.visible=!bells.open||!!a.pulse;
+              a.bell.position.y=2.97+(next?.34:0)+(S.gentleMotion?0:a.pulse*.88);
+              a.bell.scale.setScalar(next?1.28:lit?.69:.89);
+            }
+            if(bells.open){
+              const top=bells.steps[3];
+              const occupied=team.some(p=>p.standingOn===top.block.platform&&p.onGround);
+              bells.prize.visible=!pipe.earned&&!occupied;
+              bells.crown.root.visible=pipe.earned&&!team.some(p=>Math.hypot(p.pos.x-top.x,p.pos.z-top.z)<1.38);
+              if(!S.gentleMotion)bells.prize.rotation.y=.44*Math.sin(t*2.45);
+              if(!pipe.earned&&occupied){
+                pipe.earned=true;api.sfx('pickup');
+                const saved=SQ.outing.keepsake('campPipes');
+                api.toast(saved?'Panpipes! Stand still in an open spot and use Action.':'Panpipes for this visit. Could not save.',3500);
+              }
+            }
+            const near=team.some(p=>Math.hypot(p.pos.x-14,p.pos.z+12)<7);
+            hint(bells,near?(pipe.earned?'Stand still away from toys to play the pipes':bells.open?'Follow the steps to the pipes':'Jump on bell '+(bells.count+1)+' · Count the dots'):'');
+          }
+          // Only offer the instrument if all ordinary actions have declined.
+          pipe.ready=p=>pipe.earned&&!pipe.left&&!hearth.playing&&!state.duckChoir?.playing&&canSit(p)&&!p.byFire&&p.idleT>.32;
+          pipe.play=p=>{
+            if(!pipe.ready(p))return;
+            pipe.solo=p;pipe.plays++;pipe.left=6;pipe.tick=0;pipe.note=0;p.happyT=1;
+            if(!pipe.model)pipe.model=pipes(S.scene,.62);
+          };
+          function play(dt,t,team){
+            listen(dt,t);steps(dt,t,team);
+            if(pipe.left){
+              const p=pipe.solo;
+              pipe.left=Math.max(0,pipe.left-dt);pipe.tick-=dt;
+              if(!team.includes(p)||p.riding||p.carriedBy)pipe.left=0;
+              if(pipe.left&&pipe.tick<=0&&pipe.note<8){
+                SQ.outing.pipeNote([0,1,2,3,2,1,2,0][pipe.note++]);pipe.tick+=.29;
+              }
+              const d=.55;
+              pipe.model.position.set(p.pos.x+d*Math.sin(p.facing),p.pos.y+1.24,p.pos.z+d*Math.cos(p.facing));
+              pipe.model.rotation.set(-.24,p.facing,0,'YXZ');
+            }
+            if(pipe.model)pipe.model.visible=pipe.left>3.56;
+          }
+          actions.push(play);
+        }
+        musicByTheFire();
+
         // Optional game at the blue perch. Nothing is carried or consumed.
         // All three finds are live together so siblings may take separate paths.
         const nest=state.nest={complete:save.pipNest===true,active:false,found:0,bits:[]};
@@ -2037,10 +2532,24 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           if(!save.levels[id]?.done)continue;
           const sings=kind==='camel'&&save.games?.canyon?.done&&save.games.canyon.bells===6;
           const animal=api.follower({kind,x,z,ride:kind!=='sheep',call:true,cloth:sings?0xae3441:undefined});
-          if(state.duckChoir&&kind==='sheep'){
-            const seat=[id==='1-1'?3.2:-3.2,7.45];
-            actions.push(()=>{animal.listenAt=state.duckChoir.playing&&animal.state==='idle'?seat:null;});
-          }
+          // Only free animals listen. A rider, call, or assigned leader always wins.
+          const side=id==='1-1'||kind==='camel'?1:-1;
+          const duckSeat=[side*3.2,7.45],fireSeat=[side*(kind==='sheep'?2.18:2.06),kind==='sheep'?8.21:1.08,0,5];
+          const circle=[0,0,0,0];
+          actions.push(()=>{
+            const p=state.flute;
+            animal.listenAt=null;
+            if(animal.rider||animal.state!=='idle')return;
+            if(state.hearth.playing)animal.listenAt=fireSeat;
+            else if(kind==='sheep'&&state.duckChoir?.playing)animal.listenAt=duckSeat;
+            else if(p.left>0){
+              const q=p.solo.pos;
+              circle[0]=Math.max(-20,Math.min(20,q.x+side*2.38));
+              circle[1]=Math.max(-30,Math.min(24,q.z+(kind==='sheep'?1.63:-1.87)));
+              circle[2]=q.x;circle[3]=q.z;
+              animal.listenAt=circle;
+            }
+          });
           if(sings){
             const charm=state.songCamel={animal,note:0,ready:false};
             disc(0,1.56,.85,.175,.091,0xd0422d,animal.mesh);
@@ -2479,6 +2988,17 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
       }
     }
   });
+  if(cave){
+    Object.assign(l,{id:'outing-arcade',title:'Secret Arcade',spawn:[0,4.4],time:'night',
+      bounds:{minX:-9.1,maxX:9.1,minZ:-.47,maxZ:8.6},life:false,rim:false,horizon:false,
+      groundColor:()=>0x61556f,artDirection:{checkpointSigns:false},
+      startMessage:'Walk up to a covered game to play or get a clue.',
+      music:{bpm:108,notes:[60,64,67,0,69,67,64,0,62,65,69,0,67,65,62,0],bass:[36,43,45,40,38,45,43,38]}});
+  }else if(camp&&!game&&!chapter&&save.arcade?.cave?.found===true&&['scroll','locust','chariot'].includes(query.get('clue'))){
+    const garden=query.get('clue')==='locust',race=query.get('clue')==='chariot';
+    l.spawn=race?[17.8,-.65]:garden?[-8.1,-1.56]:[9.3,-1.56];
+    l.startMessage=race?'Look for the checkered flag.':garden?'Look at the giant sunflower.':'Look at the rolled map.';
+  }
   if(chapter&&!camp&&!game){
     const [,name,theme]=paths[key];
     l.title=name;
@@ -3572,4 +4092,402 @@ function gardenArt(api,rows,o,tile,unit){
     }
   }
   api.scenery(fixed);
+}
+
+// A toy race around a walled city, separate from the Bible chapters.
+// Distance is monotone along the circuit. Across it, the reins are analog.
+// Each gate is crossed once even at full gallop or on a slow frame.
+function chariotChampions(save){
+  if(save.arcade?.chariot?.found!==true){
+    LEVEL.startMessage='Find the little chariot beyond the library at camp.';return;
+  }
+  const S=SQ.state,T=SQ.api.THREE,TAU=Math.PI*2,laps=3,rx=14,rz=8;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const o={cars:[],time:0,started:false,finished:false,places:[],laps,shortcuts:0,ramps:0,
+    gold:24,silver:32,links:0,lastLap:0};
+  const prior=save.arcade.chariot,pace=prior.splits;
+  if(prior.done&&Array.isArray(pace)&&pace.length===24&&pace[23]===prior.best&&
+     pace.every((v,i)=>Number.isSafeInteger(v)&&v>(pace[i-1]||0)))o.pace=[0,...pace];
+  const stripes=[0x1678ef,0xfa5523,0x892dd8,0x14a050];
+  // Distance in turns, measured from the chequered line at the bottom.
+  function road(u,lane=0){
+    const a=u*TAU,s=Math.sin(a),c=Math.cos(a),len=Math.hypot(rx*c,rz*s);
+    const nx=rz*s/len,nz=rx*c/len;
+    return {x:rx*s+lane*nx,z:rz*c+lane*nz,dx:nz,dz:-nx,nx,nz,len};
+  }
+  const gates=[
+    {u:.105,lane:1.35,type:'ramp'},
+    {u:.255,lane:-1.35,type:'bale'},
+    {u:.405,lane:-1.45,type:'cut'},
+    {u:.56,lane:1.36,type:'bale'},
+    {u:.69,lane:1.3,type:'ramp'},
+    {u:.825,lane:-1.48,type:'cut'},
+    {u:.938,lane:.12,type:'bale'}
+  ];
+  o.gates=gates;o.road=road;
+  function racer(p){
+    let a=o.cars[p.slot];
+    if(!a){
+      const model=toyChariot(SQ.api,stripes[p.slot]);SQ.api.add(model);
+      const lane=[-.93,.93,-2.32,2.32][p.slot];
+      a=o.cars[p.slot]={slot:p.slot,model,lane,u:0,speed:0,air:0,boost:0,slow:0,ramps:0,cuts:0,bumps:0,steps:0,tag:null,splits:[]};
+      if(typeof CanvasRenderingContext2D!=='undefined'){
+        const c=document.createElement('canvas');c.width=c.height=96;
+        const ctx=c.getContext('2d');ctx.fillStyle='#1a2236';ctx.strokeStyle='#fff3c5';ctx.lineWidth=6;
+        ctx.beginPath();ctx.arc(48,48,42,0,TAU);ctx.fill();ctx.stroke();
+        ctx.fillStyle='white';ctx.font='bold 60px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(p.slot+1),48,47);
+        const tag=a.tag=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,depthWrite:false}));
+        tag.scale.setScalar(1.21);tag.renderOrder=82;SQ.api.add(tag);
+      }
+    }
+    p.mesh.visible=p.shadow.visible=false;p.targetRing.visible=p.destRing.visible=false;
+    return a;
+  }
+  function cross(a,g){
+    if(Math.abs(a.lane-g.lane)>(g.type==='bale'?1.34:1.18))return;
+    if(g.type==='ramp'){
+      a.boost=1.65;a.air=.66;a.ramps++;o.ramps++;a.slow=0;
+      SQ.api.bell(1);return;
+    }
+    if(g.type==='cut'&&a.air>.035){
+      a.cuts++;o.shortcuts++;a.boost=1.45;a.slow=0;
+      // A jump takes the diagonal through the stalls, below the inner curb.
+      a.cutStart=a.u;SQ.api.bell(2);return;
+    }
+    if(g.type==='bale'&&a.air<=0){
+      a.slow=.78;a.boost=0;a.speed*=.42;a.bumps++;
+      SQ.api.sfx('pop');
+    }
+  }
+  function move(p,input,dt){
+    const a=racer(p);if(o.finished||a.done)return;
+    const r=road(a.u),mag=Math.hypot(input.mx,input.mz);
+    const forward=(input.mx*r.dx+input.mz*r.dz)/Math.max(.001,mag);
+    const side=input.mx*r.nx+input.mz*r.nz;
+    if(mag>.22||input.jumpP)o.started=true;
+    if(!o.started)return;
+    for(const k of ['air','boost','slow'])a[k]=Math.max(0,a[k]-dt);
+    if(input.jumpP&&a.air===0){
+      a.air=.58;SQ.api.sfx('jump');
+    }
+    const running=mag>.22&&forward>-.53;
+    a.lane=clamp(a.lane+dt*side*6.7,-2.44,2.44);
+    if(a.cutStart!==undefined&&a.u-a.cutStart>=.072)delete a.cutStart;
+    const shortcut=a.cutStart!==undefined;
+    const speed=running?(4.3+2.39*Math.max(0,forward))*(a.boost?1.53:a.slow?.46:1)*(a.draft?1.11:1):0;
+    a.speed+=clamp(speed-a.speed,-dt*30,dt*18);
+    const old=a.u;
+    const bend=rx*rz/Math.pow(r.len,3);
+    const radius=clamp(1+(shortcut?-3.24:.59*a.lane)*bend,.62,1.36);
+    a.u=Math.min(laps,a.u+dt*a.speed/(TAU*r.len*radius));
+    a.steps+=dt*a.speed;
+    for(const g of gates){
+      const next=Math.floor(old)+g.u;
+      if(old<next&&a.u>=next)cross(a,g);
+    }
+    if(Math.floor(a.u*8)>a.splits.length)a.splits.push(Math.round((o.time+dt)*1000));
+    if(Math.floor(a.u)>Math.floor(old)){
+      SQ.api.bell(Math.floor(a.u)-1);
+      if(a.u===laps){
+        a.done=true;a.ms=Math.max(1,Math.round((o.time+dt)*1000));o.places.push(a);
+        if(!o.first){o.first=a;o.limit=o.time+15;}
+        const winner=a.ms===o.first.ms;
+        const box=o.podium[o.places.length-1];box.visible=true;
+        box.userData.trim.material=SQ.api.mat(winner?0xffd447:0xf2e3cc);
+        box.userData.ribbon.material=SQ.api.mat(stripes[a.slot]);
+        if(winner)box.userData.laurel.visible=true;
+        if(!S.gentleMotion)SQ.api.puff(box.position.x,.95,1.6,stripes[a.slot],9);
+      }
+    }
+  }
+  function pose(p,a,team){
+    const m=a.model,parts=m.userData;
+    const cut=a.cutStart===undefined?0:Math.sin(Math.PI*clamp((a.u-a.cutStart)/.072,0,1));
+    const lane=a.lane*(1-cut)-3.65*cut;
+    const r=road(a.u,lane),hop=Math.sin(Math.PI*Math.min(1,a.air/.66));
+    let x=r.x,z=r.z;
+    if(a.done){
+      const stand=o.podium[o.places.indexOf(a)];x=stand.position.x;z=stand.position.z;
+    }
+    // Spread coincident toy carts without contact forces or changing the race line.
+    if(!a.done){
+      const pack=team.map(q=>o.cars[q.slot]).filter(b=>b&&!b.done&&Math.abs(b.u-a.u)<.021&&Math.abs(b.lane-a.lane)<.78);
+      const n=pack.indexOf(a)-(pack.length-1)*.5;
+      x+=r.nx*n*.94;z+=r.nz*n*.94;
+    }
+    const y=a.done?.69:.22+(S.gentleMotion?.43:1.57)*hop+cut*.46;
+    p.pos.set(x,y,z);p.vel.set(0,0,0);p.onGround=!a.air;
+    m.position.set(x,y,z);m.rotation.y=a.done?0:Math.atan2(r.dx,r.dz);
+    const bounce=!a.done&&!S.gentleMotion&&a.speed>.5;
+    parts.horse.position.y=bounce?.097*Math.abs(Math.sin(a.steps*2.8)):0;
+    parts.legs.forEach((leg,i)=>leg.rotation.x=bounce?Math.sin(a.steps*2.8+i*Math.PI)*.56:0);
+    parts.wheels.forEach(w=>w.rotation.x=a.steps*3);
+    parts.flash.visible=!a.done&&(a.boost>0||a.draft);
+    parts.shadow.position.y=a.done?-.02:.17-y;
+    if(a.tag){
+      a.tag.visible=team.length>1;
+      const side=a.slot%2?1:-1;
+      a.tag.position.set(x+side*.59,y+1.5,z+side*.78);
+    }
+  }
+  Object.assign(LEVEL,{
+    id:'bonus-chariot',world:'Secret arcade',title:'Chariot Champions',key:'chariot',excursion:'secret',outing:o,
+    allowApostle:false,life:false,rim:false,horizon:false,approach:false,time:'day',
+    spawn:[0,8],bounds:{minX:-22,maxX:22,minZ:-15,maxZ:15},terrain:()=>0,groundColor:()=>0xd19754,
+    introStory:null,startMessage:null,objective:()=>null,finale:{},artDirection:{checkpointSigns:false},
+    tasks:[{id:'race',total:laps,label:'Race around the city'}],isComplete:()=>o.finished,
+    ending:{message:'The city cheers for your team!'},
+    teamContribution(p){
+      const a=o.cars[p.slot];
+      if(!a)return 'On the team';
+      if(!a.done)return Math.floor(a.u)+' / 3 laps';
+      return a.ramps+' ramps · '+a.cuts+' shortcuts';
+    },
+    boardHelp:'Steer along the arrows. Take blue ramps. Jump over hay and through the purple shortcuts. Three laps!',
+    music:{bpm:141,notes:[62,66,69,74,0,69,66,62,64,67,71,74,0,71,67,64,66,69,74,78,76,74,69,66,67,71,74,71,69,0,64,0],bass:[38,45,38,45,40,47,40,47,42,45,42,45,43,50,45,45]},
+    boardMove:move,
+    tapCell(x,z){
+      const u=(Math.atan2(x/rx,z/rz)/TAU+1)%1,r=road(u);
+      return {x,z,u,lane:clamp((x-r.x)*r.nx+(z-r.z)*r.nz,-2.3,2.3)};
+    },
+    tapDirection(p,goal){
+      const a=o.cars[p.slot];if(!a||a.done)return null;
+      if(goal.end===undefined){
+        goal.end=goal.u+Math.ceil(a.u-goal.u);
+        // Finish a tap on the chequered stripe instead of braking just shy of it.
+        if(Math.abs(goal.end-laps)<.028)goal.end=laps+.04;
+      }
+      if(a.u+.012>=goal.end)return null;
+      const r=road(a.u),d=clamp((goal.lane-a.lane)*.83,-.87,.87);
+      return [r.dx+r.nx*d,r.dz+r.nz*d];
+    },
+    overheadView(s){
+      const lens=s.camera,f=Math.tan(lens.fov*Math.PI/360);
+      const span=lens.aspect>=1&&s.players.some(p=>p.joined&&p.device==='vpt')?24:19.8;
+      const distance=Math.max(14.6,span/Math.max(.36,lens.aspect))/f;
+      if(!s.camTarget)s.camTarget=new T.Vector3();
+      s.camTarget.set(0,0,0);lens.position.set(0,distance,distance*.38+1.43);lens.lookAt(0,0,1.43);lens.updateMatrixWorld();return 0;
+    },
+    boardHUD(){
+      if(!o.started&&o.pace)return 'Beat the gold flag · '+(o.pace[24]/1000).toFixed(2)+'s · 3 laps';
+      if(!o.started)return 'Follow arrows · Jump hay · Blue ramps boost · 3 laps';
+      if(o.first)return o.places.filter(a=>a.ms===o.first.ms).map(a=>'P'+(a.slot+1)).join(' + ')+' finished · '+(o.first.ms/1000).toFixed(2)+'s'+(o.finished?'':' · '+Math.ceil(o.limit-o.time)+'s left');
+      const leader=o.leader;
+      return '<b>Lap '+(1+o.lastLap)+' / '+laps+'</b> · '+(o.time).toFixed(1)+'s · '+
+       (leader&&leader.slow?'Jump the hay!':leader&&leader.boost?'Boost!':leader&&leader.draft?'Slipstream!':o.time<6?'Jump through purple':o.cars.filter(Boolean).length>1?'P'+(leader.slot+1)+' leads':'Gold '+o.gold+'s');
+    },
+    build(api){
+      cityCircuit(api,o);
+      // Extra low strings and the snare enter one lap at a time.
+      this.music.arrange=i=>[o.lastLap>=1&&i%4===0,o.lastLap>=2?[74,0,69,0,66,0,69,71][i%8]:0];
+    },
+    onPlay(api){const team=api.players();for(const p of team)pose(p,racer(p),team);},
+    update(api,dt){
+      const team=api.activePlayers();if(!team.length||o.finished)return;
+      if(o.started)o.time+=dt;
+      const active=team.map(racer);
+      for(const a of o.cars)if(a){
+        a.model.visible=active.includes(a);
+        if(!a.model.visible&&a.tag)a.tag.visible=false;
+      }
+      for(const [i,a] of active.entries()){
+        const draft=!a.done&&active.some(b=>!b.done&&b.u>a.u+.024&&b.u<a.u+.071&&Math.abs(a.lane-b.lane)<1.28);
+        if(draft&&!a.draft)o.links++;
+        a.draft=draft;pose(team[i],a,team);
+      }
+      o.leader=active.reduce((a,b)=>a.u>=b.u?a:b);
+      while(o.lastLap<Math.floor(o.leader.u)){o.lastLap++;api.task('race');}
+      if(o.first&&o.time>=o.limit){
+        for(const a of active)if(!a.done)a.model.userData.flash.visible=false;
+      }
+      if(o.standard){
+        const ms=Math.min(o.pace[24],o.time*1000);
+        const i=Math.max(1,o.pace.findIndex(t=>t>=ms));
+        const u=(i-1+(ms-o.pace[i-1])/(o.pace[i]-o.pace[i-1]))/8;
+        const q=road(u,3.77);
+        o.standard.position.set(q.x,.22,q.z);o.standard.visible=!o.first;
+      }
+      if(!S.gentleMotion)for(const {u,flag} of o.fans){
+        const near=Math.abs(o.leader.u%1-u)<.075;
+        flag.rotation.z=(near?.33:.06)*Math.sin(u*17+o.time*(near?16:4));
+      }
+      if(o.first&&(active.every(a=>a.done)||o.time>=o.limit)){
+        o.finished=true;api.puff(0,1.2,2,0xffcb45,18);
+      }
+    }
+  });
+}
+
+function toyChariot(api,color){
+  const {T,block,oval}=gardenKit(api),g=new T.Group(),horse=new T.Group(),legs=[],wheels=[];
+  g.add(horse);
+  const mane=0x562c23,coat=0xbe6831,brass=0xffd55a;
+  const shadow=oval(g,0x8c5734,0,0,0,.68,.026,1.37);
+  oval(horse,coat,0,.67,.54,.395,.36,.74);
+  oval(horse,coat,0,1.03,1,.29,.54,.27).rotation.x=.41;
+  oval(horse,mane,0,1.16,.82,.13,.53,.2).rotation.x=.38;
+  oval(horse,coat,0,1.44,1.3,.29,.29,.43);
+  oval(horse,0xf3c189,0,1.35,1.64,.24,.17,.18);
+  oval(horse,color,0,.785,.49,.434,.34,.34);
+  block(g,color,0,.52,-.68,1.04,.38,1.02);
+  block(g,brass,0,.74,-.32,1.15,.19,.24);
+  oval(g,color,0,.95,-.68,.39,.42,.36);
+  oval(g,0xf2b983,0,1.39,-.68,.34,.33,.34);
+  oval(g,color,0,1.58,-.71,.39,.29,.39);
+  block(g,brass,0,1.84,-.75,.11,.23,.53);
+  for(const d of [-1,1]){
+    oval(horse,mane,d*.16,1.7,1.16,.092,.195,.084).rotation.z=-d*.29;
+    oval(horse,0x221e29,d*.25,1.5,1.44,.051,.064,.073);
+    block(g,brass,d*.46,.61,.14,.063,.072,1.62);
+    for(const f of [-1,1]){
+      const leg=new T.Group();legs.push(leg);horse.add(leg);leg.position.set(.23*d,.59,.54+.41*f);
+      block(leg,coat,0,-.25,0,.14,.53,.156);
+      block(leg,mane,0,-.47,.026,.155,.14,.22);
+    }
+    const hub=new T.Group();wheels.push(hub);hub.position.set(d*.615,.42,-.73);g.add(hub);
+    const wheel=new T.Mesh(new T.TorusGeometry(.389,.092,6,14),api.mat(mane));
+    wheel.rotation.y=Math.PI/2;hub.add(wheel);
+    for(let j=0;j<3;j++)block(hub,brass,0,0,0,.11,.084,.77).rotation.x=j*Math.PI/3;
+    oval(hub,brass,0,0,0,.142,.142,.142);
+  }
+  const flash=new T.Group();g.add(flash);flash.visible=false;
+  for(let j=-1;j<=1;j++)oval(flash,0xffdf5c,.32*j,.39,-1.45,.1,.11,j?.46:.74);
+  g.userData={shadow,horse,legs,wheels,flash};return g;
+}
+
+function cityCircuit(api,o){
+  const {T,block,oval}=gardenKit(api),stage=new T.Group(),road=o.road;
+  stage.name='city-circuit';
+  const stone=0xf6c67d,wood=0x88492b,cream=0xffe7a8,teal=0x118383;
+  const dye=[0x267cb2,0xdd5c3d,0x408d76,0xf7b539];
+  function band(lo,hi,y,color,start=0,end=1){
+    const pos=[],idx=[],steps=Math.ceil((end-start)*144);
+    for(let i=0;i<=steps;i++){
+      for(const side of [lo,hi]){
+        const q=road(start+(end-start)*i/steps,side);pos.push(q.x,y,q.z);
+      }
+      if(i){const n=i*2;idx.push(n-2,n-1,n,n,n-1,n+1);}
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));geo.setIndex(idx);geo.computeVertexNormals();
+    const mat=new T.MeshBasicMaterial({color,side:T.DoubleSide});
+    stage.add(new T.Mesh(geo,mat));
+  }
+  function place(u,lane){
+    const q=road(u,lane),g=new T.Group();g.position.set(q.x,0,q.z);
+    g.rotation.y=Math.atan2(q.dx,q.dz);stage.add(g);return g;
+  }
+  block(stage,0xe2a05b,0,-.03,0,84,.072,60);
+  band(-3.46,3.46,.046,0x9a512e);
+  band(-3.21,3.21,.068,0xffdc86);
+  band(-3,3,.092,0xd08948);
+  band(-2.81,2.81,.103,0xe5a75c);
+  for(let i=0;i<36;i++){
+    const g=place((i+.48)/36,0);
+    for(const d of [-1,1])block(g,cream,d*.212,.13,0,.156,.046,.74).rotation.y=-d*.77;
+    for(const d of [-1,1])if(i%2)block(g,0xc45630,d*3.11,.095,0,.155,.04,1);
+  }
+  for(const gate of o.gates){
+    const g=place(gate.u,gate.lane);
+    if(gate.type==='ramp'){
+      block(g,0x167cb0,0,.334,-.4,2.38,.34,1.91).rotation.x=-.23;
+      for(let j=0;j<3;j++)block(g,0x9ef9fb,0,.412+j*.112,-.89+.43*j,2.27,.12,.14);
+    }else if(gate.type==='bale'){
+      for(const d of [-1,1]){
+        block(g,0xffcd46,d*.52,.419,0,.996,.61,.89);
+        for(let i=0;i<2;i++)block(g,wood,d*(.24+.55*i),.438,0,.117,.66,.96);
+      }
+    }else{
+      band(-4.03,-2.5,.132,0x9a52bc,gate.u,gate.u+.07);
+      block(g,0x9334b3,0,.16,0,2.41,.08,1.4);
+      for(const d of [-1,1]){
+        block(g,0x5a2377,d*1.17,.82,0,.125,1.52,.125);
+        oval(g,0xffd341,d*1.17,1.66,0,.24,.24,.24);
+        block(g,0xffe9ff,d*.31,.23,0,.2,.08,1.04).rotation.y=-d*.74;
+      }
+    }
+  }
+  for(let j=0;j<12;j++)for(let i=0;i<2;i++)block(stage,(i+j)%2?0x292133:0xffedc8,.25-i*.5,.16,5.25+j*.5,.5,.08,.5);
+  for(const v of [4.37,11.62]){
+    block(stage,wood,0,1.25,v,.145,2.48,.145);
+    block(stage,0xf84238,-.55,2.36,v,1.24,.68,.1);
+    oval(stage,0xffce43,0,2.76,v,.19,.19,.19);
+  }
+  // A busy sandstone market with awnings, clay roofs and an open winners' court.
+  for(let j=0;j<12;j++){
+    const x=(j%6-2.5)*2.37,z=j<6?-1.49:1.14;
+    if(j>=6&&Math.abs(x)<5.86)continue;
+    const h=1.83+((j*11)%5)*.26;
+    block(stage,stone,x,h*.5,z,2.21,h,2.14);
+    block(stage,cream,x,h,z,2.31,.29,2.25);
+    block(stage,wood,x,.6,z+1.09,.73,1.3,.08);
+    if(j%3===0)oval(stage,teal,x,h+.12,z,1,1.21,1);
+    else for(const d of [-1,1])block(stage,0xc8713e,x+d*.86,h+.32,z,.32,.43,2.17);
+    if(j<6)for(let k=0;k<5;k++)block(stage,k%2?cream:dye[j%4],x+(k-2)*.419,1.49,z+1.31,.42,.085,.74).rotation.x=.29;
+  }
+  for(let i=0;i<50;i++){
+    const g=place(i/50,4.86);
+    block(g,i%4?0xc7874d:stone,0,.378,0,1.33,.75,1.84);
+    if(i%3===0)continue;
+    for(const d of [-1,1]){
+      oval(g,dye[(i+(d>0?1:0))%4],0,1.045,.39*d,.25,.34,.25);
+      oval(g,0xd5975d,0,1.43,.39*d,.222,.23,.22);
+      oval(g,cream,0,1.59,.39*d,.231,.114,.24);
+    }
+  }
+  for(const d of [-1,1])for(const k of [-1,1]){
+    const x=d*15.8,z=k*9.6;
+    block(stage,wood,x,1.46,z,.38,3,.38);
+    for(let n=0;n<7;n++){
+      const a=n*6.28/7;
+      const frond=oval(stage,n%2?0x568e4c:0x267556,x+.92*Math.sin(a),3,z+.92*Math.cos(a),.46,.21,1.16);
+      frond.rotation.order='YXZ';frond.rotation.y=a;frond.rotation.x=.35;
+    }
+  }
+  // A gold pennant tracks the previous best along the outer rail. It never
+  // collides with anybody and only appears with a complete set of splits.
+  if(o.pace){
+    const ghost=o.standard=new T.Group();api.add(ghost);
+    ghost.scale.setScalar(1.4);
+    oval(ghost,0xffcb18,0,.06,0,.51,.08,.51);
+    block(ghost,wood,0,.76,0,.076,1.34,.076);
+    block(ghost,0xffcf36,.39,1.29,0,.91,.56,.085);
+    block(ghost,0xffed9b,.4,1.3,0,.28,.28,.12).rotation.z=.785;
+    oval(ghost,0xffd350,0,1.57,0,.13,.13,.13);
+  }
+  o.podium=[];
+  for(const x of [-.99,.99,-2.97,2.97]){
+    const g=new T.Group();o.podium.push(g);api.add(g);g.position.set(x,0,1.84);g.visible=false;
+    block(g,wood,0,.29,0,1.93,.51,3.26);
+    g.userData.trim=block(g,cream,0,.58,0,1.94,.14,3.29);
+    g.userData.ribbon=block(g,teal,0,.26,1.65,.83,.46,.08);
+    const wreath=g.userData.laurel=new T.Group();g.add(wreath);wreath.visible=false;
+    for(const side of [-1,1])for(let i=0;i<5;i++){
+      const a=.28+i*.385;
+      oval(wreath,0xffdf37,side*.84*Math.sin(a),2.2-.69*Math.cos(a),-.74,.12,.24,.12).rotation.z=side*(a-1.7);
+    }
+  }
+  o.fans=[];
+  for(let j=0;j<18;j++){
+    const u=(j+.51)/18,r=road(u,5.65);
+    const flag=new T.Group();flag.position.set(r.x,.19,r.z);api.add(flag);
+    block(flag,wood,0,.83,0,.063,1.79,.063);
+    block(flag,dye[j%4],.4,1.52,0,.81,.66,.078);
+    block(flag,cream,.33,1.53,0,.27,.29,.102).rotation.z=.785;
+    oval(flag,cream,0,1.98,0,.091,.091,.091);
+    o.fans.push({u,flag});
+  }
+  // A stepped fountain with three jets behind the line. Leave the podium free.
+  for(const sign of [-1,1]){
+    const x=sign*9.08;
+    for(const [r,h,c] of [[1.55,.22,wood],[1.42,.41,stone],[1.26,.44,teal],[.39,.8,cream],[.67,1,0x34b5b8]]){
+      const basin=new T.Mesh(new T.CylinderGeometry(r,r,h,16),api.mat(c));stage.add(basin);basin.position.set(x,h/2,0);
+    }
+    for(let j=-1;j<=1;j++)oval(stage,0xa8f5eb,x+j*.26,1.14,0,.08,j?.34:.61,.08).rotation.z=-j*.42;
+  }
+  for(let i=0;i<140;i++){
+    const r=road(i/140,i%2?2.63:-2.63);
+    oval(stage,i%4<2?0xd68e51:0xf4c47f,r.x,.114,r.z,.088,.015,.067);
+  }
+  api.scenery(stage);
 }

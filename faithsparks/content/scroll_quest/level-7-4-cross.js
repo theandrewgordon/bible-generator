@@ -118,8 +118,8 @@ const LEVEL = {
     const hill = new T.Mesh(new T.SphereGeometry(10, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), api.mat(0x3d3a33));
     hill.scale.y = 0.5; hill.position.set(0, 0, -64); api.add(hill);
     const cross = new T.Group();
-    const post = new T.Mesh(new T.BoxGeometry(0.6, 7, 0.6), api.mat(0x3b2a1a)); post.position.y = 3.5; cross.add(post);
-    const beam = new T.Mesh(new T.BoxGeometry(4, 0.6, 0.6), api.mat(0x3b2a1a)); beam.position.y = 5.2; cross.add(beam);
+    const post = new T.Mesh(new T.BoxGeometry(0.6, 7, 0.6), api.texMat(0x53351e, 'wood')); post.position.y = 3.5; cross.add(post);
+    const beam = new T.Mesh(new T.BoxGeometry(4, 0.6, 0.6), post.material); beam.position.y = 5.2; cross.add(beam);
     cross.position.set(0, 5, -64); cross.visible = false; api.add(cross);
     const hillFoot=new T.Mesh(new T.CylinderGeometry(9.8,13,28,24),api.mat(0x3d3a33));hillFoot.position.set(0,-14,-64);api.add(hillFoot);
     CROSS.cross = cross;
@@ -163,34 +163,38 @@ const LEVEL = {
     return null;
   },
   animateReading(api,page,age,gentle){
-    if(page.scene==='veil'&&CROSS.panels){
+    if(page.scene==='veil'&&CROSS.panels&&!CROSS.parted){
+      CROSS.parted=gentle||age>=1.6;
       for(const {mesh,sd,rest} of CROSS.panels){
         const pos=mesh.geometry.attributes.position;
         for(let i=0;i<pos.count;i++){
           const height=rest[3*i+1];
           const u=gentle?1:Math.max(0,Math.min(1,(age-(5.7-height)*.19)*2.25));
           const x=rest[3*i],inside=1-Math.min(1,Math.abs(x)/2.8);
-          pos.setX(i,x*(1-inside*(1-u))+sd*inside*u*.66);
+          const edge=.33+.55*(height/5.7)+.07*Math.sin(height*12)+.045*Math.cos(height*27+sd);
+          pos.setX(i,x+sd*inside*edge*u);
+          pos.setZ(i,rest[3*i+2]+.16*inside*Math.sin(Math.PI*u));
         }
-        pos.needsUpdate=true;
+        pos.needsUpdate=true;mesh.geometry.computeVertexNormals();
       }
     }
     if(CROSS.sceneLight&&page.scene==='cross'){
       CROSS.sceneLight.intensity=page.title==='Jesus died on the cross'?(gentle ? .35:1.3-.95*Math.min(1,age/2.2)):1.3;
     }
+    if(CROSS.horizon)CROSS.horizon.material.color.setScalar(page.scene==='cross'?.16+.61*CROSS.sceneLight.intensity:.42);
     if(page.scene!=='burial'||!CROSS.burial)return;
-    const stone=CROSS.burial.children.at(-1);
+    const stone=CROSS.stone;
     const f=gentle?1:Math.min(1,age/2.4);
     stone.position.x=3.2*(1-f*f*(3-2*f));stone.rotation.y=-stone.position.x/1.65;
   },
   storyScene(api,page) {
     if(!CROSS.gathered)return;
-    CROSS.sceneLight.intensity=1.3;
+    CROSS.sceneLight.intensity=1.3;CROSS.parted=false;
     for(const {mesh,rest} of CROSS.panels||[]){mesh.geometry.attributes.position.array.set(rest);mesh.geometry.attributes.position.needsUpdate=true;}
-    const stone=CROSS.burial.children.at(-1);stone.position.x=0;stone.rotation.y=0;
+    const stone=CROSS.stone;stone.position.x=0;stone.rotation.y=0;
     const scene=page&&page.scene||'garden';CROSS.readingScene=page?scene:null;
     CROSS.cross.visible=scene==='cross'||!page;
-    CROSS.otherCrosses.visible=scene==='cross';
+    CROSS.otherCrosses.visible=scene==='cross';CROSS.horizon.visible=!!page&&scene!=='garden';
     CROSS.veil.visible=scene==='veil';CROSS.burial.visible=scene==='burial';CROSS.sceneLight.visible=!!page&&scene!=='garden';
     const view=scene==='garden'?{yaw:.15,height:9,back:19,focus:[0,3,-35],pull:.25}:{yaw:0,height:10,back:25,focus:[12,6,-53],pull:.52};
     Object.assign(CROSS.gardenView,view);
@@ -265,15 +269,52 @@ function crossLantern(api,x,y,z) {
 function crossTableaux(api) {
   const T=api.THREE,wood=api.texMat(0x4d3c2e,'wood'),stone=api.texMat(0x938b7b,'stone');
   const lamp=new T.PointLight(0xffe3b0,1.3,45,2);lamp.position.set(0,12,-46);lamp.visible=false;api.add(lamp);CROSS.sceneLight=lamp;
+  // A quiet horizon separates the wooden silhouettes from the night sky.
+  const sky=new T.PlaneGeometry(100,48,1,12),tones=[];
+  for(let i=0;i<sky.attributes.position.count;i++){
+    const y=sky.attributes.position.getY(i);
+    const c=new T.Color(0x1c2545).lerp(new T.Color(0xd38b68),Math.exp(-Math.pow((y+6)/7.8,2)));
+    tones.push(c.r,c.g,c.b);
+  }
+  sky.setAttribute('color',new T.Float32BufferAttribute(tones,3));
+  const backdrop=new T.Mesh(sky,new T.MeshBasicMaterial({vertexColors:true,fog:false}));
+  backdrop.position.set(0,10,-76);backdrop.visible=false;CROSS.horizon=backdrop;api.add(backdrop);
   const crosses=new T.Group();crosses.name='two-other-crosses';
   for(const sd of [-1,1]){const g=new T.Group();for(const [w,h,y]of [[.4,5.7,2.85],[3,.4,4.3]]){const m=new T.Mesh(new T.BoxGeometry(w,h,.4),wood);m.position.y=y;g.add(m);}g.position.set(sd*4.3,4.3,-64+sd);crosses.add(g);}api.scenery(crosses);crosses.visible=false;CROSS.otherCrosses=crosses;
   // The veil and sealed tomb are symbolic story views beyond the playable garden, never new tasks.
   const veil=new T.Group();veil.name='torn-temple-veil';veil.position.set(0,3.4,-58);
   for(const sd of [-1,1]){const pillar=new T.Mesh(new T.BoxGeometry(.8,6,.8),stone);pillar.position.set(sd*3.2,3,0);veil.add(pillar);
-    const sh=new T.Shape(),pts=sd<0?[[-2.8,5.7],[-.02,5.7],[-.38,4.7],[-.06,3.8],[-.5,2.7],[-.15,1.6],[-.75,.35],[-2.8,.35]]:[[.03,5.7],[2.8,5.7],[2.8,.35],[.75,.35],[.2,1.7],[.56,2.8],[.12,3.8],[.4,4.7]];sh.moveTo(...pts[0]);pts.slice(1).forEach(p=>sh.lineTo(...p));sh.closePath();const m=new T.Mesh(new T.ShapeGeometry(sh),api.texMat(sd<0?0x6f536e:0x795b77,'cloth').clone());m.material.side=T.DoubleSide;m.position.z=.5;veil.add(m);(CROSS.panels||(CROSS.panels=[])).push({mesh:m,sd,rest:m.geometry.attributes.position.array.slice()});
+    // Both halves meet at the top seam before the tear. Vertical pleats
+    // carry through to the hem, with enough rows for a travelling edge.
+    const geo=new T.PlaneGeometry(2.8,5.35,32,32),pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i)+sd*1.4,y=pos.getY(i)+3.025;
+      pos.setXYZ(i,x,y,.12*Math.sin(x*10.2)+.045*Math.sin(x*20.4+y*.18));
+    }
+    geo.computeVertexNormals();
+    const m=new T.Mesh(geo,api.texMat(0x823e6a,'cloth').clone());
+    m.material.side=T.DoubleSide;m.position.z=.5;
+    (CROSS.panels||(CROSS.panels=[])).push({mesh:m,sd,rest:pos.array.slice()});
+    for(const y of [.28,.51,5.54,5.79]){
+      const rim=new T.Mesh(new T.BoxGeometry(.98,.12,1.14),api.mat(0xb59253));
+      rim.position.set(sd*3.2,y,0);veil.add(rim);
+    }
   }
-  const lintel=new T.Mesh(new T.BoxGeometry(7.2,.6,1),stone);lintel.position.y=6;veil.add(lintel);api.scenery(veil);veil.visible=false;CROSS.veil=veil;
+  const recess=new T.Mesh(new T.PlaneGeometry(6.1,5.65),new T.MeshBasicMaterial({color:0xf3cd8d}));
+  recess.position.set(0,3.06,-.54);veil.add(recess);
+  const lintel=new T.Mesh(new T.BoxGeometry(7.2,.6,1),stone);lintel.position.y=6;veil.add(lintel);api.scenery(veil);
+  // Attach the moving cloth after batching the fixed pillars and trim.
+  for(const panel of CROSS.panels)veil.add(panel.mesh);
+  veil.visible=false;CROSS.veil=veil;
   const burial=new T.Group();burial.name='sealed-burial-tomb';burial.position.set(0,3.4,-58);
   [[0,1.7,0,4,2.5,2],[-2.7,1.2,.1,2,1.7,1.6],[2.7,1.1,-.3,2,1.7,1.7]].forEach(([x,y,z,a,b,c])=>{const m=new T.Mesh(new T.DodecahedronGeometry(1,1),stone);m.position.set(x,y,z);m.scale.set(a,b,c);burial.add(m);});
-  const disc=new T.Mesh(new T.CylinderGeometry(1.65,1.65,.5,24),api.texMat(0xb1a38d,'stone'));disc.rotation.x=Math.PI/2;disc.position.set(0,1.65,2.1);burial.add(disc);api.scenery(burial);burial.visible=false;CROSS.burial=burial;
+  // A recessed doorway and threshold make the direction of sealing clear.
+  const opening=new T.Shape();
+  opening.moveTo(-.93,.47);opening.lineTo(-.93,1.89);
+  opening.absarc(0,1.89,.93,Math.PI,0,true);opening.lineTo(.93,.47);opening.closePath();
+  const door=new T.Mesh(new T.ShapeGeometry(opening),new T.MeshBasicMaterial({color:0x211c1b,side:T.DoubleSide}));
+  door.position.z=2.06;burial.add(door);
+  const threshold=new T.Mesh(new T.BoxGeometry(7.6,.42,1.5),stone);
+  threshold.position.set(.35,.01,2.22);burial.add(threshold);
+  const disc=new T.Mesh(new T.CylinderGeometry(1.65,1.65,.5,24),api.texMat(0xb1a38d,'stone'));disc.rotation.x=Math.PI/2;disc.position.set(0,1.85,2.38);api.scenery(burial);burial.add(disc);CROSS.stone=disc;burial.visible=false;CROSS.burial=burial;
 }

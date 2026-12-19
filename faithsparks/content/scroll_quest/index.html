@@ -919,6 +919,14 @@
         const ivory='#fff2c8',amber='#ffbe38',cedar='#693729',ink='#26364b';
         const pot=(x,y,s,c)=>'<g transform="translate('+x+' '+y+') scale('+s+')"><path fill="'+c+'" d="M-16-60H16Q11-52 19-44Q33-19 17 0H-17Q-33-19-19-44Q-11-52-16-60Z"/>'+line('M-16-60H16M-20-17H20',cedar,6)+line('M-20-37L-10-26 0-37 10-26 20-37',ivory,5)+'</g>';
         switch(key){
+          case 'chariot':return sky('#ffc46a','#c46932',
+            '<path fill="#2255a2" d="M23 24H38L53 42H106L91 69H41Z"/>'+line('M90 58H147',cedar,8)+
+            dot(59,65,28,cedar)+dot(59,65,21,amber)+dot(59,65,8,ink)+
+            line('M126 57V13',cedar,5)+'<path fill="#b83828" d="M126 13H163L147 23L163 34H126Z"/>');
+          case 'cave':return sky('#433764','#25192f',
+            '<path fill="#a56638" d="M36 12H124V92H36Z"/><path fill="#1e313b" d="M43 19H117V60H43Z"/>'+
+            line('M36 66H124',amber,8)+line('M56 64V49',ivory,4)+dot(56,47,7,'#ec534e')+
+            dot(94,55,5,amber)+dot(109,55,5,'#6effdf')+dot(80,34,12,amber)+dot(80,34,8,'#d77731'));
           case 'locust':return sky('#8acebc','#317554',
             line('M58 85L36 65L67 66M115 81L146 63L110 52',ink,7)+
             '<ellipse cx="75" cy="61" rx="48" ry="20" fill="#548d37"/><ellipse cx="75" cy="56" rx="38" ry="14" fill="#8ec744"/>'+
@@ -1022,7 +1030,7 @@
             a.dataset.return=q.get('game')||q.get('trail')||(q.has('cup')?'cup':q.has('camp')?'camp':q.has('adventure')?'ark':'yard');
           }
           const game=url.startsWith('practice.html?secret=')?new URL(url,location.href).searchParams.get('secret'):url.startsWith('practice.html?game=')&&new URL(url,location.href).searchParams.get('game');
-          a.innerHTML=((game&&gamePicture(game))||(typeof art==='string'?trailPicture(art):illustration(art)))+'<div><b></b><small></small></div>';
+          a.innerHTML=((url.includes('&arcade=1')&&gamePicture('cave'))||(game&&gamePicture(game))||(typeof art==='string'?trailPicture(art):illustration(art)))+'<div><b></b><small></small></div>';
           a.querySelector('b').textContent=name;a.querySelector('small').textContent=text;
           host.appendChild(a);
         }
@@ -1030,6 +1038,16 @@
           const count=Object.values(all.trails||{}).filter(t=>t?.done).length;
           card('practice.html?camp=1','Visit our campsite',count+' / '+chapters.length+' keepsakes · Visit Pip, try Story steps, play music or see the gallery',4);
           if(window.SQ_BUILD?.edition!=='demo'){
+            if(all.arcade?.cave?.found===true){
+              const played=['locust','scroll','chariot'].filter(id=>all.arcade[id]?.done===true).length;
+              card('practice.html?camp=1&arcade=1','Secret Arcade',played+' / 3 prizes · Replay a game or find a clue',4);
+              host.lastElementChild.dataset.return='cave';
+            }
+            if(all.arcade?.chariot?.found===true){
+              const rec=all.arcade.chariot;
+              card('practice.html?secret=chariot','Chariot Champions',rec.done&&Number.isSafeInteger(rec.best)?'Best '+(rec.best/1000).toFixed(2)+'s · Racing helmet by the chariot':'Three laps. Follow arrows and jump hay.',1);
+              host.lastElementChild.dataset.return='chariot';
+            }
             if(all.arcade?.locust?.found===true){
               const rec=all.arcade.locust;
               card('practice.html?secret=locust','The Hungry Locust',rec.done?'Best '+(Number.isInteger(rec.best)?rec.best:0)+'/3 birds · Costume beside the sunflower':'Eat leaves together. Find golden fruit to chase the birds.',1);

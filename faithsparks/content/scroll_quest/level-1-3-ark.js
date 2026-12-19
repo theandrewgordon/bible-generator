@@ -103,6 +103,17 @@ const LEVEL = {
     ARK.lift=Array.from(set).filter(m=>m&&m.parent===SQ.state.scene).map(m=>[m,m.position.y]);
   },
   animateReading(api,page,t,still){
+    if(page.ref==='Genesis 7:16'&&ARK.doorSlammed){
+      const settle=still?1:Math.min(1,t/2),f=settle*settle*(3-2*settle);
+      // The household is already aboard. No one operates the closed door.
+      for(const [i,m] of ARK.family.entries()){
+        const face=m.position.x<0?1:-1;
+        api.readingPose(m,{expression:f<.45?'wonder':'listen',turn:face*(.48-.21*f),
+          headPitch:-.18+.34*f,lean:.09*f});
+      }
+      const view=SQ.state.readingShot;
+      if(view){view[0]=1.37*f;view[1]=ARK.DECK+2.4-.38*f;view[3]=11-1.55*f;view[4]=.16+.26*f;view[5]=-.14*f;}
+    }
     if(!ARK.lift)return;
     const storm=ARK.storm,shot=SQ.state.readingShot;
     const u=still?1:Math.min(1,t*.32),rise=5.9*u*u*(3-2*u);

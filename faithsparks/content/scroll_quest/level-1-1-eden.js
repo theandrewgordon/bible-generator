@@ -268,9 +268,10 @@ const LEVEL = {
     });
 
     // ---- the animals: God brings them. Each pair waits off the path, then comes to meet you. ----
+    // Leave casting room on the bank so a passing cow cannot steal the net prompt.
     // required: rabbits, deer, doves, lambs. Bonus: cows and lions (a shower of apples).
     [['rabbit', 8, 17, true], ['deer', -9, -11, true], ['dove', 9, -20, true], ['lamb', -9, -27, true],
-      ['cow', 10, 9, false], ['lion', 9, -33, false]].forEach(([kind, x, z, need]) => {
+      ['cow', 10, 11, false], ['lion', 9, -33, false]].forEach(([kind, x, z, need]) => {
       const a = api.follower({ x, z, kind, call: false }), b = api.follower({ x: x + (x > 0 ? 1.4 : -1.4), z: z - 0.8, kind, call: false });   // they come by themselves (God brings them)
       const mark = new T.Mesh(new T.OctahedronGeometry(0.28), api.mat(need ? 0xfde047 : 0xc4b5fd, { emissive: need ? 0x8a6d00 : 0x4c1d95 }));
       mark.scale.y = 1.6; api.add(mark);                                 // bobbing "!" over the pair until named
@@ -415,7 +416,42 @@ const LEVEL = {
     }
   },
 
+  // A rabbit approaches in two bounds, then a dove settles opposite it.
+  // These two are story props, never followers, task targets or collectible pairs.
+  animateReading(api,page,age,still){
+    if(page.ref!=='Genesis 2:19')return;
+    let meeting=EDEN.meeting;
+    if(!meeting){
+      const T=api.THREE,root=new T.Group();
+      const rabbit=api.animalMesh('rabbit'),dove=api.animalMesh('dove');
+      const shadow=()=>{
+        const m=new T.Mesh(new T.CircleGeometry(.34,20),new T.MeshBasicMaterial({color:0x362415,transparent:true,opacity:.22,depthWrite:false}));
+        m.rotation.x=-Math.PI/2;root.add(m);return m;
+      };
+      meeting=EDEN.meeting={root,rabbit,dove,head:rabbit.getObjectByName('head'),wings:dove.children.filter(c=>c.name==='wing'),foot:shadow(),shade:shadow()};
+      root.add(rabbit,dove);api.add(root);
+    }
+    const {root,rabbit,dove,head,wings,foot,shade}=meeting;
+    root.visible=true;
+    const t=still?3.2:age,hop=Math.min(2,t*2.3),u=hop%1;
+    const x=-6.72+.64*hop,z=37.24+.27*hop,y=api.terrain(x,z);
+    const lift=1.14*u*(1-u);
+    rabbit.position.set(x,y+lift,z);rabbit.rotation.set(hop<2?(u-.5)*.52:0,1.05+.27*hop,0);
+    if(head){head.rotation.x=-.28+.09*Math.sin(t*4);head.rotation.y=-.19+.12*Math.sin(t*3);}
+    foot.position.set(x,y+.02,z);foot.scale.set(1-lift,.69,1);
+    const f=Math.max(0,Math.min(1,(t-.5)/1.55)),land=f*f*(3-2*f);
+    const bx=-1.85-1.73*land,bz=36.96+.62*land,by=api.terrain(bx,bz);
+    const h=(1-land)*(2.47+.12*Math.sin(t*8));
+    dove.position.set(bx,by+h,bz);dove.rotation.y=-1.03-.64*land;
+    dove.rotation.x=.23*Math.sin(f*Math.PI)+.06*Math.sin(t*4.6);
+    wings.forEach(w=>w.rotation.z=Math.sign(w.position.x)*(.25+(1-land*land)*(.26+Math.sin(t*19)*1.05)));
+    shade.position.set(bx,by+.02,bz);shade.scale.set(.82,.55,1);shade.material.opacity=.2*land;
+    const watch=Math.min(1,Math.max(0,(t-.87)*1.7)),turn=-.49+.97*watch;
+    api.readingPose(EDEN.adam,{turn,expression:t<.9?'listen':t<1.7?'wonder':'calm',
+      headPitch:.3-.44*Math.sin(Math.PI*watch)+.08*land,lean:.16*land,grip:[[ -.58,.84,.28],[.58,.84,.28]]});
+  },
   storyScene(api,page) {
+    if(EDEN.meeting)EDEN.meeting.root.visible=false;
     if(!EDEN.finalView)return;
     const good=page&&page.ref==='Genesis 1:31';EDEN.readingScene=good?'good-garden':null;
     // verse() owns this transient page; the source Scripture and declaration are untouched.

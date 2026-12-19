@@ -202,7 +202,7 @@ const LEVEL = {
     'David said the battle belonged to the LORD.'
   ]},
   readingShot(api,page){
-    if(page.scene==='victory'&&HILLS.endT===undefined)return [0,41.95,-24,Math.max(12.4,22/SQ.state.camera.aspect),.13];
+    if(page.scene==='victory'&&HILLS.endT===undefined)return [0,41.95,-24,13.2,.13];
     if(page.scene==='champion')return [1,HILLS.giant.position.y+2,-31,7,.18];
     if(['trust','victory'].includes(page.scene) || page.ref==='1 Samuel 17:47' || page.ref==='1 Samuel 17:40'){
       return [-4,HILLS.david.position.y+1,-18,page.scene==='victory'?6:4.3,.28];
@@ -414,6 +414,12 @@ const LEVEL = {
 
   // Story views use the existing reading layout; no player moves or extra page/task is added.
   animateReading(api,page,t,gentle){
+    if(page.scene==='trust'||page.ref==='1 Samuel 17:47'||page.ref==='1 Samuel 17:40'){
+      const speaks=page.scene==='trust'||page.ref==='1 Samuel 17:47';
+      const k=gentle?1:Math.min(1,t/.85);
+      api.readingPose(HILLS.david,{talking:speaks&&t<3.8,expression:'listen',
+        turn:.24*k,headPitch:speaks?.07-.22*k:.31-.26*k,lean:speaks?0:.08*(1-k)});
+    }
     if(page.scene==='champion'&&!gentle){
       const u=Math.min(1,t/1.65),giant=HILLS.giant;
       giant.rotation.y=.16*Math.sin(u*Math.PI*2);
@@ -427,7 +433,6 @@ const LEVEL = {
       return;
     }
     if(page.scene!=='victory'||HILLS.endT!==undefined)return;
-    if(window.innerWidth<1100||window.innerHeight<600){hillsRestoreField();return;}
     if(!HILLS.fieldShot)hillsPrepareField(api);
     if(gentle)t=3;
     const giant=HILLS.giant,d=HILLS.david,stone=HILLS.flight;
@@ -444,6 +449,8 @@ const LEVEL = {
     if(dust.visible&&!HILLS.struck){HILLS.struck=true;api.sfx('land');}
     giant.visible=t<2.6;
     giant.rotation.set(drop*drop*1.47,-Math.PI/2,0,'YXZ');
+    api.readingPose(d,{expression:'listen',turn:t<2.6?.15:-.21,headPitch:t<1.2?-.24:Math.min(.14,(t-1.2)*.12),
+      lean:.18*Math.sin(Math.PI*Math.min(1,t/1.04))});
     const a=d.userData.storyActor;
     a.arms[1].rotation.x=-2.5*Math.max(0,1-Math.abs(t-.52)/.52);
     const shot=HILLS.fieldShot;
@@ -458,7 +465,7 @@ const LEVEL = {
     if(t>2.6){
       const ease=Math.min(1,(t-2.6)*.78);
       const shot=SQ.state.readingShot;
-      if(shot){shot[0]=-3.6*ease;shot[1]=41.95-.88*ease;shot[3]=Math.max(12.4,22/SQ.state.camera.aspect)*(1-.55*ease);}
+      if(shot){shot[0]=-3.6*ease;shot[1]=41.95-.88*ease;shot[3]=13.2*(1-.55*ease);}
       d.rotation.y=1.35-.85*ease;
     }
   },

@@ -101,6 +101,17 @@ const LEVEL = {
   },
   animateReading(api,page,t,still){
     if(SEA.showReturn&&!SEA.settled)seaReturn(api,still?1:Math.min(1,t/3.25));
+    if(!SEA.moses||!SQ.state.readingShot)return;
+    const shore=page.scene==='safe-shore';
+    if(!shore&&page.ref!=='Exodus 14:21')return;
+    // Moses looks down the passage with his hand outstretched.
+    const k=still?1:Math.min(1,t/1.25);
+    api.readingPose(SEA.moses,{turn:.22*k,headPitch:-.1+.12*k,expression:'listen'});
+    const arm=SEA.moses.userData.storyActor.arms[1];
+    arm.rotation.x=-2.5+.55*k;arm.rotation.z=.2;
+    if(shore)(SEA.women||[]).forEach((m,i)=>api.readingPose(m,{
+      expression:'wonder',turn:.25-i*.14,headPitch:still?0:-.12*Math.cos(t+i)
+    }));
   },
   quiz: [
     { q: 'What did God use to push back the sea?', ref: 'Exodus 14:21', options: ['An earthquake', 'A strong east wind', 'A giant boat'], answer: 1 },
