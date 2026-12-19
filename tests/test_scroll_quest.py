@@ -15,9 +15,9 @@ def client():
 def test_verified_release_is_complete():
     manifest = release_manifest()
     assert manifest['version'] == '0.2.1'
-    assert manifest['edition'] == 'full' and manifest['levels'] == 54
+    assert manifest['edition'] == 'full' and manifest['levels'] == 58
     paths = {item['file'] for item in manifest['files']}
-    assert len(paths) == len(manifest['files']) == 434
+    assert len(paths) == len(manifest['files']) == 458
     assert 'atlas.js' in paths
     assert {f'sounds/journey-{i}.mp3' for i in range(1, 9)} <= paths
     for item in manifest['files']:
@@ -49,7 +49,7 @@ def test_membership_protects_pages_and_assets(client, monkeypatch, plus_visitor,
 def test_listing_launch_and_private_headers(client, plus_visitor):
     assert b'href="/labs/scroll-quest"' in client.get('/labs').data
     landing = client.get('/labs/scroll-quest')
-    assert b'54 chapters' in landing.data and b'0.2.1' in landing.data
+    assert b'58 chapters' in landing.data and b'0.2.1' in landing.data
     assert client.get_cookie('faithsparks_labs_owner') is not None
     play = client.get('/labs/scroll-quest/play')
     assert b'src="/labs/scroll-quest/bundle/index.html"' in play.data
@@ -63,7 +63,7 @@ def test_listing_launch_and_private_headers(client, plus_visitor):
 
 def test_all_chapters_bootstrap_storage_before_game_scripts(client, plus_visitor):
     pages = [item['file'] for item in release_manifest()['files'] if item['file'].endswith('.html')]
-    assert len([p for p in pages if p.startswith('world-')]) == 54
+    assert len([p for p in pages if p.startswith('world-')]) == 58
     for filename in pages:
         response = client.get('/labs/scroll-quest/bundle/' + filename)
         assert response.status_code == 200, filename

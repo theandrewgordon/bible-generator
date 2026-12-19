@@ -137,7 +137,7 @@ def learning_session():
     from flask import g, jsonify
     from faithsparks.services.scroll_quest_learning import catalog, LANGUAGES
     return jsonify(csrf=_learning_token(),owner=getattr(g,'labs_owner',''),
-                   languages=LANGUAGES,chapters=[{'id':ch['id'],'title':ch['title']} for ch in catalog()['chapters'].values()],version=1)
+                   languages=LANGUAGES,chapters=[{'id':ch['id'],'title':ch['title'],'displayNumber':ch['displayNumber']} for ch in catalog()['chapters'].values()],version=1)
 
 
 @bp.get('/learning/chapter/<chapter_id>')

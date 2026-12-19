@@ -47,7 +47,7 @@ const root=path.resolve(__dirname,'..');
   });
   assert.equal(first.key,'faithsparks.labs.account.'+first.scope+'.scrollquest.progress.v1');
   assert.equal(first.progress.levels['1-1'].stars,2);
-  for(const level of ['1-1-eden','3-2-bush','8-1-pentecost','8-9-tree-of-life']){
+  for(const level of ['1-1-eden','3-2-bush','5-7-esther','8-1-pentecost','8-10-patmos','8-11-lamb','8-12-multitude','8-13-king','8-9-tree-of-life']){
    await frame.goto(base+'/labs/scroll-quest/bundle/world-'+level+'.html');
    await frame.waitForFunction(()=>window.SQ&&SQ.state.players.length>0);
    await frame.evaluate(()=>{SQ._startPlay();let n=0;while(SQ.state.phase==='story'&&n++<20)SQ._nextStory();});

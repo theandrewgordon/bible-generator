@@ -1,10 +1,10 @@
 {
-  "builtAt": "2026-12-19T16:57:00.501Z",
-  "sourceSha256": "8b35c402e616b20c0611d904eb1f1205529a1810c4535c3697d8350c53740348",
-  "engineSha256": "cbdb73b9e2b6c763026d5ac0851861469cd4b7b09c475d2fe87d14ee527bbdce",
+  "builtAt": "2026-12-19T18:38:28.733Z",
+  "sourceSha256": "d1c863594fae2b84ce3a3e3ef4a039a44217fb6fa900a44aeb465765261664bb",
+  "engineSha256": "9cdb8837c63f1df68f2db97013cfc478d1bf18b8a4c6d1279a5fe8d3df12fd2d",
   "edition": "full",
   "version": "0.2.1",
-  "levels": 54,
+  "levels": 58,
   "files": [
     {
       "file": "START-HERE.txt",
@@ -13,23 +13,23 @@
     },
     {
       "file": "atlas.js",
-      "bytes": 31385,
-      "sha256": "eb1b1c5b120a5711700a1c161ee7a44b816cb51221936658f0652fec2a46c516"
+      "bytes": 32001,
+      "sha256": "753e141f2749485c0c578e782d503e640928cd47932842a48cd75326baa363c1"
     },
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "3545156212011ef6a6dea59f5ab6c04742403ddbcbf41353c929039ef6652695"
+      "sha256": "088bc9ccff6a5b427313ddbbe1ce0ff089517b398c3138e582adbbd7b4fcb77a"
     },
     {
       "file": "engine.js",
-      "bytes": 833530,
-      "sha256": "cbdb73b9e2b6c763026d5ac0851861469cd4b7b09c475d2fe87d14ee527bbdce"
+      "bytes": 867096,
+      "sha256": "9cdb8837c63f1df68f2db97013cfc478d1bf18b8a4c6d1279a5fe8d3df12fd2d"
     },
     {
       "file": "index.html",
-      "bytes": 119957,
-      "sha256": "dd26fbad9f3bde0769dfbc57bdd7724dbad0be9fbf88146cd47c8771fbda7f87"
+      "bytes": 124347,
+      "sha256": "78b0a0b69e1acd7ad7bb047651096398abcbc055cb7859fff6b30881ece323ef"
     },
     {
       "file": "level-1-1-eden.js",
@@ -103,8 +103,8 @@
     },
     {
       "file": "level-3-4-sea.js",
-      "bytes": 39447,
-      "sha256": "cab7736b5c865142783a7e0763547f08e046ff5e0298c7917ccec464d6967b81"
+      "bytes": 39751,
+      "sha256": "f49cd5164b239e5ee84725116db3278e9c41fa3bcc0151d4483eefaa10a6c296"
     },
     {
       "file": "level-3-5-manna.js",
@@ -193,13 +193,13 @@
     },
     {
       "file": "level-5-7-esther.js",
-      "bytes": 22306,
-      "sha256": "b3de749b27c6665bd2472f6f44d06493649b55cc7cf3d70a8d1343fee678d3b8"
+      "bytes": 33140,
+      "sha256": "00ec5fa27be188bdb3c307d48873cc2de4a7a16a185b3042693fa581d76e0a0f"
     },
     {
       "file": "level-5-8-walls.js",
-      "bytes": 17566,
-      "sha256": "49c7bdaf2f0074801b670c32e048c7c426abda5d831ad91f63c5694c5f0afdf6"
+      "bytes": 18182,
+      "sha256": "ff735146c1adaf970920c6e5246b545b9d9daa9ff9fd9faa65b7f787361e552f"
     },
     {
       "file": "level-6-1-shepherds.js",
@@ -248,18 +248,38 @@
     },
     {
       "file": "level-7-4-cross.js",
-      "bytes": 21431,
-      "sha256": "03d545c287c298179a62188a960a582c3fb8058cd5b92eb8aa2ae4dbaa8c01d9"
+      "bytes": 21467,
+      "sha256": "728a9c38d186ca7f451a503b07acd375063632a741c66bd8904dd9fd18452443"
     },
     {
       "file": "level-7-5-risen.js",
-      "bytes": 33670,
-      "sha256": "5872e1b7b681330510fb7e8843b78964efd59433b05412723bba3a5a76e7a6f8"
+      "bytes": 33683,
+      "sha256": "afa242c42da74e20174c75f2c0dffd83c7e709bf775ca362c177142a68ddcc59"
     },
     {
       "file": "level-8-1-pentecost.js",
       "bytes": 14050,
       "sha256": "8746bd183a5e129dde0dcf5adadaae0c07e9d483b916b3fa5ca199bea948920b"
+    },
+    {
+      "file": "level-8-10-patmos.js",
+      "bytes": 5062,
+      "sha256": "730bb2941f15014d6ba036f6b8122bae7acec7415fbedefa32605cadfcdc5c21"
+    },
+    {
+      "file": "level-8-11-lamb.js",
+      "bytes": 5389,
+      "sha256": "5f430fd5077a6d1ab0be5adffdbb48c24b69360d3bb1ccc7308f5eee0ea0459d"
+    },
+    {
+      "file": "level-8-12-multitude.js",
+      "bytes": 5232,
+      "sha256": "b66a2bb432f293f5bc932ea40c2ef625d783baa95fc50438497a97d52c54464f"
+    },
+    {
+      "file": "level-8-13-king.js",
+      "bytes": 5629,
+      "sha256": "941902a11fa4ece77588dd3578e58a74eaba1881ad7fc20a8e1cba7b446fe938"
     },
     {
       "file": "level-8-2-no-one-forgotten.js",
@@ -298,8 +318,8 @@
     },
     {
       "file": "level-8-9-tree-of-life.js",
-      "bytes": 15696,
-      "sha256": "42ae3549c582d317c06846aca93cdf127688cafeacf37557a6af728a82fda55e"
+      "bytes": 15697,
+      "sha256": "539dcbc96f0252d9061d67d6437f284a90e482812b5aa39db24cf9359fdc714d"
     },
     {
       "file": "models/CREDITS.md",
@@ -318,8 +338,8 @@
     },
     {
       "file": "practice-yard.js",
-      "bytes": 232691,
-      "sha256": "1e930c4d8a5dd44b13d40166bb9aa752f1f35c8ee6ead45556b7532dfcf01eb1"
+      "bytes": 254625,
+      "sha256": "da94de282aa5e7e97d55a4ed4907be938456ccf748ab1eaee5864a2dc7c93e57"
     },
     {
       "file": "practice.html",
@@ -483,8 +503,8 @@
     },
     {
       "file": "sounds/list.js",
-      "bytes": 5952,
-      "sha256": "4ed0f0088bf0417a1dc1e35bc9ce8c2db4ec6a0c6825cf83a78addd2327b0640"
+      "bytes": 6292,
+      "sha256": "157686375a17cb69f72b746af0c1f25a9c5a9ed27292840bd77fe6cdf0066109"
     },
     {
       "file": "sounds/music-1-1-drum.ogg",
@@ -1407,6 +1427,86 @@
       "sha256": "0ab3e3c1de00906c30c46ed73012eceaedf9d472897cc992499905c528d0c627"
     },
     {
+      "file": "sounds/music-8-10-drum.ogg",
+      "bytes": 169788,
+      "sha256": "774e88d464236f669891e3f5b7f2bff5e0159a2539076ae12a06438fa616090d"
+    },
+    {
+      "file": "sounds/music-8-10-finale.ogg",
+      "bytes": 222187,
+      "sha256": "a8ce3cbbd2b4460c0b9b4bf0f7e43d911a86f2fe7f6360a5e18e355013ba0bf1"
+    },
+    {
+      "file": "sounds/music-8-10-harp.ogg",
+      "bytes": 178339,
+      "sha256": "ed879f52e90bb5f9b7060f65a19ec00f24f96842c0200e36d150a815afe2d208"
+    },
+    {
+      "file": "sounds/music-8-10.ogg",
+      "bytes": 321093,
+      "sha256": "b21e6418b780570b3901a9f85cf682161400be67bcaa41fae90c61d58c987228"
+    },
+    {
+      "file": "sounds/music-8-11-drum.ogg",
+      "bytes": 94406,
+      "sha256": "0fe1da12b39bc8730adf3c9e89e2ab7eb5de82ef53a05081deecb7e7fac35eff"
+    },
+    {
+      "file": "sounds/music-8-11-finale.ogg",
+      "bytes": 222435,
+      "sha256": "0966e7f7d949bb837d565075162d40a0625cba616737532f6fa215b51140f972"
+    },
+    {
+      "file": "sounds/music-8-11-harp.ogg",
+      "bytes": 175940,
+      "sha256": "b456bf8f02aa256c33cdf266ff5f4193afc7a216176467ca29f551fd0cb52853"
+    },
+    {
+      "file": "sounds/music-8-11.ogg",
+      "bytes": 305369,
+      "sha256": "25b181db87b93c4e932a8a234c327d395409758e043f2a3eaac1fab03ce3e773"
+    },
+    {
+      "file": "sounds/music-8-12-drum.ogg",
+      "bytes": 168239,
+      "sha256": "8816f514a999947afe6bd49d666b8a3f1616adb2d8c59accf468b05e9a189ba8"
+    },
+    {
+      "file": "sounds/music-8-12-finale.ogg",
+      "bytes": 169748,
+      "sha256": "25980bbebb0e0d42be42de4dfcc84018a91852c6935bbd4dbc534a91aea17387"
+    },
+    {
+      "file": "sounds/music-8-12-harp.ogg",
+      "bytes": 145738,
+      "sha256": "7d6956c2c9664b8e3e1daf6fe33f0daebf6bb92b119a42985000df69dd79efa3"
+    },
+    {
+      "file": "sounds/music-8-12.ogg",
+      "bytes": 251712,
+      "sha256": "fe12803f14d70450c3de324cfa5972c608980b570d138e539a8a9f17889abd1a"
+    },
+    {
+      "file": "sounds/music-8-13-drum.ogg",
+      "bytes": 173793,
+      "sha256": "302120ac3032358ec8e54c2a266e6627edfd91b25946d94d6cfee78373ce95a1"
+    },
+    {
+      "file": "sounds/music-8-13-finale.ogg",
+      "bytes": 244242,
+      "sha256": "5c30e856fec8837ed0aba13b43f2733fb7e6df095566b6bd5aea255f39fb5cf0"
+    },
+    {
+      "file": "sounds/music-8-13-harp.ogg",
+      "bytes": 192108,
+      "sha256": "bc70b4d6bda29094685802db5b81130f58cbda2bf879429627a3d830317da718"
+    },
+    {
+      "file": "sounds/music-8-13.ogg",
+      "bytes": 354492,
+      "sha256": "6f52a17ba16fdd1422b197c80e501abd4efe6490fc6a6ec038066d54b9026a2d"
+    },
+    {
       "file": "sounds/music-8-2-drum.ogg",
       "bytes": 168467,
       "sha256": "09ec4954c7004ee21b38e39a1c2a755db2156429fda192dc92d046d5bc430ff3"
@@ -1903,8 +2003,8 @@
     },
     {
       "file": "verses.js",
-      "bytes": 10775,
-      "sha256": "d7534a3153c272a35740b074595f01d3e535ff6455cb2c0f4a67edc5768a6ca1"
+      "bytes": 11635,
+      "sha256": "2740d6da9941818ef11d649bff8c1012f15faac19b035b6acef9f59fa1c9f155"
     },
     {
       "file": "world-1-1-eden.html",
@@ -2123,18 +2223,38 @@
     },
     {
       "file": "world-7-4-cross.html",
-      "bytes": 574,
-      "sha256": "d475b76eec46edf241876a8cce42876006210816f591be059613f5b6a39b8206"
+      "bytes": 589,
+      "sha256": "169bd5ce105c220af0a7ee4d3fffcad952d7f3ee2e2af40baca849fcd5d095eb"
     },
     {
       "file": "world-7-5-risen.html",
-      "bytes": 577,
-      "sha256": "24ff006a0373fa260d328e56b01b175b780702d7f1172413f6a4ce8bb3fd5535"
+      "bytes": 590,
+      "sha256": "d76043d3825b1cf6eb8769773715e44ddcd31a478d0d1944920a4bf7ec22aaf0"
     },
     {
       "file": "world-8-1-pentecost.html",
       "bytes": 599,
       "sha256": "7fbe377f0acb2f806e645707ac81b82cc9ec73314619162638a24faf3a705a1e"
+    },
+    {
+      "file": "world-8-10-patmos.html",
+      "bytes": 589,
+      "sha256": "890acddc8e9aff48b92fcf9b885751e100f9085288a580228cf9874dd57d2c00"
+    },
+    {
+      "file": "world-8-11-lamb.html",
+      "bytes": 583,
+      "sha256": "f082a52cb103c727d2d44b8d5c97fa44e26219cac3834a88ed38458c6224bd49"
+    },
+    {
+      "file": "world-8-12-multitude.html",
+      "bytes": 592,
+      "sha256": "c1cb7f7d9460c4e26e71ac55729e69cbc1ca53216e1da74bd574acf22c968829"
+    },
+    {
+      "file": "world-8-13-king.html",
+      "bytes": 587,
+      "sha256": "e9e6841d8cba291e3201b99b09824b91eddf2e0c06914fd8edab0957fd33f075"
     },
     {
       "file": "world-8-2-no-one-forgotten.html",

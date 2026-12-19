@@ -43,7 +43,7 @@ const LEVEL = {
   id: '7-5',
   bibleConnection: {"passage": "Luke 24; John 20", "text": "Jesus had already risen bodily from the dead. His followers found the empty tomb and saw Him alive. Our spice deliveries and messenger route are just for our game; they do not bring Him back to life."},
   world: 'World 7-5',
-  title: 'He Is Risen!',
+  title: 'The Resurrection of Jesus',
   decor: { grass: 100, flowers: 24, pebbles: 35 },
   reactive: false,
   life: false,

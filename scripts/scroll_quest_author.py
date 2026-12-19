@@ -11,7 +11,7 @@ from faithsparks.services.scroll_quest_learning import catalog, author_draft, Le
 
 def audit():
     data=catalog();issues=[]
-    if len(data['chapters'])!=54:issues.append('Expected 54 chapters.')
+    if len(data['chapters'])!=58:issues.append('Expected 58 chapters.')
     for chapter_id,ch in data['chapters'].items():
         if not ch['passage'] or not ch['memoryVerse'] or not ch['memoryVerse'].get('ref'):issues.append(chapter_id+': missing Scripture reference.')
         if not ch['tasks'] or not ch['quiz']:issues.append(chapter_id+': missing reviewed tasks or questions.')

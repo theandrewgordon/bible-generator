@@ -216,12 +216,12 @@ window.SQ_VERSES = {
   "ref": "John 13:15"
  },
  "7-4": {
-  "title": "The Cross",
+  "title": "The Crucifixion of Jesus",
   "text": "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.",
   "ref": "Romans 5:8"
  },
  "7-5": {
-  "title": "He Is Risen!",
+  "title": "The Resurrection of Jesus",
   "text": "Jesus said unto her, I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live:",
   "ref": "John 11:25"
  },
@@ -229,6 +229,26 @@ window.SQ_VERSES = {
   "title": "Good News for Many Nations",
   "text": "And it shall come to pass, that whosoever shall call on the name of the Lord shall be saved.",
   "ref": "Acts 2:21"
+ },
+ "8-10": {
+  "title": "The Seven Lampstands",
+  "text": "I am he that liveth, and was dead; and, behold, I am alive for evermore, Amen; and have the keys of hell and of death.",
+  "ref": "Revelation 1:18"
+ },
+ "8-11": {
+  "title": "Worthy Is the Lamb",
+  "text": "Saying with a loud voice, Worthy is the Lamb that was slain to receive power, and riches, and wisdom, and strength, and honour, and glory, and blessing.",
+  "ref": "Revelation 5:12"
+ },
+ "8-12": {
+  "title": "From Every Nation",
+  "text": "And cried with a loud voice, saying, Salvation to our God which sitteth upon the throne, and unto the Lamb.",
+  "ref": "Revelation 7:10"
+ },
+ "8-13": {
+  "title": "The King and the Books",
+  "text": "And he hath on his vesture and on his thigh a name written, KING OF KINGS, AND LORD OF LORDS.",
+  "ref": "Revelation 19:16"
  },
  "8-2": {
   "title": "",

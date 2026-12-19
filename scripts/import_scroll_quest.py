@@ -19,8 +19,8 @@ def import_release(archive_path):
             raise ValueError('Choose a browser ZIP with exactly one release manifest.')
         prefix = manifests[0][:-len('release-manifest.json')]
         manifest = json.loads(archive.read(manifests[0]))
-        if manifest.get('edition') != 'full' or manifest.get('levels') != 54:
-            raise ValueError('Expected a full, 54-chapter browser release.')
+        if manifest.get('edition') != 'full' or manifest.get('levels') != 58:
+            raise ValueError('Expected a full, 58-chapter browser release.')
         files = manifest['files']
         names = [entry['file'] for entry in files]
         if len(names) != len(set(names)):

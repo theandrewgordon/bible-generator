@@ -459,7 +459,11 @@ const LEVEL = {
     if (SEA.opened && SEA.closing < 0) {
       if (!SEA.chaseOn) { SEA.chaseOn = true; SEA.armyZ = SEA.ARMY_START; SEA.cloud.visible = true; }
       // a steady pace; slower once God troubles their wheels; never right on top of the slowest family
-      const speed = SEA.wheels ? 0.22 : 0.42;
+      // A family still exploring the wheel path can take its time. Once anyone
+      // starts the crossing, the normal chase and catch-up rules apply.
+      const hunt=SQ.state.fieldPlay?.hunt;
+      const exploring=hunt?.near&&!hunt.entered&&api.activePlayers().every(p=>p.pos.z>=29);
+      const speed = exploring ? 0 : SEA.wheels ? 0.22 : 0.42;
       SEA.armyZ = Math.max(-58, SEA.armyZ - speed * dt);
       const front = SEA.armyZ;
       SEA.army.forEach((c) => {

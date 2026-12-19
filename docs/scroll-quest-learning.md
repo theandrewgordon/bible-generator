@@ -13,7 +13,7 @@ This update adds optional learning alongside the verified Scroll Quest 0.2.1 bro
 7. **Family discussion and recaps:** Brief story summaries, discussion questions and a separate browser-local practice summary support family review. The summary stores chapter visits/completion and practice counts, not names, recordings, transcripts, or assessments of faith.
 8. **Printables:** A protected print view combines exact KJV memory copywork, the reviewed Bible connection, optional AI discussion/activity suggestions, ruled writing space and a drawing area. It supports browser Print / Save as PDF. The panel also deep-links to Faith Sparks copywork and coloring with the memory-verse reference prefilled.
 9. **Languages:** Companion navigation and generated study help support English, Spanish, French, German and Portuguese. Original game screens, canonical quiz wording and KJV quotations remain English. Generated explanations are not presented as Bible translations. When generation is unavailable, the UI explicitly identifies the reviewed English fallback.
-10. **Authoring and QA:** `scripts/scroll_quest_author.py` audits all 54 chapters without an API call. Optional draft mode proposes questions, fictional guide lines, clarity improvements and puzzle ideas as a JSON review artifact. Drafts are never published or placed into the player cache. The public helper API rejects authoring mode.
+10. **Authoring and QA:** `scripts/scroll_quest_author.py` audits all 58 chapters without an API call. Optional draft mode proposes questions, fictional guide lines, clarity improvements and puzzle ideas as a JSON review artifact. Drafts are never published or placed into the player cache. The public helper API rejects authoring mode.
 
 ## Trusted content and API boundaries
 

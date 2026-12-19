@@ -213,6 +213,10 @@
       case '8-6':gate(0,-1.1,1.04,slate);for(let i=-2;i<=2;i++)rod(night,i*.25,.97,-.6,.06,1.78);break;
       case '8-7':for(let i=0;i<5;i++)part('post',stone,0,.22+.34*i,-.86,2.52-i*.28,.35,1.61-i*.17);portico(0,-1, .68);break;
       case '8-8':boatWater();boat(-.84,-1.01,.85,false);box(wood,.41,1.42,-1,.16,2.95,.18,0,0,-.86);hill(2,-1,.83,1.4,slate);break;
+      case '8-10':boatWater();for(let j=-3;j<=3;j++){rod(honey,j*.57,1,-1,.07,1.4);flame(j*.57,1.87,-1,.48);}break;
+      case '8-11':portico(0,-1.7,.95);scroll(0,-.5,1.4,1.2);break;
+      case '8-12':palm(-1.5,-1.5);palm(1.5,-1.5);ring(honey,0,.6,-.45,.56);break;
+      case '8-13':gate(0,-1.65,1.15);for(let i=-2;i<=2;i++)flame(i*.36,2.85,-1.6,.42);break;
       case '8-9':tree(0,-1.29,1.46);for(let i=0;i<12;i++)o(i%2?honey:red,1.23*Math.cos(i*.524),3+.74*Math.sin(i*.524),.04,.14,.16,.14);break;
       default:throw Error('No miniature for '+id);
     }
@@ -486,6 +490,7 @@
       marker.classList.toggle('goal',a===next);
       marker.textContent=(a===next?'Next adventure · ':locked?'Locked · ':'')+title(a);
       if(r.done)marker.textContent+=r.solemn?' · Remembered':' · ★ '+(r.stars||1)+' · Scroll '+(r.frags||0)+'/'+(r.fragTotal||0);
+      if(a.dataset.mystery)marker.textContent+=' · ? Hidden doorway';
       play.disabled=locked||!a.hasAttribute('href');
       play.textContent=locked?'Locked':a.classList.contains('done')?'Replay':'Play';
       get('prev').disabled=!i;get('next').disabled=i===links.length-1;
@@ -544,6 +549,7 @@
     dialog.addEventListener('keydown',e=>{
       const k=e.key.toLowerCase();
       if(e.target===travel)return;
+      if(k==='g'&&!e.repeat&&get('arcade')&&!get('arcade').hidden)get('arcade').click();
       if(k==='n')jump(next);
       if(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].includes(k)){
         e.preventDefault();keys.add(k);canvas.focus();
@@ -554,6 +560,7 @@
     });
     window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
     window.SQAtlas.pad=(st,was)=>{
+      if(st.start&&!was.start&&get('arcade')&&!get('arcade').hidden)return get('arcade').click();
       if(st.back&&!was.back)return dialog.close();
       if(st.a&&!was.a)return enter();
       if(st.music&&!was.music)get('music').click();

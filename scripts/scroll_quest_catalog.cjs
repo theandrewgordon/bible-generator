@@ -6,7 +6,10 @@ const chapters={};
 const engine=fs.readFileSync(path.join(dir,'engine.js'),'utf8');
 const objectLiteral=name=>{const match=engine.match(new RegExp('  const '+name+' = (\\{[\\s\\S]*?\\n  \\});'));if(!match)throw Error('Reviewed engine data not found: '+name);return vm.runInNewContext('('+match[1]+')');};
 const armor=objectLiteral('ARMOR'),bridges=objectLiteral('CHAPTER_BRIDGES');
-for(const filename of fs.readdirSync(dir).filter(n=>/^level-.*\.js$/.test(n)).sort()){
+// Save IDs stay stable when chapters move. Follow the map for display order and numbering.
+const campaign=JSON.parse(engine.match(/const CAMPAIGN_ORDER = (\[.*\]);/)[1]);
+for(const [saveId,page,label] of campaign){
+ const filename='level-'+page.slice(6,-5)+'.js';
  // Read the campaign chapter with no optional adventure selected.
  const context={URLSearchParams,location:{search:''}};vm.createContext(context);
  vm.runInContext(fs.readFileSync(path.join(dir,'three.min.js'),'utf8'),context);
@@ -24,7 +27,8 @@ for(const filename of fs.readdirSync(dir).filter(n=>/^level-.*\.js$/.test(n)).so
   const text=vm.runInNewContext(m[1]);const following=source.slice(m.index+m[0].length).match(/^\s*,\s*ref\s*:\s*('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/);const ref=following?vm.runInNewContext(following[1]):'';if(typeof text==='string'&&text.length>15&&!pages.some(p=>p.text===text))pages.push({title:ref?'Bible passage':'Game dialogue',text,ref,kind:ref?'scripture':'dialogue'});
  }
  const cues={};for(const p of pages){const id=crypto.createHash('sha256').update(p.text).digest('hex').slice(0,16);cues[id]=p;}
- chapters[L.id]={id:L.id,title:L.title,bounds:L.bounds||null,page:'world-'+filename.slice(6,-3)+'.html',passage:L.bibleConnection?.passage||L.memoryVerse?.ref||'',connection:L.bibleConnection?.text||'',memoryVerse:L.memoryVerse||null,intro:L.introStory||L.intro||[],ending:{message:L.ending?.message||'',verse:L.ending?.verse||null},tasks:L.tasks||[],quiz:L.quiz||[],startMessage:L.startMessage||'',cues};
+ if(L.id!==saveId||chapters[saveId])throw Error('Unexpected campaign ID for '+page);
+ chapters[L.id]={id:L.id,displayNumber:label.split(' · ')[0],title:L.title,bounds:L.bounds||null,page:'world-'+filename.slice(6,-3)+'.html',passage:L.bibleConnection?.passage||L.memoryVerse?.ref||'',connection:L.bibleConnection?.text||'',memoryVerse:L.memoryVerse||null,intro:L.introStory||L.intro||[],ending:{message:L.ending?.message||'',verse:L.ending?.verse||null},tasks:L.tasks||[],quiz:L.quiz||[],startMessage:L.startMessage||'',cues};
 }
 const manifest=JSON.parse(fs.readFileSync(path.join(dir,'release-manifest.json'),'utf8'));
 const result={version:1,release:manifest.version,engineSha256:manifest.engineSha256,chapters};

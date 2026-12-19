@@ -28,7 +28,10 @@ function wav(){const b=Buffer.alloc(4844);b.write('RIFF');b.writeUInt32LE(4836,4
   });
   await page.route('**/learning/narrate',route=>{narrationCalls.push(route.request().postDataJSON());return route.fulfill({status:200,contentType:'audio/wav',body:wav()});});
   await page.route('**/learning/transcribe',route=>{transcriptions.push(route.request().postDataBuffer().length);return route.fulfill({json:{text:transcribed}});});
-  await page.goto(base+'/labs/scroll-quest/play');await page.waitForFunction(()=>document.querySelector('#chapter')?.options.length===54);
+  await page.goto(base+'/labs/scroll-quest/play');await page.waitForFunction(()=>document.querySelector('#chapter')?.options.length===58);
+  const last=page.locator('#chapter option').last();
+  assert.equal(await last.getAttribute('value'),'8-9');
+  assert.match(await last.textContent(),/^8-13 · The Tree of Life/);
   chapter=await (await context.request.get(base+'/labs/scroll-quest/learning/chapter/1-1')).json();
   await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.SQSave);
   const frame=page.frames().find(f=>f.url().includes('/bundle/'));

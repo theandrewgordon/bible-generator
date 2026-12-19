@@ -1,10 +1,11 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "cbdb73b9e2b6c763026d5ac0851861469cd4b7b09c475d2fe87d14ee527bbdce",
+  "engineSha256": "9cdb8837c63f1df68f2db97013cfc478d1bf18b8a4c6d1279a5fe8d3df12fd2d",
   "chapters": {
     "1-1": {
       "id": "1-1",
+      "displayNumber": "1-1",
       "title": "In the Beginning",
       "bounds": {
         "minX": -19,
@@ -158,6 +159,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "902d16feb80db68b": {
+          "title": "The story so far",
+          "text": "Before there were people, there was God. He made the world and gave Adam and Eve a garden to tend.",
+          "ref": "",
+          "passage": "Genesis 1–2",
+          "kind": "narration"
+        },
         "7618c57d9fb8f8bb": {
           "title": "Game dialogue",
           "text": "God gave me this garden to care for. The young plants are beside the path.",
@@ -180,6 +188,7 @@
     },
     "1-2": {
       "id": "1-2",
+      "displayNumber": "1-2",
       "title": "The First Choice",
       "bounds": {
         "minX": -19,
@@ -312,6 +321,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "dc4a897247f6e66d": {
+          "title": "The story so far",
+          "text": "God had given the first people food and a home. He also gave them a command about one tree.",
+          "ref": "",
+          "passage": "Genesis 2:16–17",
+          "kind": "narration"
+        },
         "aa43f38d07d0a771": {
           "title": "Bible passage",
           "text": "Now the serpent was more subtil than any beast of the field which the LORD God had made. And he said unto the woman, Yea, hath God said, Ye shall not eat of every tree of the garden?",
@@ -340,6 +356,7 @@
     },
     "1-3": {
       "id": "1-3",
+      "displayNumber": "1-3",
       "title": "Two by Two",
       "bounds": {
         "minX": -21,
@@ -571,6 +588,7 @@
     },
     "1-4": {
       "id": "1-4",
+      "displayNumber": "1-4",
       "title": "The Rainbow Promise",
       "bounds": {
         "minX": -19,
@@ -713,6 +731,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "82bc952d12b7e142": {
+          "title": "The story so far",
+          "text": "Noah and his family came out of the ark onto dry ground. What would God promise them?",
+          "ref": "",
+          "passage": "Genesis 8:13–20",
+          "kind": "narration"
+        },
         "219dc5da59d53987": {
           "title": "Game dialogue",
           "text": "Down the windy ridge to the valley! Stand by each crystal to light it. Hold steady when the wind blows.",
@@ -747,6 +772,7 @@
     },
     "1-5": {
       "id": "1-5",
+      "displayNumber": "1-5",
       "title": "The Tower of Babel",
       "bounds": {
         "minX": -21,
@@ -887,6 +913,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "80fb2e03e5a14563": {
+          "title": "The story so far",
+          "text": "God told Noah’s family to fill the earth. Later, people settled together and wanted a great name for themselves.",
+          "ref": "",
+          "passage": "Genesis 9:1 and 11:1–4",
+          "kind": "narration"
+        },
         "d3f3849b1509a3d7": {
           "title": "Game dialogue",
           "text": "Pride cannot bring us to God. Later God promised to bless all families through Abraham (Genesis 12:3). Jesus saves people from every nation by grace, not by achievements or points (Ephesians 2:8–9).",
@@ -897,6 +930,7 @@
     },
     "2-1": {
       "id": "2-1",
+      "displayNumber": "2-1",
       "title": "Beneath a Thousand Stars",
       "bounds": {
         "minX": -19,
@@ -1140,382 +1174,9 @@
         }
       }
     },
-    "2-2": {
-      "id": "2-2",
-      "title": "Water at the Well",
-      "bounds": {
-        "minX": -19,
-        "maxX": 19,
-        "minZ": -40,
-        "maxZ": 40
-      },
-      "page": "world-2-2-well.html",
-      "passage": "Genesis 24:10–27",
-      "connection": "Abraham’s servant prayed for guidance, and Rebekah willingly drew water for him and his camels. Our well and camel tasks let us practise generous service while remembering that God guided the meeting.",
-      "memoryVerse": {
-        "text": "For even the Son of man came not to be ministered unto, but to minister, and to give his life a ransom for many.",
-        "ref": "Mark 10:45"
-      },
-      "intro": [
-        {
-          "art": "🙏",
-          "text": "And he said, O LORD God of my master Abraham, I pray thee, send me good speed this day, and shew kindness unto my master Abraham.",
-          "ref": "Genesis 24:12"
-        },
-        {
-          "art": "🏺",
-          "text": "And it came to pass, before he had done speaking, that, behold, Rebekah came out, who was born to Bethuel, son of Milcah, the wife of Nahor, Abraham's brother, with her pitcher upon her shoulder.",
-          "ref": "Genesis 24:15"
-        }
-      ],
-      "ending": {
-        "message": "Rebekah served gladly, and God led the way. Serve others with joy!",
-        "verse": {
-          "text": "And they called Rebekah, and said unto her, Wilt thou go with this man? And she said, I will go.",
-          "ref": "Genesis 24:58"
-        }
-      },
-      "tasks": [
-        {
-          "id": "water",
-          "icon": "🏺",
-          "label": "Water the camels",
-          "total": 5
-        },
-        {
-          "id": "camels",
-          "icon": "🐪",
-          "label": "Lead or ride camels to Laban's house",
-          "total": 3,
-          "lockedUntil": "water"
-        }
-      ],
-      "quiz": [
-        {
-          "q": "What did the servant ask God for?",
-          "ref": "Genesis 24:12",
-          "options": [
-            "Good speed and kindness for Abraham",
-            "A faster camel",
-            "Gold and silver"
-          ],
-          "answer": 0
-        },
-        {
-          "q": "What did Rebekah offer to do?",
-          "ref": "Genesis 24:19",
-          "options": [
-            "Sell him bread",
-            "Draw water for his camels too",
-            "Show him the way home"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "What did Rebekah say when they asked if she would go?",
-          "ref": "Genesis 24:58",
-          "options": [
-            "\"Maybe tomorrow\"",
-            "\"No\"",
-            "\"I will go\""
-          ],
-          "answer": 2
-        }
-      ],
-      "startMessage": "Ten tired camels need water! Go down to the well.",
-      "cues": {
-        "238ded79a5950d46": {
-          "title": "",
-          "text": "And when she had done giving him drink, she said, I will draw water for thy camels also, until they have done drinking.",
-          "ref": "Genesis 24:19",
-          "kind": "scripture"
-        },
-        "ed2f1d2728679e68": {
-          "text": "For even the Son of man came not to be ministered unto, but to minister, and to give his life a ransom for many.",
-          "ref": "Mark 10:45",
-          "title": "Memory verse",
-          "kind": "scripture"
-        },
-        "57df70031321a0d6": {
-          "title": "",
-          "text": "And he said, O LORD God of my master Abraham, I pray thee, send me good speed this day, and shew kindness unto my master Abraham.",
-          "ref": "Genesis 24:12",
-          "kind": "scripture"
-        },
-        "0d0e707b8d734456": {
-          "title": "",
-          "text": "And it came to pass, before he had done speaking, that, behold, Rebekah came out, who was born to Bethuel, son of Milcah, the wife of Nahor, Abraham's brother, with her pitcher upon her shoulder.",
-          "ref": "Genesis 24:15",
-          "kind": "scripture"
-        },
-        "888cdc21e851f68b": {
-          "text": "And they called Rebekah, and said unto her, Wilt thou go with this man? And she said, I will go.",
-          "ref": "Genesis 24:58",
-          "title": "Closing verse",
-          "kind": "scripture"
-        },
-        "7b06846e2a9ada0a": {
-          "title": "Bible connection",
-          "text": "Abraham’s servant prayed for guidance, and Rebekah willingly drew water for him and his camels. Our well and camel tasks let us practise generous service while remembering that God guided the meeting.",
-          "ref": "",
-          "passage": "Genesis 24:10–27",
-          "kind": "explanation"
-        },
-        "2d3f46cb4a684d60": {
-          "title": "Sandals of Peace",
-          "text": "And your feet shod with the preparation of the gospel of peace;",
-          "ref": "Ephesians 6:15",
-          "kind": "scripture"
-        },
-        "2d228dc2f3fa0054": {
-          "title": "Shield of Faith",
-          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
-          "ref": "Ephesians 6:16",
-          "kind": "scripture"
-        },
-        "d3d7529cacc1c588": {
-          "title": "Sword of the Spirit",
-          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
-          "ref": "Ephesians 6:17",
-          "kind": "scripture"
-        },
-        "c88ccc4116ef9e64": {
-          "title": "Breastplate of Righteousness",
-          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
-          "ref": "Ephesians 6:14",
-          "kind": "scripture"
-        },
-        "996277a9a87732cb": {
-          "title": "Game dialogue",
-          "text": "Take a water jar up the ramp to the camels’ trough.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "10e33eb2e1c658e6": {
-          "title": "Game dialogue",
-          "text": "Carry the jars to the camels’ trough.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "31adab0c2b134095": {
-          "title": "Game dialogue",
-          "text": "The camels have water. Call them, or ride one, to the house.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "e527661ede996745": {
-          "title": "Game dialogue",
-          "text": "Guide the camels to the house ahead.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "d464262db50f7bc9": {
-          "title": "Bible passage",
-          "text": "And he said, Blessed be the LORD God of my master Abraham, who hath not left destitute my master of his mercy and his truth: I being in the way, the LORD led me to the house of my master's brethren.",
-          "ref": "Genesis 24:27",
-          "kind": "scripture"
-        },
-        "6063f58c469c9c46": {
-          "title": "Game dialogue",
-          "text": "God was building Abraham's family, just as He promised. Many years later, Jesus would be born into this very family.",
-          "ref": "",
-          "kind": "dialogue"
-        }
-      }
-    },
-    "2-3": {
-      "id": "2-3",
-      "title": "The Dream at Bethel",
-      "bounds": {
-        "minX": -19,
-        "maxX": 19,
-        "minZ": -42,
-        "maxZ": 43
-      },
-      "page": "world-2-3-bethel.html",
-      "passage": "Genesis 28:10–22",
-      "connection": "God met the fleeing Jacob in a dream and promised His presence. Jacob set up a stone pillar. Our supplies and hill climb are imagined preparations; no puzzle builds a ladder to God or earns His promise.",
-      "memoryVerse": {
-        "text": "And, behold, I am with thee, and will keep thee in all places whither thou goest, and will bring thee again into this land; for I will not leave thee, until I have done that which I have spoken to thee of.",
-        "ref": "Genesis 28:15"
-      },
-      "intro": [
-        {
-          "art": "😔",
-          "title": "Running away",
-          "text": "Jacob had lied to his old father and tricked his brother to get the blessing. Now he had to run far from home, all alone."
-        }
-      ],
-      "ending": {
-        "message": "God came to Jacob with a promise, even when Jacob did not deserve it. Jesus is the way to God!",
-        "verse": {
-          "text": "And Jacob awaked out of his sleep, and he said, Surely the LORD is in this place; and I knew it not.",
-          "ref": "Genesis 28:16"
-        }
-      },
-      "tasks": [
-        {
-          "id": "supplies",
-          "icon": "🎒",
-          "label": "Gather Jacob's supplies",
-          "total": 4
-        },
-        {
-          "id": "rest",
-          "icon": "🪨",
-          "label": "Rest at the hilltop",
-          "total": 1,
-          "lockedUntil": "supplies"
-        },
-        {
-          "id": "pillar",
-          "icon": "🗿",
-          "label": "Set up the stone pillar",
-          "total": 1,
-          "lockedUntil": "rest"
-        }
-      ],
-      "quiz": [
-        {
-          "q": "What did Jacob use for a pillow?",
-          "ref": "Genesis 28:11",
-          "options": [
-            "A bag of wool",
-            "Stones",
-            "His coat"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "What did Jacob see in his dream?",
-          "ref": "Genesis 28:12",
-          "options": [
-            "A ladder reaching to heaven",
-            "A great flood",
-            "Seven fat cows"
-          ],
-          "answer": 0
-        },
-        {
-          "q": "What did God promise Jacob?",
-          "ref": "Genesis 28:15",
-          "options": [
-            "\"You will be king\"",
-            "\"You will never be tired\"",
-            "\"I am with thee, and will keep thee\""
-          ],
-          "answer": 2
-        }
-      ],
-      "startMessage": "Jacob's things are scattered on the rocky ledges. Gather them before dark!",
-      "cues": {
-        "4627500284dc1bb4": {
-          "title": "",
-          "text": "And Jacob went out from Beer-sheba, and went toward Haran.",
-          "ref": "Genesis 28:10",
-          "kind": "scripture"
-        },
-        "18ecca3b754af73e": {
-          "text": "And, behold, I am with thee, and will keep thee in all places whither thou goest, and will bring thee again into this land; for I will not leave thee, until I have done that which I have spoken to thee of.",
-          "ref": "Genesis 28:15",
-          "title": "Memory verse",
-          "kind": "scripture"
-        },
-        "6231e0fbc3ac1e51": {
-          "title": "Running away",
-          "text": "Jacob had lied to his old father and tricked his brother to get the blessing. Now he had to run far from home, all alone.",
-          "ref": "",
-          "kind": "narration"
-        },
-        "cb7cf795b96741a3": {
-          "text": "And Jacob awaked out of his sleep, and he said, Surely the LORD is in this place; and I knew it not.",
-          "ref": "Genesis 28:16",
-          "title": "Closing verse",
-          "kind": "scripture"
-        },
-        "c2f51bda599cd5a7": {
-          "title": "Bible connection",
-          "text": "God met the fleeing Jacob in a dream and promised His presence. Jacob set up a stone pillar. Our supplies and hill climb are imagined preparations; no puzzle builds a ladder to God or earns His promise.",
-          "ref": "",
-          "passage": "Genesis 28:10–22",
-          "kind": "explanation"
-        },
-        "2d3f46cb4a684d60": {
-          "title": "Sandals of Peace",
-          "text": "And your feet shod with the preparation of the gospel of peace;",
-          "ref": "Ephesians 6:15",
-          "kind": "scripture"
-        },
-        "2d228dc2f3fa0054": {
-          "title": "Shield of Faith",
-          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
-          "ref": "Ephesians 6:16",
-          "kind": "scripture"
-        },
-        "d3d7529cacc1c588": {
-          "title": "Sword of the Spirit",
-          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
-          "ref": "Ephesians 6:17",
-          "kind": "scripture"
-        },
-        "c88ccc4116ef9e64": {
-          "title": "Breastplate of Righteousness",
-          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
-          "ref": "Ephesians 6:14",
-          "kind": "scripture"
-        },
-        "cfead113a4d86e33": {
-          "title": "Game dialogue",
-          "text": "A traveller came by alone, in a hurry. His things are lying up on the rocks. Climb up and gather them.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "dac3d4b23dd36d9d": {
-          "title": "Game dialogue",
-          "text": "The sun is going down. He will rest on the hilltop tonight.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "7b5793262ead7237": {
-          "title": "Game dialogue",
-          "text": "He says this place is Bethel now: the house of God.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "6932c440dfbf8e13": {
-          "title": "Game dialogue",
-          "text": "That night God gave Jacob a dream. What you see now is the dream (a vision), not a real ladder to climb.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "678765c4e90375da": {
-          "title": "Bible passage",
-          "text": "And he dreamed, and behold a ladder set up on the earth, and the top of it reached to heaven: and behold the angels of God ascending and descending on it.",
-          "ref": "Genesis 28:12",
-          "kind": "scripture"
-        },
-        "1cd0a52d269f7868": {
-          "title": "Game dialogue",
-          "text": "Jacob had lied and run away. He did not earn this promise. God gave it as a gift. That is grace!",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "6f6baf8e524c52f5": {
-          "title": "Bible passage",
-          "text": "And Jacob rose up early in the morning, and took the stone that he had put for his pillows, and set it up for a pillar, and poured oil upon the top of it.",
-          "ref": "Genesis 28:18",
-          "kind": "scripture"
-        },
-        "e816a921ed4ffff3": {
-          "title": "Bible passage",
-          "text": "And he saith unto him, Verily, verily, I say unto you, Hereafter ye shall see heaven open, and the angels of God ascending and descending upon the Son of man.",
-          "ref": "John 1:51",
-          "kind": "scripture"
-        }
-      }
-    },
     "2-4": {
       "id": "2-4",
+      "displayNumber": "2-2",
       "title": "The LORD Will Provide",
       "bounds": {
         "minX": -18,
@@ -1659,6 +1320,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "e4105784c4fe8859": {
+          "title": "The story so far",
+          "text": "God kept His promise. Isaac was born. Years later, God tested Abraham.",
+          "ref": "",
+          "passage": "Genesis 21:1–3 and 22:1–2",
+          "kind": "narration"
+        },
         "7ead85e5a8fecffd": {
           "title": "Game dialogue",
           "text": "We wait with the donkey. Find the wood by the striped paths. A rope opens below each climb.",
@@ -1709,8 +1377,399 @@
         }
       }
     },
+    "2-2": {
+      "id": "2-2",
+      "displayNumber": "2-3",
+      "title": "Water at the Well",
+      "bounds": {
+        "minX": -19,
+        "maxX": 19,
+        "minZ": -40,
+        "maxZ": 40
+      },
+      "page": "world-2-2-well.html",
+      "passage": "Genesis 24:10–27",
+      "connection": "Abraham’s servant prayed for guidance, and Rebekah willingly drew water for him and his camels. Our well and camel tasks let us practise generous service while remembering that God guided the meeting.",
+      "memoryVerse": {
+        "text": "For even the Son of man came not to be ministered unto, but to minister, and to give his life a ransom for many.",
+        "ref": "Mark 10:45"
+      },
+      "intro": [
+        {
+          "art": "🙏",
+          "text": "And he said, O LORD God of my master Abraham, I pray thee, send me good speed this day, and shew kindness unto my master Abraham.",
+          "ref": "Genesis 24:12"
+        },
+        {
+          "art": "🏺",
+          "text": "And it came to pass, before he had done speaking, that, behold, Rebekah came out, who was born to Bethuel, son of Milcah, the wife of Nahor, Abraham's brother, with her pitcher upon her shoulder.",
+          "ref": "Genesis 24:15"
+        }
+      ],
+      "ending": {
+        "message": "Rebekah served gladly, and God led the way. Serve others with joy!",
+        "verse": {
+          "text": "And they called Rebekah, and said unto her, Wilt thou go with this man? And she said, I will go.",
+          "ref": "Genesis 24:58"
+        }
+      },
+      "tasks": [
+        {
+          "id": "water",
+          "icon": "🏺",
+          "label": "Water the camels",
+          "total": 5
+        },
+        {
+          "id": "camels",
+          "icon": "🐪",
+          "label": "Lead or ride camels to Laban's house",
+          "total": 3,
+          "lockedUntil": "water"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "What did the servant ask God for?",
+          "ref": "Genesis 24:12",
+          "options": [
+            "Good speed and kindness for Abraham",
+            "A faster camel",
+            "Gold and silver"
+          ],
+          "answer": 0
+        },
+        {
+          "q": "What did Rebekah offer to do?",
+          "ref": "Genesis 24:19",
+          "options": [
+            "Sell him bread",
+            "Draw water for his camels too",
+            "Show him the way home"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "What did Rebekah say when they asked if she would go?",
+          "ref": "Genesis 24:58",
+          "options": [
+            "\"Maybe tomorrow\"",
+            "\"No\"",
+            "\"I will go\""
+          ],
+          "answer": 2
+        }
+      ],
+      "startMessage": "Ten tired camels need water! Go down to the well.",
+      "cues": {
+        "238ded79a5950d46": {
+          "title": "",
+          "text": "And when she had done giving him drink, she said, I will draw water for thy camels also, until they have done drinking.",
+          "ref": "Genesis 24:19",
+          "kind": "scripture"
+        },
+        "ed2f1d2728679e68": {
+          "text": "For even the Son of man came not to be ministered unto, but to minister, and to give his life a ransom for many.",
+          "ref": "Mark 10:45",
+          "title": "Memory verse",
+          "kind": "scripture"
+        },
+        "57df70031321a0d6": {
+          "title": "",
+          "text": "And he said, O LORD God of my master Abraham, I pray thee, send me good speed this day, and shew kindness unto my master Abraham.",
+          "ref": "Genesis 24:12",
+          "kind": "scripture"
+        },
+        "0d0e707b8d734456": {
+          "title": "",
+          "text": "And it came to pass, before he had done speaking, that, behold, Rebekah came out, who was born to Bethuel, son of Milcah, the wife of Nahor, Abraham's brother, with her pitcher upon her shoulder.",
+          "ref": "Genesis 24:15",
+          "kind": "scripture"
+        },
+        "888cdc21e851f68b": {
+          "text": "And they called Rebekah, and said unto her, Wilt thou go with this man? And she said, I will go.",
+          "ref": "Genesis 24:58",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "7b06846e2a9ada0a": {
+          "title": "Bible connection",
+          "text": "Abraham’s servant prayed for guidance, and Rebekah willingly drew water for him and his camels. Our well and camel tasks let us practise generous service while remembering that God guided the meeting.",
+          "ref": "",
+          "passage": "Genesis 24:10–27",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "b8adf8205f8345e9": {
+          "title": "The story so far",
+          "text": "Isaac grew up. Abraham sent his servant to find a wife for Isaac among his relatives.",
+          "ref": "",
+          "passage": "Genesis 24:1–4",
+          "kind": "narration"
+        },
+        "996277a9a87732cb": {
+          "title": "Game dialogue",
+          "text": "Take a water jar up the ramp to the camels’ trough.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "10e33eb2e1c658e6": {
+          "title": "Game dialogue",
+          "text": "Carry the jars to the camels’ trough.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "31adab0c2b134095": {
+          "title": "Game dialogue",
+          "text": "The camels have water. Call them, or ride one, to the house.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "e527661ede996745": {
+          "title": "Game dialogue",
+          "text": "Guide the camels to the house ahead.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "d464262db50f7bc9": {
+          "title": "Bible passage",
+          "text": "And he said, Blessed be the LORD God of my master Abraham, who hath not left destitute my master of his mercy and his truth: I being in the way, the LORD led me to the house of my master's brethren.",
+          "ref": "Genesis 24:27",
+          "kind": "scripture"
+        },
+        "6063f58c469c9c46": {
+          "title": "Game dialogue",
+          "text": "God was building Abraham's family, just as He promised. Many years later, Jesus would be born into this very family.",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
+    "2-3": {
+      "id": "2-3",
+      "displayNumber": "2-4",
+      "title": "The Dream at Bethel",
+      "bounds": {
+        "minX": -19,
+        "maxX": 19,
+        "minZ": -42,
+        "maxZ": 43
+      },
+      "page": "world-2-3-bethel.html",
+      "passage": "Genesis 28:10–22",
+      "connection": "God met the fleeing Jacob in a dream and promised His presence. Jacob set up a stone pillar. Our supplies and hill climb are imagined preparations; no puzzle builds a ladder to God or earns His promise.",
+      "memoryVerse": {
+        "text": "And, behold, I am with thee, and will keep thee in all places whither thou goest, and will bring thee again into this land; for I will not leave thee, until I have done that which I have spoken to thee of.",
+        "ref": "Genesis 28:15"
+      },
+      "intro": [
+        {
+          "art": "😔",
+          "title": "Running away",
+          "text": "Jacob had lied to his old father and tricked his brother to get the blessing. Now he had to run far from home, all alone."
+        }
+      ],
+      "ending": {
+        "message": "God came to Jacob with a promise, even when Jacob did not deserve it. Jesus is the way to God!",
+        "verse": {
+          "text": "And Jacob awaked out of his sleep, and he said, Surely the LORD is in this place; and I knew it not.",
+          "ref": "Genesis 28:16"
+        }
+      },
+      "tasks": [
+        {
+          "id": "supplies",
+          "icon": "🎒",
+          "label": "Gather Jacob's supplies",
+          "total": 4
+        },
+        {
+          "id": "rest",
+          "icon": "🪨",
+          "label": "Rest at the hilltop",
+          "total": 1,
+          "lockedUntil": "supplies"
+        },
+        {
+          "id": "pillar",
+          "icon": "🗿",
+          "label": "Set up the stone pillar",
+          "total": 1,
+          "lockedUntil": "rest"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "What did Jacob use for a pillow?",
+          "ref": "Genesis 28:11",
+          "options": [
+            "A bag of wool",
+            "Stones",
+            "His coat"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "What did Jacob see in his dream?",
+          "ref": "Genesis 28:12",
+          "options": [
+            "A ladder reaching to heaven",
+            "A great flood",
+            "Seven fat cows"
+          ],
+          "answer": 0
+        },
+        {
+          "q": "What did God promise Jacob?",
+          "ref": "Genesis 28:15",
+          "options": [
+            "\"You will be king\"",
+            "\"You will never be tired\"",
+            "\"I am with thee, and will keep thee\""
+          ],
+          "answer": 2
+        }
+      ],
+      "startMessage": "Jacob's things are scattered on the rocky ledges. Gather them before dark!",
+      "cues": {
+        "4627500284dc1bb4": {
+          "title": "",
+          "text": "And Jacob went out from Beer-sheba, and went toward Haran.",
+          "ref": "Genesis 28:10",
+          "kind": "scripture"
+        },
+        "18ecca3b754af73e": {
+          "text": "And, behold, I am with thee, and will keep thee in all places whither thou goest, and will bring thee again into this land; for I will not leave thee, until I have done that which I have spoken to thee of.",
+          "ref": "Genesis 28:15",
+          "title": "Memory verse",
+          "kind": "scripture"
+        },
+        "6231e0fbc3ac1e51": {
+          "title": "Running away",
+          "text": "Jacob had lied to his old father and tricked his brother to get the blessing. Now he had to run far from home, all alone.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "cb7cf795b96741a3": {
+          "text": "And Jacob awaked out of his sleep, and he said, Surely the LORD is in this place; and I knew it not.",
+          "ref": "Genesis 28:16",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "c2f51bda599cd5a7": {
+          "title": "Bible connection",
+          "text": "God met the fleeing Jacob in a dream and promised His presence. Jacob set up a stone pillar. Our supplies and hill climb are imagined preparations; no puzzle builds a ladder to God or earns His promise.",
+          "ref": "",
+          "passage": "Genesis 28:10–22",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "191d23e3e7ef274c": {
+          "title": "The story so far",
+          "text": "Isaac and Rebekah had twin sons. Their son Jacob was far from home when he stopped to sleep.",
+          "ref": "",
+          "passage": "Genesis 25:24–26 and 28:10–11",
+          "kind": "narration"
+        },
+        "cfead113a4d86e33": {
+          "title": "Game dialogue",
+          "text": "A traveller came by alone, in a hurry. His things are lying up on the rocks. Climb up and gather them.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "dac3d4b23dd36d9d": {
+          "title": "Game dialogue",
+          "text": "The sun is going down. He will rest on the hilltop tonight.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "7b5793262ead7237": {
+          "title": "Game dialogue",
+          "text": "He says this place is Bethel now: the house of God.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "6932c440dfbf8e13": {
+          "title": "Game dialogue",
+          "text": "That night God gave Jacob a dream. What you see now is the dream (a vision), not a real ladder to climb.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "678765c4e90375da": {
+          "title": "Bible passage",
+          "text": "And he dreamed, and behold a ladder set up on the earth, and the top of it reached to heaven: and behold the angels of God ascending and descending on it.",
+          "ref": "Genesis 28:12",
+          "kind": "scripture"
+        },
+        "1cd0a52d269f7868": {
+          "title": "Game dialogue",
+          "text": "Jacob had lied and run away. He did not earn this promise. God gave it as a gift. That is grace!",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "6f6baf8e524c52f5": {
+          "title": "Bible passage",
+          "text": "And Jacob rose up early in the morning, and took the stone that he had put for his pillows, and set it up for a pillar, and poured oil upon the top of it.",
+          "ref": "Genesis 28:18",
+          "kind": "scripture"
+        },
+        "e816a921ed4ffff3": {
+          "title": "Bible passage",
+          "text": "And he saith unto him, Verily, verily, I say unto you, Hereafter ye shall see heaven open, and the angels of God ascending and descending upon the Son of man.",
+          "ref": "John 1:51",
+          "kind": "scripture"
+        }
+      }
+    },
     "2-5": {
       "id": "2-5",
+      "displayNumber": "2-5",
       "title": "Joseph's Storehouses",
       "bounds": {
         "minX": -19,
@@ -1871,6 +1930,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "cbe3d55c4d0e2266": {
+          "title": "The story so far",
+          "text": "Joseph’s brothers sold him. Years later, Pharaoh put Joseph in charge of storing food in Egypt.",
+          "ref": "",
+          "passage": "Genesis 37:28 and 41:39–41",
+          "kind": "narration"
+        },
         "6681a2c0bd464ff0": {
           "title": "Bible passage",
           "text": "And Joseph gathered corn as the sand of the sea, very much, until he left numbering; for it was without number.",
@@ -1911,6 +1977,7 @@
     },
     "2-6": {
       "id": "2-6",
+      "displayNumber": "2-6",
       "title": "The Road to Forgiveness",
       "bounds": {
         "minX": -19,
@@ -2082,6 +2149,7 @@
     },
     "3-1": {
       "id": "3-1",
+      "displayNumber": "3-1",
       "title": "Among the Reeds",
       "bounds": {
         "minX": -20,
@@ -2239,6 +2307,7 @@
     },
     "3-2": {
       "id": "3-2",
+      "displayNumber": "3-2",
       "title": "The Burning Bush",
       "bounds": {
         "minX": -21,
@@ -2379,6 +2448,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "b41454f1f910676f": {
+          "title": "The story so far",
+          "text": "Moses grew up, killed an Egyptian and fled to Midian. There he cared for sheep.",
+          "ref": "",
+          "passage": "Exodus 2:11–15 and 3:1",
+          "kind": "narration"
+        },
         "00c1716034823c79": {
           "title": "Game dialogue",
           "text": "God sent Moses to bring Israel out of Egypt. Moses made excuses, and the LORD was angry at his refusal, yet appointed Aaron to speak with him (Exodus 4:10–16). God promised His presence. He is holy, faithful and able to save.",
@@ -2387,8 +2463,202 @@
         }
       }
     },
+    "3-9": {
+      "id": "3-9",
+      "displayNumber": "3-3",
+      "title": "Let My People Go",
+      "bounds": {
+        "minX": -19,
+        "maxX": 19,
+        "minZ": -44,
+        "maxZ": 46
+      },
+      "page": "world-3-9-plagues.html",
+      "passage": "Exodus 7–10",
+      "connection": "God sent plagues because Pharaoh would not let Israel go. Pharaoh kept hardening his heart. Our frog route, cattle shelter and lamp trail are imagined. God sends the plagues.",
+      "memoryVerse": {
+        "text": "God is our refuge and strength, a very present help in trouble.",
+        "ref": "Psalm 46:1"
+      },
+      "intro": [
+        {
+          "art": "🐸",
+          "text": "And Aaron stretched out his hand over the waters of Egypt; and the frogs came up, and covered the land of Egypt.",
+          "ref": "Exodus 8:6"
+        },
+        {
+          "art": "🎮",
+          "title": "Just for our game",
+          "text": "God sent every plague. Our frog route, cattle shelter and lamp trail are imagined ways to explore what happened."
+        }
+      ],
+      "ending": {
+        "message": "Again and again God showed His power, and again and again Pharaoh hardened his heart. One more plague was coming, and then God would bring His people out (Exodus 11:1).",
+        "verse": {
+          "text": "but all the children of Israel had light in their dwellings.",
+          "ref": "Exodus 10:23"
+        }
+      },
+      "tasks": [
+        {
+          "id": "lead",
+          "icon": "🧔",
+          "label": "Bring Moses and Aaron to Pharaoh's palace",
+          "total": 2
+        },
+        {
+          "id": "cattle",
+          "icon": "🐄",
+          "label": "Bring the cattle into the barn, out of the hail",
+          "total": 4,
+          "lockedUntil": "lead"
+        },
+        {
+          "id": "home",
+          "icon": "🏮",
+          "label": "Follow the lamps to Goshen",
+          "total": 1,
+          "lockedUntil": "cattle"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "What did God tell Moses to say to Pharaoh?",
+          "ref": "Exodus 8:1",
+          "options": [
+            "Build more cities",
+            "Let my people go, that they may serve me",
+            "Give us gold"
+          ],
+          "answer": 1
+        },
+        {
+          "q": "Where was there no hail?",
+          "ref": "Exodus 9:26",
+          "options": [
+            "In Pharaoh's palace",
+            "In the land of Goshen, where Israel lived",
+            "By the river"
+          ],
+          "answer": 1,
+          "explain": "Only in the land of Goshen, where the children of Israel were, was there no hail."
+        },
+        {
+          "q": "During the thick darkness, who had light?",
+          "ref": "Exodus 10:23",
+          "options": [
+            "The Egyptians",
+            "Nobody",
+            "All the children of Israel, in their dwellings"
+          ],
+          "answer": 2
+        }
+      ],
+      "startMessage": "Frogs everywhere! Call Moses and Aaron (B or E) and bring them to Pharaoh's palace.",
+      "cues": {
+        "3c29f926df183112": {
+          "title": "",
+          "text": "And the LORD spake unto Moses, Go unto Pharaoh, and say unto him, Thus saith the LORD, Let my people go, that they may serve me.",
+          "ref": "Exodus 8:1",
+          "kind": "scripture"
+        },
+        "c718e973dd14783c": {
+          "text": "God is our refuge and strength, a very present help in trouble.",
+          "ref": "Psalm 46:1",
+          "title": "Memory verse",
+          "kind": "scripture"
+        },
+        "2a2bef76594bdbfa": {
+          "title": "",
+          "text": "And Aaron stretched out his hand over the waters of Egypt; and the frogs came up, and covered the land of Egypt.",
+          "ref": "Exodus 8:6",
+          "kind": "scripture"
+        },
+        "bb061ef95dfa192d": {
+          "title": "Just for our game",
+          "text": "God sent every plague. Our frog route, cattle shelter and lamp trail are imagined ways to explore what happened.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "1eaf95bd3ba38dde": {
+          "text": "but all the children of Israel had light in their dwellings.",
+          "ref": "Exodus 10:23",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "88bcd5e7e2eca57f": {
+          "title": "Bible connection",
+          "text": "God sent plagues because Pharaoh would not let Israel go. Pharaoh kept hardening his heart. Our frog route, cattle shelter and lamp trail are imagined. God sends the plagues.",
+          "ref": "",
+          "passage": "Exodus 7–10",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "5f6a5da94f5b8bdd": {
+          "title": "The story so far",
+          "text": "God sent Moses and Aaron to Pharaoh. Pharaoh refused to let Israel go.",
+          "ref": "",
+          "passage": "Exodus 4:27–31 and 5:1–2",
+          "kind": "narration"
+        },
+        "8c6735c15e26c522": {
+          "title": "Bible passage",
+          "text": "And the LORD did according to the word of Moses; and the frogs died out of the houses, out of the villages, and out of the fields.",
+          "ref": "Exodus 8:13",
+          "kind": "scripture"
+        },
+        "3ea13bea07c0242b": {
+          "title": "Bible passage",
+          "text": "But when Pharaoh saw that there was respite, he hardened his heart, and hearkened not unto them; as the LORD had said.",
+          "ref": "Exodus 8:15",
+          "kind": "scripture"
+        },
+        "5dbd7230bef9606f": {
+          "title": "Bible passage",
+          "text": "And Moses stretched forth his hand toward heaven; and there was a thick darkness in all the land of Egypt three days:",
+          "ref": "Exodus 10:22",
+          "kind": "scripture"
+        },
+        "8cb5c83c67883d24": {
+          "title": "Bible passage",
+          "text": "They saw not one another, neither rose any from his place for three days: but all the children of Israel had light in their dwellings.",
+          "ref": "Exodus 10:23",
+          "kind": "scripture"
+        },
+        "a3626bdd713f2c8e": {
+          "title": "Game dialogue",
+          "text": "Frogs, hail and darkness: God showed Egypt that there is none like Him. He kept His people safe in Goshen, and He was getting ready to bring them out. Jesus said He is the light of the world, so whoever follows Him will not walk in darkness (John 8:12).",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
     "3-3": {
       "id": "3-3",
+      "displayNumber": "3-4",
       "title": "The Passover",
       "bounds": {
         "minX": -19,
@@ -2532,6 +2802,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "534a384586929044": {
+          "title": "The story so far",
+          "text": "Nine plagues had come. God warned of the death of the firstborn and told Israel how to keep the Passover.",
+          "ref": "",
+          "passage": "Exodus 11:4–8 and 12:1–13",
+          "kind": "narration"
+        },
         "82e44f45ba5a9f0b": {
           "title": "Bible passage",
           "text": "And they shall take of the blood, and strike it on the two side posts and on the upper door post of the houses, wherein they shall eat it.",
@@ -2578,6 +2855,7 @@
     },
     "3-4": {
       "id": "3-4",
+      "displayNumber": "3-5",
       "title": "Through the Sea",
       "bounds": {
         "minX": -19,
@@ -2773,6 +3051,7 @@
     },
     "3-5": {
       "id": "3-5",
+      "displayNumber": "3-6",
       "title": "Bread in the Wilderness",
       "bounds": {
         "minX": -21,
@@ -2913,6 +3192,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "2b10420f068c3a35": {
+          "title": "The story so far",
+          "text": "Israel was free from Egypt. In the wilderness, the people worried about what they would eat.",
+          "ref": "",
+          "passage": "Exodus 15:22 and 16:1–3",
+          "kind": "narration"
+        },
         "e9e91d719204370d": {
           "title": "Game dialogue",
           "text": "Some disobeyed and kept ordinary daily manna overnight: it bred worms and stank. God commanded a double portion on the sixth day; that portion kept for the Sabbath. On the seventh day there was none to gather (Exodus 16:19–30). Obedience meant trusting what God actually said.",
@@ -2929,6 +3215,7 @@
     },
     "3-6": {
       "id": "3-6",
+      "displayNumber": "3-7",
       "title": "At Mount Sinai",
       "bounds": {
         "minX": -21,
@@ -3069,6 +3356,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "faf3b6b272aab817": {
+          "title": "The story so far",
+          "text": "God had brought Israel out of slavery. At Sinai He called the people to listen to Him.",
+          "ref": "",
+          "passage": "Exodus 19:1–6",
+          "kind": "narration"
+        },
         "1b148617053107a1": {
           "title": "Bible passage",
           "text": "And mount Sinai was altogether on a smoke, because the LORD descended upon it in fire: and the smoke thereof ascended as the smoke of a furnace, and the whole mount quaked greatly.",
@@ -3091,6 +3385,7 @@
     },
     "3-7": {
       "id": "3-7",
+      "displayNumber": "3-8",
       "title": "A Place to Meet God",
       "bounds": {
         "minX": -19,
@@ -3228,6 +3523,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "f1a8cf71755863d5": {
+          "title": "The story so far",
+          "text": "At Sinai God showed Moses how to make a sanctuary so He could dwell among His people.",
+          "ref": "",
+          "passage": "Exodus 25:8–9",
+          "kind": "narration"
+        },
         "caddbb6692e71861": {
           "title": "Bible passage",
           "text": "And thou shalt hang up the vail under the taches, that thou mayest bring in thither within the vail the ark of the testimony: and the vail shall divide unto you between the holy place and the most holy.",
@@ -3244,6 +3546,7 @@
     },
     "3-8": {
       "id": "3-8",
+      "displayNumber": "3-9",
       "title": "The Walls Fall Down",
       "bounds": {
         "minX": -27,
@@ -3395,6 +3698,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "db9a0afd5b95bbcd": {
+          "title": "The story so far",
+          "text": "After Moses died, Joshua led Israel across the Jordan. Jericho stood ahead.",
+          "ref": "",
+          "passage": "Joshua 1:1–2 and 3:17",
+          "kind": "narration"
+        },
         "b53872869f0a2f05": {
           "title": "Game dialogue",
           "text": "Find the red cord on the west wall. Bring the family to that house.",
@@ -3445,193 +3755,9 @@
         }
       }
     },
-    "3-9": {
-      "id": "3-9",
-      "title": "Let My People Go",
-      "bounds": {
-        "minX": -19,
-        "maxX": 19,
-        "minZ": -44,
-        "maxZ": 46
-      },
-      "page": "world-3-9-plagues.html",
-      "passage": "Exodus 7–10",
-      "connection": "God sent plagues because Pharaoh would not let Israel go. Pharaoh kept hardening his heart. Our frog route, cattle shelter and lamp trail are imagined. God sends the plagues.",
-      "memoryVerse": {
-        "text": "God is our refuge and strength, a very present help in trouble.",
-        "ref": "Psalm 46:1"
-      },
-      "intro": [
-        {
-          "art": "🐸",
-          "text": "And Aaron stretched out his hand over the waters of Egypt; and the frogs came up, and covered the land of Egypt.",
-          "ref": "Exodus 8:6"
-        },
-        {
-          "art": "🎮",
-          "title": "Just for our game",
-          "text": "God sent every plague. Our frog route, cattle shelter and lamp trail are imagined ways to explore what happened."
-        }
-      ],
-      "ending": {
-        "message": "Again and again God showed His power, and again and again Pharaoh hardened his heart. One more plague was coming, and then God would bring His people out (Exodus 11:1).",
-        "verse": {
-          "text": "but all the children of Israel had light in their dwellings.",
-          "ref": "Exodus 10:23"
-        }
-      },
-      "tasks": [
-        {
-          "id": "lead",
-          "icon": "🧔",
-          "label": "Bring Moses and Aaron to Pharaoh's palace",
-          "total": 2
-        },
-        {
-          "id": "cattle",
-          "icon": "🐄",
-          "label": "Bring the cattle into the barn, out of the hail",
-          "total": 4,
-          "lockedUntil": "lead"
-        },
-        {
-          "id": "home",
-          "icon": "🏮",
-          "label": "Follow the lamps to Goshen",
-          "total": 1,
-          "lockedUntil": "cattle"
-        }
-      ],
-      "quiz": [
-        {
-          "q": "What did God tell Moses to say to Pharaoh?",
-          "ref": "Exodus 8:1",
-          "options": [
-            "Build more cities",
-            "Let my people go, that they may serve me",
-            "Give us gold"
-          ],
-          "answer": 1
-        },
-        {
-          "q": "Where was there no hail?",
-          "ref": "Exodus 9:26",
-          "options": [
-            "In Pharaoh's palace",
-            "In the land of Goshen, where Israel lived",
-            "By the river"
-          ],
-          "answer": 1,
-          "explain": "Only in the land of Goshen, where the children of Israel were, was there no hail."
-        },
-        {
-          "q": "During the thick darkness, who had light?",
-          "ref": "Exodus 10:23",
-          "options": [
-            "The Egyptians",
-            "Nobody",
-            "All the children of Israel, in their dwellings"
-          ],
-          "answer": 2
-        }
-      ],
-      "startMessage": "Frogs everywhere! Call Moses and Aaron (B or E) and bring them to Pharaoh's palace.",
-      "cues": {
-        "3c29f926df183112": {
-          "title": "",
-          "text": "And the LORD spake unto Moses, Go unto Pharaoh, and say unto him, Thus saith the LORD, Let my people go, that they may serve me.",
-          "ref": "Exodus 8:1",
-          "kind": "scripture"
-        },
-        "c718e973dd14783c": {
-          "text": "God is our refuge and strength, a very present help in trouble.",
-          "ref": "Psalm 46:1",
-          "title": "Memory verse",
-          "kind": "scripture"
-        },
-        "2a2bef76594bdbfa": {
-          "title": "",
-          "text": "And Aaron stretched out his hand over the waters of Egypt; and the frogs came up, and covered the land of Egypt.",
-          "ref": "Exodus 8:6",
-          "kind": "scripture"
-        },
-        "bb061ef95dfa192d": {
-          "title": "Just for our game",
-          "text": "God sent every plague. Our frog route, cattle shelter and lamp trail are imagined ways to explore what happened.",
-          "ref": "",
-          "kind": "narration"
-        },
-        "1eaf95bd3ba38dde": {
-          "text": "but all the children of Israel had light in their dwellings.",
-          "ref": "Exodus 10:23",
-          "title": "Closing verse",
-          "kind": "scripture"
-        },
-        "88bcd5e7e2eca57f": {
-          "title": "Bible connection",
-          "text": "God sent plagues because Pharaoh would not let Israel go. Pharaoh kept hardening his heart. Our frog route, cattle shelter and lamp trail are imagined. God sends the plagues.",
-          "ref": "",
-          "passage": "Exodus 7–10",
-          "kind": "explanation"
-        },
-        "2d3f46cb4a684d60": {
-          "title": "Sandals of Peace",
-          "text": "And your feet shod with the preparation of the gospel of peace;",
-          "ref": "Ephesians 6:15",
-          "kind": "scripture"
-        },
-        "2d228dc2f3fa0054": {
-          "title": "Shield of Faith",
-          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
-          "ref": "Ephesians 6:16",
-          "kind": "scripture"
-        },
-        "d3d7529cacc1c588": {
-          "title": "Sword of the Spirit",
-          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
-          "ref": "Ephesians 6:17",
-          "kind": "scripture"
-        },
-        "c88ccc4116ef9e64": {
-          "title": "Breastplate of Righteousness",
-          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
-          "ref": "Ephesians 6:14",
-          "kind": "scripture"
-        },
-        "8c6735c15e26c522": {
-          "title": "Bible passage",
-          "text": "And the LORD did according to the word of Moses; and the frogs died out of the houses, out of the villages, and out of the fields.",
-          "ref": "Exodus 8:13",
-          "kind": "scripture"
-        },
-        "3ea13bea07c0242b": {
-          "title": "Bible passage",
-          "text": "But when Pharaoh saw that there was respite, he hardened his heart, and hearkened not unto them; as the LORD had said.",
-          "ref": "Exodus 8:15",
-          "kind": "scripture"
-        },
-        "5dbd7230bef9606f": {
-          "title": "Bible passage",
-          "text": "And Moses stretched forth his hand toward heaven; and there was a thick darkness in all the land of Egypt three days:",
-          "ref": "Exodus 10:22",
-          "kind": "scripture"
-        },
-        "8cb5c83c67883d24": {
-          "title": "Bible passage",
-          "text": "They saw not one another, neither rose any from his place for three days: but all the children of Israel had light in their dwellings.",
-          "ref": "Exodus 10:23",
-          "kind": "scripture"
-        },
-        "a3626bdd713f2c8e": {
-          "title": "Game dialogue",
-          "text": "Frogs, hail and darkness: God showed Egypt that there is none like Him. He kept His people safe in Goshen, and He was getting ready to bring them out. Jesus said He is the light of the world, so whoever follows Him will not walk in darkness (John 8:12).",
-          "ref": "",
-          "kind": "dialogue"
-        }
-      }
-    },
     "4-1": {
       "id": "4-1",
+      "displayNumber": "4-1",
       "title": "Ruth's Harvest",
       "bounds": {
         "minX": -19,
@@ -3823,6 +3949,7 @@
     },
     "4-2": {
       "id": "4-2",
+      "displayNumber": "4-2",
       "title": "Speak, LORD",
       "bounds": {
         "minX": -19,
@@ -4002,6 +4129,7 @@
     },
     "4-3": {
       "id": "4-3",
+      "displayNumber": "4-3",
       "title": "The Shepherd's Hills",
       "bounds": {
         "minX": -21,
@@ -4235,6 +4363,7 @@
     },
     "4-4": {
       "id": "4-4",
+      "displayNumber": "4-4",
       "title": "Mercy in the Cave",
       "bounds": {
         "minX": -21,
@@ -4388,6 +4517,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "f09d927a6d0fedb8": {
+          "title": "The story so far",
+          "text": "David had killed Goliath. King Saul grew jealous and hunted David down.",
+          "ref": "",
+          "passage": "1 Samuel 18:6–12 and 24:1–3",
+          "kind": "narration"
+        },
         "9afbc8ad15945f24": {
           "title": "Bible passage",
           "text": "And the men of David said unto him, Behold the day of which the LORD said unto thee, Behold, I will deliver thine enemy into thine hand, that thou mayest do to him as it shall seem good unto thee. Then David arose, and cut off the skirt of Saul’s robe privily.",
@@ -4440,6 +4576,7 @@
     },
     "4-5": {
       "id": "4-5",
+      "displayNumber": "4-5",
       "title": "Abigail's Peace Mission",
       "bounds": {
         "minX": -19,
@@ -4578,6 +4715,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "65dc8bce46699ddc": {
+          "title": "The story so far",
+          "text": "While David was still away from the palace, Nabal insulted his men. David set out for revenge.",
+          "ref": "",
+          "passage": "1 Samuel 25:2–13",
+          "kind": "narration"
+        },
         "51f6b49b3d94800f": {
           "title": "Game dialogue",
           "text": "Abigail got down, bowed before David and spoke humbly. She asked him to forgive, and reminded him that the LORD would make him king one day. She begged him not to take revenge and shed blood (1 Samuel 25:23–31).",
@@ -4594,6 +4738,7 @@
     },
     "4-6": {
       "id": "4-6",
+      "displayNumber": "4-6",
       "title": "A House for Worship",
       "bounds": {
         "minX": -19,
@@ -4732,6 +4877,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "63acdaa1ff5aca3b": {
+          "title": "The story so far",
+          "text": "David became king. Later his son Solomon prepared to build the house of the LORD.",
+          "ref": "",
+          "passage": "1 Kings 5:2–5",
+          "kind": "narration"
+        },
         "3e103ebc0a3bff55": {
           "title": "Bible passage",
           "text": "So was he seven years in building it.",
@@ -4754,6 +4906,7 @@
     },
     "5-1": {
       "id": "5-1",
+      "displayNumber": "5-1",
       "title": "The Last Little Meal",
       "bounds": {
         "minX": -20,
@@ -4942,6 +5095,7 @@
     },
     "5-2": {
       "id": "5-2",
+      "displayNumber": "5-2",
       "title": "The Still Small Voice",
       "bounds": {
         "minX": -20,
@@ -5091,6 +5245,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "f0aa8431afd148d0": {
+          "title": "The story so far",
+          "text": "God answered Elijah with fire on Mount Carmel. Then Jezebel threatened to kill him, and he fled.",
+          "ref": "",
+          "passage": "1 Kings 18:39 and 19:1–8",
+          "kind": "narration"
+        },
         "31abc48be52eaaac": {
           "title": "Bible passage",
           "text": "And as he lay and slept under a juniper tree, behold, then an angel touched him, and said unto him, Arise and eat.",
@@ -5137,6 +5298,7 @@
     },
     "5-3": {
       "id": "5-3",
+      "displayNumber": "5-3",
       "title": "Jonah's Second Chance",
       "bounds": {
         "minX": -22,
@@ -5283,6 +5445,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "a631b691982a6f36": {
+          "title": "The story so far",
+          "text": "God also sent prophets beyond Israel. Jonah went the opposite way when God sent him to Nineveh.",
+          "ref": "",
+          "passage": "Jonah 1:1–3",
+          "kind": "narration"
+        },
         "2841cc8293460207": {
           "title": "Game dialogue",
           "text": "The storm will break the ship! Throw the cargo over the side, at the gold ring.",
@@ -5341,6 +5510,7 @@
     },
     "5-4": {
       "id": "5-4",
+      "displayNumber": "5-4",
       "title": "Wounded for Us",
       "bounds": {
         "minX": -19,
@@ -5485,6 +5655,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "7ba3402e1c2abc87": {
+          "title": "The story so far",
+          "text": "The prophet Isaiah spoke of a servant who would suffer for others. Later, Philip would explain this passage by telling someone about Jesus.",
+          "ref": "",
+          "passage": "Isaiah 52:13–53:6",
+          "kind": "narration"
+        },
         "e2e443632463cb65": {
           "title": "Bible passage",
           "text": "And one cried unto another, and said, Holy, holy, holy, is the LORD of hosts: the whole earth is full of his glory.",
@@ -5513,6 +5690,7 @@
     },
     "5-5": {
       "id": "5-5",
+      "displayNumber": "5-5",
       "title": "The Fiery Furnace",
       "bounds": {
         "minX": -23,
@@ -5652,6 +5830,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "8b709a2bd424301c": {
+          "title": "The story so far",
+          "text": "Babylon took young men from Judah. Three of them faced death if they refused to worship the king’s image.",
+          "ref": "",
+          "passage": "Daniel 1:1–7 and 3:1–6",
+          "kind": "narration"
+        },
         "398cd93396cdb935": {
           "title": "Game dialogue",
           "text": "Bricks are stacked across the square. Pick them up on your way here, and keep clear of the guards.",
@@ -5716,6 +5901,7 @@
     },
     "5-6": {
       "id": "5-6",
+      "displayNumber": "5-6",
       "title": "The Lions' Den",
       "bounds": {
         "minX": -22,
@@ -5862,6 +6048,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "67a400ec137affb7": {
+          "title": "The story so far",
+          "text": "Another king ruled. Daniel still prayed to God, even when the law said that could cost him his life.",
+          "ref": "",
+          "passage": "Daniel 6:1–10",
+          "kind": "narration"
+        },
         "420c4eb059ef3aff": {
           "title": "Bible passage",
           "text": "Then the king commanded, and they brought Daniel, and cast him into the den of lions. Now the king spake and said unto Daniel, Thy God whom thou servest continually, he will deliver thee.",
@@ -5926,6 +6119,7 @@
     },
     "5-7": {
       "id": "5-7",
+      "displayNumber": "5-7",
       "title": "For Such a Time",
       "bounds": {
         "minX": -21,
@@ -5934,8 +6128,8 @@
         "maxZ": 36
       },
       "page": "world-5-7-esther.html",
-      "passage": "Esther 4–9",
-      "connection": "Haman plotted the Jews’ destruction. Esther risked her life, her people fasted, and the plot was overturned. Our palace journey and letters explore that danger and courage; Esther’s request was far more serious than winning a race.",
+      "passage": "Esther 3–9",
+      "connection": "Haman planned to kill all the Jews. Esther risked her life to speak up for her people. We act out the story. The dishes and delivery route are for our game.",
       "memoryVerse": {
         "text": "And we know that all things work together for good to them that love God, to them who are the called according to his purpose.",
         "ref": "Romans 8:28"
@@ -5980,11 +6174,18 @@
           "lockedUntil": "gather"
         },
         {
+          "id": "banquet",
+          "icon": "👑",
+          "label": "Speak up at the banquets",
+          "total": 1,
+          "lockedUntil": "court"
+        },
+        {
           "id": "letters",
           "icon": "📜",
           "label": "Run the king's letter to every gate",
           "total": 5,
-          "lockedUntil": "court"
+          "lockedUntil": "banquet"
         }
       ],
       "quiz": [
@@ -6009,14 +6210,24 @@
           "answer": 0
         },
         {
-          "q": "What did Mordecai say Esther might be queen for?",
-          "ref": "Esther 4:14",
+          "q": "Whom did Esther name as the enemy at her second banquet?",
+          "ref": "Esther 7:6",
           "options": [
-            "Riches",
-            "Such a time as this",
-            "Fun"
+            "Mordecai",
+            "Haman",
+            "The king"
           ],
           "answer": 1
+        },
+        {
+          "q": "What did Mordecai’s new order let the Jews do?",
+          "ref": "Esther 8:11",
+          "options": [
+            "Gather and defend their lives",
+            "Erase the first law",
+            "Take the throne"
+          ],
+          "answer": 0
         }
       ],
       "startMessage": "Gather the Jews of Shushan to Mordecai, to fast for Queen Esther.",
@@ -6057,11 +6268,11 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "d7e9e3228083a8b6": {
+        "a77b7ad4f56253d6": {
           "title": "Bible connection",
-          "text": "Haman plotted the Jews’ destruction. Esther risked her life, her people fasted, and the plot was overturned. Our palace journey and letters explore that danger and courage; Esther’s request was far more serious than winning a race.",
+          "text": "Haman planned to kill all the Jews. Esther risked her life to speak up for her people. We act out the story. The dishes and delivery route are for our game.",
           "ref": "",
-          "passage": "Esther 4–9",
+          "passage": "Esther 3–9",
           "kind": "explanation"
         },
         "2d3f46cb4a684d60": {
@@ -6088,21 +6299,28 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "d80040e16d9e3c88": {
+          "title": "The story so far",
+          "text": "Many Jewish families lived throughout Persia. Esther was queen when an order went out to kill her people.",
+          "ref": "",
+          "passage": "Esther 2:17 and 3:13",
+          "kind": "narration"
+        },
+        "8f423567f7ecaac3": {
+          "title": "Game dialogue",
+          "text": "With the king’s permission, Mordecai wrote a new order. The Jews could gather and defend their lives against anyone who attacked them. Esther 8:8–14.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "5e60925abc14e274": {
           "title": "Bible passage",
           "text": "And it was so, when the king saw Esther the queen standing in the court, that she obtained favour in his sight: and the king held out to Esther the golden sceptre that was in his hand. So Esther drew near, and touched the top of the sceptre.",
           "ref": "Esther 5:2",
           "kind": "scripture"
         },
-        "976422e6dcd1c5f8": {
+        "5ead68c496ea2a6c": {
           "title": "Game dialogue",
-          "text": "At a special dinner, Esther bravely told the king about Haman's wicked plan to destroy her people. The king was angry with Haman, and Haman's plan was stopped.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "7f68e9f262bd489e": {
-          "title": "Game dialogue",
-          "text": "The book of Esther never says God's name. But God was at work the whole time: putting Esther in the palace, giving her courage, and turning the king's heart.",
+          "text": "The Jews defended themselves. Many enemies died. Their sorrow turned to joy. They celebrated with feasts, gifts of food and help for the poor. Esther 9:1–22.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -6110,6 +6328,7 @@
     },
     "5-8": {
       "id": "5-8",
+      "displayNumber": "5-8",
       "title": "Rebuild the Walls",
       "bounds": {
         "minX": -22,
@@ -6254,6 +6473,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "1f5b28ae5451116f": {
+          "title": "The story so far",
+          "text": "Some families had returned home. In the Persian palace Nehemiah heard that Jerusalem’s walls lay in ruins.",
+          "ref": "",
+          "passage": "Nehemiah 1:1–4",
+          "kind": "narration"
+        },
         "15a6a8ad4c59299a": {
           "title": "Bible passage",
           "text": "Now Tobiah the Ammonite was by him, and he said, Even that which they build, if a fox go up, he shall even break down their stone wall.",
@@ -6288,6 +6514,7 @@
     },
     "6-1": {
       "id": "6-1",
+      "displayNumber": "6-1",
       "title": "Shepherds in the Night",
       "bounds": {
         "minX": -19,
@@ -6462,6 +6689,7 @@
     },
     "6-2": {
       "id": "6-2",
+      "displayNumber": "6-2",
       "title": "The Night Road to Egypt",
       "bounds": {
         "minX": -21,
@@ -6605,6 +6833,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "92332c7e9769eb50": {
+          "title": "The story so far",
+          "text": "After Jesus was born, wise men came to worship Him. Herod wanted to kill the child.",
+          "ref": "",
+          "passage": "Matthew 2:1–13",
+          "kind": "narration"
+        },
         "3326dd3b61ebd9fa": {
           "title": "Game dialogue",
           "text": "Joseph, Mary and the little child travelled all the way to Egypt. God kept them safe there.",
@@ -6625,8 +6860,167 @@
         }
       }
     },
+    "6-4": {
+      "id": "6-4",
+      "displayNumber": "6-3",
+      "title": "Leave Your Nets",
+      "bounds": {
+        "minX": -20,
+        "maxX": 20,
+        "minZ": -39,
+        "maxZ": 71
+      },
+      "page": "world-6-4-nets.html",
+      "passage": "Luke 5:1–11",
+      "connection": "Jesus gave the miraculous catch, then called Simon and his partners to follow Him. They left everything. Our harbor ramps and boats come after the narrated catch; solving them never produces the miracle.",
+      "memoryVerse": {
+        "text": "And when they had brought their ships to land, they forsook all, and followed him.",
+        "ref": "Luke 5:11"
+      },
+      "intro": [
+        {
+          "art": "🐟",
+          "title": "At the word of Jesus",
+          "text": "Simon and his partners caught nothing all night. Jesus told Simon to let down the nets. He obeyed, and Jesus gave so many fish that the nets broke and both boats began to sink. Peter confessed that he was a sinful man. Jesus called him to follow Him (Luke 5:1–11)."
+        },
+        {
+          "art": "🪢",
+          "title": "Just for our game",
+          "text": "Jesus gave the catch. Our ramps, boat crossings and harbor puzzles are imagined helping jobs afterward. We do not make the fish appear."
+        }
+      ],
+      "ending": {
+        "message": "Jesus called sinful people to follow Him. Simon, James and John left everything and followed.",
+        "verse": {
+          "text": "Fear not; from henceforth thou shalt catch men.",
+          "ref": "Luke 5:10"
+        }
+      },
+      "tasks": [
+        {
+          "id": "ramps",
+          "icon": "🪢",
+          "label": "Secure both harbor ramps",
+          "total": 2
+        },
+        {
+          "id": "shore",
+          "icon": "👣",
+          "label": "Reach the meeting place on shore",
+          "total": 1,
+          "lockedUntil": "ramps"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Who provided the great catch of fish?",
+          "ref": "Luke 5:4–7",
+          "options": [
+            "Jesus, when Simon obeyed His word",
+            "Our harbor puzzle",
+            "A lucky new net"
+          ],
+          "answer": 0,
+          "explain": "Jesus provided the catch at His word; our imagined harbor work did not create it."
+        },
+        {
+          "q": "What did Peter confess to Jesus?",
+          "ref": "Luke 5:8",
+          "options": [
+            "That he deserved more fish",
+            "That he was a sinful man",
+            "That he had never done wrong"
+          ],
+          "answer": 1,
+          "explain": "Peter confessed his sin. Jesus called him by grace, not because he was sinless."
+        },
+        {
+          "q": "What did the fishermen do when they reached land?",
+          "ref": "Luke 5:11",
+          "options": [
+            "Built a larger shop",
+            "Forgot what happened",
+            "Left everything and followed Jesus"
+          ],
+          "answer": 2,
+          "explain": "They forsook all and followed Jesus; the catch was not their greatest treasure."
+        }
+      ],
+      "startMessage": "Our harbor course comes after Jesus gave the catch. Cross the workyard and lower the net rack.",
+      "cues": {
+        "c447989fee616ad1": {
+          "text": "Fear not; from henceforth thou shalt catch men.",
+          "ref": "Luke 5:10",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "e510e3c9cf728d73": {
+          "title": "At the word of Jesus",
+          "text": "Simon and his partners caught nothing all night. Jesus told Simon to let down the nets. He obeyed, and Jesus gave so many fish that the nets broke and both boats began to sink. Peter confessed that he was a sinful man. Jesus called him to follow Him (Luke 5:1–11).",
+          "ref": "",
+          "kind": "narration"
+        },
+        "7580b44a9150d602": {
+          "title": "Just for our game",
+          "text": "Jesus gave the catch. Our ramps, boat crossings and harbor puzzles are imagined helping jobs afterward. We do not make the fish appear.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "042ca09767843863": {
+          "text": "And when they had brought their ships to land, they forsook all, and followed him.",
+          "ref": "Luke 5:11",
+          "title": "Memory verse",
+          "kind": "scripture"
+        },
+        "2e9b0724518fe16b": {
+          "title": "Bible connection",
+          "text": "Jesus gave the miraculous catch, then called Simon and his partners to follow Him. They left everything. Our harbor ramps and boats come after the narrated catch; solving them never produces the miracle.",
+          "ref": "",
+          "passage": "Luke 5:1–11",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "eef394ba0326235e": {
+          "title": "The story so far",
+          "text": "Jesus grew up and began His ministry. One day He taught a crowd from Simon’s boat.",
+          "ref": "",
+          "passage": "Luke 3:21–23 and 5:1–3",
+          "kind": "narration"
+        },
+        "8b9231f3bdc05f74": {
+          "title": "Game dialogue",
+          "text": "Peter knew he was sinful. Jesus still called him. Following Jesus is a response to His grace, not a prize earned by fish, teamwork or points.",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
     "6-3": {
       "id": "6-3",
+      "displayNumber": "6-4",
       "title": "Through the Roof",
       "bounds": {
         "minX": -19,
@@ -6786,6 +7180,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "55d6f5ae89b2af80": {
+          "title": "The story so far",
+          "text": "Crowds came to hear Jesus and be healed. Some friends could see no way through the door.",
+          "ref": "",
+          "passage": "Luke 5:15–20",
+          "kind": "narration"
+        },
         "91494c4c76db442c": {
           "title": "Game dialogue",
           "text": "Call the friends. They are carrying their friend to Jesus.",
@@ -6860,158 +7261,9 @@
         }
       }
     },
-    "6-4": {
-      "id": "6-4",
-      "title": "Leave Your Nets",
-      "bounds": {
-        "minX": -20,
-        "maxX": 20,
-        "minZ": -39,
-        "maxZ": 71
-      },
-      "page": "world-6-4-nets.html",
-      "passage": "Luke 5:1–11",
-      "connection": "Jesus gave the miraculous catch, then called Simon and his partners to follow Him. They left everything. Our harbor ramps and boats come after the narrated catch; solving them never produces the miracle.",
-      "memoryVerse": {
-        "text": "And when they had brought their ships to land, they forsook all, and followed him.",
-        "ref": "Luke 5:11"
-      },
-      "intro": [
-        {
-          "art": "🐟",
-          "title": "At the word of Jesus",
-          "text": "Simon and his partners caught nothing all night. Jesus told Simon to let down the nets. He obeyed, and Jesus gave so many fish that the nets broke and both boats began to sink. Peter confessed that he was a sinful man. Jesus called him to follow Him (Luke 5:1–11)."
-        },
-        {
-          "art": "🪢",
-          "title": "Just for our game",
-          "text": "Jesus gave the catch. Our ramps, boat crossings and harbor puzzles are imagined helping jobs afterward. We do not make the fish appear."
-        }
-      ],
-      "ending": {
-        "message": "Jesus called sinful people to follow Him. Simon, James and John left everything and followed.",
-        "verse": {
-          "text": "Fear not; from henceforth thou shalt catch men.",
-          "ref": "Luke 5:10"
-        }
-      },
-      "tasks": [
-        {
-          "id": "ramps",
-          "icon": "🪢",
-          "label": "Secure both harbor ramps",
-          "total": 2
-        },
-        {
-          "id": "shore",
-          "icon": "👣",
-          "label": "Reach the meeting place on shore",
-          "total": 1,
-          "lockedUntil": "ramps"
-        }
-      ],
-      "quiz": [
-        {
-          "q": "Who provided the great catch of fish?",
-          "ref": "Luke 5:4–7",
-          "options": [
-            "Jesus, when Simon obeyed His word",
-            "Our harbor puzzle",
-            "A lucky new net"
-          ],
-          "answer": 0,
-          "explain": "Jesus provided the catch at His word; our imagined harbor work did not create it."
-        },
-        {
-          "q": "What did Peter confess to Jesus?",
-          "ref": "Luke 5:8",
-          "options": [
-            "That he deserved more fish",
-            "That he was a sinful man",
-            "That he had never done wrong"
-          ],
-          "answer": 1,
-          "explain": "Peter confessed his sin. Jesus called him by grace, not because he was sinless."
-        },
-        {
-          "q": "What did the fishermen do when they reached land?",
-          "ref": "Luke 5:11",
-          "options": [
-            "Built a larger shop",
-            "Forgot what happened",
-            "Left everything and followed Jesus"
-          ],
-          "answer": 2,
-          "explain": "They forsook all and followed Jesus; the catch was not their greatest treasure."
-        }
-      ],
-      "startMessage": "Our harbor course comes after Jesus gave the catch. Cross the workyard and lower the net rack.",
-      "cues": {
-        "c447989fee616ad1": {
-          "text": "Fear not; from henceforth thou shalt catch men.",
-          "ref": "Luke 5:10",
-          "title": "Closing verse",
-          "kind": "scripture"
-        },
-        "e510e3c9cf728d73": {
-          "title": "At the word of Jesus",
-          "text": "Simon and his partners caught nothing all night. Jesus told Simon to let down the nets. He obeyed, and Jesus gave so many fish that the nets broke and both boats began to sink. Peter confessed that he was a sinful man. Jesus called him to follow Him (Luke 5:1–11).",
-          "ref": "",
-          "kind": "narration"
-        },
-        "7580b44a9150d602": {
-          "title": "Just for our game",
-          "text": "Jesus gave the catch. Our ramps, boat crossings and harbor puzzles are imagined helping jobs afterward. We do not make the fish appear.",
-          "ref": "",
-          "kind": "narration"
-        },
-        "042ca09767843863": {
-          "text": "And when they had brought their ships to land, they forsook all, and followed him.",
-          "ref": "Luke 5:11",
-          "title": "Memory verse",
-          "kind": "scripture"
-        },
-        "2e9b0724518fe16b": {
-          "title": "Bible connection",
-          "text": "Jesus gave the miraculous catch, then called Simon and his partners to follow Him. They left everything. Our harbor ramps and boats come after the narrated catch; solving them never produces the miracle.",
-          "ref": "",
-          "passage": "Luke 5:1–11",
-          "kind": "explanation"
-        },
-        "2d3f46cb4a684d60": {
-          "title": "Sandals of Peace",
-          "text": "And your feet shod with the preparation of the gospel of peace;",
-          "ref": "Ephesians 6:15",
-          "kind": "scripture"
-        },
-        "2d228dc2f3fa0054": {
-          "title": "Shield of Faith",
-          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
-          "ref": "Ephesians 6:16",
-          "kind": "scripture"
-        },
-        "d3d7529cacc1c588": {
-          "title": "Sword of the Spirit",
-          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
-          "ref": "Ephesians 6:17",
-          "kind": "scripture"
-        },
-        "c88ccc4116ef9e64": {
-          "title": "Breastplate of Righteousness",
-          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
-          "ref": "Ephesians 6:14",
-          "kind": "scripture"
-        },
-        "8b9231f3bdc05f74": {
-          "title": "Game dialogue",
-          "text": "Peter knew he was sinful. Jesus still called him. Following Jesus is a response to His grace, not a prize earned by fish, teamwork or points.",
-          "ref": "",
-          "kind": "dialogue"
-        }
-      }
-    },
     "6-5": {
       "id": "6-5",
+      "displayNumber": "6-5",
       "title": "Enough for Everyone",
       "bounds": {
         "minX": -19,
@@ -7157,6 +7409,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "d48ce9f4a18e5617": {
+          "title": "The story so far",
+          "text": "The apostles returned to Jesus. They went away to rest, but a great crowd followed.",
+          "ref": "",
+          "passage": "Mark 6:30–36",
+          "kind": "narration"
+        },
         "b058d10307c9c528": {
           "title": "Bible passage",
           "text": "And Jesus took the loaves; and when he had given thanks, he distributed to the disciples, and the disciples to them that were set down; and likewise of the fishes as much as they would.",
@@ -7185,6 +7444,7 @@
     },
     "6-6": {
       "id": "6-6",
+      "displayNumber": "6-6",
       "title": "Be Not Afraid",
       "bounds": {
         "minX": -12,
@@ -7343,6 +7603,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "73e5a6445f58f5d4": {
+          "title": "The story so far",
+          "text": "Jesus fed the crowd and sent His disciples ahead by boat. He went up the mountain alone to pray.",
+          "ref": "",
+          "passage": "Matthew 14:22–24",
+          "kind": "narration"
+        },
         "318f7333f489163e": {
           "title": "Bible passage",
           "text": "And in the fourth watch of the night Jesus went unto them, walking on the sea. And when the disciples saw him walking on the sea, they were troubled, saying, It is a spirit; and they cried out for fear.",
@@ -7365,6 +7632,7 @@
     },
     "7-1": {
       "id": "7-1",
+      "displayNumber": "7-1",
       "title": "A Neighbour on the Road",
       "bounds": {
         "minX": -19,
@@ -7569,6 +7837,7 @@
     },
     "7-2": {
       "id": "7-2",
+      "displayNumber": "7-2",
       "title": "Zacchaeus",
       "bounds": {
         "minX": -18,
@@ -7720,6 +7989,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "15e33221d94da9ea": {
+          "title": "The story so far",
+          "text": "Jesus told the twelve that He would die and rise again. On His way to Jerusalem, He passed through Jericho.",
+          "ref": "",
+          "passage": "Luke 18:31 and 19:1–5",
+          "kind": "narration"
+        },
         "c98589053c4b3686": {
           "title": "Bible passage",
           "text": "And when Jesus came to the place, he looked up, and saw him, and said unto him, Zacchæus, make haste, and come down; for to day I must abide at thy house.",
@@ -7772,6 +8048,7 @@
     },
     "7-3": {
       "id": "7-3",
+      "displayNumber": "7-3",
       "title": "The Upper Room",
       "bounds": {
         "minX": -19,
@@ -7904,6 +8181,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "fc5547f9dbb037f6": {
+          "title": "The story so far",
+          "text": "Jesus reached Jerusalem. He wanted to eat the Passover with His disciples before He suffered.",
+          "ref": "",
+          "passage": "Luke 22:7–15",
+          "kind": "narration"
+        },
         "b5c89252ea239028": {
           "title": "Bible passage",
           "text": "He riseth from supper, and laid aside his garments; and took a towel, and girded himself. After that he poureth water into a bason, and began to wash the disciples' feet, and to wipe them with the towel wherewith he was girded.",
@@ -7938,7 +8222,8 @@
     },
     "7-4": {
       "id": "7-4",
-      "title": "The Cross",
+      "displayNumber": "7-4",
+      "title": "The Crucifixion of Jesus",
       "bounds": {
         "minX": -18,
         "maxX": 18,
@@ -7956,7 +8241,7 @@
         {
           "art": "🌙",
           "title": "After the supper",
-          "text": "After supper, Jesus and His disciples went to the garden. There He would be arrested. Our lantern walk is just for our game."
+          "text": "Jesus went to the garden with His disciples. There He was arrested. We’ll see the crosses from far away. The lantern walk is just for our game."
         }
       ],
       "ending": {
@@ -8023,9 +8308,9 @@
           "ref": "Isaiah 53:5",
           "kind": "scripture"
         },
-        "336fcedb0cf08785": {
+        "290b3f9217d46785": {
           "title": "After the supper",
-          "text": "After supper, Jesus and His disciples went to the garden. There He would be arrested. Our lantern walk is just for our game.",
+          "text": "Jesus went to the garden with His disciples. There He was arrested. We’ll see the crosses from far away. The lantern walk is just for our game.",
           "ref": "",
           "kind": "narration"
         },
@@ -8059,6 +8344,13 @@
           "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
           "ref": "Ephesians 6:14",
           "kind": "scripture"
+        },
+        "462ddc17425ddbc9": {
+          "title": "The story so far",
+          "text": "Jesus went out with His disciples to pray. This quiet chapter tells how He was crucified, died and was buried.",
+          "ref": "",
+          "passage": "Matthew 26:30–46",
+          "kind": "narration"
         },
         "6c0a6840eee21b2f": {
           "title": "Bible passage",
@@ -8112,7 +8404,8 @@
     },
     "7-5": {
       "id": "7-5",
-      "title": "He Is Risen!",
+      "displayNumber": "7-5",
+      "title": "The Resurrection of Jesus",
       "bounds": {
         "minX": -18,
         "maxX": 18,
@@ -8319,6 +8612,7 @@
     },
     "8-1": {
       "id": "8-1",
+      "displayNumber": "8-1",
       "title": "Good News for Many Nations",
       "bounds": {
         "minX": -19,
@@ -8492,6 +8786,7 @@
     },
     "8-2": {
       "id": "8-2",
+      "displayNumber": "8-2",
       "title": "No One Forgotten",
       "bounds": {
         "minX": -20,
@@ -8644,6 +8939,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "74949f482ee51eb0": {
+          "title": "The story so far",
+          "text": "Many believed in Jesus. As the church grew, some widows were being missed when food was shared.",
+          "ref": "",
+          "passage": "Acts 2:41–47 and 6:1",
+          "kind": "narration"
+        },
         "611812f197881f74": {
           "title": "Game dialogue",
           "text": "The household ledger lists a small side courtyard too. Unbar its gate and remember that household.",
@@ -8714,6 +9016,7 @@
     },
     "8-3": {
       "id": "8-3",
+      "displayNumber": "8-3",
       "title": "The Desert Road",
       "bounds": {
         "minX": -19,
@@ -8853,6 +9156,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "479814d895d9e9fd": {
+          "title": "The story so far",
+          "text": "After Stephen was killed, believers scattered. Philip preached in Samaria, then an angel sent him toward Gaza.",
+          "ref": "",
+          "passage": "Acts 8:1–5 and 8:26",
+          "kind": "narration"
+        },
         "ed062cab2312cf55": {
           "title": "Bible passage",
           "text": "The place of the scripture which he read was this, He was led as a sheep to the slaughter; and like a lamb dumb before his shearer, so opened he not his mouth:",
@@ -8881,6 +9191,7 @@
     },
     "8-4": {
       "id": "8-4",
+      "displayNumber": "8-4",
       "title": "Over the Wall",
       "bounds": {
         "minX": -21,
@@ -9042,6 +9353,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "551356237d75e2e7": {
+          "title": "The story so far",
+          "text": "Saul had hunted believers. After he met the risen Jesus, he preached about Him in Damascus.",
+          "ref": "",
+          "passage": "Acts 9:1–25",
+          "kind": "narration"
+        },
         "ee5d98e204319197": {
           "title": "Bible passage",
           "text": "And immediately there fell from his eyes as it had been scales: and he received sight forthwith, and arose, and was baptized.",
@@ -9058,6 +9376,7 @@
     },
     "8-5": {
       "id": "8-5",
+      "displayNumber": "8-5",
       "title": "Knocking at the Gate",
       "bounds": {
         "minX": -20,
@@ -9209,6 +9528,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "52b2b33a6be7d175": {
+          "title": "The story so far",
+          "text": "Herod had James killed and put Peter in prison. The church prayed for Peter.",
+          "ref": "",
+          "passage": "Acts 12:1–5",
+          "kind": "narration"
+        },
         "687499b85101af93": {
           "title": "Bible passage",
           "text": "But Peter continued knocking: and when they had opened the door, and saw him, they were astonished.",
@@ -9243,6 +9569,7 @@
     },
     "8-6": {
       "id": "8-6",
+      "displayNumber": "8-6",
       "title": "Songs at Midnight",
       "bounds": {
         "minX": -18,
@@ -9389,6 +9716,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "5fe117397bd6d8a3": {
+          "title": "The story so far",
+          "text": "Saul, also called Paul, traveled to tell people about Jesus. In Philippi, Paul and Silas were beaten and jailed.",
+          "ref": "",
+          "passage": "Acts 13:9 and 16:16–24",
+          "kind": "narration"
+        },
         "c53d0eda5951864e": {
           "title": "Bible passage",
           "text": "And suddenly there was a great earthquake, so that the foundations of the prison were shaken: and immediately all the doors were opened, and every one's bands were loosed.",
@@ -9417,6 +9751,7 @@
     },
     "8-7": {
       "id": "8-7",
+      "displayNumber": "8-7",
       "title": "The Uproar in Ephesus",
       "bounds": {
         "minX": -21,
@@ -9561,6 +9896,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "decf5c2605ad372d": {
+          "title": "The story so far",
+          "text": "Paul taught in Ephesus. People who made silver shrines feared losing their trade.",
+          "ref": "",
+          "passage": "Acts 19:8–10 and 19:23–27",
+          "kind": "narration"
+        },
         "8e29d2d09e606470": {
           "title": "Bible passage",
           "text": "And when Paul would have entered in unto the people, the disciples suffered him not.",
@@ -9589,6 +9931,7 @@
     },
     "8-8": {
       "id": "8-8",
+      "displayNumber": "8-8",
       "title": "Through the Storm",
       "bounds": {
         "minX": -18,
@@ -9735,6 +10078,13 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
+        "6b1bfdbe9f296525": {
+          "title": "The story so far",
+          "text": "Paul was arrested in Jerusalem. After he appealed to Caesar, soldiers put him on a ship for Italy.",
+          "ref": "",
+          "passage": "Acts 25:11–12 and 27:1",
+          "kind": "narration"
+        },
         "77b19124bb39d809": {
           "title": "Bible passage",
           "text": "And falling into a place where two seas met, they ran the ship aground; and the forepart stuck fast, and remained unmoveable, but the hinder part was broken with the violence of the waves.",
@@ -9767,8 +10117,595 @@
         }
       }
     },
+    "8-10": {
+      "id": "8-10",
+      "displayNumber": "8-9",
+      "title": "The Seven Lampstands",
+      "bounds": {
+        "minX": -20,
+        "maxX": 20,
+        "minZ": -45,
+        "maxZ": 53
+      },
+      "page": "world-8-10-patmos.html",
+      "passage": "Revelation 1–3",
+      "connection": "Jesus told John to write to seven real churches. The lampstands represent those churches. Jesus knew their suffering and called them to repent and trust Him.",
+      "memoryVerse": {
+        "text": "I am he that liveth, and was dead; and, behold, I am alive for evermore, Amen; and have the keys of hell and of death.",
+        "ref": "Revelation 1:18"
+      },
+      "intro": [
+        {
+          "title": "In our game",
+          "text": "Walk the island trail. Light seven model lamps to read a message at each stop."
+        }
+      ],
+      "ending": {
+        "message": "Jesus had died and was alive forever. He called His churches to listen, turn from sin and remain faithful even when it hurt.",
+        "verse": {
+          "text": "He that hath an ear, let him hear what the Spirit saith unto the churches.",
+          "ref": "Revelation 3:22"
+        }
+      },
+      "tasks": [
+        {
+          "id": "lamps",
+          "icon": "🕯️",
+          "label": "Light the seven model lamps",
+          "total": 7
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Where was John?",
+          "ref": "Revelation 1:9",
+          "options": [
+            "Patmos",
+            "Rome",
+            "Bethlehem"
+          ],
+          "answer": 0,
+          "explain": "John was on the island of Patmos because of his witness to Jesus."
+        },
+        {
+          "q": "What did the seven lampstands mean?",
+          "ref": "Revelation 1:20",
+          "options": [
+            "Seven kings",
+            "Seven churches",
+            "Seven ships"
+          ],
+          "answer": 1,
+          "explain": "Jesus explained the picture to John."
+        },
+        {
+          "q": "Who had died and was alive for ever?",
+          "ref": "Revelation 1:18",
+          "options": [
+            "John",
+            "Paul",
+            "Jesus"
+          ],
+          "answer": 2,
+          "explain": "The risen Jesus told John not to be afraid."
+        }
+      ],
+      "startMessage": "Climb the stone steps. Use the action beside each unlit lamp.",
+      "cues": {
+        "9889ec830f87f51f": {
+          "text": "I am he that liveth, and was dead; and, behold, I am alive for evermore, Amen; and have the keys of hell and of death.",
+          "ref": "Revelation 1:18",
+          "title": "Memory verse",
+          "kind": "scripture"
+        },
+        "e39c18c8b846ce3c": {
+          "title": "In our game",
+          "text": "Walk the island trail. Light seven model lamps to read a message at each stop.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "0489953697de95e7": {
+          "text": "He that hath an ear, let him hear what the Spirit saith unto the churches.",
+          "ref": "Revelation 3:22",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "f49d32e9157d6e43": {
+          "title": "Bible connection",
+          "text": "Jesus told John to write to seven real churches. The lampstands represent those churches. Jesus knew their suffering and called them to repent and trust Him.",
+          "ref": "",
+          "passage": "Revelation 1–3",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "053cccaf3580c39e": {
+          "title": "The story so far",
+          "text": "Acts ends with Paul teaching in Rome. Now we turn to John on Patmos and the visions Jesus gave him.",
+          "ref": "",
+          "passage": "Acts 28:30–31 and Revelation 1:9–11",
+          "kind": "narration"
+        },
+        "28b2bebc9c751ffc": {
+          "title": "Game dialogue",
+          "text": "John fell at Jesus’ feet as though dead. Jesus laid His right hand on John and told him not to fear.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "be9aaa44a713257c": {
+          "title": "Game dialogue",
+          "text": "Jesus had died and was alive forever. He called His churches to listen, turn from sin and remain faithful even when it hurt.",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
+    "8-11": {
+      "id": "8-11",
+      "displayNumber": "8-10",
+      "title": "Worthy Is the Lamb",
+      "bounds": {
+        "minX": -20,
+        "maxX": 20,
+        "minZ": -45,
+        "maxZ": 53
+      },
+      "page": "world-8-11-lamb.html",
+      "passage": "Revelation 4–5",
+      "connection": "John saw a Lamb standing as though He had been slain. Jesus died for our sins and lives. He alone was worthy to take the scroll and open its seven seals.",
+      "memoryVerse": {
+        "text": "Saying with a loud voice, Worthy is the Lamb that was slain to receive power, and riches, and wisdom, and strength, and honour, and glory, and blessing.",
+        "ref": "Revelation 5:12"
+      },
+      "intro": [
+        {
+          "title": "In our game",
+          "text": "Echo two songs on the gold steps. The music helps us remember the worship John heard. Only the Lamb opens the scroll."
+        }
+      ],
+      "ending": {
+        "message": "The Lamb took the scroll. Heaven sang because Jesus had been killed and had bought people for God with His blood.",
+        "verse": {
+          "text": "And they sung a new song, saying, Thou art worthy to take the book, and to open the seals thereof: for thou wast slain, and hast redeemed us to God by thy blood out of every kindred, and tongue, and people, and nation;",
+          "ref": "Revelation 5:9"
+        }
+      },
+      "tasks": [
+        {
+          "id": "song",
+          "icon": "🎵",
+          "label": "Echo both songs on the steps",
+          "total": 2
+        }
+      ],
+      "quiz": [
+        {
+          "q": "How many seals were on the scroll?",
+          "ref": "Revelation 5:1",
+          "options": [
+            "Seven",
+            "Three",
+            "Twelve"
+          ],
+          "answer": 0,
+          "explain": "John saw seven seals."
+        },
+        {
+          "q": "Why did John weep?",
+          "ref": "Revelation 5:4",
+          "options": [
+            "He lost a harp",
+            "No one was found worthy to open the scroll",
+            "He missed a note"
+          ],
+          "answer": 1,
+          "explain": "Then an elder told him to stop weeping."
+        },
+        {
+          "q": "Who took the scroll?",
+          "ref": "Revelation 5:6–9",
+          "options": [
+            "John",
+            "An angel",
+            "The Lamb"
+          ],
+          "answer": 2,
+          "explain": "The Lamb was slain and redeemed people by His blood."
+        }
+      ],
+      "startMessage": "Jump onto the numbered steps in the order shown. Follow the blue light.",
+      "cues": {
+        "d9a1acfab153e5e0": {
+          "text": "Saying with a loud voice, Worthy is the Lamb that was slain to receive power, and riches, and wisdom, and strength, and honour, and glory, and blessing.",
+          "ref": "Revelation 5:12",
+          "title": "Memory verse",
+          "kind": "scripture"
+        },
+        "11b1d8e3b838c5b1": {
+          "title": "In our game",
+          "text": "Echo two songs on the gold steps. The music helps us remember the worship John heard. Only the Lamb opens the scroll.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "20c326700368b0ac": {
+          "text": "And they sung a new song, saying, Thou art worthy to take the book, and to open the seals thereof: for thou wast slain, and hast redeemed us to God by thy blood out of every kindred, and tongue, and people, and nation;",
+          "ref": "Revelation 5:9",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "c768ec680e672a96": {
+          "title": "Bible connection",
+          "text": "John saw a Lamb standing as though He had been slain. Jesus died for our sins and lives. He alone was worthy to take the scroll and open its seven seals.",
+          "ref": "",
+          "passage": "Revelation 4–5",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "289358752c35c3fc": {
+          "title": "The story so far",
+          "text": "After the messages to seven churches, John saw a throne and a sealed scroll. He wept because no one could open it.",
+          "ref": "",
+          "passage": "Revelation 4:1–2 and 5:1–4",
+          "kind": "narration"
+        },
+        "feb19b1cd8aedccc": {
+          "title": "Game dialogue",
+          "text": "An elder told John that the Lion of Judah had overcome. When John looked, he saw a Lamb standing, bearing the marks of death.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "4de26573ec24d16c": {
+          "title": "Game dialogue",
+          "text": "The Lamb took the scroll. Heaven sang because Jesus had been killed and had bought people for God with His blood.",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
+    "8-12": {
+      "id": "8-12",
+      "displayNumber": "8-11",
+      "title": "From Every Nation",
+      "bounds": {
+        "minX": -20,
+        "maxX": 20,
+        "minZ": -45,
+        "maxZ": 53
+      },
+      "page": "world-8-12-multitude.html",
+      "passage": "Revelation 6–7",
+      "connection": "John saw people from every nation standing before God and the Lamb. They came through terrible suffering. They held palm branches and praised God for saving them.",
+      "memoryVerse": {
+        "text": "And cried with a loud voice, saying, Salvation to our God which sitteth upon the throne, and unto the Lamb.",
+        "ref": "Revelation 7:10"
+      },
+      "intro": [
+        {
+          "title": "In our game",
+          "text": "Turn the channels to guide water through three gardens. The streams remind us of the living waters in John’s vision."
+        }
+      ],
+      "ending": {
+        "message": "They praised God and the Lamb for saving them. They would never again suffer hunger or thirst.",
+        "verse": {
+          "text": "For the Lamb which is in the midst of the throne shall feed them, and shall lead them unto living fountains of waters: and God shall wipe away all tears from their eyes.",
+          "ref": "Revelation 7:17"
+        }
+      },
+      "tasks": [
+        {
+          "id": "water",
+          "icon": "💧",
+          "label": "Fill three palm gardens",
+          "total": 3
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Who stood before the throne?",
+          "ref": "Revelation 7:9",
+          "options": [
+            "People from every nation",
+            "Only sailors",
+            "Only kings"
+          ],
+          "answer": 0,
+          "explain": "No one could count the crowd."
+        },
+        {
+          "q": "What did they hold?",
+          "ref": "Revelation 7:9",
+          "options": [
+            "Swords",
+            "Palm branches",
+            "Coins"
+          ],
+          "answer": 1,
+          "explain": "They wore white robes and held palms."
+        },
+        {
+          "q": "Who leads them to living water?",
+          "ref": "Revelation 7:17",
+          "options": [
+            "A gardener",
+            "John",
+            "The Lamb"
+          ],
+          "answer": 2,
+          "explain": "God wipes away their tears."
+        }
+      ],
+      "startMessage": "Follow the blue channels. Turn each bend so the water reaches the palms.",
+      "cues": {
+        "eea39f9ba29ec249": {
+          "text": "And cried with a loud voice, saying, Salvation to our God which sitteth upon the throne, and unto the Lamb.",
+          "ref": "Revelation 7:10",
+          "title": "Memory verse",
+          "kind": "scripture"
+        },
+        "6bf3aa166dbdab25": {
+          "title": "In our game",
+          "text": "Turn the channels to guide water through three gardens. The streams remind us of the living waters in John’s vision.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "c1eb1cad3cbf71e9": {
+          "text": "For the Lamb which is in the midst of the throne shall feed them, and shall lead them unto living fountains of waters: and God shall wipe away all tears from their eyes.",
+          "ref": "Revelation 7:17",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "15515c6f311d2d49": {
+          "title": "Bible connection",
+          "text": "John saw people from every nation standing before God and the Lamb. They came through terrible suffering. They held palm branches and praised God for saving them.",
+          "ref": "",
+          "passage": "Revelation 6–7",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "173222813795048f": {
+          "title": "The story so far",
+          "text": "John saw war, hunger, death and people killed for their witness. Then he saw a crowd no one could count.",
+          "ref": "",
+          "passage": "Revelation 6:1–11 and 7:9",
+          "kind": "narration"
+        },
+        "60aaf07b4f61b9f5": {
+          "title": "Game dialogue",
+          "text": "An elder told John that these people came out of great tribulation. They had suffered terribly. Their robes were made white in the blood of the Lamb.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "9a0eb0d331dbe719": {
+          "title": "Game dialogue",
+          "text": "They praised God and the Lamb for saving them. They would never again suffer hunger or thirst.",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
+    "8-13": {
+      "id": "8-13",
+      "displayNumber": "8-12",
+      "title": "The King and the Books",
+      "bounds": {
+        "minX": -20,
+        "maxX": 20,
+        "minZ": -45,
+        "maxZ": 53
+      },
+      "page": "world-8-13-king.html",
+      "passage": "Revelation 19–20",
+      "connection": "John saw Jesus return as King. He judges justly. Satan is defeated, the dead are raised for judgment and the book of life is opened. This is a serious part of the vision.",
+      "memoryVerse": {
+        "text": "And he hath on his vesture and on his thigh a name written, KING OF KINGS, AND LORD OF LORDS.",
+        "ref": "Revelation 19:16"
+      },
+      "intro": [
+        {
+          "title": "In our game",
+          "text": "Climb three terraces to see pictures from John’s vision. We listen to what Jesus does. No player judges anyone or earns a place in the book of life."
+        }
+      ],
+      "ending": {
+        "message": "Evil does not have the last word. Next John saw a new heaven and a new earth, where God will live with His people.",
+        "verse": {
+          "text": "And I saw the dead, small and great, stand before God; and the books were opened: and another book was opened, which is the book of life: and the dead were judged out of those things which were written in the books, according to their works.",
+          "ref": "Revelation 20:12"
+        }
+      },
+      "tasks": [
+        {
+          "id": "look",
+          "icon": "📖",
+          "label": "Read the three lookout banners",
+          "total": 3
+        }
+      ],
+      "quiz": [
+        {
+          "q": "What title did John see on the rider?",
+          "ref": "Revelation 19:16",
+          "options": [
+            "King of kings and Lord of lords",
+            "Governor of Rome",
+            "Captain of a ship"
+          ],
+          "answer": 0,
+          "explain": "The rider is Jesus."
+        },
+        {
+          "q": "What finally happened to the devil?",
+          "ref": "Revelation 20:10",
+          "options": [
+            "He won",
+            "He was thrown into the lake of fire",
+            "He became king"
+          ],
+          "answer": 1,
+          "explain": "The devil will never defeat God."
+        },
+        {
+          "q": "What other book was opened?",
+          "ref": "Revelation 20:12",
+          "options": [
+            "A book of maps",
+            "A book of scores",
+            "The book of life"
+          ],
+          "answer": 2,
+          "explain": "John saw the dead judged according to their works."
+        }
+      ],
+      "startMessage": "Find the gold stairs. Jump onto each lookout and read its banner.",
+      "cues": {
+        "a635ca863ab9da2b": {
+          "text": "And he hath on his vesture and on his thigh a name written, KING OF KINGS, AND LORD OF LORDS.",
+          "ref": "Revelation 19:16",
+          "title": "Memory verse",
+          "kind": "scripture"
+        },
+        "363a76c428f3380d": {
+          "title": "In our game",
+          "text": "Climb three terraces to see pictures from John’s vision. We listen to what Jesus does. No player judges anyone or earns a place in the book of life.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "d6fb8cf6dd274bc8": {
+          "text": "And I saw the dead, small and great, stand before God; and the books were opened: and another book was opened, which is the book of life: and the dead were judged out of those things which were written in the books, according to their works.",
+          "ref": "Revelation 20:12",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "957bf1363b12753b": {
+          "title": "Bible connection",
+          "text": "John saw Jesus return as King. He judges justly. Satan is defeated, the dead are raised for judgment and the book of life is opened. This is a serious part of the vision.",
+          "ref": "",
+          "passage": "Revelation 19–20",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "e98196d3f5dc3146": {
+          "title": "The story so far",
+          "text": "John saw God’s judgment poured out. Then heaven opened and a rider called Faithful and True appeared.",
+          "ref": "",
+          "passage": "Revelation 16:1 and 19:11–16",
+          "kind": "narration"
+        },
+        "1c4072352970e6bf": {
+          "title": "Game dialogue",
+          "text": "John saw the dead, great and small, stand before God. The books were opened. God judged each person according to what they had done.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "ba0345eb85e8f487": {
+          "title": "Game dialogue",
+          "text": "Death and hell were thrown into the lake of fire. John calls this the second death. Anyone whose name was missing from the book of life was thrown into the lake of fire too. Read Revelation 20:14–15.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "e440dddc838ad375": {
+          "title": "Game dialogue",
+          "text": "Evil does not have the last word. Next John saw a new heaven and a new earth, where God will live with His people.",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
     "8-9": {
       "id": "8-9",
+      "displayNumber": "8-13",
       "title": "The Tree of Life",
       "bounds": {
         "minX": -19,
@@ -9905,6 +10842,13 @@
           "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
           "ref": "Ephesians 6:14",
           "kind": "scripture"
+        },
+        "5906b8a9c65827cf": {
+          "title": "The story so far",
+          "text": "After the great white throne, John saw a new heaven and a new earth. God would live with His people.",
+          "ref": "",
+          "passage": "Revelation 20:11–21:4",
+          "kind": "narration"
         },
         "6daccc92bd08ba2d": {
           "title": "Bible passage",

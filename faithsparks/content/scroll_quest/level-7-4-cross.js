@@ -30,7 +30,7 @@ const LEVEL = {
   id: '7-4',
   bibleConnection: {"passage": "Matthew 26–27; John 19", "text": "Jesus was arrested, crucified and truly died for our sins; His body was buried in a tomb. Our quiet lantern walk prepares us to hear these events. Lighting lamps does not earn forgiveness or cause His sacrifice."},
   world: 'World 7-4',
-  title: 'The Cross',
+  title: 'The Crucifixion of Jesus',
   time: 'night',
   solemn: true,
   decor: { grass: 65, flowers: 0, pebbles: 28 },
@@ -48,7 +48,7 @@ const LEVEL = {
   ],
 
   introStory: [
-    { art: '🌙', title: 'After the supper', text: 'After supper, Jesus and His disciples went to the garden. There He would be arrested. Our lantern walk is just for our game.' }
+    { art: '🌙', title: 'After the supper', text: 'Jesus went to the garden with His disciples. There He was arrested. We’ll see the crosses from far away. The lantern walk is just for our game.' }
   ],
 
   tasks: [

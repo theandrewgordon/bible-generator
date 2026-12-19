@@ -252,7 +252,7 @@ async function init(){
   settings={...settings,...read('scrollquest.learning.settings.v1',{})};
   if(!labels[settings.language])settings.language='en';if(!['young','middle','family'].includes(settings.age))settings.age='family';if(!['openai','device','off'].includes(settings.voiceMode))settings.voiceMode='openai';if(!['narrator','guide','companion'].includes(settings.voice))settings.voice='narrator';
   journal=read('scrollquest.learning.journal.v1',{chapters:{}});if(!journal.chapters||typeof journal.chapters!=='object')journal={chapters:{}};
-  $('chapter').replaceChildren();for(const ch of session.chapters){const option=text('option',ch.id+' · '+ch.title);option.value=ch.id;$('chapter').append(option);}
+  $('chapter').replaceChildren();for(const ch of session.chapters){const option=text('option',(ch.displayNumber||ch.id)+' · '+ch.title);option.value=ch.id;$('chapter').append(option);}
   for(const [id,key]of [['voice-mode','voiceMode'],['voice-persona','voice'],['reading-level','age'],['study-language','language']])$(id).value=settings[key];for(const [id,key]of [['slow-voice','slow'],['auto-read','autoRead'],['npc-voice','npcVoice']])$(id).checked=!!settings[key];
   localize();syncConfig();await loadChapter(selected);
  }catch(error){status(error.message,true);}

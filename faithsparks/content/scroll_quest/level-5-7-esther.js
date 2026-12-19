@@ -2,12 +2,8 @@
  * LEVEL 5-7: FOR SUCH A TIME  (Esther 4-8)
  * ---------------------------------------------------------------------
  * Shushan, the Persian capital. The palace is to the south (z -10..-32), the city to the north.
- * Haman's wicked plan to destroy the Jews is told on story cards (never played).
- *   1. Gather the Jews of Shushan to Mordecai to fast for Esther (Esther 4:16: the verse says fast).
- *   2. Walk with Queen Esther through the palace courts to the king. Going in uninvited could cost
- *      her life... the king holds out the golden sceptre.
- *   3. The king sends a new letter. Pick up the satchel of letters, then run ONE loop past the five
- *      province gates: each rider takes a letter as you pass and gallops off.
+ * The family gathers for the fast and enters the court. Two playable banquets
+ * surround the reading of the records. The new decree opens the rider route.
  *      (The posts went out "being hastened": a countdown bonus. It never fails the level.)
  * God's name is not written in the book of Esther, but He was at work all the way through.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
@@ -26,7 +22,7 @@ const ESTHER = {
 
 const LEVEL = {
   id: '5-7',
-  bibleConnection: {"passage": "Esther 4–9", "text": "Haman plotted the Jews’ destruction. Esther risked her life, her people fasted, and the plot was overturned. Our palace journey and letters explore that danger and courage; Esther’s request was far more serious than winning a race."},
+  bibleConnection: {passage:'Esther 3–9',text:'Haman planned to kill all the Jews. Esther risked her life to speak up for her people. We act out the story. The dishes and delivery route are for our game.'},
   world: 'World 5-7',
   title: 'For Such a Time',
   town: true,                 // houses get doors, windows, awnings (engine house kit)
@@ -52,7 +48,8 @@ const LEVEL = {
   tasks: [
     { id: 'gather', icon: '🙏', label: 'Gather the Jews to Mordecai to fast', total: 5 },
     { id: 'court', icon: '👑', label: 'Walk with Esther to the king', total: 1, lockedUntil: 'gather' },
-    { id: 'letters', icon: '📜', label: 'Run the king\'s letter to every gate', total: 5, lockedUntil: 'court' }
+    { id: 'banquet', icon: '👑', label: 'Speak up at the banquets', total: 1, lockedUntil: 'court' },
+    { id: 'letters', icon: '📜', label: 'Run the king\'s letter to every gate', total: 5, lockedUntil: 'banquet' }
   ],
 
   memoryVerse: { text: 'And we know that all things work together for good to them that love God, to them who are the called according to his purpose.', ref: 'Romans 8:28' },
@@ -65,7 +62,8 @@ const LEVEL = {
   quiz: [
     { q: 'What did Esther ask everyone to do before she went to the king?', ref: 'Esther 4:16', options: ['Hide', 'Fast for three days', 'Bring presents'], answer: 1 },
     { q: 'What did the king hold out to Esther?', ref: 'Esther 5:2', options: ['A golden sceptre', 'A sword', 'A scroll'], answer: 0 },
-    { q: 'What did Mordecai say Esther might be queen for?', ref: 'Esther 4:14', options: ['Riches', 'Such a time as this', 'Fun'], answer: 1 }
+    { q: 'Whom did Esther name as the enemy at her second banquet?', ref: 'Esther 7:6', options: ['Mordecai', 'Haman', 'The king'], answer: 1 },
+    { q: 'What did Mordecai’s new order let the Jews do?', ref: 'Esther 8:11', options: ['Gather and defend their lives', 'Erase the first law', 'Take the throne'], answer: 0 }
   ],
 
   music: {
@@ -75,7 +73,10 @@ const LEVEL = {
     bass: [40, 40, 45, 45, 47, 47, 40, 40]
   },
 
-  playHint(){return ESTHER.courierTip;},
+  playHint(){
+    const b=ESTHER.feast;
+    return b?.line ? (b.lead?'P'+(b.lead.slot+1)+' plays Esther · ':'')+b.ref+' — '+b.line : ESTHER.courierTip;
+  },
 
   onCallText(kind, n) {
     if (kind === 'Queen Esther') return 'Queen Esther walks with you, bravely, to the king.';
@@ -100,6 +101,7 @@ const LEVEL = {
 
   /* ---------- build ---------- */
   build(api) {
+    this.sceneActionsOnly=false;
     const T = api.THREE;
     const person = (robe, scarf, s, o) => api.person(robe, scarf, s, o);   // friendly round townsfolk (engine)
     const wallC = 0xd8c39a;
@@ -201,7 +203,9 @@ const LEVEL = {
 
     api.leaves([[0, 24], [-4, 16], [4, 14], [0, 2], [-6, -6], [6, -6], [0, -14], [-6, -26], [6, -26], [-15, -14.4, 3.3], [12, 22], [-12, 14]]);
     // camera: the palace court, where Esther walks up to the king
-    api.camZone({ minX: kx - 7, maxX: kx + 7, minZ: kz - 4, maxZ: kz + 10, yaw: 0, height: 9, back: 11, focus: [kx, 1, kz - 2], pull: 0.4 });
+    ESTHER.view=api.camZone({ minX: kx - 7, maxX: kx + 7, minZ: kz - 4, maxZ: kz + 10, yaw: 0, height: 9, back: 11, focus: [kx, 1, kz - 2], pull: 0.4 });
+
+    LEVEL._banquet(api);
 
     // BEGIN PALACE THEATER ART
     // Shallow painted masonry and capitals stay on the existing palace walls/posts.
@@ -259,19 +263,227 @@ const LEVEL = {
     // END PALACE THEATER ART
   },
 
+  // A short play on the existing palace floor. One family, one Esther at a time.
+  // All actions are shared. No response can change the account or cost a life.
+  _banquet(api) {
+    const E=ESTHER,T=api.THREE;
+    const b=E.feast={phase:'waiting',served:new Set(),spots:[],age:0};
+    const hall=new T.Group();hall.name='Esther’s banquets';hall.visible=false;api.add(hall);
+    const gold=0xf6c44b,cream=0xffe9b3,red=0x932b49;
+    function part(parent,geo,c,x,y,z){
+      const m=new T.Mesh(geo,api.mat(c));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
+    }
+    const box=(g,x,y,z,w,h,d,c)=>part(g,new T.BoxGeometry(w,h,d),c,x,y,z);
+    const disc=(g,x,y,z,r,h,c)=>part(g,new T.CylinderGeometry(r,r*.89,h,16),c,x,y,z);
+    const bead=(g,x,y,z,r,c)=>part(g,new T.SphereGeometry(r,10,7),c,x,y,z);
+    function label(parent,name,y){
+      const sign=api.worldSign([name],1.95);
+      if(sign){sign.position.set(0,y,0);parent.add(sign);}
+      return sign;
+    }
+    function actor(name,robe,scarf){
+      const a=api.storyPerson(robe,scarf,1.1,{register:false});
+      a.name=name;hall.add(a);return a;
+    }
+    const haman=b.haman=actor('Haman',0x512451,0x942935);
+    const hat=haman.userData.storyActor.head;
+    disc(hat,0,.6,0,.37,.19,0x5b233c);disc(hat,0,.53,0,.38,.055,gold);
+    bead(hat,0,.61,.37,.066,0x65d5c1);
+    label(haman,'Haman',2.57);
+    const queen=b.queen=actor('Esther',0xb12053,0xffd987);
+    const head=queen.userData.storyActor.head;
+    disc(head,0,.58,0,.335,.18,gold);
+    for(let i=0;i<7;i++){
+      const a=i*Math.PI*2/7;
+      bead(head,.29*Math.sin(a),.71,.29*Math.cos(a),.075,i?gold:0x42bfcc);
+    }
+    const king=b.king=actor('King',0x572796,gold);
+    disc(king.userData.storyActor.head,0,.6,0,.38,.24,gold);
+    label(king,'King',2.6);king.position.set(0,.18,-29.15);
+    const table=b.table=new T.Group();hall.add(table);
+    box(table,0,.075,-27,10.4,.07,5.9,gold);
+    box(table,0,.12,-27,10.22,.07,5.72,0x1c5965);
+    box(table,0,.165,-27,9.74,.045,5.32,0x80223d);
+    for(const x of [-2.22,2.22]){
+      box(table,x,.52,-27.65,.32,.85,1.2,0x603225);
+      for(const z of [-28.5,-26.8])disc(table,x,z===-28.5?1.03:.98,z,.23,.08,gold);
+    }
+    box(table,0,.87,-27.65,5.6,.19,1.96,0x583623);
+    box(table,0,.99,-27.65,5.68,.08,2.02,gold);
+    box(table,0,1.05,-27.65,5.56,.06,1.9,0x256c79);
+    box(table,0,1.09,-27.65,1,.035,1.92,red);
+    for(const x of [-2,0,2]){
+      disc(table,x,1.13,-27.7,.39,.07,gold);
+      disc(table,x,1.17,-27.7,.33,.04,cream);
+      disc(table,x+.52,1.27,-28,.065,.33,gold);
+      disc(table,x+.52,1.47,-28,.155,.2,gold);
+    }
+    for(const side of [-1,1]){
+      const x=side*5.65;
+      box(hall,x,1.9,-29.8,.25,3.8,.25,gold);
+      box(hall,x,2.53,-29.72,1.28,2.4,.11,red);
+      box(hall,x,1.42,-29.63,1.28,.1,.1,gold);
+      box(hall,x,2.42,-29.62,.56,.56,.11,gold).rotation.z=.785;
+      disc(hall,x,1.12,-26.75,.12,2.24,gold);
+      disc(hall,x,2.2,-26.75,.36,.2,gold);
+      const flame=bead(hall,x,2.52,-26.75,.2,0xffbb42);flame.scale.y=1.65;
+      flame.material=flame.material.clone();flame.material.emissive.setHex(0xe47712);
+    }
+    const plates=[];
+    for(const side of [-1,1]){
+      const dish=new T.Group();table.add(dish);plates.push(dish);
+      disc(dish,0,0,0,.54,.095,cream);
+      for(let j=-1;j<=1;j++){
+        if(side<0)bead(dish,j*.26,.15,0,.18,0xeeb151).scale.set(.78,.75,1.65);
+        else for(let k=-1;k<=1;k++)bead(dish,j*.19,.15+(j===0?.14:0),k*.18,.14,k?0x9b3851:0x87a53c);
+      }
+      box(table,side*4.7,.53,-25.35,1.2,.98,1.06,0x70422b);
+      box(table,side*4.7,1.05,-25.35,1.3,.09,1.14,gold);
+    }
+    const ledger=b.ledger=new T.Group();hall.add(ledger);
+    ledger.position.set(-3.85,0,-27.1);
+    box(ledger,0,.64,0,1.8,1.28,1.2,0x754025);
+    box(ledger,0,1.31,0,1.94,.1,1.34,gold);
+    box(ledger,0,1.41,0,1.43,.08,1,cream);
+    for(let i=0;i<4;i++)box(ledger,0,1.46,i*.2-.3,1.02,.02,.046,0x673d28);
+    label(ledger,'Royal records',2.25);
+    const mord=actor('Mordecai',0x214789,0xffdb6e);
+    mord.position.set(-2.2,0,-27.9);label(mord,'Mordecai',2.54);
+    const horse=new T.Group();hall.add(horse);
+    box(horse,0,.82,0,1.65,.72,.65,0x99552f);
+    box(horse,.76,1.42,0,.49,.92,.54,0x874627).rotation.z=-.3;
+    box(horse,1.09,1.8,0,.84,.47,.5,0x99552f);
+    for(const d of [-1,1]){
+      bead(horse,1,1.88,d*.262,.046,0x291c1b);
+      box(horse,.81,2.1,d*.16,.13,.24,.11,0x6b3723);
+      for(const x of [-.59,.59])box(horse,x,.35,d*.21,.2,.7,.18,0x713d27);
+    }
+    box(horse,0,1.17,0,.88,.22,.81,gold);
+    box(horse,0,1.22,0,.76,.21,.84,0x692988);
+    const marker=new T.Mesh(new T.RingGeometry(.77,.9,32),new T.MeshBasicMaterial({color:0xffdc55,side:T.DoubleSide}));
+    marker.rotation.x=-Math.PI/2;hall.add(marker);
+    const cast=()=>api.walkingParty().filter(p=>SQ.outing.present(p)&&!p.bubble);
+    function role(p){
+      if(b.lead){b.lead.storyName=null;b.lead.mesh.visible=true;}
+      b.lead=p;if(p)p.storyName='Esther';
+    }
+    function act(phase,line,ref){
+      b.phase=phase;b.line=line;b.ref=ref;b.age=0;
+      SQ.state.objectiveTimer=0;
+      const night=phase==='record'||phase==='honor';
+      ledger.visible=phase==='record';table.visible=!night;
+      horse.visible=mord.visible=phase==='honor';
+      haman.visible=!['prepare','record','seal'].includes(phase);
+      if(phase==='record')role(null);
+      if(phase==='plead'){
+        const ps=cast();role(ps.find(q=>q!==b.first)||ps[0]);
+        haman.rotation.set(0,-.65,0);haman.position.set(3.38,.16,-27.65);
+      }
+      if(phase==='accuse')king.rotation.y=-.25;
+      if(phase==='verdict'){king.rotation.y=1.04;api.sfx('hit');}
+      if(phase==='seal'){king.rotation.y=0;api.sfx('page');}
+      if(SQ.Speech.on())SQ.Speech.say(line);
+      api.refreshHUD();
+    }
+    const bounds={minX:-6.4,maxX:6.4,minZ:-26.05,maxZ:-23.25};
+    function station(phase,x,z,title,run,extra=()=>true){
+      const available=()=>b.phase===phase&&extra();
+      const spot=api.interact({x,y:.1,z,r:1.48,vRange:1.8,priority:30,sceneAction:true,available,
+        label:title,can:()=>b.age<.4?'Listen, then press again.':true,
+        use(p){if(available()&&b.age>=.4)run(p);}});
+      b.spots.push(spot);
+    }
+    b.target=()=>b.spots.find(s=>s.available());
+    station('enter',0,-25.4,'Enter the banquet',p=>{
+      if(!api.enterSection(bounds,[0,.2,-24.25],'Esther’s banquet'))return api.toast('Put down what you’re carrying and gather your friends.',2400);
+      SQ.state.level.sceneActionsOnly=true;hall.visible=true;E.king.visible=false;E.esther.mesh.visible=false;E.esther.state='parked';
+      b.first=p;role(p);
+      E.view.height=5.6;E.view.back=9;E.view.pull=.84;E.view.focus=[0,1,-26.5];
+      act('prepare','The king and Haman are coming. Serve bread on the left and fruit on the right.','Esther 5:4–5');
+    });
+    for(const side of [-1,1])station('prepare',side*4.7,-24.65,side<0?'Serve bread':'Serve fruit',p=>{
+      b.served.add(side);api.sfx('pickup');api.puff(side*4.7,1.5,-25.35,cream,6);
+      SQ.state.objectiveTimer=0;
+      if(b.served.size===2){
+        haman.position.set(3.38,.16,-27.65);haman.rotation.y=-.65;
+        act('invite','King · Esther, what would you like me to give you?','Esther 5:6');
+      }
+    },()=>!b.served.has(side));
+    station('invite',0,-25.35,'Invite both back tomorrow',()=>{
+      act('plot','Esther · Come back tomorrow with Haman. Then I will tell you.','Esther 5:7–8');
+    });
+    station('plot',3.4,-25.55,'Hear Haman’s plan',()=>{
+      act('threat','Haman · Only I went with the king to Esther’s feast! But what good is it while Mordecai sits at the gate?','Esther 5:12–13');
+    });
+    station('threat',0,-24.5,'See what happened that night',()=>{
+      act('record','Haman built gallows to hang Mordecai. That night the king could not sleep. He asked to hear the royal records.','Esther 5:14–6:1');
+    });
+    station('record',-3.85,-25.6,'Read the royal records',()=>{
+      act('honor','Mordecai once saved the king’s life! The king ordered Haman to lead Mordecai through town on the royal horse.','Esther 6:2–11');
+    });
+    station('honor',3.85,-25.6,'Return for the second banquet',()=>{
+      act('plead','King · Queen Esther, what is your request?','Esther 7:1–2');
+    });
+    station('plead',0,-25.45,'Ask the king to spare your people',()=>{
+      act('question','Esther · Spare my life and the lives of my people! We have been sold to be killed.','Esther 7:3–4');
+    });
+    station('question',-2.3,-25.55,'Hear the king’s answer',()=>{
+      act('accuse','King · Who would dare to do this?','Esther 7:5');
+    });
+    station('accuse',3.38,-25.55,'Name Haman',()=>{
+      act('verdict','Esther · Our enemy is this wicked Haman! Haman was terrified.','Esther 7:6');
+    });
+    station('verdict',0,-25.45,'Hear what happened to Haman',()=>{
+      act('seal','Haman was hanged on the gallows he made for Mordecai. But the first order still stood. Esther begged the king again.','Esther 7:9–8:6');
+    });
+    station('seal',-3.85,-24.8,'Send Mordecai’s new decree',()=>{
+      if(!api.enterSection(null,[0,.1,-24.4],'The king’s letters'))return api.toast('Put down what you’re carrying first.',2000);
+      role(null);SQ.state.level.sceneActionsOnly=false;hall.visible=false;b.phase='sent';b.line=null;
+      E.view.height=9;E.view.back=11;E.view.pull=.4;E.view.focus=[0,1,-29];
+      E.king.visible=true;E.esther.mesh.visible=true;E.esther.mesh.position.set(-1.52,.1,-27);
+      api.task('banquet');
+      api.story([{art:'📜',title:'The first law could not be erased',text:'With the king’s permission, Mordecai wrote a new order. The Jews could gather and defend their lives against anyone who attacked them. Esther 8:8–14.'}],()=>{
+        E.satchel.hidden=false;E.satchel.mesh.visible=true;
+        api.toast('Esther 8:10 · Get the letter bag and run past the five riders!',3600);
+        E.cd=api.countdown({seconds:100,label:'Royal riders',onEnd:()=>api.toast('Keep going! The letters still matter.',2200)});
+      });
+    });
+    b.tick=dt=>{
+      b.age+=dt;
+      if(!hall.visible)return;
+      if(b.lead&&!cast().includes(b.lead))role(cast()[0]);
+      queen.visible=!!b.lead;
+      if(b.lead){
+        const p=b.lead;p.mesh.visible=false;queen.position.copy(p.pos);queen.rotation.y=p.facing;
+        api.posePerson(queen,{dt,stride:Math.min(1,Math.hypot(p.vel.x,p.vel.z)/8),talking:['plot','question','verdict'].includes(b.phase)});
+      }
+      const target=b.target();
+      if(target)marker.position.set(target.x,.23,target.z);
+      plates.forEach((dish,j)=>{
+        const side=j?1:-1,served=b.served.has(side);
+        dish.position.set(side*(served?1.11:4.7),1.22,served?-27.42:-25.35);
+      });
+      if(horse.visible){
+        const u=Math.min(1,b.age/3.6),x=-3.8+u*5.6;
+        horse.position.set(x,0,-27.65);mord.position.set(x,1.24,-27.65);
+        haman.position.set(x+2.05,0,-27.65);haman.rotation.y=u<1?1.57:-.65;
+      }
+      api.posePerson(haman,{dt,talking:b.phase==='threat',stride:horse.visible&&b.age<3.6?.8:0,headPitch:b.phase==='verdict'?.48:0});
+      api.posePerson(king,{dt,talking:['invite','plead','accuse'].includes(b.phase)});
+    };
+    b.begin=()=>act('enter','Esther invited the king and Haman to a banquet. Meet them by the throne.','Esther 5:4');
+  },
+
   _sceptre(api) {
     ESTHER.sceptre.rotation.x = 1.2; ESTHER.sceptre.position.set(0.3, 1.1, 0.7);
     api.sfx('fanfare');
     api.story([
-      { art: '👑', text: 'And it was so, when the king saw Esther the queen standing in the court, that she obtained favour in his sight: and the king held out to Esther the golden sceptre that was in his hand. So Esther drew near, and touched the top of the sceptre.', ref: 'Esther 5:2' },
-      { art: '🗣️', title: 'Esther speaks up', text: 'At a special dinner, Esther bravely told the king about Haman\'s wicked plan to destroy her people. The king was angry with Haman, and Haman\'s plan was stopped.' }
-    ], () => { api.toast('🏇 The king sent a new letter by riders on horseback (Esther 8:10) so God\'s people can be safe. Grab the satchel of letters from the scribes\' table and run past the riders at all five gates. Hurry!', 4500);
-      ESTHER.satchel.hidden = false; ESTHER.satchel.mesh.visible = true;
-      ESTHER.cd = api.countdown({ seconds: 100, label: '🏇 The posts are hastened!', onEnd: () => api.toast('The riders still went out. Keep running the letters!', 2600) });
-    });
+      { art: '👑', text: 'And it was so, when the king saw Esther the queen standing in the court, that she obtained favour in his sight: and the king held out to Esther the golden sceptre that was in his hand. So Esther drew near, and touched the top of the sceptre.', ref: 'Esther 5:2' }
+    ], ESTHER.feast.begin);
   },
 
   update(api, dt) {
+    ESTHER.feast.tick(dt);
     if (ESTHER.satchel.got && !api.taskDone('letters')) {
       ESTHER.letters.forEach((L, k) => {
         if (L.delivered) return;
@@ -311,6 +523,10 @@ const LEVEL = {
     }
     const e = ESTHER.esther;
     if (!api.taskDone('court')) return e.state === 'follow' ? [ESTHER.THRONE[0], 1.5, ESTHER.THRONE[1] + 1] : [e.pos.x, e.pos.y + 2, e.pos.z];
+    if(!api.taskDone('banquet')){
+      const next=ESTHER.feast.target();
+      return next?[next.x,1,next.z]:null;
+    }
     if (!ESTHER.satchel.got) return [ESTHER.satchel.x, ESTHER.satchel.y + 1, ESTHER.satchel.z];
     return near(ESTHER.letters.filter((L) => !L.delivered).map((L) => [L.x, 2, L.z])) || null;
   },
@@ -325,7 +541,7 @@ const LEVEL = {
         ESTHER.people.forEach((f) => { f.mesh.scale.y = 1; });
         api.story([
           { art: '🎉', text: 'The Jews had light, and gladness, and joy, and honour.', ref: 'Esther 8:16' },
-          { art: '🤲', title: 'God was there', text: 'The book of Esther never says God\'s name. But God was at work the whole time: putting Esther in the palace, giving her courage, and turning the king\'s heart.' },
+          { art: '🤲', title: 'A day called Purim', text: 'The Jews defended themselves. Many enemies died. Their sorrow turned to joy. They celebrated with feasts, gifts of food and help for the poor. Esther 9:1–22.' },
           ...(api.shownRef('Romans 8:28') ? [] : [{ art: '💛', text: 'And we know that all things work together for good to them that love God, to them who are the called according to his purpose.', ref: 'Romans 8:28' }])
         ], () => { ESTHER.endT = api.time; });
       }

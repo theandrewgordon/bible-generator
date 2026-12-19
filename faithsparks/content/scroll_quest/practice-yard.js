@@ -114,13 +114,19 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
 // Only the practice page reads these parameters. Never trust a link to grant access.
 (function(){
   const query=new URLSearchParams(location.search),save=SQ.loadProgress(),chapters=SQ.chapters();
+  const testing=SQ.arcade.testing();
+  if(!testing)query.delete('clue');
+  if(query.get('secret')==='seedburst'&&window.SQ_BUILD?.edition!=='demo')return seedburst(save);
+  if(query.get('secret')==='starfall'&&window.SQ_BUILD?.edition!=='demo')return starfall(save);
   if(query.get('secret')==='chariot'&&window.SQ_BUILD?.edition!=='demo')return chariotChampions(save);
   if(query.get('secret')==='locust'&&window.SQ_BUILD?.edition!=='demo')return hungryGarden(save);
   if(query.get('secret')==='scroll'&&window.SQ_BUILD?.edition!=='demo')return enterPaperAdventure(save);
   const game=SQ.games.find(row=>row[0]===query.get('game'));
   const chapter=chapters.find(row=>row.id===query.get('trail'));
   const camp=query.has('camp'),S=SQ.state;
+  const plaza=camp&&!game&&!chapter&&query.get('plaza')==='1';
   const cave=camp&&!game&&!chapter&&query.get('arcade')==='1'&&save.arcade?.cave?.found===true;
+
   const cup=query.get('cup')==='1'&&!camp&&!game&&!chapter;
   const worlds=SQ.cupWorlds(save);
   if(cup&&!worlds.length){
@@ -147,12 +153,11 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
     return canyonPosts[i]+((canyonPosts[i+1]??canyonPosts[i])-canyonPosts[i])*v*v*(3-2*v);
   }
   const state=l.outing={goals,actions,key,world,found:0,theme:!camp&&!game&&!cup?paths[key][2]:null};
-  const roleReady=complete.some(c=>+c.id[0]>=6)||world>=6;
   Object.assign(l,{
     id:'outing-'+key,world:camp?'Family campsite':game?'Family games':'Secret trails',
     title:camp?'Evening by the fire':game?game[1]:cup?'Keepsake Cup':chapter.name,
-    excursion:camp?'camp':game?'game':'trail',key,allowApostle:roleReady,
-    spawn:[0,20],bounds:{minX:-22,maxX:22,minZ:-32,maxZ:26},time:camp||key==='treasure'?'sunset':'day',
+    excursion:camp?'camp':game?'game':'trail',key,
+    spawn:[0,20],bounds:{minX:camp?-41:-22,maxX:22,minZ:-32,maxZ:26},time:camp||key==='treasure'?'sunset':'day',
     startMessage:camp?(query.get('nest')==='1'?null:'Meet Pip at the blue perch!'):game?game[3]:'Follow the ribbons. Find three lights to open the room.',
     tasks:camp?[]:[{id:'outing',label:game?game[1]:'Find three lights and the keepsake',total:4}],
     ending:{message:game?'The whole team shares this finish.':'Every keepsake lights a new bead by the fire.'},
@@ -162,6 +167,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         if(Math.abs(x)>8.75||z< -7.5||z>10)return 0x83af60;
         return Math.floor((z+7.5)/2.5)%2?0x52a16d:0x63af74;
       }
+      if(camp&&x< -12&&z>0)return Math.abs(z-15)<1.5||Math.abs(x+29)<1.4||Math.abs(z-8)<1?0xe2b878:0x749f64;
       if(camp)return Math.hypot(x,z-4)<6||Math.abs(x)<2.5||Math.abs(z-4)<2.5?0xd5ab6c:0x749f64;
       if(state.theme==='reef')return Math.abs(x)<10?0x9ebfb9:0x287794;
       if(state.theme==='cave')return Math.abs(x)<10?0x98827c:0x75647b;
@@ -1526,6 +1532,38 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         });
       }
       // Three lanterns mark the hidden door. Finding the room never grants a game.
+      // One proposal at a time. Anyone can agree from anywhere in the hall.
+      function invite(p,title,url){
+        const group=api.players().filter(SQ.outing.present);
+        if(group.length<=1){SQ.outing.saveSetup(true);location.href=url;return;}
+        state.invite={title,url,yes:new Set([p.slot]),left:12};
+        api.bell(1);
+      }
+      function hallChoices(){
+        l.playHint=()=>{
+          const v=state.invite;
+          if(!v)return cave?'Walk up to a cabinet and press Use.':api.players().some(p=>p.pos.x< -20&&p.pos.z>0)?'Stand in a ring and press Use to play.':'';
+          const waiting=api.players().filter(q=>SQ.outing.present(q)&&!v.yes.has(q.slot));
+          return v.title+'? '+waiting.map(q=>'P'+(q.slot+1)).join(' + ')+' • Use to agree • '+Math.ceil(v.left)+'s';
+        };
+        l.confirmGame=p=>{
+          const v=state.invite;
+          if(!v)return null;
+          const agreed=v.yes.has(p.slot);
+          return {label:agreed?'Cancel invitation':'Join '+v.title,ok:true,run(){
+            if(agreed){state.invite=null;return;}
+            v.yes.add(p.slot);api.bell(2);
+          }};
+        };
+        actions.push(dt=>{
+          const v=state.invite;if(!v)return;
+          const team=api.players().filter(SQ.outing.present);
+          if((v.left-=dt)<=0||!team.some(q=>v.yes.has(q.slot))){state.invite=null;return;}
+          if(team.every(q=>v.yes.has(q.slot))){
+            state.invite=null;SQ.outing.saveSetup(true);location.href=v.url;
+          }
+        });
+      }
       function buildArcade(inside){
         const room=state.arcadeRoom={inside,knocks:0,open:save.arcade?.cave?.found===true,cabinets:[]};
         const group=new T.Group();group.name=inside?'secret-arcade':'knocking-door';
@@ -1563,7 +1601,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
             orb(x,3.2,1.09,.32,ink,group);
             return light(x,3.2,1.31,.222,brass);
           });
-          const label=plaque(0,4.98,0,room.open?'Secret Arcade':'Knock three times',room.open?'Meet the keeper':'Listen for the bells',4.4);
+          const label=plaque(0,4.98,0,room.open?'Secret Arcade':testing?'Knock three times':'Hidden games',room.open?'Meet the keeper':testing?'Listen for the bells':'Find a gold door',4.4);
           let progress=room.open?1:0;
           function show(dt,t){
             progress=S.gentleMotion?Number(room.open):Math.min(1,progress+(room.open?dt*1.9:0));
@@ -1574,8 +1612,9 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
             lamps.forEach((m,i)=>m.visible=room.open||i<room.knocks);
           }
           show(0,0);actions.push(show);
-          spot(-16.6,4.5,()=>room.open?'Enter the Secret Arcade':'Knock · '+room.knocks+'/3',()=>{
+          spot(-16.6,4.5,()=>room.open?'Enter the Secret Arcade':!testing?'Ask about the door':'Knock · '+room.knocks+'/3',()=>{
             if(room.open)return visit('practice.html?camp=1&arcade=1');
+            if(!testing)return api.toast(SQ.arcade.hint(),4000);
             api.bell(room.knocks++);
             if(room.knocks<3)return;
             if(!SQ.arcade.discover('cave')){
@@ -1619,23 +1658,27 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           const tile=box(side*1.88,.096,1.45+i*1.85,.34,.025,.34,brass,group);tile.rotation.y=.785;
         }
         keeper.position.set(-2.75,0,5.25);
-        const wins=['scroll','locust','chariot'].filter(k=>save.arcade?.[k]?.done===true).length;
-        plaque(0,6.98,.2,'Secret Arcade',wins+' / 3 prizes won',4.25);
+        const wins=['scroll','locust','chariot','starfall'].filter(k=>save.arcade?.[k]?.done===true).length;
+        plaque(0,6.98,.2,'Secret Arcade',wins+' / 4 games won',4.25);
         for(let i=0;i<15;i++)light(i*1.23-8.61,5.94+.35*Math.cos(i*.9),.06,.125,[brass,mint,0xff9779][i%3]);
         const lamp=new T.PointLight(0xffbd67,1.09,18);lamp.position.set(0,5,5);group.add(lamp);
         spot(-2.75,1.25,'Talk to the keeper',()=>{
+          if(!testing){
+            const key=['scroll','locust','chariot'].find(k=>!save.arcade?.[k]?.found);
+            return api.toast(key?SQ.arcade.hint(key):'Keeper · Catch twelve stars in Starfall!',4400);
+          }
           api.toast(wins===3?'Keeper · Try for all three golds!':'Keeper · Try the sunflower, the map and the tiny chariot at camp.',3500);
           for(let i=0;i<3;i++)api.bell(i,i*.16);
         },1.22);
         for(const side of [-1,1])box(.44*side,.097,10.55,1.31,.021,.27,0xffeda7,group).rotation.y=side*.64;
-        plaque(0,.65,12,'Camp','Go back outside',3);
-        spot(0,7.1,'Return to camp',()=>visit('practice.html?camp=1'),1.75);
+        plaque(0,.65,12,'Camp','Go back outside',2.5);
+        spot(0,7.1,'Return to camp',p=>invite(p,'Return to camp','practice.html?camp=1'),1.75);
         function cabinet(x,id,title,hint,total){
           const rec=save.arcade?.[id],found=rec?.found===true,garden=id==='locust';
           const metal=found&&rec.done&&[1,2,3].includes(rec.medal)?rec.medal:0;
           const best=Number.isInteger(rec?.best)?Math.max(0,Math.min(total,rec.best)):0;
           const race=id==='chariot';
-          const finish=metal?['','Bronze','Silver','Gold'][metal]+' · '+(race?(best/1000).toFixed(2)+'s':best+'/'+total+(garden?' birds':' drops')):'Play together';
+          const finish=metal?['','Bronze','Silver','Gold'][metal]+' · '+(race?(best/1000).toFixed(2)+'s':best+'/'+total+(garden?' swarms':' drops')):'Play together';
           const g=new T.Group();g.position.set(x,0,2);g.name='cabinet-'+id;group.add(g);
           const face=new T.Group();g.add(face);
           const tone=race?0x365aa0:garden?0x158a76:0xb34831;
@@ -1655,7 +1698,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           if(race){
             const car=toyChariot(api,0x1484fe);car.rotation.y=.84;car.scale.setScalar(.59);car.position.y=-.59;picture.add(car);
           }else if(garden){
-            const insect=gardenInsect(api,0);insect.rotation.x=1.16;insect.scale.setScalar(.66);picture.add(insect);
+            const insect=gardenBird(api,0);insect.rotation.x=1.16;insect.scale.setScalar(.66);picture.add(insect);
             for(const d of [-1,1])orb(d*.91,.03,0,.21,0x8edd50,picture).scale.x=.61;
           }else{
             box(0,0,0,1.73,1.04,.085,0xffe2a1,picture);
@@ -1695,14 +1738,32 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
             if(!S.gentleMotion)picture.position.y=2.39+.085*Math.sin(t*3);
             if(name)name.visible=!near||!found||lift>.9;
           });
-          spot(x,.72,()=>found?'Play '+title:'Find it · '+hint,()=>{
+          spot(x,.72,()=>found?'Play '+title:'Find it · '+hint,p=>{
+            if(!found&&!testing)return api.toast(SQ.arcade.hint(id),4400);
             if(!found)return visit('practice.html?camp=1&clue='+id);
-            visit('practice.html?secret='+id+'&from=cave');
+            invite(p,title,'practice.html?secret='+id+'&from=cave');
           },2.48);
         }
-        cabinet(-5.4,'locust','Hungry Locust','Behind the wardrobe',3);
-        cabinet(5.4,'scroll','Lost Scroll','Behind the library',12);
-        cabinet(0,'chariot','Chariot Champions','Past the library',86400000);
+        cabinet(-5.4,'locust','Harvest Wings',testing?'Behind the wardrobe':'2-5 · Grain maze',3);
+        cabinet(5.4,'scroll','Lost Scroll',testing?'Behind the library':'1-3 · Hidden bells',12);
+        cabinet(0,'chariot','Chariot Champions',testing?'Past the library':'3-5 · Gold wheels',86400000);
+        const bonus=!!save.arcade?.locust?.found;
+        box(3.23,.56,7.65,1.94,1.12,1.2,0x482d70);
+        for(let k=0;k<6;k++)orb(3.23+.42*Math.cos(k*1.047),1.22,7.65+.42*Math.sin(k*1.047),.24,0xffb9de);
+        orb(3.23,1.46,7.65,.31,brass);
+        sign(3.23,.35,7.65,'Seedburst',bonus?'Bloom four flowers':'Find the 2-5 door');
+        spot(3.23,7.16,bonus?'Play Seedburst':'Find Seedburst',p=>bonus?invite(p,'Seedburst','practice.html?secret=seedburst&from=cave'):api.toast(SQ.arcade.hint('locust'),3800),1.55);
+        if(save.arcade?.starfall?.found){
+          box(7.2,1,5.9,1.65,2,1.14,ink);
+          box(7.2,1.43,6.5,1.35,.78,.09,mint);
+          for(let j=-1;j<=1;j++)orb(7.2+j*.36,1.45+.15*Math.cos(j*3),6.62,.14,brass);
+          sign(7.2,.82,5.85,'Starfall','Catch 12 stars');
+          spot(7.2,6.1,'Play Starfall',p=>invite(p,'Starfall','practice.html?secret=starfall&from=cave'),1.85);
+        }
+        box(-7.3,.75,6,1.65,1.5,1,wood);
+        box(-7.3,1.55,6,1.85,.14,1.15,brass);
+        sign(-7.3,.65,6,'Wardrobe','Change outfit');
+        spot(-7.3,6.1,'Change outfit',()=>SQ.arcade.cycle(),1.85);
         // Win either game to build its instrument. Both parts follow the same
         // musical clock, so a child can start them in either order, even alone.
         const band=room.band={drum:false,harp:false};
@@ -1732,7 +1793,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           if(!active){
             const keyhole=orb(0,.54,0,.22,0x9d92b1,g);
             keyhole.scale.y=.6;
-            spot(x,5.55,'Look at the stand',()=>api.toast('Win '+(id==='scroll'?'The Lost Scroll':'The Hungry Locust')+' to earn a '+name+'.',2600),1.65);
+            spot(x,5.55,'Look at the stand',()=>api.toast('Win '+(id==='scroll'?'The Lost Scroll':'Harvest Wings')+' to earn a '+name+'.',2600),1.65);
             return;
           }
           const stage=new T.Group();stage.position.y=.41;g.add(stage);
@@ -1784,10 +1845,117 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         instrument(5.4,'scroll','harp','harp');
 
       }
-      if(cave){buildArcade(true);return;}
+      const pathMark=box;
+      function campGames(){
+        const cream=0xffedb2,navy=0x293456,teal=0x1a817b,gold=0xffb13d;
+        const stations=state.stations=[];
+        const rows=[['cup','Keepsake Cup',null,'Kick the ball into the glowing goal.'],...SQ.games];
+        // An open avenue. Signs face the approaching family, even on a return visit.
+        const positions=[[-17,10],[-23,10],[-30,10],[-37,10],[-24,3],[-31,3],[-37,3],[-23,18],[-30,18],[-37,18]];
+        for(const x of [-14,-17,-20,-23,-26,-29,-32,-35]){
+          for(const d of [-1,1])pathMark(x,.065,15+d*.23,.85,.06,.17,0xffeb98).rotation.y=-d*.59;
+        }
+        if(plaza)l.spawn=[-19,15];
+        const booths=new T.Group();api.add(booths);
+        let display;
+        function mesh(geometry,c,x,y,z){
+          const m=new T.Mesh(geometry,new T.MeshPhongMaterial({color:c,shininess:6}));
+          m.position.set(x,y,z);display.add(m);return m;
+        }
+        const box=(x,y,z,w,h,d,c)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z);
+        const orb=(x,y,z,r,c)=>mesh(new T.SphereGeometry(r,10,7),c,x,y,z);
+        const disc=(x,y,z,r,h,c)=>mesh(new T.CylinderGeometry(r,r*1.08,h,14),c,x,y,z);
+        function hoop(x,y,z,r,c){return mesh(new T.TorusGeometry(r,.105,7,20),c,x,y,z);}
+        function model(id,x,z){
+          const tile=(dx,y,w,h,c)=>box(x+dx,y,z,w,h,.64,c);
+          if(id==='cup'){
+            tile(0,1.87,3.1,.13,cream);
+            for(const side of [-1,1])tile(side*1.47,1,.14,1.74,cream);
+            for(let j=-3;j<=3;j++)box(x+j*.38,1,z,.04,1.6,.04,cream);
+            const ball=orb(x,.92,z+.76,.57,0xfaf8ee);
+            for(let j=0;j<5;j++)orb(x+.42*Math.cos(j*1.257),.92+.42*Math.sin(j*1.257),z+1.1,.14,navy);
+            orb(x,.92,z+1.28,.19,navy);
+          }else if(id==='pots'){
+            for(let j=-1;j<=1;j++){
+              const h=j?1:1.45;
+              orb(x+j,h-.23,z,.49,j?0xbb513e:0x279c9c).scale.y=h;
+              disc(x+j,h*1.42,z,.37,.17,cream);
+              disc(x+j,h*1.42+.09,z,.24,.04,navy);
+            }
+          }else if(id==='flock'){
+            for(let j=-1;j<=1;j++)orb(x+j*.51,1.16,z,.66,0xffffe8);
+            for(const a of [-1,1]){tile(.54*a,.56,.18,.58,navy);orb(x+.5*a,1.43,z+.65,.21,navy);}
+            orb(x,1.26,z+.61,.48,0x503e38);
+            for(const a of [-1,1])orb(x+.2*a,1.34,z+1.04,.08,cream);
+          }else if(id==='caravan'){
+            orb(x,1.1,z,.71,0xcd8241).scale.x=1.52;
+            orb(x-.15,1.65,z,.52,0xe9a35e);
+            for(const a of [-1,1])tile(.65*a,.65,.21,.92,0xa45f31);
+            tile(.84,1.6,.35,1.35,0xcd8241);orb(x+1,2.25,z,.4,0xe9a35e).scale.x=1.42;
+            orb(x+.93,2.34,z+.35,.07,navy);
+          }else if(id==='canyon'){
+            for(const side of [-1,1])tile(1.25*side,1,.78,1.73,0xb25231);
+            mesh(new T.CylinderGeometry(.19,.61,.87,12),gold,x,1.22,z);orb(x,.77,z,.18,cream);
+            tile(0,2.02,3.36,.18,navy);
+          }else if(id==='vault'){
+            for(let j=0;j<3;j++){tile(j-1,.52+j*.48,.96,.37,teal);tile(j-1,.72+j*.48,.96,.1,cream);}
+            mesh(new T.OctahedronGeometry(.45),gold,x+1,2.2,z);
+          }else if(id==='harvest'){
+            for(let j=-3;j<=3;j++){
+              const h=1.98-.2*Math.abs(j);
+              tile(j*.28,h/2,.09,h,0xe49424);
+              orb(x+j*.28,h,z,.18,cream).scale.y=2.36;
+            }
+            tile(0,.94,2.07,.19,0xa52d35);
+          }else if(id==='treasure'){
+            tile(0,1.32,1.23,1.23,0xffcd58);hoop(x,2.14,z,.34,navy);
+            for(const side of [-1,1]){tile(side*.65,1.34,.14,1.32,navy);tile(0,1.32+side*.7,1.64,.18,navy);}
+          }else if(id==='relay'){
+            for(let j=-1;j<=1;j++)hoop(x+j,1.33+.36*j,z,.54,gold);
+            tile(0,.46,3.45,.25,0xb64037);
+          }else{
+            orb(x,1.38,z,.74,0x3abddb).scale.set(1.45,.82,.63);
+            mesh(new T.ConeGeometry(.56,.82,3),0xf38c36,x-1,1.38,z).rotation.z=-Math.PI/2;
+            orb(x+.52,1.52,z+.4,.1,navy);
+            for(let j=0;j<3;j++)hoop(x+1.18+.13*j,1.67+.26*j,z,.09+j*.022,cream);
+          }
+        }
+        for(let j=0;j<rows.length;j++){
+          const [id,name,gate]=rows[j],[x,z]=positions[j];
+          display=new T.Group();booths.add(display);
+          const booth=display;
+          const ready=gate?SQ.canVisit(gate,save):worlds.length>0;
+          const title=gate?chapters.find(c=>c.id===gate)?.name:'';
+          const clue=gate?'Finish '+title:'Find one keepsake on a secret trail';
+          const url='practice.html?'+(gate?'game='+id:'cup=1')+'&from=camp';
+          const station={id,x,z:z+1.75,ready,url};stations.push(station);
+          disc(x,.12,z,2.25,.24,ready?teal:0x606878);
+          disc(x,.26,z,2,.08,ready?0x7cc586:0x8c8a8c);
+          const ring=hoop(x,.1,z+1.75,1.28,ready?gold:navy);ring.rotation.x=Math.PI/2;
+          for(const a of [-1,1])box(x+a*2,1.75,z-.79,.13,3.5,.13,navy);
+          box(x,3.6,z-.8,4.6,.22,1.25,ready?colors[j%5]:0x6e7482);
+          const plaque=SQ.outing.sign([name,ready?(id==='cup'?'Soccer · Play':'Play together'):'Locked · Ask here'],4.3);
+          if(plaque){plaque.position.set(x,2.97,z+.35);booth.add(plaque);}
+          actions.push((dt,t,team)=>{
+            booth.visible=team.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<27);
+            const near=team.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<10);
+            const behind=team.some(p=>Math.abs(p.pos.x-x)<2.6&&p.pos.z<z+.4&&p.pos.z>z-6);
+            if(plaque)plaque.visible=near&&!behind;
+            booth.children.forEach(m=>{if(m!==plaque)m.visible=!behind||m.position.y<.31;});
+          });
+          model(id,x,z);
+          spot(x,z+1.75,ready?'Play '+name:'How to unlock '+name,p=>{
+            if(!ready)return api.toast(clue,3800);
+            invite(p,name,url);
+          },2.18);
+
+          if(query.get('return')===id)l.spawn=[x+2.4,z+2.55];
+        }
+      }
+      if(cave){hallChoices();buildArcade(true);return;}
       if(key!=='canyon'&&!['reef','cave','roof','arch'].includes(state.theme))for(let j=0;j<(camp?6:7);j++)for(const d of [-1,1]){
         // Keep the keeper's three lamps and the knocking sign in view.
-        if(camp&&(d===-1&&j===2||d===1&&j>=4))continue;
+        if(camp&&(d===-1&&j<=2||d===1&&j>=4))continue;
         if(key!=='1-3'||d===1||j>4)api.tree(d*(18+j%2),19-j*7,.86+.12*(j%3));
       }
       if(cup){
@@ -1796,6 +1964,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
       }
       if(camp){
         buildArcade(false);
+        if(window.SQ_BUILD?.edition!=='demo'){hallChoices();campGames();}
         // The village changes with the family's progress. All four colors are local save data.
         state.tents=[];
         for(let j=0;j<4;j++){
@@ -2051,16 +2220,16 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         for(let i=0;i<6;i++)for(let j=0;j<2;j++)box(15.55+i*.32,2.85-j*.34,-3.12,.32,.34,.08,(i+j)%2?0x292135:0xfff6d3);
         disc(15.33,1.55,-3.12,.068,3.1,0x734123);
         actions.push((dt,t)=>{toy.rotation.y=.83+(S.gentleMotion?0:.26*Math.sin(t*1.6));});
-        spot(16.36,-.95,save.arcade?.chariot?.found?'Race in Chariot Champions':'Try the little chariot',()=>{
+        spot(16.36,-.95,save.arcade?.chariot?.found?'Race in Chariot Champions':testing?'Try the little chariot':'Ask for a clue',()=>{
+          if(!testing&&!save.arcade?.chariot?.found)return api.toast(SQ.arcade.hint('chariot'),4200);
           if(!SQ.arcade.discover('chariot'))return api.toast('Could not save the race. Try again.',2300);
           go('practice.html?secret=chariot')();
         },2.08);
         if(save.arcade?.chariot?.done){
           disc(19,.46,-1,.68,.92,0x75361e);
           orb(19,1.14,-1,.48,0x256cd8);box(19,1.65,-1,.15,.37,.72,0xffc530);
-          let on=save.raceHelmet===true;
-          spot(19,-.72,()=>on?'Put away racing helmet':'Wear racing helmet',()=>{
-            if(SQ.arcade.helmet(!on)){on=!on;api.bell(1);}
+          spot(19,-.72,()=>SQ.arcade.wearing('raceHelmet')?'Put away racing helmet':'Wear racing helmet',()=>{
+            if(SQ.arcade.helmet(!SQ.arcade.wearing('raceHelmet'))){api.bell(1);}
           },1.52);
         }
         const stalk=new T.Group();stalk.position.set(-9.4,0,-2.33);api.add(stalk);
@@ -2072,13 +2241,14 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           petal.scale.set(1.12,.32,.57);petal.rotation.y=-a;
         }
         disc(0,1.41,0,.48,.18,0x633f31,stalk);
-        const friend=gardenInsect(api,0);friend.scale.setScalar(.82);friend.position.y=1.5;
-        friend.userData.shield.visible=friend.userData.base.visible=false;stalk.add(friend);
+        const friend=gardenBird(api,0);friend.scale.setScalar(.82);friend.position.y=1.5;
+        friend.userData.shield.visible=false;stalk.add(friend);
         actions.push((dt,t)=>{
           if(S.gentleMotion)return;
           friend.position.y=1.48+.35*Math.max(0,Math.sin(t*2.2));friend.rotation.y=.49*Math.sin(t*1.46);
         });
-        spot(-9.4,-2.33,save.arcade?.locust?.found?'Play The Hungry Locust':'Meet the locust',()=>{
+        spot(-9.4,-2.33,save.arcade?.locust?.found?'Play Harvest Wings':testing?'Meet the bird':'Ask for a clue',()=>{
+          if(!testing&&!save.arcade?.locust?.found)return api.toast(SQ.arcade.hint('locust'),4200);
           if(!SQ.arcade.discover('locust'))return api.toast('Could not save the garden. Check your family save.',2300);
           go('practice.html?secret=locust')();
         },2.03);
@@ -2088,9 +2258,8 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
             const wing=orb(-11.9+side*.29,1.31,-2.4,.319,0xa2d360);
             wing.scale.set(.77,1.64,.54);wing.rotation.z=-side*.51;
           }
-          let worn=save.gardenSuit===true;
-          spot(-11.9,-2.4,()=>worn?'Put away locust costume':'Wear locust costume',()=>{
-            if(SQ.arcade.costume(!worn)){worn=!worn;api.sfx('pickup');}
+          spot(-11.9,-2.4,()=>SQ.arcade.wearing('gardenSuit')?'Put away locust costume':'Wear locust costume',()=>{
+            if(SQ.arcade.costume(!SQ.arcade.wearing('gardenSuit'))){api.sfx('pickup');}
           },1.3);
         }
         // A rolled map, tucked behind the library.
@@ -2108,7 +2277,8 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         actions.push((dt,t)=>{
           if(!S.gentleMotion){roll.rotation.y=.28*Math.sin(t*1.44);roll.position.y=1.4+.12*Math.sin(t*2);}
         });
-        spot(8,-2.1,save.arcade?.scroll?.found?'Play The Lost Scroll':'Unroll the hidden map',()=>{
+        spot(8,-2.1,save.arcade?.scroll?.found?'Play The Lost Scroll':testing?'Unroll the hidden map':'Ask for a clue',()=>{
+          if(!testing&&!save.arcade?.scroll?.found)return api.toast(SQ.arcade.hint('scroll'),4200);
           if(!SQ.arcade.discover('scroll'))return api.toast('Could not save the map. Check your family save.',2400);
           go('practice.html?secret=scroll')();
         },2.1);
@@ -2118,11 +2288,12 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
             orb(11+.3*side,.85,-1.8,.3,0xffb92f).scale.set(.77,.31,1.62);
             orb(11+.3*side,.99,-1.73,.18,0xffef72);
           }
-          let worn=save.goldSandals===true;
-          spot(11,-1.8,()=>worn?'Put away golden sandals':'Wear golden sandals',()=>{
-            if(SQ.arcade.shoes(!worn)){worn=!worn;api.sfx('pickup');}
+          spot(11,-1.8,()=>SQ.arcade.wearing('goldSandals')?'Put away golden sandals':'Wear golden sandals',()=>{
+            if(SQ.arcade.shoes(!SQ.arcade.wearing('goldSandals'))){api.sfx('pickup');}
           },1.45);
         }
+        spot(-12,5,'Change chapter clothes',()=>SQ.outing.chapterOutfit(),1.45);
+        sign(-12,0,5,'Chapter clothes','Star rewards');
         desk(-8,2,0x408787,'Wardrobe','Change outfit',()=>SQ.outing.outfit());
         desk(8,2,0xb75540,'Library','Read our verses',go('index.html#shelf'));
         if(worlds.length){
@@ -2133,7 +2304,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           sign(19,0,9.45,'Keepsake Cup','Play ball');
           const mat=disc(17.25,.038,10.55,.91,.065,0x166c64);
           disc(17.25,.079,10.55,.56,.04,0xffd158);
-          spot(mat.position.x,mat.position.z,'Play Keepsake Cup',go('practice.html?cup=1'),1.8);
+          spot(mat.position.x,mat.position.z,'Play Keepsake Cup',p=>invite(p,'Keepsake Cup','practice.html?cup=1&from=camp'),1.8);
         }
         const suns=save.games?.vault?.suns;
         if(Number.isInteger(suns)&&suns>=3&&suns<=8){
@@ -2201,7 +2372,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           }));
         }
         const trip=SQ.night.route(save);
-        desk(-9,12,0xa45233,'Games',trip?'Continue game night':'Pick a team game',go(trip?'index.html#night':'index.html#games'));
+        desk(-9,12,0xa45233,'Games',trip?'Continue game night':'Games to the left',trip?go('index.html#night'):()=>api.toast('Follow the arrows left. Stand in a gold ring and press Use.',3500));
         desk(9,12,0x3977a6,'Trails','Find keepsakes',go('index.html#trails'));
         echoCircle();
         // Four free places, including solo. Resting never captures the controls.
@@ -2527,9 +2698,13 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         if(query.get('nest')==='1')begin();
         const guide=api.storyPerson(0x386272,0xffbc68,1,{beard:true});guide.position.set(-4,0,10);api.add(guide);
         api.conversation({person:guide,speaker:'Keeper',label:'Talk to the camp keeper',clue(){
+          if(!testing){
+            const key=['scroll','locust','chariot'].find(k=>!save.arcade?.[k]?.found);
+            if(key)return {text:SQ.arcade.hint(key)};
+          }
           for(const [id,x,z,text] of [
             ['scroll',8,-2.1,'Want a jumping game? Follow the light to the rolled map by the library.'],
-            ['locust',-9.4,-2.33,'Follow the light to the giant sunflower to play The Hungry Locust.'],
+            ['locust',-9.4,-2.33,'Follow the light to the giant sunflower to play Harvest Wings.'],
             ['chariot',16.36,-.95,'Ready to race? Follow the light to the chariot at the flag.'],
             ['cave',-16.6,4.5,'Knock three times on the wooden door to open the Secret Arcade.']
           ])if(!save.arcade?.[id]?.found)return {text,at:[x,1,z]};
@@ -2999,14 +3174,14 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
     Object.assign(l,{id:'outing-arcade',title:'Secret Arcade',spawn:[0,4.4],time:'night',
       bounds:{minX:-9.1,maxX:9.1,minZ:-.47,maxZ:8.6},life:false,rim:false,horizon:false,
       groundColor:()=>0x61556f,artDirection:{checkpointSigns:false},
-      startMessage:'Walk up to a covered game to play or get a clue.',
+      startMessage:'Walk up to a game to play or get a clue.',
       music:{bpm:108,notes:[60,64,67,0,69,67,64,0,62,65,69,0,67,65,62,0],bass:[36,43,45,40,38,45,43,38]}});
   }else if(camp&&!game&&!chapter&&query.get('clue')==='cave'){
     l.spawn=[-15.1,5.3];l.startMessage='Keeper · Knock three times at the wooden door. Then step inside!';
   }else if(camp&&!game&&!chapter&&['scroll','locust','chariot'].includes(query.get('clue'))){
     const garden=query.get('clue')==='locust',race=query.get('clue')==='chariot';
     l.spawn=race?[17.8,-.65]:garden?[-8.1,-1.56]:[9.3,-1.56];
-    l.startMessage='Keeper · '+(race?'Try the little chariot at the flag!':garden?'Meet the locust at the sunflower!':'Unroll the map to play The Lost Scroll!');
+    l.startMessage='Keeper · '+(race?'Try the little chariot at the flag!':garden?'Meet the bird at the sunflower!':'Unroll the map to play The Lost Scroll!');
   }
   if(chapter&&!camp&&!game){
     const [,name,theme]=paths[key];
@@ -3357,7 +3532,7 @@ function keepsakePitch({T,api,S,state,actions,worlds,keepsakes,carving,mesh,box,
 function enterPaperAdventure(save){
   const S=SQ.state;
   if(save.arcade?.scroll?.found!==true){
-    LEVEL.startMessage='Look for a rolled map near the library at camp.';
+    LEVEL.startMessage=SQ.arcade.testing()?'Look for a rolled map near the library at camp.':SQ.arcade.hint('scroll');
     return;
   }
   const o={ink:[],pages:[],stamps:[],links:0,falls:0,best:0,finished:false};
@@ -3366,7 +3541,6 @@ function enterPaperAdventure(save){
     id:'bonus-scroll',key:'scroll',excursion:'secret',world:'Secret arcade',title:'The Lost Scroll',outing:o,
     spawn:[0,0],bounds:{minX:-5,maxX:128,minZ:-5,maxZ:5},time:'sunset',music,
     terrain:()=>-13,rim:false,horizon:false,life:false,approach:false,artDirection:{checkpointSigns:false},
-    allowApostle:SQ.chapters().some(c=>+c.id[0]>=6&&save.levels[c.id]?.done),
     introStory:null,startMessage:'Run right. Land on the red seals to open the scroll!',
     ending:{message:'You brought the painted city back to life!'},
     tasks:[{id:'pages',label:'Stamp the scroll',total:3},{id:'ink',label:'Ink drops · optional',total:12}],
@@ -3711,12 +3885,12 @@ function paperValley(api,o){
   };
 }
 
-// The Hungry Locust is a camp game. No plague narrative or chapter flags.
+// Harvest Wings is a camp game. No plague narrative or chapter flags.
 // Every dot is a garden tile. Adjacency drives movement, art and bird routes.
 function hungryGarden(save){
   const S=SQ.state;
   if(save.arcade?.locust?.found!==true){
-    LEVEL.startMessage='Look for a sunflower behind the camp wardrobe.';return;
+    LEVEL.startMessage=SQ.arcade.testing()?'Look for a sunflower behind the camp wardrobe.':SQ.arcade.hint('locust');return;
   }
   const rows=[
     '##.....###...##',
@@ -3747,7 +3921,7 @@ function hungryGarden(save){
       dist[v.id]=dist[u.id]+1;order.push(v);
     }
   }
-  const o={nodes,home,fruit,birds:[],bugs:[],tagged:new Set(),links:0,misses:0,
+  const o={nodes,home,fruit,swarms:[],flock:[],tagged:new Set(),links:0,misses:0,
     clock:0,glow:0,started:false,finished:false,eaten:0,total:nodes.length-home.length-fruit.length};
   const speed=6.6;
   function steer(actor,dt,pace,choose){
@@ -3771,10 +3945,10 @@ function hungryGarden(save){
     actor.at=tile;actor.to=actor.from=null;actor.u=0;actor.x=tile.x;actor.z=tile.z;
     actor.turn=null;actor.jump=0;actor.cool=0;actor.dir=3;
   }
-  function bugFor(p){
-    if(!o.bugs[p.slot]){
-      const model=gardenInsect(SQ.api,p.slot),bug={model,slot:p.slot,safe:2.4};
-      o.bugs[p.slot]=bug;reset(bug,home[p.slot]);SQ.api.add(model);
+  function birdFor(p){
+    if(!o.flock[p.slot]){
+      const model=gardenBird(SQ.api,p.slot),flyer={model,slot:p.slot,safe:2.4};
+      o.flock[p.slot]=flyer;reset(flyer,home[p.slot]);SQ.api.add(model);
       if(typeof CanvasRenderingContext2D!=='undefined'){
         const c=document.createElement('canvas');c.width=c.height=80;
         const r=c.getContext('2d');r.fillStyle='#183342';r.strokeStyle='#fff4c9';r.lineWidth=6;
@@ -3786,10 +3960,10 @@ function hungryGarden(save){
     }
     p.mesh.visible=p.shadow.visible=false;
     p.targetRing.visible=p.destRing.visible=false;
-    return o.bugs[p.slot];
+    return o.flock[p.slot];
   }
   function boardMove(p,input,dt){
-    const a=bugFor(p);
+    const a=birdFor(p);
     if(o.finished)return;
     const dx=input.mx,dz=input.mz;
     const dir=Math.hypot(dx,dz)<.22?null:Math.abs(dx)>Math.abs(dz)?dx>0?0:2:dz>0?1:3;
@@ -3814,10 +3988,10 @@ function hungryGarden(save){
     });
     p.pos.set(a.x,0,a.z);p.vel.set(0,0,0);p.onGround=!a.jump;
   }
-  function pursue(bird,bugs){
+  function pursue(bird,flock){
     const candidates=bird.at.paths.map((next,i)=>({next,i})).filter(u=>u.next);
     const away=o.glow>0;
-    const distances=v=>Math.min(...bugs.map(a=>v.dist[(a.to||a.at).id]));
+    const distances=v=>Math.min(...flock.map(a=>v.dist[(a.to||a.at).id]));
     let score=-Infinity,dir=0;
     for(const {next,i} of candidates){
       const trail=next===bird.from&&candidates.length>1?(away?.1:2.7):0;
@@ -3826,7 +4000,7 @@ function hungryGarden(save){
     }
     return dir;
   }
-  function animateBug(a){
+  function animateBird(a){
     const g=a.model,flap=g.userData.flap;
     const hop=Math.sin(a.jump/.53*Math.PI),bob=a.to&&!S.gentleMotion?Math.abs(Math.sin(a.u*Math.PI*2))*.13:0;
     g.position.set(a.x,.12+bob+(S.gentleMotion?.6:1.46)*hop,a.z);
@@ -3836,7 +4010,7 @@ function hungryGarden(save){
     g.userData.shield.material.color.setHex(o.glow>0?0xffdc3b:0xb3faff);
     g.userData.shield.position.y=-g.position.y+.19;
   }
-  function animateBird(b){
+  function animateSwarm(b){
     const g=b.model;
     g.position.set(b.x,.18+(S.gentleMotion?0:.18*Math.sin(o.clock*6+b.index)),b.z);
     g.rotation.y=Math.PI/2-b.dir*Math.PI/2;
@@ -3850,8 +4024,8 @@ function hungryGarden(save){
     for(const wing of g.userData.flap)wing.rotation.z=wing.userData.side*(rest?-.38:S.gentleMotion?.2:.2+.52*Math.sin(o.clock*10));
   }
   Object.assign(LEVEL,{
-    id:'bonus-locust',world:'Secret arcade',title:'The Hungry Locust',excursion:'secret',key:'locust',outing:o,
-    allowApostle:false,bounds:{minX:-23,maxX:23,minZ:-15,maxZ:15},spawn:[0,0],
+    id:'bonus-locust',world:'Secret arcade',title:'Harvest Wings',excursion:'secret',key:'locust',outing:o,
+    bounds:{minX:-23,maxX:23,minZ:-15,maxZ:15},spawn:[0,0],
     terrain:()=>0,groundColor:()=>0x517947,time:'day',life:false,rim:false,approach:false,horizon:false,
     artDirection:{checkpointSigns:false},introStory:null,finale:{},objective:()=>null,boardMove,
     music:{bpm:128,notes:[64,67,71,0,69,67,64,62,60,0,64,67,69,0,62,0,64,67,71,74,72,71,67,0,69,65,62,59,60,0,0,0],bass:[40,47,45,40,36,43,38,45,40,47,36,43,41,43,36,43]},
@@ -3859,20 +4033,21 @@ function hungryGarden(save){
       return nodes.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a);
     },
     tapDirection(p,goal){
-      const a=o.bugs[p.slot];if(!a)return [0,0];
+      const a=o.flock[p.slot];if(!a)return [0,0];
       const from=a.to||a.at;
       if(from===goal)return null;
       const dir=from.paths.findIndex(v=>v&&v.dist[goal.id]<from.dist[goal.id]);
       return directions[dir];
     },
-    startMessage:null,tasks:[{id:'garden',total:o.total,label:'Eat the garden leaves'}],
-    ending:{message:'The whole garden is clear!'},
+    startMessage:null,tasks:[{id:'garden',total:o.total,label:'Eat young locusts'}],
+    boardHelp:'You are birds. Eat young locusts to protect the crops. Jump over large swarms. Gold fruit lets everyone chase them.',
+    ending:{message:'Your flock protected the harvest!'},
     isComplete:()=>o.finished,
     boardHUD(){
-      const hint=o.finished?'Garden clear!':!o.started?'Move to eat · Jump over birds':
-        o.glow>0?(o.glow<=1.5?'Get ready to jump! ':o.tagged.size===3?'All birds tagged! ':o.tagged.size?'Tag unstarred birds! ':'Tag birds! ')+Math.ceil(o.glow)+'s':
-        o.clock<9?'Gold fruit lets you chase':'Jump over birds';
-      return '<b>Leaves '+o.eaten+'/'+o.total+'</b> · '+hint+' · Birds '+o.tagged.size+'/3';
+      const hint=o.finished?'Garden clear!':!o.started?'Fly to eat locusts · Jump over swarms':
+        o.glow>0?(o.glow<=1.5?'Get ready to jump! ':o.tagged.size===3?'All swarms caught! ':o.tagged.size?'Catch unstarred swarms! ':'Catch swarms! ')+Math.ceil(o.glow)+'s':
+        o.clock<9?'Gold fruit lets you chase':'Jump over swarms';
+      return '<b>Locusts '+o.eaten+'/'+o.total+'</b> · '+hint+' · Swarms '+o.tagged.size+'/3';
     },
     overheadView(s){
       const lens=s.camera;
@@ -3887,18 +4062,18 @@ function hungryGarden(save){
     build(api){
       gardenArt(api,rows,o,tile,unit);
       for(const [index,start] of [tile(0,3),tile(14,5),tile(7,8)].entries()){
-        const model=gardenBird(api),b={model,index,nest:start,wait:1.6+index*1.1};
-        reset(b,start);api.add(model);o.birds.push(b);animateBird(b);
+        const model=gardenInsect(api,index),b={model,index,nest:start,wait:1.6+index*1.1};
+        reset(b,start);api.add(model);o.swarms.push(b);animateSwarm(b);
       }
     },
-    onPlay(api){for(const p of api.players())animateBug(bugFor(p));},
+    onPlay(api){for(const p of api.players())animateBird(birdFor(p));},
     update(api,dt){
       const players=api.activePlayers();
       if(!players.length||o.finished)return;
-      const bugs=players.map(bugFor);
+      const flock=players.map(birdFor);
       if(o.started)o.clock+=dt;
       o.glow=Math.max(0,o.glow-dt);
-      for(const a of bugs){
+      for(const a of flock){
         const tile=a.u>.66?a.to:a.at;
         if(tile.leaf&&tile.leaf.visible&&Math.hypot(a.x-tile.x,a.z-tile.z)<.95){
           tile.leaf.visible=false;o.eaten++;api.task('garden');
@@ -3907,25 +4082,25 @@ function hungryGarden(save){
         if(tile.apple&&tile.apple.visible&&Math.hypot(a.x-tile.x,a.z-tile.z)<1.01){
           tile.apple.visible=false;tile.ready=o.clock+19;o.glow=6;o.giver=a.slot;
           api.bell(1);api.bell(2,.12);
-          for(const b of o.birds)if(b.to&&!b.wait){
+          for(const b of o.swarms)if(b.to&&!b.wait){
             [b.at,b.to]=[b.to,b.at];b.u=1-b.u;b.dir=(b.dir+2)%4;
           }
         }
       }
       for(const tile of fruit){
-        if(!tile.apple.visible&&o.clock>=tile.ready&&!bugs.some(a=>a.at===tile))tile.apple.visible=true;
+        if(!tile.apple.visible&&o.clock>=tile.ready&&!flock.some(a=>a.at===tile))tile.apple.visible=true;
         if(!S.gentleMotion)tile.apple.position.y=.68+.13*Math.sin(o.clock*4+tile.id);
       }
-      for(const b of o.birds){
+      for(const b of o.swarms){
         if(o.started)b.wait=Math.max(0,b.wait-dt);
         if(!b.wait){
-          steer(b,dt,o.glow?2.72:3.26+.24*b.index+o.eaten/o.total*.63,bird=>pursue(bird,bugs));
-          for(const a of bugs){
+          steer(b,dt,o.glow?2.72:3.26+.24*b.index+o.eaten/o.total*.63,bird=>pursue(bird,flock));
+          for(const a of flock){
             if(Math.hypot(a.x-b.x,a.z-b.z)>1.14)continue;
             if(o.glow>0){
               if(!o.tagged.has(b.index)){
                 o.tagged.add(b.index);
-                // Each new bird adds one more note to the same little call.
+                // Each new swarm adds one more note to the same little call.
                 for(let i=0;i<o.tagged.size;i++)api.bell(i,.115*i);
               }else api.bell(b.index);
               if(a.slot!==o.giver)o.links++;
@@ -3938,24 +4113,24 @@ function hungryGarden(save){
             players.find(p=>p.slot===a.slot).pos.set(a.x,0,a.z);
           }
         }
-        animateBird(b);
+        animateSwarm(b);
       }
-      for(const a of bugs){
-        animateBug(a);
-        // Offset overlapping locusts just enough to keep everyone's marker visible.
-        const group=bugs.filter(q=>Math.hypot(q.x-a.x,q.z-a.z)<1.18);
+      for(const a of flock){
+        animateBird(a);
+        // Offset overlapping birds just enough to keep everyone's marker visible.
+        const group=flock.filter(q=>Math.hypot(q.x-a.x,q.z-a.z)<1.18);
         if(group.length>1){
           a.model.position.x+=.72*(group.indexOf(a)-(group.length-1)*.5);
           a.model.scale.setScalar(.83);
         }else a.model.scale.setScalar(1);
         if(a.model.userData.tag){
-          a.model.userData.tag.visible=bugs.length>1;
+          a.model.userData.tag.visible=flock.length>1;
           a.model.userData.tag.position.set(a.model.position.x+.67,1.9,a.model.position.z+.61);
         }
       }
       if(o.eaten===o.total){
         o.finished=true;
-        for(const a of bugs)api.puff(a.x,1,a.z,0xffce50,12);
+        for(const a of flock)api.puff(a.x,1,a.z,0xffce50,12);
       }
     }
   });
@@ -3980,7 +4155,7 @@ function gardenKit(api){
 }
 function gardenInsect(api,slot){
   const {T,oval,ring}=gardenKit(api),g=new T.Group();
-  const c=[0x1478f2,0xff9137,0x8848ea,0x11bfaa][slot],ink=0x172e3c;
+  const plume=api.mat(0xb82c3e).clone(),c=plume,ink=0x172e3c;
   const flap=[];
   oval(g,ink,0,.46,-.2,.53,.36,.84);
   oval(g,c,0,.53,-.2,.47,.38,.82);
@@ -3999,24 +4174,7 @@ function gardenInsect(api,slot){
   const base=oval(g,0xfff4bf,0,.108,0,.88,.06,.91);
   oval(g,c,0,.955,-.18,.337,.062,.567);
   for(let i=0;i<3;i++)oval(g,0xfff1be,0,1.02,-.12-i*.18,.192-i*.03,.023,.045);
-  const shield=ring(g,1.044,0xffd957,.21);
-  g.userData={flap,shield,base};g.name='locust-'+slot;
-  return g;
-}
-function gardenBird(api){
-  const {T,oval,ring}=gardenKit(api),g=new T.Group();
-  const plume=api.mat(0xc3373c).clone(),flap=[];
-  oval(g,plume,0,.64,0,.51,.46,.74);
-  oval(g,0x342a3a,0,.86,.35,.48,.36,.42);
-  oval(g,0xff9c2e,0,.72,.86,.21,.15,.33);
-  oval(g,plume,0,.73,-.74,.23,.13,.42);
-  for(const sd of [-1,1]){
-    const wing=oval(g,plume,sd*.67,.72,-.07,.62,.15,.36);flap.push(wing);
-    wing.userData.side=sd;
-    oval(g,0xfff8de,sd*.244,1.098,.53,.139,.11,.126);
-    oval(g,0x151624,sd*.244,1.17,.589,.068,.064,.059);
-  }
-  // A gold star stays on each bird already counted, even after it returns.
+  // A gold star stays on each swarm already counted, even after it returns.
   const shape=new T.Shape();
   for(let i=0;i<10;i++){
     const r=i%2?.23:.49,t=i*Math.PI/5;
@@ -4029,9 +4187,26 @@ function gardenBird(api){
     m.rotation.x=-Math.PI/2;m.scale.setScalar(size);m.position.set(0,h,-.24);star.add(m);
   }
   g.add(star);
-  g.userData={flap,plume,star,halo:ring(g,.79,0xff5764,.06)};
-  g.name='garden-bird';return g;
+  g.userData={flap,plume,star,halo:ring(g,.79,0xff5764,.06)};g.name='locust-swarm-'+slot;
+  return g;
 }
+function gardenBird(api,slot=0){
+  const {T,oval,ring}=gardenKit(api),g=new T.Group();
+  const plume=api.mat([0x127eed,0xff8821,0x9940e7,0x0bbcab][slot]).clone(),flap=[];
+  oval(g,plume,0,.64,0,.51,.46,.74);
+  oval(g,0x342a3a,0,.86,.35,.48,.36,.42);
+  oval(g,0xff9c2e,0,.72,.86,.21,.15,.33);
+  oval(g,plume,0,.73,-.74,.23,.13,.42);
+  for(const sd of [-1,1]){
+    const wing=oval(g,plume,sd*.67,.72,-.07,.62,.15,.36);flap.push(wing);
+    wing.userData.side=sd;
+    oval(g,0xfff8de,sd*.244,1.098,.53,.139,.11,.126);
+    oval(g,0x151624,sd*.244,1.17,.589,.068,.064,.059);
+  }
+  const shield=ring(g,1.044,0xffd957,.21);
+  g.userData={flap,shield,plume};g.name='harvest-bird-'+slot;return g;
+}
+
 function gardenArt(api,rows,o,tile,unit){
   const {T,oval,block,ring}=gardenKit(api),fixed=new T.Group();
   const soil=[0xe7be80,0xe7bd81,0xe6b777],grass=[0x378762,0x296d58,0x3b9066];
@@ -4058,9 +4233,11 @@ function gardenArt(api,rows,o,tile,unit){
         ring(apple,.84,0xfffc9b,-.32);
       }else{
         const leaf=node.leaf=new T.Group();leaf.position.set(x,.295,z);leaf.rotation.y=(i+j)%2?.73:-.73;api.add(leaf);
-        oval(leaf,0x174d32,0,0,0,.31,.11,.493);
-        oval(leaf,0x8cdb39,0,.074,0,.245,.106,.413);
-        block(leaf,0x376537,0,.179,.1,.043,.034,.63);
+        // Each nymph has a yellow back, two long hind legs and a dark head.
+        oval(leaf,0xbe6822,0,0,0,.265,.16,.45);
+        oval(leaf,0xffd344,0,.105,-.055,.196,.118,.35);
+        oval(leaf,0x473324,0,.09,.334,.21,.17,.196);
+        for(const d of [-1,1])block(leaf,0x5d4522,d*.29,.065,-.035,.074,.07,.49).rotation.y=-d*.51;
       }
     }else{
       block(fixed,0x174c40,x,.37,z,unit,.48,unit);
@@ -4108,7 +4285,7 @@ function gardenArt(api,rows,o,tile,unit){
 // Each gate is crossed once even at full gallop or on a slow frame.
 function chariotChampions(save){
   if(save.arcade?.chariot?.found!==true){
-    LEVEL.startMessage='Find the little chariot beyond the library at camp.';return;
+    LEVEL.startMessage=SQ.arcade.testing()?'Find the little chariot beyond the library at camp.':SQ.arcade.hint('chariot');return;
   }
   const S=SQ.state,T=SQ.api.THREE,TAU=Math.PI*2,laps=3,rx=14,rz=8;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -4241,7 +4418,7 @@ function chariotChampions(save){
   }
   Object.assign(LEVEL,{
     id:'bonus-chariot',world:'Secret arcade',title:'Chariot Champions',key:'chariot',excursion:'secret',outing:o,
-    allowApostle:false,life:false,rim:false,horizon:false,approach:false,time:'day',
+    life:false,rim:false,horizon:false,approach:false,time:'day',
     spawn:[0,8],bounds:{minX:-22,maxX:22,minZ:-15,maxZ:15},terrain:()=>0,groundColor:()=>0xd19754,
     introStory:null,startMessage:null,objective:()=>null,finale:{},artDirection:{checkpointSigns:false},
     tasks:[{id:'race',total:laps,label:'Race around the city'}],isComplete:()=>o.finished,
@@ -4499,4 +4676,240 @@ function cityCircuit(api,o){
     oval(stage,i%4<2?0xd68e51:0xf4c47f,r.x,.114,r.z,.088,.015,.067);
   }
   api.scenery(stage);
+}
+
+
+// Read the landing circles, then run together or split the sky between players.
+function starfall(save){
+  if(!save.arcade?.starfall?.found){LEVEL.startMessage='Find all three game doors to open Starfall.';return;}
+  const o={drops:[],caught:0,streak:0,best:0,round:0,finished:false,rest:1.2};
+  const lanes=[-6,-3,0,3,6],gold=0xffcc39,blue=0x397893;
+  Object.assign(LEVEL,{
+    id:'bonus-starfall',title:'Starfall',world:'Secret arcade',excursion:'secret',key:'starfall',outing:o,
+    time:'night',bounds:{minX:-9,maxX:9,minZ:-5,maxZ:6},spawn:[0,2],terrain:()=>0,
+    groundColor:(x,z)=>Math.abs(x%3)<.12?0x477ca0:0x263457,
+    rim:false,life:false,horizon:false,approach:false,artDirection:{checkpointSigns:false},
+    startMessage:'Run to a gold circle before its star lands. Catch 12 together!',
+    music:{bpm:124,notes:[60,67,72,76,74,72,67,64,62,69,74,77,76,74,69,67],bass:[36,43,40,43,38,45,41,43]},
+    tasks:[{id:'sky',label:'Catch falling stars',total:12,icon:'⭐'}],
+    playHint(){return 'Streak '+o.streak+' · Best '+o.best+' · Stand inside the gold ring';},
+    introStory:null,ending:{message:'You filled the night sky!'},finale:{},isComplete:()=>o.finished&&o.rest<=0,
+    objective(){return null;},
+    build(api){
+      const T=api.THREE;
+      function put(shape,c,x,y,z){
+        const m=new T.Mesh(shape,new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);api.add(m);return m;
+      }
+      for(let i=0;i<12;i++)o.drops.push(put(new T.OctahedronGeometry(.33),blue,i*1.2-6.6,2.9+Math.cos(i*.57)*.52,-4.4));
+      for(let i=0;i<5;i++){
+        const x=lanes[i],ring=put(new T.TorusGeometry(1.32,.095,6,32),blue,x,.09,0);
+        ring.rotation.x=Math.PI/2;
+        const star=new T.Shape();
+        for(let j=0;j<10;j++){
+          const a=Math.PI*j/5,r=j%2?.37:.8;
+          star[j?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r);
+        }
+        star.closePath();
+        const token=put(new T.ExtrudeGeometry(star,{depth:.15,bevelEnabled:false}),gold,x,6,0);
+        token.visible=false;
+        (o.lanes??=[]).push({ring,token,x});
+      }
+      api.camZone({minX:-10,maxX:10,minZ:-6,maxZ:7,height:10,back:17,focus:[0,1,0],pull:1});
+    },
+    update(api,dt){
+      o.rest-=dt;if(o.finished||o.rest>0)return;
+      if(!o.active){
+        const lane=[2,1,3,4,2,0,1,4,3,0,2,4,1,3,0][o.round++%15];
+        o.active=o.lanes[lane];o.active.token.visible=true;o.active.ring.material.color.setHex(gold);
+        o.duration=2.9-.075*o.caught;o.left=o.duration;
+      }
+      const {token,ring,x}=o.active;
+      o.left-=dt;token.position.y=.9+5.2*Math.max(0,o.left/o.duration);
+      token.rotation.z=o.left*.9;
+      if(o.left>0)return;
+      const caught=api.activePlayers().some(p=>Math.hypot(p.pos.x-x,p.pos.z)<1.65);
+      if(caught){
+        o.drops[o.caught++].material.color.setHex(gold);o.best=Math.max(o.best,++o.streak);
+        api.bell((o.caught-1)%7);api.task('sky');api.puff(x,1,0,gold,10);
+      }else{o.streak=0;api.toast('Missed! Your stars are safe.',950);}
+      ring.material.color.setHex(blue);token.visible=false;o.active=null;
+      o.finished=o.caught===12;o.rest=o.finished?1.3:.24;
+    }
+  });
+}
+// A garden puzzle for one to four birds. Bursts travel along open furrows,
+// stop at stone, break one tangle and trigger nearby pods. No friendly fire.
+function seedburst(save){
+  if(!save.arcade?.locust?.found){LEVEL.startMessage=SQ.arcade.hint('locust');return;}
+  const map=[
+    'F..*.**.*...F',
+    '.#.#.#.#.#.#.',
+    '**..*...*..**',
+    '.#*#.#.#.#*#.',
+    '..*.......*..',
+    '.#*#.#.#.#*#.',
+    '**..*...*..**',
+    '.#.#.#.#.#.#.',
+    'F...*.*.*.*.F'
+  ];
+  const o={field:[],team:[],pods:[],blooms:0,chain:0,best:0,clock:0,finished:false,spiders:[]};
+  const dirs=[[1,0],[0,1],[-1,0],[0,-1]],cell=(i,j)=>o.field[j]?.[i];
+  const step=(c,d)=>cell(c.i+dirs[d][0],c.j+dirs[d][1]);
+  const clear=c=>c&&!c.wall&&!c.briar;
+  const size=2.15;
+  function join(p){
+    p.mesh.visible=p.shadow.visible=p.targetRing.visible=p.destRing.visible=false;
+    let a=o.team[p.slot];
+    if(!a){
+      const model=gardenBird(SQ.api,p.slot);SQ.api.add(model);
+      model.scale.setScalar(.87);
+      a=o.team[p.slot]={model,at:cell([5,7,5,7][p.slot],[4,4,3,5][p.slot]),u:0,slow:0};
+    }
+    return a;
+  }
+  function reach(origin){
+    const out=[origin];
+    for(let d=0;d<4;d++){
+      let c=origin;
+      for(let i=0;i<3;i++){
+        c=step(c,d);if(!c||c.wall)break;
+        out.push(c);if(c.briar)break;
+      }
+    }
+    return out;
+  }
+  function plant(p,a){
+    const at=a.u>.5?a.to:a.at;
+    if(at.pod||o.pods.some(b=>b.owner===p.slot))return;
+    const pod=at.pod={at,owner:p.slot,left:1.65};
+    o.pods.push(pod);at.seed.visible=true;SQ.api.sfx('pickup');
+  }
+  function burst(api,pod){
+    if(!pod.at.pod)return;
+    const at=pod.at;at.pod=null;at.seed.visible=false;
+    o.pods.splice(o.pods.indexOf(pod),1);
+    o.chain++;o.best=Math.max(o.best,o.chain);api.bell(Math.min(3,o.chain-1));
+    for(const c of reach(at)){
+      c.flash=.48;
+      if(c.briar){c.briar.visible=false;c.briar=null;api.puff(c.x,.54,c.z,0xffd05a,6);}
+      if(c.flower&&!c.lit){
+        c.lit=true;c.flower.scale.setScalar(1.2);c.flower.children.forEach(m=>m.material=api.mat(0xffcd32));
+        c.flower.children[0].material=api.mat(0x8f401a);
+        o.blooms++;api.task('grow');api.puff(c.x,1,c.z,0xffee99,12);
+      }
+      for(const bug of o.spiders)if(bug.at===c){bug.rest=4;bug.model.visible=false;}
+      if(c.pod)burst(api,c.pod);
+    }
+  }
+  function boardMove(p,input,dt){
+    const a=join(p);if(o.finished)return;
+    if(input.jumpP||input.act)plant(p,a);
+    const x=input.mx||0,z=input.mz||0;
+    const d=Math.hypot(x,z)<.22?-1:Math.abs(x)>Math.abs(z)?x>0?0:2:z>0?1:3;
+    if(d>=0&&!a.to&&clear(step(a.at,d))){a.to=step(a.at,d);a.model.rotation.y=Math.PI/2-d*Math.PI/2;}
+    a.slow=Math.max(0,a.slow-dt);
+    if(a.to){
+      a.u+=dt*(a.slow?1.9:3.8);
+      if(a.u>=1){a.at=a.to;a.to=null;a.u=0;}
+    }
+    const to=a.to||a.at;
+    p.pos.set(a.at.x+(to.x-a.at.x)*a.u,0,a.at.z+(to.z-a.at.z)*a.u);
+    p.vel.set(0,0,0);p.onGround=true;
+    const stacked=o.team.filter(q=>q.at===a.at);
+    a.model.position.set(p.pos.x+(stacked.indexOf(a)-(stacked.length-1)/2)*.55,.29,p.pos.z);
+    a.model.userData.shield.visible=a.slow>0;
+    for(const wing of a.model.userData.flap)wing.rotation.z=wing.userData.side*(SQ.state.gentleMotion?.22:.25+.43*Math.sin(o.clock*11));
+  }
+  Object.assign(LEVEL,{
+    id:'bonus-seedburst',startMessage:null,world:'Secret arcade',title:'Seedburst',key:'seedburst',excursion:'secret',outing:o,
+    bounds:{minX:-19,maxX:19,minZ:-14,maxZ:14},spawn:[0,0],terrain:()=>0,groundColor:()=>0x214d44,
+    time:'day',life:false,rim:false,approach:false,horizon:false,artDirection:{checkpointSigns:false},
+    introStory:null,finale:{},objective:()=>null,boardMove,
+    tasks:[{id:'grow',label:'Bloom the four corner flowers',total:4}],isComplete:()=>o.finished,
+    ending:{message:'Four flowers in bloom. The whole flock shares the win!'},
+    boardHelp:'Jump or Use plants a pod. Its cross-shaped burst clears thorns, stuns pests and blooms the four corner flowers. Chain pods together. Friends are always safe.',
+    boardHUD:()=>'<b>Flowers '+o.blooms+'/4</b> · Jump plants a pod · Bloom every corner'+(o.best>1?' · Chain ×'+o.best:''),
+    music:{bpm:132,notes:[60,64,67,72,0,69,67,64,62,65,69,74,0,72,67,64],bass:[36,40,41,43]},
+    overheadView(s){
+      const cam=s.camera,f=Math.tan(cam.fov*Math.PI/360),distance=Math.max(13,17.75/cam.aspect)/f;
+      s.camTarget??=new THREE.Vector3();s.camTarget.set(0,0,0);
+      cam.position.set(0,distance,distance*.14+.8);cam.lookAt(0,0,.8);cam.updateMatrixWorld();return 0;
+    },
+    tapCell(x,z){return cell(Math.round(x/size)+6,Math.round(z/size)+4);},
+    tapDirection(p,goal){
+      const a=o.team[p.slot];if(!a||!clear(goal))return null;
+      const start=a.to||a.at,queue=[{at:start}],seen=new Set([start]);
+      for(const v of queue){
+        if(v.at===goal)return dirs[v.first]||null;
+        dirs.forEach((_,d)=>{const c=step(v.at,d);if(clear(c)&&!seen.has(c)){seen.add(c);queue.push({at:c,first:v.first??d});}});
+      }
+      return null;
+    },
+    build(api){
+      const {T,oval,block,ring}=gardenKit(api),base=new T.Group();
+      block(base,0xf4b54e,0,.04,0,28.65,.08,20.05);
+      for(const [j,row] of map.entries()){
+        const line=[];o.field.push(line);
+        for(const [i,ch] of [...row].entries()){
+          const x=(i-6)*size,z=(j-4)*size,c={x,z,i,j,wall:ch==='#',flash:0};line.push(c);
+          block(base,(i+j)%2?0x699f5b:0x80b168,x,.113,z,2.14,.08,2.14);
+          if(c.wall){
+            block(base,0x354559,x,.5,z,2,.82,2);block(base,0x627e90,x,1,z,1.88,.23,1.88);
+            block(base,0x92abba,x,1.13,z,.55,.08,.55).rotation.y=.785;continue;
+          }
+          const root=new T.Group();root.position.set(x,.16,z);api.add(root);
+          if(ch==='*'){
+            const briar=c.briar=new T.Group();root.add(briar);
+            for(let k=0;k<4;k++)block(briar,k%2?0x9e4725:0x6a321e,0,.24+k*.13,0,.42,.31,1.98).rotation.y=k*.78;
+            oval(briar,0xf79839,0,.93,0,.4,.26,.4);
+          }
+          if(ch==='F'){
+            const f=c.flower=new T.Group();root.add(f);
+            oval(f,0x7c245f,0,.62,0,.42,.25,.42);
+            for(let k=0;k<8;k++)oval(f,0xffb9de,.53*Math.cos(k*.785),.45,.53*Math.sin(k*.785),.33,.16,.33);
+            ring(root,1,0xfff7da,.08);
+          }
+          c.signal=block(root,api.mat(0xffe18d).clone(),0,.045,0,2.08,.05,2.08);c.signal.visible=false;
+          const seed=c.seed=new T.Group();root.add(seed);seed.visible=false;
+          oval(seed,0x493181,0,.61,0,.65,.58,.65);oval(seed,0xffdf67,0,1.09,0,.29,.34,.29);
+          ring(seed,.91,0xffb738,.23);
+        }
+      }
+      api.scenery(base);
+      for(const [x,z] of [[1,0],[11,8]]){
+        const model=gardenInsect(api,0);model.scale.setScalar(.78);api.add(model);
+        o.spiders.push({model,at:cell(x,z),dir:0,t:0,rest:0});
+      }
+    },
+    onPlay(api){for(const p of api.players())boardMove(p,{},0);},
+    update(api,dt){
+      if(o.finished)return;
+      o.clock+=dt;
+      for(const pod of [...o.pods]){
+        if(!pod.at.pod)continue;
+        pod.left-=dt;
+        if(pod.left<=0){o.chain=0;burst(api,pod);continue;}
+        if(!SQ.state.gentleMotion)pod.at.seed.scale.setScalar(1+.12*Math.sin(12*pod.left));
+      }
+      const warning=new Set(o.pods.flatMap(p=>reach(p.at)));
+      for(const row of o.field)for(const c of row)if(!c.wall){
+        c.flash=Math.max(0,c.flash-dt);c.signal.visible=c.flash>0||warning.has(c);
+        if(c.signal.visible)c.signal.material.color.setHex(c.flash?0xfff692:0xd3a057);
+      }
+      for(const b of o.spiders){
+        if(b.rest>0){b.rest-=dt;continue;}
+        b.model.visible=true;b.t+=dt;
+        if(b.t>.55){
+          b.t=0;
+          for(const turn of [1,0,3,2]){
+            const d=(b.dir+turn)%4,n=step(b.at,d);
+            if(clear(n)){b.at=n;b.dir=d;break;}
+          }
+        }
+        b.model.position.set(b.at.x,.32,b.at.z);b.model.rotation.y=Math.PI/2-b.dir*Math.PI/2;
+        for(const a of o.team)if(a.at===b.at)a.slow=.9;
+      }
+      o.finished=o.blooms===4;
+    }
+  });
 }

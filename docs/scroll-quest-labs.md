@@ -1,6 +1,6 @@
 # Scroll Quest in Faith Sparks Labs
 
-Scroll Quest is a Beta Labs product at `/labs/scroll-quest`. Its play page opens the unmodified standalone full-edition release in a same-origin iframe, with a persistent route back to Labs. The browser bundle contains eight worlds and 54 chapters. Keyboard/gamepad play and existing tablet touch controls are retained; phone/WebSocket controllers remain disabled by the release metadata.
+Scroll Quest is a Beta Labs product at `/labs/scroll-quest`. Its play page opens the unmodified standalone full-edition release in a same-origin iframe, with a persistent route back to Labs. The browser bundle contains eight worlds and 58 chapters. Keyboard/gamepad play and existing tablet touch controls are retained; phone/WebSocket controllers remain disabled by the release metadata.
 
 ## Release ownership and updates
 
@@ -27,7 +27,7 @@ Saves remain local to the browser and Faith Sparks account. There is no cloud pr
 
 ## Verification
 
-Python tests cover the release manifest, all 54 chapter responses, bootstrap ordering, protected nested assets, signed-out and nonmember requests, path rejection, and audio range handling. The browser check uses the actual Flask Labs gate on a loopback-only test server. It renders representative chapters, checks soft-shadow textures, switches account cookies with an old game still open, verifies save isolation/restoration and membership revocation, and checks the narrow-screen shell. The fixture server is never enabled by the production app.
+Python tests cover the release manifest, all 58 chapter responses, bootstrap ordering, protected nested assets, signed-out and nonmember requests, path rejection, and audio range handling. The browser check uses the actual Flask Labs gate on a loopback-only test server. It renders representative chapters, checks soft-shadow textures, switches account cookies with an old game still open, verifies save isolation/restoration and membership revocation, and checks the narrow-screen shell. The fixture server is never enabled by the production app.
 
 The upstream 0.2.1 game passed 8,280 automated checks before this integration. Website-specific checks are separate from that game suite. Test the deployed page under a real member account after rollout; a Git push alone does not prove the live hosting service has deployed the new commit.
 

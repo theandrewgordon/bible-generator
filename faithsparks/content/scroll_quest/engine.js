@@ -219,6 +219,7 @@
     '6-1':[65,86,'dorian'],'6-2':[67,90,'dorian'],'6-3':[63,96,'major'],'6-4':[65,96,'major'],'6-5':[67,104,'major'],'6-6':[63,96,'major'],
     '7-1':[60,80,'minor'],'7-2':[62,84,'minor'],'7-3':[58,76,'minor'],'7-5':[62,76,'minor'],'7-5-joy':[62,108,'major'],
     '8-1':[62,104,'major'],'8-2':[64,108,'major'],'8-3':[60,100,'major'],'8-4':[62,104,'major'],'8-5':[64,94,'dorian'],'8-6':[60,86,'dorian'],'8-7':[62,104,'major'],'8-8':[64,108,'major'],'8-9':[60,100,'major'],
+    '8-10':[62,84,'dorian'],'8-11':[65,88,'major'],'8-12':[60,108,'major'],'8-13':[62,76,'minor'],
   };
   const scales={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10]};
   // Chord degrees from the arrangements in tools/compose-storybook.py.
@@ -851,7 +852,7 @@
     UI.pause = el('div', { class: 'sq-overlay hidden' });
     UI.results = el('div', { class: 'sq-overlay sq-results hidden' });
     UI.gameover = el('div', { class: 'sq-overlay hidden', id: 'sq-gameover' });
-    UI.gameover.onclick = e => { const b=e.target.closest('button');if(!b)return;if(b.dataset.act==='retry')SQ.restart();else if(b.dataset.act==='menu')goMenu(); };
+    UI.gameover.onclick=e=>{if(e.target.closest('[data-act="retry"]'))retryTeam();};
     UI.story = el('div', { class: 'sq-overlay sq-reading hidden' });
     UI.story.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
@@ -976,10 +977,11 @@
     if(S.stoneHelp)h+='<div class="small">'+esc(S.stoneHelp)+'</div>';
     if(S.ringHint)h+='<div class="row" style="color:#bbf7d0">'+esc(S.ringHint)+'</div>';
     if (S.finaleStarted && !S.finaleDone && S.finishMarker) {
-      const ps = api.walkingParty(), n = ps.filter((p) => !p.bubble && L.finale.inZone(p)).length;
+      const ps=api.walkingParty(),n=ps.filter(p=>p.finishPage).length,m=S.finishMarker;
       if(!S.finaleT){
         const jump=ps.map(p=>touchPrompt(p)?'Jump':p.device==='kb1'?'Space':p.device==='kb2'?'Enter':'A');
-        h+='<div class="row">Finish · '+(n<ps.length&&ps.length>1?'Gather at the Bible '+n+'/'+ps.length:'Jump onto the Bible stand ('+[...new Set(jump)].join(' / ')+')')+'</div>';
+        h+='<div class="row">Finish · '+(n?n+'/'+ps.length+' on the Bible · '+Math.ceil(m.wait)+'s':'Jump onto a Bible page ('+[...new Set(jump)].join(' / ')+')')+'</div>';
+        if(n&&m.bonus)h+='<div class="small">Team page bonus +'+m.bonus+'</div>';
         const left=S.fragments.length-S.fragCount;
         if(left>0||S.gold&&!S.goldGot)h+='<div class="small">Still to find · '+[left>0?left+(left===1?' scroll piece':' scroll pieces'):'',S.gold&&!S.goldGot?'Golden Scroll':''].filter(Boolean).join(' · ')+'</div>';
       }
@@ -1006,19 +1008,20 @@
     if (d && d.indexOf('gp') === 0) return 'Controller ' + (+d.slice(2) + 1) + ': A jump • hold X run • Y use / special • B pick up / call people • Shepherd calls animals • LB / RB characters • LT cheer • RT share • L3 catch up • right stick camera • R3 recenter';
     if (d === 'vpt') return 'Touch screen: ' + (touchMode() === 'tap' ? 'tap where to go' : 'stick + JUMP / ACT');
     if (d && d.indexOf('vpn') === 0) return '📱 Phone: JUMP jump • ACT action • 👋 share';
-    return 'Press A on a controller, E (WASD keys) or Enter (arrow keys) to join';
+    return (S.players[0].device==='kb1'?'X on a controller':'A on a spare controller')+' or Enter (arrow keys) to join';
   }
   function buildLobby(L) {
     const intro = (L.intro || []).map((v) => '<div class="sq-v">“' + esc(v.text) + '”</div><div class="sq-r">— ' + esc(v.ref) + ' (KJV)</div>').join('');
     UI.lobby.innerHTML =
       '<div class="sq-scroll"><div class="sq-tag">Scroll Quest • ' + esc(L.world) + '</div><div class="sq-h">' + esc(L.title) + '</div>' + lobbyTrip(L) + intro +
+      '<div class="sq-tag" data-pad-help style="letter-spacing:0;text-transform:none"></div>'+
       '<div class="sq-slots"></div><div class="sq-phones" style="display:none;gap:14px;align-items:center;margin:8px 0;font-size:14px"></div>' +
-      '<details class="sq-help"><summary>Controls and how to join</summary><b>Join:</b> press A on a controller (the first controller becomes Player 1). Keyboard players join with <b>E</b> (WASD) or <b>Enter</b> (arrows). <b>Change character:</b> ◀ ▶ (A/D, ←/→ or D-pad). ' +
+      '<details class="sq-help"><summary>Controls and how to join</summary><b>Join:</b> A selects the first controller for P1. To keep P1 on keys, press X on the new controller. During play, Start on a spare controller takes P1 from keys. A adds a friend. K returns P1 to unused WASD keys. Keyboard players join with <b>E</b> (WASD) or <b>Enter</b> (arrows). <b>Change character:</b> ◀ ▶ (A/D, ←/→ or D-pad). ' +
       '<b>In game:</b> A jumps. Hold X to run. Y uses nearby puzzles and character actions. B picks up / puts down items; with nothing to pick up, B calls people (or lifts / throws a friend). Only the Shepherd can call animals. LT cheers; RT shares equipment. Keyboard / phone ACTION still does the nearest job. ' +
       '<b>Stand still and use Trick.</b> Shepherd jumps higher on the next jump. Fisherman opens a net. Scribe points to a scroll and can read violet notes under loose stones. Apostle shares a heart once per outing. Builder opens the trail bridge.<br>'+
       '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll. Jump during a roll, then jump as you land twice for a high third leap. Trick in the air pounds down. Pound together to stop a charging animal for a moment. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net. With a shield, brace to spring each friend up once. With sandals, aim and press Jump again in the air to dash. Stand beside a friend and cheer for a high five. While riding, use Trick to gallop. Follow close behind to gallop together.<br>Solve supply-cache clues for equipment: one copy per player. Gather at the Bible and jump onto the green stand to finish. '+
       (scoreFor(L)&&!L.practice&&L.id!=='7-5'?'<br><b>Build the band.</b> Jump together side by side or chain jumps after a roll. Each new part plays for eight beats.<br>':'')+
-      (L.boardHelp?L.boardHelp+' ':L.overheadView?'Move to steer. Jump over birds. The garden stays in view. ':L.sideView?'The camera follows the scroll. Move left and right, then jump to bounce on the ink. ':'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. ')+
+      (L.boardHelp?L.boardHelp+' ':L.overheadView?'Fly along paths and jump over swarms. ':L.sideView?'The camera follows the scroll. Move left and right, then jump to bounce on the ink. ':'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. ')+
       'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</details>' +
       '<div class="sq-tag" style="text-transform:none;letter-spacing:0;margin:8px 0">Adventure: 2 hearts, 5 shared lives + 1 per teammate. Hits use up equipment; pits cost a life. Checkpoints restore hearts. Practice gives unlimited retries.</div>'+
       '<button class="sq-big" data-act="challenge" '+(L.practice?'disabled':'')+'>'+(L.practice||setting('challenge')==='practice'?'🌱 Practice: unlimited retries':'♥ Adventure: hearts and shared lives')+'</button><br>'+
@@ -1042,13 +1045,19 @@
   function renderLobby() {
     const box = UI.lobby.querySelector('.sq-slots');
     if (!box) return;
+    const help=UI.lobby.querySelector('[data-pad-help]');
+    if(help)help.textContent=(S.players[0].device==='kb1'?
+      'Start / + · Play as P1   |   X · Add a controller friend and keep P1 on keys':
+      'Start / + · Play   |   A on another controller · Add a friend')+
+      (api.players().length===ROLES.length?' · Every character is taken. Leave a spot to change.':' · One player per character');
+    const full=S.players.filter(p=>p.joined).length===ROLES.length;
     box.innerHTML = S.players.map((p, i) => {
       const r = p.role;
       return '<div class="sq-slot ' + (p.joined ? 'on' : '') + '" style="' + (p.joined ? 'border-color:' + r.css : '') + '">' +
         '<div><div class="n">Player ' + (i + 1) + (p.joined ? ' ✓' : '') + '</div>' +
         castCard(p)+'<div class="r" style="color:' + r.css + '">' + r.name + '</div><div class="tr">' + r.trait + '</div></div>' +
         '<div><div class="dv">' + deviceName(p.joined ? p.device : null) + '</div>' +
-        '<button class="sq-btn" aria-label="Previous character" data-act="prev" data-i="' + i + '">◀</button><button class="sq-btn" aria-label="Next character" data-act="next" data-i="' + i + '">▶</button>' +
+        '<button class="sq-btn" '+(full?'disabled ':'')+'aria-label="Previous character" data-act="prev" data-i="' + i + '">◀</button><button class="sq-btn" '+(full?'disabled ':'')+'aria-label="Next character" data-act="next" data-i="' + i + '">▶</button>' +
         (i > 0 ? (p.joined ? '<button class="sq-btn" data-act="leave" data-i="' + i + '">Leave</button>' : '<button class="sq-btn" data-act="join" data-i="' + i + '">Join</button>') : '') +
         '</div></div>';
     }).join('');
@@ -1091,7 +1100,7 @@
       '<button class="sq-big" data-act="mute">Toggle sound (M)</button><br>' +
       '<button class="sq-big" data-act="menu">'+menuLabel(S.level,'Back to menu')+'</button>' +
       '<div class="sq-tag" style="margin-top:6px">▲ ▼ to choose • Space / A to press</div>' +
-      '<div class="sq-tag" data-pause-controls style="margin-top:4px;text-transform:none;letter-spacing:0">Right stick camera • R3 recenter • LB / RB previous / next character • hold X run • Y use / special • B pick up / call people • Shepherd calls animals • LT cheer • RT share • L3 catch up • Tab / Shift+Tab characters • Shift run • E action • Q share / cheer • C catch up • R / Back read again • M mute</div></div>';
+      '<div class="sq-tag" data-pause-controls style="margin-top:4px;text-transform:none;letter-spacing:0">Spare controller · Start takes P1 from keys • A adds a friend during play • K returns P1 to free WASD keys<br>Right stick camera • R3 recenter • LB / RB previous / next character • hold X run • Y use / special • B pick up / call people • Shepherd calls animals • LT cheer • RT share • L3 catch up • Tab / Shift+Tab characters • Shift run • E action • Q share / cheer • C catch up • R / Back read again • M mute</div></div>';
     UI.pause.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (b) pauseAct(b.getAttribute('data-act'));
@@ -1166,12 +1175,18 @@
     S.switchingArk=true;
     saveSetup(true);leave('world-1-3-ark.html'+(longArk(S.level)?'':'?adventure=1'));
   }
+  function campGameReturn(L){
+    const q=new URLSearchParams(location.search);
+    if(!['plaza','camp'].includes(q.get('from'))||q.has('night')||!['game','cup'].includes(L.excursion))return '';
+    return 'practice.html?camp=1&return='+encodeURIComponent(L.key);
+  }
   function backTrip(L){
     if(!L||window.SQ_BUILD?.edition==='demo')return null;
     if(longArk(L))return ['outings/ark','Family outings'];
     if(L.id==='practice-yard')return ['outings/yard','Family outings'];
     if(!L.excursion)return null;
-    if(L.excursion==='secret')return ['outings/'+L.key,'Family outings'];
+    if(L.excursion==='secret')return ['outings/'+L.key,fromArcade()?'arcade':'Family outings'];
+    if(campGameReturn(L))return ['games','Campsite'];
     if(L.excursion==='cup')return ['outings/cup','Family outings'];
     if(L.id==='outing-arcade')return ['outings/cave','Family outings'];
     if(L.excursion==='camp')return new URLSearchParams(location.search).get('nest')==='1'?['pip/nest','Pip’s book']:['outings/camp','Family outings'];
@@ -1183,6 +1198,10 @@
     return back?'Back to '+back[1]:fallback;
   }
   function goMenu(home=false){
+    if(!home&&campGameReturn(S.level)){saveSetup(true);leave(campGameReturn(S.level));return;}
+    if(!home&&S.level.excursion==='secret'&&fromArcade()){
+      saveSetup(true);leave('practice.html?camp=1&arcade=1');return;
+    }
     saveSetup();
     const back=!home&&backTrip(S.level);
     leave('index.html'+(back?'#'+back[0]:''));
@@ -1199,6 +1218,7 @@
   function goNext(){
     saveSetup(true);
     const L=S.level,r=L.nightResult;
+    if(campGameReturn(L))return leave(campGameReturn(L));
     if(L.excursion==='secret')return leave(fromArcade()?'practice.html?camp=1&arcade=1':'practice.html?camp=1');
     if(r){
       if(r.at===r.stops.length)return leave('practice.html?camp=1');
@@ -1216,6 +1236,10 @@
     try {
       const setup=S.players.map(p=>p.joined?{device:p.device,role:p.roleIdx}:null);
       sessionStorage.setItem('scrollquest.setup',JSON.stringify(setup));
+      sessionStorage.removeItem('scrollquest.arcadeParty');
+      if(together&&S.phase!=='lobby'&&(S.level.excursion==='secret'||S.level.excursion==='camp'||campGameReturn(S.level))){
+        sessionStorage.setItem('scrollquest.arcadeParty',String(Date.now()));
+      }
       sessionStorage.removeItem('scrollquest.padReturn');
       if(together){
         const pads=setup.map(st=>st&&/^gp[0-3]$/.test(st.device)?gpNow[padKey(st.device)]:null);
@@ -1422,7 +1446,7 @@
     const a=S.homeInterior?(()=>{const avatar=S.homeInterior.avatars.find(a=>a.player===p),t=avatar&&homeActionFor(avatar);return t?{label:t.label,ok:true}:null;})():p&&actionInfo(p);
     const full=a&&a.label||'Use nearby things';let short='Use';
     if(a&&a.talkPerson)short='Talk';
-    else if(/^Meet the locust/.test(full))short='Meet';
+    else if(/^Meet the bird/.test(full))short='Meet';
     else if(/^Play The Hungry/.test(full))short='Play';
     else if(/^Wear locust/.test(full))short='Wear';
     else if(/^Put away locust/.test(full))short='Remove';
@@ -2356,6 +2380,8 @@
     const m = grace || 0;                   // landing grace: a falling player still lands when just past the edge
     for (const pl of S.platforms) {
       if (!pl.on) continue;
+      // Loose pages can be crossed from below. Never step or snap upward onto one.
+      if(pl.finishPad&&footY!==undefined&&pl.top>footY+.001)continue;
       if (x >= pl.minX - m && x <= pl.maxX + m && z >= pl.minZ - m && z <= pl.maxZ + m && pl.top <= lim && pl.top >= h) { h = pl.top; on = pl; }
     }
     return { h, pl: on };
@@ -5143,6 +5169,50 @@
 
   const api = {
     worldSign,
+    // Shared materials and routes for John's visions. All walkable geometry uses the ordinary platform solver.
+    visionCourt(stone,trim,side){
+      const T=THREE, gold=0xf4bb4d;
+      const add=(shape,color,x,y,z)=>{
+        const mesh=new T.Mesh(shape,mat(color));mesh.position.set(x,y,z);api.add(mesh);return mesh;
+      };
+      const bar=(x,y,z,w,h,d,c)=>add(new T.BoxGeometry(w,h,d),c,x,y,z);
+      const disk=(x,y,z,r,h,c)=>add(new T.CylinderGeometry(r,r,h,24),c,x,y,z);
+      const sign=(x,y,z,a,b)=>{
+        const label=worldSign(b?[a,b]:[a],4.3);
+        if(label){label.position.set(x,y,z);api.add(label);}
+        return label;
+      };
+      const step=(x,z,h,w=3.4,d=3.3)=>api.box({x,z,y:0,w,d,h,color:stone,tex:'stone',house:false});
+      const arch=(x,z,w,h)=>{
+        for(const dir of [-1,1]){
+          const u=x+dir*w/2;
+          disk(u,h/2,z,.38,h,stone);
+          for(const y of [.24,h-.2])disk(u,y,z,.61,.38,gold);
+        }
+        bar(x,h,z,w+1.55,.42,1.1,stone);bar(x,h+.32,z,w+1.15,.2,1,trim);
+      };
+      const star=(x,y,z,r,c=gold)=>add(new T.OctahedronGeometry(r),c,x,y,z);
+      const way=(x,y,z)=>[x,y+1,z];
+      for(const dir of [-1,1]){
+        for(let k=0;k<8;k++){
+          const z=47-k*12;
+          api.tree(dir*(17+(k%2)),z,.83+.15*(k%3),k%2?trim:0x538271);
+        }
+        for(let k=0;k<3;k++)disk(dir*(5+k*2),.07,-39-k,.8,.14,stone);
+      }
+      arch(0,-42,8,5.5);
+      // Two optional ledges and a hidden low path. Nothing here gates the reading.
+      for(const [x,z] of [[-12*side,36],[12*side,-22]]){
+        step(x,z+3,.9);step(x,z,1.85);
+        api.fragment({x,z,y:3.15});
+      }
+      api.fragment({x:-side*13,z:-8,y:1.25});
+      api.course([1,1.9,2.8,3.65,4.5,5.15,9.2,10,10.8].map((top,j)=>({
+        x:side*(14+(j%2)*.65),z:30-j*3.2,top,kind:['block','float','float','crumble','float','spring','float','float','float'][j]
+      })));
+      api.camZone({minX:-9,maxX:9,minZ:-42,maxZ:-31,yaw:.08,height:10,back:15,focus:[0,1,-37],pull:.28});
+      return {add,bar,disk,sign,star,step,arch,way,gold};
+    },
     get THREE() { return THREE; },
     /** the family's settings a level may honour: { gentle } (gentler sneaking) */
     get settings() { return { gentle: setting('gentle') === '1' }; },
@@ -6264,12 +6334,7 @@
     if(!S.level.solemn&&window.SQ_BUILD?.edition!=='demo'){
       const saved=loadProgress();
       S.duetDone=saved.familyFeats?.duet===true;
-      S.goldenFeet=saved.goldSandals===true&&saved.arcade?.scroll?.done===true;
-      if(S.goldenFeet)S.players.forEach(gildSandals);
-      S.gardenSuit=saved.gardenSuit===true&&saved.arcade?.locust?.done===true;
-      if(S.gardenSuit)S.players.forEach(dressLocust);
-      S.raceHelmet=saved.raceHelmet===true&&saved.arcade?.chariot?.done===true;
-      if(S.raceHelmet)S.players.forEach(dressRacer);
+      showPrize(worn(saved));
       if(saved.badgePins){
         const book=medalBook(saved);
         for(let slot=0;slot<4;slot++)S.pinnedArt[slot]=pinsFor(saved,slot,book).map(m=>medalImage(m,true)).join('');
@@ -6285,14 +6350,20 @@
     const ps=api.activePlayers().slice();if(r.at)ps.sort((a,b)=>Math.hypot(a.pos.x-r.at[0],a.pos.z-r.at[2])-Math.hypot(b.pos.x-r.at[0],b.pos.z-r.at[2]));
     for(const p of ps)if(setRunCheckpoint(p.pos,r.label||'Objective checkpoint'))break;
   }
+  function retryTeam(){
+    if(S.retrying||S.phase!=='gameover')return;
+    S.retrying=true;
+    try{sessionStorage.setItem('scrollquest.retry',JSON.stringify({at:Date.now(),url:location.href}));}catch(e){}
+    SQ.restart();
+  }
   function showGameOver() {
-    S.phase='gameover';S.gameOverAge=0;S.gameOverSel=0;Audio.sfx('hit');
-    UI.gameover.innerHTML='<div class="sq-scroll" style="max-width:500px"><div class="sq-h">Out of team lives</div><div class="sq-v">Restart this level with fresh lives and equipment puzzles. Completed levels and saved verses stay saved.</div><button class="sq-big sq-focus" data-act="retry">Try this level again</button><button class="sq-big" data-act="menu">'+menuLabel(S.level,'Back to menu')+'</button></div>';
+    S.phase='gameover';S.gameOverAge=0;S.retrying=false;Audio.sfx('hit');
+    UI.gameover.innerHTML='<div class="sq-scroll" style="max-width:500px"><div class="sq-h">Out of team lives</div><div class="sq-v">Starting this level again with fresh lives…</div><button class="sq-big sq-focus" data-act="retry">Restart now</button></div>';
     UI.gameover.classList.remove('hidden');renderHUD();
   }
 
   function hitPlayer(p, fx, fz, kind, msg) {
-    if (!p || p.bubble || p.hitCd > 0 || S.phase==='gameover') return;
+    if (!p || p.finishPage || p.bubble || p.hitCd > 0 || S.phase==='gameover') return;
     resetTricks(p);p.hitCd = 1.2;stopRope(p,true);
     if (p.riding && kind !== 'landing') {
       const f = p.riding; dismount(p); Audio.sfx('bleat');
@@ -6523,7 +6594,8 @@
   }
 
   function enterBubble(p, hazard, msg) {
-    if (p.bubble || S.phase==='gameover') return;
+    if (p.finishPage || p.bubble || S.phase==='gameover') return;
+    p.finishJump=null;p.pageLanding=null;
     resetTricks(p);stopRope(p,!!hazard);
     const fatal=hazard&&S.lifeMode!=='practice'&&S.runStarted&&S.phase==='play';
     const safe=safeReturn(p,fatal?S.checkpoint:p.lastSafe);
@@ -6619,7 +6691,8 @@
   const seatMarks=[['●','#76e6ff',32],['◆','#ffbd52',4],['▲','#ff9ed7',3],['⬡','#a3f09d',6]];
   function seatMark(p){
     const same=!p.bubble?.crew&&S.players.some(q=>q!==p&&q.joined&&!q.bubble?.crew&&q.role.id===p.role.id);
-    if(p.seatTwin===same&&p.markShadow===p.shadow)return;
+    if(p.seatTwin===same&&p.markShadow===p.shadow&&p.markStory===p.storyName)return;
+    p.markStory=p.storyName;
     const [symbol,color,n]=seatMarks[p.slot];
     if(p.markShadow!==p.shadow){
       if(p.footMark)p.shadow.add(p.footMark);
@@ -6635,10 +6708,10 @@
     p.seatTwin=same;
     p.label.style.borderColor=same?color:p.role.css;
     p.labelName.style.color=same?color:'#fff';
-    p.labelName.setAttribute('aria-label','Player '+(p.slot+1)+' '+(p.bubble?.crew?'away':p.role.name));
+    p.labelName.setAttribute('aria-label','Player '+(p.slot+1)+' '+(p.bubble?.crew?'away':p.storyName||p.role.name));
     p.labelName.dataset.seat='P'+(p.slot+1)+(p.bubble?.crew?' 🔌':same?' '+symbol:'');
     p.label.style.setProperty('--thread',same?color:p.role.css);
-    p.labelName.textContent='P'+(p.slot+1)+' '+(p.bubble?.crew?'🔌 Away':(same?symbol+' ':'')+p.role.name);
+    p.labelName.textContent='P'+(p.slot+1)+' '+(p.bubble?.crew?'🔌 Away':(same?symbol+' ':'')+(p.storyName||p.role.name));
   }
   function updateLabel(p) {
     p.label.style.borderColor = p.role.css;
@@ -6651,7 +6724,7 @@
   }
   const ACT_KEY = { kb1:'E',kb2:'R-Shift',click:'Tap' };
   function promptActions(p) {
-    if(S.phase !== 'play' || p.bubble || p.carriedBy || p.byFire)return [];
+    if(S.phase !== 'play' || p.finishPage || p.bubble || p.carriedBy || p.byFire)return [];
     if(p.ropeSwing)return [['',resolveAction(p)]];
     if(p.kite?.course?.guide){
       const label=p.kite.course.guide;
@@ -6821,7 +6894,7 @@
     S.scene.remove(p.mesh); S.scene.remove(p.shadow);
     const m = buildPlayerMesh(p.role);
     shineUp(m.group); playerLamp(m.group);
-    p.mesh = m.group; p.shadow = m.shadow;if(S.goldenFeet)gildSandals(p);if(S.gardenSuit)dressLocust(p);if(S.raceHelmet)dressRacer(p);if(S.gfxReady)outfitDetails(p); p.eyes = null; p.ghost = null;p.brows=null;p.gesture=null;
+    p.mesh = m.group; p.shadow = m.shadow;if(S.starSuit)dressStars(p);if(S.goldenFeet)gildSandals(p);if(S.gardenSuit)dressLocust(p);if(S.raceHelmet)dressRacer(p);if(S.gfxReady)outfitDetails(p); p.eyes = null; p.ghost = null;p.brows=null;p.gesture=null;
     if(p.shieldStep)p.mesh.add(p.shieldStep);
     if(p.windTails)p.mesh.add(p.windTails);
     p.mesh.visible = vis; p.shadow.visible = vis;
@@ -6829,19 +6902,34 @@
     syncArmor(p);syncTools(p); updateLabel(p);
     if (p.bubble) p.mesh.userData.bubble.visible = true;
   }
-  function swapRole(p, direction = 1) {
-    const taken = S.players.filter((q) => q.joined && q !== p && !q.bubble?.crew).map((q) => q.roleIdx);
-    for (let k = 1; k < ROLES.length; k++) {
-      const idx = (p.roleIdx + direction * k + ROLES.length) % ROLES.length;
-      if (taken.indexOf(idx) < 0) {
-        setRole(p, idx);
-        toast('P' + (p.slot + 1) + ' is now the ' + p.role.name + ' — ' + p.role.trait, 2500, 'role-'+p.slot);
-        Audio.sfx('pickup');
-        return;
-      }
+  // A seat may borrow a preview or an away crew member's character. Exchange
+  // their roles so even reconnecting in the same frame cannot create a twin.
+  function selectFreeRole(p,first,direction=1){
+    for(let n=0;n<ROLES.length;n++){
+      const idx=(first+n*direction+ROLES.length*2)%ROLES.length;
+      const other=S.players.find(q=>q!==p&&q.roleIdx===idx);
+      if(other?.joined&&!other.bubble?.crew)continue;
+      if(idx===p.roleIdx)return false;
+      const old=p.roleIdx;
+      if(other)setRole(other,old);
+      setRole(p,idx);
+      return true;
     }
+    return false;
   }
-  function cycleRole(p, d) { setRole(p, p.roleIdx + d); renderLobby(); }
+  function swapRole(p,direction=1){
+    if(p.bubble?.crew)return;
+    if(!selectFreeRole(p,p.roleIdx+direction,direction)){
+      toast('All characters are taken. Each player has a different one.',1800,'role-'+p.slot);
+      return;
+    }
+    toast('P'+(p.slot+1)+' is now the '+p.role.name+' — '+p.role.trait,2500,'role-'+p.slot);
+    Audio.sfx('pickup');
+  }
+  function cycleRole(p,d){
+    selectFreeRole(p,p.roleIdx+d,d);
+    renderLobby();
+  }
 
   function joinSlot(i, device) {
     const p = S.players[i];
@@ -6850,7 +6938,7 @@
     p.mesh.visible = true; p.shadow.visible = true; p.label.style.display = '';
     if (device && device.indexOf('vpn') === 0) setTimeout(() => netTell(device), 0);
     const saved = loadSetup()[i];
-    if (saved && saved.role !== undefined && saved.role !== p.roleIdx && S.phase === 'lobby') setRole(p, saved.role);   // same character as last level
+    selectFreeRole(p,S.phase==='lobby'&&saved?saved.role:p.roleIdx);
     if (S.phase !== 'lobby') {
       const lead = S.players.find((q) => q.joined && q !== p && !q.bubble);
       if(S.level.crewFloat){
@@ -6887,6 +6975,30 @@
     return was;
   }
   SQ._takeOver = takeOver; SQ._orphan = orphanPlayer;
+  // Switching controls leaves the existing traveler and all per-life state intact.
+  function switchControls(){
+    const p=S.players[0];
+    if(!p?.joined)return;
+    let device;
+    if(pressedKeys.KeyK&&p.device?.startsWith('gp')){
+      if(deviceInUse('kb1')){toast('WASD is already in use.',2000);return;}
+      device='kb1';
+      if(touchUI){touchUI.keyboard=true;touchUI.clear();}
+    }else if(S.phase!=='lobby'&&p.device==='kb1'){
+      for(let i=0;i<4;i++){
+        if(gpNow[i]?.on&&!deviceInUse('gp'+i)&&gpPressed(i,9)){
+          device='gp'+i;
+          gpPrev[i]=gpNow[i]; // Consume Start so it cannot pause, confirm or join.
+          break;
+        }
+      }
+    }
+    if(!device)return;
+    p.device=device;p.promptStr=null;p.wasHere=device;p.lostSaid=false;
+    Audio.init();Audio.sfx('pickup');renderLobby();
+    toast(device==='kb1'?'P1 · WASD keys. Press Start on a controller to switch back.':
+      'P1 · Controller '+(+device.slice(2)+1)+' · K returns to WASD keys.',3200);
+  }
   function checkJoins() {
     // a controller that dies: say once how to get that player back
     S.players.forEach((p) => {
@@ -6933,29 +7045,26 @@
       if (!gpNow[g] || !gpNow[g].on) continue;
       const d = 'gp' + g;
       if (deviceInUse(d)) continue;
-      if (S.phase === 'play' && !S.toldPad && !(touchUI&&touchUI.gamepad===d)) { S.toldPad = true; toast(touchUI?'🎮 Press A on the controller to use it.':'🎮 Controller found: press A to join as a new player, or Start to take over Player 1.', 4500); }
-      if (gpPressed(g, 0) || gpPressed(g, 9)) {
+      if(S.phase==='play'&&!(touchUI&&touchUI.gamepad===d)&&!gpPrev[g]?.on){
+        toast(touchUI?'Press A to use the controller.':S.players[0].device==='kb1'?
+          'Start / + · Keep playing as P1     A · Add a friend':'A · Add a friend     K · P1 back to free WASD keys',4800);
+      }
+      const addFriend=S.phase==='lobby'&&gpPressed(g,2);
+      if (gpPressed(g, 0) || gpPressed(g, 9)||addFriend) {
         Audio.init();
         const id = gpNow[g].id;
         if (id && idsThisFrame[id]) continue;              // Chrome sometimes lists one controller twice
         idsThisFrame[id] = true;
         const o = orphanPlayer(); if (o) { takeOver(o, d); continue; }   // a dead controller's player comes back on this one
         const p1 = S.players[0];
-        if (S.phase === 'lobby' && p1.device === 'kb1') {  // first controller in the lobby becomes Player 1
+        if (!addFriend && S.phase === 'lobby' && p1.device === 'kb1') {  // first controller in the lobby becomes Player 1
           p1.device = d; Audio.sfx('pickup'); renderLobby();
           continue;
         }
-        // during the game: Player 1 on the keyboard picks up a controller. Alone, any button hands P1 over;
-        // with friends playing, Start hands P1 over and A joins a new player.
-        // during the game the rule is always the same: A joins as a new player, Start takes over Player 1
-        if (S.phase !== 'lobby' && p1.joined && p1.device !== d && gpPressed(g, 9) && p1.device && p1.device.indexOf('gp') !== 0) {
-          p1.device = d; Audio.sfx('pickup'); p1.promptStr = null;
-          toast('🎮 Player 1 is now on the controller (the keyboard can join as a new player with E).', 3500);
-          continue;
-        }
-        if (S.phase !== 'lobby' && !gpPressed(g, 0)) continue;
-        const i = nextFreeSlot();
-        if (i > 0) { joinSlot(i, d); if (S.phase !== 'lobby' && !S.toldStart) { S.toldStart = true; toast('🎮 Tip: Start on a controller takes over Player 1 instead.', 3500); } }
+        if (!gpPressed(g,0)&&!addFriend)continue;
+        const i=nextFreeSlot();
+        if(i>0)joinSlot(i,d);
+        else toast('All four players are already here.',2200);
       }
     }
   }
@@ -7351,6 +7460,7 @@
       if(p.bubble?.crew){
         if(!away){
           const host=p.bubble.to;
+          toast('P'+(p.slot+1)+' is back as the '+p.role.name,2200);
           // An airborne teammate or moving lift is not a respawn surface.
           p.pos.copy(crewLanding(p,host));
           popBubble(p,null);p.standingOn=null;
@@ -7560,7 +7670,11 @@
       p.vel.y = p.role.jump+(p.riding?.gallop?1.25:0)+(p.vaultT?2.2:0)+(p.boundStep===3?1.65:p.boundStep===2?.7:0);
       if(p.vaultT){p.sprung=true;p.vaultT=0;playPhrase('shepherd');}
       p.onGround = false; p.coyote = 0; p.jumpBuf = 0;
-      p.finishJump=S.finishMarker?.ready&&Math.hypot(p.pos.x-S.finishMarker.x,p.pos.z-S.finishMarker.z)<4.5?S.time:null;
+      const book=S.finishMarker;
+      p.finishJump=book?.ready&&Math.hypot(book.x-p.pos.x,book.z-p.pos.z)<9?S.time:null;
+      if(book?.ready&&Math.abs(p.pos.x-book.x)<5&&Math.abs(p.pos.z-book.z)<5&&Math.abs(p.pos.y-book.y)<1.3){
+        p.vel.y+=3.2;
+      }
       p.squash = 1.25; Audio.sfx('jump');
       spawnPuff(p.pos.x, p.pos.y, p.pos.z, surfacePuff(p), 4);
       if(!S.level.solemn){
@@ -7640,6 +7754,10 @@
     // snap down small steps when walking
     if (wasGround && !p.onGround && p.vel.y <= 0 && p.pos.y - g < T.stepUp) { p.pos.y = g; p.onGround = true; }
     p.standingOn = p.onGround ? gi.pl : null;
+    // Consume the jump on its first landing, even if the player misses the page.
+    p.pageLanding=!wasGround&&p.onGround&&p.standingOn?.finishPad&&prevY>=gi.pl.top-.001&&
+      p.finishJump!=null&&S.time-p.finishJump<2?gi.pl.page:null;
+    if(p.onGround)p.finishJump=null;
     stuntLanding(p,prevY);
     if(p.onGround&&(p.windTime||p.windReady))foldSandals(p);
     if(!wasGround&&p.onGround&&p.boundStep){
@@ -7857,6 +7975,7 @@
   function bestInteract(p, kind = 'context') {
     let best = null, bd = 1e9;
     for (const it of S.interactables) {
+      if (S.level.sceneActionsOnly&&!it.sceneAction) continue;
       if (!it.alive || (it.available&&!it.available(p)) || (it.item&&!it.item.mesh.visible)) continue;
       if ((kind === 'carry' && !it.item) || (kind === 'use' && it.item)) continue;
       const d = Math.hypot(p.pos.x - it.x, p.pos.z - it.z);
@@ -7921,6 +8040,14 @@
     return { label, guideLabel:label, guideTarget:callF, ok: callOk, run: () => callAnimals(p), at: [callF.pos.x,callF.pos.y,callF.pos.z] };
   }
   function resolveAction(p, kind = 'context') {
+    if(S.level.sceneActionsOnly){
+      if(!['use','context'].includes(kind)||!bestInteract(p,'use'))return {label:null,ok:true,run(){}};
+      kind='use';
+    }
+    if(kind==='use'||kind==='context'){
+      const invitation=S.level.confirmGame?.(p);
+      if(invitation)return invitation;
+    }
     if(p.ropeSwing)return {label:'Swinging…',status:'Swinging…',guideTarget:p.ropeSwing.anchor,ok:true,run(){}};
     const callIt = kind === 'context' || kind === 'call' || kind === 'carry' ? animalAction(p) : null;
     if (kind === 'call') return callIt || { label:null, ok:true, run:()=>callAnimals(p) };
@@ -7957,7 +8084,7 @@
       // be able to call Jonah after dismounting on the beach.
       if(callIt&&callIt.ok&&/^[A-Z]/.test(callIt.guideTarget.kind)&&Math.hypot(callIt.guideTarget.pos.x-p.pos.x,callIt.guideTarget.pos.z-p.pos.z)<3.5)return callIt;
       const mate=mateNear(p);
-      if (mate) return { label:'Lift friend',ok:true,run:()=>{p.carrying=mate;mate.carriedBy=p;Audio.sfx('pickup');},at:[mate.pos.x,mate.pos.y,mate.pos.z] };
+      if (mate&&!S.level.confirmGame&&!mate.finishPage) return { label:'Lift friend',ok:true,run:()=>{p.carrying=mate;mate.carriedBy=p;Audio.sfx('pickup');},at:[mate.pos.x,mate.pos.y,mate.pos.z] };
     }
     if (callIt) return callIt;
     const flute=S.level.outing?.flute;
@@ -8454,14 +8581,14 @@
   const SEAL_GLYPHS = ['●', '▲', '■'];
   // Only the main play camera needs gameplay signs. Keep them out of reading shots.
   const GUIDE_LAYER=1;
-  function worldSign(lines, width) {
+  function worldSign(lines, width, badge=false) {
     if (/jsdom/.test(navigator.userAgent || '')) return null;
     const c = document.createElement('canvas'); c.width = 512; c.height = 192;
     const ctx = c.getContext('2d'); if (!ctx) return null;
     ctx.fillStyle = '#342c24'; ctx.fillRect(0, 0, 512, 192);
     ctx.strokeStyle = '#e5c78f'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 502, 182);
     ctx.fillStyle = '#fff2d5'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach((line, i) => { ctx.font = (i ? '34' : 'bold 52') + 'px sans-serif'; ctx.fillText(line, 256, lines.length === 1 ? 96 : 58 + i * 75, 470); });
+    lines.forEach((line, i) => { ctx.font = (badge?'bold 124':i ? '34' : 'bold 52') + 'px sans-serif'; ctx.fillText(line, 256, lines.length === 1 ? 96 : 58 + i * 75, 470); });
     const tex = new THREE.CanvasTexture(c);
     const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
     sign.scale.set(width, width * 192 / 512, 1); return sign;
@@ -8641,50 +8768,104 @@
   function buildFinishMarker() {
     const F=S.level.finale;if(!F||!F.inZone||!F.beacon)return;
     const b=F.beacon,candidates=[];
+    // Favor the far end of the authored destination, away from the approach.
+    // The story's own inZone test remains authoritative on decks, roofs and turns.
+    const spawn=S.approach?.oldSpawn||S.level.spawn||[b[0],b[2]+1];
+    const vx=b[0]-spawn[0],vz=b[2]-spawn[1],length=Math.hypot(vx,vz)||1;
+    const endBias=CAMPAIGN_ORDER.some(([id])=>id===S.level.id)?1:0;
+    const neighbors=S.people.filter(r=>r.g.parent&&r.g.visible).map(r=>r.g.getWorldPosition(new THREE.Vector3()));
+    const reserved=[...S.fragments,...S.pickups,...S.interactables.filter(i=>i.alive),...S.springs.map(sp=>sp.o)];
+    if(S.gold)reserved.push(S.gold);
     for(let dx=-10;dx<=10;dx+=1)for(let dz=-10;dz<=10;dz+=1){
       const x=b[0]+dx,z=b[2]+dz,B=S.level.bounds;
       if(x<B.minX||x>B.maxX||z<B.minZ||z>B.maxZ)continue;
       const y=groundAt(x,z,b[1]+1);
       if(S.waterY>y+.3||!F.inZone({pos:new THREE.Vector3(x,y,z)}))continue;
-      candidates.push({x,y,z,score:dx*dx+dz*dz+Math.pow(y-(b[1]-2),2)});
+      const overlap=neighbors.filter(v=>Math.abs(v.x-x)<3.4&&v.z>z-2.9&&v.z<z+1.45&&Math.abs(v.y-y)<3.5).length;
+      const edge=Math.max(0,3.1-Math.min(x-B.minX,B.maxX-x),2.6-(z-B.minZ),1.25-(B.maxZ-z));
+      const hazard=S.hazards.some(h=>h.on!==false&&(h.maxY===undefined||y<=h.maxY)&&inShape(h,x,z));
+      const obstacle=S.platforms.some(pl=>pl.on&&x+2.8>pl.minX&&x-2.8<pl.maxX&&z+1.1>pl.minZ&&z-2.35<pl.maxZ&&pl.bottom<y+3.6&&pl.top>y+.55);
+      const forward=(dx*vx+dz*vz)/length,side=(dz*vx-dx*vz)/length;
+      const occupied=reserved.some(o=>Math.abs(o.x-x)<3.65&&o.z>z-3.5&&o.z<z+1.8&&Math.abs((o.y??y)-y)<3.6);
+      const uneven=[[-.58,-.58],[.58,-.58],[-.58,.58],[.58,.58]].some(([rx,rz])=>Math.abs(groundAt(x+rx,z+rz,y+.45)-y)>.32);
+      const offset=(forward-6*endBias)**2+side**2*2+occupied*65+uneven*180;
+      candidates.push({x,y,z,score:hazard*1000+overlap*150+obstacle*55+edge*30+offset+4*(y-(b[1]-2))**2});
     }
     candidates.sort((a,b)=>a.score-b.score);
     const at=candidates[0];if(!at)throw new Error('No supported finish marker inside finale zone: '+S.level.id);
     const g=new THREE.Group();g.name='finish-scroll';g.position.set(at.x,at.y,at.z);S.scene.add(g);
     const ring=new THREE.Mesh(new THREE.RingGeometry(1.65,1.85,48),new THREE.MeshBasicMaterial({color:0xb6a78b,side:THREE.DoubleSide,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);
     const deck=new THREE.Group();g.add(deck);deck.visible=false;
+    const volume=new THREE.Group();deck.add(volume);
+    let surface=volume;
     const block=(x,y,z,w,h,d,color,angle=0)=>{
       const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
-      part.position.set(x,y,z);part.rotation.z=angle;deck.add(part);return part;
+      part.position.set(x,y,z);part.rotation.z=angle;surface.add(part);return part;
     };
-    block(0,.32,0,2.18,.64,2.18,0x805034);
-    block(0,.68,0,2.4,.08,2.4,0xf2bf51);
-    block(0,.75,0,2.32,.06,2.32,0x146758);
-    const book=new THREE.Group();g.add(book);book.position.set(0,1.29,-1.05);book.rotation.x=.85;
-    for(const side of [-1,1]){
-      const half=new THREE.Group();half.rotation.z=side*.19;book.add(half);
-      for(const [y,w,h,d,color] of [[0,1,.09,1.32,0x743332],[.1,.92,.13,1.19,0xffecb6]]){
-        const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));part.position.set(side*.49,y,0);half.add(part);
+    // Stand the spine vertically. Curved sheets turn out of the binding into landing ledges.
+    const pages=[{x:0,w:1.9,h:.78,value:25},{x:-1.98,w:1.8,h:1.69,value:50},{x:1.98,w:1.8,h:2.78,value:100}];
+    function sheet(point,c,n=20){
+      const vertices=[],tri=[];
+      for(let i=0;i<=n;i++){
+        const k=i*2;vertices.push(...point(i/n,0),...point(i/n,1));
+        if(i)tri.push(k-2,k-1,k,k,k-1,k+1);
       }
-      for(let j=0;j<5;j++){
-        const ink=new THREE.Mesh(new THREE.BoxGeometry(j===4?.4:.61,.012,.035),mat(0x855e39));
-        ink.position.set(side*.49,.171,j*.17-.34);half.add(ink);
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      geo.setIndex(tri);geo.computeVertexNormals();
+      const leaf=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));
+      leaf.receiveShadow=true;surface.add(leaf);
+    }
+    block(0,2.49,-2.38,.47,5,.46,0x802638);
+    for(const side of [-1,1]){
+      const curve=(u,v,depth=0)=>[side*u*3.64,.22+v*4.6+.27*Math.sin(Math.PI*u),-2.26+.59*u+.44*Math.sin(Math.PI*u)+depth];
+      for(const [extent,depth,color] of [[1.09,-.42,0x7f2537],[1.065,-.36,0xfeb745],[1.045,-.30,0x963b32],[1.036,-.22,0xe5ad61],[1.02,-.12,0xffde94],[1,0,0xfff2ce]]){
+        sheet((u,v)=>curve(u*extent,.5+(v-.5)*extent,depth),color);
+      }
+      for(let line=0;line<13;line++){
+        if(side===-1&&line<5)continue;
+        const y=.88-line*.062;
+        sheet((u,v)=>curve(.12+u*(line%4===3?.52:.76),y+v*(line===0?.031:.012),.014),line===0?0x9b3923:0xa1764b,10);
       }
     }
-    const ribbon=new THREE.Mesh(new THREE.BoxGeometry(.09,.04,1.55),mat(0xb42738));ribbon.position.set(0,.2,.15);book.add(ribbon);
-    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.1,8),mat(0x675242));pole.position.set(1.1,1.05,0);g.add(pole);
-    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.35,.5,.35),mat(0xb4a184).clone());lamp.position.set(1.1,1.9,0);g.add(lamp);
-    const ref=S.level.memoryVerse&&S.level.memoryVerse.ref||'';
-    const label=worldSign(['FINISH', 'Jump onto the stand · '+ref],5.8);if(label){label.layers.set(GUIDE_LAYER);label.position.set(0,5.1,-1);label.visible=false;g.add(label);}
-    S.finishMarker=Object.assign(at,{mesh:g,ring,lamp,label,deck,ready:false});
+    for(const [w,h,y] of [[.21,1.52,3.88],[1.1,.2,4.09]])block(-1.8,y,-1.43,w,h,.105,0xbd7622);
+    sheet((u,v)=>[-.11+v*.22+.12*Math.sin(u*5),5.11-u*3.5,-2.03+u*.77],0xb82243);
+    // Low, wide binding, tipped back so the spread reads across the screen.
+    volume.scale.set(.54,.46,.31);
+    volume.rotation.x=-.54;
+    volume.position.set(0,.49,-.54);
+    const lamp=block(0,5.1,-2.12,.32,.28,.33,0xb4a184);lamp.material=lamp.material.clone();
+    for(const page of pages){
+      surface=page.face=new THREE.Group();deck.add(surface);
+      const {x,w,h,value}=page;
+      // Curled outside corners frame a level, readable landing area.
+      const leaf=(u,v,dy=0)=>[x+(u-.5)*w,h+dy+.21*Math.pow(2*u-1,6)*v-.21*(1-v)**5,-.97+v*1.98];
+      sheet((u,v)=>leaf(u,v,-.075),0xcf8726);
+      sheet((u,v)=>leaf(u,v),0xfff5cb);
+      sheet((u,v)=>leaf(u,1,-.085*v),0xffbd45);
+      for(let n=0;n<5;n++)sheet((u,v)=>leaf(.16+u*(n===4?.46:.68),.29+n*.124+v*.018,.012),0xae7943,10);
+      if(!S.level.solemn){
+        const badge=worldSign(['+'+value],1.55,true);
+        if(badge){badge.position.set(x,h-.27,1.17);surface.add(badge);}
+      }
+    }
+    // No sign, geometry or collision during the chapter.
+    ring.visible=false;
+    const label=worldSign(['FINISH'],2.6,true);
+    if(label){label.layers.set(GUIDE_LAYER);label.position.set(0,3.12,-2);label.visible=false;g.add(label);}
+    S.finishMarker=Object.assign(at,{mesh:g,ring,volume,lamp,label,deck,pages,bonus:0,ready:false});
   }
   function updateFinishMarker() {
     const m=S.finishMarker;if(!m)return;
     const ready=S.finaleStarted|| (S.level.isComplete?S.level.isComplete(api):allTasksDone());
     if(ready&&!m.ready){
-      m.ready=true;m.deck.visible=true;
-      m.pad=addPlatform(m.x-1.16,m.x+1.16,m.z-1.16,m.z+1.16,m.y,m.y+.78);
-      m.pad.finishPad=true;
+      m.ready=true;m.deck.visible=true;m.ring.visible=true;
+      for(const page of m.pages){
+        const x=m.x+page.x;
+        page.pad=addPlatform(x-page.w/2,x+page.w/2,m.z-.97,m.z+1.01,m.y,m.y+page.h);
+        page.pad.finishPad=true;page.pad.page=page;
+      }
+      m.pad=m.pages[0].pad;
       if(m.label)m.label.visible=!m.captionHidden;m.ring.material.color.setHex(S.level.solemn?0xe4cc9e:0x86efac);m.lamp.material.color.setHex(0xffda83);m.lamp.material.emissive.setHex(0x916724);renderHUD();}
   }
 
@@ -9175,7 +9356,9 @@
     '7-4':['OOCR---','OOC----'], '7-5':['OGCROTT','CGORCTT'],
     '8-1':['WTTATTC','ACTTAWT'], '8-2':['TAFTCOT','TFOATTT'], '8-3':['TDMIPPD','MDDPIRD'],
     '8-4':['ATWWTWW','WTTAWWW'], '8-5':['WCTATWT','CWTATAC'], '8-6':['TAAWRWT','OWTAWTA'],
-    '8-7':['HPAATWA','HTPAATA'], '8-8':['I-I--IR','-II-I-R'], '8-9':['IGGAGCG','GGCGAGI']
+    '8-7':['HPAATWA','HTPAATA'], '8-8':['I-I--IR','-II-I-R'], '8-9':['IGGAGCG','GGCGAGI'],
+    '8-10':['PTHTAPA','AHPTHTP'], '8-11':['AAGAGAG','GAGAGAA'],
+    '8-12':['TGPAGTG','GTGAPGT'], '8-13':['AOGAGOA','GAOGAOA']
   };
   function buildValley(L){
     const B=L.bounds;
@@ -9329,7 +9512,11 @@
       '8-6':'gate -19 18 .88 | portico 15 21 .87 | town 24 26 .72',
       '8-7':'portico -14 19 1.29 | portico 19 25 .83 | pine 11 17 .79',
       '8-8':'peak -22 27 .92 | cliff 16 25 .76',
-      '8-9':'falls -18 17 1.1 | grove -10 23 .95 | portico 18 24 1.1 | falls 24 16 .84'
+      '8-10':'ship -16 29 .76 | cliff 21 27 1.1 | grove -23 14 .86',
+    '8-11':'portico -15 29 1.14 | portico 19 21 .86 | falls 0 29 .88',
+    '8-12':'grove 14 24 .89 | falls -19 28 1.3 | grove -12 14 .71',
+    '8-13':'cliff 22 24 .95 | portico 0 31 1.4 | cliff -20 23 1.16',
+    '8-9':'falls -18 17 1.1 | grove -10 23 .95 | portico 18 24 1.1 | falls 24 16 .84'
     };
     V.scenery=[];
     for(const row of (scenes[L.id]||'').split(' | ')){
@@ -10103,6 +10290,51 @@
   }
   // Chapter bridges use narration with passage pointers, never quotation marks or new progress gates.
   const CHAPTER_BRIDGES = {
+    '1-1': {"title": "The beginning", "passage": "Genesis 1–2", "text": "Before there were people, there was God. He made the world and gave Adam and Eve a garden to tend."},
+    '1-2': {"title": "A choice in Eden", "passage": "Genesis 2:16–17", "text": "God had given the first people food and a home. He also gave them a command about one tree."},
+    '1-4': {"title": "When the rain stopped", "passage": "Genesis 8:13–20", "text": "Noah and his family came out of the ark onto dry ground. What would God promise them?"},
+    '1-5': {"title": "One language", "passage": "Genesis 9:1 and 11:1–4", "text": "God told Noah’s family to fill the earth. Later, people settled together and wanted a great name for themselves."},
+    '2-4': {"title": "The promised son", "passage": "Genesis 21:1–3 and 22:1–2", "text": "God kept His promise. Isaac was born. Years later, God tested Abraham."},
+    '2-2': {"title": "A family for Isaac", "passage": "Genesis 24:1–4", "text": "Isaac grew up. Abraham sent his servant to find a wife for Isaac among his relatives."},
+    '2-3': {"title": "A night away from home", "passage": "Genesis 25:24–26 and 28:10–11", "text": "Isaac and Rebekah had twin sons. Their son Jacob was far from home when he stopped to sleep."},
+    '2-5': {"title": "Jacob’s son in Egypt", "passage": "Genesis 37:28 and 41:39–41", "text": "Joseph’s brothers sold him. Years later, Pharaoh put Joseph in charge of storing food in Egypt."},
+    '3-2': {"title": "Out of the palace", "passage": "Exodus 2:11–15 and 3:1", "text": "Moses grew up, killed an Egyptian and fled to Midian. There he cared for sheep."},
+    '3-9': {"title": "Back to Egypt", "passage": "Exodus 4:27–31 and 5:1–2", "text": "God sent Moses and Aaron to Pharaoh. Pharaoh refused to let Israel go."},
+    '3-3': {"title": "The last night in Egypt", "passage": "Exodus 11:4–8 and 12:1–13", "text": "Nine plagues had come. God warned of the death of the firstborn and told Israel how to keep the Passover."},
+    '3-5': {"title": "Across the sea", "passage": "Exodus 15:22 and 16:1–3", "text": "Israel was free from Egypt. In the wilderness, the people worried about what they would eat."},
+    '3-6': {"title": "At the mountain", "passage": "Exodus 19:1–6", "text": "God had brought Israel out of slavery. At Sinai He called the people to listen to Him."},
+    '3-7': {"title": "A tent for worship", "passage": "Exodus 25:8–9", "text": "At Sinai God showed Moses how to make a sanctuary so He could dwell among His people."},
+    '3-8': {"title": "A new leader", "passage": "Joshua 1:1–2 and 3:17", "text": "After Moses died, Joshua led Israel across the Jordan. Jericho stood ahead."},
+    '4-4': {"title": "David on the run", "passage": "1 Samuel 18:6–12 and 24:1–3", "text": "David had killed Goliath. King Saul grew jealous and hunted David down."},
+    '4-5': {"title": "A dangerous decision", "passage": "1 Samuel 25:2–13", "text": "While David was still away from the palace, Nabal insulted his men. David set out for revenge."},
+    '4-6': {"title": "A house in Jerusalem", "passage": "1 Kings 5:2–5", "text": "David became king. Later his son Solomon prepared to build the house of the LORD."},
+    '5-2': {"title": "Elijah runs away", "passage": "1 Kings 18:39 and 19:1–8", "text": "God answered Elijah with fire on Mount Carmel. Then Jezebel threatened to kill him, and he fled."},
+    '5-3': {"title": "A message for Nineveh", "passage": "Jonah 1:1–3", "text": "God also sent prophets beyond Israel. Jonah went the opposite way when God sent him to Nineveh."},
+    '5-4': {"title": "A promise in Judah", "passage": "Isaiah 52:13–53:6", "text": "The prophet Isaiah spoke of a servant who would suffer for others. Later, Philip would explain this passage by telling someone about Jesus."},
+    '5-5': {"title": "Far from Jerusalem", "passage": "Daniel 1:1–7 and 3:1–6", "text": "Babylon took young men from Judah. Three of them faced death if they refused to worship the king’s image."},
+    '5-6': {"title": "Daniel keeps praying", "passage": "Daniel 6:1–10", "text": "Another king ruled. Daniel still prayed to God, even when the law said that could cost him his life."},
+    '5-7': {"title": "A queen in Persia", "passage": "Esther 2:17 and 3:13", "text": "Many Jewish families lived throughout Persia. Esther was queen when an order went out to kill her people."},
+    '5-8': {"title": "News from Jerusalem", "passage": "Nehemiah 1:1–4", "text": "Some families had returned home. In the Persian palace Nehemiah heard that Jerusalem’s walls lay in ruins."},
+    '6-2': {"title": "A warning in a dream", "passage": "Matthew 2:1–13", "text": "After Jesus was born, wise men came to worship Him. Herod wanted to kill the child."},
+    '6-4': {"title": "By the lake", "passage": "Luke 3:21–23 and 5:1–3", "text": "Jesus grew up and began His ministry. One day He taught a crowd from Simon’s boat."},
+    '6-3': {"title": "A crowded house", "passage": "Luke 5:15–20", "text": "Crowds came to hear Jesus and be healed. Some friends could see no way through the door."},
+    '6-5': {"title": "A hungry crowd", "passage": "Mark 6:30–36", "text": "The apostles returned to Jesus. They went away to rest, but a great crowd followed."},
+    '6-6': {"title": "After the meal", "passage": "Matthew 14:22–24", "text": "Jesus fed the crowd and sent His disciples ahead by boat. He went up the mountain alone to pray."},
+    '7-2': {"title": "On the way to Jerusalem", "passage": "Luke 18:31 and 19:1–5", "text": "Jesus told the twelve that He would die and rise again. On His way to Jerusalem, He passed through Jericho."},
+    '7-3': {"title": "The last supper", "passage": "Luke 22:7–15", "text": "Jesus reached Jerusalem. He wanted to eat the Passover with His disciples before He suffered."},
+    '7-4': {"title": "From supper to the garden", "passage": "Matthew 26:30–46", "text": "Jesus went out with His disciples to pray. This quiet chapter tells how He was crucified, died and was buried."},
+    '8-2': {"title": "A growing church", "passage": "Acts 2:41–47 and 6:1", "text": "Many believed in Jesus. As the church grew, some widows were being missed when food was shared."},
+    '8-3': {"title": "From Jerusalem to the road", "passage": "Acts 8:1–5 and 8:26", "text": "After Stephen was killed, believers scattered. Philip preached in Samaria, then an angel sent him toward Gaza."},
+    '8-4': {"title": "A changed life", "passage": "Acts 9:1–25", "text": "Saul had hunted believers. After he met the risen Jesus, he preached about Him in Damascus."},
+    '8-5': {"title": "The church prays", "passage": "Acts 12:1–5", "text": "Herod had James killed and put Peter in prison. The church prayed for Peter."},
+    '8-6': {"title": "Good news in Philippi", "passage": "Acts 13:9 and 16:16–24", "text": "Saul, also called Paul, traveled to tell people about Jesus. In Philippi, Paul and Silas were beaten and jailed."},
+    '8-7': {"title": "A city stirred up", "passage": "Acts 19:8–10 and 19:23–27", "text": "Paul taught in Ephesus. People who made silver shrines feared losing their trade."},
+    '8-8': {"title": "A prisoner bound for Rome", "passage": "Acts 25:11–12 and 27:1", "text": "Paul was arrested in Jerusalem. After he appealed to Caesar, soldiers put him on a ship for Italy."},
+    '8-10': {"title": "From Acts to Revelation", "passage": "Acts 28:30–31 and Revelation 1:9–11", "text": "Acts ends with Paul teaching in Rome. Now we turn to John on Patmos and the visions Jesus gave him."},
+    '8-11': {"title": "From the churches to the throne", "passage": "Revelation 4:1–2 and 5:1–4", "text": "After the messages to seven churches, John saw a throne and a sealed scroll. He wept because no one could open it."},
+    '8-12': {"title": "After the seals", "passage": "Revelation 6:1–11 and 7:9", "text": "John saw war, hunger, death and people killed for their witness. Then he saw a crowd no one could count."},
+    '8-13': {"title": "The King returns", "passage": "Revelation 16:1 and 19:11–16", "text": "John saw God’s judgment poured out. Then heaven opened and a rider called Faithful and True appeared."},
+    '8-9': {"title": "After judgment", "passage": "Revelation 20:11–21:4", "text": "After the great white throne, John saw a new heaven and a new earth. God would live with His people."},
     '1-3': {title:'After Eden',passage:'Genesis 4:8; Genesis 6:5–8',text:'Cain killed his brother Abel. Generations passed. Wickedness spread across the earth.'},
     '3-4': {title:'Out of Egypt',passage:'Exodus 12:29–33; Exodus 13:21–22',text:'After the firstborn died in Egypt, Pharaoh let Israel go. The LORD led them by cloud and fire.'},
     '4-3': {title:'A new king',passage:'1 Samuel 15:26; 1 Samuel 16:1',text:'Saul disobeyed the LORD. God sent Samuel to Bethlehem to anoint one of Jesse’s sons.'},
@@ -10381,7 +10613,7 @@
       if (S.hint && S.hint.t > 0 && !S.finaleStarted) o = S.hint.at;
       S.objective = o;
     }
-    if(S.finaleStarted&&S.finishMarker&&S.finishMarker.guideHidden){S.beacon.visible=false;return;}
+    if(S.finaleStarted&&S.finishMarker&&(S.finishMarker.guideHidden||api.walkingParty().every(p=>Math.hypot(p.pos.x-S.finishMarker.x,p.pos.z-S.finishMarker.z)<9))){S.beacon.visible=false;return;}
     if (S.objective) {
       S.beacon.visible = true;
       S.beacon.position.set(S.objective[0], S.objective[1] + 3 + Math.sin(S.time * 3) * 0.3, S.objective[2]);
@@ -10766,19 +10998,41 @@
     }
     if (S.finaleDone) return;
     const ps = api.walkingParty();
-    const allIn = ps.length > 0 && ps.every((p) => !p.bubble && F.inZone(p));
     if(!S.finaleT){
       const m=S.finishMarker;
-      let landed=false;
-      if(m)for(const p of ps){
-        if(p.finishJump==null)continue;
-        if(p.bubble||S.time-p.finishJump>2){p.finishJump=null;continue;}
-        if(!p.onGround)continue;
-        if(p.standingOn===m.pad&&!p.carriedBy&&!p.bubble)landed=true;
-        p.finishJump=null;
+      if(!m){
+        if(!ps.length||!ps.every(p=>!p.bubble&&F.inZone(p)))return;
+      }else{
+        for(const p of ps){
+          if(p.finishPage)continue;
+          const page=p.pageLanding;
+          p.pageLanding=null;
+          if(!page||p.bubble||p.carriedBy||p.seat||p.standingOn!==page.pad)continue;
+          if(p.carrying)releaseCarried(p,false);
+          if(p.riding)dismount(p);
+          dropHeld(p);resetTricks(p);
+          p.finishPage=page;p.finishJump=null;
+          p.vel.set(0,0,0);p.hitCd=0;p.mesh.visible=true;
+          m.wait??=30;
+          if(!L.solemn){m.bonus+=page.value;Audio.sfx('coin');spawnPuff(p.pos.x,p.pos.y+1,p.pos.z,0xffca58,8);}
+          renderHUD();
+        }
+        if(m.wait==null)return;
+        m.wait=Math.max(0,m.wait-dt);
+        if(m.wait>0&&ps.some(p=>!p.finishPage))return;
+        // Bring late arrivals to the binding for story scenes with their own gathering checks.
+        for(const p of ps){
+          if(p.bubble)popBubble(p,null);
+          if(p.carriedBy)releaseCarried(p.carriedBy,false);
+          if(p.carrying)releaseCarried(p,false);
+          if(p.riding)dismount(p);
+          if(!p.finishPage||!F.inZone(p)){
+            p.finishPage=m.pages[0];p.pos.set(m.x,m.pad.top,m.z);
+            p.standingOn=m.pad;p.onGround=true;p.vel.set(0,0,0);
+          }
+        }
+        if(m.label)m.label.visible=false;
       }
-      if(!allIn||m&&!landed)return;
-      if(m?.label)m.label.visible=false;
     }
     S.finaleT += dt;
     const finished = F.onUpdate ? F.onUpdate(api, S.finaleT) : S.finaleT > 1.5;
@@ -10878,6 +11132,7 @@
     // team first: what we did together; each helper is thanked, nobody is crowned
     const ps = api.players().slice().sort((a, b) => a.slot - b.slot);
     const teamTowel = ps.reduce((t, p) => t + p.servant, 0);
+    const pageBonus=S.finishMarker?.bonus||0;
     const tm = S.finishTime===undefined?(S.runTime||0):S.finishTime, prevBest = S.prevBestTime;
     const timeLine = '<div style="margin-top:4px">⏱️ Time: <b>' + fmtTime(tm) + '</b>' + (prevBest ? (tm < prevBest ? ' 🎉 new best! (was ' + fmtTime(prevBest) + ')' : ' (best ' + fmtTime(prevBest) + ')') : '') + '</div>';
     const done = (L.tasks || []).map((t) => '<div>' + (api.taskCount(t.id) >= t.total ? '✅ ' : '▫️ ') + t.icon + ' ' + esc(t.label) + ' <b>' + api.taskCount(t.id) + '/' + t.total + '</b></div>').join('');
@@ -10887,7 +11142,7 @@
     const found=(S.discoveries||[]).filter(d=>d.found).concat(S.fieldPlay?.collect||[]);
     const discoveries=found.length?'<div>🔎 Discoveries: '+found.map(d=>esc(d.name)).join(' · ')+'</div>':'';
     const category=setting('records')==='1'&&!L.solemn&&!L.practice?'<div style="font-size:12px">Team record · '+Object.keys(S.lifeJoined||{}).length+(Object.keys(S.lifeJoined||{}).length===1?' player · ':' players · ')+(S.lifeMode==='practice'?'Practice':'Adventure')+'</div>':'';
-    const scores = '<div style="font-size:17px;font-weight:bold">'+SQ.icon('heart','#ef7461')+' What we did together</div>' + done + extra + discoveries +
+    const scores = '<div style="font-size:17px;font-weight:bold">'+SQ.icon('heart','#ef7461')+' What we did together</div>' + done + extra + discoveries + (pageBonus?'<div>Team Bible pages · +'+pageBonus+' points</div>':'') +
       (S.newPlume?'<div data-pip-award>World '+S.newPlume+' feather earned · See Pip’s book in Family outings</div>':'') + category +
       '<div style="margin-top:6px">Team Servant\'s Towel: <b>' + teamTowel + '</b> points</div>' + timeLine +
       (ps.length > 1 ? '<div style="font-size:12px;margin-top:2px">Thank you, helpers! ' + helpers + '</div>' : '');
@@ -10920,6 +11175,10 @@
       (E.verse ? '<div class="sq-h" style="font-size:22px">“' + esc(E.verse.text) + '”</div><div class="sq-r">— ' + esc(E.verse.ref) + ' (KJV)</div>' : '') +
       (E.message ? '<div class="sq-v">' + esc(E.message) + '</div>' : '') + bibleConnectionHTML(L.bibleConnection) +
       (L.excursion?SQ.outing.finish(L):nextIsland(L)) +
+      (L.id==='1-5'&&window.SQ_BUILD?.edition!=='demo'&&!loadProgress().arcade?.scroll?.found?
+        '<div class="sq-v">A keeper whispers… Three bells sleep behind the Ark supplies. Follow the fireflies.</div>':'')+
+      (S.fieldPlay?.hunt?.entered?'<button class="sq-big" data-act="arcade">Visit the Secret Arcade</button>':'')+
+      (L.id==='5-8'?'<div class="sq-v">The Apostle joins your family! Choose him in World 6 or revisit an earlier chapter.</div>':'')+
       (L.solemn||L.excursion ? '' : starsHTML() +
       '<div class="sq-scores">' + scores +
       '<div style="font-size:12px;font-style:italic;margin-top:4px">“And whosoever of you will be the chiefest, shall be servant of all.” (Mark 10:44)</div>' +
@@ -10936,6 +11195,7 @@
     UI.results.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
+      if(b.dataset.act==='arcade'){saveSetup(true);leave('practice.html?camp=1&arcade=1');return;}
       if(b.dataset.act==='trail'){saveSetup(true);leave('practice.html?trail='+encodeURIComponent(L.id));return;}
       if (b.dataset.act==='review'){quizState.reading=false;focusQuiz();return;}
       if (b.classList.contains('sq-opt')) answerQuiz(+b.getAttribute('data-q'), +b.getAttribute('data-o'));
@@ -11053,7 +11313,7 @@
   function persistProgress(all){return window.SQSave?SQSave.write(all):localStorage.setItem(SAVE_KEY,JSON.stringify(all));}
   // >>> ORDER
   // CAMPAIGN_ORDER: written by tools/gen-order (from the menu in index.html): [save id, page, menu label]
-  const CAMPAIGN_ORDER = [["1-1", "world-1-1-eden.html", "1-1 · In the Beginning"], ["1-2", "world-1-2-orchard.html", "1-2 · The First Choice"], ["1-3", "world-1-3-ark.html", "1-3 · Two by Two"], ["1-4", "world-1-4-rainbow.html", "1-4 · The Rainbow Promise"], ["1-5", "world-1-5-babel.html", "1-5 · The Tower of Babel"], ["2-1", "world-2-1-stars.html", "2-1 · Beneath a Thousand Stars"], ["2-4", "world-2-4-moriah.html", "2-2 · The LORD Will Provide"], ["2-2", "world-2-2-well.html", "2-3 · Water at the Well"], ["2-3", "world-2-3-bethel.html", "2-4 · The Dream at Bethel"], ["2-5", "world-2-5-storehouses.html", "2-5 · Joseph's Storehouses"], ["2-6", "world-2-6-forgiveness.html", "2-6 · The Road to Forgiveness"], ["3-1", "world-3-1-reeds.html", "3-1 · Among the Reeds"], ["3-2", "world-3-2-bush.html", "3-2 · The Burning Bush"], ["3-9", "world-3-9-plagues.html", "3-3 · Let My People Go"], ["3-3", "world-3-3-passover.html", "3-4 · The Passover"], ["3-4", "world-3-4-sea.html", "3-5 · Through the Sea"], ["3-5", "world-3-5-manna.html", "3-6 · Bread in the Wilderness"], ["3-6", "world-3-6-sinai.html", "3-7 · At Mount Sinai"], ["3-7", "world-3-7-tabernacle.html", "3-8 · A Place to Meet God"], ["3-8", "world-3-8-jericho.html", "3-9 · The Walls Fall Down"], ["4-1", "world-4-1-ruth.html", "4-1 · Ruth's Harvest"], ["4-2", "world-4-2-samuel.html", "4-2 · Speak, LORD"], ["4-3", "world-4-3-hills.html", "4-3 · The Shepherd's Hills"], ["4-4", "world-4-4-cave.html", "4-4 · Mercy in the Cave"], ["4-5", "world-4-5-abigail.html", "4-5 · Abigail's Peace Mission"], ["4-6", "world-4-6-temple.html", "4-6 · A House for Worship"], ["5-1", "world-5-1-last-meal.html", "5-1 · The Last Little Meal"], ["5-2", "world-5-2-still-voice.html", "5-2 · The Still Small Voice"], ["5-3", "world-5-3-jonah.html", "5-3 · Jonah's Second Chance"], ["5-4", "world-5-4-isaiah.html", "5-4 · Wounded for Us"], ["5-5", "world-5-5-furnace.html", "5-5 · The Fiery Furnace"], ["5-6", "world-5-6-lions.html", "5-6 · The Lions' Den"], ["5-7", "world-5-7-esther.html", "5-7 · For Such a Time"], ["5-8", "world-5-8-walls.html", "5-8 · Rebuild the Walls"], ["6-1", "world-6-1-shepherds.html", "6-1 · Shepherds in the Night"], ["6-2", "world-6-2-egypt.html", "6-2 · The Night Road to Egypt"], ["6-4", "world-6-4-nets.html", "6-3 · Leave Your Nets"], ["6-3", "world-6-3-roof.html", "6-4 · Through the Roof"], ["6-5", "world-6-5-loaves.html", "6-5 · Enough for Everyone"], ["6-6", "world-6-6-sea-walk.html", "6-6 · Be Not Afraid"], ["7-1", "world-7-1-neighbour.html", "7-1 · A Neighbour on the Road"], ["7-2", "world-7-2-zacchaeus.html", "7-2 · Zacchaeus"], ["7-3", "world-7-3-upper-room.html", "7-3 · The Upper Room"], ["7-4", "world-7-4-cross.html", "7-4 · The Cross"], ["7-5", "world-7-5-risen.html", "7-5 · He Is Risen!"], ["8-1", "world-8-1-pentecost.html", "8-1 · Good News for Many Nations"], ["8-2", "world-8-2-no-one-forgotten.html", "8-2 · No One Forgotten"], ["8-3", "world-8-3-desert-road.html", "8-3 · The Desert Road"], ["8-4", "world-8-4-basket.html", "8-4 · Over the Wall"], ["8-5", "world-8-5-gate.html", "8-5 · Knocking at the Gate"], ["8-6", "world-8-6-midnight.html", "8-6 · Songs at Midnight"], ["8-7", "world-8-7-ephesus.html", "8-7 · The Uproar in Ephesus"], ["8-8", "world-8-8-storm.html", "8-8 · Through the Storm"], ["8-9", "world-8-9-tree-of-life.html", "8-9 · The Tree of Life"]];
+  const CAMPAIGN_ORDER = [["1-1", "world-1-1-eden.html", "1-1 · In the Beginning"], ["1-2", "world-1-2-orchard.html", "1-2 · The First Choice"], ["1-3", "world-1-3-ark.html", "1-3 · Two by Two"], ["1-4", "world-1-4-rainbow.html", "1-4 · The Rainbow Promise"], ["1-5", "world-1-5-babel.html", "1-5 · The Tower of Babel"], ["2-1", "world-2-1-stars.html", "2-1 · Beneath a Thousand Stars"], ["2-4", "world-2-4-moriah.html", "2-2 · The LORD Will Provide"], ["2-2", "world-2-2-well.html", "2-3 · Water at the Well"], ["2-3", "world-2-3-bethel.html", "2-4 · The Dream at Bethel"], ["2-5", "world-2-5-storehouses.html", "2-5 · Joseph's Storehouses"], ["2-6", "world-2-6-forgiveness.html", "2-6 · The Road to Forgiveness"], ["3-1", "world-3-1-reeds.html", "3-1 · Among the Reeds"], ["3-2", "world-3-2-bush.html", "3-2 · The Burning Bush"], ["3-9", "world-3-9-plagues.html", "3-3 · Let My People Go"], ["3-3", "world-3-3-passover.html", "3-4 · The Passover"], ["3-4", "world-3-4-sea.html", "3-5 · Through the Sea"], ["3-5", "world-3-5-manna.html", "3-6 · Bread in the Wilderness"], ["3-6", "world-3-6-sinai.html", "3-7 · At Mount Sinai"], ["3-7", "world-3-7-tabernacle.html", "3-8 · A Place to Meet God"], ["3-8", "world-3-8-jericho.html", "3-9 · The Walls Fall Down"], ["4-1", "world-4-1-ruth.html", "4-1 · Ruth's Harvest"], ["4-2", "world-4-2-samuel.html", "4-2 · Speak, LORD"], ["4-3", "world-4-3-hills.html", "4-3 · The Shepherd's Hills"], ["4-4", "world-4-4-cave.html", "4-4 · Mercy in the Cave"], ["4-5", "world-4-5-abigail.html", "4-5 · Abigail's Peace Mission"], ["4-6", "world-4-6-temple.html", "4-6 · A House for Worship"], ["5-1", "world-5-1-last-meal.html", "5-1 · The Last Little Meal"], ["5-2", "world-5-2-still-voice.html", "5-2 · The Still Small Voice"], ["5-3", "world-5-3-jonah.html", "5-3 · Jonah's Second Chance"], ["5-4", "world-5-4-isaiah.html", "5-4 · Wounded for Us"], ["5-5", "world-5-5-furnace.html", "5-5 · The Fiery Furnace"], ["5-6", "world-5-6-lions.html", "5-6 · The Lions' Den"], ["5-7", "world-5-7-esther.html", "5-7 · For Such a Time"], ["5-8", "world-5-8-walls.html", "5-8 · Rebuild the Walls"], ["6-1", "world-6-1-shepherds.html", "6-1 · Shepherds in the Night"], ["6-2", "world-6-2-egypt.html", "6-2 · The Night Road to Egypt"], ["6-4", "world-6-4-nets.html", "6-3 · Leave Your Nets"], ["6-3", "world-6-3-roof.html", "6-4 · Through the Roof"], ["6-5", "world-6-5-loaves.html", "6-5 · Enough for Everyone"], ["6-6", "world-6-6-sea-walk.html", "6-6 · Be Not Afraid"], ["7-1", "world-7-1-neighbour.html", "7-1 · A Neighbour on the Road"], ["7-2", "world-7-2-zacchaeus.html", "7-2 · Zacchaeus"], ["7-3", "world-7-3-upper-room.html", "7-3 · The Upper Room"], ["7-4", "world-7-4-cross.html", "7-4 · The Crucifixion of Jesus"], ["7-5", "world-7-5-risen.html", "7-5 · The Resurrection of Jesus"], ["8-1", "world-8-1-pentecost.html", "8-1 · Good News for Many Nations"], ["8-2", "world-8-2-no-one-forgotten.html", "8-2 · No One Forgotten"], ["8-3", "world-8-3-desert-road.html", "8-3 · The Desert Road"], ["8-4", "world-8-4-basket.html", "8-4 · Over the Wall"], ["8-5", "world-8-5-gate.html", "8-5 · Knocking at the Gate"], ["8-6", "world-8-6-midnight.html", "8-6 · Songs at Midnight"], ["8-7", "world-8-7-ephesus.html", "8-7 · The Uproar in Ephesus"], ["8-8", "world-8-8-storm.html", "8-8 · Through the Storm"], ["8-10", "world-8-10-patmos.html", "8-9 · The Seven Lampstands"], ["8-11", "world-8-11-lamb.html", "8-10 · Worthy Is the Lamb"], ["8-12", "world-8-12-multitude.html", "8-11 · From Every Nation"], ["8-13", "world-8-13-king.html", "8-12 · The King and the Books"], ["8-9", "world-8-9-tree-of-life.html", "8-13 · The Tree of Life"]];
   // <<< ORDER
   // The story is played in chronological order: a level opens when the one before it in the menu is finished.
   // Family settings can open them all ('scrollquest.order' = 'all'). Checked here too, not only in the menu.
@@ -11092,6 +11352,7 @@
   function loadProgress() {
     let all;
     try { all = window.SQSave ? SQSave.read() : JSON.parse(localStorage.getItem(SAVE_KEY)) || { levels: {} }; } catch (e) { return { levels: {} }; }
+    unlockCabinets(all);
     if (!all.w8) {                       // World 8 was renumbered: 8-4 -> 8-6, 8-5 -> 8-8 (move old saves once)
       if (all.levels['8-5']) { all.levels['8-8'] = all.levels['8-5']; delete all.levels['8-5']; }
       if (all.levels['8-4']) { all.levels['8-6'] = all.levels['8-4']; delete all.levels['8-4']; }
@@ -11128,6 +11389,7 @@
         frags: Math.max(prev.frags || 0, S.fragCount), fragTotal: S.fragments.length,
         leaves: Math.max(prev.leaves || 0, S.leafCount), leafTotal: S.leaves.length,
         servant: Math.max(prev.servant || 0, best),
+        pageBonus:Math.max(prev.pageBonus||0,S.finishMarker?.bonus||0),
         stars: Math.max(prev.stars || 0, starsEarned().filter(Boolean).length),
         gold: !!(prev.gold || S.goldGot),
         solemn: !!L.solemn,
@@ -11444,6 +11706,8 @@
     '8-3':['32113464','Desert Spring','falls'],'8-4':['35642131','Basket Makers','roof'],
     '8-5':['31202464','Iron Gate','arch'],'8-6':['34645310','Midnight Song','night'],
     '8-7':['33464231','Aqueduct','arch'],'8-8':['35321246','Broken Mast','wharf'],
+    '8-10':['21323345','Island Lamps','wharf'],'8-11':['22134563','Crystal Steps','arch'],
+    '8-12':['35342623','Palm Court','grove'],'8-13':['42332454','Dawn Terrace','roof'],
     '8-9':['34210246','The River Garden','falls']
   };
   SQ.chapters=()=>CAMPAIGN_ORDER.map(([id,,name])=>({id,name}));
@@ -11473,6 +11737,7 @@
     book:'M3 6Q10 4 16 9Q22 4 29 6V25Q22 23 16 27Q10 23 3 25ZM16 9V27',
     cabinet:'M6 3H26L24 16L28 21V29H4V21L8 16ZM10 7H22L21 14H11ZM5 21H27M11 25H13M19 25H21',
     token:'M16 2A14 14 0 1 1 15.99 2ZM16 7L19 13L25 14L20 18L21 24L16 21L11 24L12 18L7 14L13 13Z',
+    legend:'M16 1L20 11L31 12L23 20L25 31L16 25L7 31L9 20L1 12L12 11ZM16 12V19M13 16H19',
     crown:'M5 22L2 8L10 15L16 4L22 15L30 8L27 22ZM6 26H26M16 15V18',
     lamp:'M5 18H28Q26 28 16 28Q9 28 5 18M8 14Q2 9 10 3Q16 13 8 14M24 18Q32 10 28 21'
   };
@@ -11530,9 +11795,10 @@
       const key=secrets.find(k=>found(k)&&!goal(k));
       return key?'practice.html?secret='+key:camp;
     }
-    add(6,'cabinet','Secret seeker','Find the three game toys at camp. Look by the map, sunflower and chariot.',secrets.filter(found).length,secrets.length,camp);
+    add(6,'cabinet','Secret seeker','Follow the fireflies in Two by Two, Joseph’s Storehouses and the Red Sea.',secrets.filter(found).length,secrets.length,camp);
     add(6,'token','Token collector','Finish each secret game once. Any medal counts.',secrets.filter(won).length,secrets.length,nextGame(won));
-    add(6,'crown','Arcade Champion','Win gold in all three games. Get all 12 ink drops, tag all three birds and race in 24 seconds or less.',secrets.filter(gold).length,secrets.length,nextGame(gold));
+    add(6,'crown','Arcade Champion','Win gold in all three games. Get all 12 ink drops, catch all three swarms and race in 24 seconds or less.',secrets.filter(gold).length,secrets.length,nextGame(gold));
+    add(6,'legend','Arcade Legend','Win the four original games to earn the Midnight Mantle.',allGames.filter(won).length,4,data.arcade?.cave?.found?'practice.html?camp=1&arcade=1':camp);
     return rows;
     function linkChapter(id){
       const i=CAMPAIGN_ORDER.findIndex(c=>c[0]===id);
@@ -11658,23 +11924,199 @@
           '</div>'+(end?'See your pennant at the Games tent in camp.':'')+'</div>';
     }
   };
-  // Seven playroom toys. Stored independently from campaign progress,
-  // so families can leave between decks and collect them in any order.
-  // Only a discovered bonus scroll is playable. No records here count
-  // toward chapter progress, party routes, team game totals or verses.
+  // Optional discoveries never complete a chapter, grant Scripture credit or advance Game Night.
+  const secretRoutes={
+    '1-3':{key:'scroll',name:'The Lost Scroll',clue:'At the Ark, look behind the supply crates on the left. Ring three bells.',points:[[-10,38],[-14,36],[-11,33]],gate:[-13,30]},
+    '2-5':{key:'locust',name:'Harvest Wings',clue:'Near Joseph’s grain stores, wind between the sacks on the left. Follow the glowing seeds.',points:[[-12,30],[-16,26],[-12,22]],gate:[-15,18]},
+    '3-4':{key:'chariot',name:'Chariot Champions',clue:'Before crossing the Red Sea, search the right shore for three golden wheels.',points:[[7,38],[14,37],[12,31.5]],gate:[16,33]}
+  };
+  const cabinets=['scroll','locust','chariot'];
+  const allGames=[...cabinets,'starfall'];
+  function arcadeTesting(){
+    try{
+      const mode=new URLSearchParams(location.search).get('arcadeTest');
+      if(mode!==null)sessionStorage.setItem('sq.arcadeTest',mode==='1'?'1':'0');
+      return sessionStorage.getItem('sq.arcadeTest')==='1'&&window.SQ_BUILD?.edition!=='demo';
+    }catch(e){return false;}
+  }
+  function unlockCabinets(data){
+    const a=data.arcade;
+    if(!a||typeof a!=='object'||!cabinets.some(k=>a[k]?.found===true))return;
+    a.cave={...a.cave,found:true};
+    if(cabinets.every(k=>a[k]?.found===true))a.starfall={...a.starfall,found:true};
+  }
+  function legendary(data){return allGames.every(k=>data.arcade?.[k]?.found===true&&data.arcade[k].done===true);}
+  function dressStars(p){
+    const body=p.mesh?.userData.body;if(!body)return;
+    let cloak=body.getObjectByName('midnight-mantle');
+    if(!cloak&&S.starSuit){
+      cloak=new THREE.Group();cloak.name='midnight-mantle';body.add(cloak);
+      const cape=new THREE.Mesh(new THREE.CylinderGeometry(.38,.65,1,16,1,true,-1.45,2.9),new THREE.MeshLambertMaterial({color:0x32358e,side:THREE.DoubleSide}));
+      cape.position.set(0,.82,-.1);cape.rotation.y=Math.PI;cloak.add(cape);
+      for(const [x,y,r] of [[0,.87,.2],[-.28,.55,.08],[.28,.55,.08],[0,1.2,.07]]){
+        const gem=new THREE.Mesh(new THREE.OctahedronGeometry(r),mat(0xffdf67));
+        gem.position.set(x,y,-.64+.27*(y-.82)+Math.abs(x)*.19);gem.scale.y=1.5;cloak.add(gem);
+      }
+    }
+    if(cloak)cloak.visible=S.starSuit;
+  }
+  function buildArcadeGate(fx,L){
+    const route=secretRoutes[L.id];
+    if(!route||window.SQ_BUILD?.edition==='demo'||loadProgress().arcade?.[route.key]?.found)return;
+    const {key,name,points,gate:[gx,gz]}=route;
+    const hunt=fx.hunt={key,points,done:new Set(),open:false,entered:false};
+    const gold=0xffcc43,green=0x48e2aa,wood=0x94542d;
+    function mesh(shape,c,x,y,z){
+      const m=new THREE.Mesh(shape,mat(c));m.position.set(x,terrain(x,z)+y,z);api.add(m);return m;
+    }
+    const box=(x,y,z,w,h,d,c)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z);
+    const light=(x,y,z,r)=>mesh(new THREE.OctahedronGeometry(r),gold,x,y,z);
+    // Keep solid scenery on the optional side paths, clear of the main route.
+    function supplies(x,z,w,d,h){
+      const y=terrain(x,z);
+      api.box({x,z,w,d,y:y-.22,h:h+.22,color:wood,tex:'wood',house:false});
+      for(const side of [-1,1])box(x+side*w*.35,h*.5,z,.14,h+.04,d+.05,0xe4b86d);
+    }
+    if(key==='scroll'){
+      for(const z of [38,35,32])supplies(-7.4,z,1.55,2.8,z===35?2.3:1.6);
+    }
+    if(key==='locust'){
+      for(const [x,z] of [[-12.8,28],[-15.35,24],[-12.8,20]]){
+        supplies(x,z,3.2,.94,1.05);
+        for(let j=-1;j<=1;j++)mesh(new THREE.SphereGeometry(.5,9,6),0xe9bd70,x+j,1.33,z).scale.y=.83;
+      }
+    }
+    const door=box(gx,1.5,gz,2.44,3,.25,0x392955);
+    for(const d of [-1,1])box(gx+d*1.35,1.55,gz,.32,3.1,.55,wood);
+    box(gx,3.12,gz,3.3,.28,.65,gold);
+    const lamps=points.map((_,i)=>light(gx+(i-1)*.7,3.6,gz,.25));
+    lamps.forEach(m=>m.material=mat(0x574260));
+    function collect(i){
+      if(hunt.done.has(i))return;
+      hunt.done.add(i);lamps[i].material=mat(green);api.bell(i*2);
+      const [x,z]=points[i];api.puff(x,terrain(x,z)+1,z,gold,8);
+      if(hunt.done.size===3){
+        hunt.open=true;api.bell(6,.2);api.toast('The little gold doorway is open! Step inside and use it.',3600);
+      }else api.toast(['','One light!','Two lights!'][hunt.done.size]+' Follow the fireflies.',1700);
+    }
+    const tokens=points.map(([x,z],i)=>{
+      const m=key==='scroll'?mesh(new THREE.CylinderGeometry(.24,.62,.77,14),gold,x,1.4,z):
+        key==='chariot'?mesh(new THREE.TorusGeometry(.68,.12,8,20),gold,x,1.3,z):light(x,1,z,.45);
+      if(key==='scroll'){
+        const bell=light(x,1,z,.18);m.attach(bell);
+        api.interact({x,z,y:terrain(x,z),r:1.7,priority:7,label:'Ring hidden bell',available:()=>!hunt.done.has(i),use:()=>collect(i)});
+      }
+      if(key==='chariot')for(let j=0;j<3;j++){
+        const spoke=new THREE.Mesh(new THREE.BoxGeometry(1.28,.09,.08),mat(gold));spoke.rotation.z=j*Math.PI/3;m.add(spoke);
+      }
+      return m;
+    });
+    const flies=Array.from({length:7},(_,i)=>light(points[0][0]*(.55+i*.07),1,points[0][1]+.65,.105));
+    api.interact({x:gx,z:gz,y:terrain(gx,gz),r:2,priority:8,label:'Discover '+name,available:()=>hunt.open&&!hunt.entered,
+      use(){
+        if(!SQ.arcade.discover(key))return api.toast('Could not save. Try the doorway again.',2400);
+        hunt.entered=true;api.puff(gx,terrain(gx,gz)+2,gz,gold,20);api.bell(5);api.bell(6,.17);
+        api.story([{title:'Secret Arcade · '+name,text:'You found a game! Keep exploring here. Play it after this chapter or visit the arcade at camp.'+
+          (loadProgress().arcade.starfall?.found?' All three doors are open. Starfall is ready too!':'')}]);
+      }});
+    fx.scenes.push((team,t)=>{
+      if(hunt.entered)return;
+      if(!hunt.near&&team.some(p=>Math.hypot(p.pos.x-points[0][0],p.pos.z-points[0][1])<5)){
+        hunt.near=true;api.bell(2);api.bell(5,.18);api.toast(route.clue,4200);
+      }
+      const next=points.findIndex((_,i)=>!hunt.done.has(i));
+      tokens.forEach((m,i)=>{
+        m.visible=!hunt.done.has(i)&&(key!=='locust'||i===next);
+        if(!m.visible||key==='scroll')return;
+        if(!S.gentleMotion)m.rotation.y=.7*Math.sin(t*2+i);
+        if(team.some(p=>Math.hypot(p.pos.x-m.position.x,p.pos.z-m.position.z)<1.25&&Math.abs(p.pos.y-m.position.y)<2.2))collect(i);
+      });
+      // Friends can split up. A teammate waiting at the gate calls the final light home.
+      if(hunt.done.size===2&&team.length>1&&team.some(p=>Math.hypot(p.pos.x-gx,p.pos.z-gz)<1.35)){
+        const i=points.findIndex((_,i)=>!hunt.done.has(i));
+        if(team.some(p=>Math.hypot(p.pos.x-gx,p.pos.z-gz)>2&&Math.hypot(p.pos.x-points[i][0],p.pos.z-points[i][1])<3.4))collect(i);
+      }
+      if(hunt.open)door.scale.y=S.gentleMotion?.01:Math.max(.01,door.scale.y-.05);
+      flies.forEach((m,i)=>{
+        const [x,z]=hunt.open?[gx,gz]:points[Math.max(0,next)];
+        if(hunt.near){m.position.x=x+Math.cos(i*2.4);m.position.z=z+Math.sin(i*2.4);}
+        m.position.y=terrain(m.position.x,m.position.z)+1.65+(S.gentleMotion?0:.42*Math.sin(i+t*2));
+      });
+    });
+  }
+  const costumes=[
+    ['none','No costume'],['gardenSuit','Locust costume','locust'],
+    ['goldSandals','Golden sandals','scroll'],['raceHelmet','Racing helmet','chariot'],
+    ['starSuit','Midnight Mantle','starfall']
+  ];
+  function choices(data){
+    return costumes.filter(([id,,key])=>!key||(id==='starSuit'?legendary(data):data.arcade?.[key]?.done===true&&data.arcade[key].found===true));
+  }
+  function worn(data){return choices(data).find(([id])=>data[id]===true)?.[0]||'none';}
+  function choosePrize(data,id){
+    for(const [flag] of costumes.slice(1))data[flag]=id===flag;
+  }
+  function showPrize(id){
+    S.gardenSuit=id==='gardenSuit';S.starSuit=id==='starSuit';
+    S.raceHelmet=id==='raceHelmet';S.goldenFeet=id==='goldSandals';
+    for(const p of S.players){dressLocust(p);dressStars(p);dressRacer(p);gildSandals(p);}
+  }
+  function changePrize(id,on=true){
+    const data=loadProgress(),list=choices(data);
+    if(S.level.solemn||!list.some(c=>c[0]===id))return false;
+    const next=on?id:worn(data)===id?'none':worn(data);
+    choosePrize(data,next);data.wardrobeChosen=true;
+    try{if(persistProgress(data)===false)return false;}catch(e){return false;}
+    showPrize(next);toast(list.find(c=>c[0]===next)[1],1800);return true;
+  }
+  function cyclePrize(){
+    const data=loadProgress(),list=choices(data);
+    if(list.length===1)return toast('No costume · Finish an arcade game to earn one.',2100);
+    const next=list[(list.findIndex(c=>c[0]===worn(data))+1)%list.length];
+    if(changePrize(next[0]))Audio.sfx('pickup');else toast('Could not save outfit.',2000);
+  }
   SQ.arcade={
+    routes:secretRoutes,testing:arcadeTesting,normalize:unlockCabinets,legendary,
+    hint(key){return Object.values(secretRoutes).find(r=>r.key===key)?.clue||'Watch for fireflies by the Ark, the grain stores and the sea.';},
+    cycle:cyclePrize,
+    wearing:id=>worn(loadProgress())===id,
+    mantle:on=>changePrize('starSuit',on),
     discover(id){
       if(window.SQ_BUILD?.edition==='demo'||!['scroll','locust','cave','chariot'].includes(id))return false;
       const data=loadProgress();
       if(data.arcade?.[id]?.found===true)return true;
+      if(!arcadeTesting()&&!(S.fieldPlay?.hunt?.open&&S.fieldPlay.hunt.key===id))return false;
       data.arcade={...data.arcade,[id]:{found:true}};
+      unlockCabinets(data);
       try{return persistProgress(data)!==false;}catch(e){return false;}
     },
     finish(L){
-      if(!['scroll','locust','chariot'].includes(L.key)||!L.outing?.finished)return '';
+      if(L.key==='seedburst'&&L.outing?.finished){
+        const o=L.outing;
+        if(!o.award){
+          const data=loadProgress(),prior=data.arcade?.seedburst;
+          if(!data.arcade?.locust?.found)return '';
+          const record={found:true,done:true,wins:(Number(prior?.wins)||0)+1,best:Math.max(Number(prior?.best)||0,o.best)};
+          data.arcade.seedburst=record;
+          let saved=false;try{saved=persistProgress(data)!==false;}catch(e){}
+          o.award={saved,record};
+        }
+        return '<div class="sq-v">'+(o.award.saved?'Flowers in bloom · Best chain ×'+o.award.record.best:'Could not save this win.')+'</div>';
+      }
+      if(!allGames.includes(L.key)||!L.outing?.finished)return '';
       const data=loadProgress(),prior=data.arcade?.[L.key];
       if(prior?.found!==true)return '';
       const o=L.outing,garden=L.key==='locust';
+      if(L.key==='starfall'){
+        if(!o.award){
+          const record={found:true,done:true,wins:(prior.wins||0)+1,best:Math.max(prior.best||0,o.best),medal:Math.max(prior.medal||0,o.best>=8?3:o.best>=4?2:1)};
+          data.arcade.starfall=record;
+          if(!prior.done&&!data.wardrobeChosen&&legendary(data))choosePrize(data,'starSuit');
+          let saved=false;try{saved=persistProgress(data)!==false;}catch(e){}
+          o.award={record,saved};
+        }
+        return '<div class="sq-v">'+(o.award.saved?'Best streak · '+o.award.record.best:'Could not save this win.')+'</div>';
+      }
       if(L.key==='chariot'){
         const ms=o.first?.ms;if(!Number.isSafeInteger(ms)||ms<=0)return '';
         const grade=ms<=o.gold*1000?3:ms<=o.silver*1000?2:1;
@@ -11685,7 +12127,7 @@
           if(ms<=old)record.splits=o.first.splits.slice();
           else if(o.pace)record.splits=o.pace.slice(1);
           data.arcade.chariot=record;
-          if(!prior.done)data.raceHelmet=true;
+          if(!prior.done&&!data.wardrobeChosen)choosePrize(data,legendary(data)?'starSuit':'raceHelmet');
           let saved=false;try{saved=persistProgress(data)!==false;}catch(e){}
           o.award={saved,record};
         }
@@ -11694,45 +12136,25 @@
           '<br>'+(o.award.saved?'Racing helmet · Change by the camp chariot.':'Could not save this prize.')+'</div>';
       }
       const count=garden?o.tagged.size:o.ink.filter(a=>a.got).length;
-      const total=garden?o.birds.length:o.ink.length;
+      const total=garden?o.swarms.length:o.ink.length;
       const grade=count===total?3:count>=(garden?1:total/2)?2:1;
       if(!o.award){
         const record={found:true,done:true,best:Math.max(Number.isInteger(prior.best)?prior.best:0,count),
           medal:Math.max(Number.isInteger(prior.medal)?prior.medal:0,grade),
           wins:(Number.isSafeInteger(prior.wins)?prior.wins:0)+1};
         data.arcade[L.key]=record;
-        if(!prior.done)data[garden?'gardenSuit':'goldSandals']=true;
+        if(!prior.done&&!data.wardrobeChosen)choosePrize(data,legendary(data)?'starSuit':garden?'gardenSuit':'goldSandals');
         let saved=false;try{saved=persistProgress(data)!==false;}catch(e){/* private storage */}
         o.award={saved,record};
       }
       const prize=garden?'Locust costume · Change by the sunflower at camp.':'Golden sandals · Change them at the camp scroll.';
       return '<div class="sq-v"><b>'+['','Bronze','Silver','Gold'][grade]+' · '+count+' / '+total+
-        (garden?' birds tagged':' ink drops')+'</b><br>Best '+o.award.record.best+
+        (garden?' swarms caught':' ink drops')+'</b><br>Best '+o.award.record.best+
         (o.links?(garden?' · Shared fruit helps ':' · Ink assists ')+o.links:'')+'<br>'+(o.award.saved?prize:'Could not save this prize.')+'</div>';
     },
-    helmet(on){
-      const data=loadProgress();
-      if(data.arcade?.chariot?.done!==true||S.level.solemn)return false;
-      data.raceHelmet=!!on;
-      try{if(persistProgress(data)===false)return false;}catch(e){return false;}
-      S.raceHelmet=!!on;S.players.forEach(dressRacer);return true;
-    },
-    costume(on){
-      const data=loadProgress();
-      if(data.arcade?.locust?.done!==true||S.level.solemn)return false;
-      data.gardenSuit=!!on;
-      try{persistProgress(data);}catch(e){return false;}
-      S.gardenSuit=!!on;S.players.forEach(dressLocust);return true;
-    },
-    shoes(on){
-      const data=loadProgress();
-      if(data.arcade?.scroll?.done!==true)return false;
-      data.goldSandals=!!on;
-      try{persistProgress(data);}catch(e){return false;}
-      S.goldenFeet=!!on;
-      for(const p of S.players)gildSandals(p);
-      return true;
-    }
+    helmet:on=>changePrize('raceHelmet',on),
+    costume:on=>changePrize('gardenSuit',on),
+    shoes:on=>changePrize('goldSandals',on)
   };
   // Cosmetic, like the sandals. The camera, jumps and collision size are
   // independent of these pieces. Attach antennae to each role's own hat.
@@ -11892,7 +12314,8 @@
       try{return persistProgress(a)!==false;}catch(e){return false;}
     },
     sign:worldSign,saveSetup,playPhrase,
-    outfit(){
+    outfit:cyclePrize,
+    chapterOutfit(){
       const options=OUTFITS.filter(o=>o.stars<=totalStars());
       const next=options[(options.findIndex(o=>o.id===currentOutfit())+1)%options.length];
       setSetting('outfit',next.id);
@@ -11917,7 +12340,10 @@
     },
     finish(L){
       if(!L.excursion||L.excursion==='camp')return '';
-      if(L.excursion==='secret')return SQ.arcade.finish(L);
+      if(L.excursion==='secret'){
+        const result=SQ.arcade.finish(L);
+        return result+(legendary(loadProgress())?'<div class="sq-v">★ Arcade Legend · Change your Midnight Mantle in the arcade.</div>':'');
+      }
       if(L.excursion==='cup'){
         const c=L.outing.cup;
         if(!c||c.scored!==c.rounds)return '';
@@ -12005,6 +12431,7 @@
     updateTouch(dt);
     pollGamepads();
     routeTouchDevices();
+    switchControls();
     // global keys
     if (pressedKeys.KeyM) toast(Audio.toggleMute() ? '🔇 Sound off' : '🔊 Sound on', 1200);
     const inputs = S.players.map((p) => (p.joined ? readInput(p.device) : null));
@@ -12028,10 +12455,8 @@
       if(hasArkChoice(S.level)&&(pressedKeys.KeyT||S.players.some(p=>p.joined&&isPad(p.device)&&gpPressed(padKey(p.device),3))))switchArk();
       else if (pressedKeys.Space || S.players.some((p) => p.joined && padOf(p) && gpPressed(padKey(padOf(p)), 9))) startPlay();
     } else if(S.phase==='gameover'){
-      S.gameOverAge+=dt;const i=inputs.find((i,k)=>i&&present(S.players[k]))||{};
-      if(i.up||i.down||i.left||i.right)S.gameOverSel=1-S.gameOverSel;
-      UI.gameover.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('sq-focus',k===S.gameOverSel));
-      if(S.gameOverAge>.75&&(i.jumpP||i.act)){if(S.gameOverSel)goMenu();else SQ.restart();}
+      S.gameOverAge+=dt;
+      if(S.gameOverAge>=2||(S.gameOverAge>.6&&inputs.some(i=>i?.jumpP||i?.act)))retryTeam();
     } else if (S.phase === 'play') {
       if (anyPause) togglePause();
       else if (inputs.some((i) => i && i.reread)) reread();
@@ -12049,9 +12474,16 @@
         const yaw = camYaw();
         S.players.forEach((p, i) => {
           if (S.homeInterior||S.phase==='gameover'||!p.joined || !inputs[i]) return;            // joined this frame: starts next frame
+          if(p.finishPage){
+            const m=S.finishMarker,page=p.finishPage;
+            const same=S.players.filter(q=>q.joined&&q.finishPage===page),i=same.indexOf(p);
+            p.pos.set(m.x+page.x+(same.length>1?(i%2-.5)*.78:0),page.pad.top,m.z+(same.length>2?(Math.floor(i/2)-.5)*1.34:0));
+            p.vel.set(0,0,0);p.mesh.position.copy(p.pos);p.mesh.rotation.y=0;
+            return;
+          }
           if(S.level.boardMove){S.level.boardMove(p,inputs[i],dt);return;}
-          if (inputs[i].swapBack) swapRole(p,-1);
-          else if (inputs[i].swap) swapRole(p,1);
+          if (!S.level.sceneActionsOnly && inputs[i].swapBack) swapRole(p,-1);
+          else if (!S.level.sceneActionsOnly && inputs[i].swap) swapRole(p,1);
           const lens=S.dual?.find(v=>v.members.includes(p));
           if (lens||p.hadLens||(!inputs[i].mx&&!inputs[i].mz)||S.camSteerT>0) p.ctlYaw=yaw+(lens?.orbit||0)*(S.splitMix||0);
           p.hadLens=!!lens;          // authored camera changes preserve a held direction; manual orbit follows the view
@@ -12064,8 +12496,8 @@
         if(S.phase!=='gameover'){
         updateGadgets(dt);
         // player-vs-player gentle separation
-        const act = api.activePlayers().filter((p) => !p.carriedBy);
-        if(!S.level.sideView&&!S.level.overheadView)for (let a = 0; a < act.length; a++) for (let b = a + 1; b < act.length; b++) {
+        const act = api.activePlayers().filter((p) => !p.carriedBy&&!p.finishPage);
+        if(!S.level.sceneActionsOnly&&!S.level.confirmGame&&!S.level.sideView&&!S.level.overheadView)for (let a = 0; a < act.length; a++) for (let b = a + 1; b < act.length; b++) {
           const A = act[a], B = act[b];
           const dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, d = Math.hypot(dx, dz);
           if (d < 1.0 && d > 1e-4 && Math.abs(A.pos.y - B.pos.y) < 1.5) {
@@ -12316,6 +12748,7 @@
     const L=S.level;
     if(L.solemn)return;
     const fx=S.fieldPlay={loose:[],fruit:[],birds:[],collect:[],scenes:[]};
+    buildArcadeGate(fx,L);
     if(L.landscape)L.landscape(landscapeKit(fx));
     const put=(geo,c,x,y,z)=>{
       const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);S.scene.add(m);return m;
@@ -12730,7 +13163,7 @@
       S.dual.forEach(({camera},i)=>{
         const x=i?m:0,width=i?w-m:m;
         R.setViewport(x,0,width,h);R.setScissor(x,0,width,h);
-        R.render(S.scene,camera);
+        renderCourse(R,S.scene,camera);
       });
     }finally{
       R.setScissorTest(false);R.setViewport(0,0,w,h);R.setScissor(0,0,w,h);
@@ -12835,6 +13268,27 @@
     const hat={shepherd:'M3 15Q4 -4 26 7L30 17Q16 11 3 15',builder:'M1 14Q4 0 15 3Q28 2 30 15Z',scribe:'M5 14L13 1L26 5L29 16Z',apostle:'M2 15Q6 -5 26 6L30 16Z',fisherman:'M0 13L6 10L10 3H22L26 10L32 13V16H0Z'};
     return '<svg width="23" height="23" viewBox="0 0 32 32" aria-label="'+p.role.name+'"><circle cx="16" cy="16" r="16" fill="'+p.role.css+'"/><ellipse cx="16" cy="18" rx="11" ry="12" fill="#603621"/><ellipse cx="16" cy="19" rx="9" ry="8" fill="#edb57c"/><path fill="'+(p.role.id==='fisherman'?'#ffdf82':p.role.css)+'" stroke="#fff1c2" d="'+hat[p.role.id]+'"/><path stroke="#402629" stroke-width="2" d="M12 17v3M20 17v3M13 23q3 2 6 0" fill="none"/></svg>';
   }
+  // Hide obstructing parts of the finish for this camera only. Never hide a person.
+  function renderCourse(renderer,scene,camera){
+    const m=S.finishMarker;
+    if(!m?.ready||!m.mesh.visible||scene!==S.scene)return renderer.render(scene,camera);
+    const hidden=[],eye=camera.position;
+    const hide=part=>{if(part?.visible){part.visible=false;hidden.push(part);}};
+    const clear=(x,y,z)=>{
+      if(Math.abs(x-m.x)>10||Math.abs(z-m.z)>10)return;
+      for(let i=0;i<=8;i++){
+        const t=i*.07,dx=x+(eye.x-x)*t-m.x,dz=z+(eye.z-z)*t-m.z;
+        if(Math.abs(dx)>3.5||Math.abs(dz)>3.6)continue;
+        const low=y+.18+(eye.y-y-.18)*t-m.y,high=low+1.85*(1-t);
+        if(Math.abs(dx)<2.65&&dz<-.48&&dz>-3.35&&low<2.75&&high>0)hide(m.volume);
+        if(Math.abs(dx)<1.95&&Math.abs(dz+2)<.95&&low<3.8&&high>2.4)hide(m.label);
+        for(const page of m.pages)if(Math.abs(dx-page.x)<page.w/2+.43&&Math.abs(dz)<1.55&&low<page.h+.13&&high>page.h-.63)hide(page.face);
+      }
+    };
+    for(const p of S.players)if(p.joined)clear(p.pos.x,p.pos.y,p.pos.z);
+    for(const r of S.people)if(r.g.visible&&r.g.parent&&r.wx!==undefined)clear(r.wx,r.wy,r.wz);
+    try{return renderer.render(scene,camera);}finally{for(const part of hidden)part.visible=true;}
+  }
   function renderFrame() {
     if(!S.readingShot||S.phase!=='story')return renderView();
     // Helpers can finish right in the doorway of a close-up. Hide them only
@@ -12853,11 +13307,11 @@
     drawTravelers();
     if(S.dual&&S.phase==='play'&&!S.homeInterior)return drawPair(S.renderer);
     const O=S.occlusion,R=S.renderer,scene=S.homeInterior?S.homeInterior.scene:S.scene,camera=S.homeInterior?S.homeInterior.camera:S.camera;
-    if(!O||!O.supported||(S.quality||0)>=2){R.render(scene,camera);return;}
-    resizeOcclusion();if(!O.active){R.render(scene,camera);return;}
+    if(!O||!O.supported||(S.quality||0)>=2){renderCourse(R,scene,camera);return;}
+    resizeOcclusion();if(!O.active){renderCourse(R,scene,camera);return;}
     const old=R.getRenderTarget();
     try {
-      R.setRenderTarget(O.target);R.clear();R.render(scene,camera);
+      R.setRenderTarget(O.target);R.clear();renderCourse(R,scene,camera);
       const U=O.aoMaterial.uniforms;U.tDepth.value=O.target.depthTexture;U.pixel.value.set(1/O.target.width,1/O.target.height);U.inverseProjection.value.copy(camera.projectionMatrixInverse);U.projection.value.copy(camera.projectionMatrix);
       O.quad.material=O.aoMaterial;R.setRenderTarget(O.aoTarget);R.clear();R.render(O.scene,O.camera);
       const C=O.composite.uniforms;C.tColor.value=O.target.texture;C.tDepth.value=O.target.depthTexture;C.tAO.value=O.aoTarget.texture;C.aoPixel.value.set(1/O.aoTarget.width,1/O.aoTarget.height);C.colorPixel.value.set(1/O.target.width,1/O.target.height);C.nearFar.value.set(camera.near,camera.far);
@@ -12911,7 +13365,18 @@
       S.gfxReady=false;
       S.level = L;
       setupApproach(L);
-      if ((isNewTestament(L)||L.allowApostle) && !ROLES.some((r) => r.id === 'apostle')) ROLES.push(APOSTLE);
+      // Only a campaign visit after the lock check grants the permanent unlock.
+      const family=loadProgress();
+      const reached=CAMPAIGN_ORDER.some(([id])=>/^[678]-/.test(id)&&id===L.id);
+      const unlocked=reached||family.apostleUnlocked===true||family.levels['5-8']?.done===true||
+        CAMPAIGN_ORDER.some(([id])=>/^[678]-/.test(id)&&family.levels[id]?.done===true);
+      if(unlocked&&window.SQ_BUILD?.edition!=='demo'){
+        if(!ROLES.includes(APOSTLE))ROLES.push(APOSTLE);
+        if(reached&&!family.apostleUnlocked){
+          family.apostleUnlocked=true;
+          try{persistProgress(family);}catch(e){}
+        }
+      }
       buildUI(L);
 
       S.renderer = SQ.makeRenderer ? SQ.makeRenderer(UI.canvas) : new THREE.WebGLRenderer({ canvas: UI.canvas, antialias: true });
@@ -13017,6 +13482,15 @@
       for (let i = 0; i < 4; i++) S.players.push(makePlayer(i));
       joinSlot(0, 'kb1');
       restoreSetup();
+      try{
+        const choice=JSON.parse(sessionStorage.getItem('scrollquest.menuPad'));
+        sessionStorage.removeItem('scrollquest.menuPad');
+        const age=Date.now()-choice?.at,i=choice?.index;
+        if(age>=0&&age<15000&&Number.isInteger(i)&&i>=0&&i<4&&S.players[0].device==='kb1'){
+          pollGamepads(); // The button that left the menu must be released before starting.
+          if(gpNow[i]?.on&&!deviceInUse('gp'+i))S.players[0].device='gp'+i;
+        }
+      }catch(e){}
       initTouch();
       initNet();
       autoGuides();
@@ -13067,6 +13541,21 @@
           if (!S.errorShown) { S.errorShown = true; showError((e && e.stack) || String(e)); console.error(e); }
         }
       };
+      // Only cross a direct arcade transition if every device and role came back.
+      // Missing controllers or a fresh visit leave the lobby available.
+      try{
+        const age=Date.now()-Number(sessionStorage.getItem('scrollquest.arcadeParty'));
+        sessionStorage.removeItem('scrollquest.arcadeParty');
+        const retry=JSON.parse(sessionStorage.getItem('scrollquest.retry')||'null');
+        sessionStorage.removeItem('scrollquest.retry');
+        const replay=retry?.url===location.href&&Date.now()-retry.at>=0&&Date.now()-retry.at<120000;
+        if(replay||age>=0&&age<120000&&(L.excursion==='camp'||L.excursion==='secret'||campGameReturn(L))){
+          const party=loadSetup();
+          if(touchUI&&party[0]?.device==='vpt'&&S.players[0].device==='kb1')claimTouch();
+          if(party[0]&&party.length===4&&party.every((st,i)=>st?
+            S.players[i].joined&&S.players[i].device===st.device&&S.players[i].roleIdx===st.role:!S.players[i].joined))startPlay();
+        }
+      }catch(e){}
       window.addEventListener('pagehide',releaseOcclusion,{once:true});
       requestAnimationFrame(loop);
     } catch (e) {

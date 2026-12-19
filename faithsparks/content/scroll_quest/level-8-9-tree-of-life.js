@@ -24,7 +24,7 @@ const LIFE = {
 const LEVEL = {
   id: '8-9',
   bibleConnection: {"passage": "Revelation 21–22", "text": "God promises a new creation with no death or curse. The tree of life grows in His city. Our garden pictures His promise. Collecting things does not earn eternal life."},
-  world: 'World 8-9',
+  world: 'World 8-13',
   title: 'The Tree of Life',
   leafIcon: '🌸',
   leafColor: 0xf9a8d4,

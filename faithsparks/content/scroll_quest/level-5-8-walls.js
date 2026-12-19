@@ -99,6 +99,15 @@ const LEVEL = {
       const a = edges[i], b = edges[i + 1], mid = (a + b) / 2;
       api.box({ x: mid, z: Z, w: b - a, d: 1.4, h: a < 0 && b > 0 ? 4.8 : H, color: wallCol });   // (the section over x = 0 is the tall tower)
     }
+    // Permanent stairs on the far side remain open after the last gap closes.
+    for(const x of [-18,16]){
+      for(let n=0;n<7;n++){
+        const z=Z-1.35-(6-n)*1.36;
+        api.box({x,z,w:3.6,d:1.37,h:.46*(n+1),color:n%2?0xbd8651:0xe1ab68,tex:'wood',house:false});
+      }
+      const label=SQ.outing.sign(['Back to the city','Walk up the steps'],3.5);
+      if(label){label.position.set(x,3,Z-6);api.add(label);}
+    }
     // broken bits lying in the gaps
     WALL.GAPS.forEach((gx) => {
       [[-0.6, 0.4, 0.3], [0.7, -0.3, -0.5]].forEach(([dx, dz, r]) => { const m = new T.Mesh(new T.DodecahedronGeometry(0.35, 0), api.mat(0xa8956f)); m.position.set(gx + dx, 0.2, Z + dz); m.rotation.y = r; api.add(m); });
@@ -111,7 +120,7 @@ const LEVEL = {
 
     // --- the city: ruined houses, Nehemiah, rubble lying in the streets (hop over it) ---
     [[-17, 22, 5], [-6, 20, 4], [7, 16, 4], [-14, 14, 4], [17, 6, 3], [6, 30, 4]].forEach(([x, z, w], i) => api.box({ x, z, w, d: w, h: 2.4 + (i % 3) * 0.6, color: 0xc9b48a }));
-    const nehemiah = person(0x1e40af, 0xfde68a, 1, { beard: true }); nehemiah.position.set(1.5, 0, 4); api.add(nehemiah); WALL.nehemiah = nehemiah;
+    const nehemiah = person(0x1e40af, 0xfde68a, 1, { beard: true }); nehemiah.position.set(6.4, 0, 4); api.add(nehemiah); WALL.nehemiah = nehemiah;
     [[-4, 24, 2.4], [4, 21, 1.8], [-2, 12, 2.2], [3, 9, 1.6]].forEach(([x, z, w]) => api.box({ x, z, w, d: 1.2, h: 0.55, color: 0x8f8068 }));   // low rubble: a hop
 
     // --- three builders' scaffolds, one for each gap; a different climb to each ---
@@ -184,6 +193,11 @@ const LEVEL = {
   // a stone is set in a gap (wet mortar for a few seconds)
   _place(api, sec, p) {
     sec.state = 'fresh'; sec.t = 0;
+    for(const q of api.activePlayers()){
+      if(Math.abs(q.pos.x-sec.x)<2.05&&Math.abs(q.pos.z-WALL.Z)<1.28&&q.pos.y<3.6){
+        q.pos.z=WALL.Z+1.65;q.vel.z=0;
+      }
+    }
     sec.box.show(true); sec.box.mesh.material.color.setHex(0xe9dcc0);
     sec.ring.visible = true;
     api.servant(p, 3); api.sfx('build'); api.puff(sec.x, 1.5, WALL.Z, 0xe9dcc0, 10);
@@ -263,7 +277,7 @@ const LEVEL = {
   },
 
   finale: {
-    message: '🧱 The wall is finished! Everyone gather by Nehemiah.',
+    message: '🧱 The wall is finished! Jump onto a Bible page beside Nehemiah.',
     beacon: [1.5, 3, 4],
     inZone(p) { return Math.hypot(p.pos.x - 1.5, p.pos.z - 4) < 6; },
     onUpdate(api, t) {
