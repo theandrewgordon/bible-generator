@@ -230,28 +230,57 @@ function topTeams(teams) {
   return sorted.filter(team => team.score === topScore);
 }
 
+const partyNames = {
+  double: ["Double points", "This card is worth twice as much."],
+  duo: ["Double trouble", "Two actors, one scene. Perform together without words."],
+  freeze: ["Freeze frame", "Strike a pose. Hold still while everyone guesses!"],
+  reverse: ["Switch hands", "Draw with the hand you use less."],
+  speed: ["Speed sketch", "Only 20 seconds. Start with the biggest shape."],
+  single: ["One word only", "Give one word per guess. No sentences!"],
+  rescue: ["Family rescue", "Solve this together for 200 points. Extra clues are free!"],
+  finale: ["Family finale", "Everyone guesses. Agree before checking. Double points!"],
+};
+function aliases(card) {
+  return card?.aliases?.length
+    ? `<span class="also-accept">Also accept · ${card.aliases.map(escapeHTML).join(" / ")}</span>`
+    : "";
+}
+function partyBanner(s) {
+  if (!s.party) return "";
+  const [title, rule] = partyNames[s.party.special] || [];
+  const halfway = s.party.halfway && s.phase === "prepare" ? "Halfway! " : "";
+  return `<div class="party-banner">${halfway}${title ? `<b>${title}</b> · ${rule}` : `Turn ${s.party.lap} of ${s.party.laps} each`}</div>`;
+}
+function partyTrail(s) {
+  const icons = ["🦁", "🐬", "🦊", "🐢", "🐼", "🦉"];
+  return `<div class="party-trail">${s.family.order.map((name, i) => `<span class="${s.party.finale || name === s.family.lead ? "leading" : ""}">${icons[i]} ${escapeHTML(name)}</span>`).join("")}</div>`;
+}
+
 function familyGoal(s) {
   if (s.phase === "finished") return "";
   const reached = s.family_score >= s.family_goal;
-  const next = s.phase === "reveal" && s.family.next;
+  const next = s.phase === "reveal" && !s.party?.next_finale && s.family.next;
   return `<div class="circle-progress">
     <strong>${reached ? "★ Goal reached" : "Family goal"} · ${s.family_score} / ${s.family_goal}</strong>
     <progress value="${Math.min(s.family_score, s.family_goal)}" max="${s.family_goal}" aria-label="Family points"></progress>
+    ${s.party?.next_finale && s.phase === "reveal" ? "<b>Next · Family finale</b>" : ""}
+    ${s.party?.streak >= 2 ? `<b>🔥 ${s.party.streak} in a row${s.phase==="round" && s.party.special!=="rescue" ? " · 1.25×" : ""}</b>` : ""}
     ${next ? `<b>Pass to ${escapeHTML(next)}</b>` : ""}
   </div>`;
 }
 
 function familyLead(s) {
+  if (s.party?.finale) return "Everyone";
   return escapeHTML([s.family.lead, s.family.buddy].filter(Boolean).join(" + "));
 }
 
 function familyJudge(s, canRevealClue) {
   if (s.round.mode === "guess" && !s.viewer.secret_prompt) {
     return `<p>Agree on a guess. Only the captain checks the answer.</p>
-      ${canRevealClue ? '<button id="reveal-clue" class="bee-button secondary full">Next clue · −25 points</button>' : ""}
+      ${canRevealClue ? '<button id="reveal-clue" class="bee-button secondary full">Show another clue</button>' : ""}
       <button id="show-judge-answer" class="bee-button primary full">Check our guess</button>`;
   }
-  return `${s.round.mode === "guess" ? `<p>Answer · <strong>${escapeHTML(s.viewer.secret_prompt.answer)}</strong></p>` : ""}
+  return `${s.round.mode === "guess" ? `<p>Answer · <strong>${escapeHTML(s.viewer.secret_prompt.answer)}</strong>${aliases(s.viewer.secret_prompt)}</p>` : ""}
     <button id="correct-round" class="bee-button primary full">Got it · +${s.round.points_available}</button>
     <button id="pass-round" class="bee-button secondary full">Pass &amp; see answer</button>`;
 }
@@ -269,12 +298,16 @@ function familyPrepare(s) {
   }[round.mode];
   const prompt = phone && viewer.secret_prompt;
   const buddy = family.order[(s.round_index + family.order.length - 1) % family.order.length];
-  const title = family.opened ? familyLead(s) : "Pass to " + familyLead(s);
+  const title = s.party?.finale ? "Everyone plays!" : family.opened ? familyLead(s) : "Pass to " + familyLead(s);
   app.innerHTML = `<section class="${tv ? "display-stage act-display-round" : "game-stage"} circle-handoff">
     <div class="round-meta">Card ${s.round_index + 1} / ${s.round_total} · ${escapeHTML(modeLabel(round.mode))}</div>
+    ${partyBanner(s)}
     <h1>${title}</h1>
-    <p>${rule}</p>
+    <p>${s.party?.finale ? "Call out ideas together. One person checks your group’s answer." : rule}</p>
+    ${tv && s.party ? partyTrail(s) : ""}
     ${prompt ? secretPromptCard(prompt) : ""}
+    ${s.party && (prompt?.hint || s.party.assist) ? `<small>Tip · ${escapeHTML(prompt?.hint || s.party.assist)}</small>` : ""}
+    ${prompt?.aliases?.length ? aliases(prompt) : ""}
     ${
       phone
         ? `<div class="circle-buttons">
@@ -284,8 +317,9 @@ function familyPrepare(s) {
           : `<button class="bee-button primary full" data-show="uncover">I’m ${familyLead(s)} · Show my card</button>`
       }
       ${guess || family.buddy ? "" : `<button class="bee-button secondary full" data-show="buddy">Bring in ${escapeHTML(buddy)} as my buddy</button>`}
+      ${s.party?.can_swap ? '<button class="text-button" data-show="swap">Swap card · once per person</button>' : ""}
       </div>`
-        : `<p>Waiting for ${familyLead(s)} to start on the phone</p>`
+        : `<p>${s.party?.finale ? "Start together from the phone" : "Waiting for " + familyLead(s) + " to start on the phone"}</p>`
     }
     ${familyGoal(s)}
   </section>`;
@@ -301,7 +335,7 @@ function storyBreak(s) {
     clue: "What other clue could you give?",
     guess: "Which clue helped most?",
   }[s.round.mode];
-  return `<div class="circle-story">${ref ? `<strong>${escapeHTML(ref)}</strong> · ` : ""}${question}</div>`;
+  return `<div class="circle-story">${aliases(s.last_result)}${ref ? `<strong>${escapeHTML(ref)}</strong> · ` : ""}${question}</div>`;
 }
 
 function teamBoard(state, display = false) {
@@ -462,7 +496,7 @@ function renderLobby(state) {
           <span>Scan to join</span>
         </div>
       </div>` : ""}
-      <p>${state.family ? "Aim for 600 points together." : state.control_mode === "couch" ? (couchPaired ? "Shared controller paired. Gold and Blue teams are ready." : "Waiting for the shared controller phone.") : state.control_mode === "team_auto" ? `${Number(Boolean(state.controller_status?.gold)) + Number(Boolean(state.controller_status?.blue))} of 2 team phones paired. Each card can earn 100 points.` : `${realPlayers.length} ${realPlayers.length === 1 ? "player is" : "players are"} ready. Each card can earn 100 points.`}</p>
+      <p>${state.family ? `Aim for ${state.family_goal} points together.${state.party ? " Three correct in a row earns 1.25×. Celebrate a kind moment once for 25 extra points." : ""}` : state.control_mode === "couch" ? (couchPaired ? "Shared controller paired. Gold and Blue teams are ready." : "Waiting for the shared controller phone.") : state.control_mode === "team_auto" ? `${Number(Boolean(state.controller_status?.gold)) + Number(Boolean(state.controller_status?.blue))} of 2 team phones paired. Each card can earn 100 points.` : `${realPlayers.length} ${realPlayers.length === 1 ? "player is" : "players are"} ready. Each card can earn 100 points.`}</p>
       ${state.family && role === "host" && !state.show.display_online ? `<a class="bee-button primary" href="${gameBase}/display/${encodeURIComponent(code)}" target="_blank" rel="noopener">Open TV display</a>` : ""}
       <div class="room-ready-checklist" aria-label="Game readiness">
         <strong>Ready to begin?</strong>
@@ -657,6 +691,7 @@ function renderRound(state) {
     <section class="game-stage act-round-stage ${state.family ? "circle-live" : ""}">
       <p class="round-meta">Round ${state.round_index + 1} of ${state.round_total}</p>
       <h1>${roundHeading}</h1>
+      ${state.party ? partyBanner(state) : ""}
       <p class="act-team-line">${state.family ? "One family" : escapeHTML(state.active_team_name || "Individual round")}</p>
       ${isPreparing ? "" : `<div class="act-timer"><strong data-act-countdown>${state.timer_seconds}</strong><span>seconds</span></div>`}
       <p class="act-display-instruction">${isPreparing ? activePrompt ? "Only the player taking this turn should look at this screen." : "The private prompt is safely shown only on the controller phone." : isGuess ? `Reveal clues one at a time. This clue is worth ${pointsAvailable} points.` : usesPhoneDrawGuesses ? "The drawing updates here while the player draws. Guessers lock in one answer on their phones." : isDraw ? "Draw on this phone while everyone else guesses aloud." : "Guess out loud. Award 100 points when they get it."}</p>
@@ -701,7 +736,7 @@ function renderReveal(state) {
         : outcomeCopy[1]
     : "";
   const controls = state.viewer.can_control || state.show?.remote
-    ? `<button id="next-round" class="bee-button primary full" type="button">${state.round_index + 1 >= state.round_total ? (state.show?.competition && state.teams[0].score===state.teams[1].score?"Sudden death":"See results") : state.show?.competition && state.round_total%2 && state.round_index+2===state.round_total ? "Shared finale" : state.family ? "Next · " + escapeHTML(state.family.next) : "Next card"}</button>`
+    ? `<button id="next-round" class="bee-button primary full" type="button">${state.round_index + 1 >= state.round_total ? (state.show?.competition && state.teams[0].score===state.teams[1].score?"Sudden death":"See results") : state.show?.competition && state.round_total%2 && state.round_index+2===state.round_total ? "Shared finale" : state.party?.next_finale ? "Family finale" : state.family ? "Next · " + escapeHTML(state.family.next) : "Next card"}</button>`
     : "";
   app.innerHTML = `<div class="game-layout">
     <section class="game-stage act-reveal-stage">
@@ -715,7 +750,7 @@ function renderReveal(state) {
       ${drawingBoard(state)}
       ${teamBoard(state, true)}
     </section>
-    ${scoreRail(state, controls)}
+    ${scoreRail(state, controls + (state.party && state.viewer.controller_role==="couch" && !state.party.kindness ? '<button class="bee-button secondary full" data-show="kindness">Celebrate kindness · +25 once</button>' : ""))}
   </div>`;
   document.querySelector("#next-round")?.addEventListener("click", () => hostAction("next"));
   document.querySelectorAll("[data-prompt-preference]").forEach(button => button.addEventListener("click", async () => {
@@ -866,13 +901,13 @@ function renderDisplay(state) {
     app.innerHTML = `<section class="display-stage act-display-round ${isGuess ? "guess-display-round" : ""} ${isDraw ? "draw-display-round" : ""}">
       <div class="display-topline"><span>Round ${state.round_index + 1} of ${state.round_total}</span><span>${state.family ? familyLead(state) : escapeHTML(state.active_team_name || "Play")}</span></div>
       ${teamBoard(state, true)}
-      <h1>${displayHeading}</h1>
+      <h1>${state.party?.special ? partyNames[state.party.special][0] : displayHeading}</h1>
       <p class="display-prompt">${escapeHTML(modeLabel(state.round?.mode))}</p>
       ${clueList(state.round)}
       ${drawingBoard(state)}
       <div class="act-timer display"><strong data-act-countdown>${state.timer_seconds}</strong><span>seconds</span></div>
       ${isDraw && !adaptive ? `<p class="act-display-instruction">${state.round?.answered_count || 0} of ${state.round?.guesser_count || 0} guesses locked.</p>` : ""}
-      <p class="act-display-instruction">${isGuess ? `Call out the answer. This clue is worth ${pointsAvailable} points.` : isDraw && adaptive ? "Guess out loud. A correct team guess earns 100 points." : isDraw && state.show?.competition ? "First correct guess per team earns 100. A solved drawing also earns the artists’ team 100, up to 100 per side." : isDraw ? "Choose the answer on your phone. Correct guesses score automatically." : "Guess out loud. A correct guess is worth 100 points."}</p>
+      <p class="act-display-instruction">${state.party ? `Guess together · ${pointsAvailable} points` : isGuess ? `Call out the answer. This clue is worth ${pointsAvailable} points.` : isDraw && adaptive ? "Guess out loud. A correct team guess earns 100 points." : isDraw && state.show?.competition ? "First correct guess per team earns 100. A solved drawing also earns the artists’ team 100, up to 100 per side." : isDraw ? "Choose the answer on your phone. Correct guesses score automatically." : "Guess out loud. A correct guess is worth 100 points."}</p>
     </section>`;
   } else if (state.phase === "reveal") {
     const isCorrect = state.last_result?.outcome === "correct";
@@ -910,6 +945,13 @@ function renderDisplay(state) {
 }
 
 function render(state) {
+  const playing = !!state.party && role === "player" && ["prepare","round","reveal"].includes(state.phase);
+  document.body.classList.toggle("party-phone", playing);
+  const changed = latestState?.show?.key !== state.show?.key;
+  if (playing && changed) {
+    window.scrollTo({top:0,behavior:"instant"});
+    if (state.phase==="reveal" && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(35);
+  }
   if (!canEditDrawing(state)) stopDrawingAutosave();
   latestState = state;
   if (state.phase !== "round" || !state.round_deadline) document.querySelector(".stage-count")?.remove();
@@ -928,6 +970,10 @@ function render(state) {
     if (state.phase === "finished") GameInk.showGallery();
   }
   NightShow.render(state);
+  if (playing && state.phase==="round") {
+    app.querySelector(".judge-controls")?.classList.add("party-dock");
+    app.querySelector(".judge-controls p")?.classList.add("party-check");
+  }
   speakState(state);
 }
 

@@ -32,7 +32,7 @@
           <div>
             <span class="section-kicker">4–6 people · One phone + a shared screen</span>
             <h2 id="together-title">Play as one family</h2>
-            <p>Act, draw, describe and solve clues together. Pass the phone in order and try to earn 600 points in 10 cards. Anyone can bring in a buddy to perform.</p>
+            <p>Act, draw, describe and solve clues together. Everyone gets equal turns and a shared finale. Bring a buddy, swap one card each and watch for surprise challenges.</p>
           </div>
           <form id="circle-form" method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -43,13 +43,27 @@
               <label><input type="radio" name="family_size" value="{{ n }}" {% if n == 4 %}checked{% endif %}> {{ n }}</label>
               {% endfor %}
             </fieldset>
-            <details><summary>Nicknames &amp; timer</summary>
+            <label>Game length
+              <select name="laps">
+                <option value="1">Quick · One turn each</option>
+                <option value="2" selected>Classic · Two turns each</option>
+                {% if owns_complete_game %}<option value="3">Big Night · Three turns each</option>{% endif %}
+              </select>
+            </label>
+            <output id="party-preview" aria-live="polite"></output>
+            <details><summary>Names, player levels, goal &amp; timer</summary>
               <p>Go clockwise. Use made-up names everyone in the room can see, or keep the numbers.</p>
+              <p>Little Sparks uses simple picture words. Kids gets easier clues. Bible Experts prefers harder stories when available.</p>
               <div class="circle-seats">
               {% for n in range(1,7) %}
-                <input name="seat{{ n }}" aria-label="Player {{ n }} nickname" placeholder="Player {{ n }}" autocomplete="off" maxlength="18">
+                <div class="party-seat"><input name="seat{{ n }}" aria-label="Player {{ n }} nickname" placeholder="Player {{ n }}" autocomplete="off" maxlength="18">
+                <select name="level{{ n }}" aria-label="Player {{ n }} level">
+                  <option value="little">Little Sparks</option><option value="kids">Kids</option>
+                  <option value="family" selected>Whole Family</option><option value="expert">Bible Experts</option>
+                </select></div>
               {% endfor %}
               </div>
+              <label>Goal <select name="target"><option value="gentle">Gentle</option><option value="classic" selected>Classic</option><option value="stretch">Stretch</option></select></label>
               <label>Timer <select name="pace"><option value="standard">45s · Auto clues</option><option value="relaxed">75s · Tap for clues</option><option value="fast">30s · Quick clues</option></select></label>
             </details>
             <button class="bee-button primary large" type="submit">Start family setup</button>
@@ -58,7 +72,11 @@
         <script>
           const circleForm = document.getElementById("circle-form");
           function syncSeats() {
-            circleForm.querySelectorAll(".circle-seats input").forEach((field, index) => {
+            const fields = circleForm.elements;
+            const turns = Number(fields.family_size.value) * Number(fields.laps.value);
+            const goal = Math.round(turns * ({gentle:45,classic:60,stretch:85})[fields.target.value] / 25) * 25;
+            document.getElementById("party-preview").textContent = turns + " turns + family finale · " + goal + " points";
+            circleForm.querySelectorAll(".party-seat").forEach((field, index) => {
               field.hidden = index >= Number(circleForm.elements.family_size.value);
             });
           }

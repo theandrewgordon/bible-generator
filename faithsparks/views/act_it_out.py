@@ -20,6 +20,7 @@ from flask import Blueprint, abort, current_app, has_app_context, jsonify, redir
 from google.api_core import exceptions as google_exceptions
 from google.cloud import firestore as google_firestore
 
+from faithsparks.services import family_party as party
 from faithsparks.services import game_show as show
 from faithsparks.services.firestore import db
 from faithsparks.services.controller_capability import (
@@ -811,6 +812,8 @@ def _start_round(room: dict, now: float | None = None) -> None:
     if room.get("family_names"):
         adaptive_prepare = True
         room.update(card_open=False, buddy=False)
+        if room.get("laps"):
+            party.prepare(room)
     room["phase"] = "prepare" if adaptive_prepare else "round"
     room["prompt_locked"] = False
     room.pop("judge_answer_revealed", None)
@@ -857,6 +860,8 @@ def _reveal(room, now):
                 result["has_art"] = frame[3].strip() != b"[]"
             else:
                 result["has_art"] = bool(room.get("drawing_data"))
+    if room.get("laps"):
+        result["aliases"] = _active_round(room).get("aliases", [])
     room["last_result"] = result
     room["phase"] = "reveal"
 
@@ -875,6 +880,10 @@ def _complete_round(room: dict, outcome: str, now: float | None = None) -> None:
         # The first clue is visible at index zero. Reward earlier answers while
         # keeping the final clue worth enough to feel meaningful.
         points = max(25, POINTS_CORRECT - (25 * int(room.get("clue_index", 0))))
+    if room.get("laps"):
+        if points:
+            points = party.points(room)
+        room["streak"] = room["streak"] + 1 if points else 0
     if player and points:
         player["score"] = int(player.get("score", 0)) + points
     room.setdefault("round_results", []).append({
@@ -1144,6 +1153,8 @@ def _public_room(room: dict, code: str) -> dict:
             visible_round["answered_count"] = len(room.get("draw_answers", {}))
             visible_round["guesser_count"] = len(guesser_ids)
             visible_round["answered_player_ids"] = list(room.get("draw_answers", {}).keys())
+    if room.get("laps") and visible_round:
+        visible_round["points_available"] = party.points(room)
     players = _public_players(room, code)
     learning_summary = []
     if room.get("phase") == "finished":
@@ -1185,6 +1196,7 @@ def _public_room(room: dict, code: str) -> dict:
         "timer_seconds": int(room.get("timer_seconds", ROUND_SECONDS)),
         "round_deadline": room.get("round_deadline"),
         "last_result": room.get("last_result"),
+        "party": party.public(room) if room.get("laps") else None,
         "family": show.family_turn(room) if room.get("family_names") else None,
         "family_score": sum(team["score"] for team in _team_state(room)) if room.get("team_mode") else sum(player["score"] for player in players),
         "scoring_style": room.get("scoring_style", "competitive"),
@@ -1409,9 +1421,17 @@ def create_family_game_night_room():
     if not owns_complete_game and (round_count != 10 or game_mode != "mixed" or difficulty != "whole_family" or categories != set(FAMILY_CATEGORIES)):
         return _render_family_setup("The free game includes 10 mixed rounds for the whole family with all categories. Unlock the complete game to customize these choices.", 403)
 
+    laps = request.form.get("laps") if family_names else None
+    if laps is not None:
+        levels = [request.form.get(f"level{i+1}", "family") for i in range(len(family_names))]
+        target = request.form.get("target", "classic")
+        if laps not in {"1","2","3"} or target not in party.GOALS or any(level not in party.LEVELS for level in levels):
+            return _render_family_setup("Choose a listed length, goal and player level.", 400)
+        if laps == "3" and not owns_complete_game:
+            return _render_family_setup("Big Night requires Complete.", 403)
     code = _new_code()
     try:
-        rounds = _build_rounds(
+        rounds = [] if laps else _build_rounds(
             code,
             "Mixed Game Night" if game_mode == "mixed" else game_mode,
             round_count,
@@ -1465,7 +1485,15 @@ def create_family_game_night_room():
     }
     if family_names:
         room.update(family_names=family_names, family_goal=600)
-        show.family_order(room)
+        if laps:
+            room.update(levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
+            try:
+                party.deal(room, set(read_recent_history(session.get("family_game_night_recent_prompt_ids"))), session.get("family_game_night_hidden_prompt_ids", []))
+            except ValueError as exc:
+                return _render_family_setup(str(exc), 400)
+            rounds = room["rounds"]
+        else:
+            show.family_order(room)
     _register_host_room(code, room)
     _set_room(code, room)
     if raw_pairings:
@@ -1870,6 +1898,17 @@ def game_night_show(code):
         role = _controller_role(code, room)
         remote = _show_remote(room, code)
         phase = room["phase"]
+        if action in {"swap", "kindness"}:
+            if role != "couch" or not room.get("laps"):
+                raise PermissionError
+            if action == "swap" and phase == "prepare":
+                party.swap(room)
+                return
+            if action == "kindness" and phase == "reveal" and not room["kindness"]:
+                room["kindness"] = True
+                room["team_score_adjustments"]["gold"] += 25
+                return
+            raise ValueError("That bonus is unavailable.")
         if action in {"uncover", "buddy"}:
             if role != "couch" or not room.get("family_names"):
                 raise PermissionError
@@ -2454,6 +2493,8 @@ def room_state(code: str):
     ):
         viewer["secret_prompt"] = {
             "answer": active["answer"],
+            "aliases": active.get("aliases", []),
+            "hint": active.get("hint",""),
             "mode": active["mode"],
             "instruction": active.get("instruction", ""),
             "forbidden_words": active.get("forbidden_words", []),
@@ -2575,6 +2616,8 @@ def _host_action(code: str, action: str):
                 raise ValueError("Score or pass this round before continuing.")
             _advance_round(current)
         elif action == "skip":
+            if current.get("laps"):
+                raise ValueError("Pass or use your swap instead.")
             _skip_round(current)
         elif action == "end":
             if current.get("phase") == "lobby":
@@ -2769,19 +2812,24 @@ def play_again_same_players(code: str):
             current["family_start"] = (current.get("family_start", 0) + len(current["round_results"])) % len(current["family_names"])
             current.update(card_open=False, buddy=False)
         current["round_count"] = round_count
-        current["rounds"] = _build_rounds(
-            f"{code}-{int(time.time())}",
-            current.get("theme", "Mix It Up"),
-            round_count,
-            current.get("game_type", "act_it_out"),
-            categories=set(current.get("categories") or FAMILY_CATEGORIES),
-            difficulty=current.get("difficulty", "whole_family"),
-            game_mode=current.get("game_mode", "mixed"),
-            free_sampler=bool(current.get("free_sampler", False)),
-            recent_prompt_ids=recent,
-        )
-        if current.get("family_names"):
-            show.family_order(current)
+        if current.get("laps"):
+            current["family_start"] = 0
+            current["timer_seconds"] = current["normal_time"]
+            party.deal(current, recent, session.get("family_game_night_hidden_prompt_ids", []))
+        else:
+            current["rounds"] = _build_rounds(
+                f"{code}-{int(time.time())}",
+                current.get("theme", "Mix It Up"),
+                round_count,
+                current.get("game_type", "act_it_out"),
+                categories=set(current.get("categories") or FAMILY_CATEGORIES),
+                difficulty=current.get("difficulty", "whole_family"),
+                game_mode=current.get("game_mode", "mixed"),
+                free_sampler=bool(current.get("free_sampler", False)),
+                recent_prompt_ids=recent,
+            )
+            if current.get("family_names"):
+                show.family_order(current)
         current["round_index"] = 0
         current["round_results"] = []
         current["team_score_adjustments"] = {"gold": 0, "blue": 0}

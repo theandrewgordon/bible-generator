@@ -633,3 +633,8 @@
 .family-setup-home .journey-device-picker legend {width:min(100%, 55vw)}
 .family-setup-home .journey-device-picker label {margin:.5em 0}
 .family-setup-home .journey-device-picker input[type=radio] {width:18px;height:18px;min-height:0;flex:none}
+#circle-form .party-seat:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px}
+#circle-form .circle-seats {grid-template-columns:minmax(0,1fr)}
+#circle-form output {color:#ffdf85;font-weight:800}
+#circle-form select {margin-top:4px;box-sizing:border-box}
+#circle-form .party-seat select {margin:0}

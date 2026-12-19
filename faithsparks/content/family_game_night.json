@@ -55,7 +55,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act brave, small, and facing something huge.",
-        "clue": "Act brave, small, and facing something huge."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "David",
@@ -129,7 +129,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act stormy seas, being swallowed, and praying.",
-        "clue": "Act stormy seas, being swallowed, and praying."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Jonah",
@@ -169,7 +169,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act praying calmly near lions.",
-        "clue": "Act praying calmly near lions."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Daniel",
@@ -209,7 +209,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act lifting a staff and walking between walls of water.",
-        "clue": "Act lifting a staff and walking between walls of water."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Moses",
@@ -282,7 +282,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act waking up, listening carefully, and answering God.",
-        "clue": "Act waking up, listening carefully, and answering God."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Samuel",
@@ -322,7 +322,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act being hungry, waiting, and birds bringing food.",
-        "clue": "Act being hungry, waiting, and birds bringing food."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Elijah",
@@ -364,7 +364,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act stepping onto waves, getting scared, and reaching out.",
-        "clue": "Act stepping onto waves, getting scared, and reaching out."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Peter",
@@ -404,7 +404,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act a wild storm becoming peaceful.",
-        "clue": "Act a wild storm becoming peaceful."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Jesus",
@@ -444,7 +444,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act sharing a tiny lunch with a huge crowd.",
-        "clue": "Act sharing a tiny lunch with a huge crowd."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "five",
@@ -484,7 +484,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act not seeing, being healed, and rejoicing.",
-        "clue": "Act not seeing, being healed, and rejoicing."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "blind",
@@ -526,7 +526,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act someone coming out after being called.",
-        "clue": "Act someone coming out after being called."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Lazarus",
@@ -568,7 +568,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act ten people being healed, then one coming back thankful.",
-        "clue": "Act ten people being healed, then one coming back thankful."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "leper",
@@ -610,7 +610,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act seeing someone hurt and helping them.",
-        "clue": "Act seeing someone hurt and helping them."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Samaritan",
@@ -650,7 +650,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act searching carefully and celebrating when found.",
-        "clue": "Act searching carefully and celebrating when found."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "sheep",
@@ -692,7 +692,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act leaving home, feeling sorry, and being welcomed back.",
-        "clue": "Act leaving home, feeling sorry, and being welcomed back."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "prodigal",
@@ -734,7 +734,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act building a house, a storm coming, and the house standing strong.",
-        "clue": "Act building a house, a storm coming, and the house standing strong."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "wise",
@@ -774,7 +774,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act carrying two heavy stone tablets down a mountain.",
-        "clue": "Act carrying two heavy stone tablets down a mountain."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Moses",
@@ -814,7 +814,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act a brave queen preparing, waiting, and speaking up.",
-        "clue": "Act a brave queen preparing, waiting, and speaking up."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Esther",
@@ -856,7 +856,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act writing, praying, and encouraging others while stuck.",
-        "clue": "Act writing, praying, and encouraging others while stuck."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Paul",
@@ -898,7 +898,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act surprise, listening, and caring for baby Jesus.",
-        "clue": "Act surprise, listening, and caring for baby Jesus."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Mary",
@@ -938,7 +938,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act fishing, hearing a call, leaving nets, and following.",
-        "clue": "Act fishing, hearing a call, leaving nets, and following."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Peter",
@@ -978,7 +978,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act gathering grain carefully and caring for family.",
-        "clue": "Act gathering grain carefully and caring for family."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "Ruth",
@@ -1084,7 +1084,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act helping someone before yourself.",
-        "clue": "Act helping someone before yourself."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "serve",
@@ -1126,7 +1126,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act a joyful moment with water.",
-        "clue": "Act a joyful moment with water."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "water",
@@ -1170,7 +1170,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act sharing what you have with joy.",
-        "clue": "Act sharing what you have with joy."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "give",
@@ -1212,7 +1212,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act receiving bread and a cup with care and thankfulness.",
-        "clue": "Act receiving bread and a cup with care and thankfulness."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "bread",
@@ -1256,7 +1256,7 @@
       "familiarity": "known",
       "instructions": {
         "act": "Act being hurt, choosing to forgive, and becoming friends again.",
-        "clue": "Act being hurt, choosing to forgive, and becoming friends again."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "forgive",
@@ -1300,7 +1300,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act waiting in a long line without complaining.",
-        "clue": "Act waiting in a long line without complaining."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "patience",
@@ -1342,7 +1342,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act feeling nervous, taking a deep breath, and doing the right thing.",
-        "clue": "Act feeling nervous, taking a deep breath, and doing the right thing."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "courage",
@@ -1428,7 +1428,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act being worried, praying, and becoming peaceful.",
-        "clue": "Act being worried, praying, and becoming peaceful."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "peace",
@@ -1470,7 +1470,7 @@
       "familiarity": "famous",
       "instructions": {
         "act": "Act noticing someone left out and inviting them in.",
-        "clue": "Act noticing someone left out and inviting them in."
+        "clue": "Describe the scene in your own words. Avoid the answer and the words below."
       },
       "forbidden_words": [
         "kind",

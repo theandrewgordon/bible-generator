@@ -31,7 +31,7 @@ const GameStage = (() => {
   function bar() {
     const scale = [262, 330, 392, 494, 440, 392, 330, 294, 220, 262, 330, 392, 349, 330, 294, 247];
     const index = beat++ % scale.length;
-    tone(scale[index], 0.55, 0, 0.022);
+    tone(scale[index] * ({act:1,draw:1.25,guess:0.75,clue:1.5}[document.body.dataset.theme] || 1), 0.55, 0, 0.022);
     if (index % 4 === 0) tone(scale[index] / 2, 1.2, 0, 0.028);
   }
   let sync = () => {};
@@ -204,6 +204,9 @@ const GameStage = (() => {
       if (win) victory(state, state.active_team_id, [523, 659, 784, 1046]);
       else chime([392, 330]);
       if (win) celebrate(stage);
+    } else if (phase === "prepare" && state.party) {
+      const tunes = { act:[330,440,330],draw:[392,494,587],clue:[523,392,523],guess:[294,370,440,587] };
+      chime(state.party.finale ? [392,523,659,784,1046] : tunes[mode] || [392,523]);
     } else if (phase === "prepare" || phase === "question") chime([392, 523]);
   }
   function beeTick(index, remaining) {

@@ -330,7 +330,8 @@ def family_awards(room):
     }
     cards = []
     for seat, name in enumerate(order):
-        turns = room["round_results"][seat :: len(order)]
+        regular = len(room["rounds"]) - int(bool(room.get("laps")))
+        turns = room["round_results"][seat : regular : len(order)]
         if turns:
             cards.append(
                 {

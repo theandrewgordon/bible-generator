@@ -421,7 +421,13 @@ def test_family_circle(monkeypatch, tmp_path):
     from test_game_show import setup_game
 
     code, clients = setup_game(
-        monkeypatch, quick_start="1", family_size="5", seat1="Sam", seat5="Jo"
+        monkeypatch,
+        quick_start="1",
+        family_size="5",
+        laps="2",
+        level1="little",
+        seat1="Sam",
+        seat5="Jo",
     )
     server = make_server("127.0.0.1", 0, app, threaded=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -469,6 +475,13 @@ def test_family_circle(monkeypatch, tmp_path):
                 pad.click("#ready-round")
                 if card["mode"] == "guess":
                     pad.click("#show-judge-answer")
+                score_button = pad.locator("#correct-round")
+                score_button.wait_for()
+                rect = score_button.bounding_box()
+                assert rect["y"] + rect["height"] <= 812
+                assert pad.locator("#pass-round").evaluate(
+                    "el=>el.getBoundingClientRect().right <= innerWidth"
+                )
                 pad.click("#correct-round")
                 pad.wait_for_selector("#next-round")
                 if i == 0:

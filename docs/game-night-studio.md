@@ -46,7 +46,16 @@ After play, choose a favorite drawing and vote for Team Spirit. The remote can s
 
 On the setup screen, select four, five or six seats and pair one Couch Play phone. The shared display needs no player account. Optional nicknames are visible to room viewers and appear on certificates. Use aliases or the default numbered seats.
 
-Each game has ten mixed cards and a target of 600 points. Free rooms use the sampler. The seating order continues across rematches so the extra turns rotate. The dealer prefers a different activity for each seat on its next turn. A player can invite the previous seat to help act, draw or describe a card. Guess It uses the whole group and the current player checks the answer.
+Quick gives each seat one turn, Classic two, and Big Night three. Big Night requires Complete. All three add one shared Guess It finale. The finale does not count as an extra turn on the first player's certificate. Free rooms draw from the Bible sampler and the first three entries in each ten-card picture group. Older rooms without a lap count retain their ten-card rules.
+
+Choose Little Sparks for concrete words, Kids for easier Bible cards, Whole Family for a mix, or Bible Experts for a preference for difficult stories. Levels are seat preferences, not ages. The dealer chooses a different mode for each successive turn and reserves a replacement in that mode. Swapping covers the new card. Each seat gets one swap per game.
+
+Goals use 45, 60 or 85 points per regular turn rounded to the nearest 25. A third consecutive solve and subsequent solves earn 1.25× rounded down to whole points. Passing or timing out resets the streak. The phone can add 25 kindness points once. Double points and the finale double the current clue value before the streak bonus. A gap of 1–200 points at the start of the finale triggers a fixed 200-point rescue with free clues.
+
+Surprise cards include two actors, a frozen pose, drawing with the other hand, a 20-second sketch and a one-word clue per guess. Families judge these spoken rules themselves. Little Sparks avoids the speed, hand-switch and single-word restrictions.
+
+The cooperative dealer combines the published Bible records with 170 compact entries in faithsparks/content/family_picture_cards.txt. Each row supplies the word, action, sketch, last clue and forbidden words. Keep ten entries per group. Run tests/test_family_party.py when editing this deck. The tests check mode depth, answer leaks, seat rotation, bonuses, free access and rematches.
+A player can invite the previous seat to help act, draw or describe a card. Guess It uses the whole group and the current player checks the answer.
 
 All four modes wait for a handoff before starting the clock. The server withholds private cards until the paired phone requests one. A display request strips private cards and pairing tokens even when it shares cookies with the phone or host. Phone read-aloud skips private prompts in this mode.
 
