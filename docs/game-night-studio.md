@@ -68,3 +68,13 @@ A player can invite the previous seat to help act, draw or describe a card. Gues
 All four modes wait for a handoff before starting the clock. The server withholds private cards until the paired phone requests one. A display request strips private cards and pairing tokens even when it shares cookies with the phone or host. Phone read-aloud skips private prompts in this mode.
 
 Run the rotation and privacy checks in tests/test_game_show.py. The browser suite in tests/test_game_studio_browser.py exercises a five-seat game through the rematch lobby, including the narrow setup layout.
+
+## Story routes and picture play
+
+In Play as one family, choose mixed play or one of seven three-part stories. The dealer reserves illustrated guesses first and favors chapter props within the eligible deck. Hidden cards, the free sampler and swaps can introduce other prompts. A chapter ends with a Scripture connection even when a prop changes. Each clue uncovers more of a 12-tile board. The words and illustrations are playable clues, and judging is still a family decision.
+
+The paired phone offers a practice turn before starting. Read privately uses device speech after an explicit headphone check. The browser cannot verify the audio output. Choose a drawing challenge before opening the card or taking double points. In landscape, tap Full screen. After the game, each seat gets one vote in order on the same phone. Ties share the award.
+
+With adaptive time on, two misses add 15 seconds to the next regular turn. Two solves under ten seconds shorten eligible older players’ turns by five seconds. The shared finale keeps its normal clock. During timed play the phone checks in every four seconds. A polling TV pauses after 12 seconds without a check-in if time remains. Resume from Parent & TV. Same-tab reloads can restore completed strokes for the current turn from session storage. Replacement phones rely on the server copy.
+
+Run tests/test_family_trails.py for the deal, permission, pacing and recovery rules. Set GAME_BROWSER to chromium or webkit to include tests/test_game_studio_browser.py.

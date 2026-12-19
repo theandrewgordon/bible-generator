@@ -58,8 +58,15 @@
                 {% if owns_complete_game %}<option value="3">~30 min · Three turns each</option>{% endif %}
               </select>
             </label>
+            <label>Choose a story
+              <select name="trail">
+                <option value="">Surprise me · mixed Bible stories</option>
+                {% for key, route in trails.items() %}<option value="{{ key }}">{{ route[0] }}</option>{% endfor %}
+              </select>
+            </label>
             <output id="party-preview" aria-live="polite"></output>
             <details><summary>Characters, names &amp; settings</summary>
+              <label>Adjust time as we play<select name="adaptive"><option value="on">Adjust to our pace</option><option value="off">Keep our usual time</option></select></label>
               <p>Go clockwise. Tap a character to change or trade it. Use nicknames everyone can see, or keep the numbers.</p>
               <p>Little Sparks uses simple picture words. Kids gets easier clues. Bible Experts prefers harder stories when available.</p>
               <div class="circle-seats">
@@ -192,7 +199,7 @@
         </form>
         </details>
       {% else %}
-        <section class="setup-sign-in"><div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div><h2>Ready to host?</h2><p>For 4–6 players, choose Play as one family. Pick a character, take equal turns and aim for Gold in the shared finale.</p><p>Only the host needs a Faith Sparks account. Players join free. Couch Play and Team Play use a private phone invite from your screen. Hosted Play uses the room code.</p><a class="bee-button primary large" href="{{ url_for('google.login', next=url_for('act_it_out.family_game_night_setup')) }}">Sign in to create a room</a></section>
+        <section class="setup-sign-in"><div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div><h2>Ready to host?</h2><p>For 4–6 players, choose Play as one family. Pick a character, uncover picture clues and aim for Gold in the shared finale.</p><p>Only the host needs a Faith Sparks account. Players join free. Couch Play and Team Play use a private phone invite from your screen. Hosted Play uses the room code.</p><a class="bee-button primary large" href="{{ url_for('google.login', next=url_for('act_it_out.family_game_night_setup')) }}">Sign in to create a room</a></section>
       {% endif %}
 
       {% if active_rooms %}<section class="active-rooms"><h2>Continue a recent Family Game Night</h2>{% for room in active_rooms %}<div class="active-room-row"><a href="/group-games/act-it-out/host/{{ room.code }}"><span><strong>Room {{ room.code }}</strong><small>{{ room.players }} players · {{ room.phase|capitalize }}</small></span><b>Resume →</b></a></div>{% endfor %}</section>{% endif %}

@@ -425,6 +425,7 @@ def test_family_circle(monkeypatch, tmp_path):
         quick_start="1",
         family_size="5",
         laps="2",
+        trail="christmas",
         level1="little",
         seat1="Sam",
         seat5="Jo",
@@ -465,6 +466,9 @@ def test_family_circle(monkeypatch, tmp_path):
             tv.set_viewport_size({"width": 1280, "height": 720})
             tv.goto(url + f"/group-games/act-it-out/display/{code}")
             pad.goto(url + f"/group-games/act-it-out/play/{code}")
+            pad.click("#practice-turn")
+            pad.click("dialog[open] .primary")
+            pad.click("dialog[open] .text-button")
             pad.click("#start-game")
             for i, card in enumerate(game._get_room(code)["rounds"]):
                 pad.wait_for_selector(".circle-handoff")
@@ -484,6 +488,8 @@ def test_family_circle(monkeypatch, tmp_path):
                     assert tv.locator(".secret-prompt-card").count() == 0
                 pad.click("#ready-round")
                 if card["mode"] == "guess":
+                    tv.wait_for_selector(".picture-board")
+                    assert tv.locator(".picture-board .open").count() == 2
                     pad.click("#show-judge-answer")
                 score_button = pad.locator("#correct-round")
                 score_button.wait_for()

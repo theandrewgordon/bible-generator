@@ -79,7 +79,7 @@ const NightShow = (() => {
       d = s.show.duel;
     let content = "";
     if (!d)
-      content = `<h1>Game paused</h1><p>Take a break. Your time and scores are saved.</p>${teamBoard(s, true)}`;
+      content = `<h1>Game paused</h1><p>${s.party?.disconnected?"Phone disconnected. Reopen the controller and tap Resume game.":"Take a break. Your time and scores are saved."}</p>${teamBoard(s, true)}`;
     else {
       const reveal = d.answer !== undefined;
       const entry = (k) =>
@@ -149,7 +149,10 @@ const NightShow = (() => {
     const people = s.team_mode ? s.teams : s.players.filter((p) => !p.is_controller);
     const form = `<section class="show-panel ceremony">
     ${
-      s.show.voter && drawings.length
+      s.party?.marks && drawings.length
+        ? s.show.votes>=s.family.order.length ? `<h2>Family favorites · ${s.show.favorites.map(id=>"#"+id).join(" & ")}</h2>`
+        : s.viewer.controller_role==="couch" ? `<h2>Pass to ${esc(s.family.order[s.show.votes])} · Pick a masterpiece</h2><div data-seat="${s.show.votes}">${ballot(s,"art",drawings.map(d=>[String(d.round),"#"+d.round+" · "+d.answer]))}</div>` : ""
+        : s.show.voter && drawings.length
         ? `<h2>Masterpiece of the Night</h2>${ballot(
             s,
             "art",
@@ -271,7 +274,7 @@ const NightShow = (() => {
       return;
     }
     if (["change-mode","assist-level","swap","power","hold","undo","pause","resume"].includes(action)) panelOpen=false;
-    send(action, JSON.parse(b.dataset.value ?? "null"), { category: b.closest("[data-category]")?.dataset.category });
+    send(action, JSON.parse(b.dataset.value ?? "null"), { seat:Number(b.closest("[data-seat]")?.dataset.seat),category: b.closest("[data-category]")?.dataset.category });
   });
   return { render, editor, teamData, special, send };
 })();

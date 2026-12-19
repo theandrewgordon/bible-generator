@@ -232,6 +232,11 @@ function topTeams(teams) {
 
 const partyNames = {
   orchestra:["Family orchestra","One guesser closes their eyes. Everyone else shares the card and makes a different sound. No words!"],
+  finish:["Finish my sketch","Two artists peek together. Pass halfway through. Everyone else guesses."],
+  blind:["Invisible ink","Your strokes appear only on the TV. Face away and draw from memory."],
+  line:["One line","Draw without lifting your finger. Undo to try again."],
+  trio:["Three colors","Use navy, orange and red. No other inks!"],
+  mystery:["Mystery ink","The TV hides your sketch until halfway. Then everyone guesses!"],
   sculpture:["Human sculpture","Choose one guesser. Everyone else sees the card and freezes together in one scene."],
   relay:["Team drawing","Keep one guesser watching the TV. Everyone else shares the card and takes eight seconds to add to the picture."],
   lineup:["Silent line-up","Line up in Bible story order without talking. Start the clues when you’re ready."],
@@ -312,7 +317,7 @@ function familyPrepare(s) {
     <div class="round-meta">Card ${s.round_index + 1} / ${s.round_total} · ${escapeHTML(modeLabel(round.mode))}</div>
     ${partyBanner(s)}
     <h1>${title}</h1>
-    <p>${s.party?.special==="lineup" ? "Everyone, find your story below." : ["relay","sculpture","orchestra"].includes(s.party?.special) ? "Only the performers look at the phone." : s.party?.finale ? "Call out ideas together. One person checks your group’s answer." : rule}</p>
+    <p>${s.party?.special==="lineup" ? "Everyone, find your story below." : ["relay","finish","sculpture","orchestra"].includes(s.party?.special) ? "Only the performers look at the phone." : s.party?.finale ? "Call out ideas together. One person checks your group’s answer." : rule}</p>
     ${tv && s.party ? partyTrail(s) : ""}
     ${prompt ? secretPromptCard(prompt) : ""}
     ${s.party && !s.party.special && (prompt?.hint || s.party.assist) ? `<small>Tip · ${escapeHTML(prompt?.hint || s.party.assist)}</small>` : ""}
@@ -325,7 +330,7 @@ function familyPrepare(s) {
           ? `<button class="bee-button primary full" id="ready-round">${guess ? "Show the first clue" : "Hide card &amp; start"}</button>`
           : `<button class="bee-button primary full" data-show="uncover">I’m ${familyLead(s)} · Show my card</button>`
       }
-      ${guess || family.buddy || ["relay","sculpture","orchestra"].includes(s.party?.special) ? "" : `<button class="bee-button secondary full" data-show="buddy">Bring in ${escapeHTML(buddy)} as my buddy</button>`}
+      ${guess || family.buddy || ["relay","finish","sculpture","orchestra"].includes(s.party?.special) ? "" : `<button class="bee-button secondary full" data-show="buddy">Bring in ${escapeHTML(buddy)} as my buddy</button>`}
       ${s.party?.can_swap ? '<button class="text-button" data-show="swap">Swap card · once per person</button>' : ""}
       </div>`
         : `<p>${s.party?.finale ? "Start together from the phone" : "Waiting for " + familyLead(s) + " to start on the phone"}</p>`
@@ -957,6 +962,10 @@ function render(state) {
   const playing = !!state.party && role === "player" && ["prepare","round","reveal"].includes(state.phase);
   document.body.classList.toggle("party-phone", playing);
   const changed = latestState?.show?.key !== state.show?.key;
+  if (changed) StoryTrail.stop();
+  if (state.party?.marks && ["reveal","finished","lobby"].includes(state.phase)) {
+    try { sessionStorage.removeItem("adventure-ink:" + code); } catch {}
+  }
   if (playing && changed) {
     window.scrollTo({top:0,behavior:"instant"});
     if (state.phase==="reveal" && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(35);
@@ -1342,7 +1351,8 @@ refresh();
 window.setInterval(refresh, role === "display" ? 750 : 1500);
 window.setInterval(updateCountdown, 250);
 heartbeat();
-window.setInterval(heartbeat, 25000);
+window.setInterval(()=>{if(!latestState?.party?.marks||latestState.phase!=="round")heartbeat()},25000);
+window.setInterval(()=>{if(latestState?.party?.marks&&latestState.phase==="round")heartbeat()},4000);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     refresh();

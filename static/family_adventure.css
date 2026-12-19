@@ -356,3 +356,186 @@ body.adventure[data-role="display"] .act-display-reveal .circle-progress {
     transform: translateY(-0.5vh);
   }
 }
+.trail-ribbon,
+.twist-pick,
+.listen-private,
+[data-finish] {
+  display: block;
+  margin: 6px auto;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.55em 1em;
+  border-radius: 16px;
+  border: 0;
+  background: #302369;
+  color: #fff6cb;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.twist-pick select,
+.listen-private {
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+.twist-pick select {
+  background: white;
+  color: #211843;
+  border-radius: 8px;
+  padding: 4px;
+}
+.practice-turn {
+  max-width: min(90vw, 390px);
+  text-align: center;
+  color: #221557;
+  background: #fff9e6;
+  padding: 2rem;
+  border: none;
+  border-radius: 28px;
+  box-shadow: 0 9px #efba51;
+}
+.practice-turn::backdrop {
+  background: #110932cf;
+}
+.practice-turn button {
+  display: block;
+  margin: 12px auto;
+}
+.adventure[data-role="display"] .trail-ribbon {
+  font-size: clamp(16px, 2.65vmin, 34px);
+  background: #211958e6;
+}
+.picture-puzzle {
+  display: grid;
+  width: min(88vw, 145vh);
+  grid-template-columns: 45% 1fr;
+  align-items: center;
+  gap: 2vw;
+  margin: auto;
+}
+body.adventure[data-role="display"] .display-stage .picture-puzzle .guess-clues {
+  width: 100%;
+  margin: 0;
+}
+.picture-board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  aspect-ratio: 1.6;
+  background-size: cover;
+  overflow: hidden;
+  border-radius: 2vmin;
+  box-shadow:
+    0 0 0 0.65vmin #fff5cd,
+    0 1.5vmin 2vmin #17144866;
+}
+.picture-board i {
+  background: radial-gradient(circle, #ffdf82 5%, transparent 6%), linear-gradient(140deg, #6642be, #38288b);
+  border: 1px solid #b797ff;
+  border-radius: 0.6vmin;
+}
+.picture-board i.open {
+  visibility: hidden;
+}
+.adventure .story-art {
+  width: min(34vw, 30vh);
+  border-radius: 2vmin;
+  box-shadow: 0 0 0 0.5vmin #fff5cd;
+  margin: auto;
+}
+body.adventure[data-role="display"] .guess-display-round:has(.picture-puzzle) .display-prompt,
+body.adventure[data-role="display"] .act-display-reveal:has(.story-art) .guess-clues {
+  display: none;
+}
+.adventure .secret-ink > * {
+  visibility: hidden;
+}
+.adventure .secret-ink {
+  position: relative;
+}
+.secret-ink:after {
+  content: "Mystery ink · Watch for the halfway reveal";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #312267;
+  color: #ffe490;
+  border-radius: 16px;
+  font-size: 4vmin;
+  font-weight: 800;
+}
+.adventure .blind-ink {
+  filter: brightness(0) invert(1);
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  body.party-phone .studio.expanded {
+    grid-template-columns: minmax(0, 1fr) min(34%, 260px);
+    padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+    background: #171438;
+    color: white;
+    gap: 4px;
+  }
+  body.party-phone .studio.expanded canvas {
+    max-height: 95dvh;
+    width: min(100%, 145dvh);
+    height: auto;
+    aspect-ratio: 640/420;
+    background: white;
+    touch-action: none;
+  }
+  .party-phone .expanded .studio-caption strong {
+    font-size: 13px;
+  }
+  .party-phone .expanded .ink-tools {
+    align-self: center;
+    gap: 6px;
+  }
+  .party-phone .expanded .ink-tools button {
+    min-height: 39px;
+    min-width: 37px;
+    border-radius: 12px;
+  }
+  .party-phone .expanded .edits,
+  .party-phone .expanded .brushes {
+    display: flex;
+    justify-content: space-evenly;
+  }
+  .party-phone .expanded #send-drawing {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adventure:not(.still) .story-art,
+  .adventure:not(.still) .picture-board,
+  .adventure:not(.still) .trail-ribbon {
+    animation: trail-pop 0.32s ease-out;
+  }
+  .adventure:not(.still) .display-lobby .pal:nth-child(odd) {
+    animation: star-hop 1s ease-out;
+  }
+}
+@keyframes trail-pop {
+  from {
+    transform: scale(0.9) rotate(-2deg);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+body.adventure[data-role="display"] .game-shell .display-stage:has(.picture-puzzle) {
+  gap: 0.8vh;
+  padding: 3vh 6vw 5vh;
+}
+body.adventure[data-role="display"] .picture-puzzle .memory-row {
+  margin-bottom: 1vh;
+}
+body.adventure[data-role="display"] .picture-puzzle .guess-clues li {
+  line-height: 1.15;
+  margin: 0;
+  padding: 0.18em;
+}
+body.adventure[data-role="display"] .picture-puzzle .guess-clues ol {
+  margin: 0;
+}

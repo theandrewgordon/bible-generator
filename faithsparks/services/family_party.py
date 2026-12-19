@@ -4,6 +4,7 @@ import random
 from functools import lru_cache
 
 from . import family_adventure as adventure
+from . import family_trails as trails
 from .game_content import CONTENT_PATH, canonical_answer, load_family_game_content
 
 LEVELS = ("little", "kids", "family", "expert")
@@ -147,7 +148,8 @@ def deal(room, recent, hidden=()):
     seen = set()
     used_stories = set()
 
-    def pick(i):
+    def pick(i, spare=False):
+        beat = trails.chapter(room, i) if not spare else None
         mode = plan[i]
         level = levels[i % size] if i < count else min(levels, key=LEVELS.index)
 
@@ -181,6 +183,8 @@ def deal(room, recent, hidden=()):
                 else 2,
             }[level]
             return (
+                mode == "guess" and not spare and p["answer"] not in trails.ART,
+                bool(beat) and p["answer"] not in beat["words"],
                 priority,
                 p["id"] in recent,
                 p.get("story_group", p["id"]) in used_stories,
@@ -197,6 +201,8 @@ def deal(room, recent, hidden=()):
         seen.add(canonical_answer(p["answer"]))
         used_stories.add(p.get("story_group", p["id"]))
         card = card_for(p, mode, i, level)
+        if trails.connect(card, beat, level):
+            return card
         if p["id"].startswith("picture-") and p["answer"] in adventure.links():
             card["reference"], card["book"], card["story"] = adventure.links()[
                 p["answer"]
@@ -205,8 +211,11 @@ def deal(room, recent, hidden=()):
                 card["instruction"] += " " + card["story"]
         return card
 
-    rounds = [pick(i) for i in range(count + 1)]
-    reserves = [pick(i) for i in range(count)]
+    # Reserve illustrated clues before other activities can consume their props.
+    order = sorted(range(count + 1), key=lambda i: (i != count, plan[i] != "guess"))
+    selected = {i: pick(i) for i in order}
+    rounds = [selected[i] for i in range(count + 1)]
+    reserves = [pick(i, True) for i in range(count)]
     specials = {
         "act": ["orchestra", "sculpture"],
         "guess": ["memory", "lineup"],
@@ -236,6 +245,15 @@ def deal(room, recent, hidden=()):
         family_goal=round(count * GOALS[room["target"]] / 25) * 25,
     )
 
+    twists = ["finish", "trio", "mystery", "blind", "line"]
+    rng.shuffle(twists)
+    for i, c in enumerate(rounds):
+        if i and c["mode"] == "draw" and c.get("special") != "relay":
+            c["special"] = (
+                rng.choice(["finish", "trio", "mystery"])
+                if levels[i % size] == "little"
+                else (twists.pop() if twists else "trio")
+            )
     adventure.reset(room)
 
 
@@ -261,6 +279,8 @@ def prepare(room):
         room["timer_seconds"] = max(
             room["timer_seconds"], 8 * (len(room["levels"]) - 1)
         )
+
+    trails.pace(room)
 
 
 def swap(room):
@@ -370,7 +390,10 @@ def adjust(room, level, change_mode=False):
             p = min(choices, key=rank)
             seen.add(canonical_answer(p["answer"]))
             new = card_for(p, mode, slot, level)
-            if p["answer"] in adventure.links():
+            if (
+                not trails.connect(new, trails.chapter(room, slot), level)
+                and p["answer"] in adventure.links()
+            ):
                 new["reference"], new["book"], new["story"] = adventure.links()[
                     p["answer"]
                 ]

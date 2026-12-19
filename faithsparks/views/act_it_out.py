@@ -20,6 +20,7 @@ from flask import Blueprint, abort, current_app, has_app_context, jsonify, redir
 from google.api_core import exceptions as google_exceptions
 from google.cloud import firestore as google_firestore
 
+from faithsparks.services import family_trails as trails
 from faithsparks.services import family_adventure as adventure
 from faithsparks.services import family_party as party
 from faithsparks.services import game_show as show
@@ -1320,6 +1321,7 @@ def _render_family_setup(error: str | None = None, status: int = 200):
         is_host_signed_in=bool(email),
         owns_complete_game=owns_complete_game,
         categories=FAMILY_CATEGORIES,
+        trails=trails.TRAILS,
         capacity_matrix=capacity_matrix,
         favorite_prompt_count=len(session.get("family_game_night_favorite_prompt_ids", [])),
         error=error,
@@ -1427,6 +1429,9 @@ def create_family_game_night_room():
 
     laps = request.form.get("laps") if family_names else None
     if laps is not None:
+        trail=request.form.get("trail","")
+        if trail and trail not in trails.TRAILS:
+            return _render_family_setup("Choose a listed story.",400)
         preset=request.form.get("ages","family")
         levels = [request.form.get(f"level{i+1}") or preset for i in range(len(family_names))]
         avatars=[request.form.get(f"avatar{i+1}",adventure.AVATARS[i]) for i in range(len(levels))]
@@ -1494,7 +1499,7 @@ def create_family_game_night_room():
     if family_names:
         room.update(family_names=family_names, family_goal=600)
         if laps:
-            room.update(avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
+            room.update(trail=trail,adaptive=request.form.get("adaptive")!="off",avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
             try:
                 party.deal(room, set(read_recent_history(session.get("family_game_night_recent_prompt_ids"))), session.get("family_game_night_hidden_prompt_ids", []))
             except ValueError as exc:
@@ -1880,7 +1885,8 @@ def _show_data(room, code):
         data.update(
             drawings=show.drawings(room),
             awards=show.awards(room, teams),
-            favorites=show.favorite(room, "art"),
+            favorites=[] if room.get("marks") and len(room.get("ballots", {}).get("art", {})) < len(room["levels"]) else show.favorite(room, "art"),
+            votes=len(room.get("ballots",{}).get("art",{})),
         )
     if phase == "reveal" and (room.get("last_result") or {}).get("mode") == "draw":
         data["funny"] = show.favorite(room, "fun" + str(room["round_index"]))
@@ -1907,7 +1913,7 @@ def game_night_show(code):
         role = _controller_role(code, room)
         remote = _show_remote(room, code)
         phase = room["phase"]
-        if room.get("marks") and action in ("undo","hold","auto","power","hide-helper","advance","assist-level","change-mode"):
+        if room.get("marks") and action in ("twist","adaptive","undo","hold","auto","power","hide-helper","advance","assist-level","change-mode"):
             if not remote or (action in ("power","hide-helper") and value=="help" and role!="couch"):
                 raise PermissionError
             now=time.time()
@@ -1965,6 +1971,12 @@ def game_night_show(code):
                 raise PermissionError
             category = payload.get("category")
             if phase == "finished" and category == "art":
+                if room.get("marks"):
+                    votes=len(room.get("ballots",{}).get("art",{}))
+                    if role!="couch" or votes>=len(room["levels"]) or payload.get("seat")!=votes:
+                        raise ValueError("Pass the phone to the next voter.")
+                    voter=f"seat-{votes}"
+                    room["revision"]+=1
                 options = {str(d["round"]) for d in show.drawings(room)}
             elif phase == "finished" and category == "spirit":
                 options = show.TEAMS if room.get("team_mode") else list(room["players"])
@@ -2012,6 +2024,9 @@ def game_night_show(code):
         elif action == "resume" and phase == "paused":
             now = time.time()
             room["break_time"] = room.get("break_time", 0) + now - room.pop("paused_at")
+            room.pop("phone_lost",None)
+            if room.get("marks"):
+                room["phone_check"]=now
             room.update(phase="round", round_deadline=now + room.pop("paused_left"))
         elif action in ("effects", "music", "motion") and type(value) is bool:
             tv[action] = value
@@ -2437,6 +2452,19 @@ def update_player_profile(code: str):
 def room_state(code: str):
     code = code.upper()
     room = _require_room(code)
+    # The TV observes missed paired-phone heartbeats. Recheck under the room lock.
+    def lost(r):
+        return (r.get("marks") and r["phase"]=="round" and r.get("phone_check")
+            and r.get("round_deadline") and time.time()-r["phone_check"]>12
+            and r["phone_check"]+12<r["round_deadline"])
+    if request.headers.get("X-Family-Display")=="1" and lost(room):
+        def pause_lost(current):
+            if lost(current) and _turn_id(current)==_turn_id(room):
+                current.update(phase="paused",phone_lost=True,paused_at=current["phone_check"]+12,
+                    paused_left=current.pop("round_deadline")-current["phone_check"]-12)
+        result=_mutate_room(code,pause_lost)
+        if result:
+            room=result[1]
     active_for_timing = _active_round(room)
     clue_interval = room.get("clue_interval_seconds", 8)
     if (
@@ -2630,6 +2658,8 @@ def _host_action(code: str, action: str):
             current["prompt_locked"] = not guessing
             current["phase"] = "round"
             current["round_started_at"] = time.time() + ROUND_INTRO_SECONDS
+            if current.get("marks"):
+                current["phone_check"]=time.time()
             current["round_deadline"] = current["round_started_at"] + int(current.get("timer_seconds", ROUND_SECONDS))
         elif action in {"correct", "pass", "forbidden"}:
             active = _active_round(current)
@@ -2917,6 +2947,8 @@ def heartbeat(code: str):
         if not player:
             raise PermissionError
         player["last_seen"] = time.time()
+        if current.get("marks") and player.get("controller_role")=="couch":
+            current["phone_check"]=time.time()
         if current.get("control_mode") == "couch":
             for teammate in current.get("players", {}).values():
                 if teammate.get("virtual_controller_team"):

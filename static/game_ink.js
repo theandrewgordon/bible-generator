@@ -81,10 +81,30 @@ const GameInk = (() => {
       pointer = null,
       pending = false,
       busy = false;
+    const twist = state.party?.special;
+    const cacheKey = "adventure-ink:" + code;
+    let restored = false;
+    if (state.party?.marks) {
+      if (twist === "blind") canvas.classList.add("blind-ink");
+      if (twist === "trio")
+        panel.querySelectorAll("[data-color]").forEach((b) => {
+          if (![0, 5, 6, 8].includes(+b.dataset.color)) b.remove();
+        });
+      if (twist === "line") panel.querySelector('[data-color="8"]').remove();
+      const badge = panel.querySelector(".studio-caption strong");
+      if (partyNames[twist]) badge.textContent = partyNames[twist][0];
+      try {
+        const draft = JSON.parse(sessionStorage.getItem(cacheKey));
+        if (draft?.turn === turn && Array.isArray(draft.lines)) {
+          lines = draft.lines;
+          restored = true;
+        }
+      } catch {}
+    }
     const saved = await frame(turn).catch(() => null);
     if (!current()) return;
-    if (saved) lines = saved.lines;
-    else if (state.round.drawing) {
+    if (!restored && saved) lines = saved.lines;
+    else if (!restored && state.round.drawing) {
       base = new Image();
       base.src = state.round.drawing;
       try {
@@ -94,7 +114,7 @@ const GameInk = (() => {
       }
     }
     if (!current()) return;
-    status.textContent = "Ready to draw";
+    status.textContent = restored ? "Drawing restored" : "Ready to draw";
     function renderTools() {
       panel
         .querySelectorAll("[data-color],[data-size]")
@@ -132,7 +152,15 @@ const GameInk = (() => {
         }, delay);
       }
     }
+    function saveDraft() {
+      if (!state.party?.marks || base) return;
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify({ turn, lines }));
+      } catch {}
+    }
+    if (restored) changed();
     function changed() {
+      if (pointer === null) saveDraft();
       pending = true;
       publish();
       drawingDirty = true;
@@ -151,6 +179,10 @@ const GameInk = (() => {
     }
     canvas.onpointerdown = (e) => {
       if (pointer !== null || e.button !== 0) return;
+      if (twist === "line" && lines.length) {
+        status.textContent = "One line · Undo to restart";
+        return;
+      }
       if (lines.length >= 512) {
         status.textContent = "Stroke limit reached. Undo or clear.";
         return;
@@ -175,7 +207,10 @@ const GameInk = (() => {
       canvas.onpointercancel =
       canvas.onlostpointercapture =
         (e) => {
-          if (pointer === e.pointerId) pointer = null;
+          if (pointer === e.pointerId) {
+            pointer = null;
+            saveDraft();
+          }
         };
     panel.onclick = async (e) => {
       const button = e.target.closest("button");

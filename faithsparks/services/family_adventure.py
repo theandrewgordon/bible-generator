@@ -4,6 +4,7 @@ from collections import Counter
 from functools import lru_cache
 from itertools import permutations
 
+from . import family_trails as trails
 from .game_content import load_family_game_content
 
 AVATARS = ("lion", "owl", "fox", "turtle", "penguin", "bear", "rabbit", "panda")
@@ -188,6 +189,7 @@ def public(room):
     i = room["round_index"]
     score = sum(r["points"] for r in room["round_results"]) + 25 * int(room["kindness"])
     return {
+        **trails.scene(room),
         "marks": room["marks"],
         "medal": medal(room, score),
         "avatars": room.get("avatars", list(AVATARS[: len(room["levels"])])),
@@ -238,7 +240,22 @@ def control(room, action, value, now):
     phase = room["phase"]
     i = room["round_index"]
     card = room["rounds"][i]
-    if action == "hold" and phase == "reveal":
+    if action == "adaptive" and type(value) is bool:
+        room["adaptive"] = value
+    elif (
+        action == "twist"
+        and phase == "prepare"
+        and not room.get("card_open")
+        and not room.get("risk")
+        and card["mode"] == "draw"
+        and isinstance(value, str)
+        and value in trails.TWISTS
+    ):
+        from .family_party import prepare
+
+        card["special"] = None if value == "classic" else value
+        prepare(room)
+    elif action == "hold" and phase == "reveal":
         room["advance_at"] = None
     elif action == "auto" and type(value) is bool:
         room["auto_next"] = value
