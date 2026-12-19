@@ -17,6 +17,12 @@ node tests/scroll_quest_browser.cjs
 
 The importer validates every manifest hash and byte count, the engine fingerprint, chapter count, archive contents and paths before replacing the deployed bundle. It records upstream provenance in `docs/scroll-quest-release.json`. Keep the vendor bundle byte-for-byte intact; do not copy the source ZIP, dependencies, or desktop executables into the website.
 
+## Choosing a file and players
+
+On entry, choose File 1, 2 or 3, then one to four players. Pick a different traveler for each person. On the review screen, select a traveler to cycle through controls. With fewer connected controls than players, the remaining people can join in the chapter lobby. Use **Change file or players** on the island menu to set up a different team.
+
+File 1 keeps the original progress and learning journal keys. Files 2 and 3 have separate progress, recovery copies, starting roles and learning journals. The active file belongs to the current tab and account. Backups and restores apply to the selected adventure. General preferences such as volume and language are shared. The three files use the same 58 chapters.
+
 ## Access and saves
 
 All landing, play, bootstrap, HTML, model, script, and audio URLs use `/labs/scroll-quest/`, so the existing global Labs sign-in and Plus/admin access gate applies to every file. Files must also appear in the release manifest; there is no arbitrary file-server path or public static copy. Private/no-store, no-referrer, and noindex response protections remain in place, including for byte-range audio responses. Existing Labs service-worker exclusions remain applicable. No gate or site-wide cache policy was weakened for this game.

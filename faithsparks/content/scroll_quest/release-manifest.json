@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-19T18:38:28.733Z",
-  "sourceSha256": "d1c863594fae2b84ce3a3e3ef4a039a44217fb6fa900a44aeb465765261664bb",
-  "engineSha256": "9cdb8837c63f1df68f2db97013cfc478d1bf18b8a4c6d1279a5fe8d3df12fd2d",
+  "builtAt": "2026-12-19T20:08:45.075Z",
+  "sourceSha256": "74cd8f854d283daffc6ad9a7e4930a507c1fa9672e575dc469a7af37a659fe75",
+  "engineSha256": "dd92714c7ad2f718828f474c376c4d937937716229ef555aa3056dd8fef62e73",
   "edition": "full",
   "version": "0.2.1",
   "levels": 58,
@@ -19,17 +19,22 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "088bc9ccff6a5b427313ddbbe1ce0ff089517b398c3138e582adbbd7b4fcb77a"
+      "sha256": "898523236962cf640d7fb73ba569e0aa30998930c49750cb95ec267faf9053af"
     },
     {
       "file": "engine.js",
-      "bytes": 867096,
-      "sha256": "9cdb8837c63f1df68f2db97013cfc478d1bf18b8a4c6d1279a5fe8d3df12fd2d"
+      "bytes": 867769,
+      "sha256": "dd92714c7ad2f718828f474c376c4d937937716229ef555aa3056dd8fef62e73"
+    },
+    {
+      "file": "files.js",
+      "bytes": 10301,
+      "sha256": "ee64640fcc60e48595ad881a9fc0d5e14201b6c96bc8e482bedb0c6cee002cd2"
     },
     {
       "file": "index.html",
-      "bytes": 124347,
-      "sha256": "78b0a0b69e1acd7ad7bb047651096398abcbc055cb7859fff6b30881ece323ef"
+      "bytes": 124585,
+      "sha256": "5d4b6ad540718701812f85304322278668fde24d5d90e5f508c349a902b5f19c"
     },
     {
       "file": "level-1-1-eden.js",
@@ -348,13 +353,13 @@
     },
     {
       "file": "save-store.js",
-      "bytes": 6339,
-      "sha256": "e18e3513667d03fb600f38eac6be81bb83d92556307e2807536ca9ebb3334f59"
+      "bytes": 7534,
+      "sha256": "d22ecf9be74c3b33f1827f29110f7f47eee2486dc4741d98b4d519cefc457b9c"
     },
     {
       "file": "save-ui.js",
-      "bytes": 3080,
-      "sha256": "02d9b96be167b46babc3fa0559c31cf0c1030e97c0ca8f51ef761752a1a98fa7"
+      "bytes": 3270,
+      "sha256": "25a08b64fc3c5cb7930bf4fef1f01aa08f03954837d68869d6dc2bfb1822a6de"
     },
     {
       "file": "sounds/CREDITS.md",

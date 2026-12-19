@@ -3,8 +3,21 @@
   const lib=factory();if(typeof module==='object'&&module.exports)module.exports=lib;
   if(root&&root.document){
     let storage;try{storage=root.localStorage;}catch(e){storage=null;}
-    root.SQSave=lib.createStore(storage,{demo:root.SQ_BUILD&&root.SQ_BUILD.edition==='demo',
-      native:root.SQDesktop,onStatus:status=>root.dispatchEvent(new root.CustomEvent('sq-save-status',{detail:status}))});
+    const demo=root.SQ_BUILD?.edition==='demo';
+    // This selection belongs to this tab and website account. Progress itself
+    // still uses the guarded storage provided by the hosting page.
+    let owner='';
+    try{owner=root.document.cookie.match(/(?:^|;\s*)faithsparks_labs_owner=([a-f0-9]{64})/)?.[1]||'';}catch{}
+    const tabKey=k=>'scrollquest.'+k+(owner?'.'+owner:'');
+    const active=()=>{try{return demo?1:lib.slotNumber(Number(root.sessionStorage.getItem(tabKey('file'))));}catch{return 1;}};
+    const slot=active();
+    const store=root.SQSave=lib.createStore(storage,{slot,demo,
+      native:slot===1?root.SQDesktop:null,onStatus:status=>root.dispatchEvent(new root.CustomEvent('sq-save-status',{detail:status}))});
+    store.sessionKey=(k,n=slot)=>tabKey(k)+(n===1?'':'.'+n);
+    store.filePreview=n=>lib.createStore(storage,{slot:n}).preview();
+    store.choose=n=>{root.sessionStorage.setItem(tabKey('file'),String(lib.slotNumber(n)));};
+    store.active=active;
+    root.addEventListener('pageshow',e=>{if(e.persisted&&active()!==slot)root.location.reload();});
   }
 })(typeof window==='object'?window:null,function(){
   'use strict';
@@ -26,8 +39,10 @@
     const text=JSON.stringify(value);if(text.length>MAX)throw new Error('Save file is too large.');return JSON.parse(text);
   }
   function parse(raw){if(typeof raw!=='string'||raw.length>MAX)throw new Error('Invalid save file.');return validate(JSON.parse(raw));}
+  const slotNumber=n=>n===2||n===3?n:1;
   function createStore(storage,options={}){
-    const key=options.demo?'scrollquest.demo.progress.v1':'scrollquest.progress.v1',edition=options.demo?'demo':'full';
+    const slot=options.demo?1:slotNumber(options.slot);
+    const key=options.demo?'scrollquest.demo.progress.v1':'scrollquest.progress.v1'+(slot===1?'':'.file'+slot),edition=options.demo?'demo':'full';
     let memory=null,status={code:'ok',persistent:true},started=false;
     const announce=(code,persistent=true)=>{status={code,persistent};if(options.onStatus)options.onStatus(status);};
     const get=k=>{try{return storage?storage.getItem(k):null;}catch(e){return null;}};
@@ -80,7 +95,11 @@
       const prior=read();try{set(key+'.reset-backup',JSON.stringify(prior));for(const s of ['', '.backup.1','.backup.2','.corrupt'])storage.removeItem(key+s);}catch(e){announce('unavailable',false);}
       memory=JSON.stringify({levels:{},w8:1});write({levels:{},w8:1});
     }
-    return {key,edition,read,write,bundle,inspect,restore,recover,clear,get status(){return status;}};
+    function preview(){
+      const raw=get(key),saved=valid(raw)||valid(get(key+'.backup.1'))||valid(get(key+'.backup.2'));
+      return saved||{levels:{},damaged:!!raw};
+    }
+    return {key,edition,slot,preview,read,write,bundle,inspect,restore,recover,clear,get status(){return status;}};
   }
-  return {createStore,validate,parse};
+  return {createStore,validate,parse,slotNumber};
 });

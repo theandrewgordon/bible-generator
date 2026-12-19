@@ -299,6 +299,7 @@
     </svg>
     <div style="text-align:center;font:bold 15px system-ui;color:#fff4cd;text-shadow:0 1px 4px #132831">Controller · Start to play · A to choose</div>
     <a id="continue" class="big" hidden>▶ Continue</a>
+    <button id="files-open" class="big small" hidden></button>
     <a id="again" class="big small" hidden>🔁 Play again</a>
     <a hidden class="arcade-link" id="island-games" href="practice.html?camp=1&amp;arcade=1"></a>
     <button hidden id="atlas-open">Explore the islands · M / Y</button>
@@ -445,6 +446,7 @@
   <script src="build-info.js"></script>
   <script src="save-store.js"></script>
   <script src="save-ui.js"></script>
+  <script src="files.js"></script>
   <script src="verses.js"></script>
   <script>
     // The menu: world tiles first, then the levels of one world. Saved progress shows on both.
@@ -683,7 +685,7 @@
         ob.onclick = function () { var k = open.findIndex(function (o) { return o[0] === cur; }); put('outfit', open[(k + 1) % open.length][0]); var keep = i; renderSettings(); focus(keep); };
         ob.dataset.key='outfit';box.appendChild(ob);
         var r = document.createElement('button'); r.className = 'nav'; r.innerHTML = '🧹 Start over <b>clear saved progress</b>';
-        r.onclick = function () { if (!confirm('Clear all saved progress?')) return; try { if(window.SQSave)SQSave.clear();else localStorage.removeItem('scrollquest.progress.v1'); } catch (e) {} location.reload(); };
+        r.onclick = function () { if (!confirm('Clear progress in this file?')) return; try { if(window.SQSave)SQSave.clear();else localStorage.removeItem('scrollquest.progress.v1'); } catch (e) {} location.reload(); };
         box.appendChild(r);if(window.SQ)controls(box);
       }
 
@@ -1327,7 +1329,7 @@
 
       // choosing with a controller (D-pad / stick, A, B, LB / RB) or the keyboard (arrows, Enter, Esc)
       var i = -1, prev = {}, held = 0;
-      function items() { return Array.prototype.slice.call(document.querySelectorAll(panel ? '#' + panel + ' .nav' : current ? '#back, #worldview a.level' : '#continue, #again, #island-games, #atlas-open, #list, #outings-open, .tile')).filter(function (a) { return !a.closest('[hidden]'); }); }
+      function items() { return Array.prototype.slice.call(document.querySelectorAll(panel ? '#' + panel + ' .nav' : current ? '#back, #worldview a.level' : '#continue, #files-open, #again, #island-games, #atlas-open, #list, #outings-open, .tile')).filter(function (a) { return !a.closest('[hidden]'); }); }
       function focus(k) {
         var list = items(); if (!list.length) return;
         i = (k + list.length) % list.length;
@@ -1425,6 +1427,7 @@
           var st = { down: b(13) || p.axes[1] > 0.6, up: b(12) || p.axes[1] < -0.6, left: b(14) || p.axes[0] < -0.6, right: b(15) || p.axes[0] > 0.6,
             start:b(9),lt:b(6),rt:b(7),atlas:b(3), music:b(2), a: b(0) || b(9), back: b(1), lb: b(4), rb: b(5) };
           var was = prev[n] || {};
+          if(window.SQFiles?.active){SQFiles.pad(n,st,was);prev[n]=st;continue;}
           if(window.SQAtlas?.active){window.SQAtlas.pad(st,was);prev[n]=st;continue;}
           if(!panel&&st.atlas&&!was.atlas){openAtlas();prev[n]=st;continue;}
           var dirs = ['down', 'up', 'left', 'right'], movedNow = false;
@@ -1438,7 +1441,7 @@
             if(!first||b(9)){
               const target=items()[i]?.getAttribute('href');
               if(target&&/^(world-|practice\.html)/.test(target)){
-                try{sessionStorage.setItem('scrollquest.menuPad',JSON.stringify({index:n,at:Date.now()}));}catch(e){}
+                try{sessionStorage.setItem(window.SQSave?.sessionKey?.('menuPad')||'scrollquest.menuPad',JSON.stringify({index:n,at:Date.now()}));}catch(e){}
               }
               choose();
             }
@@ -1509,7 +1512,7 @@
       var btn = document.getElementById('reset');
       if (any && !window.SQ) btn.hidden = false; // Family saves owns reset in the full menu.
       btn.onclick = function () {
-        if (!confirm('Clear all saved progress?')) return;
+        if (!confirm('Clear progress in this file?')) return;
         try { if(window.SQSave)SQSave.clear();else localStorage.removeItem('scrollquest.progress.v1'); } catch (e) {}
         location.reload();
       };

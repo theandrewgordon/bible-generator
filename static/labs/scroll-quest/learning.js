@@ -47,7 +47,18 @@ async function request(path,body,signal){
  return response;
 }
 function chapterStats(){if(!journal.chapters[selected]||typeof journal.chapters[selected]!=='object')journal.chapters[selected]={};const value=journal.chapters[selected];for(const key of ['visits','correct','attempts','memory','hints'])if(!Number.isInteger(value[key])||value[key]<0||value[key]>1000000)value[key]=0;value.completed=value.completed===true;if(!Array.isArray(value.missed))value.missed=[];value.missed=value.missed.filter(n=>Number.isInteger(n)&&n>=0&&n<10);return value;}
-function saveJournal(){write('scrollquest.learning.journal.v1',journal);}
+let journalKey;
+function selectJournal(){
+ const file=game.contentWindow?.SQSave?.slot||1;
+ const key='scrollquest.learning.journal.v1'+(file===1?'':'.file'+file);
+ if(!activeOwner()||key===journalKey)return;
+ journalKey=key;
+ journal=read(key,{chapters:{}});
+ if(!journal.chapters||typeof journal.chapters!=='object')journal={chapters:{}};
+ lastVisited='';state={};$('journal-result').replaceChildren();$('journal-result').hidden=true;
+}
+game.addEventListener('load',selectJournal);
+function saveJournal(){if(journalKey)write(journalKey,journal);}
 function stopVoice(){audioSerial++;audioAbort?.abort();audioAbort=null;if(audio){audio.pause();URL.revokeObjectURL(audio.src);audio=null;}window.speechSynthesis?.cancel();const requestId=++stopRequest;return new Promise(resolve=>{const done=()=>{stopWaiters.delete(requestId);resolve();};stopWaiters.set(requestId,done);setTimeout(done,300);post('stop',{requestId});});}
 function deviceSpeak(value){if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){status('Device speech is unavailable in this browser.',true);return;}const utterance=new SpeechSynthesisUtterance(value);utterance.lang=settings.language;utterance.rate=settings.slow?.75:.95;window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);status('Device voice');}
 async function listen(value,{cue,artifact,field='body',voice=settings.voice}={}){
@@ -235,7 +246,7 @@ $('show-journal').onclick=()=>{
 addEventListener('message',event=>{
  if(event.origin!==origin||event.source!==game.contentWindow||!event.data?.type?.startsWith('sq-learning:'))return;
  if(event.data.type==='sq-learning:stopped'){stopWaiters.get(event.data.requestId)?.();return;}
- if(event.data.type==='sq-learning:ready'){lastVisited='';syncConfig();if(panel.open)post('pause');}
+ if(event.data.type==='sq-learning:ready'){selectJournal();lastVisited='';syncConfig();if(panel.open)post('pause');}
  if(event.data.type==='sq-learning:audio'&&!panel.open)status(event.data.text);
  if(event.data.type!=='sq-learning:state')return;
  const value=event.data.state;if(!activeOwner()||!value||typeof value.chapter!=='string'||!session?.chapters.some(ch=>ch.id===value.chapter))return;
@@ -251,7 +262,7 @@ async function init(){
   const response=await fetch(base+'session',{credentials:'same-origin'});if(!response.ok)throw Error('Learning together is unavailable. The game is still ready to play.');session=await response.json();
   settings={...settings,...read('scrollquest.learning.settings.v1',{})};
   if(!labels[settings.language])settings.language='en';if(!['young','middle','family'].includes(settings.age))settings.age='family';if(!['openai','device','off'].includes(settings.voiceMode))settings.voiceMode='openai';if(!['narrator','guide','companion'].includes(settings.voice))settings.voice='narrator';
-  journal=read('scrollquest.learning.journal.v1',{chapters:{}});if(!journal.chapters||typeof journal.chapters!=='object')journal={chapters:{}};
+  selectJournal();
   $('chapter').replaceChildren();for(const ch of session.chapters){const option=text('option',(ch.displayNumber||ch.id)+' · '+ch.title);option.value=ch.id;$('chapter').append(option);}
   for(const [id,key]of [['voice-mode','voiceMode'],['voice-persona','voice'],['reading-level','age'],['study-language','language']])$(id).value=settings[key];for(const [id,key]of [['slow-voice','slow'],['auto-read','autoRead'],['npc-voice','npcVoice']])$(id).checked=!!settings[key];
   localize();syncConfig();await loadChapter(selected);

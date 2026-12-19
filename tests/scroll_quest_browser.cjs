@@ -14,6 +14,8 @@ const root=path.resolve(__dirname,'..');
   });
   browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE});
   const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage(),errors=[];
+  // Isolate pointer tests from live gamepads on the machine running Chromium.
+  await page.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{value:()=>[]}));
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/.test(m.text()))errors.push(m.text());});
   await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
@@ -26,6 +28,14 @@ const root=path.resolve(__dirname,'..');
   let frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));
   await frame.waitForFunction(()=>window.SQSave);
   if(process.env.SCROLL_QUEST_SCREENSHOT)await page.screenshot({path:process.env.SCROLL_QUEST_SCREENSHOT+'-play.png'});
+  async function pickFile(file){
+   await frame.locator('#sq-files[open] .pick').nth(file-1).click();
+   await frame.locator('#sq-files .pick').first().click();
+   await frame.locator('#sq-files .pick').first().click();
+   await frame.locator('#sq-files .go').click();
+   await frame.waitForFunction(number=>window.SQSave?.slot===number&&!!document.querySelector('#files-open:not([hidden])')&&!window.SQFiles?.active,file);
+  }
+  await pickFile(1);
   // Verify the real embedded map under the website's asset and save policies.
   await frame.click('#atlas-open');
   await frame.waitForSelector('#atlas-view[open]');
@@ -74,6 +84,14 @@ const root=path.resolve(__dirname,'..');
   await page.goto(base+'/labs/scroll-quest/play');await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.SQSave);
   frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));await frame.waitForFunction(()=>window.SQSave);
   assert.equal(await frame.evaluate(()=>SQSave.read().levels['1-1'].stars),2);
+  await pickFile(2);
+  assert.equal(await frame.evaluate(()=>Object.keys(SQSave.read().levels).length),0);
+  await frame.evaluate(()=>SQSave.write({levels:{'1-1':{done:true,stars:1}}}));
+  await frame.click('#files-open');await pickFile(3);
+  assert.equal(await frame.evaluate(()=>Object.keys(SQSave.read().levels).length),0);
+  await frame.click('#files-open');await pickFile(1);
+  assert.equal(await frame.evaluate(()=>SQSave.read().levels['1-1'].stars),2);
+  console.log('PASS three separate files, including original progress');
   // Exercise the real browser download and both Ark entries inside the account frame.
   await frame.locator('a.tile[href="#settings"]').click();
   await frame.getByRole('button',{name:'Family saves'}).click();

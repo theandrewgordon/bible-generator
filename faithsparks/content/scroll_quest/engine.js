@@ -56,6 +56,8 @@
   const isNewTestament = (L) => { const m = /World\s+(\d+)/.exec((L && L.world) || ''); return !!m && +m[1] >= 6; };
   SQ.isNewTestament = isNewTestament;
   SQ.ROLES = ROLES;
+  SQ.startingRoles=save=>save.apostleUnlocked===true||save.levels?.['5-8']?.done||
+    CAMPAIGN_ORDER.some(([id])=>/^[678]-/.test(id)&&save.levels?.[id]?.done)?ROLES.concat(APOSTLE):ROLES.slice();
 
   const ARMOR = {
     sandals: { name: 'Sandals of Peace', icon: '👟', ref: 'Ephesians 6:15',
@@ -1204,7 +1206,7 @@
     }
     saveSetup();
     const back=!home&&backTrip(S.level);
-    leave('index.html'+(back?'#'+back[0]:''));
+    leave('index.html'+(back?'#'+back[0]:'#home'));
   }
   function fromArcade(){
     return new URLSearchParams(location.search).get('from')==='cave'&&loadProgress().arcade?.cave?.found===true;
@@ -1232,18 +1234,19 @@
   // Only carry physical pads directly into a replay or the next round. A
   // controller must still be present at its slot, and a return is consumed
   // once. Never create a second player controlled by the same keyboard.
+  const partyKey=k=>window.SQSave?.sessionKey?.(k)||'scrollquest.'+k;
   function saveSetup(together=false) {
     try {
       const setup=S.players.map(p=>p.joined?{device:p.device,role:p.roleIdx}:null);
-      sessionStorage.setItem('scrollquest.setup',JSON.stringify(setup));
-      sessionStorage.removeItem('scrollquest.arcadeParty');
+      sessionStorage.setItem(partyKey('setup'),JSON.stringify(setup));
+      sessionStorage.removeItem(partyKey('arcadeParty'));
       if(together&&S.phase!=='lobby'&&(S.level.excursion==='secret'||S.level.excursion==='camp'||campGameReturn(S.level))){
-        sessionStorage.setItem('scrollquest.arcadeParty',String(Date.now()));
+        sessionStorage.setItem(partyKey('arcadeParty'),String(Date.now()));
       }
-      sessionStorage.removeItem('scrollquest.padReturn');
+      sessionStorage.removeItem(partyKey('padReturn'));
       if(together){
         const pads=setup.map(st=>st&&/^gp[0-3]$/.test(st.device)?gpNow[padKey(st.device)]:null);
-        if(pads.some(g=>g?.on))sessionStorage.setItem('scrollquest.padReturn',JSON.stringify({
+        if(pads.some(g=>g?.on))sessionStorage.setItem(partyKey('padReturn'),JSON.stringify({
           at:Date.now(),names:pads.map(g=>g?.on?g.id:null)
         }));
       }
@@ -1251,7 +1254,7 @@
   }
   function loadSetup() {
     try {
-      const list=JSON.parse(sessionStorage.getItem('scrollquest.setup'));
+      const list=JSON.parse(sessionStorage.getItem(partyKey('setup')));
       return Array.isArray(list)?list.slice(0,4).map(s=>s&&Number.isInteger(s.role)&&s.role>=0&&s.role<ROLES.length?s:null):[];
     } catch (e) { return []; }
   }
@@ -1259,14 +1262,22 @@
     const setup=loadSetup();
     let pads;
     try{
-      const restored=JSON.parse(sessionStorage.getItem('scrollquest.padReturn'));
-      sessionStorage.removeItem('scrollquest.padReturn');
+      const restored=JSON.parse(sessionStorage.getItem(partyKey('padReturn')));
+      sessionStorage.removeItem(partyKey('padReturn'));
       const age=Date.now()-restored?.at;
       if(age>=0&&age<120000&&Array.isArray(restored?.names)){
         pollGamepads(); // also ignore the held Start or Y that changed pages
         pads=restored.names;
       }
     }catch(e){}
+    // A chosen starting party survives the whole visit, even after a long
+    // map stop. Never claim a controller that is no longer connected.
+    if(!pads&&setup.length){
+      try{
+        const chosen=JSON.parse(sessionStorage.getItem(partyKey('chosen')));
+        if(Array.isArray(chosen)){pollGamepads();pads=setup.map(st=>st&&chosen[st.device.slice(2)]);}
+      }catch{}
+    }
     setup.forEach((st,i)=>{
       if(!st||deviceInUse(st.device))return;
       const g=pads&&/^gp[0-3]$/.test(st.device)&&gpNow[padKey(st.device)];
@@ -6353,7 +6364,7 @@
   function retryTeam(){
     if(S.retrying||S.phase!=='gameover')return;
     S.retrying=true;
-    try{sessionStorage.setItem('scrollquest.retry',JSON.stringify({at:Date.now(),url:location.href}));}catch(e){}
+    try{sessionStorage.setItem(partyKey('retry'),JSON.stringify({at:Date.now(),url:location.href}));}catch(e){}
     SQ.restart();
   }
   function showGameOver() {
@@ -13483,10 +13494,10 @@
       joinSlot(0, 'kb1');
       restoreSetup();
       try{
-        const choice=JSON.parse(sessionStorage.getItem('scrollquest.menuPad'));
-        sessionStorage.removeItem('scrollquest.menuPad');
+        const choice=JSON.parse(sessionStorage.getItem(partyKey('menuPad')));
+        sessionStorage.removeItem(partyKey('menuPad'));
         const age=Date.now()-choice?.at,i=choice?.index;
-        if(age>=0&&age<15000&&Number.isInteger(i)&&i>=0&&i<4&&S.players[0].device==='kb1'){
+        if(!sessionStorage.getItem(partyKey('chosen'))&&age>=0&&age<15000&&Number.isInteger(i)&&i>=0&&i<4&&S.players[0].device==='kb1'){
           pollGamepads(); // The button that left the menu must be released before starting.
           if(gpNow[i]?.on&&!deviceInUse('gp'+i))S.players[0].device='gp'+i;
         }
@@ -13544,10 +13555,10 @@
       // Only cross a direct arcade transition if every device and role came back.
       // Missing controllers or a fresh visit leave the lobby available.
       try{
-        const age=Date.now()-Number(sessionStorage.getItem('scrollquest.arcadeParty'));
-        sessionStorage.removeItem('scrollquest.arcadeParty');
-        const retry=JSON.parse(sessionStorage.getItem('scrollquest.retry')||'null');
-        sessionStorage.removeItem('scrollquest.retry');
+        const age=Date.now()-Number(sessionStorage.getItem(partyKey('arcadeParty')));
+        sessionStorage.removeItem(partyKey('arcadeParty'));
+        const retry=JSON.parse(sessionStorage.getItem(partyKey('retry'))||'null');
+        sessionStorage.removeItem(partyKey('retry'));
         const replay=retry?.url===location.href&&Date.now()-retry.at>=0&&Date.now()-retry.at<120000;
         if(replay||age>=0&&age<120000&&(L.excursion==='camp'||L.excursion==='secret'||campGameReturn(L))){
           const party=loadSetup();

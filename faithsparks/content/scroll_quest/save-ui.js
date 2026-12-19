@@ -4,12 +4,13 @@
     if(!window.SQSave||!box)return;
     if(box._sqSaveCleanup)box._sqSaveCleanup();
     const store=window.SQSave,message=document.createElement('p');message.id='save-feedback';message.setAttribute('role','status');
+    if(store.slot){const label=document.createElement('strong');label.textContent='File '+store.slot+' · Backups and recovery';box.appendChild(label);}
     const note=t=>{message.textContent=t;};
     function button(label,run){const b=document.createElement('button');b.className='nav';b.textContent=label;b.onclick=()=>Promise.resolve().then(run).catch(e=>note(/Error invoking remote method/.test(e.message)?'The backup could not be read or saved. Try another file or location.':e.message));box.appendChild(b);return b;}
     button('Save a backup',async()=>{
       const text=JSON.stringify(store.bundle(),null,2);
       if(window.SQDesktop){const saved=await SQDesktop.exportSave(text);note(saved?'Backup saved.':'Backup cancelled.');}
-      else{const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='scroll-quest-'+store.edition+'-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);note('Check Downloads for '+a.download+'. Keep it somewhere safe.');}
+      else{const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='scroll-quest-'+store.edition+(store.slot>1?'-file'+store.slot:'')+'-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);note('Check Downloads for '+a.download+'. Keep it somewhere safe.');}
     });
     async function restore(text){
       const data=store.inspect(text),done=Object.values(data.levels).filter(r=>r.done).length;
