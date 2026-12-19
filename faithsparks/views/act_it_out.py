@@ -1499,7 +1499,7 @@ def create_family_game_night_room():
     if family_names:
         room.update(family_names=family_names, family_goal=600)
         if laps:
-            room.update(trail=trail,adaptive=request.form.get("adaptive")!="off",avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
+            room.update(single=request.form.get("device")=="single",trail=trail,adaptive=request.form.get("adaptive")!="off",avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
             try:
                 party.deal(room, set(read_recent_history(session.get("family_game_night_recent_prompt_ids"))), session.get("family_game_night_hidden_prompt_ids", []))
             except ValueError as exc:
@@ -1507,6 +1507,10 @@ def create_family_game_night_room():
             rounds = room["rounds"]
         else:
             show.family_order(room)
+    claimed = {}
+    if room.get("single"):
+        _seat_controller(room, "couch", controller_pairings["couch"], claimed)
+        raw_pairings.clear()
     _register_host_room(code, room)
     _set_room(code, room)
     if raw_pairings:
@@ -1518,7 +1522,7 @@ def create_family_game_night_room():
         [round_["prompt_id"] for round_ in rounds],
     )
     _record_family_funnel_event("room_created", room, code)
-    response = redirect(f"/group-games/act-it-out/host/{code}")
+    response = _controller_response(code, claimed) if claimed else redirect(f"/group-games/act-it-out/host/{code}")
     set_room_host_capability(
         response,
         game="family_game_night",
@@ -1668,6 +1672,83 @@ def display_room(code: str):
     return render_template("act_it_out_room.html", code=code, role="display", game_slug=_game_slug(room), game_title=_game_title(room), noindex=True)
 
 
+def _seat_controller(current, role, pairing, claimed):
+    pairing["claimed"] = True
+    paused_round_seconds = pairing.pop("resume_round_seconds", None)
+    if paused_round_seconds is not None and current.get("phase") == "round":
+        current["round_deadline"] = time.time() + max(1, float(paused_round_seconds))
+    claimed["generation"] = pairing.get("generation")
+    if role == "host":
+        claimed.update(role=role, player_id=None)
+        return
+    if role == "couch":
+        # Couch Play has one physical controller. If someone
+        # followed the public player link first, normalize
+        # that accidental lobby state instead of creating a
+        # mysterious third participant.
+        if current.get("phase") == "lobby":
+            current["players"] = {}
+    player_id = secrets.token_urlsafe(8)
+    pairing["player_id"] = player_id
+    replaced_player_id = pairing.pop("replaced_player_id", None)
+    team_id = role if role in {"gold", "blue"} else "gold"
+    current.setdefault("players", {})[player_id] = {
+        "name": f"{team_id.title()} Team Controller"
+        if role != "couch"
+        else "Family Controller",
+        "score": int(pairing.pop("recovery_score", 0)),
+        "joined_at": time.time(),
+        "last_seen": time.time(),
+        "away": False,
+        "team_id": team_id if current.get("team_mode") else None,
+        "avatar": None,
+        "avatar_preset": "sunflower" if team_id == "gold" else "ocean",
+        "controller_role": role,
+    }
+    if replaced_player_id and current.get("active_player_id") == replaced_player_id:
+        current["active_player_id"] = player_id
+    if role == "couch" and current.get("team_mode"):
+        current["players"].setdefault(
+            "couch-blue-team",
+            {
+                "name": "Blue Team",
+                "score": 0,
+                "joined_at": time.time() + 0.001,
+                "last_seen": time.time(),
+                "away": False,
+                "team_id": "blue",
+                "avatar": None,
+                "avatar_preset": "ocean",
+                "virtual_controller_team": True,
+                "controller_role": "couch",
+            },
+        )
+    claimed.update(role=role, player_id=player_id)
+    return
+
+
+def _controller_response(code, claimed):
+    if claimed.get("player_id"):
+        session[_player_session_key(code)] = claimed["player_id"]
+    roles = dict(session.get("family_game_controller_roles", {}))
+    roles[code] = {"role": claimed["role"], "generation": claimed["generation"]}
+    session["family_game_controller_roles"] = roles
+    response = redirect(
+        f"/group-games/act-it-out/host/{code}"
+        if claimed["role"] == "host"
+        else f"/group-games/act-it-out/play/{code}"
+    )
+    set_controller_capability(
+        response,
+        game="family_game_night",
+        code=code,
+        role=claimed["role"],
+        generation=claimed["generation"],
+        player_id=claimed.get("player_id"),
+    )
+    return response
+
+
 @bp.route("/family-game-night/controller/<code>", methods=["GET", "POST"])
 def pair_family_controller(code: str):
     code = code.upper()
@@ -1694,32 +1775,7 @@ def pair_family_controller(code: str):
                     if full_match or short_match:
                         if pairing.get("claimed") or time.time() > float(pairing.get("expires_at", 0)):
                             raise ValueError("This pairing code expired or was already used.")
-                        pairing["claimed"] = True
-                        paused_round_seconds = pairing.pop("resume_round_seconds", None)
-                        if paused_round_seconds is not None and current.get("phase") == "round":
-                            current["round_deadline"] = time.time() + max(1, float(paused_round_seconds))
-                        claimed["generation"] = pairing.get("generation")
-                        if role == "host":
-                            claimed.update(role=role, player_id=None)
-                            return
-                        if role == "couch":
-                            # Couch Play has one physical controller. If someone
-                            # followed the public player link first, normalize
-                            # that accidental lobby state instead of creating a
-                            # mysterious third participant.
-                            if current.get("phase") == "lobby":
-                                current["players"] = {}
-                        player_id = secrets.token_urlsafe(8)
-                        pairing["player_id"] = player_id
-                        replaced_player_id = pairing.pop("replaced_player_id", None)
-                        team_id = role if role in {"gold", "blue"} else "gold"
-                        current.setdefault("players", {})[player_id] = {"name": f"{team_id.title()} Team Controller" if role != "couch" else "Family Controller", "score": int(pairing.pop("recovery_score", 0)), "joined_at": time.time(), "last_seen": time.time(), "away": False, "team_id": team_id if current.get("team_mode") else None, "avatar": None, "avatar_preset": "sunflower" if team_id == "gold" else "ocean", "controller_role": role}
-                        if replaced_player_id and current.get("active_player_id") == replaced_player_id:
-                            current["active_player_id"] = player_id
-                        if role == "couch" and current.get("team_mode"):
-                            current["players"].setdefault("couch-blue-team", {"name": "Blue Team", "score": 0, "joined_at": time.time() + .001, "last_seen": time.time(), "away": False, "team_id": "blue", "avatar": None, "avatar_preset": "ocean", "virtual_controller_team": True, "controller_role": "couch"})
-                        claimed.update(role=role, player_id=player_id)
-                        return
+                        return _seat_controller(current, role, pairing, claimed)
                 raise ValueError("That pairing code is not valid for this room.")
             try:
                 result = _mutate_room(code, claim)
@@ -1729,19 +1785,7 @@ def pair_family_controller(code: str):
                 if result is None:
                     abort(404)
             if claimed:
-                if claimed.get("player_id"):
-                    session[_player_session_key(code)] = claimed["player_id"]
-                roles = dict(session.get("family_game_controller_roles", {})); roles[code] = {"role": claimed["role"], "generation": claimed["generation"]}; session["family_game_controller_roles"] = roles
-                response = redirect(f"/group-games/act-it-out/host/{code}" if claimed["role"] == "host" else f"/group-games/act-it-out/play/{code}")
-                set_controller_capability(
-                    response,
-                    game="family_game_night",
-                    code=code,
-                    role=claimed["role"],
-                    generation=claimed["generation"],
-                    player_id=claimed.get("player_id"),
-                )
-                return response
+                return _controller_response(code, claimed)
     response = render_template("family_game_controller_pair.html", code=code, error=error, noindex=True)
     return response, (400 if error else 200), {"Referrer-Policy": "no-referrer", "Cache-Control": "private, no-store"}
 
@@ -1882,6 +1926,8 @@ def _show_data(room, code):
         ballots={k: v[voter] for k, v in room.get("ballots", {}).items() if voter in v},
     )
     if phase == "finished":
+        if room.get("marks"):
+            data["recap"] = adventure.recap(room)
         data.update(
             drawings=show.drawings(room),
             awards=show.awards(room, teams),
@@ -2047,13 +2093,16 @@ def game_night_show(code):
             action == "page"
             and phase == "finished"
             and (
-                value in ("podium", "gallery", "masterpiece")
+                (value == "encore" and room.get("marks"))
+                or value in ("podium", "gallery", "masterpiece")
                 or (
                     type(value) is int
                     and 0 <= value < len(show.awards(room, _team_state(room)))
                 )
             )
         ):
+            if value == "encore":
+                tv["started"] = time.time()
             tv["page"] = value
             tv["slide"] = tv.get("slide", 0) + 1
         else:

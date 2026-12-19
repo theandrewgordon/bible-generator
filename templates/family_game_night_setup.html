@@ -31,7 +31,7 @@
         <section class="recommended-game family-circle" aria-labelledby="together-title">
           <div>
             <div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div>
-            <span class="section-kicker">4–6 people · One phone + a shared screen</span>
+            <span class="section-kicker">4–6 people · One device or phone + TV</span>
             <h2 id="together-title">Play as one family</h2>
             <p>Act, draw, describe and solve clues together. Choose a crew, take equal turns and win Bronze, Silver or Gold together. Solve the finale to unlock Gold.</p>
           </div>
@@ -39,6 +39,12 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="quick_start" value="1">
             <input type="hidden" name="control_mode" value="couch">
+            <label>Where will you play?
+              <select name="device">
+                <option value="tv">Phone + shared screen</option>
+                <option value="single">Just this device · pass it around</option>
+              </select>
+            </label>
             <fieldset><legend>How many are playing?</legend>
               {% for n in [4,5,6] %}
               <label><input type="radio" name="family_size" value="{{ n }}" {% if n == 4 %}checked{% endif %}> {{ n }}</label>
@@ -86,6 +92,11 @@
               <label>After each answer<select name="advance"><option value="auto">Next card in 5 seconds</option><option value="manual">Wait for a tap</option></select></label>
               <label>Timer <select name="pace"><option value="standard">45 seconds</option><option value="relaxed">75s · Tap for clues</option><option value="fast">30 seconds</option></select></label>
             </details>
+            <div class="remember-crew">
+              <label><input type="checkbox" id="remember-family"> Remember our family on this browser</label>
+              <small id="crew-note" role="status">Saves nicknames, animals, levels and game settings locally.</small>
+              <button id="forget-family" hidden type="button">Forget family</button>
+            </div>
             <button class="bee-button primary large" type="submit">Let’s play</button>
           </form>
         </section>
@@ -119,6 +130,7 @@
           window.addEventListener("pageshow", syncSeats);
           syncSeats();
         </script>
+        <script src="{{ url_for('static', filename='family_setup.js', v=static_v) }}" defer></script>
         <section class="recommended-game" aria-labelledby="recommended-game-heading">
           <div><span class="section-kicker">Prefer a competition?</span><h2 id="recommended-game-heading">Play the recommended family game</h2><p>{% if owns_complete_game %}14 alternating turns and a shared number challenge{% else %}10 free mixed rounds{% endif %}, whole-family difficulty, and standard pacing. Choose the phones you have, then open the lobby.</p></div>
           <form method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="quick_start" value="1"><fieldset class="journey-device-picker"><legend>Which phones can you use with the shared screen?</legend>
@@ -199,7 +211,7 @@
         </form>
         </details>
       {% else %}
-        <section class="setup-sign-in"><div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div><h2>Ready to host?</h2><p>For 4–6 players, choose Play as one family. Pick a character, uncover picture clues and aim for Gold in the shared finale.</p><p>Only the host needs a Faith Sparks account. Players join free. Couch Play and Team Play use a private phone invite from your screen. Hosted Play uses the room code.</p><a class="bee-button primary large" href="{{ url_for('google.login', next=url_for('act_it_out.family_game_night_setup')) }}">Sign in to create a room</a></section>
+        <section class="setup-sign-in"><div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div><h2>Ready to host?</h2><p>For 4–6 players, choose Play as one family. Play on one device or pair a phone with a TV. Pick a character, uncover picture clues and aim for Gold in the shared finale.</p><p>Only the host needs a Faith Sparks account. Players join free. Couch Play and Team Play use a private phone invite from your screen. Hosted Play uses the room code.</p><a class="bee-button primary large" href="{{ url_for('google.login', next=url_for('act_it_out.family_game_night_setup')) }}">Sign in to create a room</a></section>
       {% endif %}
 
       {% if active_rooms %}<section class="active-rooms"><h2>Continue a recent Family Game Night</h2>{% for room in active_rooms %}<div class="active-room-row"><a href="/group-games/act-it-out/host/{{ room.code }}"><span><strong>Room {{ room.code }}</strong><small>{{ room.players }} players · {{ room.phase|capitalize }}</small></span><b>Resume →</b></a></div>{% endfor %}</section>{% endif %}

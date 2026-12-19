@@ -259,6 +259,11 @@ function aliases(card) {
 function partyBanner(s) {
   if (!s.party) return "";
   const rules = s.party.marks ? {double:["Bonus card","Earn 25 bonus points."],finale:["Family finale","Solve together for 200 points. Gold needs a correct finale!"]} : {};
+  if (s.party.single) {
+    rules.memory = ["Family memory", "Remember three animals in order, then solve the clues together."];
+    rules.relay = ["Team drawing", "Take eight seconds each to draw. Keep one guesser watching the sketch."];
+    rules.mystery = ["Mystery ink", "Keep your sketch private until halfway. Then show everyone!"];
+  }
   const [title, rule] = rules[s.party.special] || partyNames[s.party.special] || [];
   const halfway = s.party.halfway && s.phase === "prepare" ? "Halfway! " : "";
   return `<div class="party-banner">${s.party.risk?"Double down · half time! ":""}${halfway}${title ? `<b>${title}</b> · ${rule}` : `Turn ${s.party.lap} of ${s.party.laps} each`}</div>`;
@@ -306,7 +311,7 @@ function familyPrepare(s) {
   const guess = round.mode === "guess";
   const rule = {
     act: "Use gestures only. Everyone else calls out guesses.",
-    draw: "Draw on the phone. No letters or numbers. Everyone guesses from the TV.",
+    draw: s.party?.single?"Draw without letters or numbers. Show the sketch to everyone.":"Draw on the phone. No letters or numbers. Everyone guesses from the TV.",
     clue: "Describe the answer without saying it or the forbidden words.",
     guess: "Everyone guesses from the screen. The captain checks the answer after the family agrees.",
   }[round.mode];
@@ -983,12 +988,17 @@ function render(state) {
   Adventure.decorate(state);
   updateCountdown();
   initDrawingCanvas();
+  if(state.party?.marks && role==="player"){
+    if(state.phase==="lobby"||state.phase==="reveal")GameInk.watch(state);
+    if(state.phase==="finished")GameInk.showGallery();
+  }
   if (role === "display") {
     GameInk.watch(state);
     GameStage.render(state, state.round?.mode);
     if (state.phase === "finished") GameInk.showGallery();
   }
   NightShow.render(state);
+  FamilyFinale.render(state);
   if (playing && state.phase==="round") {
     app.querySelector(".judge-controls")?.classList.add("party-dock");
     app.querySelector(".judge-controls p")?.classList.add("party-check");

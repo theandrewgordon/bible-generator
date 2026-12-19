@@ -1,0 +1,399 @@
+.one-screen .picture-puzzle {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 12px;
+}
+.one-screen .picture-puzzle > div {
+  width: 100%;
+}
+.one-screen .picture-board {
+  max-width: min(360px, 38dvh);
+}
+.one-screen .picture-puzzle .guess-clues {
+  width: 100%;
+  padding: 10px;
+  margin: 0;
+}
+.one-screen .picture-puzzle .guess-clues li {
+  font-size: 1rem;
+  margin: 2px 0;
+}
+.one-screen .picture-puzzle .guess-clues ol {
+  margin: 0;
+}
+.one-screen .picture-puzzle .memory-row img {
+  height: 48px;
+}
+.one-screen .act-round-stage:has(.picture-puzzle) .round-meta,
+.one-screen .act-round-stage:has(.picture-puzzle) .party-banner {
+  display: none;
+}
+.one-screen .act-round-stage:has(.picture-puzzle) .act-timer {
+  margin: 0;
+  padding: 6px;
+}
+.one-screen [data-mystery] {
+  background: #282150;
+  color: white;
+  padding: 6px;
+  border-radius: 12px;
+}
+.one-screen .party-trail,
+.souvenir .party-trail {
+  flex-wrap: wrap;
+}
+.one-screen .act-reveal-stage .story-art {
+  width: 160px;
+}
+.one-screen .act-reveal-stage:has(.story-art) .guess-clues {
+  display: none;
+}
+.one-screen .lobby-stage .party-trail {
+  max-width: 100%;
+}
+body.adventure:has(.finished-stage.souvenir) {
+  background: #191540 url(adventure/final.svg) center top/cover fixed;
+}
+body.adventure .game-layout:has(.souvenir) {
+  display: block;
+  max-width: 780px;
+  margin: auto;
+}
+.adventure .souvenir + .score-rail:empty,
+.adventure[data-role="player"] .souvenir + .score-rail {
+  display: none;
+}
+body.adventure .finished-stage.souvenir {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  padding: 24px clamp(10px, 3vw, 32px);
+  background: #fffcf2;
+  border: 0;
+  overflow: visible;
+  min-width: 0;
+}
+.finished-stage.souvenir > * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.finished-stage.souvenir h1 {
+  font: 950 clamp(1.9rem, 5vw, 3.2rem)/1.04 system-ui;
+  color: #312564;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.finished-stage.souvenir .party-trail > span {
+  min-width: 0;
+  max-width: 30%;
+  overflow-wrap: anywhere;
+}
+.souvenir .night-medal,
+.encore .night-medal {
+  display: grid;
+  place-items: center;
+  width: clamp(62px, 11vmin, 115px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff8df, var(--metal) 47%, var(--metal) 60%, #fff5c8);
+  box-shadow:
+    inset 0 0 0 4px #fff5cf,
+    0 5px #bc772c,
+    0 12px 24px #1c133e42;
+  color: #372466;
+  font-size: clamp(38px, 7vmin, 72px);
+  line-height: 1;
+  margin: 0 auto 6px;
+}
+.memory-stats {
+  display: flex;
+  justify-content: space-around;
+  background: #251e54;
+  color: #f3eaff;
+  border-radius: 22px;
+  padding: 15px 4px;
+  align-self: center;
+  width: min(100%, 580px);
+  gap: 2px;
+}
+.memory-stats span {
+  flex: 1;
+  display: grid;
+  text-align: center;
+  font: 700 clamp(12px, 2vmin, 24px)/1.3 system-ui;
+}
+.memory-stats span + span {
+  border-left: 1px solid #ffffff45;
+}
+.memory-stats b {
+  color: #ffde7a;
+  font-size: clamp(21px, 3.6vmin, 48px);
+  white-space: nowrap;
+}
+.night-buttons,
+.postcard > div {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.finished-stage.souvenir .ceremony {
+  margin: 0;
+  width: 100%;
+  padding: 12px;
+}
+.souvenir .ceremony h2 {
+  font-size: 1.22rem;
+  line-height: 1.2;
+}
+.souvenir .certificates {
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 10px;
+}
+.souvenir .certificates article {
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.souvenir .reflection {
+  padding: 16px;
+  border-radius: 14px;
+  background: #eee8ff;
+  color: #28206a;
+}
+.souvenir .reflection p {
+  margin: 4px;
+  font-size: 1rem;
+}
+.souvenir .ink-gallery img {
+  max-width: 100%;
+}
+body.adventure[data-role="display"] .game-shell .display-final.souvenir {
+  padding: 3vh 8vw;
+  gap: 1.2vh;
+}
+body.adventure[data-role="display"] .souvenir .expedition {
+  display: none;
+}
+body.adventure[data-role="display"] .souvenir .memory-stats {
+  width: min(68vw, 95vh);
+}
+body.adventure[data-role="display"] .souvenir .party-trail {
+  flex-wrap: nowrap;
+}
+.souvenir .encore {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: #231e50 url(adventure/final.svg) center/cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4vh;
+  color: white;
+  padding: 4vmin;
+  overflow: auto;
+  max-width: none;
+}
+.encore > div {
+  display: grid;
+  justify-items: center;
+  gap: 2vh;
+  max-width: 100%;
+}
+.encore strong {
+  letter-spacing: 0.15em;
+  color: #ffdf83;
+  font-size: clamp(12px, 2.5vmin, 32px);
+}
+.souvenir .encore h2 {
+  color: #ffdf83;
+  font: 950 clamp(32px, 8vmin, 106px)/1.05 system-ui;
+  margin: 0;
+  overflow-wrap: anywhere;
+  max-width: 85vw;
+}
+.souvenir .encore p,
+.souvenir .encore small {
+  color: white;
+  font: 750 clamp(18px, 4vmin, 52px)/1.2 system-ui;
+  margin: 0;
+  max-width: 85vw;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.encore .hero-pal {
+  width: 32vmin;
+  filter: drop-shadow(0 10px 10px #1b0b38aa);
+}
+.encore-art {
+  max-width: 80vw;
+  max-height: 42vh;
+  background: white;
+  border-radius: 16px;
+}
+.postcard {
+  width: min(90vw, 500px);
+  background: #fffcf2;
+  color: #262051;
+  border: 0;
+  border-radius: 22px;
+  padding: 18px;
+  max-height: 92dvh;
+  overflow: auto;
+  text-align: center;
+  box-sizing: border-box;
+}
+.postcard::backdrop {
+  background: #100b2bd9;
+}
+.postcard canvas {
+  max-width: 100%;
+  width: min(52dvh, 100%);
+  height: auto;
+  border-radius: 14px;
+}
+.postcard h2 {
+  margin: 0 0 10px;
+}
+.postcard label,
+.postcard small {
+  display: block;
+  margin: 10px auto;
+}
+.postcard select {
+  max-width: 75%;
+  padding: 8px;
+}
+.postcard button {
+  min-height: 44px;
+}
+@media (max-width: 550px) {
+  .night-buttons {
+    display: grid;
+    width: 100%;
+  }
+  .souvenir .certificates {
+    grid-template-columns: 1fr 1fr;
+  }
+  .souvenir .certificates article {
+    padding: 8px;
+  }
+  .finished-stage.souvenir .party-trail {
+    gap: 6px;
+  }
+  body.adventure:has(.souvenir) .game-shell {
+    padding: 12px 7px 80px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) .encore .hero-pal,
+  body:not(.still) .night-medal {
+    animation: trail-pop 0.5s ease-out;
+  }
+}
+@media print {
+  .souvenir .encore,
+  .postcard,
+  .night-buttons {
+    display: none !important;
+  }
+}
+.souvenir .game-feedback :is(.feedback-rating, .feedback-again) label {
+  position: relative;
+}
+.souvenir .game-feedback :is(.feedback-rating, .feedback-again) input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  inset: 0;
+  cursor: pointer;
+}
+.souvenir .game-feedback input:focus-visible + span {
+  outline: 3px solid #5944bc;
+}
+.finished-stage.souvenir::before,
+.finished-stage.souvenir::after,
+.one-screen .lobby-stage::after {
+  display: none;
+}
+.one-screen .lobby-stage {
+  min-height: auto;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 12px;
+}
+.one-screen .lobby-stage p {
+  margin: 0;
+}
+.one-screen .lobby-stage .judge-controls {
+  width: min(100%, 400px);
+}
+.one-screen .game-layout:has(.lobby-stage) {
+  display: block;
+  max-width: 650px;
+  margin: auto;
+}
+.one-screen .lobby-stage + .score-rail {
+  display: none;
+}
+.one-screen .lobby-stage h1 {
+  margin: 0;
+}
+.souvenir .ceremony summary,
+.souvenir .ink-gallery summary {
+  padding: 12px;
+  cursor: pointer;
+  font-weight: bold;
+  color: #292254;
+}
+.souvenir .ceremony details {
+  border-radius: 12px;
+  background: #fff5d5;
+}
+.souvenir .ink-gallery {
+  width: 100%;
+  background: #e9e4ff;
+  border-radius: 12px;
+}
+.souvenir .ink-gallery figure {
+  color: #262250;
+}
+.souvenir .night-buttons button {
+  font-size: 1rem;
+  min-height: 46px;
+}
+.souvenir .night-buttons {
+  width: 100%;
+}
+.souvenir .night-buttons #play-again {
+  width: auto;
+}
+@media print {
+  .ceremony details::details-content {
+    display: contents;
+  }
+  .ceremony details > summary {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  body.adventure:not([data-role="display"]) :is(.souvenir, .lobby-stage) .party-trail {
+    width: 100%;
+    gap: 8px 5px;
+  }
+  body.adventure:not([data-role="display"])
+    :is(.souvenir, .lobby-stage)
+    .party-trail:has(> span:nth-child(4):last-child)
+    > span {
+    width: calc(25% - 4px);
+    padding-inline: 1px;
+  }
+  body.adventure:not([data-role="display"]) .souvenir .party-trail strong {
+    font-size: 13px;
+  }
+}

@@ -181,19 +181,19 @@ const NightShow = (() => {
     const menu = document.createElement("details");
     menu.className = "night-remote show-panel";
     menu.open = panelOpen || phase === "paused";
-    menu.innerHTML = `<summary>${s.party?.marks?"Parent & TV":"TV remote"}</summary><div>
+    menu.innerHTML = `<summary>${s.party?.single?"Parent controls":s.party?.marks?"Parent & TV":"TV remote"}</summary><div>
    ${s.party?.marks?Adventure.panel(s):""}
-   <strong>TV ${s.show.display_online ? "online" : "not detected"} · ${connected.filter((p) => p.id !== "couch-blue-team").length} connected · ${esc(code)}</strong>
+   <strong ${s.party?.single?"hidden":""}>TV ${s.show.display_online ? "online" : "not detected"} · ${connected.filter((p) => p.id !== "couch-blue-team").length} connected · ${esc(code)}</strong>
    <small>${s.family ? s.family.order.map(esc).join(" → ") : s.players
      .filter((p) => p.id !== "couch-blue-team")
      .map((p) => esc(p.name) + (p.connected && !p.away ? " ✓" : " · offline"))
      .join(" · ")}</small>
    ${phase === "round" ? button("Pause game", "pause") : phase === "paused" ? button("Resume game", "resume") : ""}
    ${phase === "lobby" && s.control_mode === "hosted" ? button(tv.qr === false ? "Show join QR" : "Hide join QR", "qr", tv.qr === false) : ""}
-   ${phase === "reveal" && s.last_result?.mode === "draw" ? button("Replay drawing", "replay") : ""}
-   ${phase === "finished" ? button("Podium", "page", "podium") + button("Awards · start", "page", 0) + button("Next award", "page", Number.isInteger(tv.page) ? (tv.page + 1) % awards.length : 0) + (s.show.drawings.length ? button(tv.page === "gallery" && s.show.drawings.length > 1 ? "Next drawing" : "Open gallery", "page", "gallery") : "") + (favorites.length ? button("Replay masterpiece", "page", "masterpiece") : "") : ""}
-   ${["music", "effects", "motion"].map((key, i) => button(["Music", "Sound effects", "Reduce motion"][i], key, !tv[key], !!tv[key])).join("")}
-   <small>Tap the TV once to allow audio. Device motion preferences always apply.</small>
+   ${!s.party?.single && phase === "reveal" && s.last_result?.mode === "draw" ? button("Replay drawing", "replay") : ""}
+   ${!s.party?.single && phase === "finished" ? button("Podium", "page", "podium") + button("Awards · start", "page", 0) + button("Next award", "page", Number.isInteger(tv.page) ? (tv.page + 1) % awards.length : 0) + (s.show.drawings.length ? button(tv.page === "gallery" && s.show.drawings.length > 1 ? "Next drawing" : "Open gallery", "page", "gallery") : "") + (favorites.length ? button("Replay masterpiece", "page", "masterpiece") : "") : ""}
+   ${s.party?.single?button("Reduce motion","motion",!tv.motion,!!tv.motion):["music", "effects", "motion"].map((key, i) => button(["Music", "Sound effects", "Reduce motion"][i], key, !tv[key], !!tv[key])).join("")}
+   <small ${s.party?.single?"hidden":""}>Tap the TV once to allow audio. Device motion preferences always apply.</small>
    ${!["finished", "lobby"].includes(phase) ? button("End game", "end") : ""}
    </div>`;
     menu.ontoggle = () => {

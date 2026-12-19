@@ -246,6 +246,8 @@ def deal(room, recent, hidden=()):
     )
 
     twists = ["finish", "trio", "mystery", "blind", "line"]
+    if room.get("single"):
+        twists.remove("blind")
     rng.shuffle(twists)
     for i, c in enumerate(rounds):
         if i and c["mode"] == "draw" and c.get("special") != "relay":

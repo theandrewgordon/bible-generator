@@ -78,3 +78,13 @@ The paired phone offers a practice turn before starting. Read privately uses dev
 With adaptive time on, two misses add 15 seconds to the next regular turn. Two solves under ten seconds shorten eligible older players’ turns by five seconds. The shared finale keeps its normal clock. During timed play the phone checks in every four seconds. A polling TV pauses after 12 seconds without a check-in if time remains. Resume from Parent & TV. Same-tab reloads can restore completed strokes for the current turn from session storage. Replacement phones rely on the server copy.
 
 Run tests/test_family_trails.py for the deal, permission, pacing and recovery rules. Set GAME_BROWSER to chromium or webkit to include tests/test_game_studio_browser.py.
+
+## Pass & play and the victory lap
+
+Select **Just this device** to create and claim the family controller together. The server uses the same controller generation and room-scoped credentials as a paired game. No second device or invitation is required. An internet connection is still required. Players should peek privately before turning the screen toward the group. Invisible ink needs a separate display, so it is excluded in this mode.
+
+**Remember our family** is off by default. The browser stores only the selected seats, nicknames, portraits, levels and setup choices under `faithsparks.crew.v1` on submit. Anyone using that browser profile can see them. Use **Forget family** to clear that preference and reset the form. This does not delete an active game.
+
+Finish, vote, then choose **Start victory lap**. The phone and TV follow a common start time with five seconds per spotlight, a chance to act out a highlight, any winning drawings and a final cheer. Back to results exits early. The recap is computed from final scored turns. The keepsake is rendered locally as a 1200 × 1200 PNG. It omits nicknames and drawings unless explicitly selected. Gallery pictures live in the tab that saw the reveals. Save before a rematch or reload. Share opens the device share sheet when file sharing is supported.
+
+Run tests/test_family_finale.py for pairing, permissions and scoring. Run tests/test_family_finale_browser.py with GAME_BROWSER=chromium or webkit for setup, saved preferences, a complete 4–6 seat game, gallery voting, victory lap, export and rematch.

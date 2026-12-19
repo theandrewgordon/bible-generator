@@ -190,6 +190,7 @@ def public(room):
     score = sum(r["points"] for r in room["round_results"]) + 25 * int(room["kindness"])
     return {
         **trails.scene(room),
+        "single": room.get("single", False),
         "marks": room["marks"],
         "medal": medal(room, score),
         "avatars": room.get("avatars", list(AVATARS[: len(room["levels"])])),
@@ -250,6 +251,7 @@ def control(room, action, value, now):
         and card["mode"] == "draw"
         and isinstance(value, str)
         and value in trails.TWISTS
+        and not (room.get("single") and value == "blind")
     ):
         from .family_party import prepare
 
@@ -309,3 +311,31 @@ def control(room, action, value, now):
         room["helper_open"] = False
     else:
         raise ValueError("That control has expired.")
+
+
+def recap(room):
+    """Use scored turns only, including corrected verdicts and early finishes."""
+    results = room["round_results"]
+    streak = longest = solved = 0
+    for item in results:
+        correct = item["outcome"] == "correct"
+        solved += int(correct)
+        streak = streak + 1 if correct else 0
+        longest = max(longest, streak)
+    finale = len(results) == len(room["rounds"])
+    regular = results[:-1] if finale else results
+    highlight = max(regular, key=lambda item: item["points"], default=None)
+    return {
+        "solved": solved,
+        "played": len(results),
+        "longest": longest,
+        "finale": finale and results[-1]["outcome"] == "correct",
+        "highlight": {
+            k: highlight[k] for k in ("answer", "mode", "points", "round_index")
+        }
+        if highlight
+        else None,
+        "reference": next(
+            (r["reference"] for r in reversed(results) if r.get("reference")), ""
+        ),
+    }

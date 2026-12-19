@@ -652,3 +652,7 @@
 #circle-form input[type=hidden],#circle-form [hidden]{display:none}
 #circle-form button[type=submit]{background:#ffda69;color:#22174e;box-shadow:0 4px #dc811d;font-weight:900}
 .setup-sign-in .camp-crew {display:flex;justify-content:center;margin-bottom:20px}
+.remember-crew {display:grid;gap:6px;font-size:.94rem;border-top:1px solid #ffffff44;padding-top:14px}
+.remember-crew label{display:flex;align-items:center;gap:8px;cursor:pointer}
+#remember-family{width:20px;min-height:20px;height:20px;accent-color:#ffce58}
+#forget-family{justify-self:start;background:none;color:inherit;border:0;font:inherit;text-decoration:underline;cursor:pointer;padding:6px}

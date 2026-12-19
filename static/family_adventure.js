@@ -133,6 +133,12 @@ const Adventure = (() => {
               order[(s.round_index + order.length - 1) % order.length] +
               " guesses"),
         );
+      const mystery = app.querySelector("[data-mystery]");
+      if (mystery)
+        mystery.textContent =
+          elapsed < s.timer_seconds / 2
+            ? "Show in " + Math.ceil(s.timer_seconds / 2 - elapsed) + "s"
+            : "Show everyone now!";
       if (p.special === "finish") {
         const remaining = Math.ceil(s.timer_seconds / 2 - elapsed);
         app
@@ -145,7 +151,7 @@ const Adventure = (() => {
                   : "Hand the phone to " + order[(s.round_index + 1) % order.length] + " to finish!"),
           );
       }
-      if (p.special === "mystery")
+      if (p.special === "mystery" && !p.single)
         app.querySelector(".draw-display-panel")?.classList.toggle("secret-ink", elapsed < s.timer_seconds / 2);
       if (p.special === "memory") app.classList.toggle("remember", elapsed > 6);
     }
@@ -175,7 +181,7 @@ const Adventure = (() => {
           .querySelector(".act-round-stage,.display-stage")
           ?.insertAdjacentHTML("afterbegin", `<strong class="line-answer">Story order · ${answer}</strong>`);
       }
-      if (s.party.special === "memory" && tv) {
+      if (s.party.special === "memory" && (tv || s.party.single)) {
         app.querySelector(".guess-clues")?.insertAdjacentHTML(
           "beforebegin",
           `<div class="memory-row">${challenge(s)
@@ -298,6 +304,25 @@ const StoryTrail = (() => {
             `<div class="trail-ribbon">${escapeHTML(p.route?.name || "Mixed adventure")} · ${s.family.order.length} players · ${s.round_total} cards<br>Pass the phone · Keep the card secret · Guess out loud</div>`,
           );
     }
+    if (p.single && phone) {
+      if (s.phase === "lobby") {
+        app.querySelector("h1").textContent = "Pass & play";
+        app.querySelector(".room-ready-checklist")?.remove();
+        const controls = app.querySelector(".judge-controls");
+        if (controls) app.querySelector(".lobby-stage").append(controls);
+        app.querySelector(".lobby-stage h1 + p").textContent =
+          "Pass this device to " + s.family.lead + ". Peek in private, then turn the screen toward everyone.";
+      }
+      if (s.phase === "prepare") {
+        const rule = app.querySelector(".circle-handoff p");
+        if (s.round.mode === "draw" && !p.special)
+          rule.textContent = "Draw without letters or numbers. Hold the screen where everyone can see.";
+        if (s.round.mode === "guess")
+          app.querySelector("#ready-round").textContent = "Face the screen out · Start";
+      }
+      if (s.phase === "round" && p.special === "mystery")
+        stage.insertAdjacentHTML("afterbegin", "<strong data-mystery></strong>");
+    }
     if (s.phase === "prepare") {
       const route = p.route;
       const notes = [route && `${route.name} · ${route.step}/3 · ${route.title}`, p.pace_note].filter(Boolean);
@@ -313,12 +338,24 @@ const StoryTrail = (() => {
           s.family.order[(s.round_index + 1) % s.family.order.length] +
           " look at the phone.";
       if (phone && s.round.mode === "draw" && !s.family.opened && !p.risk) {
-        app
-          .querySelector(".circle-buttons")
-          .insertAdjacentHTML(
-            "beforeend",
-            `<label class="twist-pick">Drawing challenge <select>${["classic", "relay", "blind", "finish", "trio", "line", "mystery"].map((k) => `<option value="${k}" ${k === (p.special || "classic") ? "selected" : ""}>${partyNames[k]?.[0] || "Free sketch"}</option>`).join("")}</select></label>`,
-          );
+        app.querySelector(".circle-buttons").insertAdjacentHTML(
+          "beforeend",
+          `<label class="twist-pick">Drawing challenge <select>${[
+            "classic",
+            "relay",
+            "blind",
+            "finish",
+            "trio",
+            "line",
+            "mystery",
+          ]
+            .filter((k) => !p.single || k !== "blind")
+            .map(
+              (k) =>
+                `<option value="${k}" ${k === (p.special || "classic") ? "selected" : ""}>${partyNames[k]?.[0] || "Free sketch"}</option>`,
+            )
+            .join("")}</select></label>`,
+        );
         app.querySelector(".twist-pick select").onchange = (e) => NightShow.send("twist", e.target.value);
       }
       const secret = app.querySelector(".secret-prompt-card");
@@ -351,7 +388,7 @@ const StoryTrail = (() => {
       }
     }
     if (s.phase === "round") {
-      if (tv && p.art) {
+      if ((tv || p.single) && p.art) {
         const clues = app.querySelector(".guess-clues");
         if (clues) {
           const wrap = document.createElement("div");
@@ -361,10 +398,10 @@ const StoryTrail = (() => {
           const side = document.createElement("div");
           side.append(clues);
           wrap.append(side);
-          app.querySelector(".display-prompt").textContent = "Picture reveal";
+          if (tv) app.querySelector(".display-prompt").textContent = "Picture reveal";
         }
       }
-      if (phone && p.art)
+      if (phone && p.art && !p.single)
         app
           .querySelector(".guess-clues")
           ?.insertAdjacentHTML("beforebegin", "<small>Look at the TV · Each clue uncovers more tiles</small>");
@@ -374,16 +411,14 @@ const StoryTrail = (() => {
     if (s.phase === "reveal") {
       const story = app.querySelector(".circle-story");
       if (p.beat && story) story.textContent = p.beat;
-      if (tv && p.art && s.round.mode !== "draw")
-        app
-          .querySelector(".celebration-mark")
-          ?.replaceWith(
-            Object.assign(document.createElement("img"), {
-              className: "story-art",
-              src: `/static/adventure/panel-${p.art}.svg`,
-              alt: s.round.answer,
-            }),
-          );
+      if ((tv || p.single) && p.art && s.round.mode !== "draw")
+        app.querySelector(".celebration-mark")?.replaceWith(
+          Object.assign(document.createElement("img"), {
+            className: "story-art",
+            src: `/static/adventure/panel-${p.art}.svg`,
+            alt: s.round.answer,
+          }),
+        );
     }
     if (s.phase === "finished" && tv && s.show.drawings.length) {
       const done = s.show.votes >= s.family.order.length;

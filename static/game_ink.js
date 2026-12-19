@@ -294,7 +294,7 @@ const GameInk = (() => {
         setTimeout(update, document.hidden || active.offline ? 800 : 75);
         return;
       }
-      if (role !== "display" || state.phase !== "reveal") return;
+      if (state.phase !== "reveal") return;
       const src = active.version ? canvas.toDataURL() : state.round.drawing;
       if (src && (active.lines?.length ?? 1)) {
         gallery.set(turn, {
@@ -404,7 +404,7 @@ const GameInk = (() => {
         `<figure><img src="${escapeHTML(item.src)}" alt=""><figcaption>#${item.round} · ${escapeHTML(item.answer)}</figcaption></figure>`,
     ).join("")}</div>`;
     details.querySelector("button").onclick = collage;
-    app.querySelector(".display-final")?.append(details);
+    app.querySelector(".display-final,.finished-stage")?.append(details);
   }
-  return { editor, attach, watch, showGallery, replay, present, live: () => Boolean(watched?.version) };
+  return { pictures:()=>Array.from(gallery.values()), editor, attach, watch, showGallery, replay, present, live: () => Boolean(watched?.version) };
 })();
