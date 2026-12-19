@@ -50,9 +50,17 @@ Quick gives each seat one turn, Classic two, and Big Night three. Big Night requ
 
 Choose Little Sparks for concrete words, Kids for easier Bible cards, Whole Family for a mix, or Bible Experts for a preference for difficult stories. Levels are seat preferences, not ages. The dealer chooses a different mode for each successive turn and reserves a replacement in that mode. Swapping covers the new card. Each seat gets one swap per game.
 
-Goals use 45, 60 or 85 points per regular turn rounded to the nearest 25. A third consecutive solve and subsequent solves earn 1.25× rounded down to whole points. Passing or timing out resets the streak. The phone can add 25 kindness points once. Double points and the finale double the current clue value before the streak bonus. A gap of 1–200 points at the start of the finale triggers a fixed 200-point rescue with free clues.
+The setup defaults to Mixed Ages and two turns per person. Young Kids uses Little Sparks and Older Family prefers harder cards. A seat can override its group level. Tapping a portrait cycles animals and swaps with its current owner. Seat choices stay in the room.
 
-Surprise cards include two actors, a frozen pose, drawing with the other hand, a 20-second sketch and a one-word clue per guess. Families judge these spoken rules themselves. Little Sparks avoids the speed, hand-switch and single-word restrictions.
+## Family adventure
+
+New cooperative rooms have a marks array. The three milestones use regular turn count times 45, 75 and 95 plus 0, 75 and 150 respectively. Gentle scales these by 0.85 and Stretch by 1.1 before rounding to 25. Silver is the shared target. Gold also requires a solved 200-point finale. Solves three and up earn 10 extra points, a marked bonus card earns 25 extra and kindness can be awarded once for 25. Misses reset the streak. Guess It clues normally cost 25 down to a minimum of 25, and finale clues are free.
+
+Power buttons spend one team charge each game. Double down halves the timer and doubles earned base and streak points. Extra time adds 20 seconds. The free clue waives one clue penalty. A helper sees the answer only on the paired phone. A second chance uses a seat’s spare and its swap. The original card stays revealed until replaced. Correcting a result reverses its score and streak during the reveal only, for up to 12 seconds. The controller requests the next card after five seconds unless a parent holds the reveal or chooses manual transitions. A backgrounded controller waits until visible. The server rejects early and stale transitions.
+
+The activity schedule prioritizes distinct turns per seat and varied surprises. Orchestra and sculpture use one guesser, the drawing relay rotates artists every eight seconds, and story building goes around the group. Silent line-up assigns Bible events to sort before starting Guess It. Memory shows three player portraits for six seconds on the TV. Players judge their own spoken and physical challenges.
+
+The Parent & TV menu can change a seat’s level for remaining turns, switch the current activity, pause, adjust timing and audio, correct results and end early. The signed-in host can also issue a replacement phone invite. Portraits and stage illustrations live in static/adventure. Run tests/test_family_adventure.py for the deal, medals, powers, correction, privacy and controller tests.
 
 The cooperative dealer combines the published Bible records with 170 compact entries in faithsparks/content/family_picture_cards.txt. Each row supplies the word, action, sketch, last clue and forbidden words. Keep ten entries per group. Run tests/test_family_party.py when editing this deck. The tests check mode depth, answer leaks, seat rotation, bonuses, free access and rematches.
 A player can invite the previous seat to help act, draw or describe a card. Guess It uses the whole group and the current player checks the answer.

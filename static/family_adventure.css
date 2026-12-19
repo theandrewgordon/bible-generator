@@ -1,0 +1,358 @@
+body.adventure[data-world="act"] {
+  --scene: url(adventure/act.svg);
+}
+body.adventure[data-world="guess"] {
+  --scene: url(adventure/guess.svg);
+}
+body.adventure[data-world="clue"] {
+  --scene: url(adventure/clue.svg);
+}
+body.adventure[data-world="draw"] {
+  --scene: url(adventure/draw.svg);
+}
+body.adventure[data-world="final"] {
+  --scene: url(adventure/final.svg);
+}
+body.adventure[data-role="display"],
+body.adventure.party-phone {
+  background: #122040 var(--scene) center / cover fixed;
+}
+body.adventure[data-role="display"] .game-shell .display-stage {
+  background: none;
+  gap: 1.35vh;
+  padding: 6vh 10vw 7vh;
+  justify-items: center;
+}
+body.adventure[data-role="display"] .game-shell .circle-handoff h1 {
+  font: 950 clamp(32px, 7.6vmin, 96px)/1.02 system-ui;
+  letter-spacing: -0.04em;
+  text-shadow: 0 0.08em #15102f66;
+}
+body.adventure[data-role="display"] .circle-handoff > p {
+  font: 650 clamp(18px, 3vmin, 44px)/1.24 system-ui;
+  max-width: 42em;
+}
+body.adventure[data-role="display"] .circle-handoff .round-meta {
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+body.adventure .party-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1vw;
+  margin: 1vh auto;
+  font: 800 1rem/1.1 system-ui;
+}
+body.adventure .party-trail span {
+  width: clamp(70px, 10vw, 210px);
+  background: #111332aa;
+  color: white;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff45;
+  border-radius: 1.1em;
+  padding: 0 0.3em 0.48em;
+  gap: 0.25em;
+  box-shadow: 0 0.22em #130b3b55;
+}
+body.adventure .party-trail .leading {
+  background: #ffdc70;
+  color: #2d1d35;
+  border-color: #fff0aa;
+  transform: translateY(-0.5vh);
+  box-shadow: 0 0.25em #bc641c;
+}
+body.adventure .party-trail strong {
+  font-size: clamp(13px, 2.5vmin, 32px);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.party-trail .pal {
+  width: clamp(42px, 9vmin, 112px);
+  margin-top: -0.8vh;
+}
+.leading .pal {
+  transform: scale(1.14) rotate(-6deg);
+}
+body.adventure:not([data-role="display"]) .party-trail span {
+  width: 78px;
+}
+body.adventure:not([data-role="display"]) .party-trail strong {
+  font-size: 14px;
+}
+body.adventure .circle-handoff > .pal {
+  width: 72px;
+}
+body.adventure .circle-handoff:has(.secret-prompt-card) > .pal {
+  display: none;
+}
+body.adventure .circle-progress.expedition {
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: stretch;
+  align-items: center;
+  width: min(100%, 480px);
+  padding: 10px 14px 14px;
+  border-radius: 24px;
+  gap: 6px;
+  color: white;
+  background: #101b3bef;
+  border: 2px solid #ffffff40;
+  box-shadow: 0 6px 0 #080e283d;
+  text-align: center;
+}
+body.adventure[data-role="display"] .circle-progress.expedition {
+  width: min(78vw, 1300px);
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 0.6em 1em;
+  column-gap: 1em;
+  font-size: clamp(16px, 2.4vmin, 34px);
+}
+.expedition b {
+  grid-column: 1/-1;
+}
+.exp-score strong {
+  color: #ffde78;
+  margin-right: 0.5em;
+}
+.expedition .route {
+  position: relative;
+  margin: 1em 2.4em 1.55em 1em;
+  height: 0.55em;
+  background: #ffffff49;
+  border-radius: 1em;
+}
+.route > div {
+  position: relative;
+  background: linear-gradient(90deg, #07bec5, #76edaa);
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.45s ease-out;
+}
+.route .pal {
+  position: absolute;
+  width: 2em;
+  top: 50%;
+  right: 0;
+  transform: translate(50%, -50%);
+  z-index: 2;
+}
+.checkpoint {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 1.55em;
+  height: 1.55em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #314777;
+  color: #d4dbec;
+  border: 2px solid #819ac5;
+}
+.checkpoint.won {
+  background: #ffdd65;
+  color: #83430d;
+  border-color: #fff2bd;
+}
+.checkpoint small {
+  position: absolute;
+  top: 115%;
+  font: 700 0.74em/1 system-ui;
+  color: white;
+  white-space: nowrap;
+}
+body.adventure:not([data-role="display"]) .checkpoint small {
+  font-size: 10px;
+}
+body.adventure:not([data-role="display"]) .route {
+  margin-right: 1.75em;
+}
+.adventure .power-strip,
+.adventure .advance-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-weight: 800;
+}
+.adventure .power-strip small {
+  width: 100%;
+  text-align: center;
+}
+.adventure :is(.advance-bar, .power-strip, .helper-cover) button {
+  border: 1px solid #c5c8ef;
+  color: #352474;
+  background: #eeeaff;
+  font: 800 0.94rem/1.15 system-ui;
+  padding: 11px 13px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.adventure .advance-bar button[hidden] {
+  display: none;
+}
+.adventure .helper-cover {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 4000;
+  background: #122248;
+  color: white;
+  text-align: center;
+}
+.adventure .helper-cover h2 {
+  color: white;
+}
+.adventure [data-relay] {
+  display: block;
+  color: #19244b;
+  background: #ffda65;
+  padding: 0.4em 0.8em;
+  border-radius: 16px;
+}
+.adventure .party-trail small {
+  font-size: 0.8em;
+  text-align: center;
+}
+.adventure .line-answer {
+  color: #342257;
+  background: #ffe487;
+  border-radius: 18px;
+  padding: 0.45em 1em;
+}
+.adventure .memory-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.adventure .memory-row img {
+  height: clamp(40px, 8vmin, 76px);
+}
+.adventure .remember .memory-row img {
+  visibility: hidden;
+}
+.adventure .remember .memory-row {
+  background: center / contain no-repeat url(adventure/guess.svg);
+  border-radius: 12px;
+}
+.adventure .party-trail + .pal {
+  display: none;
+}
+.adventure .party-banner {
+  font-size: 1rem;
+}
+.adventure[data-role="display"] .party-banner {
+  font-size: clamp(18px, 2.7vmin, 36px);
+}
+body.adventure[data-role="display"] .display-stage .circle-story {
+  max-width: 48em;
+  line-height: 1.24;
+  font-size: clamp(18px, 2.7vmin, 36px);
+}
+body.adventure[data-role="display"] .display-stage .guess-clues {
+  width: min(76vw, 1100px);
+}
+body.adventure[data-role="display"] .display-stage .guess-clues li {
+  font-size: clamp(16px, 2.6vmin, 34px);
+}
+body.adventure[data-role="display"] .display-stage .draw-display-panel {
+  width: min(68vw, 1050px);
+}
+body.adventure[data-role="display"] .act-display-reveal:has(.draw-display-panel) .draw-display-panel {
+  width: 100%;
+}
+body.adventure[data-role="display"] .draw-display-round .display-prompt {
+  display: none;
+}
+body.adventure[data-role="display"] .draw-display-round .draw-display-panel canvas {
+  max-height: 44vh;
+}
+body.adventure[data-role="display"] .display-stage .act-timer.display {
+  margin: 0;
+}
+body.adventure[data-role="display"] .display-stage .act-timer.display strong {
+  font-size: 6vmin;
+}
+body.adventure.party-phone .game-shell {
+  padding-bottom: calc(175px + env(safe-area-inset-bottom));
+}
+body.adventure.party-phone .game-stage {
+  border: 0;
+  box-shadow: 0 6px 0 #14093155;
+}
+body.adventure.party-phone .score-rail {
+  background: #fffdf4;
+}
+body.adventure.party-phone .drawing-controller-layout .expedition {
+  display: none;
+}
+body.adventure.party-phone .night-remote {
+  background: #101936;
+}
+body.adventure.party-phone .circle-handoff h1 {
+  letter-spacing: -0.035em;
+  font-family: system-ui;
+  font-weight: 950;
+}
+body.adventure.party-phone .circle-handoff .round-meta {
+  font-size: 0.85rem;
+}
+body.adventure.party-phone .circle-handoff > p {
+  line-height: 1.25;
+}
+body.adventure.party-phone .circle-handoff .bee-button.primary {
+  background: #4733a7;
+  box-shadow: 0 4px #281977;
+}
+body.adventure.party-phone .circle-handoff .circle-buttons {
+  gap: 12px;
+}
+body.adventure.party-phone .act-reveal-stage:has(.advance-bar) .advance-bar {
+  order: -1;
+}
+body.adventure[data-role="display"] .act-display-reveal .advance-bar {
+  position: absolute;
+  bottom: 2vh;
+  left: 4vw;
+}
+body.adventure[data-role="display"] .act-display-reveal .circle-progress {
+  max-width: 100%;
+}
+@media (max-width: 460px) {
+  body.adventure:not([data-role="display"]) .route {
+    font-size: 14px;
+  }
+  .expedition .checkpoint small {
+    width: 52px;
+    white-space: normal;
+    overflow-wrap: normal;
+    text-align: center;
+    line-height: 1.1;
+  }
+  body.adventure:not([data-role="display"]) .expedition .route {
+    margin: 1em 2em 2.3em 1em;
+  }
+  body.adventure:not([data-role="display"]) .checkpoint small {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.adventure:not(.still) .arrival .party-trail .leading {
+    animation: star-hop 0.55s ease-out;
+  }
+}
+@keyframes star-hop {
+  0% {
+    transform: translateY(1vh) scale(0.8);
+  }
+  60% {
+    transform: translateY(-1.4vh);
+  }
+  100% {
+    transform: translateY(-0.5vh);
+  }
+}

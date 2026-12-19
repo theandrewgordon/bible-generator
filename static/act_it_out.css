@@ -638,3 +638,17 @@
 #circle-form output {color:#ffdf85;font-weight:800}
 #circle-form select {margin-top:4px;box-sizing:border-box}
 #circle-form .party-seat select {margin:0}
+.family-setup-home .family-circle{background:#251653 url(adventure/guess.svg) center/cover;border:3px solid #ffc952;padding:clamp(16px,4vw,52px);gap:24px}
+.family-circle>div{min-width:0}
+.family-setup-home .family-circle h2{font-size:clamp(2rem,4vw,4rem);font-weight:950;letter-spacing:-.04em;line-height:1}
+.family-circle .camp-crew{display:flex;align-items:end;margin-bottom:22px}
+.camp-crew img{width:min(25%,96px);filter:drop-shadow(0 5px 0 #160f3955)}
+.camp-crew img:nth-child(even){transform:rotate(10deg) translateY(8px)}
+#circle-form{background:#151437ce;border-radius:22px;padding:18px;box-sizing:border-box;min-width:0}
+#circle-form .party-seat:not([hidden]){grid-template-columns:40px minmax(0,1fr) minmax(0,1.25fr);gap:4px}
+#circle-form .pick-pal{cursor:pointer;border:0;background:transparent;padding:0}
+#circle-form .pick-pal img{display:block;width:40px}
+#circle-form .party-seat :is(select,input){padding:5px;font-size:16px;min-width:0}
+#circle-form input[type=hidden],#circle-form [hidden]{display:none}
+#circle-form button[type=submit]{background:#ffda69;color:#22174e;box-shadow:0 4px #dc811d;font-weight:900}
+.setup-sign-in .camp-crew {display:flex;justify-content:center;margin-bottom:20px}

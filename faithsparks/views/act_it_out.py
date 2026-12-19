@@ -20,6 +20,7 @@ from flask import Blueprint, abort, current_app, has_app_context, jsonify, redir
 from google.api_core import exceptions as google_exceptions
 from google.cloud import firestore as google_firestore
 
+from faithsparks.services import family_adventure as adventure
 from faithsparks.services import family_party as party
 from faithsparks.services import game_show as show
 from faithsparks.services.firestore import db
@@ -860,6 +861,8 @@ def _reveal(room, now):
                 result["has_art"] = frame[3].strip() != b"[]"
             else:
                 result["has_art"] = bool(room.get("drawing_data"))
+    if room.get("marks"):
+        adventure.reveal(room,result,now)
     if room.get("laps"):
         result["aliases"] = _active_round(room).get("aliases", [])
     room["last_result"] = result
@@ -881,6 +884,7 @@ def _complete_round(room: dict, outcome: str, now: float | None = None) -> None:
         # keeping the final clue worth enough to feel meaningful.
         points = max(25, POINTS_CORRECT - (25 * int(room.get("clue_index", 0))))
     if room.get("laps"):
+        room["before_streak"]=room["streak"]
         if points:
             points = party.points(room)
         room["streak"] = room["streak"] + 1 if points else 0
@@ -1423,7 +1427,11 @@ def create_family_game_night_room():
 
     laps = request.form.get("laps") if family_names else None
     if laps is not None:
-        levels = [request.form.get(f"level{i+1}", "family") for i in range(len(family_names))]
+        preset=request.form.get("ages","family")
+        levels = [request.form.get(f"level{i+1}") or preset for i in range(len(family_names))]
+        avatars=[request.form.get(f"avatar{i+1}",adventure.AVATARS[i]) for i in range(len(levels))]
+        if any(a not in adventure.AVATARS for a in avatars) or len(set(avatars))!=len(avatars):
+            return _render_family_setup("Choose a different animal for each player.",400)
         target = request.form.get("target", "classic")
         if laps not in {"1","2","3"} or target not in party.GOALS or any(level not in party.LEVELS for level in levels):
             return _render_family_setup("Choose a listed length, goal and player level.", 400)
@@ -1486,7 +1494,7 @@ def create_family_game_night_room():
     if family_names:
         room.update(family_names=family_names, family_goal=600)
         if laps:
-            room.update(levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
+            room.update(avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
             try:
                 party.deal(room, set(read_recent_history(session.get("family_game_night_recent_prompt_ids"))), session.get("family_game_night_hidden_prompt_ids", []))
             except ValueError as exc:
@@ -1843,7 +1851,8 @@ def _show_voter(room, code):
 
 
 def _show_key(room):
-    return f"{room.get('completion_number', 0)}:{room['phase']}:{room.get('round_index', 0)}:{room.get('duel_count', 0)}"
+    revision=str(room.get("revision",0))+"-" if room.get("marks") else ""
+    return f"{revision}{room.get('completion_number', 0)}:{room['phase']}:{room.get('round_index', 0)}:{room.get('duel_count', 0)}"
 
 
 def _show_data(room, code):
@@ -1898,11 +1907,33 @@ def game_night_show(code):
         role = _controller_role(code, room)
         remote = _show_remote(room, code)
         phase = room["phase"]
+        if room.get("marks") and action in ("undo","hold","auto","power","hide-helper","advance","assist-level","change-mode"):
+            if not remote or (action in ("power","hide-helper") and value=="help" and role!="couch"):
+                raise PermissionError
+            now=time.time()
+            if action=="advance":
+                if phase!="reveal" or not room.get("advance_at") or now<room["advance_at"]:
+                    raise ValueError("The next card is on hold.")
+                _advance_round(room)
+            elif action=="change-mode" and phase=="prepare":
+                party.adjust(room,room["levels"][room["round_index"]%len(room["levels"])],True)
+            elif action=="assist-level":
+                if phase!="prepare" or value not in party.LEVELS:
+                    raise ValueError("Choose a level at handoff.")
+                party.adjust(room,value)
+            else:
+                adventure.control(room,action,value,now)
+                if action=="power" and value=="retry":
+                    party.swap(room)
+                    _start_round(room)
+            room["revision"]+=1
+            return
         if action in {"swap", "kindness"}:
-            if role != "couch" or not room.get("laps"):
+            if (role != "couch" and not (action=="swap" and remote)) or not room.get("laps"):
                 raise PermissionError
             if action == "swap" and phase == "prepare":
                 party.swap(room)
+                room["revision"]=room.get("revision",0)+1
                 return
             if action == "kindness" and phase == "reveal" and not room["kindness"]:
                 room["kindness"] = True
@@ -2429,7 +2460,7 @@ def room_state(code: str):
         def expire(current):
             if current.get("phase") == "round" and current.get("round_deadline") and current["round_deadline"] <= time.time():
                 active = _active_round(current)
-                if active and active.get("mode") == "draw":
+                if active and active.get("mode") == "draw" and not current.get("marks"):
                     _complete_draw_round(current, "timeout")
                 else:
                     _complete_round(current, "timeout")
@@ -2500,6 +2531,8 @@ def room_state(code: str):
             "forbidden_words": active.get("forbidden_words", []),
             "clues": active.get("clues", []),
         }
+    if room.get("helper_open") and room["phase"]=="round" and controller_role=="couch" and request.headers.get("X-Family-Display")!="1":
+        viewer["helper_answer"]=active["answer"]
     if active and active.get("mode") == "draw" and player_id:
         draw_answer = room.get("draw_answers", {}).get(player_id)
         if draw_answer:
@@ -2581,7 +2614,11 @@ def _host_action(code: str, action: str):
     if not _is_host(code, room) and not controller_allowed:
         abort(403)
 
+    payload = request.get_json(silent=True)
+    expected_key = payload.get("key") if isinstance(payload, dict) and room.get("marks") else None
     def mutate(current):
+        if expected_key and expected_key!=_show_key(current):
+            raise ValueError("This card has already changed.")
         if current["phase"] in {"finished","paused","duel"} and (action != "end" or current["phase"] == "finished"):
             raise ValueError("That action is unavailable now.")
         if action == "ready":

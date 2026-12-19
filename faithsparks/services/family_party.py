@@ -3,6 +3,7 @@
 import random
 from functools import lru_cache
 
+from . import family_adventure as adventure
 from .game_content import CONTENT_PATH, canonical_answer, load_family_game_content
 
 LEVELS = ("little", "kids", "family", "expert")
@@ -142,13 +143,7 @@ def deal(room, recent, hidden=()):
     rng.shuffle(deck)
     modes = list(MODES)
     rng.shuffle(modes)
-    # Shift activities between laps and avoid repeats at the six-seat boundary.
-    shift = -1 if size == 6 else 1
-    plan = [modes[(i % size + shift * (i // size)) % 4] for i in range(count)] + [
-        "guess"
-    ]
-    if plan[-2] == "guess":
-        plan = [modes[(modes.index(m) + 1) % 4] for m in plan[:-1]] + ["guess"]
+    plan = adventure.schedule(rng, size, room["laps"], modes)
     seen = set()
     used_stories = set()
 
@@ -160,9 +155,20 @@ def deal(room, recent, hidden=()):
             picture = p["id"].startswith("picture-")
             difficulty = activity_level(p, mode)
             easy = difficulty == "easy"
+            linked = p["answer"] in adventure.links()
             priority = {
-                "little": 0 if picture and easy else 1 if picture else 2 if easy else 4,
-                "kids": 0 if easy and not picture else 1 if picture else 3,
+                "little": 0
+                if picture and linked and easy
+                else 1
+                if picture and linked
+                else 2
+                if picture
+                else 4,
+                "kids": 0
+                if easy and (linked or (not picture and p.get("reference")))
+                else 1
+                if picture
+                else 3,
                 "family": 0
                 if not picture and difficulty != "hard"
                 else 1
@@ -190,18 +196,26 @@ def deal(room, recent, hidden=()):
         p = min(options, key=rank)
         seen.add(canonical_answer(p["answer"]))
         used_stories.add(p.get("story_group", p["id"]))
-        return card_for(p, mode, i, level)
+        card = card_for(p, mode, i, level)
+        if p["id"].startswith("picture-") and p["answer"] in adventure.links():
+            card["reference"], card["book"], card["story"] = adventure.links()[
+                p["answer"]
+            ]
+            if level in ("little", "kids"):
+                card["instruction"] += " " + card["story"]
+        return card
 
     rounds = [pick(i) for i in range(count + 1)]
     reserves = [pick(i) for i in range(count)]
     specials = {
-        "act": ["duo", "freeze"],
-        "draw": ["reverse", "speed"],
-        "clue": ["single"],
-        "guess": ["double"],
+        "act": ["orchestra", "sculpture"],
+        "guess": ["memory", "lineup"],
     }
     for choices in specials.values():
         rng.shuffle(choices)
+    # Prioritize one group activity per mode before individual twists.
+    specials["draw"] = ["speed", "relay"]
+    specials["clue"] = ["single", "story"]
     # Alternate which seats get a surprise on the next lap.
     for i in range(count):
         if (i % size + i // size) % 2 == 0:
@@ -209,7 +223,7 @@ def deal(room, recent, hidden=()):
         mode = plan[i]
         special = specials[mode].pop() if specials[mode] else "double"
         if levels[i % size] == "little" and special in ("speed", "reverse", "single"):
-            special = "double"
+            special = "relay" if mode == "draw" else "story"
         rounds[i]["special"] = special
     rounds[-1]["special"] = "finale"
     room.update(
@@ -222,11 +236,16 @@ def deal(room, recent, hidden=()):
         family_goal=round(count * GOALS[room["target"]] / 25) * 25,
     )
 
+    adventure.reset(room)
+
 
 def prepare(room):
     i = room["round_index"]
     card = room["rounds"][i]
     special = card.get("special")
+    room.update(
+        risk=False, free_hint=False, helper_open=False, advance_at=None, undo_until=None
+    )
     if special == "duo":
         room["buddy"] = True
     if special == "finale":
@@ -238,6 +257,10 @@ def prepare(room):
         if 0 < gap <= 200:
             card["special"] = "rescue"
     room["timer_seconds"] = 20 if special == "speed" else room["normal_time"]
+    if special == "relay":
+        room["timer_seconds"] = max(
+            room["timer_seconds"], 8 * (len(room["levels"]) - 1)
+        )
 
 
 def swap(room):
@@ -257,10 +280,21 @@ def points(room):
     if special == "rescue":
         return 200
     base = (
-        max(25, 100 - 25 * room.get("clue_index", 0))
+        max(
+            25,
+            100
+            - 25
+            * max(0, room.get("clue_index", 0) - int(room.get("free_hint", False))),
+        )
         if card["mode"] == "guess"
         else 100
     )
+    if room.get("marks"):
+        if special == "finale":
+            return 200
+        return (base + (10 if room["streak"] >= 2 else 0)) * (
+            2 if room.get("risk") else 1
+        ) + (25 if special == "double" else 0)
     if special in ("double", "finale"):
         base *= 2
     if room["streak"] >= 2:
@@ -273,6 +307,7 @@ def public(room):
     n = len(room["levels"])
     last = len(room["rounds"]) - 1
     return {
+        **(adventure.public(room) if room.get("marks") else {}),
         "special": room["rounds"][i].get("special"),
         "assist": room["rounds"][i].get("hint", "")
         if room["rounds"][i]["mode"] == "guess"
@@ -286,3 +321,67 @@ def public(room):
         "next_finale": i == last - 1,
         "halfway": i == last // 2,
     }
+
+
+def adjust(room, level, change_mode=False):
+    """Re-deal only the current seat's unseen turns in the existing modes."""
+    i = room["round_index"]
+    n = len(room["levels"])
+    if i >= len(room["reserves"]):
+        raise ValueError("The finale is shared.")
+    seen = {canonical_answer(c["answer"]) for c in room["rounds"] + room["reserves"]}
+    deck = [
+        p
+        for p in candidates(room["free_sampler"])
+        if canonical_answer(p["answer"]) not in seen
+    ]
+    rng = random.Random(f"{room['code']}-{i}-{level}")
+    rng.shuffle(deck)
+    changes = []
+    alternate = None
+    if change_mode:
+        used = {c["mode"] for c in room["rounds"][i % n : -1 : n]}
+        alternate = next(m for m in MODES if m not in used)
+    for slot in range(i, len(room["reserves"]), n):
+        if change_mode and slot != i:
+            break
+        for source in ("rounds", "reserves"):
+            old = room[source][slot]
+            mode = alternate or old["mode"]
+            choices = [
+                p
+                for p in deck
+                if mode in p["instructions"]
+                and canonical_answer(p["answer"]) not in seen
+            ]
+            if not choices:
+                raise ValueError("No more cards at this level.")
+
+            def rank(p, mode=mode):
+                picture = p["id"].startswith("picture-")
+                if level == "little":
+                    return (not picture, p["answer"] not in adventure.links())
+                return (
+                    activity_level(p, mode)
+                    != {"kids": "easy", "family": "medium", "expert": "hard"}[level],
+                    picture,
+                )
+
+            p = min(choices, key=rank)
+            seen.add(canonical_answer(p["answer"]))
+            new = card_for(p, mode, slot, level)
+            if p["answer"] in adventure.links():
+                new["reference"], new["book"], new["story"] = adventure.links()[
+                    p["answer"]
+                ]
+            new["special"] = None if change_mode else old.get("special")
+            if level == "little" and new["special"] in ("speed", "single"):
+                new["special"] = "relay" if mode == "draw" else "story"
+            changes.append((source, slot, new))
+    for source, slot, new in changes:
+        room[source][slot] = new
+    room["levels"][i % n] = level
+    room["card_open"] = False
+    room["buddy"] = False
+    room["clue_index"] = 0
+    prepare(room)

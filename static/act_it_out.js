@@ -231,6 +231,12 @@ function topTeams(teams) {
 }
 
 const partyNames = {
+  orchestra:["Family orchestra","One guesser closes their eyes. Everyone else shares the card and makes a different sound. No words!"],
+  sculpture:["Human sculpture","Choose one guesser. Everyone else sees the card and freezes together in one scene."],
+  relay:["Team drawing","Keep one guesser watching the TV. Everyone else shares the card and takes eight seconds to add to the picture."],
+  lineup:["Silent line-up","Line up in Bible story order without talking. Start the clues when you’re ready."],
+  memory:["Family memory","Remember the three animal friends on the TV. After six seconds, recall them in order and solve the clues."],
+  story:["Complete the story","Give a clue without forbidden words. After solving, each person adds one sentence to the story."],
   double: ["Double points", "This card is worth twice as much."],
   duo: ["Double trouble", "Two actors, one scene. Perform together without words."],
   freeze: ["Freeze frame", "Strike a pose. Hold still while everyone guesses!"],
@@ -247,17 +253,20 @@ function aliases(card) {
 }
 function partyBanner(s) {
   if (!s.party) return "";
-  const [title, rule] = partyNames[s.party.special] || [];
+  const rules = s.party.marks ? {double:["Bonus card","Earn 25 bonus points."],finale:["Family finale","Solve together for 200 points. Gold needs a correct finale!"]} : {};
+  const [title, rule] = rules[s.party.special] || partyNames[s.party.special] || [];
   const halfway = s.party.halfway && s.phase === "prepare" ? "Halfway! " : "";
-  return `<div class="party-banner">${halfway}${title ? `<b>${title}</b> · ${rule}` : `Turn ${s.party.lap} of ${s.party.laps} each`}</div>`;
+  return `<div class="party-banner">${s.party.risk?"Double down · half time! ":""}${halfway}${title ? `<b>${title}</b> · ${rule}` : `Turn ${s.party.lap} of ${s.party.laps} each`}</div>`;
 }
 function partyTrail(s) {
+  if(s.party?.marks)return Adventure.team(s);
   const icons = ["🦁", "🐬", "🦊", "🐢", "🐼", "🦉"];
   return `<div class="party-trail">${s.family.order.map((name, i) => `<span class="${s.party.finale || name === s.family.lead ? "leading" : ""}">${icons[i]} ${escapeHTML(name)}</span>`).join("")}</div>`;
 }
 
 function familyGoal(s) {
   if (s.phase === "finished") return "";
+  if(s.party?.marks)return Adventure.journey(s);
   const reached = s.family_score >= s.family_goal;
   const next = s.phase === "reveal" && !s.party?.next_finale && s.family.next;
   return `<div class="circle-progress">
@@ -303,10 +312,10 @@ function familyPrepare(s) {
     <div class="round-meta">Card ${s.round_index + 1} / ${s.round_total} · ${escapeHTML(modeLabel(round.mode))}</div>
     ${partyBanner(s)}
     <h1>${title}</h1>
-    <p>${s.party?.finale ? "Call out ideas together. One person checks your group’s answer." : rule}</p>
+    <p>${s.party?.special==="lineup" ? "Everyone, find your story below." : ["relay","sculpture","orchestra"].includes(s.party?.special) ? "Only the performers look at the phone." : s.party?.finale ? "Call out ideas together. One person checks your group’s answer." : rule}</p>
     ${tv && s.party ? partyTrail(s) : ""}
     ${prompt ? secretPromptCard(prompt) : ""}
-    ${s.party && (prompt?.hint || s.party.assist) ? `<small>Tip · ${escapeHTML(prompt?.hint || s.party.assist)}</small>` : ""}
+    ${s.party && !s.party.special && (prompt?.hint || s.party.assist) ? `<small>Tip · ${escapeHTML(prompt?.hint || s.party.assist)}</small>` : ""}
     ${prompt?.aliases?.length ? aliases(prompt) : ""}
     ${
       phone
@@ -316,7 +325,7 @@ function familyPrepare(s) {
           ? `<button class="bee-button primary full" id="ready-round">${guess ? "Show the first clue" : "Hide card &amp; start"}</button>`
           : `<button class="bee-button primary full" data-show="uncover">I’m ${familyLead(s)} · Show my card</button>`
       }
-      ${guess || family.buddy ? "" : `<button class="bee-button secondary full" data-show="buddy">Bring in ${escapeHTML(buddy)} as my buddy</button>`}
+      ${guess || family.buddy || ["relay","sculpture","orchestra"].includes(s.party?.special) ? "" : `<button class="bee-button secondary full" data-show="buddy">Bring in ${escapeHTML(buddy)} as my buddy</button>`}
       ${s.party?.can_swap ? '<button class="text-button" data-show="swap">Swap card · once per person</button>' : ""}
       </div>`
         : `<p>${s.party?.finale ? "Start together from the phone" : "Waiting for " + familyLead(s) + " to start on the phone"}</p>`
@@ -335,7 +344,7 @@ function storyBreak(s) {
     clue: "What other clue could you give?",
     guess: "Which clue helped most?",
   }[s.round.mode];
-  return `<div class="circle-story">${aliases(s.last_result)}${ref ? `<strong>${escapeHTML(ref)}</strong> · ` : ""}${question}</div>`;
+  return `<div class="circle-story">${aliases(s.last_result)}${ref ? `<strong>${escapeHTML(ref)}</strong> · ` : ""}${escapeHTML(s.last_result?.story || question)}</div>`;
 }
 
 function teamBoard(state, display = false) {
@@ -496,7 +505,7 @@ function renderLobby(state) {
           <span>Scan to join</span>
         </div>
       </div>` : ""}
-      <p>${state.family ? `Aim for ${state.family_goal} points together.${state.party ? " Three correct in a row earns 1.25×. Celebrate a kind moment once for 25 extra points." : ""}` : state.control_mode === "couch" ? (couchPaired ? "Shared controller paired. Gold and Blue teams are ready." : "Waiting for the shared controller phone.") : state.control_mode === "team_auto" ? `${Number(Boolean(state.controller_status?.gold)) + Number(Boolean(state.controller_status?.blue))} of 2 team phones paired. Each card can earn 100 points.` : `${realPlayers.length} ${realPlayers.length === 1 ? "player is" : "players are"} ready. Each card can earn 100 points.`}</p>
+      <p>${state.party?.marks ? `Aim for Silver at ${state.family_goal}. Solve the finale and reach ${state.party.marks[2]} for Gold!` : state.family ? `Aim for ${state.family_goal} points together.${state.party ? " A streak of three earns a bonus. Celebrate a kind moment once for 25 extra points." : ""}` : state.control_mode === "couch" ? (couchPaired ? "Shared controller paired. Gold and Blue teams are ready." : "Waiting for the shared controller phone.") : state.control_mode === "team_auto" ? `${Number(Boolean(state.controller_status?.gold)) + Number(Boolean(state.controller_status?.blue))} of 2 team phones paired. Each card can earn 100 points.` : `${realPlayers.length} ${realPlayers.length === 1 ? "player is" : "players are"} ready. Each card can earn 100 points.`}</p>
       ${state.family && role === "host" && !state.show.display_online ? `<a class="bee-button primary" href="${gameBase}/display/${encodeURIComponent(code)}" target="_blank" rel="noopener">Open TV display</a>` : ""}
       <div class="room-ready-checklist" aria-label="Game readiness">
         <strong>Ready to begin?</strong>
@@ -778,8 +787,8 @@ function renderFinished(state) {
     <section class="game-stage finished-stage celebration-stage">
       <div class="celebration-mark">✦</div>
       <h1>${heading}</h1>
-      <p>${cooperative ? `Together you earned ${state.family_score} of ${state.family_goal} goal points.` : "Great job acting, guessing, laughing, and learning together."}</p>
-      ${cooperative ? `<div class="family-goal-meter"><span style="width:${Math.min(100, Math.round((state.family_score / Math.max(1, state.family_goal)) * 100))}%"></span></div>` : ""}
+      <p>${state.party?.marks ? "Every turn counted. Choose a favorite story to share." : cooperative ? `Together you earned ${state.family_score} of ${state.family_goal} goal points.` : "Great job acting, guessing, laughing, and learning together."}</p>
+      ${cooperative && !state.party?.marks ? `<div class="family-goal-meter"><span style="width:${Math.min(100, Math.round((state.family_score / Math.max(1, state.family_goal)) * 100))}%"></span></div>` : ""}
       ${teamBoard(state, true)}
       ${leaders.length ? `<div class="top-individuals">
         <h2>Top players</h2>
@@ -901,7 +910,7 @@ function renderDisplay(state) {
     app.innerHTML = `<section class="display-stage act-display-round ${isGuess ? "guess-display-round" : ""} ${isDraw ? "draw-display-round" : ""}">
       <div class="display-topline"><span>Round ${state.round_index + 1} of ${state.round_total}</span><span>${state.family ? familyLead(state) : escapeHTML(state.active_team_name || "Play")}</span></div>
       ${teamBoard(state, true)}
-      <h1>${state.party?.special ? partyNames[state.party.special][0] : displayHeading}</h1>
+      <h1>${state.party?.marks && state.party.special==="double"?"Bonus card":state.party?.special ? partyNames[state.party.special][0] : displayHeading}</h1>
       <p class="display-prompt">${escapeHTML(modeLabel(state.round?.mode))}</p>
       ${clueList(state.round)}
       ${drawingBoard(state)}
@@ -933,8 +942,8 @@ function renderDisplay(state) {
     app.innerHTML = `<section class="display-stage display-final celebration-stage">
       <div class="celebration-mark">✦</div>
       <h1>${heading}</h1>
-      ${state.family ? `<p class="display-count">${state.family.order.map(escapeHTML).join(" · ")}</p>` : ""}
-      ${cooperative ? `<p>Together: ${state.family_score} of ${state.family_goal} goal points</p><div class="family-goal-meter"><span style="width:${Math.min(100, Math.round((state.family_score / Math.max(1, state.family_goal)) * 100))}%"></span></div>` : ""}
+      ${state.family && !state.party?.marks ? `<p class="display-count">${state.family.order.map(escapeHTML).join(" · ")}</p>` : ""}
+      ${cooperative && !state.party?.marks ? `<p>Together: ${state.family_score} of ${state.family_goal} goal points</p><div class="family-goal-meter"><span style="width:${Math.min(100, Math.round((state.family_score / Math.max(1, state.family_goal)) * 100))}%"></span></div>` : ""}
       ${teamBoard(state, true)}
       ${leaders.length ? `<div class="display-top-players">
         <h2>Top players</h2>
@@ -962,6 +971,7 @@ function render(state) {
   else if (state.phase === "prepare" || state.phase === "round") renderRound(state);
   else if (state.phase === "reveal") renderReveal(state);
   else renderFinished(state);
+  Adventure.decorate(state);
   updateCountdown();
   initDrawingCanvas();
   if (role === "display") {
@@ -995,7 +1005,13 @@ async function refresh() {
     if (state.show && latestState?.show?.key === state.show.key && role !== "display"
         && (app.querySelector(".club-editor[open]") || document.activeElement?.matches(".lock-answer input,.spoken input,.game-feedback textarea"))) return;
     const activeCanvas = document.querySelector("#draw-canvas");
-    if (activeCanvas && latestState?.round_deadline === state.round_deadline && canEditDrawing(latestState) && canEditDrawing(state) && latestState?.round?.turn === state.round?.turn && latestState?.active_player_id === state.active_player_id) {
+    if (activeCanvas && (state.party?.marks || latestState?.round_deadline === state.round_deadline) && canEditDrawing(latestState) && canEditDrawing(state) && latestState?.round?.turn === state.round?.turn && latestState?.active_player_id === state.active_player_id) {
+      if(state.party?.marks && state.show.key!==latestState.show.key){
+        Adventure.helper(state);
+        NightShow.render(state);
+        app.querySelector(".power-strip")?.remove();
+        app.querySelector(".circle-progress")?.insertAdjacentHTML("afterend",Adventure.powers(state));
+      }
       if (state.show && (JSON.stringify(state.show.tv) !== JSON.stringify(latestState.show.tv) || state.show.display_online !== latestState.show.display_online)) NightShow.render(state);
       latestState = state;
       return;
@@ -1051,7 +1067,7 @@ async function heartbeat() {
 
 async function hostAction(action) {
   try {
-    await api(`${apiBase}/${action}`, { method: "POST", body: "{}" });
+    await api(`${apiBase}/${action}`, { method: "POST", body: JSON.stringify({key:latestState?.show?.key}) });
     await refresh();
   } catch (error) {
     showToast(error.message);
@@ -1296,9 +1312,17 @@ function bindManagement() {
     try { await api(`/api/family-game-night/rooms/${encodeURIComponent(code)}/score-adjust/undo`, { method: "POST", body: "{}" }); showToast("Last adjustment undone."); await refresh(); }
     catch (error) { showToast(error.message); }
   });
-  document.querySelectorAll(".recover-controller").forEach(button => button.addEventListener("click", async () => {
+  document.querySelectorAll(".recover-controller").forEach(button => button.addEventListener("click", () => recoverController(button.dataset.controllerRole)));
+  document.querySelector("#close-room")?.addEventListener("click", closeRoom);
+  document.querySelector("#play-again")?.addEventListener("click", () => hostAction("play-again"));
+  document.querySelector("#end-game")?.addEventListener("click", () => {
+    if (window.confirm("End this game and show final scores?")) hostAction("end");
+  });
+}
+
+async function recoverController(controllerRole) {
     try {
-      const result = await api(`/api/family-game-night/rooms/${encodeURIComponent(code)}/controllers/${encodeURIComponent(button.dataset.controllerRole)}/replace`, { method: "POST", body: "{}" });
+      const result = await api(`/api/family-game-night/rooms/${encodeURIComponent(code)}/controllers/${encodeURIComponent(controllerRole)}/replace`, { method: "POST", body: "{}" });
       const url = `${window.location.origin}/family-game-night/controller/${code}#${result.token}`;
       let delivered = false;
       if (navigator.share) {
@@ -1311,12 +1335,7 @@ function bindManagement() {
       }
       await refresh();
     } catch (error) { showToast(error.message); }
-  }));
-  document.querySelector("#close-room")?.addEventListener("click", closeRoom);
-  document.querySelector("#play-again")?.addEventListener("click", () => hostAction("play-again"));
-  document.querySelector("#end-game")?.addEventListener("click", () => {
-    if (window.confirm("End this game and show final scores?")) hostAction("end");
-  });
+
 }
 
 refresh();

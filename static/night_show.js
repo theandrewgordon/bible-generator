@@ -178,7 +178,8 @@ const NightShow = (() => {
     const menu = document.createElement("details");
     menu.className = "night-remote show-panel";
     menu.open = panelOpen || phase === "paused";
-    menu.innerHTML = `<summary>TV remote</summary><div>
+    menu.innerHTML = `<summary>${s.party?.marks?"Parent & TV":"TV remote"}</summary><div>
+   ${s.party?.marks?Adventure.panel(s):""}
    <strong>TV ${s.show.display_online ? "online" : "not detected"} · ${connected.filter((p) => p.id !== "couch-blue-team").length} connected · ${esc(code)}</strong>
    <small>${s.family ? s.family.order.map(esc).join(" → ") : s.players
      .filter((p) => p.id !== "couch-blue-team")
@@ -260,12 +261,17 @@ const NightShow = (() => {
     const b = e.target.closest("button[data-show]");
     if (!b) return;
     const action = b.dataset.show;
+    if (action === "replace-family") {
+      if (confirm("Disconnect the old phone and create a new private invite?")) recoverController("couch");
+      return;
+    }
     if (action === "print") return window.print();
     if (action === "end") {
       if (confirm("End this game and show results?")) hostAction("end");
       return;
     }
+    if (["change-mode","assist-level","swap","power","hold","undo","pause","resume"].includes(action)) panelOpen=false;
     send(action, JSON.parse(b.dataset.value ?? "null"), { category: b.closest("[data-category]")?.dataset.category });
   });
-  return { render, editor, teamData, special };
+  return { render, editor, teamData, special, send };
 })();

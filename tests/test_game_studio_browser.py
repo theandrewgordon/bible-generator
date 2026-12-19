@@ -454,6 +454,11 @@ def test_family_circle(monkeypatch, tmp_path):
             tv.click("#circle-form summary")
             tv.click("#circle-form [value='5']")
             assert tv.locator(".circle-seats input:visible").count() == 5
+            tv.click(".pick-pal >> nth=0")
+            assert tv.locator("[name=avatar1]").input_value() == "owl"
+            assert tv.locator("[name=avatar2]").input_value() == "lion"
+            tv.select_option("#circle-form [name=ages]", "little")
+            assert "Silver at 825" in tv.locator("#party-preview").inner_text()
             tv.screenshot(path=tmp_path / "setup.png", full_page=True)
             tv.set_viewport_size({"width": 375, "height": 812})
             assert tv.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -465,6 +470,11 @@ def test_family_circle(monkeypatch, tmp_path):
                 pad.wait_for_selector(".circle-handoff")
                 if i == 0:
                     tv.wait_for_selector("h1:has-text('Pass to Sam')")
+                    assert tv.locator(".party-trail img").count() == 5
+                    assert tv.locator(".checkpoint").count() == 3
+                    assert pad.locator(".expedition").evaluate(
+                        "el=>el.scrollWidth <= el.clientWidth+1"
+                    )
                     tv.screenshot(path=tmp_path / "handoff.png")
                     pad.screenshot(path=tmp_path / "phone.png")
                 assert pad.locator(".secret-prompt-card").count() == 0
@@ -486,10 +496,14 @@ def test_family_circle(monkeypatch, tmp_path):
                 pad.wait_for_selector("#next-round")
                 if i == 0:
                     tv.wait_for_selector(".circle-story")
+                    pad.click('[data-show="hold"]')
+                    pad.wait_for_selector("[data-advance]", state="detached")
                     tv.screenshot(path=tmp_path / "reveal.png")
                 pad.click("#next-round")
             pad.wait_for_selector("#play-again")
             assert pad.locator(".certificates article").count() == 5
+            tv.wait_for_selector(".display-final h1:has-text('Gold')")
+            tv.screenshot(path=tmp_path / "gold.png")
             pad.click("#play-again")
             pad.wait_for_selector("#start-game:enabled")
             assert not errors

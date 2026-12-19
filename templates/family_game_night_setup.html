@@ -30,9 +30,10 @@
       {% if is_host_signed_in %}
         <section class="recommended-game family-circle" aria-labelledby="together-title">
           <div>
+            <div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div>
             <span class="section-kicker">4–6 people · One phone + a shared screen</span>
             <h2 id="together-title">Play as one family</h2>
-            <p>Act, draw, describe and solve clues together. Everyone gets equal turns and a shared finale. Bring a buddy, swap one card each and watch for surprise challenges.</p>
+            <p>Act, draw, describe and solve clues together. Choose a crew, take equal turns and win Bronze, Silver or Gold together. Solve the finale to unlock Gold.</p>
           </div>
           <form id="circle-form" method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -43,30 +44,42 @@
               <label><input type="radio" name="family_size" value="{{ n }}" {% if n == 4 %}checked{% endif %}> {{ n }}</label>
               {% endfor %}
             </fieldset>
-            <label>Game length
+            <label>Who’s playing?
+              <select name="ages">
+                <option value="little">Young kids · simple words</option>
+                <option value="family" selected>Mixed ages · whole family</option>
+                <option value="expert">Older family · harder stories</option>
+              </select>
+            </label>
+            <label>How long have you got?
               <select name="laps">
-                <option value="1">Quick · One turn each</option>
-                <option value="2" selected>Classic · Two turns each</option>
-                {% if owns_complete_game %}<option value="3">Big Night · Three turns each</option>{% endif %}
+                <option value="1">~10 min · One turn each</option>
+                <option value="2" selected>~20 min · Two turns each</option>
+                {% if owns_complete_game %}<option value="3">~30 min · Three turns each</option>{% endif %}
               </select>
             </label>
             <output id="party-preview" aria-live="polite"></output>
-            <details><summary>Names, player levels, goal &amp; timer</summary>
-              <p>Go clockwise. Use made-up names everyone in the room can see, or keep the numbers.</p>
+            <details><summary>Characters, names &amp; settings</summary>
+              <p>Go clockwise. Tap a character to change or trade it. Use nicknames everyone can see, or keep the numbers.</p>
               <p>Little Sparks uses simple picture words. Kids gets easier clues. Bible Experts prefers harder stories when available.</p>
               <div class="circle-seats">
               {% for n in range(1,7) %}
-                <div class="party-seat"><input name="seat{{ n }}" aria-label="Player {{ n }} nickname" placeholder="Player {{ n }}" autocomplete="off" maxlength="18">
+                {% set animals=['lion','owl','fox','turtle','penguin','bear','rabbit','panda'] %}
+                <div class="party-seat">
+                  <button class="pick-pal" aria-label="Change player {{ n }} character" type="button"><img src="/static/adventure/{{ animals[n-1] }}.svg" alt="{{ animals[n-1] }}"></button>
+                  <input type="hidden" name="avatar{{n}}" value="{{animals[n-1]}}">
+                  <input name="seat{{ n }}" aria-label="Player {{ n }} nickname" placeholder="Player {{ n }}" autocomplete="off" maxlength="18">
                 <select name="level{{ n }}" aria-label="Player {{ n }} level">
                   <option value="little">Little Sparks</option><option value="kids">Kids</option>
-                  <option value="family" selected>Whole Family</option><option value="expert">Bible Experts</option>
+                  <option value="" selected>Group level</option><option value="family">Whole Family</option><option value="expert">Bible Experts</option>
                 </select></div>
               {% endfor %}
               </div>
               <label>Goal <select name="target"><option value="gentle">Gentle</option><option value="classic" selected>Classic</option><option value="stretch">Stretch</option></select></label>
-              <label>Timer <select name="pace"><option value="standard">45s · Auto clues</option><option value="relaxed">75s · Tap for clues</option><option value="fast">30s · Quick clues</option></select></label>
+              <label>After each answer<select name="advance"><option value="auto">Next card in 5 seconds</option><option value="manual">Wait for a tap</option></select></label>
+              <label>Timer <select name="pace"><option value="standard">45 seconds</option><option value="relaxed">75s · Tap for clues</option><option value="fast">30 seconds</option></select></label>
             </details>
-            <button class="bee-button primary large" type="submit">Start family setup</button>
+            <button class="bee-button primary large" type="submit">Let’s play</button>
           </form>
         </section>
         <script>
@@ -74,12 +87,27 @@
           function syncSeats() {
             const fields = circleForm.elements;
             const turns = Number(fields.family_size.value) * Number(fields.laps.value);
-            const goal = Math.round(turns * ({gentle:45,classic:60,stretch:85})[fields.target.value] / 25) * 25;
-            document.getElementById("party-preview").textContent = turns + " turns + family finale · " + goal + " points";
+            const goal = Math.round((turns*75+75)*({gentle:.85,classic:1,stretch:1.1})[fields.target.value]/25)*25;
+            document.getElementById("party-preview").textContent = turns + " turns + family finale · Silver at " + goal + " points";
             circleForm.querySelectorAll(".party-seat").forEach((field, index) => {
               field.hidden = index >= Number(circleForm.elements.family_size.value);
             });
           }
+          const animals = ["lion","owl","fox","turtle","penguin","bear","rabbit","panda"];
+          const portraits = [...circleForm.querySelectorAll(".pick-pal")];
+          function setPortrait(button,animal) {
+            button.nextElementSibling.value = animal;
+            const image = button.querySelector("img");
+            image.src = "/static/adventure/" + animal + ".svg";
+            image.alt = animal;
+          }
+          portraits.forEach(button => button.addEventListener("click", () => {
+            const current = button.nextElementSibling.value;
+            const next = animals[(animals.indexOf(current)+1) % animals.length];
+            const other = portraits.find(el => el.nextElementSibling.value === next);
+            if (other) setPortrait(other,current);
+            setPortrait(button,next);
+          }));
           circleForm.addEventListener("change", syncSeats);
           window.addEventListener("pageshow", syncSeats);
           syncSeats();
@@ -164,7 +192,7 @@
         </form>
         </details>
       {% else %}
-        <section class="setup-sign-in"><h2>Ready to host?</h2><p>Only the host needs a Faith Sparks account. Players join free. Couch Play and Team Play use a private phone invite from your screen. Hosted Play uses the room code.</p><a class="bee-button primary large" href="{{ url_for('google.login', next=url_for('act_it_out.family_game_night_setup')) }}">Sign in to create a room</a></section>
+        <section class="setup-sign-in"><div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div><h2>Ready to host?</h2><p>For 4–6 players, choose Play as one family. Pick a character, take equal turns and aim for Gold in the shared finale.</p><p>Only the host needs a Faith Sparks account. Players join free. Couch Play and Team Play use a private phone invite from your screen. Hosted Play uses the room code.</p><a class="bee-button primary large" href="{{ url_for('google.login', next=url_for('act_it_out.family_game_night_setup')) }}">Sign in to create a room</a></section>
       {% endif %}
 
       {% if active_rooms %}<section class="active-rooms"><h2>Continue a recent Family Game Night</h2>{% for room in active_rooms %}<div class="active-room-row"><a href="/group-games/act-it-out/host/{{ room.code }}"><span><strong>Room {{ room.code }}</strong><small>{{ room.players }} players · {{ room.phase|capitalize }}</small></span><b>Resume →</b></a></div>{% endfor %}</section>{% endif %}
