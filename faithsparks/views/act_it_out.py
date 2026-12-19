@@ -57,6 +57,7 @@ INDIVIDUAL_PLAYER_LIMIT = 12
 DEFAULT_ROUNDS = 10
 ROUND_COUNT_OPTIONS = {10, 15, 20}
 ROUND_SECONDS = 45
+ROUND_INTRO_SECONDS = 3
 DRAW_MIN_SECONDS = 12
 CONTROLLER_PAIR_TTL_SECONDS = 10 * 60
 POINTS_CORRECT = 100
@@ -325,6 +326,7 @@ def _delete_room(code: str) -> None:
     code = code.upper()
     with _local_lock:
         _local_rooms.pop(code, None)
+        _ink_frames.pop(code, None)
         _room_cache_loaded_at.pop(code, None)
     ref = _room_ref(code)
     if ref:
@@ -789,8 +791,8 @@ def _start_round(room: dict, now: float | None = None) -> None:
     room["prompt_locked"] = False
     room.pop("judge_answer_revealed", None)
     if not adaptive_prepare:
-        room["round_started_at"] = now
-        room["round_deadline"] = now + int(room.get("timer_seconds", ROUND_SECONDS))
+        room["round_started_at"] = now + ROUND_INTRO_SECONDS
+        room["round_deadline"] = room["round_started_at"] + int(room.get("timer_seconds", ROUND_SECONDS))
     else:
         room.pop("round_started_at", None)
         room.pop("round_deadline", None)
@@ -960,6 +962,94 @@ def _public_players(room: dict, code: str) -> list[dict]:
     return sorted(players, key=lambda player: (player.get("team_id") or "", -player["score"], player["name"].lower()))
 
 
+# The single Gunicorn worker relays transient ink without writing each pointer
+# event to Firestore. Periodic PNG checkpoints remain the durable fallback.
+_ink_frames = {}
+
+
+def _turn_id(room):
+    return f"{room.get('created_at')}-{room.get('round_index')}-{room.get('round_started_at')}"
+
+
+def _valid_ink(lines):
+    # Each line contains palette index, brush index, then x/y pairs.
+    return (
+        isinstance(lines, list)
+        and len(lines) <= 512
+        and all(
+            isinstance(line, list)
+            and 4 <= len(line) <= 20002
+            and len(line) % 2 == 0
+            and all(
+                type(n) is int and 0 <= n <= (640 if i % 2 == 0 else 420)
+                for i, n in enumerate(line)
+            )
+            and line[0] <= 8
+            and line[1] <= 2
+            for line in lines
+        )
+    )
+
+
+@bp.route("/api/group-games/act-it-out/rooms/<code>/ink", methods=["GET", "POST"])
+@bp.route("/api/group-games/draw-it/rooms/<code>/ink", methods=["GET", "POST"])
+def live_ink(code):
+    code = code.upper()
+    if request.method == "POST":
+        if not request.content_length or request.content_length > 128000:
+            abort(413)
+        lines = request.get_json(silent=True)
+        if not _valid_ink(lines):
+            abort(400)
+    with _local_lock:
+        room = _local_rooms.get(code)
+        if not room or room.get("expires_at", 0) <= time.time():
+            abort(404)
+        turn = _turn_id(room)
+        if (
+            request.args.get("turn") != turn
+            or room.get("phase") not in ("round", "reveal")
+            or (_active_round(room) or {}).get("mode") != "draw"
+        ):
+            abort(409)
+        if request.method == "POST":
+            if (
+                room["phase"] != "round"
+                or not room.get("round_deadline")
+                or room["round_deadline"] <= time.time()
+            ):
+                abort(409)
+            player = _player_id(code)
+            if not player or (
+                player != room.get("active_player_id")
+                and not _controller_can_draw(room, _controller_role(code, room))
+            ):
+                abort(403)
+            now = time.time()
+            for key in list(_ink_frames):
+                if _ink_frames[key][0] < now - 300:
+                    del _ink_frames[key]
+            _ink_frames.pop(code, None)
+            if len(_ink_frames) >= 128:
+                del _ink_frames[next(iter(_ink_frames))]
+            _ink_frames[code] = (now, turn, secrets.token_hex(8), request.get_data())
+            return "", 204
+        frame = _ink_frames.get(code)
+        if not frame or frame[1] != turn or frame[0] < time.time() - 300:
+            return "", 204, {"Cache-Control": "no-store"}
+        if request.args.get("since") == frame[2]:
+            return "", 204, {"Cache-Control": "no-store", "X-Ink-Version": frame[2]}
+        return (
+            frame[3],
+            200,
+            {
+                "Content-Type": "application/json",
+                "Cache-Control": "no-store",
+                "X-Ink-Version": frame[2],
+            },
+        )
+
+
 def _public_room(room: dict, code: str) -> dict:
     active = _active_round(room)
     active_player = room.get("players", {}).get(room.get("active_player_id") or "")
@@ -970,6 +1060,7 @@ def _public_room(room: dict, code: str) -> dict:
         clues = active.get("clues", [])
         visible_round = {
             "prompt_id": active.get("prompt_id") if room.get("phase") in {"reveal", "finished"} else None,
+            "turn": _turn_id(room),
             "mode": active["mode"],
             "theme": active["theme"],
             "answer": active["answer"] if room.get("phase") in {"reveal", "finished"} else None,
@@ -2128,8 +2219,8 @@ def _host_action(code: str, action: str):
                 raise ValueError("This prompt is not waiting for readiness.")
             current["prompt_locked"] = True
             current["phase"] = "round"
-            current["round_started_at"] = time.time()
-            current["round_deadline"] = time.time() + int(current.get("timer_seconds", ROUND_SECONDS))
+            current["round_started_at"] = time.time() + ROUND_INTRO_SECONDS
+            current["round_deadline"] = current["round_started_at"] + int(current.get("timer_seconds", ROUND_SECONDS))
         elif action in {"correct", "pass", "forbidden"}:
             active = _active_round(current)
             if active and active.get("mode") == "draw" and current.get("control_mode", "hosted") == "hosted":
@@ -2416,18 +2507,23 @@ def heartbeat(code: str):
 def submit_drawing(code: str):
     code = code.upper()
     player_id = _player_id(code)
-    controller_role = _controller_role(code)
-    data = (request.get_json(silent=True) or {}).get("drawing", "")
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        abort(400)
+    data = payload.get("drawing", "")
+    turn = payload.get("turn")
     if not player_id:
         abort(403)
-    if not _valid_drawing_data(data):
+    if not isinstance(data, str) or not _valid_drawing_data(data):
         return jsonify({"error": "That drawing could not be sent. Try clearing and drawing again."}), 400
 
     def save(current):
         active = _active_round(current)
         if current.get("phase") != "round" or not active or active.get("mode") != "draw":
             raise ValueError("This is not a drawing round.")
-        if current.get("active_player_id") != player_id and not _controller_can_draw(current, controller_role):
+        if turn is not None and turn != _turn_id(current):
+            raise ValueError("That turn has ended.")
+        if current.get("active_player_id") != player_id and not _controller_can_draw(current, _controller_role(code, current)):
             raise PermissionError
         player = current.get("players", {}).get(player_id)
         if player:

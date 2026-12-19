@@ -453,16 +453,7 @@ function secretPromptCard(prompt, collapsed = false) {
 
 function drawingBoard(state, editable = false) {
   if (state.round?.mode !== "draw") return "";
-  if (editable) {
-    return `<div class="draw-panel">
-      <canvas id="draw-canvas" width="640" height="420" aria-label="Drawing canvas"></canvas>
-      <div class="draw-actions">
-        <button id="clear-drawing" class="bee-button secondary" type="button">Clear</button>
-        <button id="send-drawing" class="bee-button primary" type="button">Send drawing</button>
-      </div>
-      <p id="draw-status" class="draw-status">Your drawing updates on the shared screen while you draw.</p>
-    </div>`;
-  }
+  if (editable) return GameInk.editor();
   return `<div class="draw-display-panel">
     ${state.round.drawing
       ? `<img src="${escapeHTML(state.round.drawing)}" alt="Current drawing">`
@@ -660,7 +651,7 @@ function renderFinished(state) {
     ? goalReached ? "Your Family Beat the Goal!" : "Your Family Grew Together!"
     : state.team_mode
     ? teamWinners.length > 1 ? "Team Tie!" : `${escapeHTML(teamWinners[0]?.name || "Team")} Wins!`
-    : leaders.length ? `${escapeHTML(leaders[0].name)} Wins!` : "Game complete!";
+    : leaders.length > 1 && leaders[0].score === leaders[1].score ? "It’s a tie!" : leaders.length ? `${escapeHTML(leaders[0].name)} Wins!` : "Game complete!";
   const learningRows = (state.learning_summary || []).map(item => `<li><strong>${escapeHTML(item.answer)}</strong><span>${escapeHTML(item.reference)}</span></li>`).join("");
   app.innerHTML = `<div class="game-layout">
     <section class="game-stage finished-stage celebration-stage">
@@ -763,7 +754,7 @@ function renderDisplay(state) {
         ? escapeHTML(couchReadyMessage)
         : state.control_mode === "team_auto"
           ? `${Number(Boolean(state.controller_status?.gold)) + Number(Boolean(state.controller_status?.blue))} of 2 team phones paired`
-          : `${state.players.filter(player => !player.is_controller).length} players ready`} · ${state.round_total} cards · 100 points each</p>
+          : `${state.players.filter(player => !player.is_controller).length} players ready`} · ${state.round_total} cards</p>
       ${displayRosters(state)}
     </section>`;
   } else if (state.phase === "prepare") {
@@ -782,7 +773,7 @@ function renderDisplay(state) {
     const displayHeading = isGuess
       ? `${escapeHTML(state.active_team_name || "Team")} guesses`
       : adaptive
-        ? `${escapeHTML(state.active_team_name || "Team")}: choose someone to ${isDraw ? "draw" : state.round?.mode === "clue" ? "give clues" : "act"}`
+        ? isDraw ? "What’s taking shape?" : state.round?.mode === "clue" ? "Describe it without the forbidden words" : "Show us with actions only"
         : isDraw ? `${escapeHTML(state.active_player_name || "Player")} draws` : `${escapeHTML(state.active_player_name || "Player")} is up`;
     app.innerHTML = `<section class="display-stage act-display-round ${isGuess ? "guess-display-round" : ""} ${isDraw ? "draw-display-round" : ""}">
       <div class="display-topline"><span>Round ${state.round_index + 1} of ${state.round_total}</span><span>${escapeHTML(state.active_team_name || "Play")}</span></div>
@@ -800,7 +791,7 @@ function renderDisplay(state) {
     const isDraw = state.last_result?.mode === "draw";
     app.innerHTML = `<section class="display-stage act-display-reveal">
       <div class="celebration-mark">${isCorrect || isDraw ? "✓" : "✦"}</div>
-      <h1>${isDraw ? "Drawing Revealed" : isCorrect ? "Correct!" : "Passed"}</h1>
+      <h1>${isDraw ? "Drawing revealed" : isCorrect ? "Correct!" : state.last_result?.outcome === "timeout" ? "Time’s up!" : "Passed"}</h1>
       <div class="display-reveal"><span>Answer</span><p>${escapeHTML(state.round?.answer || state.last_result?.answer || "")}</p></div>
       ${clueList(state.round, true)}
       ${drawingBoard(state)}
@@ -814,7 +805,7 @@ function renderDisplay(state) {
       ? state.family_score >= state.family_goal ? "Your Family Beat the Goal!" : "Your Family Grew Together!"
       : state.team_mode
       ? teamWinners.length > 1 ? "Team Tie!" : `${escapeHTML(teamWinners[0]?.name || "Team")} Wins!`
-      : leaders.length ? `${escapeHTML(leaders[0].name)} Wins!` : "Game complete!";
+      : leaders.length > 1 && leaders[0].score === leaders[1].score ? "It’s a tie!" : leaders.length ? `${escapeHTML(leaders[0].name)} Wins!` : "Game complete!";
     app.innerHTML = `<section class="display-stage display-final celebration-stage">
       <div class="celebration-mark">✦</div>
       <h1>${heading}</h1>
@@ -831,6 +822,7 @@ function renderDisplay(state) {
 function render(state) {
   if (!canEditDrawing(state)) stopDrawingAutosave();
   latestState = state;
+  if (state.phase !== "round" || !state.round_deadline) document.querySelector(".stage-count")?.remove();
   if (role === "display") renderDisplay(state);
   else if (state.phase === "lobby") renderLobby(state);
   else if (state.phase === "prepare" || state.phase === "round") renderRound(state);
@@ -838,13 +830,19 @@ function render(state) {
   else renderFinished(state);
   updateCountdown();
   initDrawingCanvas();
+  if (role === "display") {
+    GameInk.watch(state);
+    GameStage.render(state, state.round?.mode);
+    if (state.phase === "finished") GameInk.showGallery();
+  }
   speakState(state);
 }
 
 function updateCountdown() {
   if (!latestState?.round_deadline || latestState.phase !== "round") return;
+  GameStage.tick(latestState);
   const remaining = Math.max(0, Math.ceil(latestState.round_deadline - Date.now() / 1000));
-  document.querySelectorAll("[data-act-countdown]").forEach(node => { node.textContent = String(remaining); });
+  document.querySelectorAll("[data-act-countdown]").forEach(node => { node.textContent = String(Math.min(remaining, latestState.timer_seconds)); });
 }
 
 async function refresh() {
@@ -856,7 +854,16 @@ async function refresh() {
     failedRefreshes = 0;
     connectionStatus.classList.remove("show");
     const activeCanvas = document.querySelector("#draw-canvas");
-    if (activeCanvas && canEditDrawing(latestState) && canEditDrawing(state) && latestState?.round_index === state.round_index && latestState?.active_player_id === state.active_player_id) {
+    if (activeCanvas && latestState?.round_deadline === state.round_deadline && canEditDrawing(latestState) && canEditDrawing(state) && latestState?.round?.turn === state.round?.turn && latestState?.active_player_id === state.active_player_id) {
+      latestState = state;
+      return;
+    }
+    // Do not remount the live board for each periodic PNG checkpoint.
+    if (role === "display" && latestState?.phase === "round" && state.phase === "round"
+        && state.round?.mode === "draw" && latestState.round.turn === state.round.turn
+        && GameInk.live() && app.querySelector(".draw-display-panel canvas")
+        && state.round.answered_count === latestState.round.answered_count
+        && state.round_deadline === latestState.round_deadline) {
       latestState = state;
       return;
     }
@@ -867,6 +874,7 @@ async function refresh() {
     }
   } catch (error) {
     if (error.status === 404) {
+      document.querySelector(".stage-count")?.remove();
       roomExpired = true;
       stopDrawingAutosave();
       connectionStatus.classList.remove("show");
@@ -931,9 +939,9 @@ async function sendDrawing(canvas, silent = false, session = drawingSession) {
     drawingDirty = false;
     await api(`${apiBase}/drawing`, {
       method: "POST",
-      body: JSON.stringify({ drawing: canvas.toDataURL("image/png") }),
+      body: JSON.stringify({ drawing: canvas.toDataURL("image/png"), turn: latestState.round.turn }),
     });
-    if (status) status.textContent = silent ? "Drawing updated on the shared screen." : "Drawing sent.";
+    if (status) status.textContent = silent ? "Saved" : "Drawing sent.";
     if (!silent) await refresh();
   } catch (error) {
     const staleRound = [403, 409].includes(error.status) || !isCurrentDrawingCanvas(canvas, session);
@@ -941,6 +949,9 @@ async function sendDrawing(canvas, silent = false, session = drawingSession) {
     if (staleRound) {
       stopDrawingAutosave();
       if (!silent) showToast("That drawing turn has ended.");
+    } else if (error.status === 400 || error.status === 413) {
+      drawingDirty = false;
+      showToast("Drawing too large to save. Undo or clear some lines.");
     } else if (!silent) {
       showToast(error.message);
     }
@@ -987,58 +998,7 @@ function initDrawingCanvas() {
   stopDrawingAutosave();
   const session = drawingSession;
   canvas.dataset.ready = "true";
-  const context = canvas.getContext("2d");
-  context.fillStyle = "#fffefb";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.lineWidth = 7;
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.strokeStyle = "#102d5c";
-  let drawing = false;
-  const queueDrawingSend = () => {
-    drawingDirty = true;
-    if (drawingAutosendTimer) return;
-    drawingAutosendTimer = window.setTimeout(() => {
-      drawingAutosendTimer = null;
-      if (drawingDirty) sendDrawing(canvas, true, session);
-    }, 1200);
-  };
-  const point = event => {
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: (event.clientX - rect.left) * (canvas.width / rect.width),
-      y: (event.clientY - rect.top) * (canvas.height / rect.height),
-    };
-  };
-  canvas.addEventListener("pointerdown", event => {
-    drawing = true;
-    canvas.setPointerCapture(event.pointerId);
-    const start = point(event);
-    context.beginPath();
-    context.moveTo(start.x, start.y);
-    queueDrawingSend();
-  });
-  canvas.addEventListener("pointermove", event => {
-    if (!drawing) return;
-    const next = point(event);
-    context.lineTo(next.x, next.y);
-    context.stroke();
-    queueDrawingSend();
-  });
-  canvas.addEventListener("pointerup", () => {
-    drawing = false;
-    if (drawingDirty) sendDrawing(canvas, true, session);
-  });
-  canvas.addEventListener("pointercancel", () => {
-    drawing = false;
-    if (drawingDirty) sendDrawing(canvas, true, session);
-  });
-  document.querySelector("#clear-drawing")?.addEventListener("click", () => {
-    context.fillStyle = "#fffefb";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    queueDrawingSend();
-  });
-  document.querySelector("#send-drawing")?.addEventListener("click", () => sendDrawing(canvas, false, session));
+  GameInk.attach(canvas, session, latestState);
 }
 
 async function switchTeam(playerId) {
@@ -1216,7 +1176,7 @@ function bindManagement() {
 }
 
 refresh();
-window.setInterval(refresh, 3000);
+window.setInterval(refresh, role === "display" ? 750 : 1500);
 window.setInterval(updateCountdown, 250);
 heartbeat();
 window.setInterval(heartbeat, 25000);

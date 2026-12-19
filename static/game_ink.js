@@ -1,0 +1,289 @@
+"use strict";
+
+// A frame is the current editable set of strokes. Replacing a frame also
+// communicates undo, clear and recovery after missed packets.
+const GameInk = (() => {
+  const palette = [
+    "#14294b",
+    "#1664db",
+    "#049d98",
+    "#309341",
+    "#f6bf23",
+    "#f57926",
+    "#df3652",
+    "#8844d2",
+    "#fffefb",
+  ];
+  const colors = ["Navy", "Blue", "Teal", "Green", "Yellow", "Orange", "Red", "Purple"];
+  const sizes = [4, 9, 19];
+  let watched, lastReplay;
+  const gallery = new Map();
+  const endpoint = (turn) => apiBase + "/ink?turn=" + encodeURIComponent(turn);
+
+  function editor() {
+    return `<div class="draw-panel studio">
+      <div class="studio-caption"><strong>Draw It!</strong><span><b data-act-countdown></b>s</span>
+      <button type="button" data-tool="expand">Full screen</button></div>
+      <canvas id="draw-canvas" width="640" height="420" aria-label="Drawing canvas"></canvas>
+      <div class="ink-tools">
+        <div class="swatches">${colors.map((name, i) => `<button aria-label="${name}" data-color="${i}" style="--ink:${palette[i]}"></button>`).join("")}</div>
+        <div class="brushes">${sizes.map((size, i) => `<button aria-label="${["Fine", "Medium", "Bold"][i]}" data-size="${i}" style="--tip:${size}px"></button>`).join("")}
+        <button data-color="8">Eraser</button></div>
+        <div class="edits"><button data-tool="undo">↶ Undo</button><button data-tool="redo">↷ Redo</button><button id="clear-drawing" data-tool="clear">Clear</button></div>
+        <span id="draw-status" role="status">Connecting…</span>
+        <button id="send-drawing" data-tool="send">Sync now</button>
+      </div>
+    </div>`;
+  }
+
+  function paint(canvas, lines, base, limit = Infinity) {
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = palette[8];
+    ctx.fillRect(0, 0, 640, 420);
+    if (base) ctx.drawImage(base, 0, 0, 640, 420);
+    ctx.lineCap = ctx.lineJoin = "round";
+    for (const line of lines) {
+      if (limit <= 0) break;
+      ctx.strokeStyle = palette[line[0]];
+      ctx.lineWidth = sizes[line[1]];
+      ctx.beginPath();
+      ctx.moveTo(line[2], line[3]);
+      ctx.lineTo(line[2] + 0.01, line[3]);
+      for (let i = 4; i < line.length && i < 2 + limit * 2; i += 2) ctx.lineTo(line[i], line[i + 1]);
+      ctx.stroke();
+      limit -= line.length / 2 - 1;
+    }
+  }
+
+  async function frame(turn, since = "") {
+    const response = await fetch(endpoint(turn) + "&since=" + since, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(1800),
+    });
+    if (response.status === 204) {
+      if (since && !response.headers.get("X-Ink-Version")) throw new Error("Ink frame expired");
+      return null;
+    }
+    if (response.status !== 200) throw new Error("Ink relay unavailable");
+    return { version: response.headers.get("X-Ink-Version"), lines: await response.json() };
+  }
+
+  async function attach(canvas, session, state) {
+    const panel = canvas.closest(".studio");
+    const status = panel.querySelector("#draw-status");
+    const turn = state.round.turn;
+    const current = () => isCurrentDrawingCanvas(canvas, session);
+    let lines = [],
+      redo = [],
+      base = null,
+      color = 0,
+      size = 1,
+      pointer = null,
+      pending = false,
+      busy = false;
+    const saved = await frame(turn).catch(() => null);
+    if (!current()) return;
+    if (saved) lines = saved.lines;
+    else if (state.round.drawing) {
+      base = new Image();
+      base.src = state.round.drawing;
+      try {
+        await base.decode();
+      } catch {
+        base = null;
+      }
+    }
+    if (!current()) return;
+    status.textContent = "Ready to draw";
+    function renderTools() {
+      panel
+        .querySelectorAll("[data-color],[data-size]")
+        .forEach((b) =>
+          b.setAttribute(
+            "aria-pressed",
+            b.hasAttribute("data-color") ? +b.dataset.color === color : +b.dataset.size === size,
+          ),
+        );
+      panel.querySelector('[data-tool="undo"]').disabled = !lines.length;
+      panel.querySelector('[data-tool="redo"]').disabled = !redo.length;
+      paint(canvas, lines, base);
+    }
+    renderTools();
+    async function publish() {
+      if (busy || !pending || !current() || base) return;
+      pending = false;
+      busy = true;
+      let delay = 32;
+      try {
+        await api(endpoint(turn), {
+          method: "POST",
+          body: JSON.stringify(lines),
+          signal: AbortSignal.timeout(2000),
+        });
+        status.textContent = "Live";
+      } catch (error) {
+        pending = !error.status || error.status >= 500;
+        delay = 800;
+        status.textContent = "Using saved updates";
+      } finally {
+        setTimeout(() => {
+          busy = false;
+          if (pending) publish();
+        }, delay);
+      }
+    }
+    function changed() {
+      pending = true;
+      publish();
+      drawingDirty = true;
+      if (!drawingAutosendTimer)
+        drawingAutosendTimer = setTimeout(() => {
+          drawingAutosendTimer = null;
+          if (drawingDirty && current()) sendDrawing(canvas, true, session);
+        }, 900);
+    }
+    function point(e) {
+      const r = canvas.getBoundingClientRect();
+      return [
+        Math.round(Math.min(640, Math.max(0, ((e.clientX - r.left) * 640) / r.width))),
+        Math.round(Math.min(420, Math.max(0, ((e.clientY - r.top) * 420) / r.height))),
+      ];
+    }
+    canvas.onpointerdown = (e) => {
+      if (pointer !== null || e.button !== 0) return;
+      if (lines.length >= 512) {
+        status.textContent = "Stroke limit reached. Undo or clear.";
+        return;
+      }
+      pointer = e.pointerId;
+      canvas.setPointerCapture(pointer);
+      redo = [];
+      lines.push([color, size, ...point(e)]);
+      renderTools();
+      changed();
+    };
+    canvas.onpointermove = (e) => {
+      if (pointer !== e.pointerId) return;
+      const line = lines.at(-1),
+        [x, y] = point(e);
+      if (line.length >= 20002 || Math.hypot(x - line.at(-2), y - line.at(-1)) < 1.5) return;
+      line.push(x, y);
+      paint(canvas, lines, base);
+      changed();
+    };
+    canvas.onpointerup =
+      canvas.onpointercancel =
+      canvas.onlostpointercapture =
+        (e) => {
+          if (pointer === e.pointerId) pointer = null;
+        };
+    panel.onclick = async (e) => {
+      const button = e.target.closest("button");
+      if (!button || pointer !== null) return;
+      const d = button.dataset;
+      if (d.color !== undefined) color = +d.color;
+      if (d.size !== undefined) size = +d.size;
+      if (d.tool === "expand") {
+        const expanded = panel.classList.toggle("expanded");
+        button.textContent = expanded ? "Done" : "Full screen";
+        try {
+          if (expanded) {
+            await panel.requestFullscreen();
+            await screen.orientation.lock("landscape");
+          } else if (document.fullscreenElement) await document.exitFullscreen();
+        } catch {
+          /* Mobile Safari uses the fixed, viewport-sized layout. */
+        }
+        return;
+      }
+      if (d.tool === "send") {
+        sendDrawing(canvas, false, session);
+        return;
+      }
+      if (d.tool === "undo" && lines.length) redo.push(lines.pop());
+      if (d.tool === "redo" && redo.length) lines.push(redo.pop());
+      if (d.tool === "clear") {
+        if (!confirm("Clear this drawing and its undo history?")) return;
+        lines = [];
+        redo = [];
+        base = null;
+      }
+      renderTools();
+      if (d.tool) changed();
+    };
+    panel.onfullscreenchange = () => {
+      if (!document.fullscreenElement) {
+        panel.classList.remove("expanded");
+        panel.querySelector('[data-tool="expand"]').textContent = "Full screen";
+      }
+    };
+  }
+
+  function watch(state) {
+    const board = app.querySelector(".draw-display-panel");
+    const turn = state.round?.turn;
+    if (state.phase === "lobby" || (state.round_index === 0 && ["prepare", "round"].includes(state.phase)))
+      gallery.clear();
+    if (!board || !turn) {
+      watched = null;
+      return;
+    }
+    if (watched?.turn !== turn) watched = { turn };
+    const active = watched;
+    const canvas = (active.canvas ||= Object.assign(document.createElement("canvas"), {
+      width: 640,
+      height: 420,
+    }));
+    canvas.setAttribute("aria-label", "Live drawing");
+    if (active.version) board.replaceChildren(canvas);
+    async function update() {
+      if (!board.isConnected || watched !== active) return;
+      let next;
+      try {
+        next = await frame(turn, active.version);
+        active.offline = false;
+      } catch {
+        active.offline = true;
+        active.version = null;
+      }
+      if (!board.isConnected || watched !== active) return;
+      if (next) {
+        Object.assign(active, next);
+        board.replaceChildren(canvas);
+        paint(canvas, next.lines);
+      }
+      if (state.phase === "round") {
+        setTimeout(update, document.hidden || active.offline ? 800 : 75);
+        return;
+      }
+      if (role !== "display" || state.phase !== "reveal") return;
+      const src = active.version ? canvas.toDataURL() : state.round.drawing;
+      if (src && (active.lines?.length ?? 1)) gallery.set(turn, { src, answer: state.round.answer });
+      if (!active.lines?.length || turn === lastReplay || GameStage.quietMotion()) return;
+      lastReplay = turn;
+      const count = active.lines.reduce((sum, line) => sum + line.length / 2 - 1, 0);
+      const start = performance.now();
+      function replay(now) {
+        if (!canvas.isConnected || active !== watched) return;
+        const fraction = GameStage.quietMotion() ? 1 : Math.min(1, (now - start) / 2200);
+        paint(canvas, active.lines, null, Math.ceil(count * fraction));
+        if (fraction < 1) requestAnimationFrame(replay);
+      }
+      requestAnimationFrame(replay);
+    }
+    update();
+  }
+
+  function showGallery() {
+    if (!gallery.size) return;
+    const details = document.createElement("details");
+    details.className = "ink-gallery";
+    details.innerHTML = `<summary>Tonight’s drawings · ${gallery.size}</summary><div>${Array.from(
+      gallery.values(),
+      (item) =>
+        `<figure><img src="${escapeHTML(item.src)}" alt=""><figcaption>${escapeHTML(item.answer)}</figcaption></figure>`,
+    ).join("")}</div>`;
+    app.querySelector(".display-final")?.append(details);
+  }
+  return { editor, attach, watch, showGallery, live: () => Boolean(watched?.version) };
+})();

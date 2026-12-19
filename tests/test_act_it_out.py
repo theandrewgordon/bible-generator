@@ -1878,6 +1878,10 @@ def test_draw_mode_accepts_only_active_player_drawing_without_revealing_answer()
     assert first_state["viewer"]["secret_prompt"]["mode"] == "draw"
     assert display_state["round"]["answer"] is None
     assert display_state["round"]["drawing"] is None
+    ink_url = f"/api/group-games/draw-it/rooms/{code}/ink?turn={display_state['round']['turn']}"
+    assert _post(second, ink_url, json=[[1, 1, 20, 20]]).status_code == 403
+    assert _post(first, ink_url, json=[[1, 1, 20, 20]]).status_code == 204
+    assert display.get(ink_url).get_json() == [[1, 1, 20, 20]]
     assert _post(second, f"/api/group-games/draw-it/rooms/{code}/drawing", json={"drawing": PNG_1X1}).status_code == 403
 
     assert _post(first, f"/api/group-games/draw-it/rooms/{code}/drawing", json={"drawing": PNG_1X1}).status_code == 200
@@ -2617,3 +2621,70 @@ def test_host_can_favorite_or_hide_revealed_family_prompt(monkeypatch):
     second, second_code = _create_family_room(host)
     assert second.status_code == 302
     assert prompt_id not in {item["prompt_id"] for item in act_it_out._get_room(second_code)["rounds"]}
+
+
+def test_live_ink_is_bounded_public_and_scoped_to_drawer_and_turn(monkeypatch):
+    from faithsparks.views import act_it_out as game
+
+    monkeypatch.setattr(
+        game, "get_user_doc", lambda _: {"purchases": {"family_game_night": True}}
+    )
+    host, phone, tv = (app.test_client() for _ in range(3))
+    _prime(host, "ink@example.test")
+    _prime(phone)
+    _prime(tv)
+    _, code = _create_family_room(host, control_mode="couch", game_mode="draw")
+    with host.session_transaction() as sess:
+        token = sess["family_game_pairing_tokens"][code]["couch"]
+    assert (
+        _post(
+            phone,
+            f"/family-game-night/controller/{code}",
+            data={"csrf_token": CSRF, "pairing_token": token},
+        ).status_code
+        == 302
+    )
+    api = f"/api/group-games/act-it-out/rooms/{code}"
+    for action in ("start", "ready"):
+        assert _post(phone, f"{api}/{action}", json={}).status_code == 200
+    state = tv.get(api).get_json()
+    assert state["round"]["answer"] is None
+    turn = state["round"]["turn"]
+    url = f"{api}/ink?turn={turn}"
+    lines = [[3, 2, 0, 0, 640, 420], [8, 0, 33, 44]]
+    assert tv.get(url).status_code == 204
+    assert _post(tv, url, json=lines).status_code == 403
+    for invalid in (
+        {"x": 1},
+        [[0, 0, 1]],
+        [[0, 1, 641, 420]],
+        [[0, 2, 10, -1]],
+        [[9, 0, 1, 1]],
+        [[0, 3, 1, 1]],
+        [[1, 2, True, 3]],
+        [[]] * 513,
+    ):
+        assert _post(phone, url, json=invalid).status_code == 400
+    assert _post(phone, url, json=[[0] * 50000]).status_code == 413
+    assert _post(phone, url, json=lines).status_code == 204
+    response = tv.get(url)
+    assert response.get_json() == lines
+    assert response.headers["Cache-Control"] == "no-store"
+    since = url + "&since=" + response.headers["X-Ink-Version"]
+    assert tv.get(since).status_code == 204
+    assert _post(phone, url, json=[]).status_code == 204
+    assert tv.get(since).get_json() == []
+    assert _post(phone, url, json=lines).status_code == 204
+    assert _post(phone, api + "/correct", json={}).status_code == 200
+    assert tv.get(url).get_json() == lines
+    assert _post(phone, url, json=[]).status_code == 409
+    for action in ("next", "ready"):
+        assert _post(phone, f"{api}/{action}", json={}).status_code == 200
+    assert tv.get(url).status_code == 409
+    assert _post(phone, url, json=lines).status_code == 409
+    assert (
+        _post(
+            phone, api + "/drawing", json={"drawing": PNG_1X1, "turn": turn}
+        ).status_code
+        == 409
+    )

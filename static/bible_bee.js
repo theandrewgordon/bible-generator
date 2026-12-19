@@ -47,7 +47,7 @@ function updateSoundToggle() {
 }
 
 function playTone(kind = "round") {
-  if (!soundEnabled) return;
+  if (!soundEnabled || role === "display") return;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return;
   audioContext ||= new AudioContextClass();
@@ -929,7 +929,7 @@ function bindProfileEditor() {
 function render(state) {
   const previousState = latestState;
   latestState = state;
-  if (role === "display") renderDisplay(state);
+  if (role === "display") { renderDisplay(state); GameStage.render(state, "bee"); }
   else if (state.phase === "lobby") renderLobby(state);
   else if (state.phase === "question" || state.phase === "reveal") renderQuestion(state);
   else if (state.phase === "paused") renderPaused(state);
@@ -951,6 +951,7 @@ function updateCountdown() {
   }
   if (latestState?.question_deadline && latestState.phase === "question") {
     const remaining = Math.max(0, Math.ceil(latestState.question_deadline - now));
+    GameStage.beeTick(latestState.question_index, remaining);
     document.querySelectorAll("[data-question-countdown]").forEach(node => {
       node.textContent = String(remaining);
     });

@@ -9,6 +9,8 @@
     <title>Room {{ code }} · Family Bible Bee</title>
     {% if g.site_kind == 'learning' %}{% include "_learning_icons.html" %}{% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='bible_bee.css') }}?v={{ static_v|default(1) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='game_stage.css') }}?v={{ static_v|default(1) }}">
+    <script src="{{ url_for('static', filename='game_stage.js') }}?v={{ static_v|default(1) }}" defer></script>
     <script src="{{ url_for('static', filename='bible_bee.js') }}?v={{ static_v|default(1) }}" defer></script>
   </head>
   <body class="bee-body room-body" data-room-code="{{ code }}" data-role="{{ role }}">
