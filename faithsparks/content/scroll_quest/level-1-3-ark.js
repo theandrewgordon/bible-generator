@@ -84,29 +84,40 @@ const LEVEL = {
     if(ARK.lift){
       for(const [m,y] of ARK.lift)m.position.y=y;
       ARK.lift=null;ARK.swell.visible=false;
+      ARK.storm.root.visible=false;
+      for(const m of ARK.shore)m.visible=true;
+      for(const pane of ARK.windows)pane.material.emissive.setHex(0);
     }
     if(page?.scene!=='shelter')return;
-    const T=api.THREE;
-    if(!ARK.swell){
-      const m=ARK.swell=new T.Mesh(new T.PlaneGeometry(130,120,52,48),new T.MeshPhongMaterial({color:0x317789,shininess:52,flatShading:true}));
-      m.rotation.x=-Math.PI/2;m.position.set(0,9,-82);api.add(m);
-    }
-    ARK.swell.visible=true;
+    if(!ARK.storm)arkStorm(api);
+    ARK.swell.visible=ARK.storm.root.visible=true;
+    ARK.storm.frozen=false;
+
+    for(const pane of ARK.windows)pane.material.emissive.setHex(0xffb956);
     const set=new Set([ARK.upper,...ARK.family,...ARK.timbers,...api.players().flatMap(p=>[p.mesh,p.shadow]),...SQ.state.followers.filter(f=>f.pos.z<-75).map(f=>f.mesh)]);
+    // Keep the timed obstacle course, checkpoint and hillside out of the flood shot.
+    ARK.shore=[...ARK.yard,...ARK.stairs.map(s=>s.mesh),...SQ.state.scene.children.filter(m=>
+      !set.has(m)&&!m.isLight&&!m.isCamera&&m!==ARK.swell&&m!==ARK.storm.root
+    )].filter(m=>m.visible);
+    for(const m of ARK.shore)m.visible=false;
     ARK.lift=Array.from(set).filter(m=>m&&m.parent===SQ.state.scene).map(m=>[m,m.position.y]);
   },
   animateReading(api,page,t,still){
     if(!ARK.lift)return;
-    const u=still?1:Math.min(1,t*.38),rise=1.65*u*u*(3-2*u);
-    const g=ARK.swell.geometry,a=g.attributes.position;
-    ARK.swell.position.y=9.1+rise;
-    for(let i=0;i<a.count;i++)a.setZ(i,.14*Math.sin(a.getX(i)*.8+t*2)+.16*Math.cos(a.getY(i)*.66+t*1.8));
-    a.needsUpdate=true;g.computeVertexNormals();
-    for(const [m,y] of ARK.lift)m.position.y=y+rise+.09*Math.sin(t*1.8);
+    const storm=ARK.storm,shot=SQ.state.readingShot;
+    const u=still?1:Math.min(1,t*.32),rise=5.9*u*u*(3-2*u);
+    if(shot)shot[1]=ARK.DECK+2.4+rise;
+    if(still&&storm.frozen)return;
+    storm.frozen=still;
+    const time=still?0:t;
+    storm.paint(time,still);
+    ARK.swell.position.y=9.78+rise;
+    storm.root.position.y=ARK.swell.position.y;
+    for(const [m,y] of ARK.lift)m.position.y=y+rise+.12*Math.sin(time*1.8);
   },
   readingShot(api,page){
     if(page.ref==='Genesis 7:16')return [0,ARK.DECK+2.4,ARK.Z+6,8,.16];
-    if(page.scene==='shelter')return [0,ARK.DECK+1,ARK.Z,28,.5];
+    if(page.scene==='shelter')return [0,ARK.DECK+2.4,ARK.Z,34,.41,-.34];
     return null;
   },
   quiz: [
@@ -465,13 +476,16 @@ const LEVEL = {
     B(30.6, 0.18, 0.4, light, 0, D + 1.32, -92.25);
     // the house on the ark: walls, little windows under the roof (Genesis 6:16), a pitched roof
     B(25, 7.1, 4.2, plank, 0, D + 3.55, -89.85);
-    for (let x = -11; x <= 11; x += 2.2) B(1.1, 0.5, 0.06, new T.MeshLambertMaterial({ color: 0x1c140c }), x, D + 6.5, -87.4);
+    ARK.windows=[];
+    for (let x = -11; x <= 11; x += 2.2) ARK.windows.push(B(1.1, 0.5, 0.06, new T.MeshLambertMaterial({ color: 0x1c140c }), x, D + 6.5, -87.4));
     [-1, 1].forEach((sd) => { const r = B(26.4, 0.28, 3.4, roofMat, 0, D + 7.95, -89.85 + sd * 1.45); r.rotation.x = sd * 0.42; });
     B(26.4, 0.3, 0.35, light, 0, D + 8.65, -89.85);
+    const yardStart=g.children.length;
     // gopher wood, a pot of pitch and tools in the yard (low, beside the path)
     [[15.6, -74.2], [-15.8, -77.2]].forEach(([x, z]) => { for (let i = 0; i < 6; i++) { const l = M(new T.CylinderGeometry(0.22, 0.22, 3, 8), api.texMat(0x8a6338, 'bark'), x + (i % 3) * 0.46 - 0.46, P + 0.22 + Math.floor(i / 3) * 0.4, z); l.rotation.x = Math.PI / 2; } });
     M(new T.CylinderGeometry(0.45, 0.38, 0.6, 12), api.texMat(0x2b211a, 'clay'), 14.6, P + 0.3, -71.2);
     M(new T.CylinderGeometry(0.38, 0.38, 0.05, 12), new T.MeshLambertMaterial({ color: 0x0d0a08 }), 14.6, P + 0.6, -71.2);
+    ARK.yard=g.children.slice(yardStart);
     ARK.upper=g;api.scenery(g);
 
     // Noah's household: eight people went into the ark (Genesis 7:13; 1 Peter 3:20)
@@ -547,7 +561,7 @@ const LEVEL = {
       // Bring the two guides in from the yard before the door closes.
       ARK.family[0].position.set(4.5,ARK.DECK,-78);
       ARK.family[1].position.set(-4.5,ARK.DECK,-78);
-      api.rain(true);
+      api.rain(true);api.sfx('thunder');
       ARK.floodStart = api.time;                                        // (the rain and the rising water tell it: no card here)
     },
     inZone(p) {
@@ -903,7 +917,7 @@ if(new URLSearchParams(location.search).get('adventure')==='1')installArkAdventu
 
 function installArkAdventure(){
   const original={build:LEVEL.build,update:LEVEL.update,objective:LEVEL.objective};
-  const run=ARK.adventure={room:null,stage:0,ready:false,transition:null,medals:[],rooms:[]};
+  const run=ARK.adventure={ducks:new Set(SQ.ducks.found(SQ.loadProgress())),room:null,stage:0,ready:false,transition:null,medals:[],rooms:[]};
   const S=SQ.state,Y=16;
   const titles=['The hay loft','The cargo winch','Water for the animals'];
   const dock=[0,ARK.DECK,-83];
@@ -1255,7 +1269,86 @@ function installArkAdventure(){
       for(const [i,x] of [-8,-5,-2].entries())slab(x,.87*(3-i),-6.1,2.5,2.5,color);
       run.medallion(r,-8,Y+3.65,z-6.1,'goat','Carved goat');
     }
+    // A toy hunt only inside the invented playrooms. No story objective,
+    // collision, crew gate or dialogue depends on a toy.
+    const spots=[[],[[0,-11,0,6],[1,4,0,-8]],[[2,9,0,7],[3,-10,0,-9]],
+      [[4,-10,0,8],[5,10.45,.91,0],[6,4,0,-8]]][r.n];
+    r.ducks=[];
+    for(const [id,x,h,d] of spots){
+      if(run.ducks.has(id))continue;
+      const toy=world(SQ.ducks.toy(api,id),x,h+.04,d);
+      toy.rotation.y=-Math.sign(x)*.63;
+      r.ducks.push(toy);
+      let gone=false;
+      r.animate.push((team,t)=>{
+        if(gone)return;
+        if(!S.gentleMotion){
+          toy.rotation.z=.105*Math.sin(2.2*t+id);
+          toy.position.y=Y+h+.076+.055*Math.sin(t*3.6+id);
+        }
+        const finder=team.find(p=>Math.abs(p.pos.y-Y-h)<1.42&&Math.hypot(p.pos.x-x,p.pos.z-z-d)<1.07);
+        if(!finder)return;
+        gone=true;toy.visible=false;finder.happyT=.68;
+        run.ducks.add(id);SQ.ducks.collect(id);SQ.ducks.note(id);
+        api.puff(x,Y+h+.5,z+d,0xffde54,8);
+        const left=spots.filter(([k])=>!run.ducks.has(k)).length;
+        api.toast('Toy ducks · '+run.ducks.size+'/7 · '+(run.ducks.size===7?'Hear the choir at camp!':left?left+' more on this deck':'Deck complete!'),2300);
+      });
+    }
     fixed.position.set(0,Y,z);api.scenery(fixed);
     api.camZone({minX:-14,maxX:14,minZ:z-14,maxZ:z+14,yaw:0,height:13,back:13,focus:[0,Y+1,z],pull:.12});
   }
+}
+
+// A reading illustration only. Flood water never changes anyone's footing.
+function arkStorm(api){
+  const T=api.THREE,root=new T.Group();
+  api.add(root);
+  const g=new T.PlaneGeometry(148,144,92,90),pos=g.attributes.position;
+  const colors=new T.BufferAttribute(new Float32Array(pos.count*3),3);
+  g.setAttribute('color',colors);
+  const swell=ARK.swell=new T.Mesh(g,new T.MeshPhongMaterial({vertexColors:true,shininess:45,flatShading:true}));
+  swell.rotation.x=-Math.PI/2;swell.position.set(0,9,ARK.Z);api.add(swell);
+  const dome=new T.SphereGeometry(61,40,30),sky=dome.attributes.position;
+  const shade=new T.BufferAttribute(new Float32Array(sky.count*3),3);
+  for(let i=0;i<sky.count;i++){
+    const a=Math.min(1,Math.max(0,sky.getY(i)/30));
+    const haze=(1-a)*(.93+.07*Math.sin(sky.getX(i)*.17+sky.getY(i)*.52));
+    shade.setXYZ(i,.036+.28*haze,.066+.36*haze,.138+.37*haze);
+  }
+  dome.setAttribute('color',shade);
+  const horizon=new T.Mesh(dome,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false}));
+  horizon.position.z=ARK.Z;root.add(horizon);
+  const streaks=new T.BufferGeometry(),line=new T.BufferAttribute(new Float32Array(450*6),3);
+  streaks.setAttribute('position',line);
+  const rain=new T.LineSegments(streaks,new T.LineBasicMaterial({color:0xd9f2ff,transparent:true,opacity:.37,depthWrite:false}));
+  rain.frustumCulled=false;root.add(rain);
+  const foam=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshBasicMaterial({color:0xb2e3dc}),180);
+  foam.frustumCulled=false;root.add(foam);
+  const dot=new T.Object3D();
+  const wave=(x,z,t)=>.26*Math.sin(x*.63+z*.41+t*2)+.21*Math.cos(z*.91-t*1.67)+.095*Math.sin(1.44*x+z+t*3);
+  ARK.storm={root,paint(t,still){
+    for(let i=0;i<pos.count;i++){
+      const h=wave(pos.getX(i),-pos.getY(i),t);
+      pos.setZ(i,h);
+      const u=.5+h*.82,froth=Math.max(0,h-.42)*2.6;
+      colors.setXYZ(i,.016+.022*u+froth,.07+.19*u+froth,.14+.22*u+froth);
+    }
+    pos.needsUpdate=colors.needsUpdate=true;
+    rain.visible=!still;
+    if(!still)for(let i=0;i<450;i++){
+      const h=23-((i*17.633+t*19)%23),x=(i*27.11)%54-27-.24*h,z=ARK.Z-16+(i*7.17)%41;
+      line.setXYZ(2*i,x,h,z);line.setXYZ(2*i+1,x+.14,h-.57,z+.07);
+    }
+    line.needsUpdate=true;
+    for(let i=0;i<180;i++){
+      const side=i%2?1:-1;
+      const x=i<120?-15+30*((i*.618)%1):side*(14.63+(i*.433)%1);
+      const z=i<120?6.49+1.15*((i*.372)%1):-10+16*((i*.721)%1);
+      const h=wave(x,z,t),a=.12+.09*Math.sin(i+t*2.4);
+      dot.position.set(x,h+.025,ARK.Z+z);
+      dot.scale.set(a*2,.055,a*.74);dot.updateMatrix();foam.setMatrixAt(i,dot.matrix);
+    }
+    foam.instanceMatrix.needsUpdate=true;
+  }};
 }

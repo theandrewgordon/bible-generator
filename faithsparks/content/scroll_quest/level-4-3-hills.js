@@ -131,7 +131,7 @@ function hillsDavidGear(api,g) {
   const leather=api.texMat(0x795333,'cloth'),cord=api.mat(0x9d8661);
   const bag=new T.Mesh(new T.SphereGeometry(.16,12,8),leather);bag.position.set(-.30,.49,.18);bag.scale.set(1,1.3,.55);gear.add(bag);
   // A looped sling hangs at the belt; no weapon input or new task is added.
-  const sling=new T.Mesh(new T.TorusGeometry(.11,.012,5,14),cord);sling.scale.y=1.7;sling.position.set(.29,.45,.22);gear.add(sling);
+  const sling=new T.Mesh(new T.TorusGeometry(.11,.012,5,14),cord);sling.scale.y=1.7;sling.position.set(.29,.45,.22);gear.add(sling);HILLS.beltSling=sling;
   api.scenery(gear);a.body.add(gear);
 }
 
@@ -202,7 +202,7 @@ const LEVEL = {
     'David said the battle belonged to the LORD.'
   ]},
   readingShot(api,page){
-    if(page.scene==='victory'&&HILLS.endT===undefined)return [-1.5,HILLS.david.position.y+1.7,-24,18,.26];
+    if(page.scene==='victory'&&HILLS.endT===undefined)return [0,41.95,-24,Math.max(12.4,22/SQ.state.camera.aspect),.13];
     if(page.scene==='champion')return [1,HILLS.giant.position.y+2,-31,7,.18];
     if(['trust','victory'].includes(page.scene) || page.ref==='1 Samuel 17:47' || page.ref==='1 Samuel 17:40'){
       return [-4,HILLS.david.position.y+1,-18,page.scene==='victory'?6:4.3,.28];
@@ -426,7 +426,10 @@ const LEVEL = {
       });
       return;
     }
-    if(page.scene!=='victory'||HILLS.endT!==undefined||gentle||window.innerWidth<1100||window.innerHeight<600)return;
+    if(page.scene!=='victory'||HILLS.endT!==undefined)return;
+    if(window.innerWidth<1100||window.innerHeight<600){hillsRestoreField();return;}
+    if(!HILLS.fieldShot)hillsPrepareField(api);
+    if(gentle)t=3;
     const giant=HILLS.giant,d=HILLS.david,stone=HILLS.flight;
     const f=Math.max(0,Math.min(1,(t-.52)/.66)),drop=Math.max(0,Math.min(1,(t-1.18)/.68));
     if(!HILLS.impact){
@@ -436,16 +439,31 @@ const LEVEL = {
     }
     const u=Math.max(0,Math.min(1,(t-1.8)*1.65));
     const dust=HILLS.impact;
-    dust.visible=u>0&&u<1;dust.position.set(1,api.terrain(1,-29)+.11,-29);
+    dust.visible=u>0&&u<1;dust.position.set(2,40.045,-24);
     dust.scale.setScalar(.6+u*3.4);dust.material.opacity=.62*(1-u);
-    if(dust.visible&&!HILLS.struck){HILLS.struck=true;api.sfx('land');api.puff(1,dust.position.y+.28,-29,0xd7ab78,10);}
-    giant.visible=t<2.6;giant.rotation.x=drop*drop*1.53;
-    d.rotation.y=2.76;
+    if(dust.visible&&!HILLS.struck){HILLS.struck=true;api.sfx('land');}
+    giant.visible=t<2.6;
+    giant.rotation.set(drop*drop*1.47,-Math.PI/2,0,'YXZ');
+    const a=d.userData.storyActor;
+    a.arms[1].rotation.x=-2.5*Math.max(0,1-Math.abs(t-.52)/.52);
+    const shot=HILLS.fieldShot;
+    shot.cords.visible=t<.52;
+    if(t<.52){
+      a.hands[1].getWorldPosition(shot.hand);
+      shot.cords.position.copy(shot.hand);
+      shot.cords.rotation.z=1.35+(.52-t)*10.5;
+    }
     stone.visible=f>0&&f<1;
-    stone.position.set(-4+5*f,d.position.y+1.42+(giant.position.y+3.5-d.position.y-1.42)*f+Math.sin(Math.PI*f)*1.25,-18-13*f);
-    d.userData.storyActor.arms[1].rotation.x=-2.5*Math.max(0,1-Math.abs(t-.52)/.52);
+    stone.position.set(-3.4+6.55*f,42.09+1.45*f+Math.sin(Math.PI*f)*.64,-24);
+    if(t>2.6){
+      const ease=Math.min(1,(t-2.6)*.78);
+      const shot=SQ.state.readingShot;
+      if(shot){shot[0]=-3.6*ease;shot[1]=41.95-.88*ease;shot[3]=Math.max(12.4,22/SQ.state.camera.aspect)*(1-.55*ease);}
+      d.rotation.y=1.35-.85*ease;
+    }
   },
   storyScene(api,page) {
+    hillsRestoreField();
     if(HILLS.impact)HILLS.impact.visible=false;
     HILLS.struck=false;
     if(HILLS.readingScene==='champion'){
@@ -796,4 +814,55 @@ function hillsDescent(api,summit) {
     api.toast('P'+(p.slot+1)+' landed on the rug! · Valley flight',2400);
     return true;
   }});
+}
+
+// The valley is a separate illustration. The actors leave the crowded camp
+// for the reading, then return to their exact gameplay poses on any exit.
+function hillsPrepareField(api){
+  const T=api.THREE,d=HILLS.david,g=HILLS.giant;
+  if(!HILLS.valley){
+    const group=new T.Group(),cords=new T.Group();
+    api.add(group);group.add(cords);
+    function shape(parent,geo,mat,x,y,z){
+      const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;
+    }
+    shape(group,new T.BoxGeometry(80,1,36),api.texMat(0xb89763,'stone'),0,39.5,-25);
+    const sky=new T.PlaneGeometry(90,42,1,1),colors=[];
+    for(let i=0;i<4;i++)colors.push(...new T.Color(i<2?0x6cacda:0xffefd0).toArray());
+    sky.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    shape(group,sky,new T.MeshBasicMaterial({vertexColors:true,fog:false}),0,50,-46);
+    for(let row=0;row<3;row++)for(let i=0;i<10;i++){
+      const x=i*5-22+row*1.2;
+      const h=2.4+(2-row)*1.9+Math.sin(i*4+row)*1.3+Math.abs(x)*.12;
+      const hill=shape(group,new T.IcosahedronGeometry(1,1),api.mat([0x969d93,0xbcb180,0x948746][row]),x,39,-42+5*row);
+      hill.scale.set(6,h,3);
+    }
+    for(let i=0;i<55;i++){
+      const x=(i*7.13)%22-11,z=-26-(i*1.37)%5;
+      const b=shape(group,new T.DodecahedronGeometry(.15+i%4*.085),api.mat(i%2?0x908269:0xad976e),x,40,z);
+      b.scale.y=.6;
+    }
+    for(const side of [-1,1]){
+      const rope=shape(cords,new T.CylinderGeometry(.018,.018,.79,6),api.mat(0x814623),.4,side*.042,0);
+      rope.rotation.z=Math.PI/2+side*.08;
+    }
+    shape(cords,new T.SphereGeometry(.113,9,6),api.mat(0x65452b),.82,0,0);
+    HILLS.valley={group,cords,hand:new T.Vector3()};
+  }
+  const v=HILLS.valley;
+  v.group.visible=true;
+  HILLS.fieldShot={...v,actors:[g,d].map(m=>[m,m.position.clone(),m.rotation.clone(),m.visible])};
+  HILLS.beltSling.visible=false;
+  d.position.set(-3.6,40,-24);d.rotation.y=1.35;d.visible=true;
+  g.position.set(3.8,40,-24);
+}
+function hillsRestoreField(){
+  const v=HILLS.fieldShot;
+  if(!v)return;
+  for(const [m,p,r,visible] of v.actors){m.position.copy(p);m.rotation.copy(r);m.visible=visible;}
+  v.group.visible=false;HILLS.fieldShot=null;
+  HILLS.beltSling.visible=true;
+  HILLS.flight.visible=false;
+  if(HILLS.impact)HILLS.impact.visible=false;
+  HILLS.david.userData.storyActor.arms[1].rotation.x=HILLS.oldArm;
 }

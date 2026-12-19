@@ -31,7 +31,7 @@ function edenRoots(api,x,z,scale=1) {
 }
 
 const LEVEL = {
-  onTakeoff(p){EDEN.grove?.takeoff(p);},
+  onTakeoff(p){EDEN.grove?.takeoff(p);EDEN.shoal?.echo(p);},
   airJump(p){return EDEN.grove?.boost(p);},
   playHint(){return EDEN.grove?.prompt;},
   teamContribution(p){
@@ -168,7 +168,7 @@ const LEVEL = {
   build(api) {
     const T = api.THREE;
     // A gentle imagined garden trail replaces the generic pit course. Misses land on grass.
-    EDEN.grove=null;
+    EDEN.grove=null;EDEN.shoal=null;
     EDEN.entry={done:false,route:[]};
     [[0,56,.65,5,3],[3,52,1.25,5,3],[0,48,.65,5,3]].forEach(([x,z,rise,w,d])=>{
       const base=api.terrain(x,z);const bank=api.rockBox({x,z,y:base,w,d,h:rise,color:0x8b9270,house:false});const cap=new T.Mesh(new T.PlaneGeometry(w-.08,d-.08),api.texMat(0x99ac73,'ground'));cap.rotation.x=-Math.PI/2;cap.position.y=rise/2+.006;cap.receiveShadow=true;bank.mesh.add(cap);EDEN.entry.route.push([x,base+rise,z]);
@@ -200,6 +200,10 @@ const LEVEL = {
     const by = api.terrain(0, 26) + 0.55;                                 // (the brook is shallow: nobody gets wet)
     const bg = new T.PlaneGeometry(19, 3.2, 38, 1), bp = bg.attributes.position;
     for (let i = 0; i < bp.count; i++){const x=bp.getX(i)*17/19,taper=Math.pow(Math.max(0,Math.sin(Math.PI*(x/17+.5))),.4);bp.setX(i,x);bp.setY(i,bp.getY(i)*taper-Math.sin(x*.35)*.8);}   // it winds like the channel
+    // Match the streambed's cross-slope so the shallow east end stays wet.
+    EDEN.waterline=x=>by+.30*Math.sin(x*.3)+.045*Math.sin(x*.35);
+    for(let i=0;i<bp.count;i++)bp.setZ(i,EDEN.waterline(bp.getX(i))-by);
+    bg.computeVertexNormals();
     bg.computeBoundingBox();
     // This winding surface has its own water texture; rectangular shoreline tracing
     // would put foam outside its tapered ends. The main river keeps the shared shore system.
@@ -379,8 +383,10 @@ const LEVEL = {
     if(!EDEN.grove){
       EDEN.buds.forEach(m=>m.parent?.remove(m));
       edenBlossoms(api);
+      EDEN.shoal=edenBrookFish(api);
     }
     EDEN.grove.tick(ps,api.time);
+    EDEN.shoal.tick(ps,dt);
     if(EDEN.dressTree && ps.some(p=>p.pos.z<12))EDEN.dressTree();
     EDEN.pairs.forEach((pr, i) => {
       // God brings them: when the family comes near, the pair walks to meet them beside the path
@@ -667,4 +673,79 @@ function edenBlossoms(api){
       standing?hint+key+'Jump from this flower':grove.open?'Jump from flowers · '+grove.open+'/3':
       team.some(p=>p.pos.x< -1.8&&p.pos.z>=54)?key+'Jump from three flowers':'');
   };
+}
+
+// The fish imitate jumps at the brook. Each part of the water has its own
+// voice. Friends can play a chord, or one child can play the three in turn.
+function edenBrookFish(api){
+  const T=api.THREE, state=SQ.state;
+  const root=new T.Group(), ball=new T.SphereGeometry(1,10,7);
+  const ring=new T.RingGeometry(.92,1,30);
+  const curve=x=>26+.8*Math.sin(x*.35);
+  const still=()=>state.gentleMotion||state.quality>=3;
+  api.add(root);
+  function oval(parent,color,x,y,z,w,h,d){
+    const mesh=new T.Mesh(ball,api.mat(color));
+    mesh.scale.set(w,h,d);mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+  }
+  const voices=[-3.9,0,3.9].map((home,i)=>{
+    const body=new T.Group(),tail=new T.Group();
+    root.add(body);body.add(tail);tail.position.x=-.39;
+    const color=[0xf67541,0x12b5c4,0xffbb26][i];
+    oval(body,color,0,0,0,.5,.26,.21);
+    oval(body,0xfff1c4,.05,-.095,0,.41,.17,.196);
+    for(const side of [-1,1]){
+      oval(tail,color,-.16,.087*side,0,.225,.087,.06).rotation.z=-side*.55;
+      oval(body,0x193348,.295,.061,side*.167,.067,.076,.036);
+      oval(body,0xffffff,.314,.086,side*.195,.021,.023,.014);
+      oval(body,color,-.05,-.071,side*.228,.165,.053,.09).rotation.y=side*.4;
+    }
+    oval(body,color,-.08,.21,0,.15,.1,.045).rotation.z=-.32;
+    const ripple=new T.Mesh(ring,new T.MeshBasicMaterial({color:0xe0ffff,transparent:true,depthWrite:false,side:T.DoubleSide}));
+    ripple.rotation.x=-Math.PI/2;root.add(ripple);
+    return {home,body,tail,ripple,direction:i===1?-1:1,age:2,heard:false};
+  });
+  const shoal={voices,chorus:0,echo(p){
+    const {x,y,z}=p.pos;
+    if(p.bubble||p.carriedBy||p.riding||Math.abs(x)>6||Math.abs(z-curve(x))>2.95||Math.abs(y-EDEN.waterline(x))>1.45)return;
+    const index=x<-1.95?0:x>1.95?2:1,v=voices[index];
+    if(v.age<.85||shoal.chorus>0)return;
+    v.age=0;v.direction*=-1;v.heard=true;
+    api.bell(index);
+    if(voices.every(f=>f.heard)){
+      shoal.chorus=2.5;
+      voices.forEach(f=>{f.heard=false;});
+    }
+  },tick(ps,dt){
+    const near=ps.some(p=>Math.abs(p.pos.z-26)<16);
+    root.visible=near;
+    if(!near){shoal.chorus=0;for(const v of voices)v.age=2;return;}
+    const old=shoal.chorus;
+    shoal.chorus=Math.max(0,old-dt);
+    voices.forEach((v,i)=>{
+      const cue=1.6-i*.18;
+      if(old>cue&&shoal.chorus<=cue){
+        v.age=0;v.direction*=-1;api.bell(i);
+      }
+      const before=v.age;
+      v.age+=dt;
+      const u=Math.min(1,v.age/.72),motion=!still();
+      const rise=motion?4*u*(1-u)*(shoal.chorus>0?2.25:1.52):0;
+      const x=v.home+(motion?v.direction*(2*u-1)*.94:0),z=curve(x);
+      const water=EDEN.waterline(x),height=water+.055+rise;
+      v.body.position.set(x,height,z);
+      v.body.rotation.order='YXZ';
+      v.body.rotation.y=(v.direction<0?Math.PI:0)-Math.atan(.28*Math.cos(x*.35));
+      v.body.rotation.z=motion&&u<1?Math.atan(2.7*(1-2*u)):0;
+      v.tail.rotation.y=motion?Math.sin(api.time*7+i)*.36:0;
+      if(motion&&before<.72&&v.age>=.72)api.puff(x,water+.1,z,0xbdf7ff,6);
+      const r=Math.min(1,Math.max(0,(v.age-.72)/.55));
+      v.ripple.position.set(x,water+.033,z);
+      v.ripple.rotation.y=-Math.atan(.09*Math.cos(x*.3)+.01575*Math.cos(x*.35));
+      v.ripple.scale.setScalar(.54+(motion?r*.42:0));
+      v.ripple.material.opacity=v.age<.72?.32:Math.max(v.heard?.48:.1,.82*(1-r));
+      v.ripple.material.color.setHex(v.heard?0xffdb65:0xdffaff);
+    });
+  }};
+  return shoal;
 }

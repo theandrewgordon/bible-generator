@@ -138,6 +138,7 @@
     #catalog .ic svg{width:116px;border-radius:12px}
     #catalog .tile{scroll-margin:16px}
     .sea{position:relative;min-height:0}
+    #atlas-flock{position:absolute;left:50%;transform:translateX(-50%);bottom:4%;background:#14383c;color:#fff6b4;border:1px solid #ffdc82;border-radius:24px;font:700 clamp(13px,2.1vw,17px) system-ui;padding:6px 14px;pointer-events:none;width:max-content;max-width:88%}
     #atlas-marker{position:absolute;top:5%;left:50%;transform:translateX(-50%);width:max-content;max-width:83%;background:#14383c;color:#fff9d8;padding:9px 17px;border-radius:17px;font:bold 16px Georgia;box-shadow:0 4px #10363844;pointer-events:none}
     #atlas-marker:after{content:'';position:absolute;top:100%;left:calc(50% - 10px);border:10px solid transparent;border-top-color:#14383c}
     #atlas-marker.goal{background:#ffdc82;color:#593516}
@@ -210,6 +211,35 @@
       #outings .pip-cover svg{max-width:112px}
       #outings .pip-cover{padding:10px 14px}
       #outings .nest-trip{padding:8px 12px;margin:12px 0}
+    }
+    .medal-book{font:16px/1.35 system-ui;color:#fff3d2;text-align:left}
+    .pinboard{border:2px solid #d6a15b;border-radius:22px;background:linear-gradient(120deg,#21615c,#133b43);padding:16px 20px;box-shadow:0 5px #09262e}
+    .pinboard h2,.medal-page h3{display:flex;align-items:center;justify-content:space-between;font:700 26px Georgia;margin:0;color:#ffdc93}
+    .pinboard p{margin:6px 0 13px;font-size:15px}
+    .medal-book .nav{font:700 15px system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;background:#183435;color:#fff0cc;min-height:46px;border:2px solid #95bfae;border-radius:13px;padding:7px;text-decoration:none}
+    .medal-book .nav:is(.focus,:focus-visible){outline:3px solid #ffe697;outline-offset:3px;transform:none}
+    .medal-book .nav[aria-pressed=true],.medal-book .nav[aria-expanded=true]{color:#3a2312;background:#ffde93;border-color:#ffedba}
+    .pinlist{display:flex;flex-wrap:wrap;gap:10px}
+    .pinlist button{flex:1}
+    .pinlist i{display:flex;background:#0a171f4d;border-radius:50%;width:20px;height:20px}
+    .pinlist svg{width:100%;height:100%}
+    .medal-page{margin-top:18px;padding:15px 18px 19px;background:#153c40;border-radius:19px;border:1px solid #72948a}
+    .medal-page h3{font-size:21px;margin-bottom:13px}
+    .medal-book small{font:700 14px system-ui}
+    .medal-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .medal-row .nav{flex-direction:column;position:relative;background:#0e292f;border:1px solid #47626a;gap:4px;padding:10px 3px}
+    .medal-row .won{background:linear-gradient(#215c54,#103638);border-color:#d9a349}
+    .medal-row .pinned:before{content:'★';position:absolute;right:5px;top:3px;color:#fff6a3;background:#874024;padding:0 5px;border-radius:50%}
+    .medal-row b{min-height:2.5em;line-height:1.17;display:flex;align-items:center;justify-content:center}
+    .medal-row svg{width:min(68px,90%);height:auto;filter:drop-shadow(0 3px 0 #0003)}
+    .medal-detail{display:flex;align-items:center;gap:10px;background:#fce7b9;color:#342411;border-radius:13px;padding:12px;margin-top:14px;flex-wrap:wrap}
+    .medal-detail div{flex:1 1 180px}
+    .medal-detail .nav{padding:10px 15px}
+    .medal-detail .nav:is(.focus,:focus-visible){outline-color:#7d3b1c}
+    @media(max-width:600px){
+      .pinboard,.medal-page{padding:12px 10px}
+      .pinboard h2{font-size:23px}.pinlist{display:grid;grid-template-columns:repeat(2,1fr)}
+      .medal-page h3{font-size:18px}.medal-row{gap:8px}.medal-book .nav{font-size:13px}
     }
     .pip-book{color:#fff4cf;line-height:1.42;font:16px/1.42 system-ui}
     .pip-cover{background:linear-gradient(125deg,#fbebbb,#ffdda0);border:2px solid #ffcf74;color:#412616;border-radius:20px;box-shadow:0 4px #442616;padding:14px 18px;display:flex;gap:18px;align-items:center}
@@ -396,7 +426,7 @@
   <button id="reset" hidden>Start over (clear saved progress)</button>
   <dialog id="atlas-view" aria-label="Chapter islands">
     <header><button id="atlas-back">‹ Back</button><aside>Arrows / stick to walk · Swipe / bumpers to travel · Enter / A to play</aside><select id="atlas-world" aria-label="Travel to a world"></select><button id="atlas-dest" title="N / Y">Next adventure</button><button id="atlas-music" aria-pressed="false">♫ Music</button><span id="atlas-number"></span></header>
-    <div class="sea"><div id="atlas-marker"></div><canvas id="atlas-sea" tabindex="0" aria-label="Walk between chapters with arrow keys"></canvas></div>
+    <div class="sea"><div id="atlas-marker"></div><div hidden role="status" id="atlas-flock"></div><canvas id="atlas-sea" tabindex="0" aria-label="Walk between chapters with arrow keys"></canvas></div>
     <footer><button id="atlas-prev" aria-label="Previous island">◀</button>
       <article aria-live="polite"><div id="atlas-name"></div><div id="atlas-task"></div></article>
       <button id="atlas-play">Play</button><button id="atlas-next" aria-label="Next island">▶</button></footer>
@@ -882,11 +912,106 @@
           [1,4,7].map(j=>'<circle cx="'+dots[j][0]+'" cy="'+dots[j][1]+'" r="8" stroke="#fff6ce" stroke-width="3" fill="#ffb123"/>').join('')+'</svg>';
       }
       let outingPage=0;
+      function gamePicture(key){
+        const sky=(air,land,scene)=>'<svg viewBox="0 0 180 106" aria-hidden="true"><rect width="180" height="106" fill="'+air+'"/><circle cx="145" cy="26" r="18" fill="#fff7c4"/><path fill="'+land+'" d="M0 68Q35 49 87 65T180 56V106H0Z"/>'+scene+'</svg>';
+        const line=(path,color,width)=>'<path fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" d="'+path+'"/>';
+        const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+        const ivory='#fff2c8',amber='#ffbe38',cedar='#693729',ink='#26364b';
+        const pot=(x,y,s,c)=>'<g transform="translate('+x+' '+y+') scale('+s+')"><path fill="'+c+'" d="M-16-60H16Q11-52 19-44Q33-19 17 0H-17Q-33-19-19-44Q-11-52-16-60Z"/>'+line('M-16-60H16M-20-17H20',cedar,6)+line('M-20-37L-10-26 0-37 10-26 20-37',ivory,5)+'</g>';
+        switch(key){
+          case 'locust':return sky('#8acebc','#317554',
+            line('M58 85L36 65L67 66M115 81L146 63L110 52',ink,7)+
+            '<ellipse cx="75" cy="61" rx="48" ry="20" fill="#548d37"/><ellipse cx="75" cy="56" rx="38" ry="14" fill="#8ec744"/>'+
+            line('M106 32L95 11M119 34L138 12',ink,5)+dot(95,11,5,amber)+dot(138,12,5,amber)+
+            dot(114,49,24,'#a9dc51')+dot(109,43,8,ink)+dot(127,43,7,ink)+dot(111,41,3,ivory)+dot(129,41,3,ivory)+line('M111 57Q117 64 125 56',ink,3));
+          case 'scroll':return sky('#ea995f','#6b4361',
+            '<path fill="#3e304c" d="M0 77L26 46L58 80L90 44L128 80L157 55L180 81V106H0Z"/>'+
+            '<g transform="rotate(-11 83 55)"><path fill="#ffe3a5" d="M47 22H121V87H47Z"/>'+
+            line('M37 21H131M37 86H131',cedar,12)+line('M42 19H126M42 84H126',amber,5)+
+            line('M58 68L66 58M74 52L84 54M91 51L99 42',ink,4)+dot(106,39,13,'#ce4036')+
+            '<path fill="#ffeab4" d="M106 31L113 39L106 47L99 39Z"/></g>');
+          case 'pots':return sky('#99dfca','#d0985c',pot(46,82,.86,'#bc562a')+pot(127,80,.8,'#287578')+pot(87,95,1.22,'#e97833'));
+          case 'flock':return sky('#95d3df','#6ca344',line('M13 59H166M28 38V80M145 38V80','#ac6b44',8)+line('M67 67V88M104 67V88',ink,9)+[[54,52],[77,37],[102,40],[91,59],[70,61]].map(([x,y])=>dot(x,y,20,ivory)).join('')+dot(118,51,20,ink)+line('M96 42L135 39',ink,12)+dot(112,49,3,'white')+dot(126,49,3,'white'));
+          case 'caravan':return sky('#ffd87d','#c97547',line('M42 65L31 85M50 66L60 87M96 64L84 86M103 60L119 81',cedar,9)+'<path fill="#9b4927" d="M20 67Q25 37 46 42Q66 8 85 42Q106 53 109 25Q119 11 141 32L135 41L124 38Q126 68 102 69H41L34 57Z"/><path fill="#197f80" d="M51 42Q72 34 90 46V67H51Z"/>'+line('M55 54L63 61 71 54 79 61 87 54',ivory,4)+dot(122,27,3,ink));
+          case 'canyon':return sky('#f5a162','#b75937','<path fill="#a64d30" d="M0 35H22L34 80H0ZM152 54H180V90H138Z"/>'+line('M40 88V16H130V88M85 16V38',cedar,7)+line('M43 75H127','#146d75',13)+line('M58 75H67M92 75H101',ivory,13)+dot(85,58,7,cedar)+'<path stroke="#813a23" stroke-width="4" fill="#ffcf3c" d="M64 55Q70 52 71 38Q85 15 99 38Q99 52 106 55Z"/>');
+          case 'vault':return sky('#75b2d4','#5c695b','<path fill="#945438" d="M0 95H27V74H73V56H117V38H180V106H0Z"/>'+line('M26 74H72M72 56H117M117 38H179',ivory,7)+dot(56,31,24,'#cb6623')+dot(56,31,17,amber)+dot(56,31,10,ivory));
+          case 'harvest':return sky('#ffd882','#c77934',[42,84,126].map((x,j)=>'<g transform="translate('+x+' 94) rotate('+(j-1)*14+')">'+line('M0 0V-66',cedar,5)+[-20,-36,-52].map(y=>line('M-13 '+(y-13)+'l13 12 13-12','#b86222',10)).join('')+dot(0,-72,7,'#d4861e')+'</g>').join(''));
+          case 'treasure':return sky('#35355c','#1b3747',dot(85,54,49,'#ffb34c42')+line('M69 30V21Q85 1 101 21V30',ivory,5)+'<rect fill="#ffb836" x="61" y="31" width="48" height="48"/>'+line('M55 30H115M55 80H115M61 36V80M109 36V80',cedar,9)+dot(85,56,14,ivory));
+          case 'relay':return sky('#faab73','#c16348','<path fill="#8b4732" d="M0 45H56V106H0ZM119 72H180V106H119Z"/>'+line('M0 45H56M119 72H180',ivory,7)+dot(90,40,29,amber)+dot(90,40,18,'#b56137')+line('M83 40H96M92 33L99 40 92 47',ivory,5));
+          case 'fish':return sky('#88e1da','#19778a','<path d="M28 28L61 48Q103-2 149 50Q110 98 61 60L28 79Z" fill="#df652c"/><path d="M82 28Q65 48 84 72L99 74Q78 48 99 25Z" fill="#fff1c2"/>'+dot(123,45,6,ink)+line('M12 86Q38 75 66 86T121 86T180 86',ivory,5));
+        }
+      }
+      let pinSlot=0;
+      function badgeBook(host){
+        const medals=SQ.medals,book=medals.book(all);
+        let selected=null;
+        const root=document.createElement('div');root.className='medal-book';host.appendChild(root);
+        root.innerHTML='<div class="pinboard"><h2>Badge Book <small>'+book.filter(m=>m.earned).length+' / '+book.length+' earned</small></h2>'+
+          '<p>Pick a player. Open a badge for a clue or pin it beside your face.</p><div class="pinlist"></div></div>';
+        const players=root.querySelector('.pinlist'),cards=new Map();
+        function button(parent,html,action){
+          const b=document.createElement('button');b.className='nav';b.innerHTML=html;
+          b.onclick=()=>{focus(items().indexOf(b));action(b);};parent.appendChild(b);return b;
+        }
+        const pins=()=>medals.pins(all,pinSlot,book);
+        const pinned=m=>pins().some(a=>a.id===m.id);
+        function refresh(){
+          [...players.children].forEach((b,j)=>{
+            const row=medals.pins(all,j,book);
+            b.innerHTML='P'+(j+1)+[0,1,2].map(k=>'<i>'+(row[k]?medals.art(row[k],true):'')+'</i>').join('');
+            b.setAttribute('aria-label','Player '+(j+1)+' · '+(row.map(m=>m.name).join(', ')||'No pins'));
+            b.setAttribute('aria-pressed',j===pinSlot);
+          });
+          for(const [m,b] of cards){
+            b.setAttribute('aria-expanded',selected===m);
+            b.classList.toggle('pinned',pinned(m));
+          }
+        }
+        function detail(m,moveToAction){
+          root.querySelector('.medal-detail')?.remove();selected=m;refresh();
+          if(!m)return;
+          const card=cards.get(m),panel=document.createElement('div');
+          panel.className='medal-detail';panel.setAttribute('role','status');
+          card.closest('.medal-page').appendChild(panel);
+          const hint=document.createElement('div');
+          hint.textContent=m.hint;panel.appendChild(hint);
+          if(m.earned){
+            if(!pinned(m)&&pins().length===3)hint.textContent+=' Unpin one of P'+(pinSlot+1)+'’s three badges first.';
+            else button(panel,(pinned(m)?'Unpin P':'Pin to P')+(pinSlot+1),()=>{
+              if(!medals.pin(pinSlot,m.id)){hint.textContent='Reopen the book to check your pins.';return;}
+              all=SQSave.read();detail(m,false);
+              focus(items().indexOf(card));
+            });
+          }
+          if(m.href){
+            const go=document.createElement('a');go.className='nav';go.href=m.href;
+            go.textContent=m.earned?'Play again':'Try it';panel.appendChild(go);
+          }
+          const action=panel.querySelector('.nav');
+          if(moveToAction&&action)focus(items().indexOf(action));
+          else if(moveToAction)panel.scrollIntoView?.({block:'nearest'});
+        }
+        for(let j=0;j<4;j++)button(players,'',()=>{pinSlot=j;detail(null);});
+        for(let n=0;n<book.length;n+=3){
+          const trio=book.slice(n,n+3),section=document.createElement('section');
+          section.className='medal-page';
+          section.innerHTML='<h3>'+trio[0].section+'<small>'+trio.filter(m=>m.earned).length+' / '+trio.length+'</small></h3><div class="medal-row"></div>';
+          root.appendChild(section);
+          for(const m of trio){
+            const b=button(section.lastElementChild,medals.art(m)+'<b>'+m.name+'</b><small>'+(m.earned?'✓ Earned':m.total===1?'Clue':m.got+' / '+m.total)+'</small>',()=>detail(selected===m?null:m,true));
+            b.classList.toggle('won',m.earned);b.dataset.medal=m.id;cards.set(m,b);
+          }
+        }
+        refresh();
+      }
       function outings(){
         const host=document.getElementById('outing-list'),tab=document.getElementById('outing-tabs');
-        tabs(tab,['Camp','Team games','Secret trails','Pip’s book'],outingPage,j=>{outingPage=j;outings();});
+        const pages=['Camp','Team games','Secret trails','Pip’s book'];
+        if(window.SQ_BUILD?.edition!=='demo')pages.push('Badge Book');
+        tabs(tab,pages,outingPage,j=>{outingPage=j;outings();});
         host.innerHTML='';
         if(outingPage===3){pipBook(host);return;}
+        if(outingPage===4){badgeBook(host);return;}
         const chapters=SQ.chapters();
         function card(url,name,text,art,allowed=true){
           const a=document.createElement(allowed?'a':'div');
@@ -896,7 +1021,8 @@
             const q=new URL(url,location.href).searchParams;
             a.dataset.return=q.get('game')||q.get('trail')||(q.has('cup')?'cup':q.has('camp')?'camp':q.has('adventure')?'ark':'yard');
           }
-          a.innerHTML=(typeof art==='string'?trailPicture(art):illustration(art))+'<div><b></b><small></small></div>';
+          const game=url.startsWith('practice.html?secret=')?new URL(url,location.href).searchParams.get('secret'):url.startsWith('practice.html?game=')&&new URL(url,location.href).searchParams.get('game');
+          a.innerHTML=((game&&gamePicture(game))||(typeof art==='string'?trailPicture(art):illustration(art)))+'<div><b></b><small></small></div>';
           a.querySelector('b').textContent=name;a.querySelector('small').textContent=text;
           host.appendChild(a);
         }
@@ -904,6 +1030,16 @@
           const count=Object.values(all.trails||{}).filter(t=>t?.done).length;
           card('practice.html?camp=1','Visit our campsite',count+' / '+chapters.length+' keepsakes · Visit Pip, try Story steps, play music or see the gallery',4);
           if(window.SQ_BUILD?.edition!=='demo'){
+            if(all.arcade?.locust?.found===true){
+              const rec=all.arcade.locust;
+              card('practice.html?secret=locust','The Hungry Locust',rec.done?'Best '+(Number.isInteger(rec.best)?rec.best:0)+'/3 birds · Costume beside the sunflower':'Eat leaves together. Find golden fruit to chase the birds.',1);
+              host.lastElementChild.dataset.return='locust';
+            }
+            if(all.arcade?.scroll?.found===true){
+              const rec=all.arcade.scroll;
+              card('practice.html?secret=scroll','The Lost Scroll',rec.done?'Best '+(Number.isInteger(rec.best)?rec.best:0)+'/12 ink drops · Golden sandals by the map':'Jump across the painted valley. Stamp all three seals.',3);
+              host.lastElementChild.dataset.return='scroll';
+            }
             const teams=SQ.cupWorlds(all),best=all.keepsakeCup?.best;
             card('practice.html?cup=1','Keepsake Cup',teams.length?
               'Kick for the glowing goal · '+teams.length+' of 8 worlds'+
@@ -915,7 +1051,7 @@
           if(ark&&window.SQ_BUILD?.edition!=='demo'){
             const open=!ark.classList.contains('locked');
             card('world-1-3-ark.html?adventure=1','The Great Ark Adventure',
-              open?'Long edition · Lead the parade, explore three decks and turn the ship’s winch.':'Finish the orchard to unlock this adventure.',1,open);
+              open?'Long edition · Explore three decks · '+SQ.ducks.found(all).length+'/7 toy ducks for the camp choir.':'Finish the orchard to unlock this adventure.',1,open);
           }
           if(SQ.night.pool(all).length>=2){
             const active=SQ.night.route(all);
@@ -937,7 +1073,7 @@
           for(const [key,name,id,rule] of SQ.games){
             const open=SQ.canVisit(id,all),r=all.games?.[key];
             const times=Object.entries(SQ.outing.records()?r?.best||{}:{}).map(([n,s])=>n+'P '+Number(s).toFixed(2)+' s');
-            card('practice.html?game='+key,(key===pick?(r?.week===SQ.week?'✓ Played this week · ':'★ This week · '):'')+name,open?rule+(key==='vault'&&Number.isInteger(r?.suns)&&r.suns>0&&r.suns<=8?' · Best '+r.suns+'/8 suns':'')+(r?.done?' · Finished '+r.plays+'×':'')+(times.length?' · '+times.join(' / '):''):'Finish '+chapters.find(c=>c.id===id).name,+id[0],open);
+            card('practice.html?game='+key,(key===pick?(r?.week===SQ.week?'✓ Played this week · ':'★ This week · '):'')+name,open?rule+(key==='canyon'&&Number.isInteger(r?.bells)&&r.bells>0&&r.bells<=6?' · Best '+r.bells+'/6 bells':'')+(key==='vault'&&Number.isInteger(r?.suns)&&r.suns>0&&r.suns<=8?' · Best '+r.suns+'/8 suns':'')+(r?.done?' · Finished '+r.plays+'×':'')+(times.length?' · '+times.join(' / '):''):'Finish '+chapters.find(c=>c.id===id).name,+id[0],open);
           }
           return;
         }
@@ -952,6 +1088,7 @@
           const open=SQ.canVisit(id,all),trail=all.trails?.[id];
           const found=!!trail?.done;
           const trophy=found?[trail.ribbon?'Ribbon':'',trail.teamStar?'Team star':''].filter(Boolean):[];
+          if(id==='1-3'&&found)trophy.push(trail.wind?'Wind pin · Kites at the camp dove':'Try the wind hoops');
           if(id==='3-4'&&found)trophy.push(trail.pearl===2?'Gold pearl':trail.pearl===1?'Pearl':'Try Pearl Run');
           const label=found?['Keepsake at camp',...trophy].join(' · '):id==='3-4'?'Find the keepsake · Pearl Run on the right':'Find the hidden keepsake';
           card('practice.html?trail='+id,SQ.trailPaths[id][1],open?name+' · '+label:'Finish '+name,id,open);
@@ -1137,7 +1274,7 @@
         list.forEach(function (a, n) { a.classList.toggle('focus', n === i); });
         // When a touch is followed by a key, move native focus with the gold
         // outline. Otherwise the previously tapped filter gets a second ring.
-        if(panel==='outings'&&document.getElementById('trail-picks')&&
+        if(panel==='outings'&&document.querySelector('#trail-picks,.medal-book')&&
            document.activeElement?.closest?.('#outings .nav')&&document.activeElement!==list[i]){
           list[i].focus({preventScroll:true});
         }
@@ -1153,6 +1290,17 @@
       function move(dir) {                       // the tile grid is 2 wide; lists are 1 wide
         var list = items(); if (i < 0) return focus(0);
         if(!list[i])return focus(0);
+        if(panel==='outings'&&document.querySelector('.medal-book')){
+          const rows=[...document.querySelectorAll('.pinlist,.medal-row,.medal-detail')].map(r=>[...r.querySelectorAll('.nav')]).filter(r=>r.length);
+          const row=rows.findIndex(r=>r.includes(list[i]));
+          if(row>=0){
+            const col=rows[row].indexOf(list[i]),dx=dir==='left'?-1:dir==='right'?1:0;
+            if(dir==='up'&&!row)return focus(list.findIndex(el=>el.matches('#outing-tabs [aria-pressed=true]')));
+            const next=rows[row+(dx?0:dir==='up'?-1:1)];
+            if(next)focus(list.indexOf(next[Math.max(0,Math.min(col+dx,next.length-1))]));
+            return;
+          }
+        }
         // The trail rewards form one horizontal row between tabs and cards.
         const picks=document.getElementById('trail-picks');
         if(panel==='outings'&&picks){
@@ -1265,7 +1413,7 @@
         tiles.querySelectorAll('.tile:not(.extra)').forEach((el,j)=>{catalog.appendChild(el);el.querySelector('.ic').innerHTML=illustration(j+1);});
         tiles.querySelectorAll('.extra .ic').forEach((el,j)=>el.innerHTML=SQ.icon(['book','gear','heart','leaf'][j]));
         list.onclick=()=>{catalog.hidden=!catalog.hidden;list.setAttribute('aria-expanded',!catalog.hidden);focus(items().indexOf(catalog.hidden?list:catalog.firstChild));};
-        window.SQAtlas.connect(levels,title,atlasMusic,stopMapMusic,all.levels,next);
+        window.SQAtlas.connect(levels,title,atlasMusic,stopMapMusic,all.levels,next,get('gentle')==='1');
         document.getElementById('atlas-open').onclick=openAtlas;
       }
       var start = (location.hash.match(/^#w(\d)/) || [])[1];
@@ -1278,6 +1426,7 @@
       }
       const [target,card]=location.hash.slice(1).split('/');
       const sectionsForTrips=['outings','games','trails','pip'];
+      if(window.SQ_BUILD?.edition!=='demo')sectionsForTrips.push('badges');
       if(start)openWorld(start);
       else if(window.SQ&&(sectionsForTrips.includes(target)||target==='night')){
         outingPage=target==='night'?1:sectionsForTrips.indexOf(target);

@@ -114,6 +114,8 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
 // Only the practice page reads these parameters. Never trust a link to grant access.
 (function(){
   const query=new URLSearchParams(location.search),save=SQ.loadProgress(),chapters=SQ.chapters();
+  if(query.get('secret')==='locust'&&window.SQ_BUILD?.edition!=='demo')return hungryGarden(save);
+  if(query.get('secret')==='scroll'&&window.SQ_BUILD?.edition!=='demo')return enterPaperAdventure(save);
   const game=SQ.games.find(row=>row[0]===query.get('game'));
   const chapter=chapters.find(row=>row.id===query.get('trail'));
   const camp=query.has('camp'),S=SQ.state;
@@ -137,6 +139,11 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
   const complete=chapters.filter(c=>save.levels[c.id]?.done);
   const unlocked=Array.from(new Set([1,...complete.map(c=>+c.id[0])]));
   const actions=[],goals=[],l=LEVEL;
+  const canyonPosts=[0,4,8,3,-4,-8,-3,4,7,1,-6,-8,0,7,0];
+  function laneCenter(z){
+    const u=Math.max(0,Math.min(canyonPosts.length-1,(8-z)/12)),i=Math.floor(u),v=u-i;
+    return canyonPosts[i]+((canyonPosts[i+1]??canyonPosts[i])-canyonPosts[i])*v*v*(3-2*v);
+  }
   const state=l.outing={goals,actions,key,world,found:0,theme:!camp&&!game&&!cup?paths[key][2]:null};
   const roleReady=complete.some(c=>+c.id[0]>=6)||world>=6;
   Object.assign(l,{
@@ -177,7 +184,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         // Only nearby signs need text. Distant landmarks retain the colored flags.
         if(camp&&a)actions.push((dt,t,team)=>{
           const distance=Math.min(...team.map(p=>Math.hypot(p.pos.x-x,p.pos.z-z)));
-          const threshold=title==='Story steps'||title==='Family gallery'?5.4:2.55;
+          const threshold=title==='Story steps'||title==='Family gallery'||(title==='Hearth'&&state.duckChoir)?5.4:2.55;
           // Foreground garden boards can cover the action prompt by the cup.
           const garden=z===19&&Math.abs(x)===15;
           const nearGarden=!garden||team.some(p=>Math.abs(p.pos.x-x)<9&&p.pos.z>z-5.6);
@@ -873,6 +880,418 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           }
         });
       }
+      // A camp game with a fictional drummer. Watch a short phrase, then
+      // copy it at your own speed. Any sibling may answer the next beat.
+      function echoCircle(){
+        const x=-4.12,z=17.12;
+        const dancer=api.storyPerson(0x118785,0xfac359,1.44,{age:'child',skin:0xab6344,register:false});
+        dancer.position.set(x-1.34,.085,z-.1);api.add(dancer);
+        const focus=api.camZone({minX:x+4,maxX:x+3,minZ:z-2.5,maxZ:z+2.5,
+          height:5.2,back:7.9,focus:[x-.45,.26,z+1.08],pull:.61});
+        const actor=dancer.userData.storyActor;
+        const drum=state.echo={dancer,phase:'idle',round:0,step:0,hint:'',clock:0,
+          lit:save.campEcho===true,credit:[0,0,0,0],songs:0,contacts:0};
+        const tunes=[['drum','jump'],['jump','drum','drum'],['drum','jump','jump','drum']];
+        const colors=[0xff9653,0x52ded3,0xffd540],lamps=[];
+        const stage=new T.Group();stage.position.set(x,0,z);api.add(stage);
+        disc(0,.025,0,2.16,.046,0x8c4229,stage);
+        disc(0,.056,0,2.03,.033,0xf4c85d,stage);
+        disc(0,.078,0,1.92,.023,0xa73737,stage);
+        disc(0,.095,0,1.55,.022,0x267575,stage);
+        for(let j=0;j<16;j++){
+          const a=j*Math.PI/8;
+          box(Math.sin(a)*1.74,.105,Math.cos(a)*1.74,.22,.025,.22,0xffdb90,stage).rotation.y=a+Math.PI/4;
+        }
+        const shell=new T.Group();stage.add(shell);shell.position.set(-.68,.09,-.62);
+        disc(0,.38,0,.355,.76,0x993d25,shell);
+        for(const y of [.095,.705])disc(0,y,0,.389,.088,0xffbc43,shell);
+        const hide=disc(0,.79,0,.369,.085,0xffe6ad,shell);
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4;
+          const group=new T.Group();group.rotation.y=a;shell.add(group);
+          box(0,.4,.36,.036,.62,.035,0xffebb1,group).rotation.z=i%2?.45:-.45;
+        }
+        for(const d of [-1,1]){
+          disc(d*1.88,1.58,-1.63,.062,3.16,0x713f2c,stage);
+          orb(d*1.88,3.2,-1.63,.115,0xffba46,stage);
+        }
+        box(0,3.1,-1.63,3.8,.077,.08,0x713f2c,stage);
+        for(let j=0;j<3;j++){
+          const u=(j-1)*1.21;
+          const lamp=new T.Group();lamp.position.set(u,3.1,-1.63);stage.add(lamp);
+          disc(0,-.14,0,.022,.27,0x764124,lamp);
+          const shade=orb(0,-.48,0,.28,colors[j],lamp);shade.scale.y=1.19;
+          for(const h of [-.21,-.75])disc(0,h,0,.18,.072,0x794220,lamp);
+          const fringe=disc(0,-.91,0,.044,.22,0xfdb635,lamp);
+          lamps.push({lamp,shade,fringe});
+        }
+        const pad=api.interact({x,y:0,z,r:2.07,vRange:1.42,priority:3,
+          pose:'reach',poseAt:[x-.68,.94,z-.62],
+          available:p=>!p.riding&&!p.carriedBy&&!p.carrying&&!p.holding&&!p.seat,
+          label:()=>drum.phase==='idle'?'Play with Neri':drum.phase==='bow'?'High five Neri':'Tap the drum',
+          status:p=>drum.phase==='show'?drum.hint:
+            drum.phase==='copy'&&beat()==='jump'?jumpTip(p):
+            drum.phase==='bow'&&S.palmPairs?.some(pair=>pair.actor===dancer)?'High five!':
+            drum.phase==='bow'&&p&&Math.abs(Math.hypot(p.pos.x-dancer.position.x,p.pos.z-dancer.position.z)-1.34)>.42?'Stand in the middle of the rug':null,
+          use(p){
+            if(!p.onGround)return;
+            if(drum.phase==='idle'){drum.round=0;drum.credit.fill(0);show();return;}
+            if(drum.phase==='bow'){
+              if(!p.palmPair&&!api.highFive(p,dancer,()=>{drum.contacts++;api.bell(2);})){
+                api.toast('Stand on the middle of the rug.',1400);
+              }
+              return;
+            }
+            answer(p,'drum');
+          }
+        });
+        function jumpTip(p){
+          if(p?.device==='vpt')return 'Tap Jump!';
+          const button=p?.device==='kb1'?'Space':p?.device==='kb2'?'Enter':'A';
+          return 'Press '+button+' to jump!';
+        }
+        const near=p=>Math.hypot(p.pos.x-x,p.pos.z-z)<pad.r&&!p.riding&&!p.seat&&!p.carriedBy&&!p.carrying;
+        const beat=()=>tunes[drum.round]?.[drum.step];
+        const describe=a=>a==='drum'?'Drum':'Jump';
+        function text(h){if(h!==drum.hint){drum.hint=h;api.refreshHUD();}}
+        l.playHint=()=>drum.hint;
+        function show(){
+          drum.phase='show';drum.clock=.39;drum.step=0;drum.sample=null;
+          text('Watch Neri · '+(drum.round+1)+' of 3');
+        }
+        function sound(kind){
+          if(kind==='jump')api.bell(drum.round);
+          else {api.drumBeat(drum.round);drum.hit=.28;}
+        }
+        function copyHint(){
+          const pattern=tunes[drum.round].map((a,i)=>i<drum.step?'✓':describe(a));
+          text('Your turn · '+pattern.join('  '));
+        }
+        function answer(p,kind){
+          if(drum.phase!=='copy'||drum.wait>0||kind!==beat())return;
+          drum.wait=.17;drum.credit[p.slot]++;p.happyT=.68;
+          sound(kind);drum.step++;
+          if(drum.step<tunes[drum.round].length){copyHint();return;}
+          const i=drum.round;
+          if(!S.gentleMotion)api.puff(x+(i-1)*1.21,2.62,z-1.63,colors[i],6);
+          if(i<2){
+            drum.round++;show();drum.clock=.95;return;
+          }
+          drum.songs++;drum.phase='bow';drum.clock=6;
+          const stored=SQ.outing.lightDrums();
+          drum.lit=true;
+          text(stored?'Three lanterns lit!':'Lanterns lit for this visit');
+          SQ.outing.playPhrase(p.role.id,0,true);
+        }
+        l.onTakeoff=p=>{if(near(p)&&!p.holding)answer(p,'jump');};
+        actions.push((dt,t,team)=>{
+          const here=team.filter(near),quiet=S.gentleMotion;
+          drum.here=here.length>0;
+          // Ease into a closer view only if the whole group has come to play.
+          focus.minX=!quiet&&drum.phase!=='idle'&&here.length===team.length&&here.length?x-3:x+4;
+          drum.wait=Math.max(0,(drum.wait||0)-dt);
+          drum.hit=Math.max(0,(drum.hit||0)-dt);
+          drum.clock-=dt;
+          if((drum.phase==='bow'&&drum.clock<=0)||
+             (!team.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<3.4)&&drum.phase!=='idle')){
+            drum.phase='idle';drum.sample=null;drum.round=0;text('');
+          }
+          if(drum.phase==='show'&&drum.clock<=0){
+            if(drum.step===tunes[drum.round].length){
+              drum.phase='copy';drum.step=0;drum.sample=null;copyHint();
+            }else{
+              drum.sample=beat();sound(drum.sample);drum.step++;drum.clock=.78;
+              text('Neri · '+tunes[drum.round].slice(0,drum.step).map(describe).join('  '));
+            }
+          }
+          const showing=drum.phase==='show'&&drum.sample;
+          const k=showing?Math.sin(Math.PI*Math.max(0,Math.min(1,drum.clock/.78))):0;
+          const jump=showing==='jump',bow=drum.phase==='bow';
+          const hi=here.some(p=>p.palmPair?.actor===dancer);
+          dancer.position.y=.085+(quiet||!jump?0:k*.85);
+          if(!hi)dancer.rotation.y=showing==='drum'?2.18:.88;
+          api.posePerson(dancer,{dt,cheer:!hi&&(jump||bow),expression:bow||jump?'wonder':'listen'});
+          if(!hi&&showing==='drum'){
+            for(const a of actor.arms)a.rotation.x=-1.33-.73*k;
+          }else if(!hi&&drum.phase==='idle'&&here.length&&!quiet){
+            actor.arms[1].rotation.set(-2.32,0,.57+.24*Math.sin(t*5));
+          }
+          hide.material.emissive.setHex(drum.hit?0xffab24:0);
+          shell.scale.y=quiet?1:1-.1*drum.hit/.28;
+          lamps.forEach(({lamp,shade,fringe},j)=>{
+            const on=bow||j<drum.round||drum.phase==='idle'&&drum.lit;
+            shade.material.color.setHex(on?colors[j]:0x79553b);
+            shade.material.emissive.setHex(on?colors[j]:0).multiplyScalar(.57);
+            fringe.visible=on;lamp.rotation.z=quiet?0:Math.sin(t*2+j)*.056;
+          });
+        });
+      }
+
+      function canyonRide(){
+        // All riders share the same course. The strips bend away even on a
+        // miss, so a younger player can ride straight through and keep going.
+        const race=state.race={gates:[],bells:0,notes:[0,0,0,0],relays:0,hint:'',mounts:[]};
+        const teal=0x137e85,gold=0xffbe37,ivory=0xfff3cb;
+        const mounts=[0x158788,0xd34c32,0x744298,0x2e6aba];
+        for(let i=0;i<4;i++){
+          const f=api.follower({kind:'camel',x:(i-1.5)*3,z:17,ride:true,call:false,
+            waitForRider:true,rideSpeed:1.32,seat:1.45,cloth:mounts[i]});
+          f.mesh.rotation.y=Math.PI;race.mounts.push(f);
+        }
+        api.camZone({minX:-23,maxX:23,minZ:-171,maxZ:28,height:8.9,back:12.8});
+        // Keep the racing line on the ground, even across the rolling dunes.
+        // One continuous mesh per side avoids hundreds of separate markers.
+        for(const side of [-1,1]){
+          const points=[],indices=[],shades=[];
+          for(let j=0;j<=360;j++){
+            const z=15-j*.5,x=laneCenter(z)+side*4.04;
+            const tint=new T.Color(j%10<6?0xfdeaab:0xbf7340);
+            for(const d of [-1,1]){
+              const at=x+d*.113;
+              points.push(at,l.terrain(at,z)+.046,z);
+              shades.push(tint.r,tint.g,tint.b);
+            }
+            if(j){const i=j*2;indices.push(i-2,i-1,i,i,i-1,i+1);}
+          }
+          const geo=new T.BufferGeometry();geo.setIndex(indices);
+          geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+          geo.setAttribute('color',new T.Float32BufferAttribute(shades,3));
+          const line=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+          api.add(line);
+        }
+        // Batch palms, boulders and tufts by shape. A few mixed-size clusters
+        // make the middle valley read differently from the sandstone section.
+        const batches=new Map(),dummy=new T.Object3D();
+        function plant(shape,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+          if(!batches.has(shape))batches.set(shape,[]);
+          dummy.position.set(x,y,z);dummy.scale.set(w,h,d);
+          dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();
+          batches.get(shape).push([dummy.matrix.clone(),new T.Color(c)]);
+        }
+        function palm(x,y,z,s){
+          const bend=.12*Math.sin(z);
+          for(let i=0;i<7;i++)plant('wood',i%2?0xa06132:0xbe7c46,x+bend*i*s,y+(.29+i*.56)*s,z,.27*s,.74*s,.27*s,0,0,-bend*1.7);
+          const top=x+bend*6.5*s;
+          for(let i=0;i<9;i++){
+            const a=i*2.4+z,tilt=i%3===0?.46:.14;
+            const c=i%2?0x4b9434:0x82b636;
+            for(let j=0;j<2;j++){
+              const d=(.64+1.07*j)*s;
+              plant('leaf',c,top+Math.sin(a)*d,y+(3.93+tilt*.65)*s,z+Math.cos(a)*d,
+                (.45-j*.11)*s,.133*s,.94*s,j?.48:-tilt,a);
+            }
+            if(i<4)plant('stone',0x8a4225,top+Math.sin(a)*.29*s,y+3.65*s,z+Math.cos(a)*.29*s,.2*s,.31*s,.21*s);
+          }
+        }
+        for(let k=0;k<66;k++){
+          const z=19-k*2.8,d=k%2?1:-1,x=d*(11.8+Math.cos(k*7.1)*1.7),y=l.terrain(x,z);
+          if(Math.abs(x-laneCenter(z))<4.6)continue;
+          for(let i=0;i<3;i++){
+            const w=.21+.16*Math.cos(k+i*2);
+            plant('stone',i===1?0xc87949:0xe39964,x+i*.41,y+.05,z+i*.32,w,w*.71,w*.8,0,k);
+          }
+          for(let i=-1;i<=1;i++)plant('grass',i===0?0xb6c43d:0x808f32,x+i*.17,y+.23,z-.28,.15,.73,.15,.1,k,-i*.57);
+        }
+        for(const d of [-1,1]){
+          palm(d*9.7,0,15,1.14);
+          palm(d*12.8,0,17,.82);
+          const x=5.7*d,z=-161;
+          const friend=api.storyPerson(d>0?0x276f78:0xbc3e31,ivory,1.12,{beard:d>0});
+          friend.position.set(x,l.terrain(x,z),z);friend.rotation.y=-d*.61;api.add(friend);
+          actions.push((dt,t,team)=>{
+            friend.visible=team.some(p=>p.pos.z< -124);
+            if(friend.visible)api.posePerson(friend,{dt,cheer:true,expression:'wonder'});
+          });
+          for(let j=0;j<4;j++){
+            const X=d*(5.4+j*2.4),Z=-165.3-.55*j,h=l.terrain(X,Z);
+            plant('wood',0xc38759,X,h+1.44,Z,1.41,3.2,1.41);
+            plant('grass',j%2?teal:0xc83d2a,X,h+3.92,Z,1.83,2.3,1.83);
+            plant('wood',gold,X,h+5.16,Z,.062,.72,.062);
+          }
+        }
+
+        for(let j=0;j<16;j++){
+          const z=12-j*12;
+          for(const d of [-1,1]){
+            const x=d*(16.8+Math.cos(j*4+d)*2.1),y=l.terrain(x,z);
+            if(j>=5&&j<=9){
+              palm(x,y,z,1.14+.23*Math.sin(j+d));
+              palm(x-d*1.72,l.terrain(x,z+3.3),z+3.3,.79);
+              // A low spring rim with reeds, kept off the riding line.
+              for(let k=0;k<11;k++){
+                const a=k*2.4,rx=x+d*(1.35+Math.cos(a)*2.26),rz=z+Math.sin(a)*1.63;
+                const ry=l.terrain(rx,rz);
+                plant('stone',k%2?0xb77c52:0xffcf7b,rx,ry+.084,rz,.58,.26,.52,0,a);
+                if(k%3)plant('grass',0x678327,rx,ry+.44,rz,.16,1.19,.18,.11,a,.23);
+              }
+              plant('leaf',0x36bec3,x+d*1.35,y+.053,z,2.41,.11,1.81,-Math.atan((l.terrain(x,z+.3)-l.terrain(x,z-.3))/.6));
+              continue;
+            }
+            const h=2.7+Math.sin(j*3.7+d)*1.6;
+            for(let k=0;k<3;k++){
+              const rock=mesh(new T.CylinderGeometry(3.4-k*.63,4.1-k*.63,h,7),
+                [0xb66137,0xd07c43,0xedaa60][k],x+k*d*.27,y+h*(k-.1)-.46,z);
+              rock.rotation.y=j*2.3;
+              rock.scale.z=.83+.29*Math.cos(j*1.2+d);
+              const ledge=mesh(new T.CylinderGeometry(3.74-k*.63,3.87-k*.63,.23,7),
+                0xffc477,x+k*d*.27,rock.position.y+h*.32,z);
+              ledge.rotation.y=rock.rotation.y;ledge.scale.z=rock.scale.z;
+            }
+          }
+        }
+        const shapes={leaf:new T.DodecahedronGeometry(1),stone:new T.IcosahedronGeometry(1),wood:new T.CylinderGeometry(.85,1,1,8),grass:new T.ConeGeometry(1,1,7)};
+        for(const [name,rows] of batches){
+          const grove=new T.InstancedMesh(shapes[name],new T.MeshLambertMaterial(),rows.length);
+          rows.forEach(([m,c],i)=>{grove.setMatrixAt(i,m);grove.setColorAt(i,c);});
+          grove.frustumCulled=false;grove.castShadow=grove.receiveShadow=true;
+          api.add(grove);
+        }
+        const posts=canyonPosts;
+        const jumps=[1,3,5,7,10,12];
+        for(const [j,x] of posts.entries()){
+          const z=8-12*j,y=l.terrain(x,z),tone=jumps.indexOf(j),last=j===posts.length-1;
+          const pair=new T.Group();api.add(pair);pair.position.set(x,y,z);
+          const edge=last?0xcd4434:tone>=0?teal:0x9a5c3e;
+          const flags=[];
+          for(const d of [-1,1]){
+            const px=d*3.16;
+            disc(px,2.52,0,.091,5.04,0x754631,pair);
+            disc(px,.31,0,.27,.62,edge,pair);
+            disc(px,.69,0,.21,.16,ivory,pair);
+            orb(px,5.1,0,.2,gold,pair);
+            const wing=new T.Group();pair.add(wing);wing.position.set(px,4.39,0);
+            const flag=box(d*.69,0,0,1.4,1.05,.09,edge,wing);
+            box(d*.62,0,0,.5,.5,.118,ivory,wing).rotation.z=Math.PI/4;
+            flags.push({wing,flag,d});
+          }
+          const active=new T.Group();pair.add(active);
+          for(const d of [-1,1]){
+            const strip=box(d*1.59,4.94,0,3.23,.26,.14,gold,active);strip.rotation.z=d*.085;
+            const tip=box(d*2.93,1.72,0,.24,2.12,.21,gold,active);
+            tip.material.emissive.setHex(0x905608);
+          }
+          const sun=mesh(new T.OctahedronGeometry(.51),gold,0,4.87,0,active);
+          sun.material.emissive.setHex(0x994400);
+          const gate={j,x,y,z,tone,flags,pair,sun,lit:false,users:0,relay:0};
+          race.gates.push(gate);
+          if(tone>=0){
+            const bar=gate.bar=new T.Group();bar.position.y=.095;pair.add(bar);
+            for(let k=0;k<9;k++)box((k-4)*.67,.4,0,.67,.67,.11,k%2?ivory:teal,bar);
+            const bell=gate.bell=new T.Group();pair.add(bell);bell.position.set(0,4.66,0);
+            disc(0,-.22,0,.051,.47,0x835233,bell);
+            mesh(new T.CylinderGeometry(.17,.386,.58,12),gold,0,-.66,0,bell);
+            disc(0,-.96,0,.41,.084,ivory,bell);orb(0,-1.09,0,.13,0x87491e,bell);
+            for(let k=0;k<3;k++){
+              const at=z+3.9+k*.83;
+              const mark=box(x,l.terrain(x,at)+.044,at,4.7-k*.63,.052,.27,k===1?ivory:teal);
+              mark.rotation.x=-Math.atan((l.terrain(x,at+.25)-l.terrain(x,at-.25))*2);
+            }
+          }
+          if(last){
+            for(let k=0;k<13;k++){
+              const tile=box((k-6)*.48,4.38,0,.48,.45,.1,k%2?ivory:edge,pair);
+              tile.rotation.z=Math.sin(k)*.05;
+            }
+          }
+          gate.goal=add(x,y,z,active,p=>p.riding&&Math.abs(p.pos.z-z)<1.98&&Math.abs(p.pos.x-x)<3.27,true);
+          gate.goal.onWin=p=>{
+            gate.first=p.slot;gate.users|=1<<p.slot;
+            gate.relay=2.6;
+            for(const {flag} of flags)flag.material.color.setHex(0x45964e);
+            if(tone<0)return;
+            if(p.onGround||p.pos.y-l.terrain(p.pos.x,p.pos.z)<.42){
+              // Soft brush against a cloth hurdle. No damage, no dismount.
+              p.vel.x*=.43;p.vel.z*=.43;
+            }else ring(gate,p);
+          };
+        }
+        // If someone rejoins farther down the course, bring a free camel to
+        // them. Reserve nearby mounts for players still choosing at the start.
+        function roundUp(team,dt){
+          const walkers=team.filter(p=>!p.riding&&!p.carriedBy&&!p.carrying);
+          if(!walkers.length)return;
+          // At the start let everyone choose their own saddle, even when four
+          // spawn positions put two riders closer to the same middle camel.
+          if(!state.found&&walkers.every(p=>p.pos.z>=12&&Math.abs(p.pos.x)<8)&&
+             race.mounts.every(f=>f.rider||f.pos.z>=12))return;
+          const free=race.mounts.filter(f=>!f.rider&&f.state==='idle');
+          const distance=(p,f)=>Math.hypot(p.pos.x-f.pos.x,p.pos.z-f.pos.z);
+          const waiting=[];
+          for(const p of walkers){
+            free.sort((a,b)=>distance(p,a)-distance(p,b));
+            if(free.length&&distance(p,free[0])<5.6&&!free[0].returning)free.shift();
+            else waiting.push(p);
+          }
+          for(const p of waiting){
+            free.sort((a,b)=>distance(p,a)-distance(p,b));
+            const f=free.shift();if(!f)continue;
+            const tx=p.pos.x+(p.pos.x>0?-1.15:1.15),tz=p.pos.z;
+            if(distance(p,f)>22){
+              f.pos.set(tx,0,tz+(tz>18?-7:7));
+              f.pos.y=l.terrain(tx,f.pos.z);
+            }
+            const dx=tx-f.pos.x,dz=tz-f.pos.z,d=Math.hypot(dx,dz);
+            const k=Math.min(1,dt*17/Math.max(.01,d));
+            f.pos.x+=dx*k;f.pos.z+=dz*k;f.returning=d>.27;
+            f.mesh.rotation.y=f.returning?Math.atan2(dx,dz):Math.PI;
+          }
+        }
+        function ring(gate,p){
+          if(gate.lit)return;
+          gate.lit=true;race.bells++;race.notes[p.slot]++;
+          gate.chime=.84;p.happyT=.67;
+          gate.bell.children[1].material.emissive.setHex(0xffa409);
+          api.bell(gate.tone%3);
+          if(!S.gentleMotion)api.puff(gate.x,gate.y+3.5,gate.z,0xffc745,7);
+          if(race.bells===6)api.toast('Six bells! Finish for a singing camel at camp.',2750);
+        }
+        l.playHint=()=>race.hint;
+        actions.push((dt,t,team)=>{
+          const still=S.gentleMotion;
+          roundUp(team,dt);
+          for(const gate of race.gates){
+            const {goal,j,flags,pair,z,x}=gate;
+            pair.visible=team.some(p=>Math.abs(p.pos.z-z)<56)&&
+              !(goal.got&&!S.camOrbitYaw&&team.every(p=>p.pos.z<z-2.7));
+            gate.relay=Math.max(0,gate.relay-dt);
+            if(!pair.visible){if(goal.got)gate.cleared=true;continue;}
+            const current=j===state.found;
+            if(current&&!still)gate.sun.rotation.y=t*2.45;
+            for(const {wing,d} of flags){
+              wing.rotation.y=still?0:d*(.16+.21*Math.sin(t*4+j));
+              wing.rotation.z=still?0:d*(goal.got?.33:.067*Math.cos(t*5+j));
+            }
+            if(!gate.bell)continue;
+            if(gate.chime)gate.chime=Math.max(0,gate.chime-dt);
+            gate.bell.rotation.z=still||!gate.chime?0:gate.chime*Math.sin(gate.chime*15);
+            if(goal.got){
+              gate.bar.rotation.x=still?-Math.PI/2:Math.max(-Math.PI/2,gate.bar.rotation.x-dt*8);
+              if(!team.some(p=>p.slot===gate.first&&Math.abs(p.pos.z-z)<2.3))gate.cleared=true;
+              for(const p of team){
+                if(!p.riding||Math.abs(p.pos.x-x)>3.27||Math.abs(p.pos.z-z)>1.98)continue;
+                // A friend may ring a missed bell. Each trailing rider gets
+                // just one tow from this gate, never an extra goal.
+                if(!gate.lit&&(p.slot!==gate.first||gate.cleared)&&!p.onGround&&p.pos.y-l.terrain(p.pos.x,p.pos.z)>.42)ring(gate,p);
+                if(!gate.relay||gate.users&(1<<p.slot))continue;
+                gate.users|=1<<p.slot;race.relays++;
+                p.riding.gallop=Math.max(.64,p.riding.gallop);
+                p.riding.drafting=true;p.happyT=.62;api.bell((gate.tone+1)%3);
+                if(!still)api.puff(p.pos.x,p.pos.y+.48,p.pos.z,0x84ffff,5);
+              }
+            }
+          }
+          const lead=team.find(p=>p.riding),g=race.gates[state.found];
+          const keyHint=lead?.device==='kb1'?'V':lead?.device==='kb2'?'Comma':lead?.device?.startsWith('gp')?'Double-tap X':'Trick';
+          const missed=g&&lead&&team.filter(p=>p.riding).every(p=>p.pos.z<g.z-2.3);
+          const msg=!lead?'Choose a camel':missed?'Turn back to gate '+(g.j+1):
+            g?.tone>=0?'Jump at the blue stripes':
+            lead.riding.gallop?(lead.riding.drafting?'Together!':'Gallop!'):keyHint+' to gallop';
+          const hint=msg+' · Bells '+race.bells+'/6';
+          if(hint!==race.hint){race.hint=hint;api.refreshHUD();}
+        });
+
+      }
+
       function arch(x,z,c){
         const g=new T.Group();g.position.set(x,0,z);api.add(g);
         for(const d of [-1,1]){disc(d*2.7,2,0,.12,4,0x865332,g);orb(d*2.7,4.16,0,.22,c,g);}
@@ -921,6 +1340,160 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           a.mesh.position.y=a.platform.top-.18;
         }));
       }
+      // The wind pin unlocks a toy at the dove pedestal. This is separate
+      // from the wearable glider so it never takes over movement or jumps.
+      function kiteSpools(x,z){
+        const kites=state.kites=[];
+        const palette=[0x1387d6,0xd94264,0x259971,0x8a48c7];
+        for(let i=0;i<4;i++){
+          const spool=disc(x+(i-1.5)*.31,1.17,z+.68,.113,.31,palette[i]);
+          for(const h of [-.16,.16])disc(0,h,0,.15,.044,0xf5b447,spool);
+        }
+        function kite(slot){
+          const root=new T.Group(),sail=new T.Group(),ribbons=[];
+          root.add(sail);api.add(root);
+          const fabric=palette[slot],gold=0xffca49;
+          const nose=new T.Vector3(0,.85,0),tip=new T.Vector3(0,-.94,0),hub=new T.Vector3(0,.17,.17);
+          for(const side of [-1,1]){
+            const edge=new T.Vector3(side*.74,.17,0);
+            for(const end of [nose,tip]){
+              const g=new T.BufferGeometry().setFromPoints([edge,hub,end]);g.computeVertexNormals();
+              const painted=(end===nose)===(side===1);
+              const face=mesh(g,painted?fabric:0xfff3c9,0,0,0,sail);
+              face.material.side=T.DoubleSide;
+              face.material.emissive.setHex(painted?fabric:0xffe9be).multiplyScalar(.21);
+              face.castShadow=false;
+            }
+          }
+          box(0,-.04,.03,.038,1.81,.04,0xc78a44,sail);
+          box(0,.17,.04,1.51,.045,.05,0xc78a44,sail);
+          orb(0,.17,.18,.1,gold,sail);
+          let link=sail;
+          for(let i=0;i<5;i++){
+            const bow=new T.Group();bow.position.y=i?-.21:-.94;link.add(bow);
+            box(0,-.105,0,.022,.224,.025,0xffe8b4,bow);
+            if(i%2===0)for(const side of [-1,1]){
+              const knot=mesh(new T.ConeGeometry(.082,.162,4),i===2?gold:fabric,side*.081,-.21,0,bow);
+              knot.rotation.z=side*Math.PI/2;
+            }
+            ribbons.push(bow);link=bow;
+          }
+          const g=new T.BufferGeometry(),line=new T.BufferAttribute(new Float32Array(13*3),3);
+          g.setAttribute('position',line);
+          const string=new T.Line(g,new T.LineBasicMaterial({color:0xfff1ba,opacity:.76,transparent:true,depthWrite:false}));
+          string.frustumCulled=false;root.add(string);
+          return {root,sail,ribbons,line,raised:false,loops:0,flight:0,loop:0};
+        }
+        spot(x,z,p=>kites[p.slot]?.raised?'Reel in kite':'Fly a kite',p=>{
+          const k=kites[p.slot]||(kites[p.slot]=kite(p.slot));
+          k.raised=!k.raised;k.loop=0;k.flight=0;k.root.visible=k.raised;
+          k.grounded=p.onGround;k.sail.position.copy(p.pos);k.sail.position.y+=2.35;
+          p.happyT=.7;api.sfx('pop');
+          if(k.raised)api.toast('Run and jump for a loop! Return here to reel in.',2600);
+        });
+        actions.push((dt,t,team)=>{
+          kites.forEach((k,i)=>{
+            const p=S.players[i];
+            if(!p.joined)k.raised=false;
+            k.root.visible=k.raised&&team.includes(p)&&!p.bubble&&!p.carriedBy&&!p.seat&&!p.riding;
+            if(!k.root.visible){k.loop=0;k.grounded=false;return;}
+            const speed=Math.min(1,Math.hypot(p.vel.x,p.vel.z)/9);
+            if(!k.loop&&k.grounded&&!p.onGround&&p.vel.y>3&&speed>.44){
+              k.loop=.94;k.loops++;p.happyT=.6;
+              api.bell((k.loops-1+i)%3);
+            }
+            k.grounded=p.onGround;
+            k.loop=Math.max(0,k.loop-dt);
+            const still=S.gentleMotion,turn=still||!k.loop?0:2*Math.PI*(1-k.loop/.94);
+            k.flight+=(speed-k.flight)*Math.min(1,dt*3.7);
+            const d=i%2?1:-1,q=k.sail.position;
+            const wind=still?0:Math.sin(t*1.56+i)*.37;
+            const blend=still?1:Math.min(1,dt*5.5);
+            const dx=d*(2.55+i*.22)+wind-.11*p.vel.x;
+            const dz=-.84-.16*p.vel.z;
+            q.x+=(p.pos.x+dx+d*Math.sin(turn)*1.24-q.x)*blend;
+            q.y+=(p.pos.y+3.52+k.flight*1.47+(1-Math.cos(turn))*.72-q.y)*blend;
+            q.z+=(p.pos.z+dz-q.z)*blend;
+            k.sail.rotation.set(-.24,.18*d,-d*turn-.15*d-wind*.33);
+            for(let j=0;j<k.ribbons.length;j++){
+              const link=k.ribbons[j];
+              link.rotation.z=still?0:.38*Math.sin(t*5.8-j*.71)+.09*d;
+              link.rotation.x=still?0:.19*Math.cos(t*3-j*.55);
+            }
+            for(let j=0;j<13;j++){
+              const v=j/12;
+              k.line.setXYZ(j,(p.pos.x+d*.36)*(1-v)+v*q.x,
+                (p.pos.y+.94)*(1-v)+v*q.y-v*(1-v)*(1.7-k.flight),
+                p.pos.z*(1-v)+v*q.z);
+            }
+            k.line.needsUpdate=true;
+          });
+        });
+      }
+      function windWharf(){
+        // A dry, level return in either direction. No collision on the gates.
+        const lane=state.wind={lit:0,gates:[],hint:'',credit:[0,0,0,0]};
+        const x=-15.8;
+        platform(x,.17,4,4.75,28,0x96592f);
+        for(const side of [-1,1]){
+          box(x+side*2.22,.18,4,.12,.025,27.9,0xffce68);
+          for(let j=0;j<6;j++){
+            const z=16-j*5;
+            disc(x+side*2.23,.32,z,.15,.7,0x885238);
+            disc(x+side*2.23,.59,z,.164,.09,0xffdf91);
+          }
+        }
+        const ramp=box(-13.1,.095,16,1.13,.08,3.5,0xbc824f);
+        ramp.rotation.z=-.113;
+        sign(-18.25,.17,16.2,'Wind pin','Dash through 3');
+        for(const [j,z] of [11.75,3.75,-4.25].entries()){
+          const frame=new T.Group();frame.position.set(x,2.52,z);api.add(frame);
+          const rim=mesh(new T.TorusGeometry(1.89,.094,8,36),0x33d8bd,0,0,0,frame);
+          rim.material.emissive.setHex(0x086c61);
+          const rotor=new T.Group();rotor.position.y=1.9;frame.add(rotor);
+          const gold=orb(0,0,.14,.135,0xffba31,rotor);
+          for(let k=0;k<5;k++){
+            const blade=new T.Group();rotor.add(blade);blade.rotation.z=k*2*Math.PI/5;
+            const sail=box(.087,.37,.06,.245,.58,.065,k%2?0xf2fcdf:0xff9e53,blade);
+            sail.rotation.z=-.31;sail.rotation.y=.38;
+          }
+          box(0,-1.89,0,.64,.17,.3,0xffd05b,frame);
+          const sides=[];
+          for(const side of [-1,1]){
+            sides.push(box(1.89*side,-1.14,0,.12,2.51,.15,0x2a5a63,frame));
+            disc(x+side*1.89,.42,z,.245,.5,0x3e766d);
+            const trim=box(side*.24,.2,z+2.25,.16,.03,.77,0xfff1c6);
+            trim.position.x+=x;trim.rotation.y=.77*side;
+          }
+          const mark=mesh(new T.TorusGeometry(.44,.047,5,18),0xfad36c,x,.22,z+2.25);
+          mark.rotation.x=Math.PI/2;
+          lane.gates.push({z,j,frame,rim,rotor,gold,mark,sides,lit:false});
+        }
+        l.playHint=()=>lane.hint;
+        actions.push((dt,t,team)=>{
+          for(const gate of lane.gates){
+            if(!S.gentleMotion)gate.rotor.rotation.z-=dt*(gate.lit?2.7:.32);
+            if(gate.lit)continue;
+            const p=team.find(p=>p.windTime>0&&p.armor.sandals&&!p.onGround&&
+              Math.abs(p.pos.z-gate.z)<.59&&Math.abs(p.vel.z)>3&&
+              Math.hypot(p.pos.x-x,p.pos.y+.75-2.52)<2.02);
+            if(!p)continue;
+            gate.lit=true;lane.credit[p.slot]++;
+            gate.rim.material.color.setHex(0xffba31);gate.rim.material.emissive.setHex(0xad5111);
+            gate.gold.material.emissive.setHex(0xffc13d);
+            gate.mark.material.color.setHex(0x50e6c9);
+            for(const o of gate.sides)o.material.color.setHex(0xffc15a);
+            api.bell(lane.lit++);p.happyT=.6;
+            if(!S.gentleMotion)api.puff(x,2,gate.z,0xffe589,9);
+            if(lane.lit===3)api.toast('Wind pin! Finish, then visit the dove at camp.',2500);
+          }
+          const nearby=team.filter(p=>p.pos.x< -12.15&&p.pos.z> -10&&p.pos.z<19);
+          const hint=!nearby.length?'':lane.lit===3?'Wind pin ✓ · Find the three lights':
+            !nearby.some(p=>p.armor.sandals)?'Get sandals at the two gold pads':
+            'Aim and jump twice · Wind '+lane.lit+'/3';
+          if(lane.hint!==hint){lane.hint=hint;api.refreshHUD();}
+        });
+      }
       function supply(x,z,piece,title){
         // Light the two step stones in either order. One solved puzzle unlocks all copies.
         const locks=[];
@@ -944,10 +1517,11 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         actions.push((dt,t)=>model.rotation.y=t);
         spot(x,z,()=>locks.every(l=>l.on)?title:'Jump on the two gold pads',p=>{
           if(!locks.every(l=>l.on)){api.toast('Jump onto both gold pads beside the stand.',2200);return;}
-          SQ.outing.equip(p,piece);api.sfx('pickup');api.toast(title,1700);
+          SQ.outing.equip(p,piece);api.sfx('pickup');
+          api.toast(state.wind?'Jump twice to dash through the hoops on the left!':title,state.wind?3100:1900);
         });
       }
-      if(!['reef','cave','roof','arch'].includes(state.theme))for(let j=0;j<(camp?6:7);j++)for(const d of [-1,1])api.tree(d*(18+j%2),19-j*7,.86+.12*(j%3));
+      if(key!=='canyon'&&!['reef','cave','roof','arch'].includes(state.theme))for(let j=0;j<(camp?6:7);j++)for(const d of [-1,1])if(key!=='1-3'||d===1||j>4)api.tree(d*(18+j%2),19-j*7,.86+.12*(j%3));
       if(cup){
         keepsakePitch({T,api,S,state,actions,worlds,keepsakes,carving,mesh,box,disc,orb});
         return;
@@ -1106,6 +1680,52 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
             api.players().forEach(p=>p.happyT=2);
           },1.6);
         }
+        // Toys from the optional three-deck game make a playable scale.
+        // Run along them like a keyboard or conduct them as an ensemble.
+        const duckIds=SQ.ducks.found(save);
+        if(duckIds.length){
+          const choir=state.duckChoir={toys:[],beat:0,at:0,playing:false};
+          const tune=[0,2,3,5,4,3,2,null,1,2,3,4,3,1,0,null,0,2,3,5,6,5,4,2,3,null,1,2,0];
+          const sing=bird=>{
+            bird.hop=.36;SQ.ducks.note(bird.i,true);
+            if(!S.gentleMotion)api.puff(bird.x,.68,bird.z,0xffdf6c,3);
+          };
+          for(let i=0;i<7;i++){
+            const x=(i-3)*1.29,z=9.68-Math.abs(i-3)*.24;
+            const found=duckIds.includes(i);
+            disc(x,.053,z,.577,.083,found?0x22839b:0x70583e);
+            if(!found)continue;
+            const toy=SQ.ducks.toy(api,i);api.add(toy);
+            toy.position.set(x,.11,z);toy.scale.setScalar(.83);toy.rotation.y=-x*.094;
+            choir.toys.push({toy,x,z,i,near:false,hop:0});
+          }
+          if(duckIds.length===7)spot(0,10.6,'Play the duck choir',()=>{
+            if(choir.playing)return;
+            choir.playing=true;choir.at=0;choir.beat=0;
+          },1.55);
+          actions.push((dt,t)=>{
+            if(choir.playing){
+              choir.at-=dt;
+              if(choir.at<=0){
+                if(choir.beat%4===0)SQ.ducks.chord(choir.beat);
+                const i=tune[choir.beat++];
+                if(i!==null)sing(choir.toys[i]);
+                choir.at+=.215;
+                if(choir.beat===tune.length)choir.playing=false;
+              }
+            }
+            for(const bird of choir.toys){
+              const {toy,x,z,i}=bird;
+              const near=api.activePlayers().some(p=>p.onGround&&Math.hypot(p.pos.x-x,p.pos.z-z)<.61);
+              if(!choir.playing&&near&&!bird.near&&bird.hop<=0)sing(bird);
+              bird.near=near;
+              bird.hop=Math.max(0,bird.hop-dt);
+              const rise=S.gentleMotion?0:Math.sin(Math.PI*bird.hop/.36);
+              toy.position.y=.11+rise*.5;
+              toy.rotation.z=rise*.19*(i%2?1:-1);
+            }
+          });
+        }
         // Each completed trail adds a colored bead around the hearth.
         bunting(0,-4,15,4.6);
         const kept=chapters.filter(c=>save.trails?.[c.id]?.done);
@@ -1138,6 +1758,8 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
                 fan.scale.set(.76,1.62,.62);fan.rotation.z=-k*.32;
               }
               pearlSong(x,z,grade,pearlName);
+            }else if(w===1&&save.trails?.['1-3']?.done&&save.trails['1-3'].wind){
+              kiteSpools(x,z);
             }else spot(x,z,'Inspect '+keepsakes[w-1],()=>api.toast('World '+w+' · '+keepsakes[w-1],1800));
           }
         }
@@ -1169,6 +1791,66 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           tent(x,z,c);sign(x,0,z+2.4,title,hint);spot(x,z+3,hint,run,2.8);
         }
         const go=url=>()=>{SQ.outing.saveSetup();location.href=url;};
+        const stalk=new T.Group();stalk.position.set(-9.4,0,-2.33);api.add(stalk);
+        disc(0,.21,0,1.04,.42,0x9d5741,stalk);
+        disc(0,.81,0,.088,1.24,0x5ba549,stalk);
+        for(let j=0;j<11;j++){
+          const a=j*Math.PI*2/11;
+          const petal=orb(.63*Math.cos(a),1.36,.63*Math.sin(a),.404,0xffbb24,stalk);
+          petal.scale.set(1.12,.32,.57);petal.rotation.y=-a;
+        }
+        disc(0,1.41,0,.48,.18,0x633f31,stalk);
+        const friend=gardenInsect(api,0);friend.scale.setScalar(.82);friend.position.y=1.5;
+        friend.userData.shield.visible=friend.userData.base.visible=false;stalk.add(friend);
+        actions.push((dt,t)=>{
+          if(S.gentleMotion)return;
+          friend.position.y=1.48+.35*Math.max(0,Math.sin(t*2.2));friend.rotation.y=.49*Math.sin(t*1.46);
+        });
+        spot(-9.4,-2.33,save.arcade?.locust?.found?'Play The Hungry Locust':'Meet the locust',()=>{
+          if(!SQ.arcade.discover('locust'))return api.toast('Could not save the garden. Check your family save.',2300);
+          go('practice.html?secret=locust')();
+        },2.03);
+        if(save.arcade?.locust?.done){
+          disc(-11.9,.44,-2.4,.66,.88,0x995138);
+          for(const side of [-1,1]){
+            const wing=orb(-11.9+side*.29,1.31,-2.4,.319,0xa2d360);
+            wing.scale.set(.77,1.64,.54);wing.rotation.z=-side*.51;
+          }
+          let worn=save.gardenSuit===true;
+          spot(-11.9,-2.4,()=>worn?'Put away locust costume':'Wear locust costume',()=>{
+            if(SQ.arcade.costume(!worn)){worn=!worn;api.sfx('pickup');}
+          },1.3);
+        }
+        // A rolled map, tucked behind the library.
+        const paper=new T.Group();paper.position.set(8,0,-2.42);api.add(paper);
+        disc(0,.16,0,1.12,.32,0x69372b,paper);
+        disc(0,.34,0,1.05,.08,0xeaa740,paper);
+        const roll=new T.Group();paper.add(roll);roll.position.y=1.38;
+        box(0,0,0,1.38,1.57,.08,0xffebb1,roll);
+        for(const sign of [-1,1]){
+          disc(0,.74*sign,0,.134,1.81,0xab5331,roll).rotation.z=Math.PI/2;
+          for(const side of [-1,1])orb(side*.91,.74*sign,0,.134,0xffbe43,roll);
+        }
+        for(let i=0;i<5;i++)box(.32*Math.sin(i*2),i*.22-.48,.065,.16,.077,.06,0x9c5130,roll).rotation.z=i*.63;
+        orb(.23,.35,.088,.184,0xc33632,roll);
+        actions.push((dt,t)=>{
+          if(!S.gentleMotion){roll.rotation.y=.28*Math.sin(t*1.44);roll.position.y=1.4+.12*Math.sin(t*2);}
+        });
+        spot(8,-2.1,save.arcade?.scroll?.found?'Play The Lost Scroll':'Unroll the hidden map',()=>{
+          if(!SQ.arcade.discover('scroll'))return api.toast('Could not save the map. Check your family save.',2400);
+          go('practice.html?secret=scroll')();
+        },2.1);
+        if(save.arcade?.scroll?.done){
+          disc(11,.35,-1.8,.85,.7,0x8f523b);
+          for(const side of [-1,1]){
+            orb(11+.3*side,.85,-1.8,.3,0xffb92f).scale.set(.77,.31,1.62);
+            orb(11+.3*side,.99,-1.73,.18,0xffef72);
+          }
+          let worn=save.goldSandals===true;
+          spot(11,-1.8,()=>worn?'Put away golden sandals':'Wear golden sandals',()=>{
+            if(SQ.arcade.shoes(!worn)){worn=!worn;api.sfx('pickup');}
+          },1.45);
+        }
         desk(-8,2,0x408787,'Wardrobe','Change outfit',()=>SQ.outing.outfit());
         desk(8,2,0xb75540,'Library','Read our verses',go('index.html#shelf'));
         if(worlds.length){
@@ -1249,6 +1931,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         const trip=SQ.night.route(save);
         desk(-9,12,0xa45233,'Games',trip?'Continue game night':'Pick a team game',go(trip?'index.html#night':'index.html#games'));
         desk(9,12,0x3977a6,'Trails','Find keepsakes',go('index.html#trails'));
+        echoCircle();
         // Optional game at the blue perch. Nothing is carried or consumed.
         // All three finds are live together so siblings may take separate paths.
         const nest=state.nest={complete:save.pipNest===true,active:false,found:0,bits:[]};
@@ -1351,7 +2034,29 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         api.conversation({person:guide,speaker:'Keeper',label:'Talk to the camp keeper',clue(){return {text:complete.length?'I remember '+(complete.find(c=>c.id===save.last)||complete[complete.length-1]).name+'. Your family has '+lit+' keepsakes by the fire.':'Welcome! Finish a chapter to bring its island and a new trail back to camp.'};}});
         actions.push((dt,t,team)=>api.posePerson(guide,{dt,talking:team.some(p=>p.pos.distanceTo(guide.position)<3),expression:'wonder'}));
         for(const [id,kind,x,z] of [['1-1','sheep',5,10],['1-3','donkey',-6,-4],['2-2','camel',7,-4],['4-3','sheep',4,12]]){
-          if(save.levels[id]?.done)api.follower({kind,x,z,ride:kind!=='sheep',call:true});
+          if(!save.levels[id]?.done)continue;
+          const sings=kind==='camel'&&save.games?.canyon?.done&&save.games.canyon.bells===6;
+          const animal=api.follower({kind,x,z,ride:kind!=='sheep',call:true,cloth:sings?0xae3441:undefined});
+          if(state.duckChoir&&kind==='sheep'){
+            const seat=[id==='1-1'?3.2:-3.2,7.45];
+            actions.push(()=>{animal.listenAt=state.duckChoir.playing&&animal.state==='idle'?seat:null;});
+          }
+          if(sings){
+            const charm=state.songCamel={animal,note:0,ready:false};
+            disc(0,1.56,.85,.175,.091,0xd0422d,animal.mesh);
+            const bell=mesh(new T.CylinderGeometry(.085,.179,.31,12),0xffc435,0,1.37,.91,animal.mesh);
+            orb(0,1.17,.94,.067,0x7b4021,animal.mesh);
+            actions.push(()=>{
+              const p=animal.rider;
+              if(p&&charm.ready&&!p.onGround&&p.vel.y>3){
+                const n=[0,1,2,1,2,0][charm.note++%6];
+                api.bell(n);p.happyT=.6;
+                if(!S.gentleMotion)api.puff(p.pos.x,p.pos.y+2.35,p.pos.z,[0x73dee8,0xffb247,0xeb7071][n],4);
+              }
+              charm.ready=!!p?.onGround;
+              bell.material.emissive.setHex(p&&!p.onGround?0xffa409:0x6f3504);
+            });
+          }
         }
         sign(0,0,-3,'Our islands','Finish chapters to grow');
         for(let j=0;j<8;j++){
@@ -1380,7 +2085,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
       if(game){
         state.weekly=key===SQ.pickGame(save);
         // Bounded, local 5 Hz samples. Records are opt-in, and a team never races a solo ghost.
-        if(SQ.outing.records()&&['caravan','vault','harvest','pots'].includes(key)){
+        if(SQ.outing.records()&&['caravan','canyon','vault','harvest','pots'].includes(key)){
           const track=state.track=[],past=save.games?.[key]?.pace;
           const valid=Array.isArray(past)&&past.length<=1500&&past.every(row=>Array.isArray(row)&&row.length===3&&row.every(n=>Number.isFinite(n)&&Math.abs(n)<1000));
           let ghost;
@@ -1402,6 +2107,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
             if(ghost.visible)ghost.position.set(...past[i].map((n,k)=>(n+(past[i+1][k]-n)*(frame-i))*.1));
           });
         }
+        if(key==='canyon'){canyonRide();return;}
         if(key!=='treasure')bunting(0,-22,14,4.8);
         if(key==='pots'){
           for(let j=0;j<12;j++){
@@ -1541,6 +2247,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         }
         for(let i=0;i<8;i++){
           const d=i%2?1:-1,x=d*16,z=13-i*4.5;
+          if(key==='1-3'&&d<0&&z> -10)continue;
           if(theme==='grove'){
             api.tree(x,z,1.25,0x56824a);
             for(let a=0;a<3;a++)orb(x+Math.cos(a*2)*1.3,2.7+.45*a,z+Math.sin(a*2),.23,0xd65e32);
@@ -1570,13 +2277,14 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           actions.push((dt,t)=>{motes.position.y=S.gentleMotion?0:.65*Math.sin(t*.7);});
         }
         const piece=['helmet','belt','sandals','shield','breastplate'][number%5];
-        const names={helmet:'Helmet · Break cracks',belt:'Belt · Swing',sandals:'Sandals · Run fast',shield:'Shield · Slide',breastplate:'Breastplate · Push'};
+        const names={helmet:'Helmet · Break cracks',belt:'Belt · Swing',sandals:'Sandals · Jump twice to dash',shield:'Shield · Slide',breastplate:'Breastplate · Push'};
         supply(-5,17,piece,names[piece]);
+        if(key==='1-3')windWharf();
         bunting(dir*4,-29,15,6.9);
         // The ground and skyline vary by region, while the return under the route stays open.
         if(!['reef','arch','cave','roof','falls'].includes(theme))for(let j=0;j<5;j++){
           const x=(j%2?1:-1)*(14+j%3),z=15-j*8;
-          if(world===1||world===4)api.tree(x,z,.7+j*.09,world===4?0xbcb043:0x428959);
+          if(world===1||world===4)api.tree(key==='1-3'&&x<0&&z> -10?-20.5:x,z,.7+j*.09,world===4?0xbcb043:0x428959);
           if(world===2||world===5)tent(x,z,colors[(number+j)%5]);
           if(world===3||world===7){
             disc(x,1.5,z,.57,3,0xc59a6a);disc(x,3.1,z,.78,.22,0xf4ca86);
@@ -1785,7 +2493,23 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
     l.tasks=[{id:'outing',label:'Score in the glowing goal',total:Math.max(3,worlds.length)}];
     l.ending={message:'One team, one cup!'};
   }
-  if(game)l.tasks[0].total=({pots:12,flock:6,caravan:8,vault:8,harvest:7,treasure:6,relay:8,fish:6})[key];
+  if(key==='canyon'){
+    l.bounds={minX:-23,maxX:23,minZ:-170,maxZ:27};
+    l.time='sunset';l.artDirection={checkpointSigns:false};
+    l.terrain=(x,z)=>{
+      const u=Math.max(0,12-z);
+      return 1.97*(1-Math.cos(u*.102))+.47*(1-Math.cos(u*.23));
+    };
+    l.groundColor=(x,z)=>{
+      const center=laneCenter(z);
+      const side=Math.abs(x-center);
+      if(side<4.18)return 0xf7cb82;
+      if(side<4.78)return 0xbf793e;
+      if(z< -40&&z> -103&&Math.abs(x)>11)return 0x98ab60;
+      return 0xda9951;
+    };
+  }
+  if(game)l.tasks[0].total=({pots:12,flock:6,caravan:8,canyon:15,vault:8,harvest:7,treasure:6,relay:8,fish:6})[key];
 })();
 
 // Family campsite. Winning replaces the practice ball on the stand with a
@@ -2097,4 +2821,755 @@ function keepsakePitch({T,api,S,state,actions,worlds,keepsakes,carving,mesh,box,
     shadow.scale.setScalar(1/(.8+.19*ball.position.y));
   });
   function insidePad(p,pad){return Math.hypot(p.pos.x-pad.x,p.pos.z-pad.z)<1.19;}
+}
+
+// An illustrated paper theatre. Keep all of its physics, rewards and travel
+// outside the campaign and the rotating Team games.
+function enterPaperAdventure(save){
+  const S=SQ.state;
+  if(save.arcade?.scroll?.found!==true){
+    LEVEL.startMessage='Look for a rolled map near the library at camp.';
+    return;
+  }
+  const o={ink:[],pages:[],stamps:[],links:0,falls:0,best:0,finished:false};
+  const music={bpm:116,notes:[67,71,74,0,76,74,71,69,67,0,64,67,69,0,62,0,64,67,71,74,76,0,79,76,74,71,69,67,62,0,67,0],bass:[43,50,52,47,48,43,50,45,40,47,48,55,50,45,43,50]};
+  Object.assign(LEVEL,{
+    id:'bonus-scroll',key:'scroll',excursion:'secret',world:'Secret arcade',title:'The Lost Scroll',outing:o,
+    spawn:[0,0],bounds:{minX:-5,maxX:128,minZ:-5,maxZ:5},time:'sunset',music,
+    terrain:()=>-13,rim:false,horizon:false,life:false,approach:false,artDirection:{checkpointSigns:false},
+    allowApostle:SQ.chapters().some(c=>+c.id[0]>=6&&save.levels[c.id]?.done),
+    introStory:null,startMessage:'Run right. Land on the red seals to open the scroll!',
+    ending:{message:'You brought the painted city back to life!'},
+    tasks:[{id:'pages',label:'Stamp the scroll',total:3},{id:'ink',label:'Ink drops · optional',total:12}],
+    finale:{},objective(){return null;},isComplete:()=>o.finished&&o.endTime>1.55,
+    playHint(){return o.finished?'The lanterns are lit!':o.links?'Ink assists · '+o.links:'';},
+    // Siblings may cross or share one landing. Fan out just the artwork
+    // on the same page without ever pushing a player into a gap.
+    stageFamily(team,dt){
+      const free=team.filter(p=>p.onGround&&!p.carrying&&!p.carriedBy&&!p.palmPair&&p.standingOn);
+      for(const p of team){
+        let target=0;
+        if(free.includes(p)&&!o.finished){
+          const friends=free.filter(q=>q.standingOn===p.standingOn&&Math.abs(q.pos.x-p.pos.x)<1.14);
+          if(friends.length>1){
+            const platform=p.standingOn;
+            const center=friends.reduce((x,q)=>x+q.pos.x,0)/friends.length;
+            const gap=Math.min(1.13,(platform.maxX-platform.minX-.72)/(friends.length-1));
+            const half=gap*(friends.length-1)/2;
+            const midpoint=Math.max(platform.minX+.36+half,Math.min(platform.maxX-.36-half,center));
+            const x=midpoint-half+gap*friends.indexOf(p);
+            target=(x-p.pos.x)*Math.max(0,1-Math.abs(p.vel.x)*.11);
+          }
+        }
+        const dx=p.paperShift=(p.paperShift||0)+(target-(p.paperShift||0))*Math.min(1,dt*13);
+        if(!p.palmPair&&!p.carrying&&!p.carriedBy){
+          p.mesh.position.x+=dx;p.shadow.position.x+=dx;
+        }
+        if(o.finished&&!p.carriedBy){
+          p.mesh.position.copy(p.pos);p.mesh.rotation.y=0;
+          p.mesh.userData.body.rotation.y=0;
+          p.mesh.userData.head.rotation.y=0;
+        }
+      }
+    },
+    sideView(s,dt,snap){
+      o.lightShow?.(dt);
+      const live=s.players.filter(p=>p.joined&&!p.bubble);
+      const left=Math.min(...live.map(p=>p.pos.x)),right=Math.max(...live.map(p=>p.pos.x));
+      const cam=s.camera,aspect=Math.max(.36,cam.aspect);
+      const center=live.length?(left+right)*.5:0;
+      const ahead=Math.min(4.6,aspect*2.55);
+      const dest=Math.min(122,center+ahead),view=Math.max(7.4,(live.length?(right-left)*.5+ahead+4:8)/aspect,9/aspect);
+      const a=snap||o.eye===undefined?1:Math.min(1,dt*7);
+      o.eye=o.eye===undefined?dest:o.eye+(dest-o.eye)*a;
+      o.size=Math.max(view,(o.size||view)+((view-(o.size||view))*a));
+      const distance=o.size/Math.tan(cam.fov*Math.PI/360);
+      if(!s.camTarget)s.camTarget=new THREE.Vector3();
+      s.camTarget.set(o.eye,2,0);cam.position.set(o.eye,3.8,distance);
+      cam.lookAt(o.eye,2.2,0);cam.updateMatrixWorld();
+      if(o.art)o.art(o.eye);
+      return o.eye;
+    },
+    build(api){
+      const T=api.THREE;
+      paperValley(api,o);
+      const ochre=0xffc057,cream=0xffefb3,ink=0x342942,teal=0x197d7c,red=0xce4143;
+      const item=(g,color,x,y,z,parent)=>{
+        const mesh=new T.Mesh(g,new T.MeshBasicMaterial({color,fog:false}));
+        mesh.position.set(x,y,z);
+        if(parent)parent.add(mesh);else api.add(mesh);return mesh;
+      };
+      const bar=(x,y,z,w,h,d,c,parent)=>item(new T.BoxGeometry(w,h,d),c,x,y,z,parent);
+      const disk=(x,y,z,r,c,parent)=>item(new T.CircleGeometry(r,32),c,x,y,z,parent);
+      const diamond=(x,y,z,r,c,parent)=>bar(x,y,z,r,r,.04,c,parent).rotation.z=Math.PI/4;
+      const stamp=(x,y)=>{
+        const root=new T.Group();root.position.set(x,y+1.36,-.78);api.add(root);
+        bar(0,-.65,-.1,.14,1.46,.1,ink,root);
+        disk(0,0,0,.98,ink,root);disk(0,0,.02,.89,cream,root);
+        const wax=disk(0,0,.04,.79,red,root);
+        diamond(0,0,.07,.7,cream,root);diamond(0,0,.11,.38,ochre,root);
+        const ring=new T.Group();api.add(ring);ring.position.set(x,y+.05,.04);
+        bar(0,0,0,3,.09,2.42,red,ring);
+        const st={x,y,root,wax,ring,lit:false};o.stamps.push(st);return st;
+      };
+      // x, top, width. Fixed platforms form a complete route for every role.
+      // The short folded bridges open permanently at the preceding seal.
+      const layout=[[0,0,11],[9,1,4],[15,2.2,4],[21,.7,4],[27,1.7,4],[34,1,6],
+        [40,1,5,1],[46,2,4],[52,3,4],[58,1,4],[64,2.25,4],[71,.5,6],
+        [77,.5,5,2],[83,1.8,4],[89,3,4],[95,2,4],[101,3.3,4],[107,1,4],[113,2,4],[122,1,11]];
+      for(const [j,[x,y,w,fold]] of layout.entries()){
+        const color=fold?0x995bad:j<6?teal:j<12?0x9c4934:0x3b5484;
+        const floor=api.box({x,z:0,y:y-.56,w,d:2.35,h:.56,house:false,color,tex:'wood'});
+        floor.mesh.visible=false;
+        const sheet=new T.Group();api.add(sheet);sheet.position.set(x-w/2,y,0);
+        bar(w/2,-.35,0,w,.65,2.32,ink,sheet);
+        bar(w/2,-.35,.03,w-.13,.49,2.37,color,sheet);
+        bar(w/2,-.06,0,w,.12,2.48,cream,sheet);
+        bar(w/2,-.614,1.23,w-.09,.07,.06,ochre,sheet);
+        for(let k=.5;k<w;k++)diamond(k,-.35,1.24,.195,k%2<1?cream:ochre,sheet);
+        for(const side of [0,w]){
+          const roller=item(new T.CylinderGeometry(.18,.18,2.6,12),ochre,side,-.22,0,sheet);
+          roller.rotation.x=Math.PI/2;disk(side,-.22,1.31,.115,ink,sheet);
+        }
+        if(j===0||j===5||j===11||j===19){
+          for(let k=1;k<w;k+=2){
+            bar(k,-5,0,1.68,8.68,1.16,color,sheet);
+            bar(k,-5,.635,.84,8,.13,ink,sheet);
+            diamond(k,-1.24,.72,.4,ochre,sheet);
+          }
+        }
+        const page={x,y,w,floor,sheet,fold,open:fold?0:1};
+        o.pages.push(page);
+        if(fold){floor.platform.on=false;sheet.visible=false;}
+        if([5,11,19].includes(j))page.seal=stamp(x,y);
+        if([1,2,3,4,7,8,9,10,13,14,16,18].includes(j)){
+          const high=[2,8,14,16].includes(j);
+          const group=new T.Group();api.add(group);group.position.set(x,y+(high?2.95:1.1),0);
+          const pen=disk(0,0,0,.48,ink,group);
+          disk(0,0,.02,.39,0x28bfcb,group);
+          diamond(0,0,.06,.35,cream,group);
+          pen.scale.y=1.12;
+          o.ink.push({page,group,high,got:false});
+        }
+      }
+      for(const x of [0,34,71]){
+        const y=x===34?1:x===71?.5:0;
+        const pole=new T.Group();pole.position.set(x+2.2,y+1.24,-1.12);api.add(pole);
+        bar(0,0,0,1.14,.21,.1,cream,pole);
+        for(const a of [-1,1])bar(.45,a*.22,0,.75,.2,.1,cream,pole).rotation.z=-a*.72;
+      }
+      // At the third seal, the ink the family carried becomes light.
+      // The first two seals restore layers of the skyline as you travel.
+      const lights=Array.from({length:18},(_,i)=>{
+        const lamp=new T.Group();api.add(lamp);lamp.visible=false;
+        const color=[0xfc7649,0x25c9b7,0xffbd45][i%3];
+        const paper=disk(0,0,0,.35,color,lamp);paper.scale.y=1.24;
+        bar(0,0,.02,.21,.77,.02,cream,lamp);
+        for(const sign of [-1,1])bar(0,sign*.39,.04,.53,.105,.05,ink,lamp);
+        bar(0,-.57,0,.057,.33,.05,ochre,lamp);
+        diamond(0,-.76,0,.12,red,lamp);
+        lamp.scale.setScalar(.53+(i%4)*.12);
+        return lamp;
+      });
+      o.lightShow=dt=>{
+        if(o.endTime===undefined||S.phase==='paused')return;
+        o.endTime+=dt;
+        for(const [i,lamp] of lights.entries()){
+          const age=o.endTime-i*.039;
+          if(age<0||i>5+S.tasks.ink.count)continue;
+          lamp.visible=true;
+          const a=S.gentleMotion?1:Math.min(1,age*.76);
+          const x=122+(i%2?1:-1)*(2.3+(i*17%19)*.58);
+          const target=3.7+((i*5)%7)*.92;
+          lamp.position.set(x+(S.gentleMotion?0:.33*Math.sin(i+age*2)),target-(1-a)**2*10,-2-i%2);
+          lamp.rotation.z=S.gentleMotion?0:Math.sin(i+age*2.6)*.127;
+        }
+      };
+      // Moving ink blots. Jumping on one makes a safe spring for everyone.
+      o.blots=[3,9,15,17].map(j=>{
+        const page=o.pages[j],group=new T.Group();api.add(group);
+        disk(0,0,-.02,.68,cream,group);
+        disk(0,0,0,.54,ink,group);
+        for(let i=0;i<9;i++)disk(.46*Math.cos(i*.698),.46*Math.sin(i*.698),.01,.168,ink,group);
+        for(const d of [-1,1]){
+          disk(d*.18,.09,.04,.12,cream,group);
+          disk(d*.18-.035,.095,.06,.052,red,group);
+        }
+        return {group,page,flat:0};
+      });
+    },
+    update(api,dt){
+      const team=api.activePlayers(),time=api.time;
+      if(o.finished){
+        for(const [i,p] of team.entries()){
+          if(!p.carriedBy){p.pos.set(122+(i-(team.length-1)/2)*1.65,1,0);p.vel.set(0,0,0);p.onGround=true;p.facing=0;}
+        }
+        return;
+      }
+      if(!o.explained&&team.some(p=>p.pos.x>11)){
+        o.explained=true;api.toast('Bounce on ink blots. A flat blot is safe for friends!',3100);
+      }
+      const landing=(p,page)=>{
+        p.pos.set(page.x,page.y,.15*(p.slot-1.5));p.vel.set(0,0,0);p.onGround=true;
+        p.fallPeak=page.y;p.lastSafe.copy(p.pos);p.paperSafe=page;p.slam=false;p.rollT=0;p.jumpBuf=0;
+        p.standingOn=page.floor.platform;p.squash=.86;
+      };
+      // Reunite a trailing player on a real, safe platform. Any sibling
+      // can lead, and separation never costs a heart or pulls the leader back.
+      const front=team.filter(p=>p.onGround&&!p.carriedBy&&p.paperSafe).sort((a,b)=>b.pos.x-a.pos.x)[0];
+      if(front)for(const q of team){
+        if(!q.carriedBy&&!q.carrying&&front.paperSafe.x-q.pos.x>20){
+          landing(q,front.paperSafe);api.puff(q.pos.x,q.pos.y+.4,0,0x6cf2dd,6);
+        }
+      }
+      for(const page of o.pages)if(page.fold&&o.stamps[page.fold-1].lit&&page.open<1){
+        page.open=S.gentleMotion?1:Math.min(1,page.open+dt*3.5);
+        page.sheet.visible=true;page.sheet.scale.x=page.open;
+        page.floor.platform.maxX=page.x-page.w/2+page.w*page.open;
+        page.floor.platform.on=true;
+      }
+      for(const p of team){
+        if(p.carriedBy)continue;
+        p.pos.z=(p.slot-1.5)*.19;p.vel.z=0;
+        if(p.pos.y< -2.2){
+          landing(p,p.paperSafe||o.pages[o.best]);o.falls++;
+          api.puff(p.pos.x,p.pos.y+.5,0,creamColor,5);api.sfx('pop');continue;
+        }
+        if(!p.onGround)continue;
+        const page=o.pages.find(a=>a.open===1&&Math.abs(p.pos.y-a.y)<.12&&Math.abs(p.pos.x-a.x)<a.w/2);
+        if(!page)continue;
+        if(!o.blots.some(b=>b.page===page)&&(!page.fold||o.stamps[page.fold-1].lit))p.paperSafe=page;
+        const st=page.seal;
+        if(st&&!st.lit&&Math.abs(p.pos.x-st.x)<(st===o.stamps[2]?2.1:3.1)&&o.stamps.indexOf(st)===S.tasks.pages.count){
+          st.lit=true;st.wax.material.color.setHex(0x118b77);
+          st.ring.children[0].material.color.setHex(0x54dcbd);
+          o.best=o.pages.indexOf(page);
+          api.task('pages');api.bell(o.stamps.indexOf(st));api.puff(st.x,st.y+1,0,0xffc650,12);
+          if(st!==o.stamps[2])api.checkpoint({x:st.x,y:st.y,z:0,label:'Seal '+S.tasks.pages.count});
+          if(st===o.stamps[2]){
+            o.finished=true;o.endTime=0;api.toast('You lit the city!',1450);
+            for(const q of team)q.happyT=1.44;
+            for(const q of team)if(q!==p&&!q.carriedBy)landing(q,page);
+          }
+        }
+      }
+      for(const b of o.blots){
+        const x=b.page.x+(S.gentleMotion?0:Math.sin(time*1.85+b.page.x)*.54),y=b.page.y;
+        b.flat=Math.max(0,b.flat-dt);
+        b.group.position.set(x,y+(b.flat?.11:.57),.56);b.group.scale.y=b.flat?.16:1;
+        if(b.flat){
+          for(const p of team)if(p.slot!==b.stomper&&!b.helped.has(p.slot)&&p.onGround&&Math.abs(p.pos.x-x)<1.14&&Math.abs(p.pos.y-y)<.15){
+            b.helped.add(p.slot);o.links++;p.happyT=.62;api.bell(2);
+            api.puff(p.pos.x,p.pos.y+1,0,0xffd253,4);
+          }
+        }else for(const p of team){
+          if(p.carriedBy||Math.abs(p.pos.x-x)>1.04||p.pos.y>y+1.16||p.pos.y<y-.12)continue;
+          if(!p.onGround&&p.vel.y<=0&&p.pos.y>y+.34){
+            p.vel.y=11;p.slam=false;b.flat=3;api.sfx('jump');
+            b.stomper=p.slot;b.helped=new Set();
+            break;
+          }
+          if(Math.abs(p.pos.x-x)<.7&&p.vel.y<=0&&p.pos.y<=y+.34){
+            landing(p,p.paperSafe||o.pages[o.best]);api.sfx('pop');o.falls++;
+          }
+        }
+      }
+      for(const [i,drop] of o.ink.entries()){
+        if(drop.got)continue;
+        const g=drop.group;
+        if(!S.gentleMotion)g.rotation.z=.15*Math.sin(time*3+i);
+        const p=team.find(p=>Math.abs(p.pos.x-g.position.x)<.97&&Math.abs(p.pos.y+1-g.position.y)<1.09);
+        if(p){drop.got=true;g.visible=false;p.happyT=.48;api.task('ink');api.bell(i%3);api.puff(g.position.x,g.position.y,0,0x5ae6fc,6);}
+      }
+    }
+  });
+  const creamColor=0xffdd83;
+}
+
+// Flat pigment on four planes, with independent parallax and dry-paper flecks.
+function paperValley(api,o){
+  const T=api.THREE;
+  if(typeof CanvasRenderingContext2D==='undefined')return;
+  const layers=[];
+  let seed=452;
+  const random=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
+  function panel(depth,width,height,drift,paint){
+    const canvas=document.createElement('canvas');canvas.width=3072;canvas.height=1024;
+    const c=canvas.getContext('2d');if(!c)return;
+    const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+    const oval=(x,y,a,b,color,angle=0)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,a,b,angle,0,Math.PI*2);c.fill();};
+    const path=(pts,color)=>{
+      c.beginPath();for(const [x,y] of pts)c.lineTo(x,y);c.closePath();c.fillStyle=color;c.fill();
+    };
+    paint(rect,oval,path);
+    c.globalCompositeOperation='source-atop';
+    for(let i=0;i<24000;i++)rect(random()*3072,random()*1024,1+random()*2,1+random(),i%2?'#ffe5960c':'#4b213a09');
+    const map=new T.CanvasTexture(canvas);
+    // Pigments share the same color space as the foreground paper.
+    const sheet=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false}));
+    sheet.renderOrder=-30+layers.length;sheet.position.set(0,3,-depth);
+    api.add(sheet);layers.push({sheet,drift});
+  }
+  panel(33,290,98,.96,(rect,oval,path)=>{
+    for(let k=0;k<5;k++)rect(0,[0,256,367,460,600][k],3072,1024,['#344e79','#7887a0','#f1a36a','#ffd487','#fdbe74'][k]);
+    for(let k=0;k<12;k++)rect(0,270+k*12,3072,6,'#ffcb9e33');
+    for(let r=164;r>85;r-=20)oval(1660,440,r,r,'#ffde792b');
+    oval(1660,440,79,79,'#fff6bb');
+    for(let i=0;i<60;i++){
+      const x=random()*3072,y=random()*320+200;
+      oval(x,y,random()*84+25,5,'#fff1bd94');
+      oval(x+10,y-6,random()*44+8,7,'#fff1bd94');
+    }
+  });
+  panel(20,232,77,.69,(rect,oval,path)=>{
+    for(let k=0;k<2;k++){
+      const pts=[[0,1024]];
+      for(let x=0;x<=3100;x+=32)pts.push([x,466+k*92+66*Math.sin(x*.015)+random()*57]);
+      pts.push([3100,1024]);path(pts,k?'#bd6560':'#d98564');
+    }
+    for(let k=0;k<36;k++){
+      const x=1400+k*31,y=542+65*Math.sin(x*.018)-random()*43;
+      rect(x,y,46,182,'#955061');
+      if(k%3)oval(x+23,y,21,18,'#955061');
+      for(let i=0;i<3;i++)rect(x+5+i*10,y+7,5,11,'#ffbe65');
+    }
+  });
+  panel(10,210,70,.36,(rect,oval,path)=>{
+    for(let x=0;x<3072;x+=77){
+      oval(x,707+Math.sin(x*.02)*43,122,122,'#604563');
+      if(x<1640||x>2040)continue;
+      const h=460+Math.sin(x*.032)*67;
+      rect(x,h,68,295,'#673f5a');rect(x-3,h-7,74,11,'#844653');
+      oval(x+34,h-6,28,34,'#9c5455');rect(x+32,h-59,4,20,'#6c4157');
+      for(let j=0;j<3;j++){rect(x+9+j*19,h+15,10,21,'#ffc668');oval(x+14+j*19,h+15,5,6,'#ffc668');}
+    }
+    rect(0,700,3072,324,'#523857');
+  });
+  panel(3.7,184,61,.04,(rect,oval,path)=>{
+    for(let x=0;x<3072;x+=65){
+      const y=654+32*Math.sin(x*.016);
+      oval(x,y,95,70,'#22344a');
+      if(random()>.68){
+        const h=y-112-random()*90;
+        path([[x,y],[x+13,h],[x+18,h],[x+18,y]],'#28354d');
+        for(let i=-3;i<=3;i++){
+          const leaf=[[x+16,h]];
+          for(let j=1;j<=8;j++){
+            const u=j/8;
+            leaf.push([x+16+i*22*u,h-(80-Math.abs(i)*9)*u+62*u*u+(j%2)*3]);
+          }
+          for(let j=7;j>=1;j--){
+            const u=j/8;
+            leaf.push([x+16+i*22*u+Math.sign(i)*7,h-(80-Math.abs(i)*9)*u+62*u*u+(j%2?7:14)]);
+          }
+          path(leaf,i%2?'#24354b':'#233950');
+        }
+      }
+    }
+    rect(0,655,3072,369,'#22344a');
+    for(let i=0;i<320;i++){
+      const x=random()*3072,y=630+random()*125;
+      oval(x,y,3,13,i%3?'#357078':'#c68b57',random()*2-1);
+    }
+  });
+  o.art=x=>{
+    const stamps=api.taskCount('pages');
+    for(const [i,{sheet,drift}] of layers.entries()){
+      sheet.position.x=61+(x-61)*drift;
+      const v=Math.max(0,Math.min(1,(stamps-i+1)*.65));
+      sheet.material.color.setRGB(.68+.32*v,.72+.28*v,.91+.09*v);
+    }
+  };
+}
+
+// The Hungry Locust is a camp game. No plague narrative or chapter flags.
+// Every dot is a garden tile. Adjacency drives movement, art and bird routes.
+function hungryGarden(save){
+  const S=SQ.state;
+  if(save.arcade?.locust?.found!==true){
+    LEVEL.startMessage='Look for a sunflower behind the camp wardrobe.';return;
+  }
+  const rows=[
+    '##.....###...##',
+    '#..###.....#..#',
+    '#.#....#.#.##.#',
+    '....#.#..#.....',
+    '.##.........##.',
+    '.....##.##.#...',
+    '##.#....#..#.#.',
+    '#..#.#.........',
+    '#....#..##...##'
+  ];
+  const unit=2.26,nodes=[],byID=new Map(),directions=[[1,0],[0,1],[-1,0],[0,-1]];
+  const tile=(x,y)=>byID.get(x+','+y);
+  rows.forEach((line,j)=>[...line].forEach((c,i)=>{
+    if(c!=='#'){
+      const a={i,j,x:(i-7)*unit,z:(j-4)*unit,id:nodes.length};
+      nodes.push(a);byID.set(i+','+j,a);
+    }
+  }));
+  const home=[tile(7,4),tile(6,4),tile(8,4),tile(9,4)];
+  const fruit=[tile(2,0),tile(12,0),tile(1,8),tile(12,8)];
+  for(const a of nodes)a.paths=directions.map(([x,z])=>tile(a.i+x,a.j+z));
+  for(const start of nodes){
+    const order=[start],dist=start.dist=[];
+    dist[start.id]=0;
+    for(const u of order)for(const v of u.paths)if(v&&dist[v.id]===undefined){
+      dist[v.id]=dist[u.id]+1;order.push(v);
+    }
+  }
+  const o={nodes,home,fruit,birds:[],bugs:[],tagged:new Set(),links:0,misses:0,
+    clock:0,glow:0,started:false,finished:false,eaten:0,total:nodes.length-home.length-fruit.length};
+  const speed=6.6;
+  function steer(actor,dt,pace,choose){
+    let walk=dt*pace/unit;
+    while(walk>0){
+      if(!actor.to){
+        const dir=choose(actor);
+        if(dir===undefined||!actor.at.paths[dir])break;
+        actor.to=actor.at.paths[dir];actor.dir=dir;actor.u=0;
+      }
+      const used=Math.min(walk,1-actor.u);
+      actor.u+=used;walk-=used;
+      if(actor.u>=.99999){
+        actor.from=actor.at;actor.at=actor.to;actor.to=null;actor.u=0;
+      }
+    }
+    actor.x=actor.at.x+((actor.to||actor.at).x-actor.at.x)*actor.u;
+    actor.z=actor.at.z+((actor.to||actor.at).z-actor.at.z)*actor.u;
+  }
+  function reset(actor,tile){
+    actor.at=tile;actor.to=actor.from=null;actor.u=0;actor.x=tile.x;actor.z=tile.z;
+    actor.turn=null;actor.jump=0;actor.cool=0;actor.dir=3;
+  }
+  function bugFor(p){
+    if(!o.bugs[p.slot]){
+      const model=gardenInsect(SQ.api,p.slot),bug={model,slot:p.slot,safe:2.4};
+      o.bugs[p.slot]=bug;reset(bug,home[p.slot]);SQ.api.add(model);
+      if(typeof CanvasRenderingContext2D!=='undefined'){
+        const c=document.createElement('canvas');c.width=c.height=80;
+        const r=c.getContext('2d');r.fillStyle='#183342';r.strokeStyle='#fff4c9';r.lineWidth=6;
+        r.beginPath();r.arc(40,40,36,0,Math.PI*2);r.fill();r.stroke();r.fillStyle='white';
+        r.font='bold 56px system-ui';r.textAlign='center';r.textBaseline='middle';r.fillText(String(p.slot+1),40,39);
+        const tag=model.userData.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,depthWrite:false}));
+        tag.scale.set(1.19,1.19,1);tag.renderOrder=80;SQ.api.add(tag);
+      }
+    }
+    p.mesh.visible=p.shadow.visible=false;
+    p.targetRing.visible=p.destRing.visible=false;
+    return o.bugs[p.slot];
+  }
+  function boardMove(p,input,dt){
+    const a=bugFor(p);
+    if(o.finished)return;
+    const dx=input.mx,dz=input.mz;
+    const dir=Math.hypot(dx,dz)<.22?null:Math.abs(dx)>Math.abs(dz)?dx>0?0:2:dz>0?1:3;
+    if(dir!==null||input.jumpP)o.started=true;
+    if(o.started)a.safe=Math.max(0,a.safe-dt);a.cool=Math.max(0,a.cool-dt);
+    if(input.jumpP&&a.cool===0){a.jump=.53;a.cool=1.16;SQ.api.sfx('jump');}
+    a.jump=Math.max(0,a.jump-dt);
+    if(a.to&&dir!==null&&dir===(a.dir+2)%4){
+      [a.at,a.to]=[a.to,a.at];a.dir=dir;a.u=1-a.u;
+    }
+    // Turn early on a stick. A release finishes the current step, while
+    // an early perpendicular turn carries you to the next open junction.
+    if(dir!==null&&dir!==a.dir){a.turn=dir;a.until=o.clock+.27;}
+    else if(dir===a.dir||o.clock>a.until)a.turn=null;
+    steer(a,dt,speed,b=>{
+      if(b.turn!==null&&b.at.paths[b.turn]){
+        const d=b.turn;b.turn=null;return d;
+      }
+      if(dir===null)return;
+      if(b.at.paths[dir])return dir;
+      if(b.from&&b.at.paths[b.dir])return b.dir;
+    });
+    p.pos.set(a.x,0,a.z);p.vel.set(0,0,0);p.onGround=!a.jump;
+  }
+  function pursue(bird,bugs){
+    const candidates=bird.at.paths.map((next,i)=>({next,i})).filter(u=>u.next);
+    const away=o.glow>0;
+    const distances=v=>Math.min(...bugs.map(a=>v.dist[(a.to||a.at).id]));
+    let score=-Infinity,dir=0;
+    for(const {next,i} of candidates){
+      const trail=next===bird.from&&candidates.length>1?(away?.1:2.7):0;
+      const n=(away?1:-1)*distances(next)-trail+((i+bird.index)%4)*.02;
+      if(n>score){score=n;dir=i;}
+    }
+    return dir;
+  }
+  function animateBug(a){
+    const g=a.model,flap=g.userData.flap;
+    const hop=Math.sin(a.jump/.53*Math.PI),bob=a.to&&!S.gentleMotion?Math.abs(Math.sin(a.u*Math.PI*2))*.13:0;
+    g.position.set(a.x,.12+bob+(S.gentleMotion?.6:1.46)*hop,a.z);
+    g.rotation.y=Math.PI/2-a.dir*Math.PI/2;
+    for(const wing of flap)wing.rotation.z=wing.userData.side*(.3+hop*.76+(S.gentleMotion?0:.14*Math.sin(o.clock*18)));
+    g.userData.shield.visible=a.safe>0||a.jump>0||o.glow>0;
+    g.userData.shield.material.color.setHex(o.glow>0?0xffdc3b:0xb3faff);
+    g.userData.shield.position.y=-g.position.y+.19;
+  }
+  function animateBird(b){
+    const g=b.model;
+    g.position.set(b.x,.18+(S.gentleMotion?0:.18*Math.sin(o.clock*6+b.index)),b.z);
+    g.rotation.y=Math.PI/2-b.dir*Math.PI/2;
+    const rest=b.wait>0;
+    g.scale.setScalar(rest?.58:1);
+    g.userData.star.visible=o.tagged.has(b.index);
+    g.userData.halo.visible=!rest||b.wait<.8;
+    g.userData.halo.position.y=.31-g.position.y;
+    g.userData.halo.material.color.setHex(rest?0x96bace:o.glow>0?0xffe255:0xff4057);
+    g.userData.plume.color.setHex(rest?0x718ba3:o.glow>0?0xa694cc:0xb82c3e);
+    for(const wing of g.userData.flap)wing.rotation.z=wing.userData.side*(rest?-.38:S.gentleMotion?.2:.2+.52*Math.sin(o.clock*10));
+  }
+  Object.assign(LEVEL,{
+    id:'bonus-locust',world:'Secret arcade',title:'The Hungry Locust',excursion:'secret',key:'locust',outing:o,
+    allowApostle:false,bounds:{minX:-23,maxX:23,minZ:-15,maxZ:15},spawn:[0,0],
+    terrain:()=>0,groundColor:()=>0x517947,time:'day',life:false,rim:false,approach:false,horizon:false,
+    artDirection:{checkpointSigns:false},introStory:null,finale:{},objective:()=>null,boardMove,
+    music:{bpm:128,notes:[64,67,71,0,69,67,64,62,60,0,64,67,69,0,62,0,64,67,71,74,72,71,67,0,69,65,62,59,60,0,0,0],bass:[40,47,45,40,36,43,38,45,40,47,36,43,41,43,36,43]},
+    tapCell(x,z){
+      return nodes.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a);
+    },
+    tapDirection(p,goal){
+      const a=o.bugs[p.slot];if(!a)return [0,0];
+      const from=a.to||a.at;
+      if(from===goal)return null;
+      const dir=from.paths.findIndex(v=>v&&v.dist[goal.id]<from.dist[goal.id]);
+      return directions[dir];
+    },
+    startMessage:null,tasks:[{id:'garden',total:o.total,label:'Eat the garden leaves'}],
+    ending:{message:'The whole garden is clear!'},
+    isComplete:()=>o.finished,
+    boardHUD(){
+      const hint=o.finished?'Garden clear!':!o.started?'Move to eat · Jump over birds':
+        o.glow>0?(o.glow<=1.5?'Get ready to jump! ':o.tagged.size===3?'All birds tagged! ':o.tagged.size?'Tag unstarred birds! ':'Tag birds! ')+Math.ceil(o.glow)+'s':
+        o.clock<9?'Gold fruit lets you chase':'Jump over birds';
+      return '<b>Leaves '+o.eaten+'/'+o.total+'</b> · '+hint+' · Birds '+o.tagged.size+'/3';
+    },
+    overheadView(s){
+      const lens=s.camera;
+      const f=Math.tan(lens.fov*Math.PI/360);
+      // Keep the far right path clear of Jump on landscape touch screens.
+      const span=lens.aspect>=1&&s.players.some(p=>p.joined&&p.device==='vpt')?23.4:19.5;
+      const distance=Math.max(13.95,span/Math.max(.36,lens.aspect))/f;
+      if(!s.camTarget)s.camTarget=new THREE.Vector3();
+      s.camTarget.set(0,0,0);
+      lens.position.set(0,distance,distance*.21+1.12);lens.lookAt(0,0,1.12);lens.updateMatrixWorld();return 0;
+    },
+    build(api){
+      gardenArt(api,rows,o,tile,unit);
+      for(const [index,start] of [tile(0,3),tile(14,5),tile(7,8)].entries()){
+        const model=gardenBird(api),b={model,index,nest:start,wait:1.6+index*1.1};
+        reset(b,start);api.add(model);o.birds.push(b);animateBird(b);
+      }
+    },
+    onPlay(api){for(const p of api.players())animateBug(bugFor(p));},
+    update(api,dt){
+      const players=api.activePlayers();
+      if(!players.length||o.finished)return;
+      const bugs=players.map(bugFor);
+      if(o.started)o.clock+=dt;
+      o.glow=Math.max(0,o.glow-dt);
+      for(const a of bugs){
+        const tile=a.u>.66?a.to:a.at;
+        if(tile.leaf&&tile.leaf.visible&&Math.hypot(a.x-tile.x,a.z-tile.z)<.95){
+          tile.leaf.visible=false;o.eaten++;api.task('garden');
+          api.puff(tile.x,.52,tile.z,0xd1f250,3);api.sfx('pickup');
+        }
+        if(tile.apple&&tile.apple.visible&&Math.hypot(a.x-tile.x,a.z-tile.z)<1.01){
+          tile.apple.visible=false;tile.ready=o.clock+19;o.glow=6;o.giver=a.slot;
+          api.bell(1);api.bell(2,.12);
+          for(const b of o.birds)if(b.to&&!b.wait){
+            [b.at,b.to]=[b.to,b.at];b.u=1-b.u;b.dir=(b.dir+2)%4;
+          }
+        }
+      }
+      for(const tile of fruit){
+        if(!tile.apple.visible&&o.clock>=tile.ready&&!bugs.some(a=>a.at===tile))tile.apple.visible=true;
+        if(!S.gentleMotion)tile.apple.position.y=.68+.13*Math.sin(o.clock*4+tile.id);
+      }
+      for(const b of o.birds){
+        if(o.started)b.wait=Math.max(0,b.wait-dt);
+        if(!b.wait){
+          steer(b,dt,o.glow?2.72:3.26+.24*b.index+o.eaten/o.total*.63,bird=>pursue(bird,bugs));
+          for(const a of bugs){
+            if(Math.hypot(a.x-b.x,a.z-b.z)>1.14)continue;
+            if(o.glow>0){
+              if(!o.tagged.has(b.index)){
+                o.tagged.add(b.index);
+                // Each new bird adds one more note to the same little call.
+                for(let i=0;i<o.tagged.size;i++)api.bell(i,.115*i);
+              }else api.bell(b.index);
+              if(a.slot!==o.giver)o.links++;
+              api.puff(b.x,.73,b.z,0xffdf53,9);
+              reset(b,b.nest);b.wait=4;break;
+            }
+            if(a.jump>0||a.safe>0)continue;
+            api.puff(a.x,.65,a.z,0x96deff,6);api.sfx('pop');o.misses++;
+            reset(a,home[a.slot]);a.safe=3.15;
+            players.find(p=>p.slot===a.slot).pos.set(a.x,0,a.z);
+          }
+        }
+        animateBird(b);
+      }
+      for(const a of bugs){
+        animateBug(a);
+        // Offset overlapping locusts just enough to keep everyone's marker visible.
+        const group=bugs.filter(q=>Math.hypot(q.x-a.x,q.z-a.z)<1.18);
+        if(group.length>1){
+          a.model.position.x+=.72*(group.indexOf(a)-(group.length-1)*.5);
+          a.model.scale.setScalar(.83);
+        }else a.model.scale.setScalar(1);
+        if(a.model.userData.tag){
+          a.model.userData.tag.visible=bugs.length>1;
+          a.model.userData.tag.position.set(a.model.position.x+.67,1.9,a.model.position.z+.61);
+        }
+      }
+      if(o.eaten===o.total){
+        o.finished=true;
+        for(const a of bugs)api.puff(a.x,1,a.z,0xffce50,12);
+      }
+    }
+  });
+}
+
+
+// Hand-sized wooden toys with hinged wings and bead eyes.
+function gardenKit(api){
+  const T=api.THREE;
+  const egg=new T.SphereGeometry(1,10,7),unit=new T.BoxGeometry(1,1,1);
+  function shape(g,parent,c,x,y,z,w,h,d){
+    const m=new T.Mesh(g,typeof c==='number'?api.mat(c):c);
+    m.scale.set(w,h,d);m.position.set(x,y,z);parent.add(m);return m;
+  }
+  function oval(...args){return shape(egg,...args);}
+  function block(...args){return shape(unit,...args);}
+  function ring(parent,r,c,h){
+    const m=new T.Mesh(new T.RingGeometry(r-.094,r,32),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));
+    parent.add(m);m.rotation.x=-Math.PI/2;m.position.y=h;return m;
+  }
+  return {T,oval,block,ring};
+}
+function gardenInsect(api,slot){
+  const {T,oval,ring}=gardenKit(api),g=new T.Group();
+  const c=[0x1478f2,0xff9137,0x8848ea,0x11bfaa][slot],ink=0x172e3c;
+  const flap=[];
+  oval(g,ink,0,.46,-.2,.53,.36,.84);
+  oval(g,c,0,.53,-.2,.47,.38,.82);
+  oval(g,0x94d83e,0,.73,.39,.58,.51,.56);
+  for(const sd of [-1,1]){
+    const wing=oval(g,c,sd*.38,.76,-.23,.244,.153,.76);
+    wing.rotation.y=sd*-.25;wing.userData.side=sd;flap.push(wing);
+    oval(g,0x264530,sd*.58,.37,-.27,.106,.13,.53).rotation.y=-sd*.47;
+    oval(g,0xc9e846,sd*.58,.47,-.27,.072,.1,.51).rotation.y=-sd*.47;
+    oval(g,0x23372f,sd*.31,.99,.62,.19,.22,.19);
+    oval(g,0xffffff,sd*.255,1.165,.69,.082,.076,.079);
+    oval(g,ink,sd*.36,.86,.94,.04,.048,.35).rotation.y=sd*.6;
+    oval(g,0xffca45,sd*.55,.87,1.22,.083,.083,.083);
+  }
+  oval(g,0xffe494,0,.63,.832,.31,.155,.136);
+  const base=oval(g,0xfff4bf,0,.108,0,.88,.06,.91);
+  oval(g,c,0,.955,-.18,.337,.062,.567);
+  for(let i=0;i<3;i++)oval(g,0xfff1be,0,1.02,-.12-i*.18,.192-i*.03,.023,.045);
+  const shield=ring(g,1.044,0xffd957,.21);
+  g.userData={flap,shield,base};g.name='locust-'+slot;
+  return g;
+}
+function gardenBird(api){
+  const {T,oval,ring}=gardenKit(api),g=new T.Group();
+  const plume=api.mat(0xc3373c).clone(),flap=[];
+  oval(g,plume,0,.64,0,.51,.46,.74);
+  oval(g,0x342a3a,0,.86,.35,.48,.36,.42);
+  oval(g,0xff9c2e,0,.72,.86,.21,.15,.33);
+  oval(g,plume,0,.73,-.74,.23,.13,.42);
+  for(const sd of [-1,1]){
+    const wing=oval(g,plume,sd*.67,.72,-.07,.62,.15,.36);flap.push(wing);
+    wing.userData.side=sd;
+    oval(g,0xfff8de,sd*.244,1.098,.53,.139,.11,.126);
+    oval(g,0x151624,sd*.244,1.17,.589,.068,.064,.059);
+  }
+  // A gold star stays on each bird already counted, even after it returns.
+  const shape=new T.Shape();
+  for(let i=0;i<10;i++){
+    const r=i%2?.23:.49,t=i*Math.PI/5;
+    shape[i?'lineTo':'moveTo'](r*Math.sin(t),r*Math.cos(t));
+  }
+  shape.closePath();
+  const star=new T.Group(),geo=new T.ShapeGeometry(shape);
+  for(const [color,size,h] of [[0x452240,1.3,1.34],[0xffdc30,1,1.37]]){
+    const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,side:T.DoubleSide}));
+    m.rotation.x=-Math.PI/2;m.scale.setScalar(size);m.position.set(0,h,-.24);star.add(m);
+  }
+  g.add(star);
+  g.userData={flap,plume,star,halo:ring(g,.79,0xff5764,.06)};
+  g.name='garden-bird';return g;
+}
+function gardenArt(api,rows,o,tile,unit){
+  const {T,oval,block,ring}=gardenKit(api),fixed=new T.Group();
+  const soil=[0xe7be80,0xe7bd81,0xe6b777],grass=[0x378762,0x296d58,0x3b9066];
+  let seed=42;
+  const rand=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
+  block(fixed,0x21646b,0,.014,0,70,.025,42);
+  block(fixed,0x3e4039,0,.033,0,35.6,.043,22.2);
+  block(fixed,0xfcc66d,0,.063,0,35.3,.049,21.95);
+  block(fixed,0x7c4a39,0,.098,0,35,.059,21.61);
+  for(let i=0;i<15;i++)for(let j=0;j<9;j++){
+    const node=tile(i,j),x=(i-7)*unit,z=(j-4)*unit;
+    if(node){
+      block(fixed,soil[(i+j)%3],x,.14,z,unit+.005,.036,unit+.005);
+      for(let k=0;k<3;k++)oval(fixed,0xc89560,x+rand()*1.92-.96,.16,z+rand()*1.92-.96,.061,.016,.04);
+      if(o.home.includes(node)){
+        oval(fixed,0x995940,x,.169,z,.77,.022,.77);
+        oval(fixed,0xffefb1,x,.184,z,.656,.024,.656);
+      }else if(o.fruit.includes(node)){
+        const apple=node.apple=new T.Group();apple.position.set(x,.68,z);api.add(apple);
+        oval(apple,0x9c4d19,0,-.02,0,.644,.492,.623);
+        oval(apple,0xffc01a,0,.085,0,.61,.566,.614);
+        oval(apple,0xffffac,-.207,.543,.1,.132,.105,.193);
+        oval(apple,0x34713f,.22,.684,-.15,.29,.084,.161).rotation.z=.38;
+        ring(apple,.84,0xfffc9b,-.32);
+      }else{
+        const leaf=node.leaf=new T.Group();leaf.position.set(x,.295,z);leaf.rotation.y=(i+j)%2?.73:-.73;api.add(leaf);
+        oval(leaf,0x174d32,0,0,0,.31,.11,.493);
+        oval(leaf,0x8cdb39,0,.074,0,.245,.106,.413);
+        block(leaf,0x376537,0,.179,.1,.043,.034,.63);
+      }
+    }else{
+      block(fixed,0x174c40,x,.37,z,unit,.48,unit);
+      block(fixed,grass[(i+j)%3],x,.56,z,unit-.095,.38,unit-.095);
+      for(let k=0;k<5;k++){
+        const dx=x+rand()*1.48-.74,dz=z+rand()*1.48-.74;
+        oval(fixed,grass[k%3],dx,.745,dz,.41,.23,.39);
+      }
+      for(let n=0;n<2;n++){
+        const dx=x+(n?1:-1)*.64,dz=z+(n?1:-1)*.54;
+        oval(fixed,0x76b953,dx,.933,dz,.25,.058,.116).rotation.y=.61;
+        oval(fixed,0x5baa4b,dx+.1,.951,dz+.13,.251,.064,.111).rotation.y=-.43;
+      }
+      if((i+j)%3===0){
+        const petal=[0xff9b7b,0xffecb7,0xffb25f][j%3];
+        for(let k=0;k<5;k++)oval(fixed,petal,x+.26*Math.cos(k*1.257),1,z+.26*Math.sin(k*1.257),.205,.123,.205);
+        oval(fixed,0xffbf3a,x,1.11,z,.174,.134,.174);
+      }
+    }
+  }
+  // Carved corner joints and inset diamonds around the garden.
+  for(const side of [-1,1]){
+    for(let i=-7;i<=7;i++)block(fixed,i%2?0xd58545:0xffce73,i*unit,.174,side*10.53,.25,.06,.25).rotation.y=.785;
+    for(let j=-4;j<=4;j++)block(fixed,j%2?0xffdf84:0xbc7239,side*17.20,.17,j*unit,.22,.06,.22).rotation.y=.785;
+    for(const z of [-10.52,10.52]){
+      oval(fixed,0xc67b37,side*17.18,.22,z,.51,.165,.51);
+      oval(fixed,0xffde92,side*17.18,.29,z,.34,.19,.34);
+    }
+  }
+  for(let k=0;k<150;k++){
+    const x=rand()*54-27,z=rand()*33-16.5;
+    if(Math.abs(x)<18.65&&Math.abs(z)<11.93)continue;
+    oval(fixed,0x489594,x,.056,z,.36+rand()*.91,.025,.055);
+    if(k%4===0){
+      oval(fixed,0x6aaf6b,x,.071,z,.76,.042,.68);
+      for(let j=0;j<5;j++)oval(fixed,0xffb0a0,x+.26*Math.sin(j*1.257),.18,z+.26*Math.cos(j*1.257),.223,.16,.223);
+      oval(fixed,0xffd150,x,.28,z,.155,.159,.155);
+    }
+  }
+  api.scenery(fixed);
 }

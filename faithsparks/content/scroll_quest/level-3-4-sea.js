@@ -86,8 +86,21 @@ const LEVEL = {
   readingShot(api,page){
     if(page.ref==='Exodus 14:21' && SEA.opened)return [-3.4,2,28,11,.27];
     if(page.ref==='Exodus 14:22' && SEA.opened)return [0,SEA.BED+2,-10,23,.19];
-    if(page.scene==='safe-shore' && SEA.mosesAcross)return [-2.6,SEA.moses.position.y+1,-66.4,5];
+    if(page.scene==='safe-shore' && SEA.mosesAcross)return [0,1.6,-56,23,.37,Math.PI];
     return null;
+  },
+  storyScene(api,page){
+    if(SEA.showReturn&&page?.scene!=='safe-shore'){
+      seaReturn(api,1);
+      SEA.showReturn=false;
+    }
+    if(page?.scene==='safe-shore'&&SEA.closing>=0&&!SEA.settled){
+      SEA.showReturn=true;
+      seaReturn(api,0);
+    }
+  },
+  animateReading(api,page,t,still){
+    if(SEA.showReturn&&!SEA.settled)seaReturn(api,still?1:Math.min(1,t/3.25));
   },
   quiz: [
     { q: 'What did God use to push back the sea?', ref: 'Exodus 14:21', options: ['An earthquake', 'A strong east wind', 'A giant boat'], answer: 1 },
@@ -130,6 +143,7 @@ const LEVEL = {
     // Refracted ribbons run down both faces, then turn to foam along the dry path.
     const foam=k.instances(new k.T.SphereGeometry(1,6,4),168);
     const rays=k.instances(new k.T.PlaneGeometry(1,1),56,.17);
+    SEA.refraction=[foam,rays];
     k.tick((team,t)=>{
       const u=k.clamp((t-SEA.openT)/3);
       foam.visible=rays.visible=SEA.openT>=0&&SEA.closing<0;
@@ -500,13 +514,8 @@ const LEVEL = {
         d.x = 5 + Math.random() * 4; d.z = -36 + Math.random() * 8; d.y = 24 + Math.random() * 10;
       }
     });
-    // the sea closes during the finale
-    if (SEA.closing >= 0) {
-      const c = Math.min(1, (api.time - SEA.closing) / 3);
-      SEA.water.visible = true;
-      SEA.water.position.y = -4.7 + c * 6;
-      SEA.walls.forEach((w) => { w.material.opacity = 0.78 * (1 - c); w.children.forEach((m) => { if (m.material && m.material.transparent) m.material.opacity = (m.userData.baseOpacity || 0.6) * (1 - c); }); });
-    }
+    // Finishing or skipping the reading leaves a closed sea behind the family.
+    if(SEA.closing>=0&&!SEA.showReturn&&!SEA.settled)seaReturn(api,1);
   },
 
   objective(api) {
@@ -528,8 +537,8 @@ const LEVEL = {
     beacon: [0, 4, -69],
     inZone(p) { return p.pos.z < -65; },
     onUpdate(api, t) {
-      if (t > 0.5 && SEA.closing < 0) { SEA.closing = api.time; api.sfx('door'); }
-      if (t > 3.5 && !SEA.toldEnd) {
+      if (t > 0.5 && SEA.closing < 0) { SEA.closing = api.time; LEVEL._poses(api,0,1); }
+      if (SEA.closing >= 0 && !SEA.toldEnd) {
         SEA.toldEnd = true;
         api.story([
           { scene:'safe-shore', art: '✝️', title: 'God makes a way', text: 'The LORD saved Israel. When the sea returned, Pharaoh\'s pursuing army drowned; none of that army survived (Exodus 14:28–30). God judged Egypt and rescued His people. Through Jesus, God makes the way for us back to Him.' },
@@ -540,3 +549,78 @@ const LEVEL = {
     }
   }
 };
+
+// The same walls the family walked between fold back into the sea.
+// Only the safe-shore reading advances this shot. The controls never cause it.
+function seaReturn(api,u){
+  const T=api.THREE;
+  const smooth=x=>{const v=Math.max(0,Math.min(1,x));return v*v*(3-2*v);};
+  const fold=smooth(u/.64),sink=smooth((u-.26)/.66);
+  if(!SEA.breakers){
+    const foam=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshBasicMaterial({color:0xc5f6fa}),280);
+    foam.frustumCulled=false;api.add(foam);
+    for(const m of SEA.refraction||[])m.visible=false;
+    // The sea has closed. Leave the actual completion and collectible records alone.
+    const keep=new Set([...SEA.walls,SEA.water,SEA.cloud,SEA.pillar,foam,...SEA.army.map(c=>c.mesh)]);
+    for(const m of SQ.state.scene.children){
+      const {x,y,z}=m.position;
+      if(!keep.has(m)&&!m.isLight&&!m.isCamera&&!m.isInstancedMesh&&
+          z>-64&&z<27&&Math.abs(x)<12&&y>-4&&y<13&&(m.isMesh||m.isGroup||m.isSprite)&&
+          (x!==0||z!==0))m.visible=false;
+    }
+    for(const f of [...SQ.state.fragments,...SQ.state.leaves])if(f.z>-64&&f.z<27)f.mesh.visible=false;
+    // Ripples cover submerged pickups and carry the last surge toward shore.
+    const g=new T.PlaneGeometry(66,92,52,83),a=g.attributes.position;
+    const tones=new T.BufferAttribute(new Float32Array(a.count*3),3);
+    g.setAttribute('color',tones);
+    const tide=new T.Mesh(g,new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:36}));
+    tide.rotation.x=-Math.PI/2;tide.position.z=-18;api.add(tide);
+    SEA.breakers={foam,dot:new T.Object3D(),tide};
+  }
+  const {foam,dot,tide}=SEA.breakers;
+  SEA.water.visible=true;
+  SEA.water.position.y=-4.7+6*smooth(u/.76);
+  SEA.water.material.opacity=0;
+  SEA.water.material.depthWrite=false;
+  tide.position.y=SEA.water.position.y;
+  const {position:a,color:tones}=tide.geometry.attributes;
+  for(let i=0;i<a.count;i++){
+    const x=a.getX(i),z=a.getY(i),travel=z*.87-u*14;
+    const ripple=.23*Math.sin(travel+x*.42)+.16*Math.sin(x*.63-z*.3+u*8);
+    const crest=Math.exp(-Math.pow((Math.abs(x)-(9*(1-fold)+14*smooth((u-.6)/.45)))/1.6,2));
+    const c=crest*(1-smooth((u-.67)/.33));
+    a.setZ(i,ripple+c*.83);
+    tones.setXYZ(i,.017+c*.38,.115+.12*ripple+c*.58,.24+.21*ripple+c*.54);
+  }
+  a.needsUpdate=tones.needsUpdate=true;
+  for(const [i,w] of SEA.walls.entries()){
+    const side=i?1:-1;
+    w.scale.x=1+.9*fold;
+    w.position.x=side*(14-4.5*fold);
+    const h=13-8.9*sink;
+    w.scale.y=h/13;w.position.y=SEA.BED+h/2;
+    w.visible=u<.93;
+    w.material.opacity=.78*(1-smooth((u-.69)/.24));
+  }
+  for(const f of SEA.fish)f.mesh.visible=false;
+  if(u>=.58){
+    if(!SEA.crashed&&u<1)api.sfx('thunder');
+    SEA.crashed=true;
+    for(const c of SEA.army)c.mesh.visible=false;
+    SEA.cloud.visible=false;
+    SEA.pillar.visible=false;
+  }
+  foam.visible=u<1;
+  if(foam.visible){
+    for(let i=0;i<foam.count;i++){
+      const side=i%2?1:-1,z=-62+88*((i*.61803)%1);
+      const splash=Math.max(0,1-Math.abs(u-.64)*3.4);
+      const height=10-8.9*sink+Math.sin(i*2+u*14)*.34+4*splash*((i*.77)%1);
+      dot.position.set(side*(9*(1-fold)+.56*Math.sin(i+u*8)+splash*(i%9)*.32),height,z);
+      dot.scale.set(.55+splash*.42,.37+splash*.46,.62+(i%5)*.12).multiplyScalar(1-smooth((u-.8)/.2));
+      dot.updateMatrix();foam.setMatrixAt(i,dot.matrix);
+    }
+    foam.instanceMatrix.needsUpdate=true;
+  }
+  if(u===1)SEA.settled=true;
+}

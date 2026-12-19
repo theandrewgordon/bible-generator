@@ -1,4 +1,4 @@
-// Miniature chapter islands. No separate progress, game actions or story order.
+// Miniature chapter islands. All story progress and locks come from the chapter links.
 (function(){
   'use strict';
   const T=window.THREE;
@@ -229,7 +229,75 @@
     const i=Math.floor(x/gap);
     return coast(i)+(coast(i+1)-coast(i))*clamp((x-i*gap-3.4)/(gap-6.8),0,1);
   }
-  function landscape(canvas,links){
+  // A short walk on each world's first open bridge. No save, unlock or score
+  // changes. Revisiting the map keeps the families together for this session.
+  function families(links,note){
+    const routes=[];
+    let active=null,joy=0;
+    for(let i=0;i<links.length-1;i++){
+      const world=j=>links[j].dataset.id.split('-')[0];
+      if((i&&world(i-1)===world(i))||world(i)!==world(i+1))continue;
+      if(!links[i].classList.contains('done')||
+          [i,i+1].some(j=>links[j].classList.contains('locked')||!links[j].hasAttribute('href')))continue;
+      routes.push({start:i*gap,end:(i+1)*gap,home:false,tint:[red,blue,leaf,honey,clay,sea,night,wood][routes.length]});
+    }
+    function reset(){active=null;joy=0;note.hidden=true;}
+    function tick(x,dt,still){
+      joy=Math.max(0,joy-dt);
+      if(active&&(x<active.start-2.7||x>active.end+2.7))reset();
+      if(!active)active=routes.find(r=>Math.abs(r.start-x)<.92&&!r.home);
+      if(active&&!active.home&&x>=active.end-.48){
+        active.home=true;joy=still?0:1.2;
+      }
+      const r=active||routes.find(r=>!r.home&&Math.abs(x-r.end)<1.6);
+      if(note.hidden!==!r)note.hidden=!r;
+      if(r){
+        const text=r.home?(routes.length===1?'Together!  ♥':'Together!  ♥  '+routes.filter(a=>a.home).length+' / '+routes.length+' families'):
+          active?'Lead the lamb across  →':'←  A little lamb is waiting';
+        if(text!==note.textContent)note.textContent=text;
+      }
+      return joy>0;
+    }
+    function draw(x,still){
+      for(const r of routes){
+        if(!r.lamb||!r.parent.visible)continue;
+        const traveling=r===active&&!r.home,celebrate=r===active&&r.home?joy:0;
+        const left=traveling?clamp(x-r.start-1.04,-1.12,gap-1.5):-1.04;
+        const at=r.home?r.end-1.44:r.start+left;
+        const onGrass=clamp((3.48-Math.abs(at-Math.round(at/gap)*gap))*1.5,0,1);
+        const bounce=still||!traveling?0:Math.abs(Math.sin((left+1.04)*3.8))*.21;
+        r.lamb.position.set(at,.17+bounce+Math.abs(Math.sin(celebrate*6))*.41,path(at)+1.62+onGrass*.73);
+        r.lamb.rotation.y=r.home?-.98:1.13;
+        r.ewe.position.set(r.end-2.53,.17+Math.abs(Math.sin(celebrate*6))*.19,path(r.end)+2.34);
+        r.ewe.rotation.y=r.home?.91:-.93;
+        r.heart.visible=r.home;
+        r.heart.position.set(r.end-1.97,1.51+celebrate*.36,path(r.end)+2.19);
+      }
+    }
+    return {routes,reset,tick,draw};
+  }
+  function wool(geo,mat,tint){
+    const {part,batch}=craft(geo,mat);
+    const puff=(c,x,y,z,w,h,d)=>part('orb',c,x,y,z,w,h,d);
+    const white=0xfff9dd,dark=0x513535;
+    puff(white,0,.51,0,.43,.38,.56);
+    for(const s of [-1,1]){
+      for(const z of [-.24,.21]){
+        puff(white,s*.22,.55,z,.24,.26,.26);
+        part('post',dark,s*.2,.16,z,.074,.32,.074);
+      }
+      puff(dark,s*.29,.73,.47,.16,.076,.098);
+      puff(white,s*.12,.735,.693,.075,.099,.06);
+      puff(night,s*.12,.732,.743,.044,.064,.04);
+    }
+    puff(white,0,.58,-.55,.16,.15,.18);
+    part('post',tint,0,.49,.4,.26,.115,.26);
+    puff(honey,0,.37,.607,.081,.09,.074);
+    puff(dark,0,.69,.47,.278,.291,.27);
+    puff(white,0,.948,.43,.27,.153,.253);
+    return batch();
+  }
+  function landscape(canvas,links,flock){
     const renderer=new T.WebGLRenderer({canvas,antialias:true});
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -265,7 +333,31 @@
       const foot=boot.batch();hero.add(foot);return foot;
     });
     scene.add(hero);
+    // Tie the leap to distance along a bridge. The sea stays still at rest,
+    // including on battery-powered devices and when the map is hidden.
+    const shoal=[0xff8638,0x287ab4,0xe65853].map(color=>{
+      const fish=craft(geo,mat),bit=fish.part;
+      bit('orb',color,0,0,0,.36,.225,.153);
+      bit('orb',cream,.07,-.086,0,.257,.139,.155);
+      for(const d of [-1,1]){
+        bit('orb',color,-.38,d*.092,0,.166,.078,.051,0,0,-d*.52);
+        bit('orb',night,.207,.05,d*.127,.041,.045,.034);
+      }
+      bit('orb',color,-.065,.197,0,.14,.075,.041,0,0,-.6);
+      const body=fish.batch();scene.add(body);
+      return body;
+    });
     const tiles=new Map();
+    for(const r of flock.routes){
+      r.parent=new T.Group();
+      r.lamb=wool(geo,mat,r.tint);r.lamb.scale.setScalar(.69);
+      r.ewe=wool(geo,mat,r.tint);
+      const token=craft(geo,mat);
+      for(const d of [-1,1])token.part('orb',0xff4648,.083*d,.08,0,.134,.13,.09);
+      token.part('block',0xff4648,0,0,0,.281,.281,.116,0,0,Math.PI/4);
+      r.heart=token.batch();r.heart.rotation.x=-.62;
+      r.parent.add(r.lamb,r.ewe,r.heart);scene.add(r.parent);
+    }
     function build(i){
       const a=links[i],root=island(a.dataset.id,a.classList.contains('done'),a.classList.contains('locked'),geo,mat);
       const {part,batch}=craft(geo,mat);
@@ -285,7 +377,7 @@
       root.add(batch());root.position.set(i*gap,0,coast(i));scene.add(root);tiles.set(i,root);
     }
     let width,height;
-    return (x,z,step,dir)=>{
+    return (x,z,step,dir,still)=>{
       const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
       if(w!==width||h!==height){
         width=w;height=h;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));renderer.setSize(w,h,false);
@@ -295,6 +387,17 @@
       const mid=Math.round(x/gap),radius=Math.ceil(camera.right/gap)+1;
       for(const [i,obj] of tiles) obj.visible=Math.abs(i-mid)<=radius;
       for(let i=Math.max(mid-radius,0);i<=Math.min(mid+radius,links.length-1);i++)if(!tiles.has(i))build(i);
+      for(const r of flock.routes)r.parent.visible=x>r.start-camera.right-2&&x<r.end+camera.right+2;
+      flock.draw(x,still);
+      const bridge=Math.floor(x/gap)*gap;
+      shoal.forEach((body,j)=>{
+        const u=(x-bridge-3.18-j*.52)/3.26;
+        body.visible=!still&&u>0&&u<1;
+        if(!body.visible)return;
+        const at=bridge+4.01+2.58*u;
+        body.position.set(at,-1.05+4*u*(1-u)*(1.92-j*.21),path(at)+3.07+j*.42);
+        body.rotation.z=Math.atan2((1-2*u)*4.1,2.58);
+      });
       water.position.x=x;
       const v=path(x);
       hero.position.set(x,.16+Math.abs(step)*.09,v+1.62+z);hero.rotation.y=dir;
@@ -344,12 +447,13 @@
     }
     requestAnimationFrame(tick);
   }
-  function connect(links,title,music,stopMusic,records,next){
+  function connect(links,title,music,stopMusic,records,next,gentle=false){
     const get=id=>document.getElementById('atlas-'+id);
     const dialog=get('view'),canvas=get('sea'),open=get('open'),play=get('play');
     if(!window.WebGLRenderingContext||!dialog.showModal)return;
     open.hidden=false;
     const travel=get('world'),marker=get('marker');
+    const flock=families(links,get('flock'));
     const stops=links.filter((a,i)=>!i||links[i-1].dataset.id.split('-')[0]!==a.dataset.id.split('-')[0]);
     stops.forEach(a=>{
       const n=a.dataset.id.split('-')[0],option=new Option('World '+n,n);
@@ -357,7 +461,7 @@
     });
     function jump(a){
       if(!a||a.classList.contains('locked'))return;
-      clear();x=links.indexOf(a)*gap;z=0;dirty=true;describe(links.indexOf(a));canvas.focus();
+      clear();flock.reset();x=links.indexOf(a)*gap;z=0;dirty=true;describe(links.indexOf(a));canvas.focus();
     }
     travel.onchange=()=>jump(stops[travel.selectedIndex]);
     get('dest').hidden=!next;get('dest').onclick=()=>jump(next);
@@ -388,7 +492,10 @@
     }
     function walk(d){
       target=limit((target===null?selected:target)+d);
-      if(motion.matches){x=target*gap;target=null;z=0;dirty=true;describe(Math.round(x/gap));}
+      if(motion.matches||gentle){
+        x=target*gap;target=null;z=0;dirty=true;
+        flock.tick(x,0,true);describe(Math.round(x/gap));
+      }
     }
     function enter(){
       const a=links[selected];
@@ -413,9 +520,10 @@
       if(target!==null&&Math.abs(target*gap-x)<.001)target=null;
       if(i!==selected)describe(i);
       const moving=old!==x||oz!==z;
-      if(moving||dirty){
-        render(x,z,moving&&!motion.matches?Math.sin(now*.018):0,moving?Math.atan2(x-old,z-oz):0);
-        dirty=moving;
+      const still=motion.matches||gentle, happy=flock.tick(x,dt,still);
+      if(moving||dirty||happy){
+        render(x,z,moving&&!still?Math.sin(now*.018):0,moving?Math.atan2(x-old,z-oz):0,still);
+        dirty=moving||happy;
       }
       frame=requestAnimationFrame(update);
     }
@@ -462,8 +570,8 @@
       if(dialog.open||open.hidden)return;
       try{
         dialog.showModal();canvas.focus();
-        if(!render)render=landscape(canvas,links);
-        clear();describe(limit(links.indexOf(a)));x=selected*gap;z=0;dirty=true;
+        if(!render)render=landscape(canvas,links,flock);
+        clear();flock.reset();describe(limit(links.indexOf(a)));x=selected*gap;z=0;dirty=true;
         last=performance.now();update(last);
       }catch(error){
         dialog.close();open.hidden=true;console.warn('3D map unavailable',error);

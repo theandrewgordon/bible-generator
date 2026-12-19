@@ -301,8 +301,29 @@ const LEVEL = {
     const k=gentle?1:Math.min(1,age/2.8);
     RISEN.doorLight.intensity=.3+1.2*k*k*(3-2*k);
     RISEN.doorLight.position.y=3+1.8*k;
+    const second=page.ref==='Luke 24:5–6',first=page.ref==='Luke 24:2–3';
+    const light=first?.15+.32*k:second?.47+.53*k:1;
+    const dawn=RISEN.dawn;
+    dawn.group.visible=true;
+    dawn.linen.emissive.setRGB(.21*light,.17*light,.104*light);
+    dawn.glow.intensity=light*1.85;
+    dawn.sky.intensity=light*.58;
+    dawn.gold.opacity=.052*light;
+    dawn.motes.visible=!gentle&&SQ.state.quality<3;
+    if(dawn.motes.visible){
+      const points=dawn.motes.geometry.attributes.position;
+      for(let i=0;i<points.count;i++){
+        const phase=i*2.4+age*.46;
+        points.setXYZ(i,Math.sin(phase)*.63+(i%9-4)*.78,((i*1.28+age*.21)%4.8)+.07,1.2+1.4*Math.sin(i*12.71));
+      }
+      points.needsUpdate=true;
+    }
   },
   storyScene(api,page) {
+    if(RISEN.dawn){
+      RISEN.dawn.group.visible=false;
+      RISEN.dawn.linen.emissive.setHex(0);
+    }
     if(RISEN.doorLight){RISEN.doorLight.intensity=.3;RISEN.doorLight.position.y=3;}
     RISEN.readingScene=page&&page.scene||null;
     if(RISEN.tombView)Object.assign(RISEN.tombView,page&&page.scene==='tomb'?{yaw:-.18,height:8,back:18,focus:[0,1.8,20.8],pull:.45}:{yaw:-.18,height:8,back:16,focus:[-9,1.8,20.8],pull:.3});
@@ -363,7 +384,33 @@ function risenTomb(api) {
   for(const [x,y,z,sx,sy,sz]of [[-2.6,1.4,.1,.8,1.6,.5],[2.6,1.35,.1,.8,1.55,.5],[-2,2.7,-.1,1,.6,.5],[1.9,2.7,-.1,1,.6,.5],[0,3.15,-.3,1.8,.45,.6]]){const m=new T.Mesh(new T.DodecahedronGeometry(1,1),rock);m.scale.set(sx,sy,sz);m.position.set(x,y,z);g.add(m);}
   [[-2,3.25,-.9,.65,.65,.38],[1.9,3.35,-.9,.65,.6,.38],[-1.3,4.15,-2,.65,.6,.38],[1.25,4.25,-2,.6,.55,.38],[0,4.8,-2.05,1.4,.55,.45]].forEach(([x,y,z,a,b,c])=>{const m=new T.Mesh(new T.DodecahedronGeometry(1,1),rock);m.scale.set(a,b,c);m.position.set(x,y,z);g.add(m);});
   // A small visible linen fold points to the empty tomb without showing a body.
-  const cloth=new T.Group();cloth.name='grave-clothes';cloth.position.copy(g.position);for(const[x,y,z,w,h,d,c]of [[.22,.22,.08,1.15,.18,.15,0xd9d1bc],[.48,.33,.11,.45,.08,.19,0xe9e1ce]]){const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.texMat(c,'cloth'));m.position.set(x,y,z);cloth.add(m);}api.scenery(cloth);cloth.visible=false;RISEN.cloth=cloth;
+  const cloth=new T.Group();cloth.name='grave-clothes';cloth.position.copy(g.position);
+  const linen=api.texMat(0xefe3c5,'cloth').clone();
+  // Uneven selvages and folds catch the dawn without placing a figure inside.
+  for(let i=0;i<4;i++){
+    const geo=new T.BoxGeometry(1.26-i*.145,.075,.43,16,1,5),v=geo.attributes.position;
+    for(let n=0;n<v.count;n++){
+      const x=v.getX(n),z=v.getZ(n);
+      v.setY(n,v.getY(n)+.03*Math.cos(x*10+i*.48)+.014*Math.sin(z*19+x*4));
+    }
+    geo.computeVertexNormals();
+    const fold=new T.Mesh(geo,linen);
+    fold.position.set(.07*i,.137+i*.066,.43);fold.rotation.y=-.12+i*.06;cloth.add(fold);
+  }
+  api.scenery(cloth);cloth.visible=false;RISEN.cloth=cloth;
+  const group=new T.Group();group.position.copy(g.position);api.add(group);
+  const sky=new T.HemisphereLight(0xffebc7,0xc1a795,0);group.add(sky);
+  const glow=new T.PointLight(0xffde9b,0,5,2);glow.position.set(-.72,1.52,1.18);group.add(glow);
+  const gold=new T.MeshBasicMaterial({color:0xffdf94,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  for(const [x,r] of [[-3,.34],[-2.33,.09],[-1.15,.52],[.81,.23],[1.3,.08]]){
+    const ray=new T.Mesh(new T.PlaneGeometry(r,9),gold);
+    ray.rotation.z=.44;ray.position.set(x,3,1.2);group.add(ray);
+  }
+  const dust=new T.BufferGeometry();
+  dust.setAttribute('position',new T.BufferAttribute(new Float32Array(48*3),3));
+  const motes=new T.Points(dust,new T.PointsMaterial({size:.048,color:0xffefbd,transparent:true,opacity:.74,depthWrite:false}));
+  motes.frustumCulled=false;group.add(motes);group.visible=false;
+  RISEN.dawn={group,sky,gold,glow,motes,linen};
   // Small flowering shoots grow from the limestone shoulders, leaving the entrance clear.
   const foliage=api.mat(0x587544),petal=api.mat(0xffefcf);
   for(const side of [-1,1])for(let i=0;i<6;i++){
