@@ -65,14 +65,10 @@ nav.labs-family > div a { font-size: 14px }
 
 .learning-brand {
   --logo-width: clamp(215px, 24vw, 265px);
-  --half-motto: 5rem;
+  padding-inline-start: clamp(0px, 12vw - 120px, 47px);
   display: grid;
   justify-items: start;
   gap: 4px;
-}
-/* The book occupies the first quarter of the logo artwork. */
-.learning-brand .brand-lockup {
-  margin-left: calc(var(--half-motto) - var(--logo-width) * .125);
 }
 .main-header .brand-lockup .learning-logo {
   display: block;
@@ -92,9 +88,9 @@ nav.labs-family > div a { font-size: 14px }
 }
 .learning-brand .learning-motto {
   margin: 0;
-  width: calc(2 * var(--half-motto));
+  width: var(--logo-width);
   color: #fff9e8;
-  font: italic 400 1rem/1.25 Georgia, serif;
+  font: italic 400 clamp(1rem, 1.35vw, 1.2rem)/1.25 Georgia, serif;
 }
 .site-footer .learning-footer-link {
   color: inherit;
