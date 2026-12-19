@@ -11,6 +11,17 @@ try {
   const saved = localStorage.getItem(profileKey);
   if (saved !== null) {
     players = JSON.parse(saved);
+    // Credit earlier completed lessons without removing older Showdown collectibles.
+    let changed = false;
+    for (const writer of players) {
+      const earned = new Set(writer.words);
+      const missing = (writer.studied || []).filter(id => !earned.has(id));
+      if (missing.length) {
+        writer.words.unshift(...missing.reverse());
+        changed = true;
+      }
+    }
+    if (changed) save();
   } else {
     // Import existing work, skipping only untouched sample slots. Keep the legacy data intact.
     const legacy = JSON.parse(localStorage.getItem(key)) || [];
@@ -80,7 +91,7 @@ function writerOptions(selected, exclude) {
 
 function welcome(content) {
   screen(`<div class="split home"><section><h2>How to Play</h2><ol>
-    <li>Choose your writing buddy.</li><li>Learn words, then win cards.</li>
+    <li>Choose your writing buddy.</li><li>Learn definitions to earn cards.</li>
     <li>Write a story and earn a star!</li></ol><div class="notebook"></div></section>
     <section>${content}</section></div>`, true);
 }
@@ -142,7 +153,7 @@ function editWriter(editing = false, forMatch = false) {
     if (editing) {
       Object.assign(me(), { name, buddy });
     } else {
-      players.push({ name, buddy, level: 0, words: [], entries: [] });
+      players.push({ name, buddy, level: 0, words: [], studied: [], entries: [] });
       if (!forMatch) user = players.length - 1;
     }
     save();
@@ -430,7 +441,7 @@ deck.slice(12).forEach(([word, meaning, example, skill]) => {
   questions.push([skill, clue, line, clue, line, choices.split(" ")[0], choices]);
 });
 {% include 'quill_practice.html' %}
-let order, turn, scores, team, practicedMatch;
+let order, turn, scores, team, practicedMatch, rounds;
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -441,18 +452,24 @@ function shuffle(a) {
 function setup(opponent = user === 0 ? 1 : 0) {
   const pair = players.length > 1 ? [user, opponent] : [user];
   reset();
-  screen(`<section class="showdown"><h2>Sentence Showdown</h2>Five rounds · 10 points per correct answer<p>Win a word card with each correct choice.</p>
+  screen(`<section class="showdown"><h2>Sentence Showdown</h2><p>Play up to five rounds with words you’ve learned. Score 10 points for each correct answer.</p>
   <div class="split">${pair
     .map(i => `<section class="contestant">${avatar(players[i])}<div>${i === user
       ? `<strong>${esc(me().name)}</strong>`
       : `<label>Opponent <select id="opponent">${writerOptions(opponent, user)}</select></label>`}
+  ${players[i].studied?.length
+    ? `<p class="small">${players[i].studied.length} learned</p>`
+    : `<p class="small">Learn a word to start playing.</p>${go("Word Bank Building · " + esc(players[i].name), () => { user = i; wordBank(); })}`}
   <label>Level <select id="level${i}"><option>Starter · 2 choices</option><option>Advanced · 4 choices</option></select></label>
   <label>Buddy <select id="buddy${i}">${buddies.map((b) => "<option>" + b + "</option>").join("")}</select></label></div></section>`,
     )
     .join("")}
     ${pair.length === 1 ? `<section><h3>Want to play together?</h3>${btn("+ Add Writer", () => editWriter(false, true))}</section>` : ""}
   </div>
-  <div class="row">${btn("‹ Games", practice)}${(me().studied || []).length >= 5 ? btn("Play practiced words", () => play([user], true)) : ""}${btn("Solo · " + esc(me().name), () => play([user]))}${pair.length > 1 ? go("Sibling Showdown →", () => play(pair)) : ""}</div></section>`);
+  <div class="row">${btn("‹ Games", practice)}
+    ${me().studied?.length ? btn("Solo · " + esc(me().name), () => play([user])) : ""}
+    ${pair.length > 1 && pair.every(i => players[i].studied?.length) ? go("Sibling Showdown →", () => play(pair)) : ""}
+  </div></section>`);
   if (pair.length > 1) document.querySelector("#opponent").onchange = (e) => setup(Number(e.target.value));
   pair.forEach((i) =>
     ["level", "buddy"].forEach((k) => {
@@ -468,39 +485,27 @@ function setup(opponent = user === 0 ? 1 : 0) {
   );
 }
 function play(ids, practiced = false) {
+  const pools = ids.map(id => shuffle([...(players[id].studied || [])]));
+  rounds = Math.min(5, ...pools.map(pool => pool.length));
+  if (!rounds) return setup(ids[1]);
   team = ids;
   practicedMatch = practiced;
   if (practiced) {
-    order = shuffle(me().studied.slice(-5));
+    const latest = me().studied.slice(-rounds);
+    order = [latest.pop(), ...shuffle(latest)];
     return startRounds();
   }
-  // Pair different words from the same skill. Prefer unseen cards for both writers.
-  const pools = new Map();
-  questions.forEach(([skill], i) => {
-    if (!pools.has(skill)) pools.set(skill, []);
-    pools.get(skill).push(i);
-  });
+  // Both writers get equal turns from their own banks. Match skills when possible.
   order = [];
-  const seen = team.map(id => new Set(players[id].words));
-  const skills = new Set();
-  for (let round = 0; round < 5; round++) {
-    let best = -1, pick;
-    for (const [skill, pool] of shuffle([...pools])) {
-      for (const a of shuffle([...pool])) {
-        if (order.includes(a)) continue;
-        for (const b of team.length === 1 ? [null] : shuffle([...pool])) {
-          if (b === a || order.includes(b)) continue;
-          const fresh = Number(!seen[0].has(a)) + Number(b !== null && !seen[1].has(b));
-          const rank = fresh * 2 + Number(!skills.has(skill));
-          if (rank > best) {
-            best = rank;
-            pick = b === null ? [a] : [a, b];
-          }
-        }
-      }
+  const [first, second] = pools;
+  for (let n = 0; n < rounds; n++) {
+    const word = first.pop();
+    order.push(word);
+    if (second) {
+      let match = second.findIndex(i => i !== word && questions[i][0] === questions[word][0]);
+      if (match < 0) match = second.findIndex(i => i !== word);
+      order.push(second.splice(Math.max(0, match), 1)[0]);
     }
-    skills.add(questions[pick[0]][0]);
-    order.push(...pick);
   }
   startRounds();
 }
@@ -527,34 +532,29 @@ function round() {
   const board = () => `<div class="matchHead">
     ${score(team[0])}
     <div class="matchTitle"><h2>Sentence Showdown</h2>
-      <div class="roundCount">Round ${n + 1} of 5</div>
-      <div class="steps" aria-hidden="true">${Array.from({length:5}, (_, k) => `<i class="${k <= n ? "filled" : ""}"></i>`).join("")}</div>
+      <div class="roundCount">Round ${n + 1} of ${rounds}</div>
+      <div class="steps" aria-hidden="true">${Array.from({length:rounds}, (_, k) => `<i class="${k <= n ? "filled" : ""}"></i>`).join("")}</div>
     </div>
     ${team.length > 1 ? score(team[1]) : '<div class="soloSkill">' + q[0] + '</div>'}
   </div>`;
   function answer(w) {
     window.speechSynthesis?.cancel();
     reset();
-    const correct = w === word,
-      fresh = correct && !p.words.includes(i);
+    const correct = w === word;
     if (correct) scores[id] += 10;
-    if (fresh) {
-      p.words.unshift(i);
-      save();
-    }
     const next = turn + 1;
     screen(`<section class="showdown">${board()}<div class="split feedback"><div><h2>${correct ? "Correct! +10 points" : "Good try, " + esc(p.name)}</h2>
       <p>${line.replace("___", "<mark>" + label(word) + "</mark>")}</p>
-      <p>${fresh ? "✓ Saved to My Words" : correct ? "Already in your collection" : "The best fit is " + word + ". Try again next time!"}</p>
+      <p>${correct ? "You used “" + word + "” correctly!" : "The best fit is " + word + ". Try again next time!"}</p>
       ${go(
-        next === 5 * team.length
+        next === order.length
           ? "See results"
           : team.length === 1
             ? "Next round →"
             : "Pass to " + esc(players[team[next % 2]].name) + " →",
         () => {
           turn++;
-          turn === 5 * team.length ? finish() : round();
+          turn === order.length ? finish() : round();
         },
       )}</div>${card(i)}</div></section>`);
   }
@@ -586,11 +586,11 @@ function finish() {
   reset();
   const [first, second] = team;
   const winner = scores[first] > scores[second] ? first : second;
-  screen(`<section class="showdown"><h2>★ ${team.length === 1 ? "Five rounds complete" : scores[first] === scores[second] ? "It’s a tie!" : esc(players[winner].name) + " wins!"}</h2>
+  screen(`<section class="showdown"><h2>★ ${team.length === 1 ? "Showdown complete" : scores[first] === scores[second] ? "It’s a tie!" : esc(players[winner].name) + " wins!"}</h2>
     ${team
       .map(
         (j) =>
-          `<p class="result">${avatar(players[j])} ${esc(players[j].name)} · ${scores[j]} / 50 ${btn("My Words", () => {
+          `<p class="result">${avatar(players[j])} ${esc(players[j].name)} · ${scores[j]} / ${rounds * 10} ${btn("My Words", () => {
             user = j;
             collection();
           })}</p>`,
@@ -625,8 +625,8 @@ function collection(selected = me().words[0]) {
     <div class="grid collection">${slots.join("")}
       ${'<span class="cardBack" aria-hidden="true">✦</span>'.repeat(Math.max(0, 3 - slots.length))}
     </div>
-    ${btn("Word Warm-Up", warmUp)} ${go("Play Sentence Showdown", setup)}</section>
-    <section class="displayCard" aria-live="polite">${selected === undefined ? "Win cards by choosing the best word for each sentence." : card(selected) + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
+    ${go("Word Bank Building", wordBank)} ${me().studied?.length ? btn("Play Sentence Showdown", setup) : ""}</section>
+    <section class="displayCard" aria-live="polite">${selected === undefined ? "Finish a definition in Word Bank Building to earn your first card." : card(selected) + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
   if (!words.length) return;
   const find = root.querySelector("#findWord"), skill = root.querySelector("#skill");
   function filter() {
@@ -687,7 +687,7 @@ function edit(
             .map((t) => '<label><input type="checkbox"> ' + t + "</label>")
             .join("")
         : !me().words.length
-          ? "Earn words in Sentence Showdown first."
+          ? "Earn cards in Word Bank Building first."
           : `<label>My cards <select id="wordPicker">
             <option value="">Choose a word</option>
             ${[...me().words].sort((a,b) => deck[a][0].localeCompare(deck[b][0]))

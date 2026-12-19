@@ -400,16 +400,16 @@ const verses = {
     "It’s the last part of my report on flight."
   ]
 };
-// Word Warm-Up uses stable deck IDs. Keep practice separate from cards won in matches.
+// Word Bank Building uses stable deck IDs. Reviews refresh the practice order without duplicating cards.
 function practice() {
   reset();
   screen(`<section class="showdown gameChoice"><h2>Play &amp; Practice</h2>
     <div class="gameIcons">
-      ${btn('<span class="practiceIcon" aria-hidden="true"></span>Word Warm-Up<small>Learn what words mean</small>', warmUp)}
+      ${btn('<span class="practiceIcon" aria-hidden="true"></span>Word Bank Building<small>Learn definitions and earn cards</small>', wordBank)}
       ${btn('<span class="practiceIcon trophy" aria-hidden="true"></span>Sentence Showdown<small>Choose the word that fits</small>', () => setup())}
     </div></section>`);
 }
-function warmUp() {
+function wordBank() {
   reset();
   const p = me(),
     done = p.studied || [],
@@ -419,7 +419,7 @@ function warmUp() {
   screen(`<div class="split warmStart">
     <section class="warmGuide">
       <h2>How to Play</h2>
-      <p>Word Warm-Up helps you remember what a word means before you use it in a sentence.</p>
+      <p>Learn a word’s meaning to earn its card for <b>My Words</b>. Then try it in a sentence.</p>
       <ol>
         <li>Say the word and its definition <b>3 to 5 times</b>. Use the rhyme to help you remember.</li>
         <li>Fill in the missing words in the definition. Each round adds a blank.</li>
@@ -427,19 +427,19 @@ function warmUp() {
         <li>Write the definition from memory. Ask for a clue if you get stuck.</li>
       </ol>
     </section>
-    <section class="showdown warm"><h2>Word Warm-Up</h2>
+    <section class="showdown warm"><h2>Word Bank Building</h2>
       <div class="lessonGrid">
         <div>${card(index, true)}</div>
         <div>
-        <progress aria-label="Words practiced" max="${deck.length}" value="${done.length}"></progress>
-        <p>${done.length} of ${deck.length} practiced</p>
+        <progress aria-label="Words learned" max="${deck.length}" value="${done.length}"></progress>
+        <p>${done.length} of ${deck.length} learned</p>
         <div class="row">${go((pending ? "Continue" : next < 0 ? "Review" : "Start") + " · " + deck[index][0], () => lesson(index))}
         <select aria-label="Choose a word" id="pickWord"><option value="">Choose a word</option>
           ${deck.map(([w], i) => `<option value="${i}">${done.includes(i) ? "✓ " : ""}${w}</option>`).join("")}</select></div>
       </div>
     </div>
-      <p>${done.length >= 5 ? "Try your last five words in Sentence Showdown." : "Practice five words to use them in Sentence Showdown."}</p>
-      <div class="row">${btn("‹ Games",practice)}${done.length >= 5 ? go("Play practiced words", () => play([user], true)) : ""}</div>
+      <p>${done.length ? "Try your latest words in Sentence Showdown." : "Earn your first card to play Sentence Showdown."}</p>
+      <div class="row">${btn("‹ Games", practice)}${done.length ? go("Play Sentence Showdown", () => play([user], true)) : ""}</div>
     </section></div>`);
   root.querySelector("#pickWord").onchange = (e) => {
     if (e.target.value !== "") lesson(Number(e.target.value));
@@ -468,7 +468,7 @@ function lesson(id) {
   const stage = step === 0 ? 0 : step <= 3 ? 1 : step - 2;
   function paint(content) {
     screen(`<section class="showdown warm">
-      <div class="row lessonTop">${btn("‹ All words", warmUp)}<h2 class="targetWord"><span>Practice word</span>${esc(word)}</h2><span>${stage + 1} of 4</span></div>
+      <div class="row lessonTop">${btn("‹ All words", wordBank)}<h2 class="targetWord"><span>Practice word</span>${esc(word)}</h2><span>${stage + 1} of 4</span></div>
       <div class="lessonGrid${step ? "" : " studyWord"}">
         <div>${card(id, true)}${step ? "" : `<p class="studyExample">${esc(deck[id][2])}</p>`}</div>
         <div><h3>${names[stage]}</h3>${content}</div>
@@ -574,16 +574,23 @@ function lesson(id) {
     const done = (p.studied ??= []);
     if (done.includes(id)) done.splice(done.indexOf(id), 1);
     done.push(id);
+    const earned = !p.words.includes(id);
+    if (earned) p.words.unshift(id);
     delete history[id];
     delete p.lastLesson;
     save();
     reset();
     const next = deck.findIndex((_, i) => !done.includes(i));
     screen(`<section class="showdown warm"><div class="lessonGrid"><div>${card(id)}</div>
-      <div><h2>★ Word practiced!</h2><p>${esc(p.name)} · ${done.length} of ${deck.length} words</p>
-      <div class="row">${next >= 0 ? go("Next word · " + deck[next][0], () => lesson(next)) : ""}
-      ${done.length >= 5 ? go("Play practiced words", () => play([user], true)) : ""}
-      ${btn("All words", warmUp)}</div></div></div></section>`);
+      <div><h2>★ ${earned ? "You earned a word card!" : "Great review!"}</h2>
+      <p><b>${word}</b> ${earned ? "is now in" : "is already in"} My Words.</p>
+      <p>${esc(p.name)} · ${p.words.length} of ${deck.length} cards</p>
+      <div class="row">
+        ${go("View in My Words", () => collection(id))}
+        ${btn("Try it in Sentence Showdown", () => play([user], true))}
+        ${next >= 0 ? btn("Next word · " + deck[next][0], () => lesson(next)) : ""}
+        ${btn("All words", wordBank)}
+      </div></div></div></section>`);
   }
   function hint() {
     return [
@@ -620,15 +627,26 @@ function lesson(id) {
       complete();
       return;
     }
-    review.innerHTML = `<p>Definition · <b>${meaning}</b></p>
-      <p>Read both aloud. Do they mean the same thing?</p>
-      <div class="row"><button id="retry">Try again</button><button id="agree">Yes, in my own words</button></div>`;
-    review.querySelector("#retry").onclick = () => {
-      state.clues = 0;
-      state.answer = "";
-      lesson(id);
-      root.querySelector("#recall").focus();
-    };
-    review.querySelector("#agree").onclick = complete;
+    // Allow paraphrases without letting an unchecked self-report award the card.
+    const alternatives = shuffle(deck.map((_, i) => i).filter(i =>
+      i !== id && questions[i][0] !== questions[id][0] && deck[i][1] !== meaning
+    )).slice(0, 2);
+    review.innerHTML = `<p>You used different words. Which definition matches <b>${word}</b>?</p>
+      <div class="row"></div><p role="status"></p>`;
+    for (const choice of shuffle([id, ...alternatives])) {
+      const button = document.createElement("button");
+      button.textContent = deck[choice][1];
+      button.onclick = () => {
+        if (choice === id) return complete();
+        review.querySelector(".row").replaceChildren();
+        review.querySelector('[role="status"]').textContent =
+          "Read the definition again, then try writing it from memory. " + meaning;
+        state.answer = "";
+        field.value = "";
+        save();
+        field.focus();
+      };
+      review.querySelector(".row").append(button);
+    }
   }
 }

@@ -29,7 +29,7 @@ def test_quill_admin_preview(monkeypatch):
                 continue
             assert response.status_code == 200
             assert b"Sentence Showdown" in response.data
-            assert b"Word Warm-Up" in response.data
+            assert b"Word Bank Building" in response.data
             assert b"Memory rhyme" in response.data
             assert b"I said the definition" in response.data
             assert b"Sing along" not in response.data
@@ -41,7 +41,7 @@ def test_quill_admin_preview(monkeypatch):
             assert b'content="noindex,nofollow,noarchive"' in response.data
 
 
-def test_warm_up_rhymes_include_card_meanings():
+def test_word_bank_rhymes_include_card_meanings():
     templates = Path(__file__).resolve().parents[1] / "templates"
     lesson = (templates / "quill_practice.html").read_text(encoding="utf-8")
     verses, _ = json.JSONDecoder().raw_decode(lesson.split("const verses = ", 1)[1])
