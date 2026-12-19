@@ -1,0 +1,1608 @@
+[
+  {
+    "dates": "Before 1492",
+    "name": "Indigenous North America",
+    "questions": [
+      {
+        "kind": "Place",
+        "answer": "Mesa Verde",
+        "alternatives": [
+          "Cahokia",
+          "Jamestown"
+        ],
+        "clues": [
+          "Some of my homes sit under overhanging cliffs.",
+          "Ancestral Pueblo people built rooms here from sandstone blocks.",
+          "My Spanish name means “green table.” You can visit me in Colorado."
+        ],
+        "explanation": "At Cliff Palace, people climbed ladders between rooms. Pueblo communities today keep strong ties to this place."
+      },
+      {
+        "kind": "Place",
+        "answer": "Cahokia",
+        "alternatives": [
+          "Chaco Canyon",
+          "Mesa Verde"
+        ],
+        "clues": [
+          "My builders raised a huge platform above the floodplain near present-day St. Louis.",
+          "I was a major Mississippi River city around 1100.",
+          "Monks Mound rises above my plaza."
+        ],
+        "explanation": "Around 1100, thousands lived in this city connected by trade to distant communities."
+      },
+      {
+        "kind": "Place",
+        "answer": "Chaco Canyon",
+        "alternatives": [
+          "Cahokia",
+          "Poverty Point"
+        ],
+        "clues": [
+          "My stone great houses have hundreds of rooms.",
+          "Roads led to me across the high desert of New Mexico.",
+          "Pueblo Bonito is one of my best-known buildings."
+        ],
+        "explanation": "Builders brought roof beams from mountain forests many miles away."
+      },
+      {
+        "kind": "Place",
+        "answer": "Poverty Point",
+        "alternatives": [
+          "Mesa Verde",
+          "Chaco Canyon"
+        ],
+        "clues": [
+          "People built my curved ridges long before the Roman Empire.",
+          "Hunters and gatherers traded for stones from far away.",
+          "My earthworks stand in northeastern Louisiana."
+        ],
+        "explanation": "People here shaped clay balls that held heat for cooking."
+      },
+      {
+        "kind": "Crop",
+        "answer": "Maize",
+        "alternatives": [
+          "Squash",
+          "Sunflower"
+        ],
+        "clues": [
+          "Farmers developed me from a wild grass in Mexico.",
+          "Beans can climb my sturdy stalks.",
+          "My kernels grow in rows on a cob."
+        ],
+        "explanation": "Indigenous farmers bred many varieties of corn for different climates."
+      },
+      {
+        "kind": "Home",
+        "answer": "Longhouse",
+        "alternatives": [
+          "Tipi",
+          "Igloo"
+        ],
+        "clues": [
+          "Several related families could share my roof.",
+          "My builders covered a wooden frame with sheets of bark.",
+          "The Haudenosaunee call themselves People of the Long House."
+        ],
+        "explanation": "Families living inside shared a line of cooking fires along the center."
+      },
+      {
+        "kind": "Tool",
+        "answer": "Atlatl",
+        "alternatives": [
+          "Bow",
+          "Grinding stone"
+        ],
+        "clues": [
+          "I extend the reach of a hunter’s arm.",
+          "A hook fits into the back of a long dart.",
+          "Swing me forward to launch the dart without a bowstring."
+        ],
+        "explanation": "Archaeologists have found ancient spear throwers preserved in dry caves."
+      },
+      {
+        "kind": "Boat",
+        "answer": "Dugout canoe",
+        "alternatives": [
+          "Kayak",
+          "Reed boat"
+        ],
+        "clues": [
+          "My builders start with a single tree trunk.",
+          "Fire can help soften my center for carving.",
+          "Paddlers sit inside my hollow log."
+        ],
+        "explanation": "Pacific Northwest carvers could use steam to spread the sides of a cedar hull."
+      },
+      {
+        "kind": "Region",
+        "answer": "Arctic",
+        "alternatives": [
+          "Great Plains",
+          "Eastern Woodlands"
+        ],
+        "clues": [
+          "Some of my communities relied on seals for food and clothing.",
+          "Sea ice shaped travel along my coasts.",
+          "In my far north the sun stays up for weeks in summer."
+        ],
+        "explanation": "Inuit and Iñupiat communities still draw on generations of knowledge about changing ice."
+      },
+      {
+        "kind": "Animal",
+        "answer": "American bison",
+        "alternatives": [
+          "Elk",
+          "Pronghorn"
+        ],
+        "clues": [
+          "Great herds of us grazed the plains.",
+          "People made strong containers from our thick hides.",
+          "I have a shoulder hump and a shaggy head and am often called buffalo."
+        ],
+        "explanation": "Plains peoples used bones for tools and sinews for thread."
+      }
+    ]
+  },
+  {
+    "dates": "1492–1753",
+    "name": "Contact and colonies",
+    "questions": [
+      {
+        "kind": "Place",
+        "answer": "St. Augustine",
+        "alternatives": [
+          "Jamestown",
+          "Plymouth"
+        ],
+        "clues": [
+          "Spain founded me on the Atlantic coast.",
+          "Pedro Menéndez arrived here in 1565.",
+          "My Florida fort is the Castillo de San Marcos."
+        ],
+        "explanation": "The Spanish built the fort with coquina, a rock made of shells."
+      },
+      {
+        "kind": "Place",
+        "answer": "Jamestown",
+        "alternatives": [
+          "Roanoke",
+          "Plymouth"
+        ],
+        "clues": [
+          "A company sent settlers to seek profits along a Virginia river.",
+          "I began on Powhatan homelands in 1607.",
+          "I share my name with the river and an English king."
+        ],
+        "explanation": "In 1619 elected representatives met here in a church."
+      },
+      {
+        "kind": "Person",
+        "answer": "Wahunsenacawh (Powhatan)",
+        "alternatives": [
+          "Metacom",
+          "Massasoit"
+        ],
+        "clues": [
+          "I led an alliance of many Algonquian-speaking communities in Virginia.",
+          "English newcomers built Jamestown within my territory.",
+          "My daughter was Pocahontas."
+        ],
+        "explanation": "His people called their homeland Tsenacommacah and grew corn, beans and squash."
+      },
+      {
+        "kind": "Ship",
+        "answer": "Mayflower",
+        "alternatives": [
+          "Susan Constant",
+          "Santa María"
+        ],
+        "clues": [
+          "Storms blew me toward Cape Cod.",
+          "My passengers agreed on rules before going ashore in 1620.",
+          "I carried the Pilgrims who settled at Plymouth."
+        ],
+        "explanation": "The passengers signed a compact promising to make laws for the common good."
+      },
+      {
+        "kind": "Person",
+        "answer": "Tisquantum (Squanto)",
+        "alternatives": [
+          "Pocahontas",
+          "William Penn"
+        ],
+        "clues": [
+          "English traders kidnapped me and took me across the Atlantic.",
+          "I returned to find disease had devastated my Patuxet community.",
+          "I interpreted for the Plymouth settlers and Wampanoag leaders."
+        ],
+        "explanation": "His knowledge of English helped people negotiate in 1621."
+      },
+      {
+        "kind": "Event",
+        "answer": "Pueblo Revolt",
+        "alternatives": [
+          "Boston Tea Party",
+          "Bacon’s Rebellion"
+        ],
+        "clues": [
+          "My organizers sent runners carrying knotted cords.",
+          "Po’pay helped unite communities against Spanish rule.",
+          "I drove Spanish authorities from New Mexico in 1680."
+        ],
+        "explanation": "Each knot helped people count down to the planned uprising."
+      },
+      {
+        "kind": "Person",
+        "answer": "William Penn",
+        "alternatives": [
+          "Roger Williams",
+          "John Winthrop"
+        ],
+        "clues": [
+          "I was a Quaker who had been jailed for my beliefs.",
+          "I planned a city with broad streets called Philadelphia.",
+          "My colony was Pennsylvania."
+        ],
+        "explanation": "Penn hoped people of different faiths could worship in peace."
+      },
+      {
+        "kind": "Law",
+        "answer": "Maryland Toleration Act",
+        "alternatives": [
+          "Stamp Act",
+          "Navigation Acts"
+        ],
+        "clues": [
+          "I dealt with worship in a colony founded by the Calvert family.",
+          "I protected some Christians but excluded others.",
+          "Maryland passed me in 1649."
+        ],
+        "explanation": "The law protected Christians who believed in the Trinity and imposed harsh limits on other beliefs."
+      },
+      {
+        "kind": "Route",
+        "answer": "Middle Passage",
+        "alternatives": [
+          "Northwest Passage",
+          "Oregon Trail"
+        ],
+        "clues": [
+          "I was a forced ocean crossing in the slave trade.",
+          "Ships sailed west from Africa under terrible conditions.",
+          "I was the central Atlantic leg of a triangular trading route."
+        ],
+        "explanation": "Millions of captive Africans survived the crossing and carried languages, skills and traditions to the Americas."
+      },
+      {
+        "kind": "Person",
+        "answer": "Benjamin Franklin",
+        "alternatives": [
+          "John Smith",
+          "William Bradford"
+        ],
+        "clues": [
+          "I worked as a printer in Philadelphia.",
+          "I helped start a lending library in 1731.",
+          "I published Poor Richard’s Almanack."
+        ],
+        "explanation": "Library members pooled money to buy books that few could afford alone."
+      }
+    ]
+  },
+  {
+    "dates": "1754–1789",
+    "name": "Revolution and founding",
+    "questions": [
+      {
+        "kind": "Document",
+        "answer": "Declaration of Independence",
+        "alternatives": [
+          "U.S. Constitution",
+          "Bill of Rights"
+        ],
+        "clues": [
+          "I explain why thirteen colonies wanted to break away from a king.",
+          "Thomas Jefferson wrote my first draft.",
+          "Congress adopted me on July 4, 1776."
+        ],
+        "explanation": "Congress voted for independence on July 2. Two days later it approved the words explaining that decision."
+      },
+      {
+        "kind": "Event",
+        "answer": "Boston Tea Party",
+        "alternatives": [
+          "Boston Massacre",
+          "Stamp Act Congress"
+        ],
+        "clues": [
+          "Protesters boarded merchant ships at night.",
+          "They emptied 342 chests into a harbor.",
+          "The cargo was tea in Boston in 1773."
+        ],
+        "explanation": "Britain responded by closing the port until the destroyed tea was paid for."
+      },
+      {
+        "kind": "Person",
+        "answer": "Paul Revere",
+        "alternatives": [
+          "Nathan Hale",
+          "Thomas Paine"
+        ],
+        "clues": [
+          "I made silver objects for a living.",
+          "I helped arrange a signal with lanterns in a church tower.",
+          "I rode to Lexington in April 1775 to warn that British troops were coming."
+        ],
+        "explanation": "William Dawes and Samuel Prescott also helped carry the warning."
+      },
+      {
+        "kind": "Battle",
+        "answer": "Saratoga",
+        "alternatives": [
+          "Bunker Hill",
+          "Yorktown"
+        ],
+        "clues": [
+          "I was a major American victory in upstate New York.",
+          "British general Burgoyne surrendered in 1777.",
+          "My outcome helped convince France to ally with the United States."
+        ],
+        "explanation": "French money, ships and soldiers became crucial to the American cause."
+      },
+      {
+        "kind": "Place",
+        "answer": "Valley Forge",
+        "alternatives": [
+          "Fort Ticonderoga",
+          "Yorktown"
+        ],
+        "clues": [
+          "Soldiers built log huts here in Pennsylvania.",
+          "Baron von Steuben drilled troops here.",
+          "Washington’s army spent the winter of 1777–78 here."
+        ],
+        "explanation": "Disease took many lives even though no major battle occurred in the camp."
+      },
+      {
+        "kind": "Person",
+        "answer": "Phillis Wheatley",
+        "alternatives": [
+          "Abigail Adams",
+          "Mercy Otis Warren"
+        ],
+        "clues": [
+          "I learned English after being brought from Africa to Boston in slavery.",
+          "My book of poems appeared in London in 1773.",
+          "I sent a poem to George Washington and he wrote back."
+        ],
+        "explanation": "Her first book included a statement from prominent Bostonians who vouched for her authorship."
+      },
+      {
+        "kind": "Battle",
+        "answer": "Yorktown",
+        "alternatives": [
+          "Trenton",
+          "Lexington and Concord"
+        ],
+        "clues": [
+          "French ships blocked British help by sea.",
+          "American and French troops surrounded Cornwallis in Virginia.",
+          "The British surrender here in 1781 ended the last major land campaign of the Revolution."
+        ],
+        "explanation": "Negotiators signed a peace treaty in Paris two years later."
+      },
+      {
+        "kind": "Document",
+        "answer": "U.S. Constitution",
+        "alternatives": [
+          "Articles of Confederation",
+          "Treaty of Paris"
+        ],
+        "clues": [
+          "I divide power among three branches of government.",
+          "Delegates signed me in Philadelphia in 1787.",
+          "I begin with “We the People.”"
+        ],
+        "explanation": "The framers created a House based on population and a Senate with equal votes for each state."
+      },
+      {
+        "kind": "Person",
+        "answer": "George Washington",
+        "alternatives": [
+          "Alexander Hamilton",
+          "John Adams"
+        ],
+        "clues": [
+          "I surveyed land as a young man.",
+          "I commanded the Continental Army.",
+          "I took the first presidential oath in New York in 1789."
+        ],
+        "explanation": "He stepped down after two terms, setting a precedent for later presidents."
+      },
+      {
+        "kind": "Pamphlet",
+        "answer": "Common Sense",
+        "alternatives": [
+          "The Crisis",
+          "A Summary View of the Rights of British America"
+        ],
+        "clues": [
+          "I argued that an island should not rule a continent.",
+          "I appeared anonymously in January 1776.",
+          "Thomas Paine wrote me to persuade colonists to choose independence."
+        ],
+        "explanation": "People read pamphlets aloud in gathering places so even those without copies could hear the arguments."
+      }
+    ]
+  },
+  {
+    "dates": "1790–1828",
+    "name": "The early republic",
+    "questions": [
+      {
+        "kind": "Journey",
+        "answer": "Lewis and Clark expedition",
+        "alternatives": [
+          "Oregon Trail migration",
+          "California Gold Rush"
+        ],
+        "clues": [
+          "My travelers kept journals about plants and animals as they headed west.",
+          "Sacagawea helped my group communicate with Shoshone people to obtain horses.",
+          "President Jefferson sent two captains to lead my Corps of Discovery."
+        ],
+        "explanation": "The expedition reached the Pacific in 1805. Native nations along the way supplied food, directions and local knowledge."
+      },
+      {
+        "kind": "Document",
+        "answer": "Bill of Rights",
+        "alternatives": [
+          "Monroe Doctrine",
+          "Alien and Sedition Acts"
+        ],
+        "clues": [
+          "I protect people against unreasonable searches.",
+          "I include freedoms of speech, religion and the press.",
+          "I became the first ten amendments in 1791."
+        ],
+        "explanation": "Congress proposed twelve amendments in 1789. Ten won approval by 1791."
+      },
+      {
+        "kind": "Event",
+        "answer": "Louisiana Purchase",
+        "alternatives": [
+          "Mexican Cession",
+          "Alaska Purchase"
+        ],
+        "clues": [
+          "My negotiators first wanted a port near the Mississippi’s mouth.",
+          "France agreed to a price of $15 million.",
+          "In 1803 I roughly doubled the size of the United States."
+        ],
+        "explanation": "The deal transferred French claims without the consent of Native nations living there."
+      },
+      {
+        "kind": "Person",
+        "answer": "Sacagawea",
+        "alternatives": [
+          "Pocahontas",
+          "Nancy Ward"
+        ],
+        "clues": [
+          "I traveled thousands of miles with my infant son.",
+          "I recognized a Shoshone leader as my brother.",
+          "I interpreted for Lewis and Clark in the Rocky Mountains."
+        ],
+        "explanation": "Her help securing horses made it possible for the party to cross difficult terrain."
+      },
+      {
+        "kind": "Invention",
+        "answer": "Cotton gin",
+        "alternatives": [
+          "Mechanical reaper",
+          "Steel plow"
+        ],
+        "clues": [
+          "I sped up a job once done by hand after harvest.",
+          "Eli Whitney patented a version of me in 1794.",
+          "I separate sticky seeds from cotton fibers."
+        ],
+        "explanation": "More profitable cotton farming increased the demand for enslaved labor across the South."
+      },
+      {
+        "kind": "Place",
+        "answer": "Fort McHenry",
+        "alternatives": [
+          "Fort Sumter",
+          "Fort Necessity"
+        ],
+        "clues": [
+          "I guarded the entrance to Baltimore’s harbor.",
+          "British ships bombarded me in 1814.",
+          "A huge flag above me inspired Francis Scott Key."
+        ],
+        "explanation": "Key’s poem later became the lyrics of the national anthem."
+      },
+      {
+        "kind": "Person",
+        "answer": "Dolley Madison",
+        "alternatives": [
+          "Martha Washington",
+          "Elizabeth Monroe"
+        ],
+        "clues": [
+          "I hosted lively gatherings in the capital.",
+          "I ordered a portrait of George Washington saved from British troops.",
+          "My husband James was president during the War of 1812."
+        ],
+        "explanation": "People cut the canvas from its frame before the British burned the President’s House."
+      },
+      {
+        "kind": "Route",
+        "answer": "Erie Canal",
+        "alternatives": [
+          "National Road",
+          "Santa Fe Trail"
+        ],
+        "clues": [
+          "Mules pulled cargo boats along my towpath.",
+          "My locks raised boats between different water levels.",
+          "I linked the Hudson River to Lake Erie in 1825."
+        ],
+        "explanation": "Shipping costs fell sharply as goods moved between the Great Lakes and New York City."
+      },
+      {
+        "kind": "Person",
+        "answer": "Sequoyah",
+        "alternatives": [
+          "Tecumseh",
+          "John Ross"
+        ],
+        "clues": [
+          "I worked as a silversmith.",
+          "I developed symbols that each stand for a syllable.",
+          "My writing system helped Cherokee readers publish a newspaper in 1828."
+        ],
+        "explanation": "The Cherokee Phoenix printed articles in both Cherokee and English."
+      },
+      {
+        "kind": "Agreement",
+        "answer": "Missouri Compromise",
+        "alternatives": [
+          "Treaty of Ghent",
+          "Northwest Ordinance"
+        ],
+        "clues": [
+          "I paired the admission of two states to balance the Senate.",
+          "Maine entered as a free state under my terms.",
+          "I allowed Missouri to enter as a slave state."
+        ],
+        "explanation": "Congress also drew a line limiting slavery in much of the Louisiana Purchase."
+      }
+    ]
+  },
+  {
+    "dates": "1829–1860",
+    "name": "Expansion and reform",
+    "questions": [
+      {
+        "kind": "Person",
+        "answer": "Harriet Tubman",
+        "alternatives": [
+          "Sojourner Truth",
+          "Frederick Douglass"
+        ],
+        "clues": [
+          "After escaping slavery, I went back to Maryland many times to guide others to freedom.",
+          "During the Civil War, I helped lead a raid on the Combahee River.",
+          "People called me “Moses” for my work on the Underground Railroad."
+        ],
+        "explanation": "The Underground Railroad was a network of people and safe places. Tubman guided about 70 people to freedom on roughly 13 trips."
+      },
+      {
+        "kind": "Object",
+        "answer": "Liberty Bell",
+        "alternatives": [
+          "Star-Spangled Banner",
+          "Statue of Liberty"
+        ],
+        "clues": [
+          "I carry words from Leviticus about proclaiming liberty throughout the land.",
+          "Abolitionists used me as a symbol in the fight against slavery.",
+          "You can see my famous crack in Philadelphia."
+        ],
+        "explanation": "The words on the bell come from Leviticus 25:10. Abolitionists pointed to the gap between that promise of liberty and the reality of slavery."
+      },
+      {
+        "kind": "Event",
+        "answer": "Trail of Tears",
+        "alternatives": [
+          "Great Migration",
+          "California Gold Rush"
+        ],
+        "clues": [
+          "The Indian Removal Act helped set me in motion.",
+          "Soldiers forced families from homes in the Southeast toward Indian Territory.",
+          "Thousands of Cherokee people died during their forced removal in 1838–39."
+        ],
+        "explanation": "The Cherokee Nation rebuilt its government in what is now Oklahoma."
+      },
+      {
+        "kind": "Route",
+        "answer": "Oregon Trail",
+        "alternatives": [
+          "Natchez Trace",
+          "Erie Canal"
+        ],
+        "clues": [
+          "Wagon parties followed the Platte River along my route.",
+          "Travelers looked for Chimney Rock and crossed South Pass.",
+          "Many continued to the Willamette Valley in the Pacific Northwest."
+        ],
+        "explanation": "Heavy wagon traffic damaged grasslands and disrupted Native hunting grounds."
+      },
+      {
+        "kind": "Person",
+        "answer": "Frederick Douglass",
+        "alternatives": [
+          "William Lloyd Garrison",
+          "Henry David Thoreau"
+        ],
+        "clues": [
+          "I escaped slavery disguised as a sailor.",
+          "I published my autobiography in 1845.",
+          "I started an antislavery newspaper called The North Star."
+        ],
+        "explanation": "Douglass learned to read despite attempts to keep him from doing so."
+      },
+      {
+        "kind": "Event",
+        "answer": "Seneca Falls Convention",
+        "alternatives": [
+          "Constitutional Convention",
+          "Hartford Convention"
+        ],
+        "clues": [
+          "Women organized me in upstate New York.",
+          "My Declaration of Sentiments demanded equal rights.",
+          "Elizabeth Cady Stanton and Lucretia Mott helped lead me in 1848."
+        ],
+        "explanation": "Delegates debated whether to demand voting rights for women and voted yes."
+      },
+      {
+        "kind": "Event",
+        "answer": "California Gold Rush",
+        "alternatives": [
+          "Pike’s Peak Gold Rush",
+          "Klondike Gold Rush"
+        ],
+        "clues": [
+          "A carpenter noticed shiny flakes at a sawmill.",
+          "People arrived by sea and wagon in 1849.",
+          "The discovery at Sutter’s Mill transformed California."
+        ],
+        "explanation": "Mining wrecked waterways, and many Native communities suffered violence and displacement."
+      },
+      {
+        "kind": "Invention",
+        "answer": "Electric telegraph",
+        "alternatives": [
+          "Telephone",
+          "Phonograph"
+        ],
+        "clues": [
+          "I sent information by wire before voices could travel that way.",
+          "Operators tapped out dots and dashes.",
+          "Samuel Morse sent a famous message from Washington to Baltimore in 1844."
+        ],
+        "explanation": "His message asked “What hath God wrought?” using words from Numbers."
+      },
+      {
+        "kind": "Person",
+        "answer": "Sojourner Truth",
+        "alternatives": [
+          "Dorothea Dix",
+          "Harriet Beecher Stowe"
+        ],
+        "clues": [
+          "I grew up enslaved in New York speaking Dutch.",
+          "I went to court to bring my son Peter back from Alabama.",
+          "Born Isabella Baumfree, I chose a new name and traveled preaching against slavery."
+        ],
+        "explanation": "She spoke up for women’s rights at a convention in Akron in 1851."
+      },
+      {
+        "kind": "War",
+        "answer": "Mexican-American War",
+        "alternatives": [
+          "War of 1812",
+          "Spanish-American War"
+        ],
+        "clues": [
+          "A dispute over the Texas border helped spark me.",
+          "U.S. troops occupied Mexico City.",
+          "The Treaty of Guadalupe Hidalgo ended me in 1848."
+        ],
+        "explanation": "Mexico ceded a vast region including present-day California and Nevada."
+      }
+    ]
+  },
+  {
+    "dates": "1861–1877",
+    "name": "Civil War and Reconstruction",
+    "questions": [
+      {
+        "kind": "Place",
+        "answer": "Fort Sumter",
+        "alternatives": [
+          "Gettysburg",
+          "Appomattox Court House"
+        ],
+        "clues": [
+          "Boats carried supplies to my island.",
+          "I stand in Charleston Harbor in South Carolina.",
+          "Confederate cannon fire here in April 1861 opened the Civil War."
+        ],
+        "explanation": "After bombardment, Union soldiers surrendered the fort and left by ship."
+      },
+      {
+        "kind": "Document",
+        "answer": "Emancipation Proclamation",
+        "alternatives": [
+          "Gettysburg Address",
+          "Homestead Act"
+        ],
+        "clues": [
+          "I used presidential war powers to strike at slavery.",
+          "I declared freedom for enslaved people in areas in rebellion.",
+          "Lincoln put me into effect on January 1, 1863."
+        ],
+        "explanation": "Freedom often depended on people reaching Union lines or Union troops arriving."
+      },
+      {
+        "kind": "Person",
+        "answer": "Abraham Lincoln",
+        "alternatives": [
+          "Ulysses S. Grant",
+          "Andrew Johnson"
+        ],
+        "clues": [
+          "I worked as a lawyer in Illinois.",
+          "I debated Stephen Douglas over slavery’s expansion.",
+          "As the 16th president I led the Union through the Civil War."
+        ],
+        "explanation": "Lincoln signed a resolution sending the amendment to abolish slavery to the states."
+      },
+      {
+        "kind": "Battle",
+        "answer": "Gettysburg",
+        "alternatives": [
+          "Antietam",
+          "Vicksburg"
+        ],
+        "clues": [
+          "I lasted three days in Pennsylvania.",
+          "Soldiers fought at Little Round Top.",
+          "Lincoln gave a short address here in November 1863."
+        ],
+        "explanation": "The speech honored the dead at the dedication of a soldiers’ cemetery."
+      },
+      {
+        "kind": "Person",
+        "answer": "Clara Barton",
+        "alternatives": [
+          "Florence Nightingale",
+          "Mary Todd Lincoln"
+        ],
+        "clues": [
+          "I collected supplies for wounded Union soldiers.",
+          "People called me the Angel of the Battlefield.",
+          "After the war I founded the American Red Cross."
+        ],
+        "explanation": "Barton also helped families find out what had happened to missing soldiers."
+      },
+      {
+        "kind": "Event",
+        "answer": "Juneteenth",
+        "alternatives": [
+          "Independence Day",
+          "Memorial Day"
+        ],
+        "clues": [
+          "My story begins with an announcement in Galveston.",
+          "Union troops brought news of emancipation to enslaved Texans.",
+          "My name joins the month and day of June 19, 1865."
+        ],
+        "explanation": "Black Texans began annual freedom celebrations the next year."
+      },
+      {
+        "kind": "Amendment",
+        "answer": "Thirteenth Amendment",
+        "alternatives": [
+          "Fourteenth Amendment",
+          "Fifteenth Amendment"
+        ],
+        "clues": [
+          "I took a wartime promise of freedom beyond the states in rebellion.",
+          "States ratified me in December 1865.",
+          "I abolished slavery except as punishment for a crime after conviction."
+        ],
+        "explanation": "The exception allowed forced prison labor to continue."
+      },
+      {
+        "kind": "Amendment",
+        "answer": "Fourteenth Amendment",
+        "alternatives": [
+          "Thirteenth Amendment",
+          "Fifteenth Amendment"
+        ],
+        "clues": [
+          "I was ratified in 1868.",
+          "I define national citizenship by birth or naturalization under U.S. jurisdiction.",
+          "I require states to give people equal protection of the laws."
+        ],
+        "explanation": "Decades later lawyers used this promise to challenge segregated schools."
+      },
+      {
+        "kind": "Amendment",
+        "answer": "Fifteenth Amendment",
+        "alternatives": [
+          "Fourteenth Amendment",
+          "Nineteenth Amendment"
+        ],
+        "clues": [
+          "I was ratified in 1870.",
+          "I concern who may vote.",
+          "I forbid denying voting rights because of race, color or previous enslavement."
+        ],
+        "explanation": "Threats and discriminatory tests still kept many Black citizens from voting."
+      },
+      {
+        "kind": "Agency",
+        "answer": "Freedmen’s Bureau",
+        "alternatives": [
+          "National Park Service",
+          "Census Bureau"
+        ],
+        "clues": [
+          "Congress created me as the Civil War ended.",
+          "I helped negotiate labor contracts and provided food.",
+          "I worked with formerly enslaved communities to establish schools."
+        ],
+        "explanation": "Freedpeople often raised money and built schoolhouses themselves."
+      }
+    ]
+  },
+  {
+    "dates": "1878–1918",
+    "name": "Industry and immigration",
+    "questions": [
+      {
+        "kind": "Invention",
+        "answer": "Wright Flyer",
+        "alternatives": [
+          "Spirit of St. Louis",
+          "Apollo 11 lunar module"
+        ],
+        "clues": [
+          "My first powered flight lasted only 12 seconds.",
+          "Two bicycle makers built me and tested me near Kitty Hawk, North Carolina.",
+          "Orville Wright flew me on December 17, 1903."
+        ],
+        "explanation": "The first flight covered 120 feet. By the fourth flight that day, Wilbur Wright stayed in the air for 59 seconds."
+      },
+      {
+        "kind": "Place",
+        "answer": "Ellis Island",
+        "alternatives": [
+          "Angel Island",
+          "Alcatraz Island"
+        ],
+        "clues": [
+          "Inspectors asked new arrivals about their plans.",
+          "I opened as a federal immigration station in 1892.",
+          "I sit in New York Harbor near the Statue of Liberty."
+        ],
+        "explanation": "Annie Moore, a teenager from Ireland, was the first immigrant processed here."
+      },
+      {
+        "kind": "Place",
+        "answer": "Angel Island",
+        "alternatives": [
+          "Ellis Island",
+          "Liberty Island"
+        ],
+        "clues": [
+          "People detained here carved poems into wooden walls.",
+          "Many faced long waits under Chinese exclusion laws.",
+          "My immigration station opened in San Francisco Bay in 1910."
+        ],
+        "explanation": "The surviving poems describe loneliness, anger and hope."
+      },
+      {
+        "kind": "Monument",
+        "answer": "Statue of Liberty",
+        "alternatives": [
+          "Washington Monument",
+          "Lincoln Memorial"
+        ],
+        "clues": [
+          "My copper skin slowly turned green.",
+          "France gave me to the United States.",
+          "I hold a torch above New York Harbor."
+        ],
+        "explanation": "My tablet shows the date of American independence in Roman numerals."
+      },
+      {
+        "kind": "Person",
+        "answer": "Ida B. Wells",
+        "alternatives": [
+          "Jane Addams",
+          "Nellie Bly"
+        ],
+        "clues": [
+          "I taught school and wrote for a Memphis newspaper.",
+          "A mob destroyed my newspaper office in 1892.",
+          "I investigated lynchings and published my findings in Southern Horrors."
+        ],
+        "explanation": "Wells checked newspaper accounts against evidence to challenge false claims."
+      },
+      {
+        "kind": "Person",
+        "answer": "Jane Addams",
+        "alternatives": [
+          "Susan B. Anthony",
+          "Helen Keller"
+        ],
+        "clues": [
+          "I helped turn an old Chicago mansion into a neighborhood center.",
+          "Ellen Gates Starr worked alongside me.",
+          "We opened Hull House in 1889."
+        ],
+        "explanation": "Neighbors came for English classes, childcare, music and other programs."
+      },
+      {
+        "kind": "Person",
+        "answer": "George Washington Carver",
+        "alternatives": [
+          "Booker T. Washington",
+          "Thomas Edison"
+        ],
+        "clues": [
+          "I taught farmers to improve soil by rotating crops.",
+          "I ran agricultural research at Tuskegee.",
+          "I tested many uses for peanuts and sweet potatoes."
+        ],
+        "explanation": "Peanut plants work with bacteria to add nitrogen to soil depleted by cotton."
+      },
+      {
+        "kind": "Invention",
+        "answer": "Phonograph",
+        "alternatives": [
+          "Typewriter",
+          "Motion picture camera"
+        ],
+        "clues": [
+          "My earliest recordings used tinfoil.",
+          "A needle traced vibrations on a turning cylinder.",
+          "Thomas Edison used me to record and play back sound."
+        ],
+        "explanation": "People could hear a voice again even when the speaker had left."
+      },
+      {
+        "kind": "Law",
+        "answer": "Chinese Exclusion Act",
+        "alternatives": [
+          "Dawes Act",
+          "Sherman Antitrust Act"
+        ],
+        "clues": [
+          "I restricted immigration based on nationality and occupation.",
+          "Congress passed me in 1882.",
+          "I barred most Chinese laborers from entering the United States."
+        ],
+        "explanation": "The restrictions separated families and lasted in different forms until repeal in 1943."
+      },
+      {
+        "kind": "Event",
+        "answer": "U.S. entry into World War I",
+        "alternatives": [
+          "U.S. entry into World War II",
+          "Spanish-American War"
+        ],
+        "clues": [
+          "A coded message proposed an alliance with Mexico against the United States.",
+          "German submarines attacked ships without warning.",
+          "Woodrow Wilson asked Congress for war in April 1917."
+        ],
+        "explanation": "British experts decoded the Zimmermann Telegram and shared it with U.S. officials."
+      }
+    ]
+  },
+  {
+    "dates": "1919–1945",
+    "name": "The 1920s to WWII",
+    "questions": [
+      {
+        "kind": "Amendment",
+        "answer": "Nineteenth Amendment",
+        "alternatives": [
+          "Fifteenth Amendment",
+          "Twenty-sixth Amendment"
+        ],
+        "clues": [
+          "Supporters marched and picketed outside the White House.",
+          "Tennessee supplied the final state vote in 1920.",
+          "I forbid denying voting rights on the basis of sex."
+        ],
+        "explanation": "Many women of color continued to face barriers to voting."
+      },
+      {
+        "kind": "Movement",
+        "answer": "Harlem Renaissance",
+        "alternatives": [
+          "Great Awakening",
+          "Transcendentalism"
+        ],
+        "clues": [
+          "I brought new audiences to Black writers, artists and musicians.",
+          "Langston Hughes and Zora Neale Hurston helped shape me.",
+          "My name comes from a Manhattan neighborhood in the 1920s."
+        ],
+        "explanation": "Magazines helped circulate poems and stories far beyond New York."
+      },
+      {
+        "kind": "Event",
+        "answer": "Great Depression",
+        "alternatives": [
+          "Panic of 1837",
+          "Great Recession"
+        ],
+        "clues": [
+          "Banks failed and millions lost jobs.",
+          "A stock market crash in 1929 marked my early months.",
+          "Roosevelt launched the New Deal to fight me."
+        ],
+        "explanation": "By 1933 roughly one worker in four was unemployed."
+      },
+      {
+        "kind": "Disaster",
+        "answer": "Dust Bowl",
+        "alternatives": [
+          "Great Chicago Fire",
+          "Johnstown Flood"
+        ],
+        "clues": [
+          "Plowing removed grasses whose roots held soil in place.",
+          "Drought and wind turned skies dark on the Great Plains.",
+          "My dust storms drove many families west in the 1930s."
+        ],
+        "explanation": "Farmers planted rows of trees to slow the wind."
+      },
+      {
+        "kind": "Program",
+        "answer": "Civilian Conservation Corps",
+        "alternatives": [
+          "Social Security",
+          "Lend-Lease"
+        ],
+        "clues": [
+          "Young men lived in camps and sent much of their pay home.",
+          "My crews planted trees and built park trails.",
+          "People called me the CCC during the New Deal."
+        ],
+        "explanation": "Visitors still use shelters and bridges built by these crews."
+      },
+      {
+        "kind": "Place",
+        "answer": "Pearl Harbor",
+        "alternatives": [
+          "Midway Atoll",
+          "Guam"
+        ],
+        "clues": [
+          "The U.S. Pacific Fleet used my sheltered waters.",
+          "I am on the Hawaiian island of Oʻahu.",
+          "Japan attacked me on December 7, 1941."
+        ],
+        "explanation": "The next day Congress declared war on Japan."
+      },
+      {
+        "kind": "Place",
+        "answer": "Manzanar",
+        "alternatives": [
+          "Ellis Island",
+          "Fort McHenry"
+        ],
+        "clues": [
+          "Guard towers overlooked my barracks in the California desert.",
+          "Families grew gardens while confined here during World War II.",
+          "I was one of ten major camps where the U.S. government incarcerated people of Japanese ancestry."
+        ],
+        "explanation": "Most of the people forced into these camps were U.S. citizens."
+      },
+      {
+        "kind": "Group",
+        "answer": "Navajo Code Talkers",
+        "alternatives": [
+          "Tuskegee Airmen",
+          "Buffalo Soldiers"
+        ],
+        "clues": [
+          "We served as Marines in the Pacific.",
+          "We used words for animals to represent military equipment.",
+          "We sent coded radio messages in Diné, our Navajo language."
+        ],
+        "explanation": "A Navajo word meaning turtle stood for a tank."
+      },
+      {
+        "kind": "Group",
+        "answer": "Tuskegee Airmen",
+        "alternatives": [
+          "Navajo Code Talkers",
+          "Rough Riders"
+        ],
+        "clues": [
+          "We trained in Alabama while the military was segregated.",
+          "Some of our planes had distinctive red tails.",
+          "Our Black pilots escorted bombers over Europe."
+        ],
+        "explanation": "Mechanics, instructors and other ground crews made those missions possible."
+      },
+      {
+        "kind": "Event",
+        "answer": "D-Day landings",
+        "alternatives": [
+          "Battle of the Bulge",
+          "Battle of Midway"
+        ],
+        "clues": [
+          "Allied troops crossed the English Channel.",
+          "Americans landed on Omaha and Utah beaches.",
+          "The invasion of Normandy began on June 6, 1944."
+        ],
+        "explanation": "Engineers built temporary harbors to unload supplies after the landings."
+      }
+    ]
+  },
+  {
+    "dates": "1946–1968",
+    "name": "Civil rights and the Cold War",
+    "questions": [
+      {
+        "kind": "Event",
+        "answer": "Montgomery bus boycott",
+        "alternatives": [
+          "March on Washington",
+          "Selma to Montgomery marches"
+        ],
+        "clues": [
+          "For over a year, many people walked or shared rides to protest segregation.",
+          "I began in Alabama in December 1955.",
+          "My organizers called for riders to stay off city buses after the arrest of Rosa Parks."
+        ],
+        "explanation": "The boycott lasted 381 days. It ended after a federal court ruling against segregated buses took effect in Montgomery."
+      },
+      {
+        "kind": "Person",
+        "answer": "Katherine Johnson",
+        "alternatives": [
+          "Amelia Earhart",
+          "Sally Ride"
+        ],
+        "clues": [
+          "I used mathematics to work out routes through space.",
+          "I worked at NASA’s Langley Research Center in Virginia.",
+          "John Glenn asked me to check the computer’s numbers before his 1962 orbit of Earth."
+        ],
+        "explanation": "Johnson checked the flight path by hand with a mechanical calculator. Glenn went on to circle Earth three times."
+      },
+      {
+        "kind": "Person",
+        "answer": "Jackie Robinson",
+        "alternatives": [
+          "Jesse Owens",
+          "Hank Aaron"
+        ],
+        "clues": [
+          "I played for the Kansas City Monarchs.",
+          "I wore number 42 for Brooklyn.",
+          "I broke modern Major League Baseball’s color barrier in 1947."
+        ],
+        "explanation": "The Dodgers’ new first baseman won Rookie of the Year that season."
+      },
+      {
+        "kind": "Court case",
+        "answer": "Brown v. Board of Education",
+        "alternatives": [
+          "Plessy v. Ferguson",
+          "Miranda v. Arizona"
+        ],
+        "clues": [
+          "My name comes from a family in Topeka, Kansas.",
+          "Thurgood Marshall helped argue me before the Supreme Court.",
+          "In 1954 the Court ruled that segregated public schools were inherently unequal."
+        ],
+        "explanation": "The decision brought together school cases from several states."
+      },
+      {
+        "kind": "Group",
+        "answer": "Little Rock Nine",
+        "alternatives": [
+          "Freedom Riders",
+          "Greensboro Four"
+        ],
+        "clues": [
+          "We were teenagers facing angry crowds in Arkansas.",
+          "Federal troops escorted us to class in 1957.",
+          "Nine of us integrated Central High School."
+        ],
+        "explanation": "Daisy Bates helped the students and their families prepare for school."
+      },
+      {
+        "kind": "Event",
+        "answer": "Cuban Missile Crisis",
+        "alternatives": [
+          "Berlin Airlift",
+          "Korean War"
+        ],
+        "clues": [
+          "A spy plane photographed missile sites on an island.",
+          "President Kennedy announced a naval quarantine.",
+          "For thirteen days in October 1962 the U.S. and Soviet Union faced off over Cuba."
+        ],
+        "explanation": "The Soviet Union agreed to remove its missiles and the U.S. pledged not to invade Cuba."
+      },
+      {
+        "kind": "Person",
+        "answer": "Martin Luther King Jr.",
+        "alternatives": [
+          "Malcolm X",
+          "John Lewis"
+        ],
+        "clues": [
+          "I served as a Baptist pastor in Montgomery.",
+          "I received the Nobel Peace Prize in 1964.",
+          "I delivered the “I Have a Dream” speech at the Lincoln Memorial."
+        ],
+        "explanation": "The 1963 march called for both jobs and freedom."
+      },
+      {
+        "kind": "Law",
+        "answer": "Civil Rights Act of 1964",
+        "alternatives": [
+          "Voting Rights Act of 1965",
+          "Fair Housing Act of 1968"
+        ],
+        "clues": [
+          "I addressed discrimination in workplaces and public accommodations.",
+          "I outlawed segregation in many restaurants and hotels.",
+          "President Johnson signed me on July 2, 1964."
+        ],
+        "explanation": "The law also created the Equal Employment Opportunity Commission."
+      },
+      {
+        "kind": "Law",
+        "answer": "Voting Rights Act of 1965",
+        "alternatives": [
+          "Civil Rights Act of 1964",
+          "Social Security Act"
+        ],
+        "clues": [
+          "Marchers crossing a bridge in Selma helped win support for me.",
+          "I targeted racial discrimination in elections.",
+          "I suspended literacy tests in covered areas in 1965."
+        ],
+        "explanation": "Federal examiners could help register voters in places with a history of discrimination."
+      },
+      {
+        "kind": "Event",
+        "answer": "Berlin Airlift",
+        "alternatives": [
+          "Marshall Plan",
+          "Bay of Pigs invasion"
+        ],
+        "clues": [
+          "My crews delivered coal and flour by plane.",
+          "The Soviet Union blocked land routes to a divided city.",
+          "I supplied West Berlin in 1948 and 1949."
+        ],
+        "explanation": "One American pilot dropped candy on tiny parachutes for children."
+      }
+    ]
+  },
+  {
+    "dates": "1969–1999",
+    "name": "Moon landing to digital age",
+    "questions": [
+      {
+        "kind": "Mission",
+        "answer": "Apollo 11",
+        "alternatives": [
+          "Apollo 13",
+          "Mercury-Atlas 6"
+        ],
+        "clues": [
+          "My command module was called Columbia.",
+          "Michael Collins orbited while two crewmates descended in Eagle.",
+          "Neil Armstrong and Buzz Aldrin walked on the Moon in July 1969."
+        ],
+        "explanation": "The astronauts returned with about 47 pounds of lunar samples."
+      },
+      {
+        "kind": "Event",
+        "answer": "Earth Day",
+        "alternatives": [
+          "Arbor Day",
+          "Labor Day"
+        ],
+        "clues": [
+          "My organizers planned teach-ins about pollution.",
+          "Senator Gaylord Nelson helped launch me in 1970.",
+          "People celebrate me on April 22 with cleanups and conservation projects."
+        ],
+        "explanation": "An estimated 20 million Americans joined the first observance."
+      },
+      {
+        "kind": "Amendment",
+        "answer": "Twenty-sixth Amendment",
+        "alternatives": [
+          "Nineteenth Amendment",
+          "Twenty-second Amendment"
+        ],
+        "clues": [
+          "Debates over the Vietnam War draft helped win support for me.",
+          "States ratified me in 1971.",
+          "I protect the voting rights of citizens age 18 and older against age discrimination."
+        ],
+        "explanation": "Many argued that people old enough to serve in war were old enough to vote."
+      },
+      {
+        "kind": "Event",
+        "answer": "Watergate scandal",
+        "alternatives": [
+          "Teapot Dome scandal",
+          "Iran-Contra affair"
+        ],
+        "clues": [
+          "A break-in at a political party’s offices started my story.",
+          "Investigators sought recordings from the Oval Office.",
+          "I led to Richard Nixon’s resignation in 1974."
+        ],
+        "explanation": "Gerald Ford became the first president who had been elected neither president nor vice president."
+      },
+      {
+        "kind": "Law",
+        "answer": "Title IX",
+        "alternatives": [
+          "Voting Rights Act",
+          "Clean Air Act"
+        ],
+        "clues": [
+          "I am part of the Education Amendments of 1972.",
+          "I apply to education programs receiving federal financial help.",
+          "I prohibit sex discrimination and helped open school sports to more girls."
+        ],
+        "explanation": "The law also covers opportunities in classrooms and laboratories."
+      },
+      {
+        "kind": "Person",
+        "answer": "Sally Ride",
+        "alternatives": [
+          "Mae Jemison",
+          "Eileen Collins"
+        ],
+        "clues": [
+          "I was a physicist and a talented tennis player.",
+          "I operated a robotic arm aboard Challenger.",
+          "In 1983 I became the first American woman in space."
+        ],
+        "explanation": "Ride later helped create science programs for young learners."
+      },
+      {
+        "kind": "Law",
+        "answer": "Americans with Disabilities Act",
+        "alternatives": [
+          "Fair Housing Act",
+          "National Labor Relations Act"
+        ],
+        "clues": [
+          "Activists crawled up Capitol steps to demand access in 1990.",
+          "I protect people from discrimination in employment and public services based on disability.",
+          "President George H. W. Bush signed me and my initials are ADA."
+        ],
+        "explanation": "A ramp or a sign with raised lettering can help more people use a building."
+      },
+      {
+        "kind": "Person",
+        "answer": "César Chávez",
+        "alternatives": [
+          "Thurgood Marshall",
+          "Harvey Milk"
+        ],
+        "clues": [
+          "I grew up in a family of migrant farmworkers.",
+          "Dolores Huerta and I helped start a farm labor organization.",
+          "I urged shoppers to boycott grapes to improve working conditions in the fields."
+        ],
+        "explanation": "Filipino farmworkers began the 1965 Delano strike that Chávez and his colleagues joined."
+      },
+      {
+        "kind": "Object",
+        "answer": "Hubble Space Telescope",
+        "alternatives": [
+          "Voyager 1",
+          "International Space Station"
+        ],
+        "clues": [
+          "A flaw in my mirror blurred early pictures.",
+          "Astronauts installed corrective optics in 1993.",
+          "I orbit Earth taking images of distant galaxies and bear an astronomer’s name."
+        ],
+        "explanation": "Above most of the atmosphere, the telescope avoids the air currents that make stars twinkle."
+      },
+      {
+        "kind": "Technology",
+        "answer": "World Wide Web",
+        "alternatives": [
+          "Telegraph",
+          "Broadcast radio"
+        ],
+        "clues": [
+          "I use links to connect pages across computers.",
+          "Tim Berners-Lee invented me at CERN in Europe.",
+          "The Mosaic browser developed in Illinois helped Americans explore my sites in 1993."
+        ],
+        "explanation": "The internet carries many services, including both the web and email."
+      }
+    ]
+  },
+  {
+    "dates": "2000–present",
+    "name": "Contemporary America",
+    "questions": [
+      {
+        "kind": "Event",
+        "answer": "September 11 attacks",
+        "alternatives": [
+          "Pearl Harbor attack",
+          "Oklahoma City bombing"
+        ],
+        "clues": [
+          "Rescue crews rushed to the Pentagon and lower Manhattan.",
+          "Passengers resisted hijackers on Flight 93 over Pennsylvania.",
+          "In 2001 two planes struck the World Trade Center’s Twin Towers."
+        ],
+        "explanation": "The national memorial in New York has two pools where the towers stood."
+      },
+      {
+        "kind": "Disaster",
+        "answer": "Hurricane Katrina",
+        "alternatives": [
+          "Hurricane Sandy",
+          "Hurricane Harvey"
+        ],
+        "clues": [
+          "I struck the Gulf Coast in August 2005.",
+          "Storm surge damaged communities in Mississippi and Louisiana.",
+          "Failures in the levee system flooded much of New Orleans."
+        ],
+        "explanation": "Neighbors used private boats to rescue people stranded by rising water."
+      },
+      {
+        "kind": "Person",
+        "answer": "Barack Obama",
+        "alternatives": [
+          "Colin Powell",
+          "Thurgood Marshall"
+        ],
+        "clues": [
+          "I grew up partly in Hawaii and Indonesia.",
+          "I represented Illinois in the U.S. Senate.",
+          "In 2008 Americans elected me the first Black president."
+        ],
+        "explanation": "His inauguration in January 2009 drew crowds to the National Mall."
+      },
+      {
+        "kind": "Event",
+        "answer": "Great Recession",
+        "alternatives": [
+          "Great Depression",
+          "Panic of 1873"
+        ],
+        "clues": [
+          "A housing market collapse helped bring me on.",
+          "Major financial firms failed or needed rescue in 2008.",
+          "My official U.S. dates run from December 2007 to June 2009."
+        ],
+        "explanation": "Many families kept struggling to find jobs long after the economy started growing again."
+      },
+      {
+        "kind": "Person",
+        "answer": "Sonia Sotomayor",
+        "alternatives": [
+          "Elena Kagan",
+          "Sandra Day O’Connor"
+        ],
+        "clues": [
+          "I grew up in the Bronx in a Puerto Rican family.",
+          "As a judge I issued an order that helped end a baseball strike in 1995.",
+          "In 2009 I became the first Latina Supreme Court justice."
+        ],
+        "explanation": "Before joining the Supreme Court she served on both federal trial and appeals courts."
+      },
+      {
+        "kind": "Spacecraft",
+        "answer": "Perseverance",
+        "alternatives": [
+          "Curiosity",
+          "New Horizons"
+        ],
+        "clues": [
+          "I carry tubes to collect rock samples.",
+          "I delivered a tiny helicopter named Ingenuity.",
+          "I landed in Jezero Crater on Mars in 2021."
+        ],
+        "explanation": "Ingenuity made the first powered, controlled flight on another planet."
+      },
+      {
+        "kind": "Landmark",
+        "answer": "National Museum of African American History and Culture",
+        "alternatives": [
+          "National Air and Space Museum",
+          "Museum of the American Revolution"
+        ],
+        "clues": [
+          "My bronze-colored exterior recalls ironwork by Black craftspeople.",
+          "I opened on the National Mall in 2016.",
+          "My Smithsonian exhibits include a segregated train car and Harriet Tubman’s shawl."
+        ],
+        "explanation": "The museum’s three-tiered shape draws inspiration from a Yoruba crown."
+      },
+      {
+        "kind": "Event",
+        "answer": "COVID-19 pandemic",
+        "alternatives": [
+          "1918 influenza pandemic",
+          "Polio outbreaks of the 1950s"
+        ],
+        "clues": [
+          "Many U.S. classrooms moved online during my early months.",
+          "A new coronavirus spread across the world.",
+          "My name includes the year 2019, and widespread U.S. closures began in 2020."
+        ],
+        "explanation": "Schools found ways to distribute meals even when students learned from home."
+      },
+      {
+        "kind": "Person",
+        "answer": "Kamala Harris",
+        "alternatives": [
+          "Hillary Clinton",
+          "Nancy Pelosi"
+        ],
+        "clues": [
+          "I served as California’s attorney general.",
+          "I later represented California in the U.S. Senate.",
+          "I took office in 2021 as the first woman vice president."
+        ],
+        "explanation": "She was also the first Black and first South Asian American vice president."
+      },
+      {
+        "kind": "Law",
+        "answer": "Juneteenth National Independence Day Act",
+        "alternatives": [
+          "Voting Rights Act",
+          "Civil Rights Act"
+        ],
+        "clues": [
+          "Opal Lee walked to build support for me.",
+          "I recognize an announcement made in Texas in 1865.",
+          "I made June 19 a federal holiday in 2021."
+        ],
+        "explanation": "Communities had celebrated emancipation on this date for more than 150 years before federal recognition."
+      }
+    ]
+  }
+]

@@ -38,7 +38,7 @@ article { padding:clamp(20px,3vw,42px); margin:10px; border:3px double #caa666; 
 .stars { color:#b57e2b; letter-spacing:6px; display:flex; align-items:center; gap:14px; margin:20px auto; max-width:265px }
 .stars:before,.stars:after { content:""; flex:1; border-top:3px double #c69d5a }
 .welcome article,.done article { text-align:center }
-.welcome .row,.welcome h2,.welcome ol,.welcome #choices,.playing .cover,.playing .rules,.done .rules,.done .cover { display:none }
+.welcome article .row,.welcome article h2,.welcome article ol,.welcome #choices,.playing .cover,.playing .rules,.done .rules,.done .cover { display:none }
 .rules { display:block; margin-top:17px; font-size:13px; font-weight:500 }
 .row { padding-bottom:12px; border-bottom:1px solid #ddc99e }
 button { font-size:16px; min-height:47px; cursor:pointer; border-radius:9px; background:#a22c35; color:white; padding:12px 20px; border:0 }
@@ -78,6 +78,27 @@ footer { font-weight:500; margin-top:22px }
  .welcome article { padding:18px 10px }
  #intro { font-size:16px }
 }
+.picker { display:grid; gap:8px; margin:16px auto 0; max-width:100% }
+select { font:600 15px system-ui,sans-serif; width:100%; min-width:0; padding:12px 6px; color:#182f50; border:1px solid #bc9856; border-radius:6px; background:#fffdf7 }
+article,.picker { min-width:0 }
+.link { background:none; color:#18394b; padding:8px; text-decoration:underline; font-size:14px }
+#era { margin-top:12px; font:bold 15px system-ui,sans-serif; color:#863426 }
+.welcome #era,.welcome #change,.playing .picker,.done .picker { display:none }
+dialog { width:min(800px,95vw); border:3px double #bc9856; color:inherit; background:#fffaf0; padding:20px }
+dialog::backdrop { background:#0b203fb0 }
+dialog .row { position:sticky; top:-20px; padding:10px 0; background:#fffaf0 }
+dialog section { border-bottom:1px solid #bc9856; padding:14px 0; break-inside:avoid }
+dialog h3 { margin:0; font-size:20px }
+dialog h2 { font-size:24px }
+dialog p { margin:6px 0 }
+@media print {
+ body:has(#paper) > :not(#paper) { display:none }
+ #paper { display:block; font-size:12pt }
+ #paper section { break-inside:avoid; margin:12px 0 }
+ #paper h2 { break-after:avoid; font-size:18pt }
+ dialog[open] { position:static; overflow:visible; max-height:none; width:100%; border:0; font-size:12pt }
+ dialog::backdrop { background:white }
+}
 </style>
 </head>
 <body class="welcome">
@@ -98,49 +119,41 @@ footer { font-weight:500; margin-top:22px }
     <div class="stars" aria-hidden="true">★ ★ ★</div>
   </div>
   <div class="row"><span class="label" id="case"></span><small id="score"></small></div>
+  <div id="era"></div>
   <div id="flight" aria-hidden="true"></div>
   <h2 tabindex="-1"></h2>
   <p id="intro">From cliff dwellings to spaceflight, follow the clues to discover the people, places, and events that shaped America.</p>
+  <div class="picker">
+    <label for="period" class="label">Choose a time period</label>
+    <select id="period">
+      <option value="all">All periods · Mix it up</option>
+      {% for period in periods %}
+      <option value="{{ loop.index0 }}">{{ period.dates }} · {{ period.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="link" id="browse"></button>
+  </div>
   <ol aria-live="polite"></ol>
   <div id="choices"></div>
   <div role="status" id="feedback"></div>
   <button id="action">Start 5 mysteries →</button>
+  <button id="change" class="link">Change period</button>
   <small class="rules">Solve with 1 clue for 3 points, 2 clues for 2, or 3 clues for 1.</small>
 </article>
 </div>
 <footer><a href="/labs">Back to Labs</a><span>Faith Sparks Learning</span></footer>
 </main>
+<dialog id="key" aria-label="Question bank and answer key">
+  <div class="row"><button id="print">Print answer key</button><button id="close">Close</button></div>
+  <div id="entries"></div>
+</dialog>
 <script>
-const cases = [
-  ['Place', 'Mesa Verde', ['Cahokia','Jamestown'],
-   ['Some of my homes sit under overhanging cliffs.', 'Ancestral Pueblo people built rooms here from sandstone blocks.', 'My Spanish name means “green table.” You can visit me in Colorado.'],
-   'At Cliff Palace, people climbed ladders between rooms. Pueblo communities today keep strong ties to this place.'],
-  ['Document', 'Declaration of Independence', ['U.S. Constitution','Bill of Rights'],
-   ['I explain why thirteen colonies wanted to break away from a king.', 'Thomas Jefferson wrote my first draft.', 'Congress adopted me on July 4, 1776.'],
-   'Congress voted for independence on July 2. Two days later it approved the words explaining that decision.'],
-  ['Person', 'Harriet Tubman', ['Sojourner Truth','Frederick Douglass'],
-   ['After escaping slavery, I went back to Maryland many times to guide others to freedom.', 'During the Civil War, I helped lead a raid on the Combahee River.', 'People called me “Moses” for my work on the Underground Railroad.'],
-   'The Underground Railroad was a network of people and safe places. Tubman guided about 70 people to freedom on roughly 13 trips.'],
-  ['Invention', 'Wright Flyer', ['Spirit of St. Louis','Apollo 11 lunar module'],
-   ['My first powered flight lasted only 12 seconds.', 'Two bicycle makers built me and tested me near Kitty Hawk, North Carolina.', 'Orville Wright flew me on December 17, 1903.'],
-   'The first flight covered 120 feet. By the fourth flight that day, Wilbur Wright stayed in the air for 59 seconds.'],
-  ['Event', 'Montgomery bus boycott', ['March on Washington','Selma to Montgomery marches'],
-   ['For over a year, many people walked or shared rides to protest segregation.', 'I began in Alabama in December 1955.', 'My organizers called for riders to stay off city buses after the arrest of Rosa Parks.'],
-   'The boycott lasted 381 days. It ended after a federal court ruling against segregated buses took effect in Montgomery.'],
-  ['Object', 'Liberty Bell', ['Star-Spangled Banner','Statue of Liberty'],
-   ['I carry words from Leviticus about proclaiming liberty throughout the land.', 'Abolitionists used me as a symbol in the fight against slavery.', 'You can see my famous crack in Philadelphia.'],
-   'The words on the bell come from Leviticus 25:10. Abolitionists pointed to the gap between that promise of liberty and the reality of slavery.'],
-  ['Person', 'Katherine Johnson', ['Amelia Earhart','Sally Ride'],
-   ['I used mathematics to work out routes through space.', 'I worked at NASA’s Langley Research Center in Virginia.', 'John Glenn asked me to check the computer’s numbers before his 1962 orbit of Earth.'],
-   'Johnson checked the flight path by hand with a mechanical calculator. Glenn went on to circle Earth three times.'],
-  ['Journey', 'Lewis and Clark expedition', ['Oregon Trail migration','California Gold Rush'],
-   ['My travelers kept journals about plants and animals as they headed west.', 'Sacagawea helped my group communicate with Shoshone people to obtain horses.', 'President Jefferson sent two captains to lead my Corps of Discovery.'],
-   'The expedition reached the Pacific in 1805. Native nations along the way supplied food, directions and local knowledge.']
-];
-
+const periods = {{ periods|tojson }};
+const decks = new Map();
+let mixedPeriods = [];
 const el = id => document.getElementById(id);
 const title = document.querySelector('h2');
-const clues = document.querySelector('ol');
+const clues = document.querySelector('article ol');
 const action = el('action');
 const choices = el('choices');
 let round, index, points, solved;
@@ -154,16 +167,88 @@ function shuffle(items) {
   return shuffled;
 }
 
+const period = el('period');
+const selected = () => period.value === 'all' ? periods : [periods[period.value]];
+function updateCount() {
+  const count = selected().reduce((n, era) => n + era.questions.length, 0);
+  el('browse').textContent = 'Review ' + count + ' questions & answer key';
+}
+period.onchange = updateCount;
+updateCount();
+
+el('browse').onclick = () => {
+  const entries = el('entries');
+  entries.replaceChildren();
+  function add(parent, tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+  }
+  for (const era of selected()) {
+    add(entries, 'h2', era.dates + ' · ' + era.name);
+    era.questions.forEach((q, i) => {
+      const section = document.createElement('section');
+      add(section, 'h3', (i + 1) + '. ' + q.answer);
+      q.clues.forEach((clue, j) => add(section, 'p', 'Clue ' + (j + 1) + ' — ' + clue));
+      add(section, 'small', 'Other choices · ' + q.alternatives.join(' / '));
+      add(section, 'p', q.explanation);
+      entries.append(section);
+    });
+  }
+  el('key').showModal();
+  el('key').scrollTop = 0;
+};
+el('close').onclick = () => el('key').close();
+el('print').onclick = () => window.print();
+// Modal dialogs are clipped to the viewport by some print engines.
+window.addEventListener('beforeprint', () => {
+  if (!el('key').open || el('paper')) return;
+  const paper = el('entries').cloneNode(true);
+  paper.id = 'paper';
+  document.body.append(paper);
+});
+window.addEventListener('afterprint', () => el('paper')?.remove());
+el('change').onclick = () => {
+  document.body.className = 'welcome';
+  el('intro').hidden = false;
+  el('flight').textContent = '';
+  el('feedback').replaceChildren();
+  el('guide').textContent = '“Grab your map! We’ve got five mysteries to solve.”';
+  action.textContent = 'Start 5 mysteries →';
+  action.hidden = false;
+  action.onclick = start;
+  period.focus();
+};
+
+// Keep a shuffled deck for each period for the lifetime of this page.
+function draw(era, count) {
+  const key = period.value + era.dates;
+  const deck = decks.get(key) || [];
+  if (!deck.length) deck.push(...shuffle(era.questions));
+  const picked = deck.splice(0, count);
+  decks.set(key, deck);
+  return picked.map(q => ({...q, era}));
+}
+
 function start() {
   document.body.className = 'playing';
-  round = shuffle(cases).slice(0, 5);
+  if (period.value === 'all') {
+    if (mixedPeriods.length < 5) {
+      const remaining = mixedPeriods;
+      mixedPeriods = [...remaining, ...shuffle(periods.filter(e => !remaining.includes(e))), ...remaining];
+    }
+    round = mixedPeriods.splice(0, 5).flatMap(era => draw(era, 1));
+  } else {
+    round = draw(periods[period.value], 5);
+  }
   index = points = solved = 0;
   el('intro').hidden = true;
   showCase();
 }
 
 function showCase() {
-  const [kind, answer, others, hints, fact] = round[index];
+  const {kind, answer, alternatives: others, clues: hints, explanation: fact, era} = round[index];
+  el('era').textContent = era.dates + ' · ' + era.name;
   el('flight').textContent = '★'.repeat(index) + '☆'.repeat(round.length - index);
   el('case').textContent = 'Case ' + (index + 1) + ' of ' + round.length;
   el('guide').textContent = 'Which detail gives it away? Take another clue if you need one.';
@@ -217,6 +302,7 @@ function showCase() {
 
 function finish() {
   document.body.className = 'done';
+  if (period.value === 'all') el('era').textContent = 'All periods';
   el('flight').textContent = '★'.repeat(round.length);
   el('case').textContent = 'Flight report';
   el('score').textContent = points + ' of ' + round.length * 3 + ' points';

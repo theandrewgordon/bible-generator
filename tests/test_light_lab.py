@@ -155,6 +155,11 @@ def test_private_learning_cards_and_artwork(client, monkeypatch, email, authoriz
                     assert response.mimetype == "image/webp"
                 else:
                     assert b"Everett the Eagle" in response.data
+                    assert b"Indigenous North America" in response.data
+                    assert b"Contemporary America" in response.data
+                    assert b"Perseverance" in response.data
+            else:
+                assert b"Perseverance" not in response.data
 
     for scene in ("opening", "welcome", "guides", "complete",
                   "thea", "mateo", "everett", "bonnie", "rowdy", "millie", "workshop"):

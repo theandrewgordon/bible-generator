@@ -1855,7 +1855,9 @@ def _light_lab_response(response):
 @bp.get("/labs/soar-through-history")
 def soar_through_history():
     _light_lab_admin_email()
-    return _light_lab_response(make_response(render_template("labs_history.html")))
+    bank = Path(__file__).resolve().parents[1] / "content/history/periods.json"
+    periods = json.loads(bank.read_text(encoding="utf-8"))
+    return _light_lab_response(make_response(render_template("labs_history.html", periods=periods)))
 
 
 @bp.get("/labs/soar-through-history/everett.webp")
