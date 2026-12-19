@@ -1943,6 +1943,74 @@ _LIGHT_LAB_DISCUSSION = {
         "What kinds of burdens might someone carry that we cannot see?",
         "How could you help a tired neighbor?",
     ),
+    "James 1:5": (
+        "Who can you ask for wisdom?",
+        "What decision could we pray about together?",
+    ),
+    "Psalm 31:24": (
+        "Where does the writer put his hope?",
+        "When could someone in our family use encouragement?",
+    ),
+    "Romans 12:12": (
+        "What does this verse tell us to do when life is hard?",
+        "Who can we keep praying for together?",
+    ),
+    "James 1:3": (
+        "What can grow when our faith is tested?",
+        "When have you kept trying even though something was hard?",
+    ),
+    "Galatians 6:9": (
+        "What does a farmer have to wait for after planting seeds?",
+        "What good thing can we keep doing even if nobody notices?",
+    ),
+    "Hebrews 11:1": (
+        "What does this verse say about the things we cannot see?",
+        "What promise of God gives us hope today?",
+    ),
+    "1 John 4:19": (
+        "Who loved us first?",
+        "How can we share that love with a neighbor?",
+    ),
+    "Ephesians 4:32": (
+        "How has God shown us forgiveness through Christ?",
+        "What would a kind response sound like after a disagreement?",
+    ),
+    "Colossians 3:13": (
+        "Whose forgiveness does this verse ask us to remember?",
+        "How could we show patience when someone makes a mistake?",
+    ),
+    "1 John 1:9": (
+        "What does God promise when we confess our sins?",
+        "How can we be honest with God when we have done something wrong?",
+    ),
+    "John 14:27": (
+        "What gift does Jesus leave with his followers?",
+        "When could remembering his words help you face a fear?",
+    ),
+    "Matthew 5:9": (
+        "Who does Jesus say will be called children of God?",
+        "What could we do to help two friends make peace?",
+    ),
+    "Psalm 27:14": (
+        "What instruction appears twice in this verse?",
+        "Why might waiting for the Lord take courage?",
+    ),
+    "Psalm 100:5": (
+        "How long does God’s love last?",
+        "What story of God’s faithfulness could we share with someone younger?",
+    ),
+    "Lamentations 3:23": (
+        "What begins afresh each morning?",
+        "How could we remember God’s mercy when we wake up tomorrow?",
+    ),
+    "Psalm 100:4": (
+        "How does the writer invite us to come before God?",
+        "What can we praise God for together today?",
+    ),
+    "1 Thessalonians 5:18": (
+        "When does this verse tell us to be thankful?",
+        "What can we thank God for even on a difficult day?",
+    ),
 }
 _LIGHT_LAB_REFERENCES = tuple(_LIGHT_LAB_DISCUSSION)
 
@@ -1965,7 +2033,24 @@ _LIGHT_LAB_NLT = {
     "1 Corinthians 16:14": "And do everything with love.",
     "Proverbs 15:1": "A gentle answer deflects anger, but harsh words make tempers flare.",
     "James 1:19": "Understand this, my dear brothers and sisters: You must all be quick to listen, slow to speak, and slow to get angry.",
-    "Galatians 6:2": "Share each other’s burdens, and in this way obey the law of Christ."
+    "Galatians 6:2": "Share each other’s burdens, and in this way obey the law of Christ.",
+    "James 1:5": "If you need wisdom, ask our generous God, and he will give it to you. He will not rebuke you for asking.",
+    "Psalm 31:24": "So be strong and courageous, all you who put your hope in the LORD!",
+    "Romans 12:12": "Rejoice in our confident hope. Be patient in trouble, and keep on praying.",
+    "James 1:3": "For you know that when your faith is tested, your endurance has a chance to grow.",
+    "Galatians 6:9": "So let’s not get tired of doing what is good. At just the right time we will reap a harvest of blessing if we don’t give up.",
+    "Hebrews 11:1": "Faith shows the reality of what we hope for; it is the evidence of things we cannot see.",
+    "1 John 4:19": "We love each other because he loved us first.",
+    "Ephesians 4:32": "Instead, be kind to each other, tenderhearted, forgiving one another, just as God through Christ has forgiven you.",
+    "Colossians 3:13": "Make allowance for each other’s faults, and forgive anyone who offends you. Remember, the Lord forgave you, so you must forgive others.",
+    "1 John 1:9": "But if we confess our sins to him, he is faithful and just to forgive us our sins and to cleanse us from all wickedness.",
+    "John 14:27": "“I am leaving you with a gift—peace of mind and heart. And the peace I give is a gift the world cannot give. So don’t be troubled or afraid.",
+    "Matthew 5:9": "God blesses those who work for peace, for they will be called the children of God.",
+    "Psalm 27:14": "Wait patiently for the LORD. Be brave and courageous. Yes, wait patiently for the LORD.",
+    "Psalm 100:5": "For the LORD is good. His unfailing love continues forever, and his faithfulness continues to each generation.",
+    "Lamentations 3:23": "Great is his faithfulness; his mercies begin afresh each morning.",
+    "Psalm 100:4": "Enter his gates with thanksgiving; go into his courts with praise. Give thanks to him and praise his name.",
+    "1 Thessalonians 5:18": "Be thankful in all circumstances, for this is God’s will for you who belong to Christ Jesus.",
 }
 
 

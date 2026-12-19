@@ -74,8 +74,8 @@ def test_admin_can_see_private_game_with_noindex_and_inline_assets(client):
     response = client.get("/labs/light-lab")
     assert response.status_code == 200
     assert b"Light Lab" in response.data
-    assert b"Start adventure" in response.data
-    assert b"Choose your lab partner" in response.data
+    assert b"Choose your adventure" in response.data
+    assert b"Choose learner or team" in response.data
     assert b"Fourteen" in response.data
     assert b"noindex" in response.data
     assert response.headers["Cache-Control"] == "private, no-store"
@@ -234,7 +234,7 @@ def test_each_starter_has_family_discussion(client):
     as_user(client, "admin@example.test")
     page = client.get("/labs/light-lab").get_data(as_text=True)
     catalog = json.loads(page.split('id="nlt-catalog">')[1].split("</script>")[0])
-    assert len(catalog["references"]) == 16
+    assert len(catalog["references"]) == 33
     assert set(catalog["passages"]) == set(catalog["references"])
     assert catalog["passages"]["John 8:12"].endswith("the light that leads to life.”")
     for reference in catalog["references"]:
@@ -285,7 +285,13 @@ def test_guided_practice_and_optional_songs(client):
             page.locator(f'[data-action="{action}"]').first.click()
 
         click("begin")
-        click("partner")
+        assert page.locator(".partners .card").count() == 6
+        assert page.locator(".partners button").count() == 12
+        page.get_by_role("button", name="Perseverance & Endurance with Rowdy").click()
+        assert "Galatians 6:9" in page.inner_text(".topic-verses")
+        assert "Psalm 119:105" not in page.inner_text(".topic-verses")
+        page.get_by_role("button", name="Change topic").click()
+        page.get_by_role("button", name="Wisdom with Thea").click()
         click("nlt")
         page.click(".family-song summary")
         song = page.locator(".family-song a")
@@ -350,6 +356,28 @@ def test_guided_practice_and_optional_songs(client):
         assert "An incomplete answer" not in json.dumps(state)
         click("start-challenge")
         assert page.locator("#round-timer").is_visible()
+        click("quit-round")
+        page.get_by_role("button", name="Choose another verse").click()
+        page.get_by_role("button", name="Change topic").click()
+        page.get_by_role("button", name="Hope with Mateo").click()
+        page.locator(".topic-verses button").filter(has_text="Romans 12:12").click()
+        click("sound")
+        click("start-practice")
+        with page.expect_response(lambda r: r.request.method == "POST" and '"reps":1' in r.request.post_data):
+            page.click("#repeat")
+        click("return-briefing")
+        page.get_by_role("button", name="Choose another verse").click()
+        page.get_by_role("button", name="Change topic").click()
+        page.get_by_role("button", name="Perseverance & Endurance with Rowdy").click()
+        shared = page.locator(".topic-verses button").filter(has_text="Romans 12:12")
+        assert "Continue practice" in shared.inner_text()
+        with page.expect_response(lambda r: r.request.method == "POST" and '"topic":1' in r.request.post_data):
+            shared.click()
+        page.reload()
+        click("resume")
+        assert "Rowdy · Perseverance & Endurance" in page.inner_text("#partner")
+        click("start-practice")
+        assert "1 of 5" in page.inner_text(".warm-stars")
         assert not external
         browser.close()
 
@@ -370,6 +398,10 @@ def test_full_verses_in_puzzles_and_song_coverage(client):
     const window = {addEventListener() {}};
     """
     checks = """
+    const topics = guides.flatMap(g=>g.topics);
+    assert.ok(guides.every(g=>g.topics.length===2));
+    assert.equal(new Set(topics.map(t=>t[0])).size,12);
+    assert.deepEqual(new Set(topics.flatMap(t=>t[2])),new Set(catalog.references));
     for (const reference of catalog.references) {
       const text = catalog.passages[reference];
       const verse = {id:'test', reference:nltLabel(reference), text};
