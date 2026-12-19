@@ -5,6 +5,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The World I Write</title>
+{% if g.site_kind == 'learning' %}{% include "_learning_icons.html" %}{% endif %}
 <style>
 {% include 'quill_art/penmanship.html' %}
 :root {

@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#173852">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Light Lab · Discovering the Light of God’s Word</title>
+  {% if g.site_kind == 'learning' %}{% include "_learning_icons.html" %}{% endif %}
   <style>{% include 'labs_light_lab_css.html' %}</style>
 <link rel="stylesheet" href="{{ url_for('static', filename='learning-header.css', v=static_v|default(1)) }}">
 </head>

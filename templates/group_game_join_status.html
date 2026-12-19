@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
     <title>{% if reason == 'private' %}Private controller needed{% else %}Room not found{% endif %} · Faith Sparks</title>
+    {% if g.site_kind == 'learning' %}{% include "_learning_icons.html" %}{% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='bible_bee.css') }}?v={{ static_v|default(1) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='act_it_out.css') }}?v={{ static_v|default(1) }}">
   </head>
