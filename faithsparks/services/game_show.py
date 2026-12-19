@@ -309,13 +309,16 @@ def family_turn(room):
     start = room.get("family_start", 0)
     order = names[start:] + names[:start]
     seat = index % len(order)
+    buddy = room["partners"][seat] if room.get("voyage") else -1
+    if buddy < 0:
+        buddy = seat - 1
     return {
         "order": order,
         "lead": order[seat],
         "next": order[(seat + 1) % len(order)]
         if index + 1 < len(room["rounds"])
         else None,
-        "buddy": order[seat - 1] if room.get("buddy") else None,
+        "buddy": order[buddy] if room.get("buddy") else None,
         "opened": bool(room.get("card_open")),
     }
 

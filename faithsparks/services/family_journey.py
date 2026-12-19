@@ -1,8 +1,10 @@
 """Synchronized family activities. Keep unanswered cards out of the public itinerary."""
 
 import re
+import time
 
 from . import family_trails as trails
+from . import family_voyage as voyage
 
 # A mission, a decision with two distractors, an all-family action and a reflection.
 MISSIONS = {
@@ -206,6 +208,8 @@ def collect(room, index):
         or index in room["found"]
     ):
         raise ValueError("Pick a new picture.")
+    if room.get("voyage"):
+        return voyage.collect(room, index, HUNTS[room["trail"]][1])
     if room["tiles"][index] not in HUNTS[room["trail"]][1]:
         raise ValueError("Keep looking together. Try a different picture.")
     room["found"].append(index)
@@ -217,15 +221,31 @@ def deal(room, rng):
     tasks = list(ACTIVITIES)
     rng.shuffle(tasks)
     # Everyone gets a creative turn even in a short game without paper.
-    tasks.remove("sketch")
-    tasks.insert(0, "sketch")
+    if room.get("voyage"):
+        voyage.reset(room)
+    else:
+        tasks.remove("sketch")
+        tasks.insert(0, "sketch")
     for i, card in enumerate(regular):
         if room.get("studio"):
-            card["special"] = STUDIO[i % len(STUDIO)]
+            studio = (
+                (*STUDIO[:4], "mural", *STUDIO[4:]) if room.get("voyage") else STUDIO
+            )
+            card["special"] = studio[i % len(studio)]
         if i % 3 == 2:
             card["circle"] = tasks[(i // 3) % len(tasks)]
             if card.get("special") == "story" and card["circle"] in ("build", "sounds"):
                 card["special"] = "chain"
+        if room.get("voyage"):
+            if card["mode"] == "guess" and i % 3 == 2:
+                card["special"] = ("memory", "lineup")[(i // 3) % 2]
+            if card.get("special") in ("memory", "lineup"):
+                if i % 3 == 2:
+                    card["circle"] = card["special"]
+                else:
+                    card["special"] = "vote"
+            if room["laps"] == 1 and card.get("circle") in ("build", "sounds"):
+                card["circle"] = "freeze"
         order = list(range(n))
         rng.shuffle(order)
         card["cast"] = order
@@ -262,13 +282,22 @@ def finale(room, value):
             step
         ]
         if value != expected:
+            if room.get("voyage"):
+                room.update(selected=[], feedback="Try another answer together")
+                return
             raise ValueError("Try another answer together, or skip this star.")
         room["stars"] += 1
+    if room.get("voyage"):
+        voyage.reset(room)
     room["challenge_step"] += 1
 
 
 def tasks(room):
     card = room["rounds"][room["round_index"]]
+    if room.get("voyage"):
+        if card.get("circle"):
+            yield card["circle"]
+        return
     special = card.get("special")
     if special in (
         "memory",
@@ -312,7 +341,12 @@ def prompt(room):
     step = room["round_step"]
     n = len(room["levels"])
     for task in tasks(room):
-        count = n if task in ("story", "build", "sounds") else 1
+        count = (
+            n
+            if (room.get("voyage") and task == "choose")
+            or task in ("story", "build", "sounds")
+            else 1
+        )
         if step < count:
             return {"kind": task, "turn": step}
         step -= count
@@ -321,6 +355,10 @@ def prompt(room):
 
 def control(room, action, value):
     i = room["round_index"]
+    if action == "arrange":
+        if not room.get("voyage"):
+            raise ValueError("Choose on the phone.")
+        return voyage.arrange(room, value, prompt(room))
     if action == "collect":
         return collect(room, value)
     if action == "simplify":
@@ -334,6 +372,8 @@ def control(room, action, value):
         room["easy"] = True
         room["timer_seconds"] = max(90, room["timer_seconds"])
         card = room["rounds"][i]
+        if room.get("voyage") and card.get("circle") in ("memory", "lineup"):
+            card["circle"] = "freeze"
         card["special"] = None
         card["forbidden_words"] = card.get("forbidden_words", [])[:1]
         card["instruction"] = {
@@ -347,6 +387,12 @@ def control(room, action, value):
     if not task:
         raise ValueError("This activity has finished.")
     kind = task["kind"]
+    if action == "countdown":
+        durations = {"freeze": 6, "find": 15, "sketch": 20}
+        if not room.get("voyage") or kind not in durations:
+            raise ValueError("Choose a timed activity.")
+        room["until"] = time.time() + durations[kind]
+        return
     if value != "skip":
         cast = room["rounds"][i].get("cast", [])
         expected = "done"
@@ -356,6 +402,19 @@ def control(room, action, value):
             expected = [cast.index(j) for j in range(len(cast))]
         if kind == "encore":
             expected = [room["round_results"][j]["answer"] for j in (0, 1, 2)]
+        if room.get("voyage"):
+            if kind == "choose" and type(value) == int and value in (0, 1):
+                room["ballot"].append(value)
+                expected = value
+            elif kind == "choose":
+                raise ValueError("Choose a side.")
+            if kind == "build" and isinstance(value, str) and value.strip():
+                room["sentences"].append(value.strip()[:80])
+                expected = value
+            room.update(selected=[], feedback="")
+            if value != expected:
+                room["feedback"] = "Try the order again together"
+                return
         if value != expected:
             raise ValueError("Try the order again together.")
     if kind == "encore":
@@ -368,7 +427,11 @@ def control(room, action, value):
         result = room["round_results"][-1]
         points = 50 if kind == "encore" else 25
         result["points"] += points
-        result["score_reason"] = f"Teamwork included · +{result['points']}"
+        result["score_reason"] = (
+            f"Card +{result['points'] - points} · Teamwork +{points}"
+            if room.get("voyage")
+            else f"Teamwork included · +{result['points']}"
+        )
         room["last_result"] = result
         room["players"][result["player_id"]]["score"] += points
     room["undo_until"] = None
@@ -395,9 +458,33 @@ def state(room):
         "mission": mission[0],
         "circle": card.get("circle"),
     }
+    if room.get("voyage"):
+        result.update(voyage.public(room))
     if final and phase == "prepare":
         text, targets, _ = HUNTS[key]
         if room["challenge_step"] == 0 and len(room["found"]) < len(targets):
+            if room.get("voyage"):
+                mode = result["board"]
+                if mode == "path":
+                    goal = next(
+                        w
+                        for w, t in trails.ART.items()
+                        if t == targets[len(room["found"])]
+                    )
+                    text = f"Stop {len(room['found']) + 1} · Find {goal}"
+                if mode == "pairs":
+                    text = "Choose two matching pictures at a time"
+                if mode == "baskets":
+                    text = "Fill the bread basket first · Three loaves, then two fish"
+                if mode == "locks":
+                    digits = [
+                        str(k + 1) for k, tile in enumerate(room["tiles"]) if tile == 25
+                    ]
+                    text = (
+                        "Lion code · "
+                        + " ".join(digits)
+                        + " · Tap the numbers in order"
+                    )
             result["hunt"] = {
                 "tiles": room["tiles"],
                 "found": room["found"],

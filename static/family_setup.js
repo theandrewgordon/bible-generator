@@ -62,6 +62,11 @@
         setPortrait(portraits[n - 1], chosen);
         if (n > Number(saved.family_size)) continue;
         field("seat" + n).value = String(saved["seat" + n] || "").slice(0, 18);
+        for (const prefix of ["interest", "partner"]) {
+          const control = field(prefix + n);
+          if ([...control.options].some((o) => o.value === saved[control.name]))
+            control.value = saved[control.name];
+        }
         const level = field("level" + n);
         if ([...level.options].some((o) => o.value === saved[level.name])) level.value = saved[level.name];
       }
@@ -73,6 +78,18 @@
   } catch {
     unavailable();
   }
+  function partners() {
+    for (const n of seats)
+      for (const opt of field("partner" + n).options) {
+        const num = Number(opt.value) + 1;
+        if (!num) continue;
+        opt.disabled = num > Number(field("family_size").value);
+        opt.textContent = "With " + (field("seat" + num).value.trim() || "Player " + num);
+        if (opt.disabled && opt.selected) field("partner" + n).value = "-1";
+      }
+  }
+  form.addEventListener("input", partners);
+  partners();
   const club = document.getElementById("clubhouse");
   const archive = "faithsparks.nights.v1";
   function clubhouse() {
@@ -106,11 +123,36 @@
     }
     const box = el("details", "");
     el("summary", "Family clubhouse · " + nights.length + " saved", box);
+    box.className = "voyage-club";
+    const visited = new Set(nights.map((n) => n.trail).filter(Boolean));
+    el("h3", "Story passport · " + visited.size + " / " + routes.length, box);
+    const pass = el("div", "", box);
+    pass.className = "passport";
+    routes.forEach((r, i) => {
+      const b = action(
+        (visited.has(r.value) ? "★ " : "") + r.text,
+        () => {
+          choose(r);
+          box.open = false;
+        },
+        pass,
+      );
+      b.classList.toggle("earned", visited.has(r.value));
+      b.style.setProperty("--pal", "url(/static/adventure/" + animals[i % animals.length] + ".svg)");
+    });
+    el(
+      "p",
+      nights.length >= 3
+        ? "Aurora frame unlocked · Three nights together!"
+        : "Save three nights to unlock the aurora frame.",
+      box,
+    );
+    club.classList.toggle("aurora", nights.length >= 3);
     el("p", "This week · " + pick.text + " · Give everyone a turn to lead a sound effect.", box);
     action("Choose this week’s story", () => choose(pick), box);
     if (remember.checked) action("Play our usual game", () => form.requestSubmit());
     if (!nights.length) {
-      el("p", "Save a night from Again after playing. This browser keeps up to 12 nights.", box);
+      el("p", "Save a night from Again after playing. This browser keeps up to 24 nights.", box);
       return;
     }
     const tallies = {};
@@ -125,6 +167,17 @@
     nights.forEach((n) => {
       const item = el("details", "", box);
       el("summary", new Date(n.date).toLocaleDateString() + " · " + n.title, item);
+      const route = routes.find((r) => r.value === n.trail);
+      if (route)
+        action(
+          "Play this story again",
+          () => {
+            choose(route);
+            form.requestSubmit();
+          },
+          item,
+        );
+      if (n.badges) el("p", n.badges.join(" · "), item);
       if (n.note) el("p", n.note, item);
       el("p", n.answers.join(" · "), item);
       n.art.forEach((src, i) => {
@@ -167,7 +220,8 @@
     if (!remember.checked) return;
     const crew = Object.fromEntries(fields.map((k) => [k, field(k).value]));
     for (const n of seats.slice(0, Number(crew.family_size)))
-      for (const prefix of ["seat", "level", "avatar"]) crew[prefix + n] = field(prefix + n).value;
+      for (const prefix of ["seat", "level", "avatar", "interest", "partner"])
+        crew[prefix + n] = field(prefix + n).value;
     try {
       localStorage.setItem(key, JSON.stringify(crew));
     } catch {

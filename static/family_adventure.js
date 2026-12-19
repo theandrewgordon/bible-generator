@@ -124,6 +124,9 @@ const Adventure = (() => {
     if (s.phase === "round" && (s.round_deadline || p.untimed)) {
       const elapsed = p.untimed ? now - p.started : Math.max(0, s.timer_seconds - (s.round_deadline - now));
       const order = s.family.order;
+      const pen = app.querySelector("#draw-canvas");
+      if (pen && p.special === "relay")
+        pen.dataset.artist = Math.min(order.length - 2, Math.max(0, Math.floor(elapsed / 8)));
       const index = (s.round_index + Math.min(order.length - 2, Math.floor(elapsed / 8))) % order.length;
       app
         .querySelectorAll("[data-relay]")
@@ -352,6 +355,7 @@ const StoryTrail = (() => {
           "beforeend",
           `<label class="twist-pick">Drawing challenge <select>${[
             "classic",
+            ...(p.journey?.voyage ? ["mural"] : []),
             ...(p.journey ? ["paper", "mirror", "back", "combine", "telephone", "detective"] : []),
             "relay",
             "blind",

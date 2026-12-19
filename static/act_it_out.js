@@ -231,9 +231,10 @@ function topTeams(teams) {
 }
 
 const partyNames = {
+  mural:["Family mural","Everyone adds a detail in a new color. Pass the brush around the family."],
   back:["Back-to-back","Have a partner face away from the screen. Describe the shapes while they draw on paper, then compare."],
   paper:["Everybody draws","Keep the answer private. Give shape directions to everyone drawing on paper. Reveal together."],
-  telephone:["Picture telephone","Draw privately. Show the next player for three seconds. They whisper their guess along the circle."],
+  telephone:["Picture telephone","Draw privately. Pass your picture for the next player to guess."],
   mirror:["Mirror drawing","Draw one half. Pass to a partner to reflect it across the middle."],
   combine:["Silly combination","Give your answer wings or wheels. Can everyone guess both parts?"],
   detective:["Drawing detective","Leave one part out. Ask everyone to guess what is missing."],

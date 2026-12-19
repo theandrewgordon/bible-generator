@@ -19,16 +19,36 @@ def finish_activity(pad):
         key = pad.evaluate("latestState.show.key")
         kind = task["kind"]
         cast = pad.evaluate("latestState.party.journey.cast")
-        if kind in ("lineup", "memory", "encore"):
+        if (
+            kind in ("freeze", "find", "sketch")
+            and pad.locator("[data-show=countdown]").count()
+        ):
+            pad.click("[data-show=countdown]")
+            pad.wait_for_function("latestState.party.journey.until>0")
+            key = pad.evaluate("latestState.show.key")
+        if kind == "choose":
+            pad.click(f".quest-controls [data-value='{task['turn'] % 2}']")
+        elif kind == "build":
+            pad.fill(".quest-follow input", "We helped each other.")
+            pad.click(".quest-controls button:first-child")
+        elif kind in ("lineup", "memory", "encore"):
             if kind == "encore":
                 pad.click(".quest-controls [data-value*=skip]")
             else:
+                selected = pad.evaluate("latestState.party.journey.selected || []")
                 for i in (
                     cast[:3]
                     if kind == "memory"
                     else [cast.index(j) for j in range(len(cast))]
                 ):
                     pad.locator(".quest-follow .quest-options button").nth(i).click()
+                    if pad.evaluate("latestState.party.journey.voyage"):
+                        selected.append(i)
+                        pad.wait_for_function(
+                            "a=>JSON.stringify(latestState.party.journey.selected)===JSON.stringify(a)",
+                            arg=selected,
+                        )
+                key = pad.evaluate("latestState.show.key")
                 pad.click(".quest-follow .quest-check")
         else:
             pad.click(".quest-controls [data-value*=done]")
@@ -36,22 +56,39 @@ def finish_activity(pad):
     pytest.fail("Activity did not end")
 
 
-def solve_mission(pad):
+def solve_mission(pad, tv=None):
     from faithsparks.services.family_journey import HUNTS, MISSIONS
 
     state = pad.evaluate("latestState.party")
     j = state["journey"]
-    for i, tile in enumerate(j["hunt"]["tiles"]):
-        if tile in HUNTS[j["trail"]][1]:
+    picked = set()
+    for target in HUNTS[j["trail"]][1]:
+        for i, tile in enumerate(j["hunt"]["tiles"]):
+            if i in picked or tile != target:
+                continue
+            picked.add(i)
             key = pad.evaluate("latestState.show.key")
             pad.locator(".hunt button").nth(i).click()
             pad.wait_for_function("k=>latestState.show.key!==k", arg=key)
+            break
     pad.locator(".quest-options button").nth(
         j["options"].index(MISSIONS[j["trail"]][2])
     ).click()
     pad.wait_for_function("latestState.party.challenge?.step===1")
-    for name in state["map"]:
+    if tv:
+        for i in range(3):
+            pad.locator(".quest-options button").nth(i).click()
+            tv.wait_for_function(f"latestState.party.journey.selected.length==={i + 1}")
+        assert tv.locator(".slots span").count() == 3
+        pad.click("#order-check")
+        tv.wait_for_selector(".retry")
+        pad.wait_for_selector(".retry")
+    for n, name in enumerate(state["map"]):
         pad.locator(".quest-options button").nth(j["places"].index(name)).click()
+        if j.get("voyage"):
+            pad.wait_for_function(
+                f"latestState.party.journey.selected.length==={n + 1}"
+            )
     pad.click("#order-check")
     pad.wait_for_function("latestState.party.challenge?.step===2")
     puzzle = pad.evaluate("latestState.party.challenge")
@@ -111,6 +148,12 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
             pad.fill("[name=seat1]", "Sam")
             pad.click(".pick-pal >> nth=0")
             pad.select_option("[name=level1]", "little")
+            if not studio:
+                pad.click(".party-seat >> nth=2 >> summary")
+                pad.select_option("[name=interest3]", "guess")
+                if size == 6:
+                    pad.click(".party-seat >> nth=5 >> summary")
+                    pad.select_option("[name=interest6]", "guess")
             pad.check("#remember-family")
             pad.screenshot(path=tmp_path / "setup.png")
             pad.click("#circle-form button[type=submit]")
@@ -206,6 +249,14 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
             pad.evaluate("window.scrollTo(0,0)")
             pad.screenshot(path=tmp_path / "results.png")
             pad.click(".steps-panel nav button:nth-child(3)")
+            if studio:
+                pad.click(".mystery-artist summary")
+                pad.click(".mystery-artist button:first-child")
+                pad.wait_for_selector(
+                    ".mystery-artist strong:has-text('led this picture')"
+                )
+                pad.click(".mystery-artist button")
+                assert pad.locator(".mystery-artist button").count() == size
             pad.click(".steps-panel [data-show=page]")
             pad.wait_for_selector(".encore .hero-pal")
             pad.wait_for_timeout(600)
@@ -271,7 +322,7 @@ def test_shared_studio(monkeypatch, tmp_path):
     code, clients = setup_game(
         monkeypatch,
         quick_start="1",
-        edition="journey",
+        edition="voyage",
         family_size="4",
         laps="2",
         playlist="studio",
@@ -313,14 +364,32 @@ def test_shared_studio(monkeypatch, tmp_path):
                 pad.mouse.move(rect["x"] + 90 + i * 10, rect["y"] + 110, steps=8)
                 pad.mouse.up()
                 pad.wait_for_selector("[data-tool=undo]:enabled")
+                if i == 0:
+                    director = pad.locator(".art-director button:last-child")
+                    director.click()
+                    pad.fill(".art-director input", "Boat")
+                    director.click()
+                    canvas.click()
+                    director.click()
+                    pad.fill(".art-director input", "Ark")
+                    director.click()
+                    assert director.is_disabled()
+                if i == 1:
+                    pad.click(".art-director button:has-text('Lock left')")
+                    assert pad.locator("[data-tool=undo]").is_disabled()
+                    canvas.click()
+                    pad.wait_for_selector("[data-tool=undo]:enabled")
+                if i == 4:
+                    pad.click(".art-director button:has-text('Pass brush')")
                 pad.wait_for_timeout(900)
                 pad.click("#correct-round")
                 pad.wait_for_selector("#next-round")
                 finish_activity(pad)
                 pad.click("#next-round")
-            for step in range(3):
-                pad.wait_for_function(f"latestState.party.challenge?.step==={step}")
-                pad.click(".stage-actions button:last-child")
+            tv.wait_for_selector(".hunt")
+            tv.screenshot(path=tmp_path / "hunt.png")
+            assert tv.evaluate("document.documentElement.scrollHeight<=innerHeight")
+            solve_mission(pad, tv)
             pad.click("#ready-round")
             pad.click("#show-judge-answer")
             pad.click("#correct-round")

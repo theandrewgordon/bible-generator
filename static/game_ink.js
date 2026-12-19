@@ -83,6 +83,13 @@ const GameInk = (() => {
       busy = false;
     const twist = state.party?.special;
     const cacheKey = "adventure-ink:" + code;
+    const managed = state.party?.journey?.voyage;
+    let locked = 0,
+      chain = [],
+      relay = -1;
+    const mirror = managed && twist === "mirror";
+    const clampX = (x) =>
+      Math.round(Math.max(mirror && locked ? 330 : 0, Math.min(mirror && !locked ? 310 : 640, x)));
     let restored = false;
     if (state.party?.marks) {
       if (twist === "blind") canvas.classList.add("blind-ink");
@@ -97,6 +104,8 @@ const GameInk = (() => {
         const draft = JSON.parse(sessionStorage.getItem(cacheKey));
         if (draft?.turn === turn && Array.isArray(draft.lines)) {
           lines = draft.lines;
+          locked = draft.locked || 0;
+          chain = draft.chain || [];
           restored = true;
         }
       } catch {}
@@ -176,10 +185,7 @@ const GameInk = (() => {
       return [
         color === 8 ? 0 : color,
         size,
-        ...points.flatMap(([dx, dy]) => [
-          Math.max(0, Math.min(640, x + dx)),
-          Math.max(0, Math.min(420, y + dy)),
-        ]),
+        ...points.flatMap(([dx, dy]) => [clampX(x + dx), Math.max(0, Math.min(420, y + dy))]),
       ];
     }
     let shape = null;
@@ -206,7 +212,7 @@ const GameInk = (() => {
             b.hasAttribute("data-color") ? +b.dataset.color === color : +b.dataset.size === size,
           ),
         );
-      panel.querySelector('[data-tool="undo"]').disabled = !lines.length;
+      panel.querySelector('[data-tool="undo"]').disabled = lines.length <= locked;
       panel.querySelector('[data-tool="redo"]').disabled = !redo.length;
       paint(canvas, lines, base);
     }
@@ -237,7 +243,7 @@ const GameInk = (() => {
     function saveDraft() {
       if (!state.party?.marks || base) return;
       try {
-        sessionStorage.setItem(cacheKey, JSON.stringify({ turn, lines }));
+        sessionStorage.setItem(cacheKey, JSON.stringify({ turn, lines, locked, chain }));
       } catch {}
     }
     if (!restored && !saved && !base && twist === "doodle") {
@@ -246,6 +252,135 @@ const GameInk = (() => {
       changed();
     }
     if (restored) changed();
+    if (managed) {
+      const order = state.family.order;
+      const artist = (n) =>
+        n === 1 && mirror && state.family.buddy
+          ? state.family.buddy
+          : order[(state.round_index + n) % order.length];
+      const row = document.createElement("div");
+      row.className = "art-director";
+      canvas.before(row);
+      const action = (label, handler) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.onclick = () => {
+          if (pointer === null) handler(b);
+        };
+        row.append(b);
+        return b;
+      };
+      action("Grid", () => canvas.classList.toggle("grid-paper"));
+      let zoom = 1;
+      const scale = (v) => {
+        zoom = Math.min(2.5, Math.max(1, v));
+        canvas.style.transform = "scale(" + zoom + ")";
+        canvas.classList.toggle("zoom-art", zoom > 1);
+      };
+      action("Zoom", () => scale(zoom === 1 ? 1.5 : 1));
+      let distance = 0,
+        startScale = 1;
+      const span = (e) =>
+        Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      canvas.ontouchstart = (e) => {
+        if (e.touches.length !== 2) return;
+        if (pointer !== null) {
+          pointer = null;
+          lines.pop();
+          renderTools();
+          changed();
+        }
+        distance = span(e);
+        startScale = zoom;
+      };
+      canvas.ontouchmove = (e) => {
+        if (e.touches.length === 2 && distance) {
+          e.preventDefault();
+          scale((startScale * span(e)) / distance);
+        }
+      };
+      if (mirror) {
+        action(locked ? artist(1) + " · Right half" : "Lock left · Pass to " + artist(1), (b) => {
+          if (!lines.length || locked) return;
+          locked = lines.length;
+          redo = [];
+          saveDraft();
+          renderTools();
+          b.textContent = artist(1) + " · Right half";
+          b.disabled = true;
+          color = 2;
+        });
+      }
+      if (twist === "detective" && !lines.length && !base) {
+        const outline = stamp(["boat", "fish", "star", "box"][state.round_index % 4]);
+        const stop = 2 + 2 * Math.max(2, Math.floor((outline.length - 2) / 3));
+        lines.push(outline.slice(0, stop));
+        status.textContent = "Finish the missing lines, then add your clue";
+        renderTools();
+        changed();
+      }
+      if (twist === "mural") {
+        let seat = 0;
+        action(artist(0) + " · Pass brush", (b) => {
+          seat = (seat + 1) % order.length;
+          color = [1, 2, 5, 6, 7, 3][seat];
+          locked = lines.length;
+          redo = [];
+          saveDraft();
+          renderTools();
+          b.textContent = artist(seat) + " · Pass brush";
+        });
+      }
+      if (twist === "telephone") {
+        const input = document.createElement("input");
+        input.maxLength = 32;
+        input.autocomplete = "off";
+        input.placeholder = "Your guess";
+        input.setAttribute("aria-label", "Your guess");
+        row.append(input);
+        const handoff = action("", () => {
+          if (chain.length >= order.length) return;
+          if (chain.length % 2) {
+            if (!input.value.trim()) {
+              input.focus();
+              return;
+            }
+            chain.push(input.value.trim());
+            input.value = "";
+            if (chain.length < order.length) {
+              lines = [];
+              redo = [];
+              base = null;
+              renderTools();
+              changed();
+            }
+          } else {
+            if (!lines.length) {
+              status.textContent = "Draw something first";
+              return;
+            }
+            chain.push(lines);
+          }
+          saveDraft();
+          direct();
+        });
+        function direct() {
+          const end = chain.length === order.length;
+          input.hidden = end || chain.length % 2 === 0;
+          canvas.classList.toggle("read-art", end || !input.hidden);
+          panel.classList.toggle("guess-art", end || !input.hidden);
+          handoff.disabled = end;
+          handoff.textContent = end
+            ? "Reveal together · Mark the turn"
+            : chain.length % 2
+              ? artist(chain.length) + " · Save guess"
+              : artist(chain.length) + " · " + (chain.at(-1) || "Draw") + " → Pass";
+          if (end) status.textContent = chain.filter((x) => typeof x === "string").join(" → ");
+        }
+        direct();
+      }
+    }
     function changed() {
       if (pointer === null) saveDraft();
       pending = true;
@@ -260,12 +395,21 @@ const GameInk = (() => {
     function point(e) {
       const r = canvas.getBoundingClientRect();
       return [
-        Math.round(Math.min(640, Math.max(0, ((e.clientX - r.left) * 640) / r.width))),
+        clampX(((e.clientX - r.left) * 640) / r.width),
         Math.round(Math.min(420, Math.max(0, ((e.clientY - r.top) * 420) / r.height))),
       ];
     }
     canvas.onpointerdown = (e) => {
-      if (pointer !== null || e.button !== 0) return;
+      if (pointer !== null || e.button !== 0 || canvas.classList.contains("read-art")) return;
+      if (
+        managed &&
+        twist === "relay" &&
+        canvas.dataset.artist !== undefined &&
+        relay !== Number(canvas.dataset.artist)
+      ) {
+        relay = Number(canvas.dataset.artist);
+        color = [1, 2, 5, 6, 7, 3][relay];
+      }
       if (twist === "line" && lines.length) {
         status.textContent = "One line · Undo to restart";
         return;
@@ -312,6 +456,7 @@ const GameInk = (() => {
       const button = e.target.closest("button");
       if (!button || pointer !== null) return;
       const d = button.dataset;
+      if (button.closest(".art-director") || canvas.classList.contains("read-art")) return;
       if (d.tool === "tools") {
         const hide = panel.classList.toggle("canvas-only");
         button.textContent = hide ? "Tools" : "Hide tools";
@@ -345,11 +490,11 @@ const GameInk = (() => {
         sendDrawing(canvas, false, session);
         return;
       }
-      if (d.tool === "undo" && lines.length) redo.push(lines.pop());
+      if (d.tool === "undo" && lines.length > locked) redo.push(lines.pop());
       if (d.tool === "redo" && redo.length) lines.push(redo.pop());
       if (d.tool === "clear") {
         if (!confirm("Clear this drawing and its undo history?")) return;
-        lines = [];
+        lines = lines.slice(0, locked);
         redo = [];
         base = null;
       }
@@ -366,6 +511,29 @@ const GameInk = (() => {
 
   // Keep this tab's pictures across a controller refresh. A rematch starts a new album.
   let album;
+  function telephone(target, state) {
+    let draft;
+    try {
+      draft = JSON.parse(sessionStorage.getItem("adventure-ink:" + code));
+    } catch {
+      return;
+    }
+    if (!draft?.chain?.length || draft.turn !== state.round.turn) return;
+    const strip = document.createElement("div");
+    strip.className = "voyage-book";
+    for (const item of draft.chain) {
+      if (typeof item === "string") {
+        const label = document.createElement("strong");
+        label.textContent = item;
+        strip.append(label);
+      } else {
+        const picture = Object.assign(document.createElement("canvas"), { width: 640, height: 420 });
+        paint(picture, item);
+        strip.append(picture);
+      }
+    }
+    target.prepend(strip);
+  }
   function restore(state) {
     if (!state.party?.festival) return;
     const id = state.party.album;
@@ -563,6 +731,7 @@ const GameInk = (() => {
     app.querySelector(".display-final,.finished-stage")?.append(details);
   }
   return {
+    telephone,
     restore,
     pictures: () => Array.from(gallery.values()),
     editor,

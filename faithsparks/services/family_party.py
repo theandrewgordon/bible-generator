@@ -6,6 +6,7 @@ from functools import lru_cache
 from . import family_adventure as adventure
 from . import family_journey as journey
 from . import family_trails as trails
+from . import family_voyage as voyage
 from .game_content import CONTENT_PATH, canonical_answer, load_family_game_content
 
 LEVELS = ("little", "kids", "family", "expert")
@@ -150,7 +151,11 @@ def deal(room, recent, hidden=()):
     rng.shuffle(deck)
     modes = list(MODES)
     rng.shuffle(modes)
-    plan = adventure.schedule(rng, size, room["laps"], modes)
+    plan = (
+        voyage.schedule(room, rng, modes)
+        if room.get("voyage")
+        else adventure.schedule(rng, size, room["laps"], modes)
+    )
     if room.get("studio"):
         plan = ["draw"] * count + ["guess"]
     seen = set()
@@ -279,6 +284,12 @@ def prepare(room):
     i = room["round_index"]
     if room.get("journey"):
         room.update(easy=False, round_step=0)
+        if room.get("voyage"):
+            voyage.reset(room)
+            room["buddy"] = (
+                i < len(room["rounds"]) - 1
+                and room["partners"][i % len(room["levels"])] >= 0
+            )
     card = room["rounds"][i]
     special = card.get("special")
     room.update(
@@ -295,6 +306,8 @@ def prepare(room):
         if 0 < gap <= 200:
             card["special"] = "rescue"
     room["timer_seconds"] = 20 if special == "speed" else room["normal_time"]
+    if room.get("voyage") and special == "telephone":
+        room["timer_seconds"] = max(room["timer_seconds"], 20 * len(room["levels"]))
     if special == "relay":
         room["timer_seconds"] = max(
             room["timer_seconds"], 8 * (len(room["levels"]) - 1)
@@ -458,6 +471,12 @@ def adjust(room, level, change_mode=False):
             for key in ("cast", "circle"):
                 if key in old:
                     new[key] = old[key]
+            if (
+                room.get("voyage")
+                and change_mode
+                and new.get("circle") in ("memory", "lineup")
+            ):
+                new["circle"] = "freeze"
             changes.append((source, slot, new))
     for source, slot, new in changes:
         room[source][slot] = new

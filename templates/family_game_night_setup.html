@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='bible_bee.css') }}?v={{ static_v|default(1) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='act_it_out.css') }}?v={{ static_v|default(1) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='family_journey.css', v=static_v) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='family_voyage.css', v=static_v) }}">
   </head>
   <body class="bee-body">
     <header class="bee-header">
@@ -38,7 +39,7 @@
           </div>
           <form id="circle-form" method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="edition" value="journey">
+            <input type="hidden" name="edition" value="voyage">
             <input type="hidden" name="club_recent">
             <div id="clubhouse"></div>
             <label>How shall we celebrate?
@@ -69,9 +70,9 @@
             </label>
             <label>How long have you got?
               <select name="laps">
-                <option value="1">~10 min · One turn each</option>
-                <option value="2" selected>~20 min · Two turns each</option>
-                {% if owns_complete_game %}<option value="3">~30 min · Three turns each</option>{% endif %}
+                <option value="1">Quick Sparks · 5–8 min · One turn each</option>
+                <option value="2" selected>Family Night · 15–20 min · Two turns each</option>
+                {% if owns_complete_game %}<option value="3">Big Adventure · 25–35 min · Three turns each</option>{% endif %}
               </select>
             </label>
             <label>Choose a story
@@ -96,7 +97,11 @@
                 <select name="level{{ n }}" aria-label="Player {{ n }} level">
                   <option value="little">Little Sparks</option><option value="kids">Kids</option>
                   <option value="" selected>Group level</option><option value="family">Whole Family</option><option value="expert">Bible Experts</option>
-                </select></div>
+                </select>
+                <details class="seat-role"><summary>Role &amp; buddy</summary>
+                <select name="interest{{n}}" aria-label="Player {{n}} preferred role"><option value="">Surprise me</option><option value="act">Actor</option><option value="draw">Artist</option><option value="clue">Storyteller</option><option value="guess">Detective</option></select>
+                <select name="partner{{n}}" aria-label="Player {{n}} buddy"><option value="-1">Solo lead</option>{% for j in range(1,7) if j!=n %}<option value="{{j-1}}">With Player {{j}}</option>{% endfor %}</select>
+                </details></div>
               {% endfor %}
               </div>
               <label>Goal <select name="target"><option value="gentle">Gentle</option><option value="classic" selected>Classic</option><option value="stretch">Stretch</option></select></label>

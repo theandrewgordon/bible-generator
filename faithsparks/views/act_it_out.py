@@ -1502,10 +1502,15 @@ def create_family_game_night_room():
     if family_names:
         room.update(family_names=family_names, family_goal=600)
         if laps:
-            if request.form.get("edition")=="journey":
+            if request.form.get("edition")=="voyage":
+                interests=[request.form.get(f"interest{i+1}","") for i in range(len(levels))]
+                partners=[request.form.get(f"partner{i+1}",-1,type=int) for i in range(len(levels))]
+                room.update(voyage=True,interests=[m if m in party.MODES else "" for m in interests],
+                            partners=[j if j in range(len(levels)) and j!=i else -1 for i,j in enumerate(partners)])
+            if request.form.get("edition") in ("journey","voyage"):
                 recent=request.form.get("club_recent","")[:2400].split("|")[:90]
                 room.update(journey=True, fun=request.form.get("scoring")=="fun",club_recent=recent)
-            if request.form.get("edition") in ("together","journey"):
+            if request.form.get("edition") in ("together","journey","voyage"):
                 room.update(festival=True,studio=request.form.get("playlist")=="studio",untimed=request.form.get("clock")=="off")
             room.update(single=request.form.get("device")=="single",trail=trail,adaptive=request.form.get("adaptive")!="off",avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
             try:
@@ -1967,7 +1972,7 @@ def game_night_show(code):
         role = _controller_role(code, room)
         remote = _show_remote(room, code)
         phase = room["phase"]
-        if room.get("journey") and action in ("participate","simplify","collect"):
+        if room.get("journey") and action in ("participate","simplify","collect","arrange","countdown"):
             if role!="couch":
                 raise PermissionError
             journey.control(room,action,value)

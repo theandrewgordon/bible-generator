@@ -1,0 +1,272 @@
+#circle-form .seat-role {
+  grid-column: 2/-1;
+  padding: 0;
+  background: none;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.seat-role summary {
+  cursor: pointer;
+  color: #224975;
+}
+#clubhouse .voyage-club[open] {
+  max-height: 75dvh;
+  overflow: auto;
+  background: #f5faff;
+  border: 2px solid #87bacc;
+  padding: 1rem;
+  border-radius: 18px;
+}
+#clubhouse.aurora details.voyage-club {
+  border: 3px solid #2e988f;
+  box-shadow: 0 0 16px #7c72e45c;
+}
+.passport {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 5px;
+}
+#clubhouse .passport button {
+  background: #fff var(--pal) center top 5px/38px no-repeat;
+  color: #153956;
+  border: 1px solid #78abc3;
+  padding: 46px 4px 6px;
+  line-height: 1.15;
+  margin: 0;
+  font-size: 14px;
+  border-radius: 14px;
+}
+#clubhouse .passport button.earned {
+  background-color: #ffedaf;
+  border-color: #b67713;
+}
+.voyage .slots,
+.story-beat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 5px auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.slots span {
+  flex: 1;
+  min-width: 0;
+  background: #ddf7f3;
+  border: 1px dashed #358080;
+  color: #154757;
+  border-radius: 10px;
+  font-weight: bold;
+  padding: 6px 2px;
+  font-size: clamp(12px, 2vw, 23px);
+}
+.slots :is(img, small) {
+  display: none;
+}
+.story-beat {
+  color: #193e57;
+  background: #fff2cd;
+  border-radius: 14px;
+  padding: 6px 10px;
+  width: fit-content;
+  font-weight: 700;
+}
+.story-beat img {
+  width: 48px;
+  height: 44px;
+}
+.story-beat button,
+.quest-controls button {
+  min-height: 42px;
+  border-radius: 14px;
+}
+.voyage .quest-follow input {
+  max-width: 96%;
+  padding: 9px;
+  font-size: 16px;
+}
+.retry {
+  background: #ffebbf;
+  color: #693a10;
+  border-radius: 10px;
+  font-weight: bold;
+  padding: 4px;
+}
+.voyage .hunt .miss {
+  outline: 3px solid #e38228;
+}
+.voyage .hunt .hidden-prop img {
+  opacity: 0;
+}
+.voyage .hunt .hidden-prop {
+  position: relative;
+  background: linear-gradient(145deg, #254176, #116b80);
+  color: white;
+}
+.hidden-prop span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slots span,
+  .retry {
+    animation: slot-in 0.24s ease-out;
+  }
+  @keyframes slot-in {
+    from {
+      transform: translateY(-6px);
+      opacity: 0.55;
+    }
+  }
+}
+@media (max-width: 500px) {
+  .voyage .quest-stage .quest-kicker {
+    font-size: 12px;
+  }
+  .voyage .quest-stage h1 {
+    font-size: 24px;
+  }
+  .voyage .quest-stage p {
+    margin: 3px;
+  }
+  .voyage .quest-stage .quest-options button {
+    padding: 6px;
+  }
+  .voyage .quest-stage .quest-tile {
+    max-height: 48px;
+  }
+  .voyage .quest-follow h2 {
+    margin: 4px;
+  }
+}
+.art-director {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+}
+.art-director button,
+.art-director input {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 5px 10px;
+  color: #193959;
+  background: #e4f2ff;
+  border: 1px solid #96b9d3;
+  border-radius: 12px;
+  font-weight: bold;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.voyage .studio canvas.grid-paper {
+  outline: 3px solid #6e95bc;
+  opacity: 0.88;
+}
+.voyage .studio:has(.grid-paper) {
+  background:
+    repeating-linear-gradient(0deg, #6185ad 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, #6185ad 0 2px, #fff 2px 32px);
+}
+.voyage .studio .zoom-art {
+  position: relative;
+  z-index: 3;
+  box-shadow: 0 8px 40px #15314644;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .voyage .studio.expanded .art-director {
+    position: absolute;
+    left: 6px;
+    bottom: 4px;
+    max-width: 60%;
+  }
+}
+.voyage-book {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px auto;
+  max-width: 100%;
+}
+.voyage-book :is(figure, canvas, strong) {
+  margin: 0;
+  flex: 1;
+  min-width: 80px;
+  max-width: 180px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-weight: bold;
+}
+.voyage-book img,
+.voyage-book canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: white;
+}
+.voyage .say-role {
+  margin-inline: 6px;
+  border-radius: 12px;
+  background: #153956;
+  color: white;
+  font-weight: 700;
+  padding: 8px;
+  border: none;
+}
+.voyage .cargo {
+  padding: 4px 10px;
+  border-radius: 18px;
+  background: #d8f7ec;
+  color: #14453e;
+  font-weight: bold;
+  max-width: 100%;
+}
+body.voyage .quest-follow,
+body.voyage .quest-stage {
+  animation: none !important;
+}
+.voyage .quest-options button {
+  scroll-margin-block: 80px;
+}
+.voyage .guess-art .ink-tools {
+  display: none;
+}
+.voyage .hunt ~ p img {
+  width: clamp(36px, 6vh, 70px);
+  vertical-align: middle;
+}
+.voyage .hunt ~ p .cargo {
+  display: inline-block;
+  font-size: 0.85em;
+}
+.mystery-artist {
+  background: #f2f8ff;
+  border-radius: 18px;
+  color: #143755;
+  padding: 12px;
+  text-align: center;
+}
+.mystery-artist summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.mystery-artist img {
+  width: min(100%, 440px);
+  border-radius: 14px;
+}
+.mystery-artist button {
+  background: #214a74;
+  color: white;
+  min-height: 44px;
+  padding: 6px 14px;
+  margin: 4px;
+  border-radius: 14px;
+}

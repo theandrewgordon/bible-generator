@@ -285,7 +285,9 @@ def control(room, action, value, now):
         and card["mode"] == "draw"
         and isinstance(value, str)
         and (
-            value in trails.TWISTS or (room.get("journey") and value in journey.STUDIO)
+            value in trails.TWISTS
+            or (room.get("voyage") and value == "mural")
+            or (room.get("journey") and value in journey.STUDIO)
         )
         and not (room.get("single") and value == "blind")
     ):
