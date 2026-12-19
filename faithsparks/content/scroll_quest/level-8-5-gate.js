@@ -178,15 +178,17 @@ const LEVEL = {
   },
 
   _angel(api) {
-    api.story([
-      { art: '✨', text: 'And, behold, the angel of the Lord came upon him, and a light shined in the prison: and he smote Peter on the side, and raised him up, saying, Arise up quickly. And his chains fell off from his hands.', ref: 'Acts 12:7' }
-    ], () => { api.toast('🕯️ The angel led Peter out. In our game, you walk along beside him: follow the light! It waits for everyone, and the doors open by themselves.', 5000);
+    const resume=()=>{ api.toast('🕯️ The angel led Peter out. In our game, you walk along beside him: follow the light! It waits for everyone, and the doors open by themselves.', 5000);
       GATE.gate.show(true);
       GATE.lit = true; GATE.seg = 0; GATE.glowPos = GATE.PATH[0].slice();
       GATE.glow.visible = true; GATE.halo.intensity = 1.8; GATE.chains.visible = false;
       api.activePlayers().forEach((p, i) => { p.pos.set(-1.5 + i * 1.2, api.groundAt(0, GATE.CELL[1] + 2), GATE.CELL[1] + 2); p.vel.set(0, 0, 0); p.lastSafe.copy(p.pos); });
       GATE.cd = api.countdown({ seconds: 150, label: '🌅 Before dawn', onEnd: () => api.toast('Dawn is coming. Keep going: God is with Peter!', 2600) });
-    });
+    };
+    if(api.storyPart("chains",resume))return;
+    api.story([
+      { art: '✨', text: 'And, behold, the angel of the Lord came upon him, and a light shined in the prison: and he smote Peter on the side, and raised him up, saying, Arise up quickly. And his chains fell off from his hands.', ref: 'Acts 12:7' }
+    ], resume);
   },
 
   _rhoda(api) {

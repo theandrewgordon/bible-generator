@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "c0692edd33863ae09406cb48e5c2efa2a39a62484f855114dd71f86f9d94c2c6",
+  "engineSha256": "099ee252143a9792524a7dd56f0c012f201a07ae1845f1f33509ee71e8154fcc",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -2294,39 +2294,53 @@
           "passage": "Genesis 37 • 39–43",
           "kind": "narration"
         },
-        "53e8c39004d02796": {
-          "title": "Follow Joseph’s years in Egypt",
-          "text": "Traders took Joseph to Egypt. A false accusation put him in prison. Yet the LORD was with him.",
+        "1d3a6b7904d9e085": {
+          "title": "Hear two dreams in prison",
+          "text": "In Egypt Joseph refused to sin with his master’s wife. She accused him falsely. In prison he noticed two sad men. Joseph said interpretations belong to God.",
           "ref": "",
           "passage": "Genesis 37 • 39–43",
           "kind": "narration"
         },
-        "7aabd563060549d6": {
-          "title": "Return with Benjamin",
-          "text": "The famine drove the brothers to Egypt. Joseph knew them. They did not know him. He kept Simeon until they brought their youngest brother, Benjamin. Judah promised to bring him home.",
+        "661611f01dfc48a1": {
+          "title": "Follow Joseph’s years in Egypt",
+          "text": "The cupbearer forgot Joseph for two full years. Then Pharaoh dreamed of cows and grain. No one could explain the dreams.",
           "ref": "",
           "passage": "Genesis 37 • 39–43",
+          "kind": "narration"
+        },
+        "31255eab5bc4503e": {
+          "title": "Go back to your father",
+          "text": "Joseph recognized his brothers. They bowed to him without knowing him. He held Simeon and sent them home to bring Benjamin.",
+          "ref": "",
+          "passage": "Genesis 37 • 39–43",
+          "kind": "narration"
+        },
+        "2367dd4ec3ac142b": {
+          "title": "Return with Benjamin",
+          "text": "Now the brothers had come back to Egypt with Benjamin. Joseph’s steward led them to the house. They were afraid.",
+          "ref": "",
+          "passage": "Genesis 43–45",
           "kind": "narration"
         },
         "cb959ed3851b8d41": {
           "title": "Look in Benjamin’s sack",
           "text": "After a feast Joseph secretly had his silver cup put in Benjamin’s sack. The steward caught up and searched the bags, oldest to youngest.",
           "ref": "",
-          "passage": "Genesis 44–45",
+          "passage": "Genesis 43–45",
           "kind": "narration"
         },
-        "26e97fc26812cd9d": {
+        "a28a097fa52f0984": {
           "title": "Offer to stay in his place",
-          "text": "Judah begged to be the servant instead. He could not bear to bring his father more grief.",
+          "text": "Joseph said only the one with the cup must stay as his slave. Once the brothers had left Joseph behind. What would Judah do now?",
           "ref": "",
-          "passage": "Genesis 44–45",
+          "passage": "Genesis 43–45",
           "kind": "narration"
         },
         "6a2c6c987f35db46": {
           "title": "Tell your brothers who you are",
           "text": "Joseph sent the attendants out. He wept so loudly that the Egyptians heard him. He told his brothers who he was. They were terrified.",
           "ref": "",
-          "passage": "Genesis 44–45",
+          "passage": "Genesis 43–45",
           "kind": "narration"
         },
         "a44cd1f4475d079b": {
@@ -3076,15 +3090,9 @@
       },
       "tasks": [
         {
-          "id": "pack",
-          "icon": "🎒",
-          "label": "Pick up the travel things",
-          "total": 4
-        },
-        {
           "id": "home",
           "icon": "🚪",
-          "label": "Tell the families to go inside",
+          "label": "Run to the families before nightfall",
           "total": 3
         }
       ],
@@ -3120,25 +3128,25 @@
           "answer": 1
         }
       ],
-      "startMessage": "Get ready to leave Egypt tonight! Pick up the travel things on the roofs and in the yard.",
+      "startMessage": "Find three families by the doors. The travel supplies are optional.",
       "cues": {
-        "e6639ad18c41d435": {
-          "title": "Mark the doorway with blood",
-          "text": "The families killed the Passover lamb. They put its blood on both doorposts and the lintel.",
+        "cf6407fea983348e": {
+          "title": "Mark the doorway",
+          "text": "Each household killed a Passover lamb. Moses told the elders to dip hyssop in the blood. No one was to go outside until morning.",
           "ref": "",
           "passage": "Exodus 12:21–42",
           "kind": "narration"
         },
-        "4e80a396092086c5": {
-          "title": "Stay inside until morning",
-          "text": "The LORD spared the marked houses. Egypt’s firstborn died, even Pharaoh’s son. There was great grief.",
+        "7613928907d41054": {
+          "title": "Stay together inside",
+          "text": "They ate roast lamb with bitter herbs and bread made without yeast. Sandals on, staffs ready. Then midnight came.",
           "ref": "",
           "passage": "Exodus 12:21–42",
           "kind": "narration"
         },
-        "e0961f55dec7739c": {
-          "title": "Leave with unleavened dough",
-          "text": "Pharaoh told Israel to go. They left before their dough had time to rise.",
+        "1aaa1ca0b4912f57": {
+          "title": "Leave with the dough",
+          "text": "Pharaoh summoned Moses and Aaron that night. Israel must go! The people wrapped their dough in cloth before it could rise.",
           "ref": "",
           "passage": "Exodus 12:21–42",
           "kind": "narration"
@@ -4473,7 +4481,7 @@
         {
           "id": "scene1",
           "total": 1,
-          "label": "Run to Eli"
+          "label": "Run across to Eli"
         },
         {
           "id": "scene2",
@@ -4483,7 +4491,7 @@
         {
           "id": "scene3",
           "total": 1,
-          "label": "Answer the third call"
+          "label": "Listen for the third call"
         },
         {
           "id": "scene4",
@@ -4547,9 +4555,9 @@
           "passage": "1 Samuel 3:1–18",
           "kind": "narration"
         },
-        "913f2d0562507503": {
-          "title": "Run to Eli",
-          "text": "Samuel thought Eli needed him. But Eli had not called him. He sent him back to bed.",
+        "907f514ee7777196": {
+          "title": "Run across to Eli",
+          "text": "Samuel thought Eli needed him. He ran to the old priest.",
           "ref": "",
           "passage": "1 Samuel 3:1–18",
           "kind": "narration"
@@ -4561,16 +4569,16 @@
           "passage": "1 Samuel 3:1–18",
           "kind": "narration"
         },
-        "df1b2c7b8b47dbc1": {
-          "title": "Answer the third call",
-          "text": "This time Eli understood. He told Samuel how to answer if the LORD called again.",
+        "51dfb98311dc3df8": {
+          "title": "Listen for the third call",
+          "text": "Again Samuel heard his name. This time Eli understood who was calling.",
           "ref": "",
           "passage": "1 Samuel 3:1–18",
           "kind": "narration"
         },
-        "021d54788de6e9a3": {
+        "f12bb89bccd09d17": {
           "title": "Stay and answer the LORD",
-          "text": "The LORD called Samuel twice by name. Samuel answered that he was listening. God would judge Eli’s family for his sons’ evil, which Eli had not restrained.",
+          "text": "The LORD called Samuel twice by name. Samuel listened. God would judge Eli’s house. Eli knew his sons were doing evil and had not stopped them.",
           "ref": "",
           "passage": "1 Samuel 3:1–18",
           "kind": "narration"
@@ -4788,32 +4796,25 @@
       ],
       "startMessage": "Bring the sheep safely into the fold. Jesse and David can help you find the way.",
       "cues": {
-        "b7fc8cda50aa5f6f": {
-          "title": "Leave Saul’s armor behind",
-          "text": "David had not practiced in Saul’s armor. He faced the giant trusting the LORD.",
-          "ref": "",
-          "passage": "1 Samuel 17:38–58",
-          "kind": "narration"
-        },
         "4c057a332a7fe8f4": {
           "title": "Release one stone at the giant",
           "text": "Goliath mocked David. David came in the name of the LORD.",
           "ref": "",
-          "passage": "1 Samuel 17:38–58",
+          "passage": "1 Samuel 17:40–58",
           "kind": "narration"
         },
         "e4906a39cdceb539": {
           "title": "Join the pursuit",
           "text": "David killed Goliath and cut off his head with the giant’s sword. The Philistines fled.",
           "ref": "",
-          "passage": "1 Samuel 17:38–58",
+          "passage": "1 Samuel 17:40–58",
           "kind": "narration"
         },
         "6f262a609c6fff13": {
           "title": "Answer Saul about your family",
           "text": "Abner brought David to Saul. The king asked whose son he was. David named his father, Jesse of Bethlehem.",
           "ref": "",
-          "passage": "1 Samuel 17:38–58",
+          "passage": "1 Samuel 17:40–58",
           "kind": "narration"
         },
         "c0d399018c5111ea": {
@@ -4923,6 +4924,12 @@
         "5135a38194cc1074": {
           "title": "Game dialogue",
           "text": "The battle is the LORD’s. Gather with us at the camp.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "b4dedc535c82982c": {
+          "title": "Game dialogue",
+          "text": "The giant challenged Israel morning and evening. The soldiers were afraid. David offered to go.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -6761,23 +6768,23 @@
           "passage": "Daniel 6",
           "kind": "narration"
         },
-        "722be5d09eb05389": {
+        "8c1bae4c869c39c3": {
           "title": "Watch the night pass",
-          "text": "The king could neither eat nor sleep. In the den God sent his angel and shut the lions’ mouths.",
+          "text": "Darius could not eat or sleep. All night the entrance was sealed. What was happening below?",
           "ref": "",
           "passage": "Daniel 6",
           "kind": "narration"
         },
-        "5bf478f81ffb1e52": {
+        "0f67a31255003cf4": {
           "title": "Call down to Daniel",
-          "text": "At dawn the king called anxiously. Daniel answered! God had sent his angel and Daniel was unharmed.",
+          "text": "At dawn Darius hurried to the den. In anguish he called down. Had the living God been able to rescue Daniel?",
           "ref": "",
           "passage": "Daniel 6",
           "kind": "narration"
         },
-        "8517614aaf205024": {
+        "9092ff3be30982c9": {
           "title": "Come out of the den",
-          "text": "Daniel was lifted out unharmed because he trusted God. The king ordered the accusers and their families thrown to the lions. They died. Darius commanded reverence for Daniel’s God.",
+          "text": "Daniel was lifted out without a wound. He trusted God. Darius had the accusers and their families thrown to the lions. They died. He commanded reverence for Daniel’s God.",
           "ref": "",
           "passage": "Daniel 6",
           "kind": "narration"
@@ -9410,16 +9417,23 @@
       ],
       "startMessage": "Follow the man carrying the water pitcher. He will lead you to the house!",
       "cues": {
-        "3fbf675a996868b9": {
+        "5c996a647be9891c": {
           "title": "Bring the basin to the table",
-          "text": "Jesus took a towel and washed the disciples’ feet. Peter objected. Jesus told him that unless he washed him, Peter had no part with him.",
+          "text": "During supper Jesus laid aside His outer clothes and took a towel. The teacher was doing a servant’s work.",
           "ref": "",
           "passage": "Luke 22 • John 13",
           "kind": "narration"
         },
-        "353a6ea499d3d277": {
+        "0fade8c6ab08d231": {
+          "title": "Listen to Peter",
+          "text": "When Jesus came to Peter, Peter objected. Would he let his Lord wash his feet?",
+          "ref": "",
+          "passage": "Luke 22 • John 13",
+          "kind": "narration"
+        },
+        "a2ed2c83ebe867a5": {
           "title": "Share the bread",
-          "text": "Peter wanted to be washed. Jesus showed them how to serve one another. He gave thanks and broke bread, his body given for them.",
+          "text": "Jesus showed His friends how to serve each other. He thanked God, broke bread and gave it to them. His body would be given for them.",
           "ref": "",
           "passage": "Luke 22 • John 13",
           "kind": "narration"
@@ -9431,16 +9445,16 @@
           "passage": "Luke 22 • John 13",
           "kind": "narration"
         },
-        "2ff2867c3f9f70c3": {
-          "title": "Listen around the table",
-          "text": "One of them would betray him. They questioned one another. Judas went out into the night.",
+        "e670b677cbb9d958": {
+          "title": "Find out who will betray Jesus",
+          "text": "Jesus was troubled. One of them would betray Him. The disciples looked at one another. Peter signaled to the disciple beside Jesus.",
           "ref": "",
           "passage": "Luke 22 • John 13",
           "kind": "narration"
         },
-        "82e1dd69cb77e1ce": {
+        "a141e8f76e612bd5": {
           "title": "Go out together",
-          "text": "Jesus told them to love one another as he had loved them. They went out to the Mount of Olives.",
+          "text": "Jesus commanded them to love each other as He loved them. After singing a hymn they went out to the Mount of Olives.",
           "ref": "",
           "passage": "Luke 22 • John 13",
           "kind": "narration"
@@ -9966,16 +9980,16 @@
           "passage": "Luke 24 • John 20–21",
           "kind": "narration"
         },
-        "861b3e63d3a13745": {
+        "0b539798f556f5e4": {
           "title": "Gather behind the closed doors",
-          "text": "The two hurried back to Jerusalem. Jesus stood among the disciples. They thought they saw a spirit. He showed His hands and feet and ate fish.",
+          "text": "The travelers hurried back to Jerusalem. Behind closed doors Jesus stood among the disciples. They were terrified. Was this a spirit?",
           "ref": "",
           "passage": "Luke 24 • John 20–21",
           "kind": "narration"
         },
-        "a190450bb460c789": {
+        "ec54e2a6c8651d71": {
           "title": "Listen to Jesus with Thomas",
-          "text": "Thomas had been away and doubted the news. Eight days later Jesus came again and invited Thomas to examine His wounds.",
+          "text": "Thomas had missed that meeting. He would not believe without seeing Jesus’ wounds. Eight days later the doors were shut again.",
           "ref": "",
           "passage": "Luke 24 • John 20–21",
           "kind": "narration"

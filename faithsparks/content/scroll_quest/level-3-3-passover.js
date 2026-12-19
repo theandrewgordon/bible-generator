@@ -206,12 +206,12 @@ const LEVEL = {
       api.task('home'); api.servant(p, 4, 'for keeping a family safe!'); api.sfx('door');
       api.puff(f.x, f.y + 1, f.z, 0xfde68a, 10);
     });
-    if (!PASS.saidHome && api.taskDone('pack')) {
+    if (!window.SQJourney && !PASS.saidHome && api.taskDone('pack')) {
       PASS.saidHome = true;
       if (!api.taskDone('home')) api.toast('🚪 Ready! Now run past the families still outside: they go in and shut the door (Exodus 12:22).', 4000);
     }
     // the blood on the door posts, seen when the family reaches their house
-    if (!PASS.saw7 && api.near(PASS.DOOR[0], PASS.DOOR[1], 6).length) {
+    if (!window.SQJourney && !PASS.saw7 && api.near(PASS.DOOR[0], PASS.DOOR[1], 6).length) {
       PASS.saw7 = true;
       api.story([
         { art: '🚪', title: 'The blood on the door', text: 'And they shall take of the blood, and strike it on the two side posts and on the upper door post of the houses, wherein they shall eat it.', ref: 'Exodus 12:7' }
@@ -220,6 +220,9 @@ const LEVEL = {
   },
 
   /* ---------- presentation only: nothing here is solid, and no rule changes ---------- */
+  afterEpisode(api){
+    api.toast('Israel is leaving Egypt. Meet at the Bible by the family house.',4200);
+  },
   _dress(api) {
     const T = api.THREE, g = new T.Group(), [hx, hz] = PASS.HOUSE;
     const M = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
@@ -263,14 +266,14 @@ const LEVEL = {
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - cx, a[2] - cz) - Math.hypot(b[0] - cx, b[2] - cz))[0];
     const t = PASS.things.filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z]);
-    if (t.length) return near(t);
+    if (!window.SQJourney && t.length) return near(t);
     const f = PASS.families.filter((q) => !q.home).map((q) => [q.x, q.y + 2, q.z]);
     if (f.length) return near(f);
     return [PASS.DOOR[0], 1.5, PASS.DOOR[1]];
   },
 
   finale: {
-    message: '🏠 Everyone come inside the house!',
+    message: window.SQJourney?'Gather at the Bible. Next, the sea!':'🏠 Everyone come inside the house!',
     beacon: [0, 3, -29],
     inZone(p) { return Math.hypot(p.pos.x - PASS.DOOR[0], p.pos.z - PASS.DOOR[1]) < 3.4; },
     onUpdate(api, t) {
@@ -282,7 +285,7 @@ const LEVEL = {
           { art: '🩸', title: 'When I see the blood', text: 'And the blood shall be to you for a token upon the houses where ye are: and when I see the blood, I will pass over you,', ref: 'Exodus 12:13' },
           ...(api.shownRef('1 Corinthians 5:7') ? [] : [{ art: '✝️', title: 'Christ our passover', text: 'For even Christ our passover is sacrificed for us:', ref: '1 Corinthians 5:7' }]),
           { art: '🐑', title: 'The Lamb of God', text: 'Many years later, at the Passover, Jesus gave His life for us. John called Him "the Lamb of God, which taketh away the sin of the world" (John 1:29). Everyone who trusts Him is saved.' }
-        ], () => { PASS.endT = api.time; api.music(true); api.sfx('win'); });
+        ].slice(window.SQJourney?2:0), () => { PASS.endT = api.time; api.music(true); api.sfx('win'); });
       }
       return PASS.endT !== undefined && api.time - PASS.endT > 2;
     }

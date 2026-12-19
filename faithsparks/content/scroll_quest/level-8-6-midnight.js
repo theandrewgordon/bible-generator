@@ -180,10 +180,16 @@ const LEVEL = {
         NIGHT.song.push({notes,side});
         api.interact({x,z:-11,r:1.7,priority:5,label:side<0?'Sing with Paul':'Answer with Silas',available:()=>!NIGHT.quake,
           use(){if(NIGHT.quake)return;const now=api.time;
-            if(now-(NIGHT.noteAt||-2)<.24)return;
+            const voice=NIGHT.song.find(v=>v.side===side);
+            if(now-(voice.at??-2)<.24)return;
+            voice.at=now;voice.count=(voice.count||0)+1;
             NIGHT.noteAt=now;
             const melody=side<0?[1,3,5,4]:[5,4,2,1];
-            const n=NIGHT.sung||0;NIGHT.sung=n+1;api.bell(melody[n%4]);
+            const n=NIGHT.sung||0;NIGHT.sung=n+1;api.bell(melody[(voice.count-1)%4]);
+            if(NIGHT.reply===-side){
+              NIGHT.pairs=(NIGHT.pairs||0)+1;
+              if(NIGHT.pairs===2)api.toast('Paul and Silas · singing together!',1800);
+            }
             NIGHT.reply=side;NIGHT.litUntil=now+.32;
           }});
       }
@@ -260,7 +266,7 @@ const LEVEL = {
     if(window.SQJourney){
       for(const voice of NIGHT.song)voice.notes.forEach((m,i)=>{
         m.visible=!NIGHT.quake;
-        m.scale.setScalar(voice.side===NIGHT.reply&&api.time<NIGHT.litUntil?1.6:(Math.floor(api.time*2)%4===i?1:.45));
+        m.scale.setScalar(api.time<(voice.at??-2)+.32?1.6:(Math.floor(api.time*2)%4===i?1:.45));
       });
       if(NIGHT.quake&&!NIGHT.calmed&&NIGHT.quakeT>=3.8&&api.near(...NIGHT.GATHER,3.5).length){
         NIGHT.calmed=true;NIGHT.shaking=false;NIGHT.ring.visible=false;

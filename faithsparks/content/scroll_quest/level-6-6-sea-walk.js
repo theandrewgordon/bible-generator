@@ -214,7 +214,7 @@ const LEVEL = {
   },
 
   finale: {
-    message: '⛺ Meet at the bow shelter.',
+    message: 'From the bow shelter, go left and jump onto the Bible.',
     beacon: [1.6, 3, -3.4],
     inZone(p) { return Math.hypot(p.pos.x - (WAVES.SHELTER[0] + 1.6), p.pos.z - (WAVES.SHELTER[1] - 2.4)) < 4 && p.pos.y > WAVES.DECK - 0.3; },
     onUpdate(api, t) {

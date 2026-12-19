@@ -5565,6 +5565,13 @@
      * Story cards (game pauses). pages = [{ art: '🍎', title, text, ref? }]
      * With ref, text is shown as an exact KJV quote; without ref, as narration.
      */
+    storyPart(name,done){
+      const act=window.SQJourney?.acts?.[S.level.id]?.[name];
+      if(!act||S.episode||S.level.excursion)return false;
+      S.phase='play';
+      S.episode=SQJourney.begin(S,api,Speech,Audio,done,act);
+      return true;
+    },
     story(pages, onDone) { showStory(pages, onDone); },
 
     /** Stump (round platform) */
@@ -12589,9 +12596,13 @@
       }else if(!playEpisode('start',enter))enter();
     };
     const chapter=window.SQJourney?.scripts[S.level.id];
+    const enterChapter=()=>{
     if(chapter?.intro&&!S.level.excursion&&new URLSearchParams(location.search).get('explore')!=='1'){
       showStory([{title:S.level.title,text:chapter.intro,bridge:CHAPTER_BRIDGES[S.level.id]}],go);
     }else if (S.level.introStory) showStory(S.level.introStory.map((pg,i)=>i===0?Object.assign({},pg,{connection:S.level.bibleConnection,bridge:CHAPTER_BRIDGES[S.level.id]}):pg), go); else go();
+    };
+    // A linked story is part of this chapter. A replay of its free exploration skips it.
+    if(new URLSearchParams(location.search).get('explore')==='1'||!api.storyPart('before',enterChapter))enterChapter();
   }
 
   function frame(dt) {

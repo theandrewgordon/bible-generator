@@ -393,7 +393,18 @@ const LEVEL = {
   },
 
   _giant(api) {
+    const challenged=HILLS.challenge;
     HILLS.challenge=true;
+    if(window.SQJourney){
+      const ready=()=>{
+        HILLS.stones.forEach(s=>{s.m.visible=true;s.inter.alive=true;});
+        api.toast('Choose five smooth stones from the brook.',3500);
+      };
+      const before=()=>{if(!api.storyPart('armor',ready))ready();};
+      if(challenged)before();
+      else api.story([{scene:'champion',title:'Forty days',text:'The giant challenged Israel morning and evening. The soldiers were afraid. David offered to go.'}],before);
+      return;
+    }
     api.story([
       { art: '🛡️', scene:'champion', text: 'And there went out a champion out of the camp of the Philistines, named Goliath, of Gath, whose height was six cubits and a span.', ref: '1 Samuel 17:4' },
       { art: '🦁', scene:'trust', text: 'David said moreover, The LORD that delivered me out of the paw of the lion, and out of the paw of the bear, he will deliver me out of the hand of this Philistine. And Saul said unto David, Go, and the LORD be with thee.', ref: '1 Samuel 17:37' }

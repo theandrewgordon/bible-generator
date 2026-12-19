@@ -385,11 +385,13 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !RUTH.told) {
         RUTH.told = true;
+        const resume=()=>{ RUTH.endT = api.time; api.sfx('win'); };
+        if(api.storyPart("gate",resume))return;
         api.story([
           { scene: 'home', art: '🏠', title: 'Home to Naomi', text: 'And she took it up, and went into the city: and her mother in law saw what she had gleaned:', ref: 'Ruth 2:18' },
           { art: '💍', title: 'Later: a redeemer', text: 'Later Boaz married Ruth. As the close relative, he bought back Naomi\'s family land and took care of them (Ruth 4:9–13). He is called a redeemer: a picture of Jesus, who buys us back.' },
           { art: '👶', title: 'Obed, Jesse, David', text: 'And the women her neighbours gave it a name, saying, There is a son born to Naomi; and they called his name Obed: he is the father of Jesse, the father of David.', ref: 'Ruth 4:17' }
-        ], () => { RUTH.endT = api.time; api.sfx('win'); });
+        ], resume);
       }
       return RUTH.endT !== undefined && api.time - RUTH.endT > 2;
     }

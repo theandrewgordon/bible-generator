@@ -281,7 +281,7 @@ const LEVEL = {
           { art: '🍷', title: 'The cup', text: 'Likewise also the cup after supper, saying, This cup is the new testament in my blood, which is shed for you.', ref: 'Luke 22:20' },
           { art: '🐑', title: 'The true Passover Lamb', text: 'Remember the Passover lamb in Egypt? Its blood on the door meant God\'s people were safe. Jesus is the true Lamb: "Christ our passover is sacrificed for us" (1 Corinthians 5:7). He was about to give His life for us.' },
           { art: '❤️', text: 'A new commandment I give unto you, That ye love one another; as I have loved you, that ye also love one another.', ref: 'John 13:34' }
-        ], () => { ROOM.endT = api.time; });
+        ].slice(window.SQJourney?4:0), () => { ROOM.endT = api.time; });
       }
       return ROOM.endT !== undefined && api.time - ROOM.endT > 2;
     }

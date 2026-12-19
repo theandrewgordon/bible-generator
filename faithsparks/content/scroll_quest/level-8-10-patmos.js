@@ -47,20 +47,58 @@ const LEVEL = {
       const flame=star(x,y+2.65,z-1,.5,0xffb423);flame.visible=false;
       sign(x,y+3.9,z-1,name,'Revelation '+ref);
       trail.push([x*.4,z+3],[x,z,2],[x*.4,z-3]);
-      const lamp={x,z,flame};
+      // Each letter leaves its own illustration beside the written page.
+      const emblem=new api.THREE.Group();
+      emblem.position.set(x+Math.sign(x)*1.55,y+.2,z-.9);
+      const shape=(geo,c,u,v,w=0)=>{
+        const m=new api.THREE.Mesh(geo,api.mat(c));m.position.set(u,v,w);emblem.add(m);return m;
+      };
+      const tile=(u,v,width,height,c,w=0)=>shape(new api.THREE.BoxGeometry(width,height,.16),c,u,v,w);
+      const white=0xfff8de,wood=0x82452b;
+      const symbols=[
+        ['Tree of life','2:7',()=>{
+          tile(0,.76,.19,1.45,wood);
+          for(let j=-1;j<=1;j++){
+            shape(new api.THREE.SphereGeometry(.48,10,8),0x65a55c,j*.38,1.66-j*j*.24);
+            shape(new api.THREE.SphereGeometry(.14,8,6),0xd85739,j*.4,1.6-j*j*.28,.45);
+          }
+        }],
+        ['Crown of life','2:10',()=>{
+          shape(new api.THREE.CylinderGeometry(.74,.59,.43,14),gold,0,.86);
+          for(let j=0;j<7;j++)shape(new api.THREE.ConeGeometry(.19,.47,6),gold,.59*Math.sin(j*.898),1.27,.59*Math.cos(j*.898));
+        }],
+        ['White stone','2:17',()=>shape(new api.THREE.DodecahedronGeometry(.79,1),white,0,1).scale.set(1,.8,.45)],
+        ['Morning star','2:28',()=>{for(let j=0;j<4;j++)tile(0,1.2,.17,1.75,gold).rotation.z=j*Math.PI/4;}],
+        ['White clothes','3:5',()=>{
+          tile(0,.87,.94,1.41,white);for(const d of [-1,1])tile(.62*d,1.16,.35,.92,white).rotation.z=d*.55;
+          tile(0,.91,.97,.13,gold,.12);
+        }],
+        ['Open door','3:8',()=>{
+          for(const d of [-1,1])tile(.65*d,.93,.19,1.86,wood);
+          tile(0,1.89,1.52,.19,wood);tile(-.81,.9,1.08,1.76,0xba7641,.5).rotation.y=1.03;
+        }],
+        ['Lukewarm water','3:16',()=>{
+          shape(new api.THREE.CylinderGeometry(.62,.36,1.1,14),0xb15f39,0,.69);
+          shape(new api.THREE.CylinderGeometry(.54,.54,.06,14),0x4aa7be,0,1.25);
+        }]
+      ];
+      if(window.SQJourney){symbols[i][2]();emblem.visible=false;api.add(emblem);}
+      const lamp={x,z,flame,emblem};
+
       api.interact({x,y,z,r:2.1,vRange:.6,label:window.SQJourney?'Write to '+name:'Light lamp · '+name,available:()=>!flame.visible,
         use(){flame.visible=true;
           if(window.SQJourney){
+            emblem.visible=true;
             const page=new api.THREE.Mesh(new api.THREE.BoxGeometry(1.25,.07,1.66),api.mat(0xffedbc));
             page.position.set(x,y+.12,z+.82);page.rotation.x=.29;api.add(page);
             for(let k=-2;k<=2;k++){const ink=new api.THREE.Mesh(new api.THREE.BoxGeometry(.95,.025,.04),api.mat(0x6c4322));ink.position.set(0,.045,k*.21);page.add(ink);}
           }
-          api.task('lamps');api.bell(i);api.story([{title:name+' · Revelation '+ref,text}]);}});
+          api.task('lamps');api.bell(i);api.story([{title:name+' · Revelation '+ref,text:window.SQJourney?text+'  •  '+symbols[i][0]+' (Revelation '+symbols[i][1]+')':text}]);}});
       return lamp;
     });
     api.leaves(trail);
   },
-  update(api){for(const {flame,z} of LEVEL.stops)if(flame.visible)flame.scale.y=1.3+.22*Math.sin(6*api.time+z);},
+  update(api){for(const {flame,z,emblem} of LEVEL.stops)if(flame.visible){flame.scale.y=1.3+.22*Math.sin(6*api.time+z);if(emblem.visible)emblem.rotation.y=.24*Math.sin(api.time+z);}},
   objective(){const s=LEVEL.stops.find(s=>!s.flame.visible);return s?[s.x,2,s.z]:null;},
 
   finale: {

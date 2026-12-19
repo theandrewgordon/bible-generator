@@ -132,7 +132,7 @@ const LEVEL = {
       SHEP.sheep.push(api.follower({ x, z, kind: 'sheep',
         deliverTo: { x: fx, z: fz, r: 3 },
         parkAt: () => [fx - 1.8 + Math.random() * 3.6, 0, fz - 1.8 + Math.random() * 3.6],
-        onDeliver(p) { api.task('sheep'); api.servant(p, 3); if (api.taskDone('sheep')&&!SHEP.heard){SHEP.heard=true;LEVEL._angel(api);} } }));
+        onDeliver(p) { api.task('sheep'); api.servant(p, 3); if (api.taskDone('sheep')) LEVEL._angel(api); } }));
     });
     api.armor('helmet', 0, 38);                      // the helmet of salvation: a Saviour is born
 
@@ -240,7 +240,7 @@ const LEVEL = {
 
   update(api, dt) {
     if(SHEP.entry&&!SHEP.entry.done&&api.activePlayers().some(p=>p.pos.z<46)){
-      SHEP.entry.done=true;api.checkpoint({x:0,z:44,label:'Shepherds’ hillside'});api.toast('Bring the five sheep into the fold.',2600);
+      SHEP.entry.done=true;api.checkpoint({x:0,z:44,label:'Shepherds’ hillside'});api.toast(window.SQJourney?'Bring two sheep into the fold.':'Bring the five sheep into the fold.',2600);
     }
     // the host shines, then goes back into heaven
     if (SHEP.hostT !== undefined) {

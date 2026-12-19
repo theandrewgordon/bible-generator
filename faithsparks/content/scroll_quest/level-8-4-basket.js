@@ -181,16 +181,18 @@ const LEVEL = {
   _ananias(api) {
     const W = WALLBASKET;
     W.ananias.visible = true;
-    api.story([
-      { art: '👁️', title: 'God sent Ananias, and Saul could see', text: 'And immediately there fell from his eyes as it had been scales: and he received sight forthwith, and arose, and was baptized.', ref: 'Acts 9:18' },
-      {art:'📜',title:'From persecutor to preacher',text:'Saul began preaching in Damascus that Jesus is the Son of God. Many days later his enemies watched the gates day and night to kill him.'},
-      { art: '🧺', title: 'A plot! Down the wall by night', text: 'Then the disciples took him by night, and let him down by the wall in a basket.', ref: 'Acts 9:25' }
-    ], () => { api.toast('🪢 Bring a rope and a big basket up the stairs onto the wall, to the window.', 4500);
+    const resume=()=>{ api.toast('Later, enemies watched the gates to kill Saul. Bring a rope and a big basket up the stairs onto the wall, to the window.', 4500);
       W.band.visible = false;
       W.gate.show(true);
       W.saul.state = 'parked';
       W.saul.pos.set(W.WALLX, W.TOP, W.WINDOW[1] + 1.6); W.saul.mesh.position.copy(W.saul.pos);
-    });
+    };
+    if(api.storyPart("sight",resume))return;
+    api.story([
+      { art: '👁️', title: 'God sent Ananias, and Saul could see', text: 'And immediately there fell from his eyes as it had been scales: and he received sight forthwith, and arose, and was baptized.', ref: 'Acts 9:18' },
+      {art:'📜',title:'From persecutor to preacher',text:'Saul began preaching in Damascus that Jesus is the Son of God. Many days later his enemies watched the gates day and night to kill him.'},
+      { art: '🧺', title: 'A plot! Down the wall by night', text: 'Then the disciples took him by night, and let him down by the wall in a basket.', ref: 'Acts 9:25' }
+    ], resume);
   },
 
   update(api, dt) {
