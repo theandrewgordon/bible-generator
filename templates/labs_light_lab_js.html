@@ -185,7 +185,8 @@
     return '<section class="welcome"><h1 class="visually-hidden">Light Lab · Discovering the Light of God’s Word</h1>'+
       '<div class="scene-frame"><div role="img" aria-label="Six guides gather around the open Bible in the laboratory" class="scene '+(fraction===1?'complete':'')+'" style="--brightness:'+(.88+fraction*.12)+'">'+(fraction===1?'':glow)+'</div></div>'+
       '<div class="paper"><blockquote>'+h(psalm)+'</blockquote><cite>Psalm 119:105 · NLT</cite>'+
-      '<div class="launch"><button data-action="begin"><span aria-hidden="true"></span> Choose your adventure</button>'+resume+'</div>'+
+      '<div class="launch"><button data-view="gospel">The Gospel</button>'+
+      '<button data-action="begin"><span aria-hidden="true"></span> Choose your adventure</button>'+resume+'</div>'+
       '<p>'+caption+'</p></div></section>';
   }
   // Reading the Gospel is independent of saved lessons, scores and mastery.

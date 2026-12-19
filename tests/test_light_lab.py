@@ -286,6 +286,10 @@ def test_guided_practice_and_optional_songs(client):
 
         initial_state = client.get(path + "/state").json["state"]
         page.evaluate("() => { window.speechSynthesis.speak = voice => { window.gospelReading = voice.text } }")
+        assert [label.strip() for label in page.locator(".launch button").all_inner_texts()[:2]] == ["The Gospel", "Choose your adventure"]
+        page.click(".launch [data-view=gospel]")
+        assert "John 3:16" in page.inner_text(".gospel cite")
+        page.click(".gospel [data-view=home]")
         page.click("header [data-view=gospel]")
         click("gospel-next")
         click("gospel-back")
@@ -350,6 +354,12 @@ def test_guided_practice_and_optional_songs(client):
         with page.expect_response(lambda r: r.request.method == "POST" and '"step":1' in r.request.post_data):
             page.click("#advance")
         page.reload()
+        page.wait_for_selector(".launch .resume")
+        for width, height in [(1280, 720), (390, 844)]:
+            page.set_viewport_size({"width": width, "height": height})
+            assert page.locator(".launch button").evaluate_all(
+                "buttons => buttons.every(b => b.getBoundingClientRect().bottom <= innerHeight && b.getBoundingClientRect().right <= innerWidth)"
+            )
         click("resume")
         click("start-practice")
         words = verse.split()
