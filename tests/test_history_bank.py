@@ -1,6 +1,7 @@
 """Check the private Soar Through History curriculum."""
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 def test_history_periods_and_questions():
@@ -17,6 +18,14 @@ def test_history_periods_and_questions():
             answers.add(answer.casefold())
             assert question["kind"].strip()
             assert question["explanation"].strip()
+            references = question["references"]
+            assert isinstance(references, list) and references, answer
+            assert len(references) == len(set(references)), answer
+            for reference in references:
+                link = urlsplit(reference)
+                assert link.scheme == "https" and link.hostname and link.path.strip("/"), answer
+                assert not link.username and not link.password, answer
+                assert not any(c.isspace() for c in reference), answer
             for items in (question["clues"], [answer, *question["alternatives"]]):
                 assert len(items) == len({s.strip().casefold() for s in items if s.strip()}) == 3
 

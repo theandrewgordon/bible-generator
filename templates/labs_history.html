@@ -91,7 +91,14 @@ dialog section { border-bottom:1px solid #bc9856; padding:14px 0; break-inside:a
 dialog h3 { margin:0; font-size:20px }
 dialog h2 { font-size:24px }
 dialog p { margin:6px 0 }
+.sources { font:14px/1.6 system-ui,sans-serif; overflow-wrap:anywhere }
+.sources a { color:#184f71; text-underline-offset:2px }
+.sources a + a { margin-left:0.6em }
+.sources a:hover { color:#863426 }
 @media print {
+ #paper .sources { font-size:9pt }
+ #paper .sources a { display:block; margin:0; color:inherit }
+ #paper .sources a::after { content:"  " attr(href) }
  body:has(#paper) > :not(#paper) { display:none }
  #paper { display:block; font-size:12pt }
  #paper section { break-inside:avoid; margin:12px 0 }
@@ -176,6 +183,26 @@ function updateCount() {
 period.onchange = updateCount;
 updateCount();
 
+const publishers = {
+  'britannica.com': 'Britannica',
+  'history.com': 'HISTORY',
+  'nps.gov': 'National Park Service',
+  'archives.gov': 'National Archives',
+  'battlefields.org': 'American Battlefield Trust',
+  'americanyawp.com': 'The American Yawp',
+  'womenshistory.org': 'National Women’s History Museum',
+  'nasa.gov': 'NASA',
+  'science.nasa.gov': 'NASA Science',
+  'millercenter.org': 'UVA Miller Center',
+  'mountvernon.org': 'Mount Vernon',
+  'history.state.gov': 'Office of the Historian',
+  'senate.gov': 'U.S. Senate',
+  'federalreservehistory.org': 'Federal Reserve History',
+  'whc.unesco.org': 'UNESCO',
+  'loc.gov': 'Library of Congress',
+  'nal.usda.gov': 'National Agricultural Library',
+};
+
 el('browse').onclick = () => {
   const entries = el('entries');
   entries.replaceChildren();
@@ -192,14 +219,20 @@ el('browse').onclick = () => {
       q.clues.forEach((clue, j) => add(section, 'p', 'Clue ' + (j + 1) + ' — ' + clue));
       add(section, 'small', 'Other choices · ' + q.alternatives.join(' / '));
       add(section, 'p', q.explanation);
-      if (q.reference) {
+      const sources = document.createElement('div');
+      sources.className = 'sources';
+      add(sources, 'strong', q.references.length === 1 ? 'Source' : 'Sources');
+      q.references.forEach((href, index) => {
         const link = document.createElement('a');
-        link.href = q.reference;
+        link.href = href;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.textContent = 'Related reading · ' + new URL(q.reference).hostname.replace(/^www[.]/, '');
-        section.append(link);
-      }
+        const domain = new URL(href).hostname.replace(/^www[.]/, '');
+        link.textContent = (index + 1) + '. ' + (publishers[domain] || domain);
+        link.title = href;
+        sources.append('  ', link);
+      });
+      section.append(sources);
       entries.append(section);
     });
   }
