@@ -62,3 +62,9 @@ nav.labs-family > div a { font-size: 14px }
   body nav.labs-family { flex-direction: column; gap: 4px; padding: 6px 10px }
   nav.labs-family > div a { font-size: 12px; padding-inline: 8px }
 }
+
+.main-header .brand-lockup .learning-logo {
+  display: block;
+  width: clamp(215.8px, 27.3vw, 265.2px);
+  height: auto;
+}
