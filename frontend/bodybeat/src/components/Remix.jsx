@@ -79,7 +79,10 @@ export function RemixMeter({mix,riders,finale,timer,points,cue}){
       }).join("　")}</small>:
         <small>★ {finale}/{mix.marathon?24:4} · {bonus?"Double points":mix.marathon?"Adventure Marathon":world.loot}</small>}
       {index===5&&<div className="ride-power">{riders.map((p,i)=><span key={i}>
-        {p.race?.message||p.race?.power||(p.race?.secret?"Hidden skyway":"✦ "+(p.race?.meter||0)+"/4")}</span>)}</div>}
+        {p.race?.message||p.race?.power||(p.race?.secret?"Hidden skyway":
+          <b className="charge-pips" aria-label={(p.race?.meter||0)+" of 4 moves to power up"}>
+            {riders.length===2?"P"+(i+1):"Power"}{[1,2,3,4].map(n=><i key={n} className={p.race?.meter>=n?"full":""}/>)}
+          </b>)}</span>)}</div>}
     </div>;
   }
   const pose=poses[cue?.move];

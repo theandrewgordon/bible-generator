@@ -1,5 +1,5 @@
 import {patrolIndex,fire,weapon,fitHint,patrolMove} from "./patrol.js";
-import {newRace,advanceRace,raceStatus,raceHit,laneInput,rideEvent} from "./race.js";
+import {newRace,advanceRace,rideMotion,raceStatus,raceHit,laneInput,rideEvent} from "./race.js";
 import {steering} from "./encounter.js";
 import {neutralBody,trackFrame,confirmGesture,followRider} from "./tracking.js";
 import {beginEncounter,landMove,shiftEncounters,holdMove} from "./encounter.js";
@@ -716,7 +716,6 @@ export function useVolcanoEngine({
       const raw=playground?drill(beatNum+APPROACH_BEATS):g.guidedChart[beatNum+APPROACH_BEATS];
       const current=playground?undefined:g.guidedChart[beatNum];
       const option=flight&&g.world===5?rideEvent(beatNum+(raw?APPROACH_BEATS:0),cueSettings.remix.level,cueSettings.remix.route):null;
-      if(g.world===5&&flight&&beatNum%2===0&&!cueSettings.calm)soundRef.current.playHooves?.();
       const sharedMove=(m)=>adapt(m,{body:{seated:activeIndices.some(i=>g.players[i].body?.seated)},feet:activeIndices.every(i=>g.players[i].feet)});
       const rest=beatNum%8===1 && !cueSettings.practice && !activeRoutine && moveTargets(sharedMove(raw)).length && activeIndices.every(i=>tune(g.players[i],cueSettings)<=-2);
       if (rest) {
@@ -733,7 +732,7 @@ export function useVolcanoEngine({
         const choose=(option?.open||playground)&&/^(bank|steer)_/.test(move);
         const cue=choose?{icon:"↔",text:move.startsWith("steer")?"Reach either side":"Pick a side"}:flight?obstacles[move]:MOVE_CUES[move];
         if(!flight||preview||activeIndices.some(i=>g.players[i].poseGoal))
-          setGuidedCue({...cue,move:cue.demo||move,next:!!preview && !flight,part});
+          setGuidedCue({...cue,move:cue.demo||move,next:!!preview && !flight,part,beat:beatNum+(preview?APPROACH_BEATS:0)});
         if(preview && !choose && cueSettings.remix?.index!==patrolIndex && (flight?cueSettings.adventureVoice:voiceCoach) && !line)playCoachCue(cue.text);
       } else if (passive && !g.activeChallenge && beatNum%2===0) {
         setGuidedCue({...MOVE_CUES.dance,move:"dance"});
@@ -1712,7 +1711,14 @@ export function useVolcanoEngine({
               if(!r)continue;
               const hands=gameMode==="hands"||gameMode==="seated";
               const input=laneInput(rider,w,steering(rider,w),hands);
-              const coins=advanceRace(r,dtSource,input);
+              const lm=rider.smoothedLandmarks;
+              const tracked=!g.identityAmbiguous&&performance.now()-rider.lastSample<220&&
+                (lm.nose?.visible||lm.l_shoulder?.visible&&lm.r_shoulder?.visible||false);
+              const coins=advanceRace(r,dtSource,tracked?input:0,tracked);
+              if(idx===g.activePlayerIndices[0]&&!settingsRef.current.calm){
+                if(r.justLanded)soundRef.current.playLanding?.();
+                else if(r.hoof)soundRef.current.playHooves?.();
+              }
               if(coins){
                 rider.rideStars+=coins;
                 soundRef.current.playHitChime(true,1.65);
@@ -2019,7 +2025,7 @@ export function useVolcanoEngine({
                   if(star){
                     p.rideStars++;
                     if(!goal.assist)raceHit(p.race);
-                    if(goal.name==="leap")soundRef.current.playLanding?.();
+                    rideMotion(p.race,goal.name);
                   }
                   addScore(pIdx,perfect?45:30,p.body.x*w,h*.38,star?"★ +1":flying?"CLEAR!":perfect?"PERFECT POSE!":"GOT IT!", "#fff373",goal.beat);
                   soundRef.current.playHitChime(perfect,1.3);

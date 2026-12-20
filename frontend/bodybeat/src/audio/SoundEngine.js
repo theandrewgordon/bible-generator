@@ -152,7 +152,7 @@ export class SoundEngine {
   }
   playHooves(){
     if(!this.ctx||!this.music)return;
-    for(const offset of [0,.105,.325,.51]){
+    for(const offset of [0,.095]){
       const time=this.ctx.currentTime+offset;
       const osc=this.ctx.createOscillator(),volume=this.ctx.createGain();
       osc.frequency.setValueAtTime(offset===0?240:310,time);
@@ -165,7 +165,7 @@ export class SoundEngine {
   }
   playLanding(){
     if(!this.ctx||!this.music)return;
-    const time=this.ctx.currentTime+1;
+    const time=this.ctx.currentTime;
     const osc=this.ctx.createOscillator(),volume=this.ctx.createGain();
     osc.frequency.setValueAtTime(158,time);
     osc.frequency.exponentialRampToValueAtTime(47,time+.13);

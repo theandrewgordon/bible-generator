@@ -459,7 +459,10 @@ export default function App() {
         {mix.remix.index===patrolIndex&&<div className="gun-bar">{hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>
           <b key={i} className={p.armed?"armed":""}>{effectivePlayersCount>1?"P"+(i+1)+" · ":""}{p.armed?"Blaster ready":"Hands in to charge"}</b>)}</div>}
         {guidedCue&&!guidedCue.confirmed&&<div className="move-model"><Coach cue={guidedCue.text==="Spread arms to blast"&&!hudPlayers[0].armed?{move:"heart",text:"Hands in"}:guidedCue} skin={settings.skin} calm={settings.calm}/></div>}
-        {guidedCue && <div className={"guided-cue ride-cue"+(guidedCue.confirmed?" confirmed":"")}><span aria-hidden="true">{guidedCue.confirmed?"✓":guidedCue.icon}</span>{guidedCue.text}</div>}
+        {guidedCue && <div key={guidedCue.beat} className={"guided-cue ride-cue"+(guidedCue.confirmed?" confirmed":"")} role="status">
+          <span aria-hidden="true">{guidedCue.confirmed?"✓":guidedCue.icon}</span>
+          {guidedCue.text==="Hands up to jump"?"Hop or lift hands":guidedCue.text}
+        </div>}
         {banner.visible && <div id="action-banner" className="visible" style={{background:banner.gradient}}>{banner.text}</div>}
       </>}
       {screen==="playing" && mix?.remix.flight && isPaused && (

@@ -282,7 +282,9 @@ function gallop(c,mount,x,y,size,clock,air=0,calm=false){
 function chase(c,w,h,r,mount,t,arc,flying,calm){
   const air=flying?.8:arc;
   const size=Math.min(w*.55,h*.408);
-  const x=w*(.5+r.lane*.04),base=h*.962;
+  const x=roadPoint(w,h,r,.89,r.lane,0,calm).x,base=h*.962;
+  const elapsed=r.clock-r.landing;
+  const impact=calm||elapsed>=.23?0:Math.sin(elapsed*Math.PI/.23)*(1-elapsed/.23);
   const lift=(calm?.105:.208)*h*air;
   oval(c,x,base,size*(.24-.09*air),size*.038,air>.5?"#391a5640":"#37174578");
   if(!calm)for(let i=0;i<9;i++){
@@ -290,7 +292,21 @@ function chase(c,w,h,r,mount,t,arc,flying,calm){
     const dx=(i%2?1:-1)*size*(.095+.26*f);
     oval(c,x+dx,base-lift*(1-f)+size*(.09*f-.045),size*.017*(1-f),size*.017*(1-f),spectrum[i%6]);
   }
-  if(!gallop(c,mount,x,base-lift,size,t,air,calm))return false;
+  if(!calm&&elapsed<.28){
+    const f=elapsed/.28;
+    for(const s of [-1,1])oval(c,x+s*size*(.12+.26*f),base-size*.059*Math.sin(Math.PI*f),size*.096*(1-f),size*.04*(1-f),"#fff9e6b0");
+  }
+  c.save();c.translate(x,base-lift+impact*.027*h);
+  if(!calm)c.rotate(Math.max(-.12,Math.min(.12,r.velocity*.012))+.04*r.lane);
+  const drawn=gallop(c,mount,0,0,size,r.stride/2.25,air,calm);
+  c.restore();
+  if(!drawn)return false;
+  if(r.pickup&&r.clock-r.pickup.time<.42){
+    const f=(r.clock-r.pickup.time)/.42;
+    const radius=size*(.24+.32*f);
+    if(!calm)burst(c,x,base-lift-size*.42,radius,f);
+    sprite(c,r.pickup.key?"magic":"items",r.pickup.key?2:11,x,base-lift-size*(.7+.65*f),size*.4*(1-f));
+  }
   return true;
 }
 function runner(c,t,x,y,size,coat,calm){
@@ -386,7 +402,7 @@ export function roadPoint(w,h,r,z,lane,lift,calm){
   const bend=.155*Math.sin(distance*.65+far*2.4)+.065*Math.sin(distance*.94+far*5);
   const hill=.072*Math.sin(distance*1.3+far*4.8)*far;
   const width=w*(.053+.63*z);
-  const x=w*(.5+far*bend)-r.lane*w*.35*z;
+  const x=w*(.5+far*bend)-(r.camera??r.lane)*w*(r.saddle?.35:.145)*z;
   const y=h*(.466+z*(.56+hill)+lift*(.34+.7*z));
   return {x:x+width*.56*lane,y,width};
 }
@@ -403,22 +419,37 @@ function paintedSky(c,w,h,r,t,calm,lift){
 function rainbowRoad(c,w,h,r,project,calm){
   const travel=calm?0:r.travel;
   const colors=r.secret?["#bb73ff","#a662ec","#755aff","#5c90ff","#59c8ef","#49efd8"]:spectrum;
+  // The same continuous light gradient is sampled by all strips. Keep the
+  // vanishing point pale and give the foreground a glossy, saturated finish.
+  const glaze=c.createLinearGradient(0,h*.45,0,h);
+  glaze.addColorStop(0,"#fffaffea");glaze.addColorStop(.24,"#fff5ff5a");
+  glaze.addColorStop(.61,"#fff8c913");glaze.addColorStop(1,"#30006555");
   let a=project(0);
-  for(let i=1;i<=22;i++){
-    const b=project(i/22);
-    const stripe=(lo,hi,color)=>quad(c,a.x+a.width*lo,a.y-.8,a.x+a.width*hi,a.y-.8,
+  for(let i=1;i<=26;i++){
+    const b=project(i/26);
+    const stripe=(lo,hi,color)=>quad(c,a.x+a.width*lo,a.y-.75,a.x+a.width*hi,a.y-.75,
       b.x+b.width*lo,b.y,b.x+b.width*hi,b.y,color);
-    stripe(-1.04,1.04,"#fffbee");
+    stripe(-1.035,1.035,"#733389");
+    stripe(-1.018,1.018,"#fffbe1");
     for(let k=0;k<6;k++)stripe(k/3-1,(k+1)/3-1,colors[k]);
-    if(i%2)stripe(-1,1,"#ffffff13");
+    stripe(-1,1,glaze);
+    for(const s of [-1,1]){
+      stripe(s*.94,s*.988,"#fff7ef63");
+      stripe(s*.326,s*.339,"#fffefa82");
+    }
     a=b;
   }
-  for(let i=0;i<14;i++){
-    const z=(((i+travel*5)%14)/14)**2;
+  for(let i=0;i<15;i++){
+    const f=(i+travel*5)%15/15,z=f*f;
     const {x,y,width}=project(z),size=(.002+.011*z)*h;
     for(const sign of [-1,1]){
-      oval(c,x+sign*width,y,size*2,size*2,"#fff8ac55");
-      oval(c,x+sign*width,y,size,size,"#fffef1");
+      const sx=x+sign*width;
+      oval(c,sx,y,size*2.4,size*2.4,"#fff8ac45");
+      oval(c,sx,y,size,size,"#fffef1");
+      if(i%3===0){
+        const offset=sign*width*.83;
+        quad(c,x+offset-size*1.8,y,x+offset,y-size*1.3,x+offset,y+size*1.3,x+offset+size*1.8,y,"#fffad5c0");
+      }
     }
   }
 }
@@ -456,7 +487,8 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
   const frameTime=calm?0:r.travel;
   const arc=action?.type==="jump"?action.arc:0;
   const lift=firstPerson?(flying?.16:0)+arc*(calm?.06:.18):arc*.035;
-  const project=(z,lane=0)=>roadPoint(w,h,r,z,lane,lift,calm);
+  const view={...r,saddle:firstPerson};
+  const project=(z,lane=0)=>roadPoint(w,h,view,z,lane,lift,calm);
   paintedSky(c,w,h,r,t,calm,lift);
   for(let i=0;i<4;i++){
     const f=((frameTime*.12+i*.25)%1);
@@ -497,9 +529,16 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
         if(frozen)sprite(c,"magic",7,pos.x,pos.y-body*.38,body*.58);
       }
       for(const lane of [-1,1])if(!lanes.includes(lane)){
-        const pos=project(z,lane);
-        oval(c,pos.x,pos.y,body*.31,body*.11,"#fff8b4");
-        oval(c,pos.x,pos.y,body*.23,body*.07,"#41efcc");
+        // Draw the safe lane ahead of the herd, in the same coordinate
+        // system as the rider. The arrows remain readable without color.
+        const a=project(z,lane-.35),b=project(z,lane+.35);
+        const d=project(1,lane-.35),f=project(1,lane+.35);
+        quad(c,a.x,a.y,b.x,b.y,d.x,d.y,f.x,f.y,"#083f6590");
+        for(let i=0;i<3;i++){
+          const u=project(z+(1-z)*(i+.25)/3,lane),v=u.width*.16;
+          c.beginPath();c.moveTo(u.x-v,u.y);c.lineTo(u.x,u.y-v*.34);c.lineTo(u.x+v,u.y);
+          c.strokeStyle="#c1fff2";c.lineWidth=Math.max(2,v*.16);c.stroke();
+        }
       }
     }else if(e.type==="jump"){
       const freeze=r.power>0&&mount===2;
@@ -514,6 +553,7 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
       const magnet=r.power>0&&[1,8,11].includes(mount);
       const {x,y,width}=project(z,magnet?lane+(r.lane-lane)*z:lane);
       const size=Math.min(width*.45,h*(.055+z*.22));
+      oval(c,x,y,size*.34,size*.062,"#3c195b59");
       oval(c,x,y-size*.48,size*.55,size*.55,star.key?"#d83aff99":"#fff09a88");
       sprite(c,star.key?"magic":"items",star.key?2:11,x,y,size);
     }
@@ -636,18 +676,22 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerso
   });
   if(indices.length>1){c.fillStyle="white";c.fillRect(width-2,0,4,h);}
   if(video?.readyState>=2&&video.videoWidth){
-    const vw=Math.min(w*.245,h*.41),vh=vw*video.videoHeight/video.videoWidth;
-    c.save();c.translate(vw+h*.022,h*.978-vh);c.scale(-1,1);
+    // A bottom-left camera would sit directly over a left-hand turn.
+    const chaseView=id===5&&!side&&!firstPerson;
+    const vw=Math.min(w*(chaseView?.19:.245),h*.39,video.videoWidth*h*.23/video.videoHeight);
+    const vh=vw*video.videoHeight/video.videoWidth;
+    c.save();c.translate(vw+h*.022,chaseView?h*.29:h*.978-vh);c.scale(-1,1);
     c.beginPath();c.roundRect(0,0,vw,vh,h*.022);c.clip();
     c.drawImage(video,0,0,vw,vh);
-    c.strokeStyle="white";c.lineWidth=h*.009;c.stroke();
+    const tracked=indices.every(i=>g.players[i].smoothedLandmarks?.nose?.visible);
+    c.strokeStyle=tracked?"#74ffd4":"#ffbe51";c.lineWidth=h*.009;c.stroke();
     // Landmarks already use mirrored screen coordinates.
     c.translate(vw,0);c.scale(-1,1);
     for(const i of indices){
       const player=g.players[i];
       const lm=player.smoothedLandmarks;
       const color=i?"#ff87dd":"#50ffcb";
-      for(const key of ["nose","left_hand","right_hand"]){
+      for(const key of ["nose","left_hand","right_hand","left_foot","right_foot"]){
         const pt=lm?.[key];
         if(!pt?.visible)continue;
         const x=pt.x*vw/w,y=pt.y*vh/h,r=vh*(key==="nose"?.028:.04);

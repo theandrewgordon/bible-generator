@@ -17,11 +17,11 @@ function Stable({family,change,start,lane=0,picking=false}){
   const {stars,chosen,next,available}=stable(rider);
   const unlocked=mounts.filter(m=>m.stars>start&&m.stars<=stars&&!rider.legacyMounts?.includes(m.name));
   return <div className="pony-stable">
-    <strong>{rider.name} · {unlocked.length?"Unlocked "+unlocked.map(m=>m.name).join(" & ")+"!":"Riding "+chosen.name}</strong>
+    {!picking&&<strong>{rider.name} · {unlocked.length?"Unlocked "+unlocked.map(m=>m.name).join(" & ")+"!":"Riding "+chosen.name}</strong>}
     <small>★ {stars} {next?" · "+(next.stars-stars)+" more for "+next.name:" · All riders unlocked!"}</small>
-    <small>{chosen.season&&chosen.season+" · "}Unicorn Ride · {powers[chosen.art]} · {powerInfo[chosen.art]} after 4 moves</small>
+    {!picking&&<small>{chosen.season&&chosen.season+" · "}{powers[chosen.art]} · {powerInfo[chosen.art]} after 4 moves</small>}
     {next&&<progress aria-label={"Stars toward "+next.name} value={stars} max={next.stars}/>}
-    <div>{mounts.filter(m=>!picking||available(m)).map(m=><button key={m.name} disabled={!available(m)} aria-pressed={m===chosen}
+    <div className={picking?"pick-grid":""}>{mounts.filter(m=>!picking||available(m)).map(m=><button key={m.name} disabled={!available(m)} aria-pressed={m===chosen}
       style={{"--mane":m.color}} onClick={()=>change(f=>selectMount(f,lane,m.name))}>
       {m.secret&&!available(m)?<i className="mystery-ride" aria-hidden="true">?</i>:<Preview icon mount={m.art}/>}
       {m.secret&&!available(m)?"Mystery":m.name}<small>{!available(m)?"★ "+m.stars:m===chosen?"✓ Riding":"Ride"}</small>
@@ -70,15 +70,25 @@ export function Home({playMix:startMix,settings:s,patch,play,studio,family,chang
     const world=index===patrolIndex?7:index===marathonIndex?0:index-3;
     const name=mode?.playground?"Riding school":kingdoms[mode?.level]?.name||
       (index===marathonIndex?"Adventure Marathon":worlds[world]?.name||"Space Patrol");
-    return <main className="bb-home"><section className="bb-sheet character-pick">
+    const hero=stable(riderAt(family,lane)).chosen;
+    return <main className="bb-home"><section className="bb-sheet character-pick" style={{"--accent":hero.color}}>
       <button className="bb-link" onClick={()=>pick(null)}>‹ Back</button>
       <h2>Pick your character</h2>
-      <div className="launch-scene"><Preview world={world} mount={stable(riderAt(family,lane)).chosen.art} level={mode?.level} calm={s.calm}/>
-        <button className="go" disabled={!ready} onClick={()=>startMix(...pending)}>Start {name} ▶</button></div>
+      <div className="launch-scene">
+        <div className="launch-film"><Preview world={world} mount={hero.art} level={mode?.level} calm={s.calm} large/>
+          {world!==5&&<div className="launch-badge"><Preview icon mount={hero.art}/></div>}
+        </div>
+        <div className="launch-detail">
+          <small>{mode?.playground?"Free practice":index===marathonIndex?"15 min · 6 worlds":"40 second round"}</small>
+          <strong>{hero.name}</strong>
+          <p>{world===5?<>{powers[hero.art]} · {powerInfo[hero.art]} after four moves</>:index===marathonIndex?"Start with a march in place":(world===7?patrol:worlds[world]).hint}</p>
+          <button className="go" disabled={!ready} onClick={()=>startMix(...pending)}>Start {name} ▶</button>
+        </div>
+      </div>
       {family.players.length>1&&<div className="bb-row">{[0,1].map(i=>
         <button key={i} aria-pressed={lane===i} onClick={()=>setLane(i)}>P{i+1} · {riderAt(family,i).name}</button>)}</div>}
       <Stable family={family} change={change} lane={lane} picking/>
-      <small>Earn more characters in Unicorn Ride. Raise hands together to play as a pair.</small>
+      <small>Playing together? Pick P2’s character, then both raise your hands.</small>
     </section></main>;
   }
   return <main className={"bb-home stage-"+(s.stage||0)} style={{"--covers":"url('/static/labs/bodybeat/art/worlds.jpg')","--ride":"url('/static/labs/bodybeat/art/ride.jpg')"}}>
@@ -88,9 +98,11 @@ export function Home({playMix:startMix,settings:s,patch,play,studio,family,chang
       <button onClick={()=>open("settings")}>⚙ Parents</button></nav>
     {!tab ? <div className="bb-hero">
       <div className="bb-art">
-        <div className="dj-poster" aria-hidden="true"/>
-        <button className="ride-ticket" disabled={!ready} onClick={()=>playMix(8,builtIn,Math.floor(Math.random()*3))}>
-          <i aria-hidden="true"><Preview world={5} mount={stable(player).chosen.art} calm={s.calm}/></i><span>Unicorn Ride<small>{player.name} · {stable(player).chosen.name}　▶</small></span>
+        <button className="featured-ride" disabled={!ready} onClick={()=>playMix(8,builtIn,Math.floor(Math.random()*3))}>
+          <Preview world={5} mount={stable(player).chosen.art} calm={s.calm} large/>
+          <span className="rider-tag">★ {stable(player).stars} · {player.name}</span>
+          <span className="feature-title"><small>Ride with {stable(player).chosen.name}</small>Unicorn Ride</span>
+          <b aria-hidden="true">▶</b>
         </button>
       </div>
       <div className="bb-start">
@@ -138,11 +150,11 @@ export function Home({playMix:startMix,settings:s,patch,play,studio,family,chang
           <small>{world.hint} · 40s</small>
           {player.remixBest?.[i===5?"unicorn":i+3]>0&&<small>Best {player.remixBest[i===5?"unicorn":i+3]}</small>}
         </button>)}
-        <button className="long-run space-launch" disabled={!ready} style={{backgroundImage:"linear-gradient(90deg,#091233da,#24155955),url(/static/labs/bodybeat/art/space.jpg)"}} onClick={()=>playMix(patrolIndex,builtIn,Math.floor(Math.random()*3))}>
-          <Preview world={7} calm={s.calm}/>Space Patrol<small>Blast meteors · Side steps & squats · 40s</small>
+        <button className="space-card" disabled={!ready} style={{"--accent":patrol.color}} onClick={()=>playMix(patrolIndex,builtIn,Math.floor(Math.random()*3))}>
+          <i className="cover"><Preview world={7} calm={s.calm}/></i>Space Patrol<small>Blast, step and squat · 40s</small>
         </button>
-        <button className="long-run" disabled={!ready} onClick={()=>playMix(marathonIndex,builtIn,Math.floor(Math.random()*3))}>
-          🏆　Adventure Marathon<small>15 min · All six worlds with breaks</small>
+        <button className="tour-card" style={{"--accent":"#ffde83"}} disabled={!ready} onClick={()=>playMix(marathonIndex,builtIn,Math.floor(Math.random()*3))}>
+          <i aria-hidden="true" className="cover tour-scenes">{worlds.map((v,i)=><b key={v.name} className={"cover-"+i}/>)}</i>Adventure Marathon<small>Six worlds with breaks · 15 min</small>
         </button></div>
         <button aria-pressed={!!s.adventureVoice} onClick={()=>patch({adventureVoice:!s.adventureVoice})}>AI voice host · {s.adventureVoice?"On":"Off"}</button>
         <small>Stay in place. Raise hands together to team up. Pause anytime.</small>

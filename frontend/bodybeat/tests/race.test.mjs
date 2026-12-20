@@ -88,3 +88,55 @@ test("all rider views draw through takeoff, apex and landing in split screen",()
     assert.equal(depth,0);
   }
 });
+
+import {rideMotion} from "../src/engine/race.js";
+import {encounterAt} from "../src/engine/encounter.js";
+test("turn response is bounded and stable at 15, 30, 60 and 120 fps",()=>{
+  const turns=[15,30,60,120].map(fps=>{
+    const r=newRace({});
+    for(let i=0;i<fps/5;i++)advanceRace(r,1/fps,1);
+    assert.ok(r.lane>.94&&r.camera<r.lane);
+    for(let i=0;i<fps/5;i++){
+      advanceRace(r,1/fps,-1);
+      assert.ok(Math.abs(r.lane)<=1);
+    }
+    return r.lane;
+  });
+  assert.ok(Math.max(...turns)-Math.min(...turns)<1e-8);
+  assert.ok(turns.every(x=>x<-.90));
+});
+test("a short lean carries through the passing herd, then lets go",()=>{
+  const r=newRace({});
+  rideMotion(r,"bank_right");
+  for(let i=0;i<16;i++)advanceRace(r,1/30,0);
+  assert.ok(r.lane>.99);
+  for(let i=0;i<14;i++)advanceRace(r,1/30,0);
+  assert.ok(Math.abs(r.lane)<.01);
+});
+test("airborne strides stay quiet and the landing occurs once",()=>{
+  const r=newRace({});
+  rideMotion(r,"leap");
+  let landings=0;
+  for(let i=0;i<90;i++){
+    advanceRace(r,1/60,0);
+    if(r.clock<1.04)assert.ok(!r.hoof&&!r.justLanded);
+    if(r.justLanded)landings++;
+  }
+  assert.equal(landings,1);
+  assert.equal(r.landing,1.04);
+});
+test("a stale camera cannot bank a pickup even with a magnet",()=>{
+  const r=newRace({},1);r.power=5;
+  for(let i=0;i<100;i++)advanceRace(r,1/30,-1,false);
+  assert.equal(r.loot,0);
+});
+test("early and late jumps approach continuously and cross at the apex",()=>{
+  for(const hit of [.57,1.86,2.42]){
+    const at=t=>encounterAt({hit,name:"leap",due:2},t).x;
+    for(const t of [hit,hit+.52]){
+      assert.ok(Math.abs(2*at(t)-at(t-.001)-at(t+.001))<.000005);
+      assert.ok(at(t-.001)>at(t+.001));
+    }
+    assert.ok(Math.abs(at(hit+.52)-.29)<1e-6);
+  }
+});

@@ -46,7 +46,17 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   for(const name of ["Lava Escape","Dinosaur Dash","Treasure Island","Coral Reef","Unicorn Ride","Adventure Marathon"]){
     await expect(button(new RegExp(name))).toBeVisible();
   }
+  const fits=async selector=>{
+    const sizes=await page.locator(selector).evaluateAll(nodes=>nodes.map(node=>{
+      const box=node.getBoundingClientRect();
+      return box.left>=-1&&box.right<=innerWidth+1&&box.width>0;
+    }));
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.every(Boolean)).toBe(true);
+  };
+  await fits(".bb-courses button");
   await button(/Sky Rescue/).click();
+  await fits(".launch-scene button, .pick-grid button");
   await button(/Blossom/).click();
   await expect(button(/Blossom/)).toHaveAttribute("aria-pressed","true");
   await button(/^Start Sky Rescue/).click();
@@ -72,7 +82,12 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await expect(page.locator(".adventure-meter")).toContainText("Unicorn Ride",{timeout:12000});
   const confirmed=page.locator(".ride-cue.confirmed");
   await expect(confirmed).toContainText("Hold the reins");
-  await expect(confirmed).toContainText("Hands up to jump");
+  const bars=await page.locator(".course-stats,.course-controls,.adventure-meter,.ride-cue").evaluateAll(
+    nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+  expect(bars).toHaveLength(4);
+  for(const [i,a] of bars.entries())for(const b of bars.slice(i+1))
+    expect(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom).toBe(true);
+  await expect(confirmed).toContainText("Hop or lift hands");
   await expect(confirmed).toContainText("Lean left");
   await expect(page.locator(".adventure-meter")).toContainText("★ 3 / 30");
   await button(/Side view/).click();
@@ -97,9 +112,14 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/Practice riding/).click();
   await button(/^Start Riding school/).click();
   await expect(page.locator(".adventure-meter")).toContainText("Riding school",{timeout:12000});
-  await expect(confirmed).toContainText("Hands up to jump");
+  await expect(confirmed).toContainText("Hop or lift hands");
   await button(/^Reins$/).click();
   await expect(confirmed).toContainText("Hold the reins");
+  const bars=await page.locator(".course-stats,.course-controls,.adventure-meter,.ride-cue").evaluateAll(
+    nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+  expect(bars).toHaveLength(4);
+  for(const [i,a] of bars.entries())for(const b of bars.slice(i+1))
+    expect(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom).toBe(true);
   await button(/^Done$/).click();
   const calls=[];
   await page.route("**/labs/voice/session",r=>r.fulfill({json:{csrf:"test"}}));

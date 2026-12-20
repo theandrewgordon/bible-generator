@@ -28,8 +28,11 @@ export function encounterAt(event,now){
   const u=Math.max(0,Math.min(1,dt/1.04));
   const approach=Math.max(0,Math.min(1,(start-event.due+1.5)/1.98));
   const mark=1.12-.67*approach;
-  const x=dt<0?1.12-(1.12-mark)*Math.max(0,(now-event.due+1.5)/(start-event.due+1.5)):
-    dt<.52?mark+(.29-mark)*dt/.52:.29-(dt-.52)*.79;
+  // Keep approach velocity continuous at takeoff. Early responses
+  // accelerate the obstacle smoothly instead of teleporting it forward.
+  const speed=.67/1.98,accel=(mark-.29-speed*.52)/(.52*.52);
+  const x=dt<0?Math.min(1.12,mark-speed*dt):
+    dt<.52?mark-speed*dt-accel*dt*dt:.29-(dt-.52)*(speed+1.04*accel);
   const arc=hit?4*u*(1-u):0;
   const type=obstacleType(event.name);
   const lift=type==="jump"?.335:type==="duck"?-.11:type==="dodge"?
