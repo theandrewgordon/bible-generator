@@ -47,3 +47,28 @@ test("held arms and gaps in camera input cannot repeat a blast",()=>{
   assert.equal(p.gun.count,1);
   assert.match(fitHint([p],1,false),/feet/);
 });
+
+import {mounts,stable,selectMount} from "../src/storage/stable.js";
+import {isDeer} from "../src/engine/mount.js";
+import {drawFlight} from "../src/engine/scenery.js";
+test("deer belong to the player who earned them, secret name stays hidden",()=>{
+  const f={turn:0,players:[{rideStars:189},{rideStars:39}]};
+  assert.equal(stable(f.players[0]).next.name,"Mystery rider");
+  assert.equal(selectMount(f,0,"Aurora"),f);
+  for(const m of mounts.filter(m=>isDeer(m.art))){
+    assert.equal(selectMount(f,1,m.name),f);
+    assert.equal(selectMount(f,0,m.name).players[0].mount,m.name);
+  }
+  assert.equal(stable({rideStars:190,mount:"Aurora"}).chosen.name,"Aurora");
+  assert.equal(new Set(mounts.map(m=>m.season).filter(Boolean)).size,4);
+});
+test("all rider views draw through takeoff, apex and landing in split screen",()=>{
+  let depth=0;
+  const c=new Proxy({save(){depth++},restore(){depth--},createLinearGradient(){return {addColorStop(){}}}},
+    {get:(obj,k)=>obj[k]??((...args)=>assert.ok(args.every(Number.isFinite)))});
+  for(const m of mounts)for(const side of [true,false])for(const dt of [0,.17,.52,.9,1.04]){
+    const p={race:newRace({level:1},m.art),encounters:[{world:5,name:"leap",due:2,hit:2,beat:8,hazard:"rainbow"}]};
+    drawFlight(c,720,1080,2+dt,{world:5,players:[p,p],activePlayerIndices:[0,1]},false,null,side,[m.art,m.art]);
+    assert.equal(depth,0);
+  }
+});

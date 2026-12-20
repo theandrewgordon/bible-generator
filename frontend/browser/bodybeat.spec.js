@@ -47,21 +47,28 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
     await expect(button(new RegExp(name))).toBeVisible();
   }
   await button(/Sky Rescue/).click();
+  await button(/Blossom/).click();
+  await expect(button(/Blossom/)).toHaveAttribute("aria-pressed","true");
+  await button(/^Start Sky Rescue/).click();
   await expect(page.locator(".mix-meter")).toContainText("Sky Rescue",{timeout:12000});
   await expect(page.locator(".guided-cue")).toContainText(/Lean left|Reach left/);
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   await button(/Adventures/).click();
   await button(/Adventure Marathon/).click();
+  await button(/^Start Adventure Marathon/).click();
   await expect(page.locator(".adventure-meter")).toContainText("1/6",{timeout:12000});
   await expect(page.locator(".guided-cue")).toContainText("March in place");
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   await button(/My unicorns/).click();
+  await expect(button(/Pinkbell/)).toBeDisabled();
+  await expect(button(/Mystery/)).toBeDisabled();
   await expect(button(/Midnight/)).toBeDisabled();
   await expect(button(/Midnight/)).toContainText("220");
   await button(/Back/).click();
   await button(/Unicorn Ride/).click();
+  await button(/^Start Unicorn Ride/).click();
   await expect(page.locator(".adventure-meter")).toContainText("Unicorn Ride",{timeout:12000});
   const confirmed=page.locator(".ride-cue.confirmed");
   await expect(confirmed).toContainText("Hold the reins");
@@ -74,6 +81,7 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/BACK TO/).click();
   await button(/Adventures/).click();
   await button(/Space Patrol/).click();
+  await button(/^Start Space Patrol/).click();
   await expect(page.getByText("Practice blast")).toBeVisible({timeout:8000});
   await expect(page.locator(".adventure-meter")).toContainText("Space Patrol",{timeout:14000});
   await expect(confirmed).toContainText("Spread arms to blast");
@@ -85,6 +93,7 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/Ride campaign/).click();
   await expect(button(/Moon Palace/)).toBeDisabled();
   await button(/Practice riding/).click();
+  await button(/^Start Riding school/).click();
   await expect(page.locator(".adventure-meter")).toContainText("Riding school",{timeout:12000});
   await expect(confirmed).toContainText("Hands up to jump");
   await button(/^Reins$/).click();

@@ -1,9 +1,10 @@
+import {mountView,isDeer,tack,bells} from "./mount.js";
 import {encounterAt,steering} from "./encounter.js";
 
 const images={};
 export function loadCourseArt(spaceOnly=false){
   if(typeof Image==="undefined")return;
-  for(const id of spaceOnly?["orbit","space"]:["lands","items","pov","pony","herd","stable","kingdoms","magic"]){
+  for(const id of spaceOnly?["orbit","space"]:["lands","items","pov","pony","herd","stable","kingdoms","magic","friends","deer","seasons"]){
     if(images[id])continue;
     const image=images[id]=new Image();
     image.onerror=()=>{delete images[id];};
@@ -31,6 +32,8 @@ function sprite(c,key,id,x,base,width){
   const img=images[key];
   if(!img?.naturalWidth)return false;
   const [left,top,w,h]=key==="orbit"?[210*(id%2),id<2?0:202,210,id<2?202:211]:key==="magic"?[140*(id%3),[0,134,262][Math.floor(id/3)],140,[134,128,158][Math.floor(id/3)]]:key==="herd"?[140*(id%3),140*Math.floor(id/3),140,140]:
+    key==="deer"?[[3,2,143,118],[155,0,113,126],[300,0,112,125],[22,138,112,113],[160,137,106,121],[281,139,137,116],[10,268,119,148],[160,265,105,101],[282,281,134,121]][id]:
+    key==="friends"||key==="seasons"?[210*(id%2)+1,210*Math.floor(id/2)+1,208,208]:
     key==="stable"?[210*(id%2),210*Math.floor(id/2),210,206]:
     key==="pony"?gait[id]:key==="pov"?cockpit[id]:
     [105*(id%4),105*Math.floor(id/4),105,105];
@@ -145,8 +148,18 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
   }
   if(id===5){
     c.save();
-    if(mount)c.filter=["none","sepia(1) hue-rotate(270deg) saturate(5)","sepia(1) hue-rotate(155deg) saturate(5)","sepia(1) hue-rotate(225deg) saturate(6)","sepia(1) hue-rotate(315deg) saturate(8)"][mount];
+    if(isDeer(mount)){
+      const size=unit*[1,.81,.78,.8,.76,.98,.84,.78,.99][pose];
+      if(mount===13)c.filter="brightness(1.14) saturate(.8)";
+      if(mount===14)c.filter="brightness(.78) saturate(1.3)";
+      sprite(c,"deer",pose,x,y,size);
+      c.filter="none";
+      const colors=mount===7?bells:[mount===13?"#ff55b6":"#37cf6c"];
+      colors.forEach((color,i)=>tack(c,x+size*(.15+i*.038),y-size*[.36,.62,.6,.51,.58,.42,.68,.49,.4][pose],calm?0:t,color,size*(mount===7?.021:.06)));
+    }else{
+    if(mount)c.filter=["none","sepia(1) hue-rotate(270deg) saturate(5)","sepia(1) hue-rotate(155deg) saturate(5)","sepia(1) hue-rotate(225deg) saturate(6)","sepia(1) hue-rotate(315deg) saturate(8)",... [327,342,0,155,266,25,2,190].map(a=>"sepia(.83) hue-rotate("+a+"deg) saturate(3)")][mount];
     sprite(c,"pony",pose,x,y,unit);
+    }
     c.restore();
   }
   else sprite(c,"items",heroes[id],x,y,unit);
@@ -223,8 +236,8 @@ function ride(c,w,h,id,t,events,action,calm,mount,lean){
   c.save();
   c.translate(w*(.5+.049*lean),h*1.025+bob-Math.max(0,lift)*.14*h);
   if(!calm)c.rotate(turn*.23+lean*.12);
-  if(id!==5||!mount||!sprite(c,"stable",mount-1,0,h*.028,Math.min(w*.68,h*.36)))
-    sprite(c,"pov",id,0,id===5?h*.012:h*.055,width);
+  if(id===5)mountView(c,w,h,mount,action?.type==="jump"?action.arc:0,calm?0:t,calm,sprite);
+  else sprite(c,"pov",id,0,h*.055,width);
   c.restore();
   if(action&&!calm)burst(c,w*.5,h*.58,h*.38,(action.dt-.34)*1.6);
 }
@@ -357,14 +370,14 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r){
   for(const star of r.stars){
     for(const lane of star.lanes){
       const z=(star.age/2.05)**2;
-      const magnet=r.power>0&&mount===1;
+      const magnet=r.power>0&&[1,8,11].includes(mount);
       const {x,y,width}=project(z,magnet?lane+(r.lane-lane)*z:lane);
       const size=Math.min(width*.45,h*(.055+z*.22));
       oval(c,x,y-size*.48,size*.55,size*.55,star.key?"#d83aff99":"#fff09a88");
       sprite(c,star.key?"magic":"items",star.key?2:11,x,y,size);
     }
   }
-  const boost=r.power>0&&mount===4;
+  const boost=r.power>0&&[4,7,10].includes(mount);
   if(!calm)for(let i=0;i<(boost?38:14);i++){
     const f=((frameTime*(boost?1.7:.75)+i*.291)%1);
     const x=w*(.5+(i%2?1:-1)*(.17+.36*f));
@@ -373,10 +386,9 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r){
   }
   const bob=calm?0:h*.012*Math.sin(frameTime*13);
   const landing=action?.type==="jump"&&action.u>.82?Math.sin((action.u-.82)*Math.PI/.18):0;
-  const size=Math.min(w*.69,h*(mount?.38:.72));
-  c.save();c.translate(w*(.5+r.lane*.037),h*(1.045-lift*.24+landing*.023)+bob);
+  c.save();c.translate(w*(.5+r.lane*.037),h*(.982+landing*.016)+bob);
   if(!calm)c.rotate(r.lane*.088+.018*Math.sin(frameTime*6));
-  if(!mount||!sprite(c,"stable",mount-1,0,0,size))sprite(c,"pov",5,0,0,size);
+  mountView(c,w,h,mount,Math.max(flying?.72:0,arc),frameTime,calm,sprite);
   if(!calm){
     for(let i=0;i<10;i++){
       const f=(frameTime*1.6+i*.1)%1,sign=i%2?1:-1;
@@ -491,4 +503,16 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
     }
     c.restore();
   }
+}
+
+// Use the racing artwork for both the character picker and the companion
+// badge. Only mark a portrait ready after its atlas has decoded.
+export function portrait(c,size,mount){
+  const key=isDeer(mount)?"friends":mount>8?"seasons":mount>4?"friends":mount?"stable":"pov";
+  if(!images[key]?.naturalWidth)return false;
+  c.clearRect(0,0,size,size);
+  c.save();c.translate(size/2,size*.78);
+  mountView(c,size*1.2,size*2.16,mount,0,0,true,sprite);
+  c.restore();
+  return true;
 }

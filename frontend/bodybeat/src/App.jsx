@@ -307,6 +307,7 @@ export default function App() {
       round.remix.name=kingdoms[mode.level].name;
       round.trackId=kingdoms[mode.level].track;
     }
+    round.mountIndex=[0,1].map(i=>stable(riderAt(family,i)).chosen.art);
     round.startStars=[0,1].map(i=>stable(riderAt(family,i)).stars);
     setMix(round);
     updateSettings({numPlayers:1,autoPair:true});

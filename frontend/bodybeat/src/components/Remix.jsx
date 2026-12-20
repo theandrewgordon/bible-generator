@@ -1,3 +1,4 @@
+import {Preview} from "./Preview";
 import {patrol,patrolIndex} from "../engine/patrol.js";
 import {kingdoms} from "../engine/race.js";
 import {stable} from "../storage/stable.js";
@@ -63,6 +64,7 @@ export function RemixMeter({mix,riders,finale,timer,points,cue}){
     const elapsed=(mix.marathon?900:40)-timer.split(":").reduce((a,b)=>60*a+Number(b),0);
     const {world,index,local,rest,final:bonus}=stage(mix,Math.min(mix.marathon?1799:79,elapsed*2));
     return <div className={"mix-meter adventure-meter "+(bonus?"gold":"")} style={{"--mix":world.color}}>
+      {index!==5&&<div className="crew-icons">{riders.map((r,i)=><span key={i}><Preview icon mount={stable(r).chosen.art}/>{stable(r).chosen.name}</span>)}</div>}
       <strong>{mix.marathon?(index+1)+"/6 · ":""}{kingdoms[mix.level]?.name||world.name}</strong>
       <small>{rest?(local<20?world.intro:"Catch your breath")+" · "+Math.ceil((20-local%100)/2)+"s":
         bonus?world.finish:!mix.marathon && index===0?routes[mix.route]+" · "+world.hint:world.hint}</small>

@@ -6,8 +6,8 @@ export const kingdoms=[
   {name:"Ice Peaks",goal:7,color:"#87e6ff",track:"kingdom-groove"},
   {name:"Moon Palace",goal:9,color:"#d7adff",track:"joyful-praise"}
 ];
-export const powers=["Prism trail","Candy magnet","Frost","Moon flight","Fire dash"];
-export const powerInfo=["Wider stars","Draws in stars","Freezes hazards","Fly past hazards","Extra race speed"];
+export const powers=["Prism trail","Candy magnet","Frost","Moon flight","Fire dash","Heart glow","Cherry pair","Forest stride","Northern lights","Petal path","Sun dash","Leaf swirl","Snow trail","Rose glow","Lucky leaves"];
+export const powerInfo=["Wider stars","Draws in stars","Freezes hazards","Fly past hazards","Extra race speed","Wider reach","Double road stars","Faster gallop","Draws in stars","Wider reach","Extra race speed","Draws in stars","Wider reach","Wider reach","Double road stars"];
 export function unlocked(p){
   const index=kingdoms.findIndex((_,i)=>!p.flags?.[i]?.every(Boolean));
   return index<0?kingdoms.length-1:index;
@@ -39,7 +39,7 @@ function cheer(r,message){
 }
 export function raceHit(r){
   r.marks++;
-  r.legs[r.leg]+=r.power>0&&r.mount===4?2:1;
+  r.legs[r.leg]+=r.power>0&&(r.mount===4||r.mount===10)?2:1;
   if(!r.power && ++r.meter>=4){
     r.power=5.6;r.meter=0;cheer(r,powers[r.mount]+"!");
   }
@@ -59,7 +59,7 @@ export function advanceRace(r,delta,steer){
   r.power=Math.max(0,r.power-dt);
   r.secret=Math.max(0,r.secret-dt);
   r.flash=Math.max(0,r.flash-dt);
-  r.travel+=dt*(1+(r.level||0)*.1+(r.power&&r.mount===4?.65:0)+(r.secret?.23:0));
+  r.travel+=dt*(1+(r.level||0)*.1+(r.power&&(r.mount===4||r.mount===7||r.mount===10)?.65:0)+(r.secret?.23:0));
   // Stagger pickups between cues. A pair lets the player choose either line.
   const interval=r.practice?3:4;
   if(r.clock>=r.next*interval+1){
@@ -71,13 +71,14 @@ export function advanceRace(r,delta,steer){
   for(const star of r.stars){
     star.age+=dt;
     if(star.age<1.64||star.done)continue;
-    const radius=r.power&&r.mount===1?2:r.power&&r.mount===0?.74:.42;
+    const radius=r.power&&(r.mount===1||r.mount===8||r.mount===11)?2:r.power&&([0,5,9,12,13].includes(r.mount))?.74:.42;
     if(star.lanes.some(x=>Math.abs(x-r.lane)<=radius)){
       star.done=true;
-      coins++;r.loot++;r.legs[r.leg]++;
+      const points=r.power&&(r.mount===6||r.mount===14)?2:1;
+      coins+=points;r.loot+=points;r.legs[r.leg]+=points;
       if(star.key&&++r.secretCount===2){
         r.secretCount=0;r.secret=8;cheer(r,"Hidden skyway!");
-      }else cheer(r,star.key?"Sky key 1 / 2":"★ +1");
+      }else cheer(r,star.key?"Sky key 1 / 2":"★ +"+points);
     }
   }
   r.stars=r.stars.filter(s=>!s.done&&s.age<2.05);

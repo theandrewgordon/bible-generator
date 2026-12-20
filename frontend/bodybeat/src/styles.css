@@ -715,7 +715,7 @@ html, body, #root, #game-container {
   background: #0c0604;
 }
 #game-container video,
-#game-container canvas {
+#game-container canvas:not(.rider-icon,.game-preview) {
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -785,7 +785,7 @@ html, body, #root, #game-container {
   background: #0c0604;
 }
 #game-container video,
-#game-container canvas {
+#game-container canvas:not(.rider-icon,.game-preview) {
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;

@@ -71,7 +71,7 @@ test("riders earn, unlock and select independently across reloads",()=>{
   globalThis.localStorage={setItem:(_,v)=>saved=v,getItem:()=>saved};
   try{
     let f={...loadFamily(),turn:2};
-    assert.deepEqual(mounts.map(m=>m.stars),[0,30,70,130,220]);
+    assert.deepEqual(mounts.map(m=>m.stars),[0,0,30,40,50,70,80,90,100,120,130,160,180,190,220]);
     assert.equal(mounts.at(-1).name,"Midnight");
     for(let n=0;n<12;n++){
       const results=[19,4].map(rideStars=>({score:100,rideStars}));
@@ -85,7 +85,7 @@ test("riders earn, unlock and select independently across reloads",()=>{
     f=loadFamily();
     assert.deepEqual(f.players.map(p=>p.rideStars||0),[48,0,228]);
     assert.deepEqual([0,1].map(l=>stable(riderAt(f,l)).chosen.art),[3,1]);
-    assert.equal(stable(f.players[0]).next.name,"Snowflake");
+    assert.equal(stable(f.players[0]).next.name,"Heart");
     assert.equal(f.players[2].bestRide,19);
     assert.equal(f.players[0].rides,12);
     assert.equal(stable(f.players[1]).chosen.name,"Rainbow");
@@ -94,7 +94,7 @@ test("riders earn, unlock and select independently across reloads",()=>{
 test("legacy shared checkpoint survives once and new riders start fresh",()=>{
   const f=splitStable({turn:0,players:[{},{}],rideStars:32,mount:"Midnight"});
   assert.equal(stable(f.players[1]).chosen.name,"Midnight");
-  assert.equal(stable(f.players[0]).next.name,"Flame");
+  assert.equal(stable(f.players[0]).next.name,"Pinkbell");
   assert.equal(splitStable(f),f);
   f.players.push({});
   assert.equal(stable(f.players[2]).stars,0);

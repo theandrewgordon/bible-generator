@@ -1,4 +1,4 @@
-#game-container canvas {object-fit:contain!important}
+#game-container canvas:not(.rider-icon,.game-preview) {object-fit:contain!important}
 .bb-home,.bb-end,.bb-fit {font:700 17px/1.35 system-ui,sans-serif;color:white;text-align:center;z-index:27;position:fixed;inset:0}
 .bb-home {--base:#211454;--glow:#6848ef;display:flex;flex-direction:column;overflow:auto;align-items:center;background:radial-gradient(ellipse at 25% 46%,var(--glow),transparent 52%),linear-gradient(125deg,var(--base),#100e2e);padding:clamp(12px,3vw,40px);gap:14px}
 .bb-home.stage-1 {--base:#063f55;--glow:#009e97}
@@ -182,6 +182,8 @@
 :is(.bb-home,.bb-end) .pony-stable button:disabled{opacity:.78;cursor:default}
 :is(.bb-home,.bb-end) .pony-stable button[aria-pressed=true]{background:#463290;box-shadow:inset 0 0 0 2px white}
 .pony-stable i{width:min(90%,10vh);aspect-ratio:1;background-size:200% 200%;background-repeat:no-repeat;border-radius:9px}
+.pony-stable i.mystery-ride{display:grid;place-items:center;font:bold 2.2em system-ui;background:radial-gradient(#705abe,#281158);color:#fcdb71}
+@media(max-width:560px){.pony-stable>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pony-stable button small{color:var(--mane);font-size:.88em}
 .guided-cue.ride-cue.confirmed{background:#075744;border-color:#78ffbc;color:white}.ride-cue.confirmed span{color:#86ffca}
 .pony-stable progress{width:100%;height:10px;accent-color:#ffe27a}
@@ -204,3 +206,16 @@
 .move-model .bb-robot{width:100%;height:auto}
 .motion-tip{position:fixed;z-index:16;left:1vw;top:32%;display:grid;gap:5px;max-width:23vw;pointer-events:none}
 .motion-tip span{font:800 clamp(12px,1.5vw,21px) system-ui;background:#1c163ceb;color:#ffe986;padding:8px;border-radius:12px}
+canvas.game-preview{position:static;display:block;pointer-events:none;object-fit:cover;width:100%;height:100%;border-radius:inherit}
+.ride-ticket i,.bb-courses .cover,.kingdoms i{overflow:hidden;display:block}
+.bb-home .bb-courses .cover{aspect-ratio:1.75}
+.space-launch canvas.game-preview{float:left;width:30%;aspect-ratio:1.75;height:auto;max-width:155px}
+canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height:auto;aspect-ratio:1;margin:auto}
+.launch-scene{display:flex;align-items:center;justify-content:center;gap:16px}
+.launch-scene canvas.game-preview{width:44%;height:auto;border-radius:18px}
+.launch-scene .go{flex:1}
+.character-pick .bb-link{justify-self:start}
+.crew-icons{display:flex;position:absolute;left:calc(100% + 8px);top:0;gap:6px;font-size:12px}
+.crew-icons span{background:#181738ef;border:1px solid var(--mix);padding:3px 6px;border-radius:16px}
+.crew-icons canvas.rider-icon{width:46px}
+@media(max-width:860px){.crew-icons{position:static;justify-content:center}.crew-icons span{display:flex;align-items:center;gap:4px}.crew-icons canvas.rider-icon{width:23px}}
