@@ -106,9 +106,40 @@ const LEVEL = {
     api.box({ x: 4, z: GATE.GATEPOS[1], w: 6, d: 0.8, h: 2.6, color: 0x9c8f78 });
     GATE.gate = api.box({ x: 0, z: GATE.GATEPOS[1], w: 2, d: 0.5, h: 2.4, color: 0x5c3d22, hidden: true });   // shut for the night later
     const warm = new T.PointLight(0xffd59e, 1.3, 12, 2); warm.position.set(hx, 2.5, hz + 2); api.add(warm);
+    GATE.live=!!window.SQJourney&&!LEVEL.excursion;
     const rhoda = person(0xbe185d, 0xfde68a, 0.8); rhoda.position.set(1.4, 0, GATE.GATEPOS[1] + 1.2); api.add(rhoda); GATE.rhoda = rhoda;
     const ring = new T.Mesh(new T.RingGeometry(3, 3.3, 30), new T.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.45, side: T.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(hx, 0.06, hz + 1); api.add(ring);
+    if(GATE.live){
+      rhoda.visible=false;
+      GATE.gate.show(true);
+      for(const x of [-3.6,-2.2,2.2,3.6]){
+        const friend=api.storyPerson(x<0?0x826048:0x487369,0xeed1a1,1,{beard:x>0});
+        friend.position.set(x,0,hz+1.9);
+        friend.rotation.y=x<0?1.9:-1.9;
+        api.add(friend);
+      }
+      ring.material.opacity=.92;
+      GATE.doorRing=new T.Mesh(new T.RingGeometry(1.2,1.49,32),ring.material);
+      GATE.doorRing.rotation.x=-Math.PI/2;GATE.doorRing.position.set(0,.14,16.6);
+      GATE.doorRing.visible=false;api.add(GATE.doorRing);
+      api.interact({x:hx,z:hz+1,r:3.4,priority:15,whileHolding:true,label:'Join the church in prayer',
+        use(){
+          this.remove();ring.visible=false;api.task('pray');
+          LEVEL._angel(api);
+        }});
+      api.interact({x:0,z:16.6,r:2.2,priority:15,whileHolding:true,label:'Knock as Peter',
+        available:()=>GATE.free&&!api.taskDone('knock'),
+        use(){
+          this.remove();GATE.doorRing.visible=false;api.task('knock');api.sfx('knock');
+          const enter=()=>{
+            GATE.gate.show(false);api.task('open');api.sfx('door');
+            GATE.cast.end();GATE.cast=null;
+            api.toast('The gate is open! Jump onto a Bible page together.',3600);
+          };
+          if(!api.storyPart('courtyard',enter))enter();
+        }});
+    }else
     // believers around the city
     [[-14, 12], [14, 10], [-15, -2], [15, -6]].forEach(([x, z], i) => {
       GATE.believers.push(api.follower({ x, z, kind: 'believer', mesh: person([0x57534e, 0x1e3a8a, 0x9a3412, 0x4d7c0f][i], 0xd6d3d1),
@@ -140,6 +171,7 @@ const LEVEL = {
     glow.visible = false; api.add(glow); api.add(halo); GATE.glow = glow; GATE.halo = halo;
 
     // Peter (the follower, after the light leaves)
+    if(!GATE.live){
     GATE.peter = api.follower({ x: 2, z: 2, kind: 'Peter', mesh: person(0x92400e, 0xe7e5e4, 1, { beard: 0x57534e }),
       deliverTo: { x: GATE.GATEPOS[0], z: GATE.GATEPOS[1] - 1.6, r: 2.2 },
       parkAt: [GATE.GATEPOS[0], 0, GATE.GATEPOS[1] - 1.4],
@@ -151,6 +183,7 @@ const LEVEL = {
         api.story([{ art: '😮', text: 'But Peter continued knocking: and when they had opened the door, and saw him, they were astonished.', ref: 'Acts 12:16' }]);
       } });
     GATE.openI.alive = false;
+    }
 
     // --- fragments ---
     // 1: the courtyard well (the Fisherman nets it)
@@ -177,13 +210,33 @@ const LEVEL = {
     // (no challenge corner: the night rescue is the level)
   },
 
+  onPlay(api){
+    if(!GATE.live)return;
+    GATE.cast=api.storyCast([
+      {name:'Rhoda',robe:0xbe185d,scarf:0xfde68a,look:{beard:false}},
+      {name:'Mary',robe:0x405677,scarf:0xe2d3ac,look:{beard:false}},
+      {name:'Believer 1',robe:0x4d7c0f,scarf:0xe3b675},
+      {name:'Believer 2',robe:0x9a3412,scarf:0xe3b675}
+    ],{allowSwap:true});
+  },
+  playHint(){
+    if(!GATE.live)return '';
+    if(!GATE.lit)return 'Action in the courtyard to join the believers.';
+    if(!GATE.free)return 'Follow the angel’s light. The doors open on their own.';
+    return !GATE.cast?'Jump onto a Bible page.':'Action by the gold ring to knock.';
+  },
   _angel(api) {
-    const resume=()=>{ api.toast('🕯️ The angel led Peter out. In our game, you walk along beside him: follow the light! It waits for everyone, and the doors open by themselves.', 5000);
+    const resume=()=>{
+      if(GATE.live){
+        GATE.peterNPC.visible=false;
+        GATE.cast=api.storyCast([{name:'Peter',robe:0x37657f,scarf:0xe4ad53,look:{skin:0xa66945}}],{allowSwap:true});
+        api.toast('You are Peter. Follow the light! Extra travelers are just for our game.',4300);
+      }else api.toast('🕯️ The angel led Peter out. In our game, you walk along beside him: follow the light! It waits for everyone, and the doors open by themselves.', 5000);
       GATE.gate.show(true);
       GATE.lit = true; GATE.seg = 0; GATE.glowPos = GATE.PATH[0].slice();
       GATE.glow.visible = true; GATE.halo.intensity = 1.8; GATE.chains.visible = false;
       api.activePlayers().forEach((p, i) => { p.pos.set(-1.5 + i * 1.2, api.groundAt(0, GATE.CELL[1] + 2), GATE.CELL[1] + 2); p.vel.set(0, 0, 0); p.lastSafe.copy(p.pos); });
-      GATE.cd = api.countdown({ seconds: 150, label: '🌅 Before dawn', onEnd: () => api.toast('Dawn is coming. Keep going: God is with Peter!', 2600) });
+      if(!GATE.live)GATE.cd = api.countdown({ seconds: 150, label: '🌅 Before dawn', onEnd: () => api.toast('Dawn is coming. Keep going: God is with Peter!', 2600) });
     };
     if(api.storyPart("chains",resume))return;
     api.story([
@@ -205,9 +258,13 @@ const LEVEL = {
     if (!GATE.lit || GATE.free) return;
     const ps = api.activePlayers();
     const g = GATE.glowPos, next = GATE.PATH[GATE.seg + 1];
-    const near = ps.every((p) => Math.hypot(p.pos.x - g[0], p.pos.z - g[1]) < 7);
+    // A family that ran ahead on the street should never need to backtrack
+    // just to let the light depart. Keep waiting for anyone still behind.
+    const near = ps.every(p => GATE.live&&GATE.seg>=3&&p.pos.z>=g[1] ||
+      Math.hypot(p.pos.x-g[0],p.pos.z-g[1])<7);
     if (near && next) {
-      const dx = next[0] - g[0], dz = next[1] - g[1], d = Math.hypot(dx, dz), st = 2.6 * dt;
+      const ahead=GATE.live&&GATE.seg>=3&&ps.every(p=>p.pos.z>g[1]+1);
+      const dx = next[0] - g[0], dz = next[1] - g[1], d = Math.hypot(dx, dz), st = (ahead?9:2.6)*dt;
       if (d <= st) {
         g[0] = next[0]; g[1] = next[1]; GATE.seg++;
         const door = GATE.doors[GATE.seg - 1];
@@ -219,12 +276,17 @@ const LEVEL = {
       } else { g[0] += dx / d * st; g[1] += dz / d * st; }
     } else if (!near && !GATE.toldWait) { GATE.toldWait = true; api.toast('✨ The light waits for everyone. Stay close!', 2200); }
     // Peter walks right behind the light
-    GATE.peterNPC.position.set(g[0], api.terrain(g[0], g[1]), g[1] - 1.2);
-    GATE.glow.position.set(g[0], 1.6 + Math.sin(api.time * 3) * 0.15, g[1]);
+    if(!GATE.live)GATE.peterNPC.position.set(g[0], api.terrain(g[0], g[1]), g[1] - 1.2);
+    GATE.glow.position.set(g[0], 1.6 + (api.settings.gentle?0:Math.sin(api.time * 3) * 0.15), g[1]);
     GATE.halo.position.copy(GATE.glow.position);
     if (!next) {                                                          // out in the street: the light departs
       GATE.free = true; GATE.glow.visible = false; GATE.halo.intensity = 0;
       GATE.peterNPC.visible = false;
+      if(GATE.live){
+        GATE.doorRing.visible=true;
+        api.toast('Peter realized the Lord had rescued him! Go to Mary’s gate and use Action to knock.',4500);
+        return;
+      }
       const pe = GATE.peter; pe.mesh.visible = true; pe.pos.set(g[0], api.terrain(g[0], g[1]), g[1] - 1.2); pe.mesh.position.copy(pe.pos); pe.state = 'idle'; pe.home.copy(pe.pos);
       api.toast('🚶 The light is gone. Call Peter and take him to Mary\'s house!', 2800);
     }
@@ -233,6 +295,10 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(GATE.live){
+      if(!GATE.lit||api.taskDone('open'))return [0,1.5,25];
+      return GATE.free?[0,1.5,16.6]:[GATE.glowPos[0],2.5,GATE.glowPos[1]];
+    }
     const c = ps[0].pos;
     if (!api.taskDone('pray')) {
       if (GATE.believers.some((f) => f.state === 'follow')) return [GATE.HOUSE[0], 1.5, GATE.HOUSE[1] + 1];
@@ -251,9 +317,13 @@ const LEVEL = {
     beacon: [GATE.HOUSE[0], 3, GATE.HOUSE[1] + 1],
     inZone(p) { return Math.hypot(p.pos.x - GATE.HOUSE[0], p.pos.z - (GATE.HOUSE[1] + 1)) < 5; },
     onUpdate(api, t) {
-      if (t > 0.3 && !GATE.in) { GATE.in = true; const pe = GATE.peter; pe.pos.set(GATE.HOUSE[0], 0, GATE.HOUSE[1] + 1); pe.mesh.position.copy(pe.pos); GATE.believers.forEach((f) => { f.mesh.scale.y = 1; }); }
+      if (!GATE.live && t > 0.3 && !GATE.in) { GATE.in = true; const pe = GATE.peter; pe.pos.set(GATE.HOUSE[0], 0, GATE.HOUSE[1] + 1); pe.mesh.position.copy(pe.pos); GATE.believers.forEach((f) => { f.mesh.scale.y = 1; }); }
       if (t > 0.5 && !GATE.done) {
         GATE.done = true;
+        if(GATE.live){
+          api.story([{art:'📖',text:LEVEL.ending.verse.text,ref:'Acts 12:17'}],()=>{GATE.endT=api.time;});
+          return false;
+        }
         if (GATE.cd && !GATE.cd.over) { GATE.cd.stop(); api.activePlayers().forEach((p) => api.servant(p, 4, 'home before dawn!')); }
         api.story([
           { art: '🙏', title: 'God answers prayer', text: 'They had been praying for Peter all night, and when God answered, they could hardly believe it! God hears His people when they pray.' },
@@ -264,3 +334,9 @@ const LEVEL = {
     }
   }
 };
+
+// The campaign starts inside the praying household. Keep the standalone route intact.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.approach=false;
+  LEVEL.spawn=[0,23.5];
+}

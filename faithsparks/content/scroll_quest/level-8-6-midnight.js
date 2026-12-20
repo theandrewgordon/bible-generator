@@ -214,7 +214,30 @@ const LEVEL = {
     api.box({ x: hx, z: hz - 6, w: 10, d: 6, h: 3.6, color: 0x9a8f78 });
     const table = new T.Mesh(new T.BoxGeometry(3, 0.15, 1.4), api.mat(0x6b4f2a)); table.position.set(hx, 0.75, hz); api.add(table);
     const homeLight = new T.PointLight(0xffd59e, 1.2, 12, 2); homeLight.position.set(hx, 3, hz); api.add(homeLight);
-    [['water', 9, -26], ['bread', 11, -30]].forEach(([kind, x, z]) => {
+    if(window.SQJourney){
+      NIGHT.basins=['Paul','Silas'].map((name,i)=>{
+        const x=i?2.2:-2.2,z=hz;
+        const bowl=new T.Mesh(new T.CylinderGeometry(.48,.29,.32,16),api.mat(0x923f2a));
+        bowl.position.set(x,.35,z);api.add(bowl);
+        const water=new T.Mesh(new T.CylinderGeometry(.43,.43,.05,16),api.mat(0x60bded));
+        water.position.set(x,.53,z);api.add(water);
+        const basin={x,z,done:false};
+        api.interact({x,z,r:1.95,priority:25,label:'Wash '+name+'’s wounds',
+          available:()=>NIGHT.asked&&!basin.done,
+          use(p){
+            if(basin.done||!NIGHT.asked)return;
+            basin.done=true;water.visible=false;
+            const cloth=new T.Mesh(new T.BoxGeometry(.43,.2,.24),api.mat(0xfff6df));
+            cloth.position.set(.31,.93,.19);(i?NIGHT.silas:NIGHT.paul).add(cloth);
+            api.task('care');api.bell(i?4:2);
+            if(NIGHT.basins.every(b=>b.done)){
+              NIGHT.cast?.end();NIGHT.jailer.visible=true;
+              api.toast('The jailer washed their wounds. Gather at the house.',3300);
+            }else api.toast('Now wash '+(i?'Paul':'Silas')+'’s wounds at the other bowl.',3300);
+          }});
+        return basin;
+      });
+    }else [['water', 9, -26], ['bread', 11, -30]].forEach(([kind, x, z]) => {
       const g = new T.Group();
       if (kind === 'water') { const b = new T.Mesh(new T.CylinderGeometry(0.45, 0.3, 0.3, 14), api.mat(0x9a3412)); g.add(b); const w = new T.Mesh(new T.CircleGeometry(0.4, 14), api.mat(0x60a5fa)); w.rotation.x = -Math.PI / 2; w.position.y = 0.14; g.add(w); }
       else { const b = new T.Mesh(new T.CylinderGeometry(0.45, 0.35, 0.3, 12), api.mat(0x92400e)); g.add(b); const l = new T.Mesh(new T.SphereGeometry(0.28, 8, 6), api.mat(0xd4a056)); l.position.y = 0.22; g.add(l); }
@@ -349,7 +372,11 @@ const LEVEL = {
   afterEpisode(api){
     NIGHT.asked=true;NIGHT.jailer.position.set(0,0,NIGHT.HOUSE[1]-1.5);
     NIGHT.paul.position.set(-1.2,0,NIGHT.HOUSE[1]-1.4);NIGHT.silas.position.set(1.2,0,NIGHT.HOUSE[1]-1.4);
-    api.toast('At the jailer’s house, bring water to wash their wounds and bread to share.',4200);
+    NIGHT.jailer.visible=false;
+    NIGHT.cast=api.storyCast([{name:'Jailer',robe:0x166534,scarf:0xd6d3d1},
+      ...[0x99588a,0x328574,0x35598a].map((robe,i)=>({name:'Household member '+(i+1),robe,scarf:0xffe8ad}))],
+      {allowSwap:true});
+    api.toast('You’re the jailer and his family. Use Action by each blue bowl to wash their wounds.',4800);
   },
   objective(api) {
     const ps = api.activePlayers();
@@ -365,6 +392,7 @@ const LEVEL = {
       const idle = NIGHT.prisoners.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 2, f.pos.z]);
       return idle.length ? near(idle) : null;
     }
+    if(NIGHT.basins&&NIGHT.asked)return near(NIGHT.basins.filter(b=>!b.done).map(b=>[b.x,1,b.z]))||null;
     const list = ((window.SQJourney?NIGHT.asked:api.taskDone('light')) ? NIGHT.care : NIGHT.lamps).filter((it) => !it.delivered && !it.holder).map((it) => [it.x, it.y + 1, it.z]);
     return list.length ? near(list) : null;
   },

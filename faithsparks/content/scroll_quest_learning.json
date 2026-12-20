@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "2d137da5b731386b96ae75573e983adb6d44ab24f4392b80bb89ff2fd6a7209e",
+  "engineSha256": "356c2d7e6fb9d700c7d3adca76a8b53165aa021253022c44b55a837d39ee072f",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -1597,14 +1597,14 @@
         {
           "id": "water",
           "icon": "🏺",
-          "label": "Water the camels",
-          "total": 5
+          "label": "Take two jars to the trough",
+          "total": 2
         },
         {
           "id": "camels",
           "icon": "🐪",
-          "label": "Lead or ride camels to Laban's house",
-          "total": 3,
+          "label": "Ride or lead a camel to the house",
+          "total": 1,
           "lockedUntil": "water"
         }
       ],
@@ -1640,20 +1640,13 @@
           "answer": 2
         }
       ],
-      "startMessage": "Ten tired camels need water! Go down to the well.",
+      "startMessage": "Play Rebekah. Go down the ramp on the left. Use Action by the well.",
       "cues": {
-        "ac5a44eb17250477": {
-          "title": "Stop at the well to pray",
-          "text": "The servant asked God to show him the right woman through an offer to water his camels.",
+        "bbd3b0f2702b5032": {
+          "title": "Stop outside the city",
+          "text": "Abraham sent his servant to his relatives to find a wife for Isaac. If she would not come, the servant was free of his oath. (Retold)",
           "ref": "",
-          "passage": "Genesis 24:10–21",
-          "kind": "narration"
-        },
-        "8825325d236b1fe7": {
-          "title": "Draw water for the traveler",
-          "text": "Rebekah gave him a drink. Then she offered to draw enough water for all his camels.",
-          "ref": "",
-          "passage": "Genesis 24:10–21",
+          "passage": "Genesis 24:1–16",
           "kind": "narration"
         },
         "238ded79a5950d46": {
@@ -1723,6 +1716,18 @@
           "ref": "",
           "passage": "Genesis 24:1–4",
           "kind": "narration"
+        },
+        "732da5a01bc06ad2": {
+          "title": "Game dialogue",
+          "text": "Go down the ramp on the left. Use Action in the gold ring by the well.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "a0e43f8c186997b5": {
+          "title": "Game dialogue",
+          "text": "Ride one camel around the well and through the gate. One arrival counts for everyone.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "996277a9a87732cb": {
           "title": "Game dialogue",
@@ -2349,9 +2354,9 @@
           "passage": "Genesis 43–45",
           "kind": "narration"
         },
-        "6a2c6c987f35db46": {
+        "8686648b5f725789": {
           "title": "Tell your brothers who you are",
-          "text": "Joseph sent the attendants out. He wept so loudly that the Egyptians heard him. He told his brothers who he was. They were terrified.",
+          "text": "Joseph could no longer hold back his tears. His brothers still thought he was an Egyptian ruler.",
           "ref": "",
           "passage": "Genesis 43–45",
           "kind": "narration"
@@ -2767,23 +2772,16 @@
       ],
       "startMessage": "Our climbing route is imagined. Follow the pale ridge ledges to three markers, then stop below the burning bush.",
       "cues": {
-        "e785fdf96552cec9": {
-          "title": "Find the bush that keeps burning",
-          "text": "The bush was on fire, but it did not burn up. God called Moses by name.",
+        "8291561243fb6db3": {
+          "title": "Stop at the line",
+          "text": "Moses answered, “Here I am.” God told him to come no closer and to take off his sandals. This was holy ground. (Exodus 3:4–5, retold)",
           "ref": "",
           "passage": "Exodus 3–4",
           "kind": "narration"
         },
-        "a6d8d3844ee5521a": {
-          "title": "Take off your sandals here",
-          "text": "Moses hid his face. The LORD had heard Israel crying under the slave drivers. He would send Moses to Pharaoh.",
-          "ref": "",
-          "passage": "Exodus 3–4",
-          "kind": "narration"
-        },
-        "3592f67fc4f32889": {
+        "f639eda201f25469": {
           "title": "Face the serpent",
-          "text": "Moses asked who he was to go. God promised to be with him. But what if Israel did not believe him?",
+          "text": "Moses feared that Israel would not believe the LORD had appeared to him. God asked what he held in his hand. A staff!",
           "ref": "",
           "passage": "Exodus 3–4",
           "kind": "narration"
@@ -2795,9 +2793,16 @@
           "passage": "Exodus 3–4",
           "kind": "narration"
         },
-        "77bb3faecc6c97d2": {
+        "6facf16533588977": {
           "title": "Meet on the mountain",
-          "text": "Moses feared speaking. God made the mouth and would teach him. Moses still asked God to send someone else.",
+          "text": "Moses set out for Egypt. The LORD told Aaron to meet Moses in the wilderness. (Exodus 4:18–27)",
+          "ref": "",
+          "passage": "Exodus 3–4",
+          "kind": "narration"
+        },
+        "5bae0995662c6806": {
+          "title": "Speak as Aaron",
+          "text": "The brothers gathered the elders of Israel. Aaron spoke the words the LORD had given to Moses. (Exodus 4:28–31, retold)",
           "ref": "",
           "passage": "Exodus 3–4",
           "kind": "narration"
@@ -2906,8 +2911,8 @@
         {
           "id": "lead",
           "icon": "🧔",
-          "label": "Bring Moses and Aaron to Pharaoh's palace",
-          "total": 2
+          "label": "Meet Pharaoh at the gold ring",
+          "total": 1
         },
         {
           "id": "cattle",
@@ -2957,7 +2962,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "Frogs everywhere! Call Moses and Aaron (B or E) and bring them to Pharaoh's palace.",
+      "startMessage": "Play as Moses and Aaron. Dodge the frogs and press Action in the gold ring at the palace.",
       "cues": {
         "a6db055b6153a983": {
           "title": "Deliver God’s demand",
@@ -3111,15 +3116,8 @@
       },
       "intro": [
         {
-          "art": "🐑",
-          "title": "One more night",
-          "text": "Pharaoh still would not let God's people go. So God told Moses what would happen at midnight. Every family was to take a lamb, put its blood on the door posts, eat the meal dressed for a journey, and stay inside until morning."
-        },
-        {
-          "art": "👣",
-          "title": "Ready to go",
-          "text": "And thus shall ye eat it; with your loins girded, your shoes on your feet, and your staff in your hand; and ye shall eat it in haste: it is the LORD's passover.",
-          "ref": "Exodus 12:11"
+          "title": "The Passover",
+          "text": "The LORD warned Moses. At midnight Egypt’s firstborn would die. He told Israel how to keep the Passover. (Exodus 11–12)"
         }
       ],
       "ending": {
@@ -3133,7 +3131,7 @@
         {
           "id": "home",
           "icon": "🚪",
-          "label": "Run to the families before nightfall",
+          "label": "Speak to three families before nightfall",
           "total": 3
         }
       ],
@@ -3169,7 +3167,7 @@
           "answer": 1
         }
       ],
-      "startMessage": "Find three families by the doors. The travel supplies are optional.",
+      "startMessage": "Play Moses and the elders. Use Action at each family. Our route is imagined. Supplies are optional.",
       "cues": {
         "cf6407fea983348e": {
           "title": "Mark the doorway",
@@ -3192,6 +3190,13 @@
           "passage": "Exodus 12:21–42",
           "kind": "narration"
         },
+        "ec74cb779382a0b2": {
+          "title": "Ask about the Passover",
+          "text": "Imagine a future Passover. Moses told Israel how to answer when their children asked about this meal. (Exodus 12:25–27)",
+          "ref": "",
+          "passage": "Exodus 12:21–42",
+          "kind": "narration"
+        },
         "7a60704c67d15295": {
           "title": "",
           "text": "And the LORD said unto Moses, Yet will I bring one plague more upon Pharaoh, and upon Egypt; afterwards he will let you go hence:",
@@ -3204,17 +3209,11 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "6cac25eaaaa3162c": {
-          "title": "One more night",
-          "text": "Pharaoh still would not let God's people go. So God told Moses what would happen at midnight. Every family was to take a lamb, put its blood on the door posts, eat the meal dressed for a journey, and stay inside until morning.",
+        "86cbaddca6859ca0": {
+          "title": "The Passover",
+          "text": "The LORD warned Moses. At midnight Egypt’s firstborn would die. He told Israel how to keep the Passover. (Exodus 11–12)",
           "ref": "",
           "kind": "narration"
-        },
-        "903a490908db07e8": {
-          "title": "Ready to go",
-          "text": "And thus shall ye eat it; with your loins girded, your shoes on your feet, and your staff in your hand; and ye shall eat it in haste: it is the LORD's passover.",
-          "ref": "Exodus 12:11",
-          "kind": "scripture"
         },
         "96f4956915ac27f6": {
           "text": "For even Christ our passover is sacrificed for us:",
@@ -3260,6 +3259,18 @@
           "passage": "Exodus 11:4–8 and 12:1–13",
           "kind": "narration"
         },
+        "6cac25eaaaa3162c": {
+          "title": "Game dialogue",
+          "text": "Pharaoh still would not let God's people go. So God told Moses what would happen at midnight. Every family was to take a lamb, put its blood on the door posts, eat the meal dressed for a journey, and stay inside until morning.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "903a490908db07e8": {
+          "title": "Bible passage",
+          "text": "And thus shall ye eat it; with your loins girded, your shoes on your feet, and your staff in your hand; and ye shall eat it in haste: it is the LORD's passover.",
+          "ref": "Exodus 12:11",
+          "kind": "scripture"
+        },
         "82e44f45ba5a9f0b": {
           "title": "Bible passage",
           "text": "And they shall take of the blood, and strike it on the two side posts and on the upper door post of the houses, wherein they shall eat it.",
@@ -3269,6 +3280,18 @@
         "31969e5a3320c76e": {
           "title": "Game dialogue",
           "text": "We leave tonight, in a hurry! The travel things are up on the roofs and in the yard.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "6922b5f87226cd5e": {
+          "title": "Game dialogue",
+          "text": "Look for the families in gold rings. Speak to each one before nightfall.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "192bdc0804be2243": {
+          "title": "Game dialogue",
+          "text": "Follow the lane to the family house. The gold ring is beside the door.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -3464,6 +3487,12 @@
           "ref": "",
           "kind": "dialogue"
         },
+        "5dd408df2353c80f": {
+          "title": "Game dialogue",
+          "text": "Walk through the dry passage. Families join as you pass. Gold rings mark a family you can help.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "37ee4f5001d810b6": {
           "title": "Game dialogue",
           "text": "Tired families are resting on the seabed. Call them and lead them across to the far shore.",
@@ -3533,14 +3562,8 @@
       },
       "intro": [
         {
-          "art": "🍞",
-          "title": "Bread from the LORD",
-          "text": "Israel complained about hunger after leaving Egypt. God gave quails in the evening and manna in the morning. He told them to gather each day's portion, with twice as much on the sixth day before the Sabbath. The food was God's gift, not a reward for their complaints (Exodus 16)."
-        },
-        {
-          "art": "🏕️",
-          "title": "Just for our game",
-          "text": "Our windbreaks and sharing route are imagined. Gather food along the dunes, then share it through camp on the way back. God gave the manna before our work."
+          "title": "Bread in the Wilderness",
+          "text": "In the wilderness Israel complained to Moses and Aaron. They missed the bread and meat of Egypt. The LORD heard them."
         }
       ],
       "ending": {
@@ -3602,6 +3625,20 @@
       ],
       "startMessage": "Watch the wind flags. Jump the ledges and use the special action at each windbreak.",
       "cues": {
+        "45d27d818d3d5298": {
+          "title": "Call the people together",
+          "text": "Moses told Aaron to gather the people before the LORD.",
+          "ref": "",
+          "passage": "Exodus 16:2–16",
+          "kind": "narration"
+        },
+        "4009d6c422a8626a": {
+          "title": "Show the people the bread",
+          "text": "That morning there was dew all around the camp. What would they find beneath it?",
+          "ref": "",
+          "passage": "Exodus 16:2–16",
+          "kind": "narration"
+        },
         "d0326840cf8d44ac": {
           "title": "Measure enough for each tent",
           "text": "Day by day they gathered as much as each person needed. In the heat of the sun the manna melted. Moses told them to keep none overnight.",
@@ -3650,15 +3687,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "23854f120370eba6": {
-          "title": "Bread from the LORD",
-          "text": "Israel complained about hunger after leaving Egypt. God gave quails in the evening and manna in the morning. He told them to gather each day's portion, with twice as much on the sixth day before the Sabbath. The food was God's gift, not a reward for their complaints (Exodus 16).",
-          "ref": "",
-          "kind": "narration"
-        },
-        "2ca5fb77c2b36cd2": {
-          "title": "Just for our game",
-          "text": "Our windbreaks and sharing route are imagined. Gather food along the dunes, then share it through camp on the way back. God gave the manna before our work.",
+        "f67d8e47ba2b398a": {
+          "title": "Bread in the Wilderness",
+          "text": "In the wilderness Israel complained to Moses and Aaron. They missed the bread and meat of Egypt. The LORD heard them.",
           "ref": "",
           "kind": "narration"
         },
@@ -3705,6 +3736,18 @@
           "ref": "",
           "passage": "Exodus 15:22 and 16:1–3",
           "kind": "narration"
+        },
+        "23854f120370eba6": {
+          "title": "Game dialogue",
+          "text": "Israel complained about hunger after leaving Egypt. God gave quails in the evening and manna in the morning. He told them to gather each day's portion, with twice as much on the sixth day before the Sabbath. The food was God's gift, not a reward for their complaints (Exodus 16).",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "2ca5fb77c2b36cd2": {
+          "title": "Game dialogue",
+          "text": "Our windbreaks and sharing route are imagined. Gather food along the dunes, then share it through camp on the way back. God gave the manna before our work.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "e9e91d719204370d": {
           "title": "Game dialogue",
@@ -3760,7 +3803,7 @@
         {
           "id": "route",
           "icon": "👣",
-          "label": "Prepare the camp for the third day",
+          "label": "Use Action at three families",
           "total": 3
         },
         {
@@ -3806,20 +3849,20 @@
           "explain": "The law reveals sin; it cannot justify us. We need the Saviour and salvation by grace, not points."
         }
       ],
-      "startMessage": "Prepare the camp. Stay below the rope when the trumpet sounds.",
+      "startMessage": "Lead the camp as Moses. Use Action at each gold ring below the rope.",
       "cues": {
-        "17fb8804f0cfa32d": {
-          "title": "Take the instructions down to camp",
-          "text": "The people were to prepare for the third day. God set a boundary around the mountain.",
+        "34bdc0c0a0b6b667": {
+          "title": "Call the elders together",
+          "text": "The LORD sent Moses to remind Israel how he carried them like an eagle carrying its young. Moses called the elders. (Retold)",
           "ref": "",
-          "passage": "Exodus 19–20",
+          "passage": "Exodus 19:3–9",
           "kind": "narration"
         },
-        "376d72ed05b2d852": {
-          "title": "Listen for the trumpet",
-          "text": "Thunder sounded, smoke rose and the mountain shook. The people trembled as God gave his commands.",
+        "c5973fb459587f2a": {
+          "title": "Lead the people out of camp",
+          "text": "On the third morning there was thunder and lightning. A thick cloud covered Sinai. The people trembled.",
           "ref": "",
-          "passage": "Exodus 19–20",
+          "passage": "Exodus 19:16–20",
           "kind": "narration"
         },
         "ec581e455175618c": {
@@ -4587,7 +4630,7 @@
         {
           "id": "scene6",
           "total": 1,
-          "label": "Tell Eli everything"
+          "label": "Answer Eli honestly"
         },
         {
           "id": "scene7",
@@ -4671,9 +4714,9 @@
           "passage": "1 Samuel 3:1–18",
           "kind": "narration"
         },
-        "fe979e081740d621": {
-          "title": "Tell Eli everything",
-          "text": "Eli asked Samuel to hide nothing. Samuel told him the whole message. Eli accepted the LORD’s judgment.",
+        "3b6863d6b478b94d": {
+          "title": "Answer Eli honestly",
+          "text": "At dawn Samuel was afraid to tell Eli the vision. Then Eli called him.",
           "ref": "",
           "passage": "1 Samuel 3:1–18",
           "kind": "narration"
@@ -5072,7 +5115,7 @@
       "intro": [
         {
           "title": "Mercy in the Cave",
-          "text": "Saul came to the sheepfolds beside the road. Keep together in the shadows and listen for the patrol."
+          "text": "Saul was hunting David. Play David and his men. The patrol route is just for our game."
         }
       ],
       "ending": {
@@ -5141,16 +5184,9 @@
       ],
       "startMessage": "Just for our game: hop the ledges through the rocks. Miss a jump? Land on the ground and try again.",
       "cues": {
-        "f45b1bc6eade5b0a": {
-          "title": "Restrain the men in the cave",
-          "text": "David’s conscience troubled him even for cutting Saul’s robe. He would not let his men harm the king.",
-          "ref": "",
-          "passage": "1 Samuel 24:4–12",
-          "kind": "narration"
-        },
-        "6a41f3b12c364a6c": {
-          "title": "Wait until Saul leaves",
-          "text": "The piece of cloth would show Saul that David had spared him.",
+        "2532c1efdd134cb3": {
+          "title": "Stand between the men and Saul",
+          "text": "David had cut a corner from Saul’s robe. Even that troubled his conscience. His men thought this was his chance to kill Saul.",
           "ref": "",
           "passage": "1 Samuel 24:4–12",
           "kind": "narration"
@@ -5167,9 +5203,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "a58fec44e577abd9": {
+        "6038bbd4cb4344cc": {
           "title": "Mercy in the Cave",
-          "text": "Saul came to the sheepfolds beside the road. Keep together in the shadows and listen for the patrol.",
+          "text": "Saul was hunting David. Play David and his men. The patrol route is just for our game.",
           "ref": "",
           "kind": "narration"
         },
@@ -5247,6 +5283,24 @@
           "ref": "",
           "kind": "dialogue"
         },
+        "f56548658bc78b03": {
+          "title": "Game dialogue",
+          "text": "The patrol is outside. Bring our friends through the opening here.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "b735876731e8b980": {
+          "title": "Game dialogue",
+          "text": "Saul is here! You can reach the edge of his robe on the right.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "9d30f44c11f21e10": {
+          "title": "Game dialogue",
+          "text": "Saul has gone outside. Call to him from the gold ring.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "fc59f9f525d91b94": {
           "title": "Game dialogue",
           "text": "Saul wants me dead. I will not kill him. Bring the men to this shelter.",
@@ -5299,7 +5353,7 @@
       "intro": [
         {
           "title": "Abigail's Peace Mission",
-          "text": "Abigail packed bread, wine, prepared sheep, grain, raisins and fig cakes. Hurry down the hill before the men arrive!"
+          "text": "Play Abigail and her servants. The obstacles are for our game. Hurry down the hill before David and his men arrive!"
         }
       ],
       "ending": {
@@ -5362,21 +5416,28 @@
           "title": "Descend the ridge",
           "text": "The servants went ahead. David and his men were coming from the other side. Our hillside jumps picture Abigail’s haste.",
           "ref": "",
-          "passage": "1 Samuel 25:23–39",
+          "passage": "1 Samuel 25:23–42",
           "kind": "narration"
         },
         "3b9783e2c5097b28": {
           "title": "Meet David below the ridge",
           "text": "As Abigail rode down under cover of the hill, David and his armed men were coming toward her.",
           "ref": "",
-          "passage": "1 Samuel 25:23–39",
+          "passage": "1 Samuel 25:23–42",
           "kind": "narration"
         },
         "0a9b7a1c118d7f4b": {
           "title": "Stop the march",
           "text": "Abigail asked David to remember the future the LORD had promised him. Would he want innocent blood on his conscience?",
           "ref": "",
-          "passage": "1 Samuel 25:23–39",
+          "passage": "1 Samuel 25:23–42",
+          "kind": "narration"
+        },
+        "3267757649d3a2d4": {
+          "title": "Return to the house",
+          "text": "Nabal was feasting like a king. He was very drunk. Abigail waited until morning to tell him what had happened.",
+          "ref": "",
+          "passage": "1 Samuel 25:23–42",
           "kind": "narration"
         },
         "bfb6d75d21ff6240": {
@@ -5391,9 +5452,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "35d8a44b2cd378f2": {
+        "acb4c71ba7bedb49": {
           "title": "Abigail's Peace Mission",
-          "text": "Abigail packed bread, wine, prepared sheep, grain, raisins and fig cakes. Hurry down the hill before the men arrive!",
+          "text": "Play Abigail and her servants. The obstacles are for our game. Hurry down the hill before David and his men arrive!",
           "ref": "",
           "kind": "narration"
         },
@@ -5662,20 +5723,8 @@
       },
       "intro": [
         {
-          "art": "🌾",
-          "title": "The last handful",
-          "text": "There was a drought. At Zarephath, Elijah met a widow gathering two sticks. She had only a handful of flour and a little oil. She expected to make one last meal for herself and her son, and then die. Elijah brought the LORD’s promise of provision."
-        },
-        {
-          "art": "🏺",
-          "title": "The LORD kept His word",
-          "text": "And the barrel of meal wasted not, neither did the cruse of oil fail, according to the word of the LORD, which he spake by Elijah.",
-          "ref": "1 Kings 17:16"
-        },
-        {
-          "art": "🧩",
-          "title": "Just for our game",
-          "text": "Our well and crossings are imagined. Gather two sticks, draw water, then carry the pitcher home. The LORD provided the flour and oil."
+          "title": "The Last Little Meal",
+          "text": "The rains stopped. The brook where ravens brought Elijah food dried up. The LORD sent him to a widow at Zarephath. (1 Kings 17:1–10)"
         }
       ],
       "ending": {
@@ -5742,7 +5791,7 @@
           "explain": "Her son really died. The LORD heard Elijah’s prayer, and the child revived."
         }
       ],
-      "startMessage": "Gather two sticks. Use the special action at the well, then carry the water home.",
+      "startMessage": "Play the widow gathering sticks. Our well, crossings and extra helpers are imagined.",
       "cues": {
         "7187f92ebebdf10e": {
           "title": "Make bread through the drought",
@@ -5778,9 +5827,9 @@
           "ref": "1 Kings 17:14",
           "kind": "scripture"
         },
-        "c776aba1bee084d4": {
-          "title": "The last handful",
-          "text": "There was a drought. At Zarephath, Elijah met a widow gathering two sticks. She had only a handful of flour and a little oil. She expected to make one last meal for herself and her son, and then die. Elijah brought the LORD’s promise of provision.",
+        "b440cefb9307a0b2": {
+          "title": "The Last Little Meal",
+          "text": "The rains stopped. The brook where ravens brought Elijah food dried up. The LORD sent him to a widow at Zarephath. (1 Kings 17:1–10)",
           "ref": "",
           "kind": "narration"
         },
@@ -5789,12 +5838,6 @@
           "ref": "1 Kings 17:16",
           "title": "Memory verse",
           "kind": "scripture"
-        },
-        "0b5d124cef340fcc": {
-          "title": "Just for our game",
-          "text": "Our well and crossings are imagined. Gather two sticks, draw water, then carry the pitcher home. The LORD provided the flour and oil.",
-          "ref": "",
-          "kind": "narration"
         },
         "4da2178d187021fc": {
           "text": "And the woman said to Elijah, Now by this I know that thou art a man of God, and that the word of the LORD in thy mouth is truth.",
@@ -5840,6 +5883,18 @@
           "passage": "1 Kings 11:9–13; 1 Kings 12:20; 1 Kings 17:1–16",
           "kind": "narration"
         },
+        "c776aba1bee084d4": {
+          "title": "Game dialogue",
+          "text": "There was a drought. At Zarephath, Elijah met a widow gathering two sticks. She had only a handful of flour and a little oil. She expected to make one last meal for herself and her son, and then die. Elijah brought the LORD’s promise of provision.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "0b5d124cef340fcc": {
+          "title": "Game dialogue",
+          "text": "Our well and crossings are imagined. Gather two sticks, draw water, then carry the pitcher home. The LORD provided the flour and oil.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "5142c1e92c3a70a2": {
           "title": "Game dialogue",
           "text": "After these things, the widow’s son became so ill that he died. His mother grieved. Elijah carried him upstairs and cried to the LORD, asking that the child’s life return. This was real death, not a game injury.",
@@ -5879,10 +5934,8 @@
       },
       "intro": [
         {
-          "art": "🙌",
-          "title": "Fire on Carmel",
-          "text": "And when all the people saw it, they fell on their faces: and they said, The LORD, he is the God; the LORD, he is the God.",
-          "ref": "1 Kings 18:39"
+          "title": "The Still Small Voice",
+          "text": "Elijah left his servant at Beersheba. He went a day’s journey into the wilderness alone. (1 Kings 19:3–4)"
         }
       ],
       "ending": {
@@ -5896,13 +5949,13 @@
         {
           "id": "tree",
           "icon": "🌳",
-          "label": "Lead Elijah to the juniper tree",
+          "label": "Rest under the tree",
           "total": 1
         },
         {
           "id": "food",
           "icon": "🍞",
-          "label": "Bring the bread and water",
+          "label": "Eat and drink twice",
           "total": 2,
           "lockedUntil": "tree"
         },
@@ -5955,27 +6008,13 @@
           "explain": "God also sent Elijah back to serve and named Elisha to follow him as prophet (1 Kings 19:15–16)."
         }
       ],
-      "startMessage": "Jezebel wanted Elijah dead. Find him and lead him to the juniper tree.",
+      "startMessage": "Run as Elijah. The riders and extra travelers are just for our game.",
       "cues": {
-        "426a1e8ef6a0a3b9": {
-          "title": "Hear Jezebel’s threat",
-          "text": "After the LORD answered by fire on Carmel, the prophets of Baal were killed. Jezebel threatened Elijah’s life.",
+        "9b60460511aaad93": {
+          "title": "Lie down in the shade",
+          "text": "Elijah was so weary that he asked the LORD to let him die. He lay down under the tree and slept.",
           "ref": "",
-          "passage": "1 Kings 18:36–40; 19:1–8",
-          "kind": "narration"
-        },
-        "67d02f589d6c0639": {
-          "title": "Flee into the wilderness",
-          "text": "Elijah was afraid and exhausted. He asked to die. God sent him rest, food and water.",
-          "ref": "",
-          "passage": "1 Kings 18:36–40; 19:1–8",
-          "kind": "narration"
-        },
-        "23320ca30054ca0f": {
-          "title": "Rest beneath the tree",
-          "text": "Elijah lay down and slept. An angel touched him. Look beside his head.",
-          "ref": "",
-          "passage": "1 Kings 18:36–40; 19:1–8",
+          "passage": "1 Kings 19:1–11",
           "kind": "narration"
         },
         "e3f8e123912265b4": {
@@ -5990,11 +6029,11 @@
           "ref": "Psalm 46:10",
           "kind": "scripture"
         },
-        "87e47cdef08c099b": {
-          "title": "Fire on Carmel",
-          "text": "And when all the people saw it, they fell on their faces: and they said, The LORD, he is the God; the LORD, he is the God.",
-          "ref": "1 Kings 18:39",
-          "kind": "scripture"
+        "e0ea371c1d388318": {
+          "title": "The Still Small Voice",
+          "text": "Elijah left his servant at Beersheba. He went a day’s journey into the wilderness alone. (1 Kings 19:3–4)",
+          "ref": "",
+          "kind": "narration"
         },
         "7aaee4ad12813256": {
           "text": "But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.",
@@ -6040,6 +6079,12 @@
           "passage": "1 Kings 18:39 and 19:1–8",
           "kind": "narration"
         },
+        "87e47cdef08c099b": {
+          "title": "Bible passage",
+          "text": "And when all the people saw it, they fell on their faces: and they said, The LORD, he is the God; the LORD, he is the God.",
+          "ref": "1 Kings 18:39",
+          "kind": "scripture"
+        },
         "31abc48be52eaaac": {
           "title": "Bible passage",
           "text": "And as he lay and slept under a juniper tree, behold, then an angel touched him, and said unto him, Arise and eat.",
@@ -6058,18 +6103,6 @@
           "ref": "1 Kings 19:11",
           "kind": "scripture"
         },
-        "6e8e5f3815d2aa10": {
-          "title": "Bible passage",
-          "text": "Yet I have left me seven thousand in Israel, all the knees which have not bowed unto Baal, and every mouth which hath not kissed him.",
-          "ref": "1 Kings 19:18",
-          "kind": "scripture"
-        },
-        "2d726318f960bd75": {
-          "title": "Game dialogue",
-          "text": "God sent Elijah back to serve and named Elisha to follow him as prophet.",
-          "ref": "",
-          "kind": "dialogue"
-        },
         "6076b44ec2ebf1af": {
           "title": "Bible passage",
           "text": "Come unto me, all ye that labour and are heavy laden, and I will give you rest.",
@@ -6079,6 +6112,18 @@
         "d8088d287df9255f": {
           "title": "Game dialogue",
           "text": "Many years later, Jesus gave this invitation.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "6e8e5f3815d2aa10": {
+          "title": "Bible passage",
+          "text": "Yet I have left me seven thousand in Israel, all the knees which have not bowed unto Baal, and every mouth which hath not kissed him.",
+          "ref": "1 Kings 19:18",
+          "kind": "scripture"
+        },
+        "2d726318f960bd75": {
+          "title": "Game dialogue",
+          "text": "God sent Elijah back to serve and named Elisha to follow him as prophet.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -6138,7 +6183,7 @@
         {
           "id": "preach",
           "icon": "📣",
-          "label": "Go with Jonah to the people of Nineveh",
+          "label": "Warn Nineveh and play the king",
           "total": 5,
           "lockedUntil": "ride"
         }
@@ -7072,7 +7117,7 @@
         {
           "id": "court",
           "icon": "👑",
-          "label": "Walk with Esther to the king",
+          "label": "Play Esther and approach the king",
           "total": 1,
           "lockedUntil": "gather"
         },
@@ -7142,16 +7187,16 @@
           "passage": "Esther 3:8–15; 4:1–17",
           "kind": "narration"
         },
-        "9c3f951d0dc26195": {
-          "title": "Bring the warning to the palace gate",
-          "text": "Mordecai mourned and sent word to Esther. Going to the king uninvited could cost her life.",
+        "9b7e4105ad24a17b": {
+          "title": "Ask Mordecai why he mourns",
+          "text": "Esther sent you to find out why Mordecai wore sackcloth. He cannot enter the king’s gate dressed like this.",
           "ref": "",
           "passage": "Esther 3:8–15; 4:1–17",
           "kind": "narration"
         },
-        "1decf083fe711ca3": {
+        "139705d68cf63610": {
           "title": "Send word to fast for three days",
-          "text": "Esther decided to go to the king even if she died.",
+          "text": "Mordecai’s answer reached you. Perhaps you became queen for this very moment. Ask the Jews of Shushan to fast with you. You will go to the king, even if you die.",
           "ref": "",
           "passage": "Esther 3:8–15; 4:1–17",
           "kind": "narration"
@@ -7896,7 +7941,7 @@
       },
       "page": "world-6-2-egypt.html",
       "passage": "Matthew 2:13–23",
-      "connection": "God warned Joseph to flee with Mary and Jesus because Herod sought to kill the child. Herod’s cruel killing of Bethlehem’s boys is told in the story. Our shadow route and donkey packing imagine the family’s urgent journey.",
+      "connection": "God warned Joseph to flee with Mary and Jesus because Herod sought to kill the child. Herod’s cruel killing of Bethlehem’s boys is told in the story. The lantern patrols and escape route are just for our game.",
       "memoryVerse": {
         "text": "The LORD shall preserve thy going out and thy coming in from this time forth, and even for evermore.",
         "ref": "Psalm 121:8"
@@ -7924,13 +7969,13 @@
         {
           "id": "pack",
           "icon": "🎒",
-          "label": "Pack the bundles onto the donkey",
-          "total": 3
+          "label": "Use Action at the house to leave",
+          "total": 1
         },
         {
           "id": "road",
           "icon": "🫏",
-          "label": "Lead the donkey out of Bethlehem",
+          "label": "Slip past the lanterns to the road",
           "total": 1,
           "lockedUntil": "pack"
         }
@@ -7967,34 +8012,41 @@
           "answer": 1
         }
       ],
-      "startMessage": "Quick and quiet! Carry the bundles to the donkey by the door.",
+      "startMessage": "Play Joseph and Mary. Use Action at the gold ring. The patrols are just for our game.",
       "cues": {
+        "a1203f15edda6dc6": {
+          "title": "Hear the warning",
+          "text": "After the wise men left, an angel of the Lord appeared to Joseph in a dream. (Retold)",
+          "ref": "",
+          "passage": "Matthew 2:13–14",
+          "kind": "narration"
+        },
         "5d14817f45517953": {
           "title": "Leave under cover of night",
           "text": "Joseph took the child and His mother in the night. Our path through the trees imagines their escape from Herod.",
           "ref": "",
-          "passage": "Matthew 2:13–23",
+          "passage": "Matthew 2:14–23",
           "kind": "narration"
         },
-        "e7610756148797ee": {
+        "a5fc0b34ee5018c0": {
           "title": "Stay in Egypt",
-          "text": "Herod ordered the boys two years old and younger in Bethlehem and the surrounding area killed. Families grieved.",
+          "text": "Joseph took Jesus and Mary to Egypt. There they stayed until Herod died.",
           "ref": "",
-          "passage": "Matthew 2:13–23",
+          "passage": "Matthew 2:14–23",
           "kind": "narration"
         },
-        "bbc3cb56e23345c5": {
-          "title": "Listen to the warning in a dream",
-          "text": "After Herod died, Joseph was told to return. He feared the new ruler in Judea. God warned him in a dream.",
+        "8b9c2f089be872d0": {
+          "title": "Listen in Egypt",
+          "text": "After Herod died, an angel of the Lord appeared to Joseph in a dream in Egypt.",
           "ref": "",
-          "passage": "Matthew 2:13–23",
+          "passage": "Matthew 2:14–23",
           "kind": "narration"
         },
-        "2a853e3dd8c1d1e7": {
-          "title": "Take the family to Nazareth",
-          "text": "The family made their home in Galilee.",
+        "8793e86ee3c29b90": {
+          "title": "Turn toward Galilee",
+          "text": "Joseph heard that Herod’s son Archelaus ruled Judea. Joseph was afraid to go there. God warned him in a dream.",
           "ref": "",
-          "passage": "Matthew 2:13–23",
+          "passage": "Matthew 2:14–23",
           "kind": "narration"
         },
         "afad015957f75db3": {
@@ -8027,9 +8079,9 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "ac4f01c68a030835": {
+        "3015a991d359c15b": {
           "title": "Bible connection",
-          "text": "God warned Joseph to flee with Mary and Jesus because Herod sought to kill the child. Herod’s cruel killing of Bethlehem’s boys is told in the story. Our shadow route and donkey packing imagine the family’s urgent journey.",
+          "text": "God warned Joseph to flee with Mary and Jesus because Herod sought to kill the child. Herod’s cruel killing of Bethlehem’s boys is told in the story. The lantern patrols and escape route are just for our game.",
           "ref": "",
           "passage": "Matthew 2:13–23",
           "kind": "explanation"
@@ -8196,9 +8248,9 @@
           "passage": "Luke 5:1–11",
           "kind": "narration"
         },
-        "2728cfa600a9e2f9": {
+        "07b79a2674d03dba": {
           "title": "Row out into deep water",
-          "text": "Jesus told Simon to put out again. Simon agreed because Jesus said so.",
+          "text": "Jesus: Simon, go out into deep water. Let down your nets for a catch.",
           "ref": "",
           "passage": "Luke 5:1–11",
           "kind": "narration"
@@ -8210,16 +8262,16 @@
           "passage": "Luke 5:1–11",
           "kind": "narration"
         },
-        "38f520f4145656a9": {
+        "8338fae498a97b09": {
           "title": "Signal the other boat",
-          "text": "Simon’s partners James and John came to help. Both boats were so full they began to sink.",
+          "text": "The nets began to tear! Simon’s partners James and John were in the other boat.",
           "ref": "",
           "passage": "Luke 5:1–11",
           "kind": "narration"
         },
-        "b1f5bbfa35130fc0": {
+        "7b0a3dbf704873d0": {
           "title": "Bring both boats to shore",
-          "text": "Simon fell at Jesus’ knees. He knew he was a sinner. Jesus told him not to fear. From now on he would catch people.",
+          "text": "Both boats began to sink. Simon Peter fell at Jesus’ knees.",
           "ref": "",
           "passage": "Luke 5:1–11",
           "kind": "narration"
@@ -8416,9 +8468,9 @@
           "passage": "Mark 2:3–12",
           "kind": "narration"
         },
-        "c040c51628083217": {
+        "b0d45aa60691a875": {
           "title": "Listen inside the house",
-          "text": "Jesus saw their faith. He told the man his sins were forgiven. Some scribes thought this was blasphemy. Who could forgive sins except God?",
+          "text": "Jesus forgave the man’s sins. Some scribes thought, “Only God can forgive sins!” Jesus knew their thoughts. (Mark 2, retold)",
           "ref": "",
           "passage": "Mark 2:3–12",
           "kind": "narration"
@@ -8670,16 +8722,16 @@
       ],
       "startMessage": "Find the boy with the loaves and fishes and bring him up the hill to the disciples!",
       "cues": {
-        "bcb32563b6f032bb": {
-          "title": "Bring the boy’s lunch to Jesus",
-          "text": "Andrew pointed out the boy’s five barley loaves and two fish. There were about five thousand men. How could this little lunch go around?",
+        "14fd413c1ff9fd99": {
+          "title": "Bring the lunch",
+          "text": "Play the boy Andrew found. John tells us what he had. Carrying it up to Jesus is our way to imagine the story.",
           "ref": "",
           "passage": "John 6:8–13",
           "kind": "narration"
         },
-        "8196ff08f6561077": {
-          "title": "Watch the crowd eat",
-          "text": "Jesus took the loaves and gave thanks. He supplied the bread and fish. Everyone received as much as they wanted.",
+        "e7d0fa8d259450ca": {
+          "title": "Receive the food",
+          "text": "Jesus gave the disciples bread and fish for the people seated on the grass. Everyone could have as much as they wanted.",
           "ref": "",
           "passage": "John 6:8–13",
           "kind": "narration"
@@ -9244,7 +9296,7 @@
       },
       "page": "world-7-6-lazarus.html",
       "passage": "John 11:1–53",
-      "connection": "Jesus loved Martha, Mary and Lazarus. Lazarus died. Jesus wept, then called him out of the tomb alive. In our game we carry the news to the village. Jesus alone gave him life.",
+      "connection": "Jesus loved Martha, Mary and Lazarus. Lazarus died. Jesus wept, then called him out of the tomb alive. In our game the family walks home together. Jesus alone gave him life.",
       "memoryVerse": {
         "text": "Jesus wept.",
         "ref": "John 11:35"
@@ -9328,16 +9380,16 @@
           "passage": "John 11:17–53",
           "kind": "narration"
         },
-        "452be0b6fe50f570": {
+        "dc9d14e732d3770f": {
           "title": "Take Jesus to the tomb",
-          "text": "Mary fell at His feet. She and the others were weeping. Jesus was deeply moved. He asked where they had laid Lazarus.",
+          "text": "Mary fell at Jesus’ feet. She and the others were weeping. Jesus was deeply moved.",
           "ref": "",
           "passage": "John 11:17–53",
           "kind": "narration"
         },
-        "d06fed173117014b": {
+        "cb14ad96a456b806": {
           "title": "Watch the doorway",
-          "text": "Jesus thanked His Father so the crowd might believe the Father had sent Him. Then He called loudly for Lazarus to come out.",
+          "text": "Jesus thanked His Father so the crowd might believe the Father had sent Him. The people watched the tomb.",
           "ref": "",
           "passage": "John 11:17–53",
           "kind": "narration"
@@ -9360,9 +9412,9 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "1c75234aeed4b722": {
+        "ab0520b42db89b9e": {
           "title": "Bible connection",
-          "text": "Jesus loved Martha, Mary and Lazarus. Lazarus died. Jesus wept, then called him out of the tomb alive. In our game we carry the news to the village. Jesus alone gave him life.",
+          "text": "Jesus loved Martha, Mary and Lazarus. Lazarus died. Jesus wept, then called him out of the tomb alive. In our game the family walks home together. Jesus alone gave him life.",
           "ref": "",
           "passage": "John 11:1–53",
           "kind": "explanation"
@@ -9492,9 +9544,9 @@
       ],
       "startMessage": "The streets of Jericho are packed! Find a way to see who is coming.",
       "cues": {
-        "79d840db38994993": {
+        "f8280b9e36e70406": {
           "title": "Set aside half for the poor",
-          "text": "The crowd complained that Jesus had come to a sinner’s home. Zacchaeus promised half his goods to the poor.",
+          "text": "People grumbled that Jesus was visiting a sinner. Zacchaeus stood and promised half his goods to the poor. Try it with eight sacks.",
           "ref": "",
           "passage": "Luke 19:1–10",
           "kind": "narration"
@@ -9598,9 +9650,9 @@
           "ref": "",
           "kind": "dialogue"
         },
-        "c6545a8f8e277972": {
+        "6780819132d44d8f": {
           "title": "Game dialogue",
-          "text": "Follow Zacchaeus home to welcome Jesus.",
+          "text": "Welcome Jesus by the table at the end of the street.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -10286,9 +10338,16 @@
           "passage": "Luke 24 • John 20–21",
           "kind": "narration"
         },
-        "fa7d7155b708bd65": {
+        "7cb253341dd8aa1f": {
           "title": "Run to tell the disciples",
-          "text": "Mary recognized the risen Lord! Jesus sent her to tell His brothers He was ascending to His Father. She told them she had seen Him.",
+          "text": "Jesus sent Mary to His brothers. Take the news through the garden. The stepping stones are part of our game.",
+          "ref": "",
+          "passage": "Luke 24 • John 20–21",
+          "kind": "narration"
+        },
+        "645bab5c3e52ef4f": {
+          "title": "Tell the disciples",
+          "text": "Mary Magdalene found the disciples. Now she could tell them what she had seen and what Jesus had said.",
           "ref": "",
           "passage": "Luke 24 • John 20–21",
           "kind": "narration"
@@ -11161,30 +11220,23 @@
       ],
       "startMessage": "Philip, go south on the desert road! Catch up with the chariot ahead.",
       "cues": {
-        "f49103975fd74cfc": {
-          "title": "Listen to the official reading",
-          "text": "The Ethiopian official was reading about a sheep led to slaughter. Who was Isaiah describing?",
+        "7f7f6c0638a5971c": {
+          "title": "Run up to the reader",
+          "text": "The Spirit sent Philip to this chariot. The man in charge of the Ethiopian queen’s treasure was going home after worshiping in Jerusalem.",
           "ref": "",
           "passage": "Acts 8:26–40",
           "kind": "narration"
         },
-        "43107f8685cd3dd2": {
+        "6c54ff73b7bf8a1d": {
           "title": "Find the words from Isaiah",
-          "text": "The official was reading about a sheep led to slaughter. He asked Philip whether the prophet meant himself or someone else.",
+          "text": "The official read aloud. He was led like a sheep to the slaughter. Like a lamb before its shearer, he was silent.",
           "ref": "",
           "passage": "Acts 8:26–40",
           "kind": "narration"
         },
-        "91fa46b580ba6cf2": {
-          "title": "Explain the passage",
-          "text": "The official asked Philip to sit with him. Was the prophet speaking about himself or someone else?",
-          "ref": "",
-          "passage": "Acts 8:26–40",
-          "kind": "narration"
-        },
-        "d5f213937b22750f": {
-          "title": "Listen beside Philip",
-          "text": "Philip told him about Jesus. On the road ahead they would find water.",
+        "0d681f93c5703201": {
+          "title": "Start with Isaiah’s words",
+          "text": "The official invited Philip to sit beside him. He had a question about the man who suffered in silence.",
           "ref": "",
           "passage": "Acts 8:26–40",
           "kind": "narration"
@@ -11288,7 +11340,7 @@
         "maxZ": 36
       },
       "page": "world-8-4-basket.html",
-      "passage": "Acts 9:1–25",
+      "passage": "Acts 9:1–31",
       "connection": "The risen Jesus confronted Saul, who was led blind into Damascus. Later his friends lowered him in a basket to escape a murder plot. Our rope teamwork explores that escape; the basket puzzle did not convert him.",
       "memoryVerse": {
         "text": "Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.",
@@ -11372,18 +11424,11 @@
           "answer": 1
         }
       ],
-      "startMessage": "Saul cannot see! Walk up to him and lead him into Damascus.",
+      "startMessage": "As Saul’s companion, use Action by him. Lead him through the gate to Straight Street.",
       "cues": {
-        "2263a597addcbd06": {
-          "title": "Travel toward Damascus",
-          "text": "Saul planned to arrest followers of Jesus. Suddenly a light from heaven surrounded him.",
-          "ref": "",
-          "passage": "Acts 9:1–9",
-          "kind": "narration"
-        },
-        "81ac83ab73a345c3": {
-          "title": "Listen to Jesus",
-          "text": "Saul fell. Jesus asked why Saul persecuted him. When Saul stood up he could not see.",
+        "84b3c483e2d31f67": {
+          "title": "Take the letters toward Damascus",
+          "text": "Saul had letters from the high priest. He meant to bind men and women who followed Jesus and take them to Jerusalem. (Retold)",
           "ref": "",
           "passage": "Acts 9:1–9",
           "kind": "narration"
@@ -11428,7 +11473,7 @@
           "title": "Bible connection",
           "text": "The risen Jesus confronted Saul, who was led blind into Damascus. Later his friends lowered him in a basket to escape a murder plot. Our rope teamwork explores that escape; the basket puzzle did not convert him.",
           "ref": "",
-          "passage": "Acts 9:1–25",
+          "passage": "Acts 9:1–31",
           "kind": "explanation"
         },
         "2d3f46cb4a684d60": {
@@ -11522,8 +11567,8 @@
         {
           "id": "pray",
           "icon": "🙏",
-          "label": "Gather the believers to pray",
-          "total": 4
+          "label": "Join the prayer at Mary’s house",
+          "total": 1
         },
         {
           "id": "light",
@@ -11535,14 +11580,14 @@
         {
           "id": "knock",
           "icon": "🚪",
-          "label": "Bring Peter to Mary's gate",
+          "label": "Knock at the gate as Peter",
           "total": 1,
           "lockedUntil": "light"
         },
         {
           "id": "open",
           "icon": "🔓",
-          "label": "Open the gate for Peter!",
+          "label": "Answer the knock as Rhoda",
           "total": 1,
           "lockedUntil": "knock"
         }
@@ -11579,18 +11624,11 @@
           "answer": 1
         }
       ],
-      "startMessage": "Peter is in prison. Gather the believers to Mary's house to pray.",
+      "startMessage": "Play Rhoda. Press Action inside the ring to join the church in prayer.",
       "cues": {
-        "debc319c49334ea2": {
-          "title": "Hear what has happened",
-          "text": "Herod had James killed with a sword. Now Peter was in prison, guarded by soldiers.",
-          "ref": "",
-          "passage": "Acts 12:1–11",
-          "kind": "narration"
-        },
-        "fa0958be7e26551a": {
+        "15d101c79427e927": {
           "title": "Reach Mary’s house",
-          "text": "The church prayed earnestly for Peter. He was asleep between two soldiers.",
+          "text": "Herod killed James, John’s brother, with a sword. Peter was in prison. Many gathered to pray at the house of Mary, John Mark’s mother.",
           "ref": "",
           "passage": "Acts 12:1–11",
           "kind": "narration"
@@ -11736,7 +11774,7 @@
         {
           "id": "care",
           "icon": "🥣",
-          "label": "Care for Paul and Silas",
+          "label": "Wash Paul’s and Silas’s wounds",
           "total": 2
         }
       ],
@@ -11774,9 +11812,9 @@
       ],
       "startMessage": "Go to Paul and Silas. Stand by the music and sing along with Action.",
       "cues": {
-        "e4942d3347fa6c99": {
+        "08f95383f6f69621": {
           "title": "Call to the jailer",
-          "text": "The doors were open. Thinking the prisoners had fled, the jailer was about to take his life. Paul called out that everyone was there.",
+          "text": "The doors were open. Thinking the prisoners had fled, the jailer was about to take his life.",
           "ref": "",
           "passage": "Acts 16:25–34",
           "kind": "narration"

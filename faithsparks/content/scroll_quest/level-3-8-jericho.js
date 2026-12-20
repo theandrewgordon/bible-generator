@@ -227,11 +227,32 @@ const LEVEL = {
     const L = JER.LOOP, top = cz + L, bot = cz - L;
     JER.path = [[cx, top], [cx + L, top], [cx + L, bot], [cx - L, bot], [cx - L, top], [cx, top]];
     for (let i = 0; i < JER.path.length - 1; i++) JER.P += Math.hypot(JER.path[i + 1][0] - JER.path[i][0], JER.path[i + 1][1] - JER.path[i][1]);
-    for (let k = 0; k < 7; k++) {                                       // seven priests, seven trumpets
+    const priest=()=>{
       const m = api.storyPerson(0xece7d9,0xd7ccb4,1,{register:false,beard:true});
       const curve=new T.CatmullRomCurve3([[.08,1.2,.36],[-.06,1.1,.38],[.28,1.12,.48],[.45,1.27,.7]].map(v=>new T.Vector3(...v)));
       const horn=new T.Mesh(new T.TubeGeometry(curve,10,.085,6,false),api.texMat(0xbba06d,'wood'));m.add(horn);m.userData.horn=true;
-      api.add(m); JER.procession.push({ mesh: m, back: k * 1.5 });
+      return m;
+    };
+    for(let k=0;k<7;k++){
+      const m=priest();api.add(m);JER.procession.push({mesh:m,back:k*1.5});
+    }
+    if(window.SQJourney&&!LEVEL.excursion){
+      JER.parts=Array.from({length:4},(_,i)=>({name:'Priest '+(i+1),model:priest()}));
+      JER.notes=JER.parts.map(({model})=>{
+        const wave=new T.Mesh(new T.TorusGeometry(.31,.045,6,18),api.mat(0xffd453));
+        wave.visible=false;model.add(wave);return {wave,at:-10};
+      });
+      JER.practice=api.interact({x:0,z:0,r:6,vRange:3,priority:1,label:'Sound your ram’s horn',
+        available:()=>JER.marching&&api.taskCount('march')===0,
+        use:p=>LEVEL._horn(api,p,false)});
+      JER.signal=api.interact({x:JER.SHOUT[0],z:JER.SHOUT[1],r:6,vRange:4,priority:15,
+        label:'Blow the long blast',available:()=>!!JER.awaitHorn,
+        use(p){
+          if(!JER.awaitHorn)return;
+          JER.awaitHorn=false;LEVEL._horn(api,p,true);
+          JER.commandAt=api.time+1.3;
+        }});
+
     }
     const ark = new T.Group();
     const chest = new T.Mesh(new T.BoxGeometry(0.9, 0.7, 1.4), new T.MeshLambertMaterial({ color: 0xc9a653, emissive: 0x302409 })); chest.position.y = 1.35; ark.add(chest);
@@ -251,12 +272,16 @@ const LEVEL = {
     JER.collapseView=api.camZone({minX:0,maxX:0,minZ:0,maxZ:0,yaw:.22,height:14,back:26,focus:[0,1.5,-6],pull:.7});
     JER.shoutI = api.interact({
       x: JER.SHOUT[0], z: JER.SHOUT[1], r: 6, vRange: 4, label: 'Shout!', priority: 2,
-      can: (p) => (JER.shouted[p.slot] ? 'You shouted! Waiting for everyone…' : true),
+      can: p=>JER.shouted[p.slot]&&!JER.helpReady?'You shouted! Waiting for everyone…':true,
       use(p) {
+        if(!JER.shoutI.alive)return;
+        const help=JER.helpReady&&JER.shouted[p.slot];
         JER.shouted[p.slot] = true; api.sfx('coin');
         const ps = api.activePlayers(), left = ps.filter((q) => !JER.shouted[q.slot]);
-        if (left.length) { api.toast('📣 P' + (p.slot + 1) + ' shouted! Waiting for ' + left.map((q) => 'P' + (q.slot + 1)).join(', '), 2400); return; }
-        api.task('shout'); JER.shoutI.alive = false;
+        if(left.length&&!help){
+          if(JER.parts)JER.helpAt??=api.time+6;
+          api.toast('📣 P' + (p.slot + 1) + ' shouted! Waiting for ' + left.map((q) => 'P' + (q.slot + 1)).join(', '), 2400); return; }
+        JER.helpAt=null;api.task('shout'); JER.shoutI.alive = false;
         api.servant(p, 5, 'for trusting God!');
         JER.fallT = api.time; JER.shoutRing.visible = false;
         api.music(false);api.sfx('hit');
@@ -319,17 +344,65 @@ const LEVEL = {
   _seventhDay(api) {
     api.story([
       { art: '📯', title: 'The seventh day', connection:{passage:'Joshua 6:3–4, 15',text:'Six days: once each day. Seventh day: seven circuits. After one circuit, you may watch the rest.'}, text: 'And it came to pass on the seventh day, that they rose early about the dawning of the day, and compassed the city after the same manner seven times: only on that day they compassed the city seven times.', ref: 'Joshua 6:15' }
-    ], () => { JER.marching = true; api.toast('🤫 March with the priests and the ark, and keep quiet (Joshua 6:10). The march waits for everyone!', 4500); });
+    ], () => {
+      JER.marching=true;
+      if(JER.parts){
+        JER.cast=api.storyCast(JER.parts,{allowSwap:true,pose:()=>({grip:[[-.06,1.1,.38],[.28,1.12,.48]]})});
+        api.toast('You’re the priests! March by the ark. Press Action nearby to sound your horns.',4800);
+        return;
+      }
+      api.toast('🤫 March with the priests and the ark, and keep quiet (Joshua 6:10). The march waits for everyone!', 4500); });
   },
 
   _inside(p){return JER.fallT===undefined&&Math.abs(p.pos.x-JER.C[0])<JER.HALF-.75&&Math.abs(p.pos.z-JER.C[1])<JER.HALF-.75&&p.pos.y<3.6;},
+  _horn(api,p,long){
+    const i=JER.cast.actors.findIndex(a=>a.player===p);
+    if(i<0)return;
+    const note=JER.notes[i];
+    if(!long&&api.time-note.at<.45)return;
+    note.at=api.time;note.duration=long?1.3:.6;
+    api.ramHorn(i,long);
+  },
   _endMarch(api){
-    JER.marching=false;JER.shoutRing.visible=true;JER.shoutI.alive=true;if(JER.quickMarch)JER.quickMarch.remove();
+    JER.marching=false;JER.shoutRing.visible=true;JER.quickMarch?.remove();
+    if(JER.cast){
+      JER.awaitHorn=true;
+      api.toast('Seven circuits! Enter the gold ring and press Action for the long trumpet blast.',4200);
+    }else LEVEL._command(api);
+  },
+  _command(api){
+    if(JER.cast){
+      JER.cast.end();JER.cast=null;
+      JER.procession.slice(0,7).forEach(w=>w.mesh.visible=true);
+      JER.joshua.position.set(2,api.terrain(2,6),6);
+    }
+    JER.shoutI.alive=true;
     api.story([{art:'📯',text:'And it came to pass at the seventh time, when the priests blew with the trumpets, Joshua said unto the people, Shout; for the LORD hath given you the city.',ref:'Joshua 6:16'}],()=>api.toast('📣 Everyone stand in the golden ring and press Action to SHOUT!',4000));
   },
 
   update(api, dt) {
     jerAnimate(api,dt);
+    if(JER.cast){
+      const ark=JER.ark.mesh.position;
+      JER.practice.x=ark.x;JER.practice.z=ark.z;JER.practice.y=ark.y;
+      JER.cast.actors.forEach((a,i)=>{
+        // The children take places in the seven, never add extra trumpeters.
+        JER.procession[i].mesh.visible=!a.player;
+        const {wave,at,duration}=JER.notes[i],t=(api.time-at)/(duration||1);
+        wave.visible=t<1;
+        if(wave.visible){
+          const k=api.settings.gentle?.45:t;
+          wave.position.set(.46,1.27,.88+k);wave.scale.setScalar(.65+1.3*k);
+        }
+      });
+      if(JER.commandAt!=null&&api.time>=JER.commandAt){
+        JER.commandAt=null;LEVEL._command(api);return;
+      }
+    }
+    if(JER.helpAt!=null&&api.time>=JER.helpAt&&!JER.helpReady){
+      JER.helpReady=true;JER.shoutI.label='Shout for the team';
+      api.toast('Someone needs help? Press Action again to shout for the team.',3900);
+    }
     if(!JER.insideHinted&&api.activePlayers().some(LEVEL._inside)){JER.insideHinted=true;api.toast('Inside the wall? Climb the pale steps to the north wall, then jump back to the grass.',4200);}
     if(JER.quickMarch){const a=JER.ark.mesh.position;JER.quickMarch.x=a.x;JER.quickMarch.y=a.y;JER.quickMarch.z=a.z;}
 

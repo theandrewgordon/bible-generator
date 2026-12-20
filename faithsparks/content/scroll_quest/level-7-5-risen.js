@@ -262,6 +262,17 @@ const LEVEL = {
       [0, -14], [0, -24], [-2, -30], [13, 31, 3.2], [-12, -17.6, 3.6]]);
   },
 
+  onPlay(api){
+    if(!window.SQJourney||LEVEL.excursion)return;
+    RISEN.cast=api.storyCast(['Mary Magdalene','Joanna','Mary, mother of James','Woman from Galilee'].map((name,i)=>({
+      name,robe:[0x814060,0x4f6b8a,0x8a6d3a,0x4b6d47][i],scarf:[0xf1c9a0,0xece2c8,0xffefda,0xf9d480][i],
+      look:{beard:false,skin:0xac7048,age:i===2?'elder':undefined}
+    })),{allowSwap:true,pose:()=>({expression:RISEN.news?'wonder':'worry'})});
+  },
+  afterEpisode(){
+    RISEN.cast?.end();RISEN.cast=null;
+    RISEN.women.forEach(m=>m.visible=true);
+  },
   update(api, dt) {
     RISEN.elapsed+=dt;
     risenPoses(api,dt);
@@ -333,7 +344,8 @@ const LEVEL = {
       const bow=first?0:second?Math.min(1,Math.max(0,(t-i*.17)*1.2)):Math.max(0,1-t*.85);
       // The women keep the entrance in view and leave the linen visible.
       const place=[[-6.36,23.72,-2.31],[-5.45,23.03,-1.96],[-11.52,23.54,2.41]][i];
-      api.readingPose(m,{place,expression:first?'worry':'wonder',headPitch:.1+.56*bow,lean:.32*bow,turn:(i-1)*.13});
+      const player=RISEN.cast?.actors[i];
+      api.readingPose(player?.player?player.mesh:m,{place,expression:first?'worry':'wonder',headPitch:.1+.56*bow,lean:.32*bow,turn:(i-1)*.13});
     });
     RISEN.angels.forEach((g,i)=>{
       const show=second?Math.min(1,t*1.32):0;
@@ -483,7 +495,10 @@ function risenCity(api) {
 function risenPoses(api,dt) {
   const joy=!!RISEN.readNews,ps=api.activePlayers();
   if(joy&&!RISEN.womenGone&&ps.length&&ps.every(p=>p.pos.z<-12)){RISEN.womenGone=true;RISEN.women.forEach((m,i)=>{const[x,z]=RISEN.womenPlaces[i];m.position.set(x,api.terrain(x,z),z);m.rotation.y=Math.atan2(-x,-2);});}
-  RISEN.women.forEach(m=>api.posePerson(m,{dt,expression:joy?'wonder':'worry',headPitch:joy?0:.2}));
+  RISEN.women.forEach((m,i)=>{
+    if(RISEN.cast)m.visible=!RISEN.cast.actors[i].player;
+    api.posePerson(m,{dt,expression:joy?'wonder':'worry',headPitch:joy?0:.2});
+  });
   RISEN.angels.forEach((m,i)=>api.posePerson(m.userData.man,{dt,expression:'listen',grip:RISEN.news&&i===0?[null,[.44,.92,.32]]:null}));
   RISEN.disciples.forEach(m=>api.posePerson(m,{dt,expression:api.taskDone('tell')?'wonder':'worry',headPitch:api.taskDone('tell')?0:.06}));
   if(RISEN.guide)api.posePerson(RISEN.guide,{dt,expression:joy?'wonder':'calm'});

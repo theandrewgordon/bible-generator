@@ -90,12 +90,13 @@ const LEVEL = {
   build(api) {
     const T = api.THREE;
     const red = 0x9f1239;
+    PASS.live=!!window.SQJourney&&!LEVEL.excursion;
     PASS.houses = [];
     const house = (x, z, w, d, h, color) => { const b = api.box({ x, z, w, d, h, color: color || 0xc9b089 }); PASS.houses.push(b); return b; };
     // the blood on the two side posts and the upper door post (shown on the family's own door)
-    const marks = (x, zFront, top) => {
+    const marks = (x, zFront, top,record) => {
       [[-0.85, top / 2, 0.16, top], [0.85, top / 2, 0.16, top], [0, top, 1.9, 0.18]].forEach(([dx, y, w, h]) => {
-        const m = new T.Mesh(new T.BoxGeometry(w, h, 0.06), new T.MeshLambertMaterial({ color: 0x7f1d1d })); m.position.set(x + dx, y, zFront + 0.04); m.scale.x = 0.85; api.add(m);   // brushed on with hyssop (12:22)
+        const m = new T.Mesh(new T.BoxGeometry(w, h, 0.06), new T.MeshLambertMaterial({ color: 0x7f1d1d })); m.position.set(x + dx, y, zFront + 0.04); m.scale.x = 0.85; api.add(m);if(record){record.push(m);m.visible=false;}   // brushed on with hyssop (12:22)
       });
     };
 
@@ -142,14 +143,44 @@ const LEVEL = {
       grown.rotation.y = child.rotation.y = fx < 0 ? 0.9 : -0.9;
       const g = new T.Group(); grown.position.set(-0.45, 0, 0); child.position.set(0.5, 0, 0.2); g.add(grown); g.add(child);
       g.position.set(fx, api.terrain(fx, fz), fz); api.add(g);
-      PASS.families.push({ g, x: fx, z: fz, y: api.terrain(fx, fz), home: false, people: [grown, child] });
+      const family={g,x:fx,z:fz,y:api.terrain(fx,fz),home:false,people:[grown,child]};
+      PASS.families.push(family);
+      if(PASS.live){
+        family.door=[hx,hz+2.56];family.sign=[];
+        marks(hx,hz+2.55,2.3,family.sign);
+        const ring=family.ring=new T.Mesh(new T.RingGeometry(1.33,1.46,36),api.mat(0xf9cd62));
+        ring.position.set(fx,family.y+.12,fz);ring.rotation.x=-Math.PI/2;api.add(ring);
+        const labels=['Tell the family about the lamb','Show where to mark the door','Tell the family to stay inside'];
+        const replies=['We will prepare the Passover lamb.','Both doorposts and the beam above.','We will stay inside until morning.'];
+        api.interact({x:fx,z:fz,y:family.y,vRange:1.6,r:2.5,priority:12,label:labels[i],
+          use(){
+            if(family.home)return;
+            this.remove();ring.visible=false;family.home=true;family.enter=0;
+            api.task('home');api.refreshHUD();
+            const line='Family · Just for our game · '+replies[i];
+            api.toast(line,3600);
+            if(SQ.Speech.on())SQ.Speech.say(line);
+          }});
+      }
     });
 
     // --- the family's house: the blood on the door, as God said (Exodus 12:7) ---
     const [hx, hz] = PASS.HOUSE;
     house(hx, hz, 10, 6, 3.4);
     const door = new T.Mesh(new T.BoxGeometry(1.5, 2.2, 0.08), api.texMat(0x3f2a16, 'wood')); door.position.set(hx, 1.1, hz + 3.02); api.add(door);
-    marks(hx, hz + 3.02, 2.3);
+    PASS.sign=[];
+    marks(hx,hz+3.02,2.3,PASS.live?PASS.sign:null);
+    if(PASS.live){
+      const ring=PASS.ring=new T.Mesh(new T.RingGeometry(1.44,1.57,40),api.mat(0xf9cd62));
+      ring.rotation.x=-Math.PI/2;ring.position.set(0,.09,-27.4);ring.visible=false;api.add(ring);
+      api.interact({x:0,z:-27.4,r:2.45,y:0,vRange:1.6,priority:20,
+        label:'Join the family · Keep the Passover',available:()=>ring.visible,
+        use(){
+          if(!ring.visible)return;
+          this.remove();ring.visible=false;PASS.inside=true;
+          PASS.cast.end();PASS.cast=null;
+        }});
+    }
     const lamp = new T.PointLight(0xffb347, 0.9, 9, 2); lamp.position.set(hx, 2.6, hz + 4.2); api.add(lamp);
     // the Builder can make steps up to the roof (fragment 3)
     [[-6.4, -28.6, 1.2], [-6.4, -30.6, 2.3]].forEach(([x, z, top]) => PASS.steps.push(api.box({ x, z, w: 1.6, d: 1.6, h: 0.35, y: top - 0.35, hidden: true, color: 0xa0703c })));
@@ -195,8 +226,44 @@ const LEVEL = {
     LEVEL._dress(api);
   },
 
+  onPlay(api){
+    if(!PASS.live)return;
+    PASS.cast=api.storyCast([
+      {name:'Moses',robe:0x88402a,scarf:0xebcb84,look:{age:'elder',staff:true}},
+      {name:'Aaron',robe:0x436581,scarf:0xfed891,look:{age:'elder'}},
+      {name:'Elder 1',robe:0x6e4636,scarf:0xefdbb4,look:{age:'elder'}},
+      {name:'Elder 2',robe:0x437960,scarf:0xf1e581,look:{age:'elder'}}
+    ],{allowSwap:true});
+  },
+  playHint(){
+    if(!PASS.cast)return '';
+    return PASS.ring.visible?'Meet the family at the last house.':'Use Action by each family in a gold ring.';
+  },
+  episodeReady(){return !!PASS.inside;},
+  isComplete(api){
+    return PASS.live?!!PASS.departed:api.taskDone('home')&&api.taskDone('pack');
+  },
   update(api, dt) {
     LEVEL._poses(api, dt);
+    if(PASS.live){
+      for(const f of PASS.families){
+        if(!f.home||!f.g.visible)continue;
+        f.enter+=dt;
+        const t=SQ.state.gentleMotion?1:Math.min(1,Math.max(0,(f.enter-.75)*1.45));
+        f.g.position.set(f.x+(f.door[0]-f.x)*t,f.y,f.z+(f.door[1]-f.z)*t);
+        for(const m of f.people){
+          if(t>0)m.rotation.y=Math.PI;
+          api.posePerson(m,{dt,stride:t>0?.64:0,talking:t===0&&m===f.people[0]});
+        }
+        if(t===1){
+          f.g.visible=false;f.sign.forEach(m=>m.visible=true);api.sfx('door');
+        }
+      }
+      if(!PASS.inside&&!PASS.ring.visible&&api.taskDone('home')){
+        PASS.ring.visible=true;api.refreshHUD();
+      }
+      return;
+    }
     // families go in as someone runs past (Exodus 12:22: none go out until the morning)
     PASS.families.forEach((f) => {
       if (f.home) return;
@@ -221,6 +288,7 @@ const LEVEL = {
 
   /* ---------- presentation only: nothing here is solid, and no rule changes ---------- */
   afterEpisode(api){
+    PASS.departed=true;PASS.sign.forEach(m=>m.visible=true);api.refreshHUD();
     api.toast('Israel is leaving Egypt. Meet at the Bible by the family house.',4200);
   },
   _dress(api) {
@@ -245,8 +313,10 @@ const LEVEL = {
       person: neighbour, speaker: 'A neighbour', label: 'Talk with the neighbour',
       clue(api) {
         const t = PASS.things.find((x) => !x.got);
-        if (t) return { text: 'We leave tonight, in a hurry! The travel things are up on the roofs and in the yard.', at: [t.x, t.y + 1, t.z] };
+        if (t&&!PASS.live) return { text: 'We leave tonight, in a hurry! The travel things are up on the roofs and in the yard.', at: [t.x, t.y + 1, t.z] };
         const f = PASS.families.find((x) => !x.home);
+        if(f&&PASS.live)return {text:'Look for the families in gold rings. Speak to each one before nightfall.',at:[f.x,1,f.z]};
+        if(PASS.live)return {text:'Follow the lane to the family house. The gold ring is beside the door.',at:[0,1,-27.4]};
         if (f) return { text: 'Some families are still outside. Run past and tell them to go in and shut the door.', at: [f.x, f.y + 2, f.z] };
         return { text: 'Go home to the house with the blood on the door, and stay inside until morning.', at: [PASS.DOOR[0], 1.5, PASS.DOOR[1]] };
       }
@@ -254,8 +324,8 @@ const LEVEL = {
   },
 
   _poses(api, dt) {
-    PASS.families.forEach((f) => { if (f.g.visible) f.people.forEach((m) => api.posePerson(m, { dt, expression: 'listen' })); });
-    const inside = PASS.told;
+    PASS.families.forEach((f) => { if (f.g.visible&&!f.home) f.people.forEach((m) => api.posePerson(m, { dt, expression: 'listen' })); });
+    const inside = PASS.told||PASS.inside;
     (PASS.home || []).forEach((m) => { m.visible = !inside; if (!inside) api.posePerson(m, { dt, expression: 'calm' }); });
     if (PASS.neighbour) api.posePerson(PASS.neighbour, { dt, expression: 'calm' });
   },

@@ -5920,6 +5920,14 @@
     shownRef(ref) { return !!(S.shownRefs || {})[ref]; },
     sfx(n) { Audio.sfx(n); },
     refreshHUD(){renderHUD();},
+    ramHorn(voice=0,long=false){
+      // A breath, a rising attack and a quieter overtone. Uses the effects volume.
+      const f=[196,246.94,293.66,392][voice%4],length=long?2.1:.88;
+      Audio.noise(.07,.026);
+      Audio.tone(f*.89,.12,'triangle',.09,f);
+      Audio.tone(f,length,'triangle',.14,f*1.012,.07);
+      Audio.tone(f*2,length*.7,'sine',.045,f*2.02,.08);
+    },
     drumBeat(n){
       Audio.tone(166+22*n,.215,'sine',.13,65+n*7);
       Audio.tone(465+34*n,.048,'triangle',.055,153);
@@ -12641,7 +12649,11 @@
     if(anyPause&&S.phase!=='paused')S.pauseOwner=inputs.findIndex(i=>i&&i.pause);
     if(S.episode&&S.phase==='play'){
       if(anyPause)togglePause();
-      else {S.runTime=(S.runTime||0)+dt;S.episode.tick(dt,inputs);}
+      else {
+        // Read before joining so the button that adds a player cannot skip a reply.
+        checkJoins();
+        S.runTime=(S.runTime||0)+dt;S.episode.tick(dt,inputs);
+      }
       for(const k in pressedKeys)delete pressedKeys[k];
       return;
     }

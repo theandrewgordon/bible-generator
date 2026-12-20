@@ -224,6 +224,12 @@ const LEVEL = {
     const park = () => [-8 + Math.random() * 16, api.terrain(0, -71), -70 - Math.random() * 3];
     const arrive = (p) => {
       api.task('travellers');
+      if(SEA.cast&&api.taskDone('travellers')){
+        SEA.cast.end();SEA.cast=null;
+        SEA.moses.position.set(-2.6,api.terrain(-2.6,-66.4),-66.4);
+        SEA.moses.rotation.y=0;SEA.moses.visible=true;SEA.mosesAcross=true;
+        SEA.women[0].visible=true;
+      }
       api.servant(p, 4);
       // (the task board counts it: no pop-up)
     };
@@ -232,6 +238,36 @@ const LEVEL = {
       .forEach(([robe, scarf, small, x, z]) => SEA.travellers.push(api.follower({ x, z, kind: 'traveller', mesh: person(robe, scarf, small), deliverTo: deliver, parkAt: park, onDeliver: arrive })));
     [['sheep', -1, 8], ['goat', 1, 7], ['sheep', -6, -24], ['cow', 6, -28]]
       .forEach(([kind, x, z]) => SEA.travellers.push(api.follower({ x, z, kind, deliverTo: deliver, parkAt: park, onDeliver: arrive })));
+
+    if(window.SQJourney&&!LEVEL.excursion){
+      // Two members of an existing household. The optional search is a game detail.
+      const parent=SEA.travellers[2],child=SEA.travellers[3];
+      child.home.x=child.pos.x=-5;child.mesh.position.copy(child.pos);
+      SEA.search=[parent,child].map((f,i)=>{
+        f.listenAt=[f.pos.x,f.pos.z,0,-4];
+        f.pos.y=api.terrain(f.pos.x,f.pos.z);
+        const ring=new T.Mesh(new T.TorusGeometry(1.15,.08,6,24),api.mat(0xffcc4d));
+        ring.rotation.x=-Math.PI/2;ring.visible=false;api.add(ring);
+        const spot={f,ring,found:false};
+        spot.action=api.interact({x:f.pos.x,z:f.pos.z,y:f.pos.y,r:3,priority:20,
+          label:i?'Call the child':'Ask who is missing',
+          available:()=>ring.visible,
+          use(p){
+            if(spot.found||!ring.visible)return;
+            spot.found=true;ring.visible=false;api.bell(i);
+            f.listenAt=[i?-1:1,-4,0,-4];
+            if(SEA.search.every(s=>s.found)){
+              SEA.reunited=true;
+              api.toast('Together again! The family will cross with you.',3100);
+              for(const s of SEA.search){
+                api.puff(s.f.pos.x,s.f.pos.y+1,s.f.pos.z,0xffdc6b,5);
+                s.f.joyT=api.time;
+              }
+            }else api.toast(i?'My family is across the path! Look for the gold ring.':'My child is across the path! Look for the gold ring.',3500);
+          }});
+        return spot;
+      });
+    }
 
     // --- bundles to carry (one heavy kneading trough, Exodus 12:34) ---
     [[3, 16, false], [-6, 0, false], [6, -24, false], [-2, -48, true]].forEach(([x, z, heavy]) => {
@@ -404,6 +440,7 @@ const LEVEL = {
       person: elder, speaker: 'A family elder', label: 'Talk with the elder',
       clue(api) {
         if (!SEA.opened) return { text: 'Stand still and watch what the LORD will do.' };
+        if(SEA.search)return {text:'Walk through the dry passage. Families join as you pass. Gold rings mark a family you can help.',at:[0,1,-5]};
         const t = SEA.travellers.find((f) => f.state === 'idle');
         if (t) return { text: 'Tired families are resting on the seabed. Call them and lead them across to the far shore.', at: [t.pos.x, t.pos.y + 1.5, t.pos.z] };
         const b = SEA.bundles.find((x) => !x.delivered && !x.got && !x.holder);
@@ -437,20 +474,38 @@ const LEVEL = {
     if(window.SQJourney&&SEA.opened){
       // Whole households join on the way past. No one has to backtrack for livestock.
       const players=api.activePlayers();
+      if(SEA.search){
+        if(SEA.cast)SEA.women[0].visible=!SEA.cast.actors[1].player;
+        const z=Math.min(Infinity,...players.map(p=>p.pos.z));
+        // Calling a traveler normally also counts, even if a sibling used the other ring.
+        for(const s of SEA.search)if(s.f.state==='follow')s.found=true;
+        if(!SEA.joined?.has(1)&&SEA.search.every(s=>s.found))SEA.reunited=true;
+        const visible=z<=5&&z>-10&&!SEA.joined?.has(1)&&!SEA.reunited;
+        if(visible&&!SEA.spotted){
+          SEA.spotted=true;api.toast('Just for our game · Help a family find each other. Press Action at both gold rings, or keep crossing.',4700);
+        }
+        for(const s of SEA.search){
+          const {x,y,z}=s.f.pos;
+          s.ring.visible=visible&&!s.found&&s.f.state==='idle';
+          s.ring.position.set(x,y+.13,z);
+          Object.assign(s.action,{x,y,z});
+        }
+      }
       for(const [i,indices] of [[0,1,6,7],[2,3],[4,8,9],[5]].entries()){
         const family=indices.map(n=>SEA.travellers[n]);
-        const leader=players.find(p=>p.pos.z<=family[0].home.z+3);
+        const leader=players.find(p=>p.pos.z<=family[0].home.z+3||i===1&&SEA.reunited);
+        if(i===1&&SEA.search&&!SEA.reunited&&!players.some(p=>p.pos.z<=-10))continue;
         if(!leader)continue;
         for(const f of family)if(f.state==='idle'){f.state='follow';f.leader=leader;f.joyT=api.time;}
         SEA.joined??=new Set();
         if(!SEA.joined.has(i)){
-          SEA.joined.add(i);api.bell(i+1);
+          SEA.joined.add(i);api.bell(i%3);
           // Freeze input and hazards for the reverse shot. Restore the forward camera on dismiss.
           if(i===1&&!SEA.lookedBack){
             SEA.lookedBack=true;
             api.story([{scene:'behind',title:'Look behind you',text:'Pharaoh’s horses and chariots followed Israel into the sea. The LORD threw the army into confusion and troubled their wheels. (Exodus 14:23–25)'}]);
           }
-          api.toast(['A family is crossing with you!','The chariots are following! Keep moving.','The pillar came between the two camps.','The last family is with you. Reach the shore!'][i],2700);
+          if(i!==1||!SEA.reunited)api.toast(['A family is crossing with you!','The chariots are following! Keep moving.','The pillar came between the two camps.','The last family is with you. Reach the shore!'][i],2700);
         }
       }
     }
@@ -470,7 +525,17 @@ const LEVEL = {
         api.story([
           { art: '🌊', title: 'God parted the sea', text: 'And Moses stretched out his hand over the sea; and the LORD caused the sea to go back by a strong east wind all that night, and made the sea dry land, and the waters were divided.', ref: 'Exodus 14:21' },
           { art: '🚶', text: 'And the children of Israel went into the midst of the sea upon the dry ground: and the waters were a wall unto them on their right hand, and on their left.', ref: 'Exodus 14:22' }
-        ], () => api.toast('🤝 Help the tired families and pick up the bundles they dropped on the way. Keep moving: the pillar of cloud stands between you and the army.', 4500));
+        ], () => {
+          if(!SEA.search){api.toast('🤝 Help the tired families and pick up the bundles they dropped on the way. Keep moving: the pillar of cloud stands between you and the army.',4500);return;}
+          SEA.moses.visible=false;
+          SEA.cast=api.storyCast([
+            {name:'Moses',robe:0x7c5a3a,scarf:0xe7dcc2,look:{age:'elder',staff:true}},
+            {name:'Miriam',robe:0x9d174d,scarf:0xf3e7c8,look:{beard:false}},
+            {name:'Aaron',robe:0x315781,scarf:0xefe5da,look:{age:'elder'}},
+            {name:'Israelite',robe:0x237855,scarf:0xeed9ba}
+          ],{allowSwap:true});
+          api.toast('Lead the families as Moses and Miriam! Stay on the dry path. They’ll join you as you pass.',4200);
+        });
       }
     }
     // --- the chase: the army follows into the sea; the pillar of cloud stays between ---
@@ -555,6 +620,10 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length || !SEA.opened) return null;
+    if(SEA.search?.some(s=>s.found)&&!SEA.reunited){
+      const missing=SEA.search.find(s=>s.ring.visible);
+      if(missing)return [missing.f.pos.x,missing.f.pos.y+1.3,missing.f.pos.z];
+    }
     if(window.SQJourney)return [0,4,-69];
     if (ps.some((p) => p.holding)) return [SEA.SHORE[0], api.terrain(0, SEA.SHORE[1]) + 1, SEA.SHORE[1]];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length;

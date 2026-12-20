@@ -31,7 +31,7 @@ function egyptBlocked(ax, az, bx, bz) {
 
 const LEVEL = {
   id: '6-2',
-  bibleConnection: {"passage": "Matthew 2:13–23", "text": "God warned Joseph to flee with Mary and Jesus because Herod sought to kill the child. Herod’s cruel killing of Bethlehem’s boys is told in the story. Our shadow route and donkey packing imagine the family’s urgent journey."},
+  bibleConnection: {"passage": "Matthew 2:13–23", "text": "God warned Joseph to flee with Mary and Jesus because Herod sought to kill the child. Herod’s cruel killing of Bethlehem’s boys is told in the story. The lantern patrols and escape route are just for our game."},
   world: 'World 6-3',
   title: 'The Night Road to Egypt',
   town: true,                 // houses get doors, windows, awnings (engine house kit)
@@ -81,6 +81,7 @@ const LEVEL = {
   },
 
   onCallText() {                                                 // said once; after that they just come
+    if (EGYPT.live)return '';
     if (EGYPT.saidCall) return '';
     EGYPT.saidCall = true;
     return 'The donkey follows you, with Mary and the little child.';
@@ -112,36 +113,56 @@ const LEVEL = {
      [-3, 2, 6, 4, 3.2], [-9, -6, 6, 5, 3], [8, -8, 6, 6, 3.2], [-2, -12, 5, 3, 3], [-12, -18, 6, 5, 3], [10, -20, 6, 5, 3],
      [-4, -24, 5, 3, 3]].forEach(([x, z, w, d, h]) => house(x, z, w, d, h));
     const lamp = new T.PointLight(0xffd59e, 1.0, 9, 2); lamp.position.set(0, 2.4, 27.5); api.add(lamp);
-    const joseph = person(0x7c5a3a, 0xe7e5e4, 1, { beard: true, belt: 0x6b4a2b }); joseph.position.set(2.2, 0, 27); api.add(joseph); EGYPT.joseph = joseph;
+    EGYPT.live=!!window.SQJourney&&!LEVEL.excursion;
+    if(EGYPT.live){
+      // In the campaign the family leaves at once. The child stays in Mary's
+      // arms throughout, even if another controller connects or goes away.
+      const ring=EGYPT.ring=new T.Mesh(new T.RingGeometry(1.35,1.54,40),api.mat(0xffda72));
+      ring.rotation.x=-Math.PI/2;ring.position.set(1,.14,26);api.add(ring);
+      const shawl=EGYPT.shawl=new T.Group();
+      for(let i=-1;i<=1;i++){
+        const fold=new T.Mesh(new T.SphereGeometry(.23,12,8),api.mat(i?0xf5e5ce:0xdfbd87));
+        fold.position.set(i*.18,.04*i,0);fold.scale.y=1.08;shawl.add(fold);
+      }
+      shawl.position.set(0,.96,.45);
+      api.interact({x:1,z:26,r:2.45,priority:16,label:'Take Mary and Jesus out by night',
+        use(){
+          this.remove();ring.visible=false;api.task('pack');
+          api.toast('Go now! Wait in shadow until each lantern turns away. The patrols are just for our game.',4900);
+        }});
+    }else{
+      const joseph = person(0x7c5a3a, 0xe7e5e4, 1, { beard: true, belt: 0x6b4a2b }); joseph.position.set(2.2, 0, 27); api.add(joseph); EGYPT.joseph = joseph;
 
-    // --- the donkey, with Mary riding and holding the child (only Mary is shown) ---
-    const dk = new T.Group();
-    const beast = api.animalMesh('donkey'); dk.add(beast);                    // a round donkey with walking legs
-    const back = beast.userData.back || 1.08, up = back - 1.15 + 0.05;
-    const mary = person(0x1d4ed8, 0xe0e7ff, 0.75); mary.position.set(0, 1.15 + up, -0.1); dk.add(mary);
-    const shawl = new T.Mesh(new T.SphereGeometry(0.3, 10, 8), api.mat(0xe0e7ff)); shawl.scale.set(1, 0.7, 0.8); shawl.position.set(0, 1.85 + up, 0.2); dk.add(shawl);   // her shawl wrapped round the child
-    const packs = new T.Group(); packs.visible = false; dk.add(packs); EGYPT.packs = packs;
-    EGYPT.donkey = api.follower({ x: EGYPT.DONKEY0[0], z: EGYPT.DONKEY0[1], kind: 'donkey', mesh: dk,
-      deliverTo: { x: EGYPT.EXIT[0], z: EGYPT.EXIT[1], r: 3 },
-      parkAt: [EGYPT.EXIT[0], 0, EGYPT.EXIT[1] - 1.5],
-      onDeliver(p) {
-        api.task('road'); api.servant(p, 6, 'for keeping the little family safe!');
-        if (EGYPT.cd && !EGYPT.cd.over) { EGYPT.cd.stop(); api.activePlayers().forEach((q) => api.servant(q, 4, 'out before dawn!')); }
-      } });
-    EGYPT.donkey.callable = () => (api.taskDone('pack') ? true : 'Mary waits on the donkey. Pack the bundles first.');
-    EGYPT.donkey.state = 'parked';
-
-    // --- bundles to pack ---
-    [['food sack', 0xa16207, -3, 27], ['water skin', 0x7c2d12, -6, 22], ['gifts chest', 0xd4a017, 5, 21]].forEach(([name, col, x, z], k) => {
-      const m = new T.Mesh(name === 'gifts chest' ? new T.BoxGeometry(0.7, 0.45, 0.5) : new T.SphereGeometry(0.35, 10, 8), api.mat(col));
-      EGYPT.bundles.push(api.carryable({ x, z, mesh: m, name, to: 'the donkey',
-        deliverTo: { x: EGYPT.DONKEY0[0], z: EGYPT.DONKEY0[1], r: 2.2 },
+      // --- the donkey, with Mary riding and holding the child (only Mary is shown) ---
+      const dk = new T.Group();
+      const beast = api.animalMesh('donkey'); dk.add(beast);                    // a round donkey with walking legs
+      const back = beast.userData.back || 1.08, up = back - 1.15 + 0.05;
+      const mary = person(0x1d4ed8, 0xe0e7ff, 0.75); mary.position.set(0, 1.15 + up, -0.1); dk.add(mary);
+      const shawl = new T.Mesh(new T.SphereGeometry(0.3, 10, 8), api.mat(0xe0e7ff)); shawl.scale.set(1, 0.7, 0.8); shawl.position.set(0, 1.85 + up, 0.2); dk.add(shawl);   // her shawl wrapped round the child
+      const packs = new T.Group(); packs.visible = false; dk.add(packs); EGYPT.packs = packs;
+      EGYPT.donkey = api.follower({ x: EGYPT.DONKEY0[0], z: EGYPT.DONKEY0[1], kind: 'donkey', mesh: dk,
+        deliverTo: { x: EGYPT.EXIT[0], z: EGYPT.EXIT[1], r: 3 },
+        parkAt: [EGYPT.EXIT[0], 0, EGYPT.EXIT[1] - 1.5],
         onDeliver(p) {
-          api.task('pack'); api.servant(p, 3);
-          const b = new T.Mesh(new T.BoxGeometry(0.35, 0.35, 0.45), api.mat(col)); b.position.set(k === 1 ? 0.5 : -0.5, 1.1, -0.5 + k * 0.3); packs.add(b); packs.visible = true;
-          if (api.taskDone('pack')) LEVEL._go(api);   // (the task board counts the others: no pop-up)
-        } }));
-    });
+          api.task('road'); api.servant(p, 6, 'for keeping the little family safe!');
+          if (EGYPT.cd && !EGYPT.cd.over) { EGYPT.cd.stop(); api.activePlayers().forEach((q) => api.servant(q, 4, 'out before dawn!')); }
+        } });
+      EGYPT.donkey.callable = () => (api.taskDone('pack') ? true : 'Mary waits on the donkey. Pack the bundles first.');
+      EGYPT.donkey.state = 'parked';
+
+      // --- bundles to pack ---
+      [['food sack', 0xa16207, -3, 27], ['water skin', 0x7c2d12, -6, 22], ['gifts chest', 0xd4a017, 5, 21]].forEach(([name, col, x, z], k) => {
+        const m = new T.Mesh(name === 'gifts chest' ? new T.BoxGeometry(0.7, 0.45, 0.5) : new T.SphereGeometry(0.35, 10, 8), api.mat(col));
+        EGYPT.bundles.push(api.carryable({ x, z, mesh: m, name, to: 'the donkey',
+          deliverTo: { x: EGYPT.DONKEY0[0], z: EGYPT.DONKEY0[1], r: 2.2 },
+          onDeliver(p) {
+            api.task('pack'); api.servant(p, 3);
+            const b = new T.Mesh(new T.BoxGeometry(0.35, 0.35, 0.45), api.mat(col)); b.position.set(k === 1 ? 0.5 : -0.5, 1.1, -0.5 + k * 0.3); packs.add(b); packs.visible = true;
+            if (api.taskDone('pack')) LEVEL._go(api);   // (the task board counts the others: no pop-up)
+          } }));
+      });
+
+    }
 
     // --- Herod's soldiers with lanterns ---
     [[20, 12, 2.2], [11, 12, 2.6], [-1, 11, 2.0], [-15, 12, 2.4], [-27, 12, 2.2]].forEach(([z, amp, sp], i) => {
@@ -177,6 +198,28 @@ const LEVEL = {
     // (no challenge corner: the quiet night journey is the level)
   },
 
+  onPlay(api){
+    if(!EGYPT.live)return;
+    const mary=api.storyPerson(0x335d9d,0xddeaff,1,{beard:false,skin:0xb5794e,register:false});
+    mary.add(EGYPT.shawl);
+    EGYPT.cast=api.storyCast([
+      {name:'Joseph',robe:0x8e5b31,scarf:0xcbd4ba,look:{skin:0xa86b42}},
+      {name:'Mary',model:mary}
+    ],{allowSwap:true,companion(i,p){
+      if(i!==1)return null;
+      if(EGYPT.ring.visible)return [1.9,26.5];
+      const {x,z}=p.pos;
+      return egyptBlocked(x,z,x+.86,z+.59)?[x-.6,z]:[x+.86,z+.59];
+    },pose:i=>i===1?{grip:[[-.34,.93,.5],[.34,.97,.5]],expression:'worry'}:{expression:'listen'}});
+    LEVEL.finale.message='Jump onto a Bible page to finish together.';
+  },
+  playHint(){
+    if(!EGYPT.cast)return '';
+    return EGYPT.ring.visible?'Use Action by the house to leave.':'Stay outside the lantern beams. Go to the road beyond town.';
+  },
+  afterEpisode(){
+    EGYPT.cast?.end();EGYPT.cast=null;
+  },
   _go(api) {
     api.story([
       { art: '🫏', text: 'When he arose, he took the young child and his mother by night, and departed into Egypt:', ref: 'Matthew 2:14' }
@@ -205,6 +248,10 @@ const LEVEL = {
       });
     });
     LEVEL._watch(api, ps, seen, dt);
+    if(EGYPT.live&&api.taskDone('pack')&&!api.taskDone('road')&&
+      ps.some(p=>Math.hypot(p.pos.x-EGYPT.EXIT[0],p.pos.z-EGYPT.EXIT[1])<3.4)){
+      api.task('road');
+    }
   },
 
   // gentle: a soldier has to see you for most of a second (his cone turns orange: hide!) before you slip back
@@ -224,7 +271,7 @@ const LEVEL = {
     const back = EGYPT.CHECKS.filter((c) => c[1] > p.pos.z + 1).sort((a, b) => a[1] - b[1])[0] || EGYPT.CHECKS[0];
     p.pos.set(back[0], api.groundAt(back[0], back[1]), back[1]); p.vel.set(0, 0, 0); p.lastSafe.copy(p.pos);
     const d = EGYPT.donkey;
-    if (d.state === 'follow' && d.leader === p) { d.pos.set(back[0] - 1, api.groundAt(back[0], back[1]), back[1] + 1.6); d.mesh.position.copy(d.pos); }
+    if (d?.state === 'follow' && d.leader === p) { d.pos.set(back[0] - 1, api.groundAt(back[0], back[1]), back[1] + 1.6); d.mesh.position.copy(d.pos); }
     EGYPT.spotted++;
     api.sfx('bubble');
     api.toast('🏮 A soldier\'s lantern! You slipped back into the shadows. Wait for him to turn away.', 2600);
@@ -233,6 +280,7 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(EGYPT.live)return EGYPT.ring.visible?[1,1.5,26]:[EGYPT.EXIT[0],1.5,EGYPT.EXIT[1]];
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 2, held.deliverTo.z];
     if (!api.taskDone('pack')) { const b = EGYPT.bundles.find((it) => !it.delivered && !it.holder); return b ? [b.x, b.y + 1, b.z] : null; }
@@ -248,6 +296,10 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !EGYPT.done) {
         EGYPT.done = true;
+        if(EGYPT.live){
+          api.story([{art:'📜',text:LEVEL.ending.verse.text,ref:'Matthew 2:15'}],()=>{EGYPT.endT=api.time;});
+          return false;
+        }
         api.story([
           { art: '🏜️', title: 'Safe in Egypt', text: 'Joseph, Mary and the little child travelled all the way to Egypt. God kept them safe there.' },
           { art: '📜', text: 'And was there until the death of Herod: that it might be fulfilled which was spoken of the Lord by the prophet, saying, Out of Egypt have I called my son.', ref: 'Matthew 2:15' },
@@ -259,3 +311,10 @@ const LEVEL = {
     }
   }
 };
+
+// Follow the dream immediately at the house. The older standalone
+// challenge keeps its platform course and packing route.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.approach=false;
+  LEVEL.spawn=[-1.6,26];
+}

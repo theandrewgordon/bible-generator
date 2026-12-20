@@ -98,6 +98,7 @@ const LEVEL = {
   build(api) {
     const T = api.THREE;
     const F = WELL.FLOOR;
+    WELL.live=!!window.SQJourney&&!LEVEL.excursion;
     const person = (robe, scarf, s, o) => api.person(robe, scarf, s, o);   // friendly round townsfolk (engine)
     const camelMesh = (kneel) => api.animalMesh('camel', { kneel });     // friendly round camels (engine); resting ones fold their legs
     const wall = (x, z, w, d) => api.box({ x, z, w, d, h: 0.3 - (F - 0.5), y: F - 0.5, color: 0xa8a29e });   // stone walls, a low curb at the top
@@ -116,38 +117,69 @@ const LEVEL = {
     const beam = new T.Mesh(new T.BoxGeometry(2.6, 0.15, 0.15), api.mat(0x6b4f2a)); beam.position.set(0, F + 2.3, 1); api.add(beam);
     [-1.2, 1.2].forEach((dx) => { const post = new T.Mesh(new T.BoxGeometry(0.15, 2.3, 0.15), api.mat(0x6b4f2a)); post.position.set(dx, F + 1.15, 1); api.add(post); });
     const reb = person(0xbe185d, 0xfde68a); reb.position.set(-1.8, F, 2.4); api.add(reb); WELL.rebekah = reb;
+    if(WELL.live){
+      reb.visible=false;
+      const ring=WELL.ring=new T.Mesh(new T.RingGeometry(1.42,1.7,40),new T.MeshBasicMaterial({color:0xffbc23,toneMapped:false}));
+      ring.rotation.x=-Math.PI/2;ring.position.set(0,F+.09,1);api.add(ring);
+      api.interact({x:0,z:1,y:F,r:2.65,vRange:1.2,priority:16,label:'Draw water as Rebekah',
+        use(p){
+          this.remove();ring.visible=false;WELL.lead=p;WELL.cast.tick(0);
+          const ready=()=>{
+            WELL.sawWell=true;
+            WELL.jars.forEach(j=>j.mesh.visible=true);
+            api.toast('Rebekah kept drawing until all ten drank. Carry two jars in our game. Use the ramp or lift.',4600);
+          };
+          if(!api.storyPart('drink',ready))ready();
+        }});
+    }
 
     // --- water jars at the bottom of the well courtyard ---
     const jarMesh = (big) => { const g = new T.Group(); const j = new T.Mesh(new T.CylinderGeometry(big ? 0.38 : 0.28, big ? 0.5 : 0.38, big ? 0.95 : 0.7, 12), api.mat(big ? 0x9a3412 : 0xc2410c)); g.add(j); return g; };
-    [[-4, 4.4, false], [-3.8, -2.6, true], [-1, 4.8, false], [2.2, 4.8, false], [-1.8, -3, true]].forEach(([x, z, heavy]) => {
+    const jars=WELL.live?[[-3.9,-2.8,false],[4.4,1.2,false]]:[[-4, 4.4, false], [-3.8, -2.6, true], [-1, 4.8, false], [2.2, 4.8, false], [-1.8, -3, true]];
+    jars.forEach(([x, z, heavy]) => {
       WELL.jars.push(api.carryable({
         x, z, mesh: jarMesh(heavy), heavy, name: 'water jar', to: 'the camels\' trough',
         deliverTo: { x: WELL.TROUGH[0], z: WELL.TROUGH[1], r: 3 },
         onDeliver(p) {
           api.task('water');
           api.servant(p, 5, 'for serving thirsty camels!');
-          WELL.troughWater.scale.y = Math.min(1, api.taskCount('water') / 5); WELL.troughWater.visible = true;
+          WELL.troughWater.scale.y = Math.min(1, api.taskCount('water') / jars.length); WELL.troughWater.visible = true;
           // (the task board counts it: no pop-up)
         }
       }));
     });
 
+    if(WELL.live)for(const j of WELL.jars){
+      j.mesh.visible=false;
+      j.blocked=()=>WELL.sawWell||'Draw water at the gold ring first.';
+    }
     // --- the trough and the ten camels ---
     const [tx, tz] = WELL.TROUGH;
     api.box({ x: tx, z: tz - 1.6, w: 5, d: 1, h: 0.7, color: 0x78716c });
     WELL.troughWater = new T.Mesh(new T.BoxGeometry(4.6, 0.5, 0.6), new T.MeshLambertMaterial({ color: 0x3b82f6 }));
     WELL.troughWater.position.set(tx, 0.45, tz - 1.6); WELL.troughWater.visible = false; api.add(WELL.troughWater);
     const servant = person(0x4d7c0f, 0xf5f5f4, 1, { beard: 0x57534e, belt: 0x6b4a2b }); servant.position.set(tx + 3.4, api.terrain(tx + 3.4, tz), tz); api.add(servant);
-    [[-6, 15], [-3, 17], [3, 17], [6, 15], [-7, 19], [7, 19], [-4, 21]].forEach(([x, z]) => {
+    WELL.servant=servant;
+    const resting=[[-6,15],[-3,17],[3,17],[6,15],[-7,19],[7,19],[-4,21]];
+    const saddled=[[0,18.5],[4,21],[-1,22.5]];
+    if(WELL.live)saddled.push(resting.pop());
+    resting.forEach(([x, z]) => {
       const c = camelMesh(true); c.position.set(x, api.terrain(x, z), z); c.rotation.y = Math.atan2(tx - x, tz - z); api.add(c);
     });
-    [[0, 18.5], [4, 21], [-1, 22.5]].forEach(([x, z]) => {
+    saddled.forEach(([x, z]) => {
       const c = api.follower({
         x, z, kind: 'camel', mesh: camelMesh(false), ride: true, seat: 1.45, rideSpeed: 1.4,   // climb on and ride (Y), or call it to follow (B)
         deliverTo: { x: WELL.HOUSE[0], z: WELL.HOUSE[1] + 5, r: 3.2 },
         parkAt: (f) => { const i = WELL.camels.indexOf(f); return [WELL.HOUSE[0] + 4 + i * 1.6, api.terrain(0, WELL.HOUSE[1] + 4), WELL.HOUSE[1] + 4]; },
         onDeliver(p) {
+          if(WELL.live&&api.taskDone('camels'))return;
           api.task('camels');
+          if(WELL.live){
+            WELL.cast.end();WELL.cast=null;
+            for(const mount of WELL.camels)if(mount.state==='idle'){
+              mount.state='follow';mount.leader=p;
+            }
+          }
           api.servant(p, 4, 'for caring for the camels!');
           // (the task board counts it: no pop-up)
         }
@@ -170,6 +202,8 @@ const LEVEL = {
     // An imagined caravan helper explains the next task without requiring a particular role.
     const guide=api.person(0x47847b,0xe2cc99,.95,{beard:true});guide.position.set(-3.8,api.terrain(-3.8,12),12);api.add(guide);
     WELL.guide=api.conversation({person:guide,label:'Ask about the water jars',speaker:'A caravan helper',clue(){
+      if(WELL.live&&!WELL.sawWell)return {text:'Go down the ramp on the left. Use Action in the gold ring by the well.',at:[-7.8,1,7.5]};
+      if(WELL.live&&WELL.watered)return {text:'Ride one camel around the well and through the gate. One arrival counts for everyone.',at:[0,1,-16]};
       if(!api.taskDone('water')){const j=WELL.jars.find(j=>!j.delivered&&!j.holder);return j?{text:'Take a water jar up the ramp to the camels’ trough.',at:[j.x,j.y+1,j.z]}:{text:'Carry the jars to the camels’ trough.',at:[WELL.TROUGH[0],1.5,WELL.TROUGH[1]]};}
       const camel=WELL.camels.find(c=>c.state==='idle');return camel?{text:'The camels have water. Call them, or ride one, to the house.',at:[camel.pos.x,camel.pos.y+1,camel.pos.z]}:{text:'Guide the camels to the house ahead.',at:[WELL.HOUSE[0],2,WELL.HOUSE[1]+5]};
     }});
@@ -209,7 +243,37 @@ const LEVEL = {
     api.camZone({ minX: -10, maxX: 9, minZ: -5, maxZ: 8, yaw: 0, height: 13, back: 10, focus: [-2, WELL.FLOOR, 1], pull: 0.35 });
   },
 
+  onPlay(api){
+    if(!WELL.live)return;
+    WELL.cast=api.storyCast([
+      {name:'Rebekah',robe:0xbe185d,scarf:0xfde68a,look:{beard:false}},
+      ...[0x47847b,0xab6134,0x4258a3].map((robe,i)=>({name:'Young woman '+(i+1),robe,scarf:0xf5e8bb,look:{beard:false}}))
+    ],{allowSwap:true,assign(i,party){
+      if(!party.includes(WELL.lead))WELL.lead=party[0];
+      return i===0?WELL.lead:party.filter(p=>p!==WELL.lead)[i-1];
+    },pose:(i,p)=>p.holding?{grip:[[-.32,.83,.55],[.32,.83,.55]]}:{}});
+  },
+  playHint(){
+    if(!WELL.cast)return '';
+    if(!WELL.sawWell)return 'Go down the ramp. Action at the well.';
+    return WELL.watered?'Use Action at a saddle. Ride around the well.':'Carry water up the left ramp or right lift.';
+  },
   update(api, dt) {
+    if(WELL.live){
+      const rider=WELL.camels.find(c=>c.rider&&c.pos.z<9)?.rider;
+      if(rider)for(const c of WELL.camels)if(c.state==='idle'){
+        c.state='follow';c.leader=rider;
+      }
+      if(!WELL.watered&&api.taskDone('water')){
+        WELL.watered=true;
+        const ride=()=>{
+          WELL.camels.forEach(c=>c.state='idle');
+          api.toast('In our game, ride to the house. One camel can lead the caravan. Rebekah rode later, on the journey to Isaac.',5300);
+        };
+        if(!api.storyPart('family',ride))ride();
+      }
+      return;
+    }
     // reaching the bottom of the well: Rebekah's kindness
     if (!WELL.sawWell && api.activePlayers().some((p) => wellPit(p.pos.x, p.pos.z) && p.pos.y < WELL.FLOOR + 0.5)) {
       WELL.sawWell = true;
@@ -232,6 +296,7 @@ const LEVEL = {
     const ps = api.activePlayers();
     if (!ps.length) return null;
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
+    if(WELL.live&&!WELL.sawWell)return cz>6&&ps.every(p=>p.pos.y>-1)?[-7.8,1,7.5]:[0,WELL.FLOOR+1,1];
     if (!api.taskDone('water')) {
       const held = ps.find((p) => p.holding && WELL.jars.indexOf(p.holding) >= 0);
       if (held) return held.pos.y < -1 ? [-7.8, 1, 7] : [WELL.TROUGH[0], 2, WELL.TROUGH[1]];
@@ -262,3 +327,9 @@ const LEVEL = {
     }
   }
 };
+
+// Begin among the ten camels after the servant's prayer.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.approach=false;
+  LEVEL.spawn=[0,25];
+}

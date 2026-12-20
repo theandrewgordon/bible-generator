@@ -103,7 +103,7 @@ const LEVEL = {
     for(const x of [-18,16]){
       for(let n=0;n<7;n++){
         const z=Z-1.35-(6-n)*1.36;
-        api.box({x,z,w:3.6,d:1.37,h:.46*(n+1),color:n%2?0xbd8651:0xe1ab68,tex:'wood',house:false});
+        api.box({x,z,w:5.8,d:1.37,h:.46*(n+1),color:n%2?0xbd8651:0xe1ab68,tex:'wood',house:false});
       }
       const label=SQ.outing.sign(['Back to the city','Walk up the steps'],3.5);
       if(label){label.position.set(x,3,Z-6);api.add(label);}
@@ -153,6 +153,29 @@ const LEVEL = {
       });
       it.gap = k;
       WALL.stones.push(it);
+      if(window.SQJourney&&!LEVEL.excursion){
+        // Both players opt in. Stay on the city side so a pass cannot bypass the wall.
+        const ready=q=>q&&!q.bubble&&!q.carriedBy&&!q.carrying&&!q.riding&&!q.seat&&q.onGround&&q.pos.z>WALL.Z+.8;
+        const partner=q=>ready(q)&&q!==it.holder&&!q.holding&&ready(it.holder)&&
+          Math.hypot(q.pos.x-it.holder.pos.x,q.pos.z-it.holder.pos.z)<3.8&&Math.abs(q.pos.y-it.holder.pos.y)<4.7;
+        const offered=()=>it.offer===it.holder&&api.time<it.offerUntil;
+        it.pass=api.interact({x,z,y:top,r:3.85,vRange:4.8,priority:15,whileHolding:true,
+          available:p=>!!it.holder&&!it.delivered&&api.time>=(it.cooldown||0)&&
+            (it.holder===p?api.activePlayers().some(partner):offered()&&partner(p)),
+          label:p=>p===it.holder?(offered()?'Cancel stone pass':'Offer stone to a teammate'):'Take stone from P'+(it.holder.slot+1),
+          use(p){
+            if(!this.available(p))return;
+            if(it.holder===p){
+              it.offer=offered()?null:p;it.offerUntil=api.time+5;
+              if(it.offer)api.toast('A teammate can press Action beside you to take the stone.',2600);
+              return;
+            }
+            const giver=it.holder;
+            giver.holding=null;p.holding=it;it.holder=p;it.offer=null;it.cooldown=api.time+.7;
+            api.bell(0);api.bell(2,.14);
+            api.toast('P'+(giver.slot+1)+' passed to P'+(p.slot+1)+'! Head to the gap together.',2200);
+          }});
+      }
     });
     api.camZone({ minX: -21, maxX: -15, minZ: 1, maxZ: 10, yaw: 0.6, height: 9, back: 11, focus: [s0[0], 2, s0[1] + 2], pull: 0.4 });
     api.camZone({ minX: 9, maxX: 15, minZ: 1, maxZ: 10, yaw: -0.6, height: 9, back: 11, focus: [s2[0], 2, s2[1] + 2], pull: 0.4 });
@@ -190,7 +213,14 @@ const LEVEL = {
     // (no challenge corner: building and keeping watch is the whole level)
   },
 
-  // the first stone is set: the mocking begins (and the watch)
+  onPlay(api){
+    if(!window.SQJourney||LEVEL.excursion)return;
+    WALL.nehemiah.visible=false;
+    WALL.cast=api.storyCast(['Nehemiah','Trumpeter','Builder','Guard'].map((name,i)=>({
+      name,robe:[0x1e40af,0x845634,0x487c69,0x803945][i],scarf:0xfde68a
+    })),{allowSwap:true,pose:(i,p)=>p.holding?{grip:[[-.46,.93,.67],[.46,.93,.67]]}:{expression:'listen'}});
+    LEVEL.startMessage='Build as Nehemiah. Carry each stone to its gap. Stay and guard the fresh wall.';
+  },
   _mocking(api) {
     api.story([
       { art: '🦊', title: 'The mockers laughed', text: 'Now Tobiah the Ammonite was by him, and he said, Even that which they build, if a fox go up, he shall even break down their stone wall.', ref: 'Nehemiah 4:3' },
@@ -200,7 +230,7 @@ const LEVEL = {
 
   // a stone is set in a gap (wet mortar for a few seconds)
   _place(api, sec, p) {
-    sec.state = 'fresh'; sec.t = 0;
+    sec.state = 'fresh'; sec.t = 0;sec.shared=false;
     for(const q of api.activePlayers()){
       if(Math.abs(q.pos.x-sec.x)<2.05&&Math.abs(q.pos.z-WALL.Z)<1.28&&q.pos.y<3.6){
         q.pos.z=WALL.Z+1.65;q.vel.z=0;
@@ -225,6 +255,11 @@ const LEVEL = {
 
   update(api, dt) {
     const ps = api.activePlayers();
+    for(const it of WALL.stones)if(it.pass){
+      const p=it.holder;
+      if(!p||p!==it.offer||api.time>=it.offerUntil)it.offer=null;
+      if(p)Object.assign(it.pass,{x:p.pos.x,y:p.pos.y,z:p.pos.z});
+    }
     // new stones set after a while
     WALL.sections.forEach((sec) => {
       sec.neighbors?.forEach((m,i)=>{
@@ -236,10 +271,22 @@ const LEVEL = {
       });
       if (sec.state !== 'fresh') return;
       sec.t += dt;
+      if(WALL.cast){
+        const guards=ps.filter(p=>Math.hypot(p.pos.x-sec.x,p.pos.z-WALL.Z-1.6)<3.1&&p.onGround);
+        if(guards.length>=2){
+          sec.t+=dt*.65;
+          if(!sec.shared){sec.shared=true;api.toast('Two on watch! The builders can work faster.',2100);}
+        }
+        const progress=Math.min(1,sec.t/WALL.SET_TIME);
+        sec.ring.material.color.setRGB(1-progress*.65,.7+progress*.23,.15+progress*.24);
+      }
       sec.ring.material.opacity = 0.4 + Math.sin(api.time * 6) * 0.3;
       if (sec.t >= WALL.SET_TIME) {
         sec.state = 'set'; sec.ring.visible = false; sec.box.mesh.material.color.setHex(0xcdb98f);
         api.task('repair'); api.sfx('coin');
+        if(WALL.cast&&api.taskDone('repair')){
+          WALL.cast.end();WALL.cast=null;WALL.nehemiah.visible=true;
+        }
         if(sec.neighbors)api.toast(['The family can meet by the wall again.','The builders have cover to work here.','The watchman can return to his post.'][WALL.sections.indexOf(sec)],2600);
         ps.forEach((p) => api.servant(p, 2));
       }
@@ -255,7 +302,7 @@ const LEVEL = {
         if (mk.wait <= 0 && freshOnes.length) {
           mk.target = freshOnes.sort((a, b) => Math.abs(a.x - pos.x) - Math.abs(b.x - pos.x))[0];
           mk.state = 'go';
-          api.sfx('call');
+          if(WALL.cast)api.ramHorn(1,true);else api.sfx('call');
           if (!WALL.told.trumpet) { WALL.told.trumpet = true; api.toast('📯 The trumpet! ' + mk.name + ' is heading for the new stones. Go and keep watch!', 3000); }   // (after that the trumpet sound says it)
         }
         return;
@@ -281,6 +328,12 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    const outside=ps.find(p=>p.pos.z<WALL.Z-1&&p.pos.y<3.55);
+    if(outside){
+      const x=outside.pos.x<0?-18:16;
+      if(Math.abs(outside.pos.x-x)>1.9||outside.pos.y<.3)return [x,1,WALL.Z-10.6];
+      return [x,4.4,WALL.Z+.65];
+    }
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 2, held.deliverTo.z];
     const going = WALL.mockers.find((m) => m.state === 'go');

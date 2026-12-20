@@ -125,9 +125,11 @@ const LEVEL = {
     const person = (robe, scarf, s, o) => api.person(robe, scarf, s, o);   // friendly round townsfolk (engine)
 
     // --- Elijah (with his mantle) ---
-    const eli=api.storyPerson(0x886248,0xb29570,1,{age:'elder',beard:true});
+    VOICE.live=!!window.SQJourney&&!LEVEL.excursion;
+    const eli=api.storyPerson(0x886248,0xb29570,1,{age:'elder',beard:true,register:!VOICE.live});
     const mantle=new T.Mesh(new T.CylinderGeometry(.34,.5,.72,20,1,true,.65,Math.PI*2-1.3),api.texMat(0x68675d,'cloth',{side:T.DoubleSide}));mantle.position.set(0,.78,-.03);eli.userData.storyActor.body.add(mantle);VOICE.mantle=mantle;
-    VOICE.elijah = api.follower({ x: 0, z: 30, kind:'Elijah',noSquash:true,mesh:eli,
+    if(VOICE.live)VOICE.prophet=eli;
+    else VOICE.elijah = api.follower({ x: 0, z: 30, kind:'Elijah',noSquash:true,mesh:eli,
       deliverTo: { x: VOICE.TREE[0], z: VOICE.TREE[1], r: 2.6 },
       parkAt: [VOICE.TREE[0] + 0.8, api.terrain(0, 6), VOICE.TREE[1] - 0.6],
       onDeliver(p) {
@@ -145,7 +147,13 @@ const LEVEL = {
     [[0,1.8,0,1.4],[.8,1.5,.3,1],[-.7,1.6,-.2,1.1]].forEach(([dx,dy,dz,r])=>{const b=new T.Mesh(new T.SphereGeometry(r,14,10),new T.MeshLambertMaterial({color:0x6b8e4e,transparent:true}));b.position.set(dx,dy,dz);shade.add(b);});api.scenery(shade);VOICE.treeShade=shade;
     VOICE.treeView=api.camZone({minX:-7,maxX:7,minZ:1,maxZ:13,yaw:-.5,height:9,back:13,focus:[.8,.5,5.4],pull:.2});
     // the bread on hot stones and the jar of water
-    [['bread', 5, 9], ['water', -5, 4]].forEach(([kind, x, z]) => {
+    if(VOICE.live){
+      const ring=VOICE.restRing=new T.Mesh(new T.RingGeometry(1.6,1.8,40),api.mat(0xffd15a));
+      ring.position.set(0,api.terrain(0,8)+.08,8);ring.rotation.x=-Math.PI/2;api.add(ring);
+      api.interact({x:0,z:8,r:2.6,priority:16,label:'Rest as Elijah under the tree',use(p){
+        this.remove();ring.visible=false;VOICE.lead=p;VOICE.cast.tick(0);api.task('tree');
+      }});
+    }else [['bread', 5, 9], ['water', -5, 4]].forEach(([kind, x, z]) => {
       const g = new T.Group();
       if (kind === 'bread') { const b = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.14, 12), api.mat(0xd4a056)); g.add(b); }
       else { const j = new T.Mesh(new T.CylinderGeometry(0.22, 0.3, 0.6, 12), api.mat(0xa16207)); g.add(j); }
@@ -187,7 +195,16 @@ const LEVEL = {
     });
     voiceDress(api,top);
     VOICE.listenZone = api.zone({ x: cx, z: cz + 2, r: 2.6, time: 4, color: 0xe0f2fe, hidden: true,
-      onDone(helpers) { api.task('listen'); helpers.forEach((p) => api.servant(p, 5, 'for being still before God!')); } });
+      onDone(helpers) {
+        if(VOICE.live){
+          VOICE.lead=helpers[0];VOICE.cast.tick(0);
+          const leave=()=>{
+            VOICE.cast.end();VOICE.cast=null;api.task('listen');api.music(true);api.refreshHUD();
+          };
+          if(!api.storyPart('mantle',leave))leave();
+          return;
+        }
+        api.task('listen'); helpers.forEach((p) => api.servant(p, 5, 'for being still before God!')); } });
 
     // --- fragments ---
     // 1: the oasis pool (the Fisherman nets it)
@@ -216,11 +233,31 @@ const LEVEL = {
       .map(([x, z, y]) => (y !== undefined ? [x, z, y] : [x, z, api.terrain(x, z) + 1])));
     // camera: frame the cave on the mountain where Elijah listens
     VOICE.caveView=api.camZone({ minX: VOICE.CAVE[0] - 6, maxX: VOICE.CAVE[0] + 6, minZ: VOICE.CAVE[1] - 5, maxZ: VOICE.CAVE[1] + 7, yaw: 0.5, height: 10, back: 12, focus: [VOICE.CAVE[0], api.terrain(VOICE.CAVE[0], VOICE.CAVE[1]) + 1, VOICE.CAVE[1]], pull: 0.4 });
-    VOICE.conversation=api.conversation({person:eli,label:'Whisper with Elijah',speaker:'Elijah',available:()=>VOICE.quiet,clue(){
+    if(!VOICE.live)VOICE.conversation=api.conversation({person:eli,label:'Whisper with Elijah',speaker:'Elijah',available:()=>VOICE.quiet,clue(){
       return {text:VOICE.endT===undefined?'Gather beside the cave. The wind, earthquake and fire are over.':'God told me to return. I am not alone; Elisha will follow me as prophet.',at:[VOICE.CAVE[0],api.terrain(...VOICE.CAVE)+1,VOICE.CAVE[1]+2]};
     }});
   },
 
+  onPlay(api){
+    if(!VOICE.live)return;
+    VOICE.cast=api.storyCast([{name:'Elijah',model:VOICE.prophet}],{
+      allowSwap:true,assign(i,party){
+        if(!party.includes(VOICE.lead))VOICE.lead=party[0];
+        return VOICE.lead;
+      },pose:()=>({expression:VOICE.climbing?'listen':'worry',headPitch:VOICE.climbing?0:.21})});
+    LEVEL.finale.message='Jump onto a Bible page to finish together.';
+  },
+  afterEpisode(api){
+    api.task('food',2);VOICE.climbing=true;api.refreshHUD();
+    api.checkpoint({x:0,z:5,label:'Under the tree'});
+    api.toast('Climb the slope. Our route pictures the wind, earthquake and fire at Horeb.',4300);
+  },
+  playHint(){
+    if(!VOICE.cast)return '';
+    if(!VOICE.climbing)return 'Dodge the riders. Use Action by the tree.';
+    if(VOICE.quiet)return 'Stay in the light at the cave entrance.';
+    return 'Head uphill together. The extra climbers are just for our game.';
+  },
   _strength(api) {
     api.story([
       { art: '⛰️', text: 'And he arose, and did eat and drink, and went in the strength of that meat forty days and forty nights unto Horeb the mount of God.', ref: '1 Kings 19:8' }
@@ -232,7 +269,7 @@ const LEVEL = {
   },
 
   update(api, dt) {
-    voiceAct(api,dt);
+    if(!VOICE.live)voiceAct(api,dt);
     const ps = api.activePlayers();
     // messengers ride back and forth
     VOICE.riders.forEach((r) => {
@@ -275,7 +312,7 @@ const LEVEL = {
     if (what === 'wind') api.toast('🌬️ A great wind... but the LORD was not in the wind.', 3000);
     if (what === 'quake') api.toast('🌍 An earthquake... but the LORD was not in the earthquake.', 3000);
     if (what === 'fire') {
-      VOICE.quiet=true;VOICE.listenZone.show(true);api.music(false);
+      VOICE.quiet=true;VOICE.listenZone.show(true);api.music(false);api.refreshHUD();
       api.story([
         { art: '🌬️', text: 'And he said, Go forth, and stand upon the mount before the LORD. And, behold, the LORD passed by, and a great and strong wind rent the mountains, and brake in pieces the rocks before the LORD; but the LORD was not in the wind: and after the wind an earthquake; but the LORD was not in the earthquake:', ref: '1 Kings 19:11' }
       ], () => api.toast('🤫 After the fire, everything went quiet. Stand still by the cave and listen.', 4500));
@@ -287,6 +324,7 @@ const LEVEL = {
     if (!ps.length) return null;
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 1.5, held.deliverTo.z];
+    if(VOICE.live&&!VOICE.climbing)return [0,1.5,8];
     const e = VOICE.elijah;
     if (!api.taskDone('tree')) return e.state === 'follow' ? [VOICE.TREE[0], 1.5, VOICE.TREE[1]] : [e.pos.x, e.pos.y + 2, e.pos.z];
     if (!api.taskDone('food')) { const f = VOICE.food.find((it) => !it.delivered && !it.holder); return f ? [f.x, f.y + 1, f.z] : null; }
@@ -299,6 +337,13 @@ const LEVEL = {
     beacon: [VOICE.CAVE[0], 13, VOICE.CAVE[1] + 2],
     inZone(p) { return Math.hypot(p.pos.x - VOICE.CAVE[0], p.pos.z - (VOICE.CAVE[1] + 2)) < 6; },
     onUpdate(api, t) {
+      if(VOICE.live){
+        if(t>.45&&!VOICE.done){
+          VOICE.done=true;
+          api.story([{art:'🫂',title:'Jesus invites the weary',text:'Come unto me, all ye that labour and are heavy laden, and I will give you rest.',ref:'Matthew 11:28',connection:{passage:'Matthew 11:28',text:'Many years later, Jesus gave this invitation.'}}],()=>{VOICE.endT=api.time;});
+        }
+        return VOICE.endT!==undefined&&api.time-VOICE.endT>.6;
+      }
       if(!VOICE.gathered){const ps=api.players();if(!ps.length||!ps.every(p=>!p.bubble&&LEVEL.finale.inZone(p)))return false;VOICE.gathered=true;api.finishCaption(false,false);Object.assign(VOICE.caveView,{minX:-8,maxX:8,minZ:-42,maxZ:-29,yaw:.35,height:10,back:19,focus:[0,api.terrain(0,-37)+1,-36],pull:.3});}
       if (t > 0.5 && !VOICE.done) {
         VOICE.done = true;

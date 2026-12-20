@@ -7,9 +7,9 @@
  *   The hill path (z 24..-28) the donkey train walks down the winding path while someone is near it
  *                             (it waits for you); run ahead to clear the way: a gate latch, a stone,
  *                             planks over a gully, each up on a little ledge
- *   The meeting   (0, -32)    Abigail meets David and asks for peace (told on cards)
- * Nobody fights: David's anger and the danger stay in the story cards. The peacemaker is Abigail; the
- * players help her provisions get there.
+ *   The meeting   (0, -32)    Abigail meets David and asks for peace
+ * In the campaign, ride as Abigail, appeal for mercy and play David's reply.
+ * The standalone chapter keeps its original story cards.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
 
@@ -139,7 +139,29 @@ const LEVEL = {
       api.add(g); ABI.donkeys.push(g);
     }
     { const pack = ABI.loads[2]; ABI.loads.push(pack); }               // (the fourth load goes on the last donkey too)
+    ABI.live=!!window.SQJourney&&!LEVEL.excursion;
+    if(ABI.live){
+      const f=ABI.mount=api.follower({x:-2,z:24,kind:'donkey',ride:true,call:false,waitForRider:true,
+        rideWhen:()=>api.taskDone('load')||'Pack the food first.'});
+      const ride=f.rideInter.use;
+      f.rideInter.label='Ride as Abigail';
+      f.rideInter.use=p=>{
+        ride(p);
+        if(p.riding===f){ABI.lead=p;ABI.cast.tick(0);api.refreshHUD();}
+      };
+      const ring=ABI.ring=new T.Mesh(new T.RingGeometry(1.8,2,48),api.mat(0xffcf55));
+      ring.rotation.x=-Math.PI/2;ring.position.set(0,H(0,-31)+.05,-31);ring.visible=false;api.add(ring);
+      ABI.appeal=api.interact({x:0,z:-31,y:H(0,-31),r:2.65,vRange:1.5,priority:21,
+        label:'Be Abigail · Meet David',available:()=>ring.visible,
+        use(p){
+          if(!ring.visible)return;
+          if(f.rider)SQ._dismount(f.rider);
+          ABI.lead=p;ABI.cast.tick(0);ABI.meeting=true;ring.visible=false;
+          f.rideInter.remove();this.remove();api.refreshHUD();
+        }});
+    }else{
     const abigail = api.person(0x0e7490, 0xfde68a, 1, { belt: true }); api.add(abigail); ABI.abigail = abigail;
+    }
 
     // --- the way down: three things to clear, each reached from a little ledge ---
     const block = (name, x, z, mk, lx, lz, label, verb) => {
@@ -168,7 +190,7 @@ const LEVEL = {
     });
 
     // --- David and his men below (the meeting) ---
-    const david = api.person(0x7f1d1d, 0xe7e5e4, 1.05, { beard: 0x7c4a1e, band: true }); david.position.set(0, H(0, -35), -35); david.rotation.y = 0; api.add(david);
+    const david = ABI.david = api.person(0x3f774c, 0xd59c4b, 1.05, { beard: 0x7c4a1e, band: true }); david.position.set(0, H(0, -35), -35); david.rotation.y = 0; api.add(david);
     for (let i = 0; i < 7; i++) { const m = api.crowdPerson(i + 70, [0x57534e, 0x44403c, 0x78350f][i % 3], 0xd6d3d1); const x = -6 + i * 2, z = -37.5 - (i % 2); m.position.set(x, H(x, z), z); api.add(m); }
 
     // --- fragments ---
@@ -197,13 +219,47 @@ const LEVEL = {
 
   _place(api) {
     ABI.donkeys.forEach((g, i) => { const q = abiAt(ABI.s - 2 - i * 2.4); g.position.set(q[0], api.terrain(q[0], q[1]), q[1]); g.rotation.y = q[2]; });
+    if(ABI.live){
+      // Stage the packs in separate places before the first turn of the path.
+      ABI.donkeys.forEach((g,i)=>{
+        const behind=2+i*2.4-ABI.s;
+        if(behind>0)g.position.set(0,api.terrain(0,24+behind),24+behind);
+      });
+      return;
+    }
     const q = abiAt(ABI.s); ABI.abigail.position.set(q[0], api.terrain(q[0], q[1]), q[1]); ABI.abigail.rotation.y = q[2];
   },
 
+  onPlay(api){
+    if(!ABI.live)return;
+    ABI.cast=api.storyCast([
+      {name:'Abigail',robe:0x0e7490,scarf:0xfde68a,look:{beard:false}},
+      ...[0x706243,0x465687,0x865154].map((robe,i)=>({name:'Servant '+(i+1),robe,scarf:0xf5dfba}))
+    ],{allowSwap:true,assign(i,party){
+      if(!party.includes(ABI.lead))ABI.lead=party[0];
+      return i?party.filter(a=>a!==ABI.lead)[i-1]:ABI.lead;
+    },pose:(i,p)=>({expression:'listen',grip:p.riding?[[-.27,.74,.42],[.27,.74,.42]]:null})});
+    LEVEL.finale.message='Jump onto a Bible page to finish together.';
+  },
+  episodeReady(){return !!ABI.meeting;},
+  afterEpisode(api){
+    ABI.finished=true;ABI.cast?.end();ABI.cast=null;
+    ABI.david.visible=false;api.refreshHUD();
+  },
+  playHint(){
+    if(!ABI.cast)return '';
+    if(ABI.ring.visible)return 'Use Action in the gold ring to speak to David.';
+    if(!ABI.saidReady)return 'Abigail and her servants · Pack the provisions.';
+    if(ABI.waiting||ABI.readyToWalk===false)return 'Bring everyone near the donkeys.';
+    return ABI.mount.rider?'Get down with Action to work the levers.':'Walk with the packs or ride the saddled donkey.';
+  },
   update(api, dt) {
     if (!ABI.saidReady && api.taskDone('load')) {
       ABI.saidReady = true;
-      api.toast('🫏 The donkeys are loaded! They wait for the family. Stay beside them while a teammate scouts ahead to clear the way.', 4500);
+      if(ABI.live){
+        api.toast('Ride the saddled donkey or walk beside the packs. Stop at each ledge.',4500);
+        api.refreshHUD();
+      }else api.toast('🫏 The donkeys are loaded! They wait for the family. Stay beside them while a teammate scouts ahead to clear the way.', 4500);
     }
     if (api.taskDone('load') && ABI.s < ABI.len) {
       const lead = abiAt(ABI.s);
@@ -216,10 +272,24 @@ const LEVEL = {
         return p.bubble || (!beside && !scouting);
       });
       if (waiting.length && !ABI.saidWait) { ABI.saidWait = true; api.toast('🫏 The donkeys wait for the family. Bring everyone along, or help a teammate out of a bubble.', 3500); }
+      const wasWaiting=ABI.waiting;
       ABI.waiting = waiting.length > 0;
+      if(ABI.live&&wasWaiting!==ABI.waiting)api.refreshHUD();
+      if(ABI.live&&ABI.readyToWalk!==near){
+        ABI.readyToWalk=near;
+        api.refreshHUD();
+      }
       const stop = ABI.blocks.filter((b) => !b.open && b.s > ABI.s - 0.01).reduce((m, b) => Math.min(m, b.s - 2.2), ABI.len);
       if (near && !ABI.waiting && ABI.s < stop) ABI.s = Math.min(stop, ABI.s + dt * 2.6);
       LEVEL._place(api);
+    }
+    if(ABI.live&&!ABI.meeting&&api.taskDone('way')&&ABI.s>=ABI.len-.1){
+      if(!ABI.ring.visible){
+        ABI.ring.visible=true;ABI.waiting=false;
+        api.toast('David is ahead! Meet him at the gold ring.',4000);api.refreshHUD();
+      }
+      const rider=ABI.mount.rider;
+      if(rider&&Math.hypot(rider.pos.x,rider.pos.z+31)<3)SQ._dismount(rider);
     }
   },
 
@@ -229,13 +299,16 @@ const LEVEL = {
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const g = ABI.goods.filter((it) => !it.got).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     if (g) return [g.x, g.y + 1, g.z];
+    if(ABI.live&&ABI.s<ABI.len-.1&&(!ABI.readyToWalk||ABI.waiting)){
+      const q=abiAt(ABI.s);return [q[0],api.terrain(q[0],q[1])+1.8,q[1]];
+    }
     const b = ABI.blocks.find((k) => !k.open);
     if (b) return [b.inter.x, b.inter.y + 1, b.inter.z];
     if (ABI.s < ABI.len - 0.1) { const q = abiAt(ABI.s); return [q[0], api.terrain(q[0], q[1]) + 2, q[1]]; }
     return [ABI.MEET[0], 1.5, ABI.MEET[1]];
   },
 
-  isComplete(api) { return api.taskDone('load') && api.taskDone('way') && ABI.s >= ABI.len - 0.1; },
+  isComplete(api) { return (!ABI.live||ABI.finished) && api.taskDone('load') && api.taskDone('way') && ABI.s >= ABI.len - 0.1; },
 
   finale: {
     message: '🤝 Everyone come down to where Abigail meets David.',

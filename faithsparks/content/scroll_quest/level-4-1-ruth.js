@@ -25,6 +25,7 @@ const RUTH = {
 
 const LEVEL = {
   id: '4-1',
+  playHint(){return RUTH.reply;},
   bibleConnection: {"passage": "Ruth 2–4", "text": "Ruth gleaned to feed Naomi, and Boaz showed kindness and later acted as a redeemer. Their family line led to David and Jesus. Our field crossings and harvest bridge are imagined ways to explore that care."},
   world: 'World 4-1',
   title: 'Ruth\'s Harvest',
@@ -140,7 +141,7 @@ const LEVEL = {
       return b;
     };
     [[-2, 36], [5, 31], [-6, 26], [2, 15], [-7, 9], [6, -6], [-5, -12], [3, -26]].forEach(([x, z]) =>
-      RUTH.handfuls.push(api.gatherable({ x, z, mesh: handful(), task: 'glean', onGet(p) { api.servant(p, 2); } })));
+      RUTH.handfuls.push(api.gatherable({ x, z, mesh: handful(), task: 'glean', onGet(p) { RUTH.takePart(p); api.servant(p, 2); } })));
     api.armor('belt', 0, 38);
 
     // --- the irrigation channels (hop over; the Fisherman can wade) ---
@@ -164,7 +165,7 @@ const LEVEL = {
     const tie = new T.Mesh(new T.CylinderGeometry(0.12, 0.2, 0.22, 8), api.mat(0x7c4a1e)); tie.position.y = 0.42; sack.add(tie);
     RUTH.ephah = api.carryable({ x: RUTH.FLOOR[0] + 1, z: RUTH.FLOOR[1], mesh: sack, name: 'barley (an ephah)', to: 'Naomi',
       deliverTo: { x: RUTH.NAOMI[0], z: RUTH.NAOMI[1], r: 2.4 },
-      onDeliver(p) { api.task('home'); api.servant(p, 6, 'for bringing food home!'); } });
+      onDeliver(p) { RUTH.homecoming(); api.task('home'); api.servant(p, 6, 'for bringing food home!'); } });
     RUTH.ephah.blocked = () => 'The barley beaten out on the threshing floor. Glean the field first.';
     RUTH.ephah.mesh.visible = false;
     RUTH.house = api.box({ x: 0, z: -35, w: 9, d: 5, h: 3.2, color: 0xd1bb92 });
@@ -230,9 +231,68 @@ const LEVEL = {
 
     api.leaves([[0, 40], [0, 33], [-3, 29], [0, 23], [0, 17], [-3, 12], [0, 5], [0, 2], [0, -0.8, 1], [-2, -6, 2], [2, -10, 2], [0, -14, 2], [0, -18], [0, -22]]);
     LEVEL._dress(api);
+    LEVEL._harvest(api);
+  },
+
+  _harvest(api){
+    const R=RUTH,T=api.THREE;
+    const meal=new T.Group();
+    const bowl=new T.Mesh(new T.CylinderGeometry(.23,.14,.13,12),api.mat(0x884824));
+    meal.add(bowl);
+    for(let i=0;i<9;i++){
+      const grain=new T.Mesh(new T.SphereGeometry(.061,6,4),api.mat(i%2?0xe3b358:0xffdf86));
+      grain.position.set(.14*Math.sin(i*2.4),.09+(i%3)*.023,.14*Math.cos(i*2.4));meal.add(grain);
+    }
+    R.meal=meal;R.boaz.userData.storyActor.hands[0].add(meal);
+    meal.position.set(0,-.03,.22);
+    R.say=(text,seconds=5)=>{
+      R.reply=text;R.until=api.time+seconds;
+      if(SQ.Speech.on())SQ.Speech.say(text);
+      api.refreshHUD();
+    };
+    R.takePart=p=>{
+      if(R.cast||api.taskDone('home'))return;
+      R.lead=p;
+      R.ruth.userData.storyActor.body.rotation.x=0;
+      R.cast=api.storyCast([{name:'Ruth',model:R.ruth},
+        ...[0x796342,0x417774,0x924359].map((robe,i)=>({name:'Reaper '+(i+1),robe,scarf:0xf8dfad}))],{
+        allowSwap:true,
+        assign(i,party){
+          if(party.length&&!party.includes(R.lead))R.lead=party[0];
+          return i?party.filter(a=>a!==R.lead)[i-1]:party.find(a=>a===R.lead);
+        },
+        pose:(i,a)=>({expression:'calm',headPitch:a.holding?.18:0})
+      });
+      R.say('P'+(p.slot+1)+' plays Ruth · Glean behind the reapers. Meet Boaz in blue by the first canal.');
+    };
+    api.interact({x:R.BOAZ[0],z:R.BOAZ[1],r:3.5,priority:18,
+      label:'Eat with Boaz · Save some for Naomi',
+      available:()=>R.metBoaz&&!R.savedMeal&&!api.taskDone('home'),
+      use(p){
+        R.takePart(p);
+        R.savedMeal=true;
+        R.ruth.userData.storyActor.hands[1].add(meal);
+        R.boaz.userData.storyActor.talkUntil=api.time+4;
+        R.say('Boaz invited Ruth to eat. She ate until she was full and kept some roasted grain for Naomi. · Ruth 2:14');
+      }});
+    R.homecoming=()=>{
+      R.cast?.end();R.cast=null;
+      R.station=3;R.ruth.visible=true;
+      R.ruth.position.set(1.8,api.terrain(1.8,-31.4),-31.4);R.ruth.rotation.y=-1.4;
+      if(R.savedMeal)R.naomi.userData.storyActor.hands[0].add(meal);
+      R.naomi.userData.storyActor.talkUntil=api.time+5;
+      R.say(R.savedMeal?'Naomi · You saved food for me too! Where did you glean today?':'Naomi · Where did you glean today? Bless the man who noticed you!');
+      R.answerAt=api.time+4;
+    };
   },
 
   update(api, dt) {
+    if(api.time>RUTH.until)RUTH.reply='';
+    if(api.time>=RUTH.answerAt){
+      RUTH.answerAt=undefined;
+      RUTH.ruth.userData.storyActor.talkUntil=api.time+4;
+      RUTH.say('Ruth · His name is Boaz.  Naomi · He is one of our close relatives! · Ruth 2:19–20');
+    }
     RUTH.store.visible=api.taskDone('home');
     if (RUTH.bridgeOpen && RUTH.bridgeT < 0.18) {
       RUTH.bridgeT = Math.min(0.18, RUTH.bridgeT + dt);
@@ -245,7 +305,7 @@ const LEVEL = {
     }
     if (!RUTH.bridgeOpen && RUTH.bridgeFragment.shadow) RUTH.bridgeFragment.shadow.visible = false;
     LEVEL._poses(api, dt);
-    if (!RUTH.metBoaz && api.near(RUTH.BOAZ[0], RUTH.BOAZ[1], 3.6).length) {
+    if (!RUTH.metBoaz && !api.taskDone('home') && api.near(RUTH.BOAZ[0], RUTH.BOAZ[1], 3.6).length) {
       RUTH.metBoaz = true; RUTH.boaz.userData.storyActor.talkUntil = api.time + 6;
       api.story([
         { scene: 'boaz', art: '🧔', title: 'Boaz is kind to Ruth', text: 'The LORD recompense thy work, and a full reward be given thee of the LORD God of Israel, under whose wings thou art come to trust.', ref: 'Ruth 2:12' }
@@ -350,16 +410,18 @@ const LEVEL = {
     });
     const R = RUTH.ruth; if (!R) return;
     const ps = api.activePlayers();
-    if (RUTH.station < 2 && ps.length && ps.every((p) => p.pos.z < RUTH.stations[RUTH.station][1] - 12)) RUTH.station++;   // well behind everyone (off screen): she goes on ahead
-    if (RUTH.station < 3 && api.taskDone('glean') && ps.length && ps.every((p) => p.pos.z < -18)) RUTH.station = 3;     // home with Naomi
-    const [sx, sz] = RUTH.stations[RUTH.station];
-    if (R.position.x !== sx || R.position.z !== sz) { R.position.set(sx, api.terrain(sx, sz) + (sz < -2 && sz > -16 ? 2 : 0), sz); R.rotation.y = RUTH.station === 3 ? 0.3 : Math.PI * 0.85; }
-    const a = R.userData.storyActor;
-    if (RUTH.station === 3) { a.body.rotation.x += (0 - a.body.rotation.x) * Math.min(1, dt * 4); api.posePerson(R, { dt, expression: 'calm', cheer: api.taskDone('home') && t % 6 < 2 }); }
-    else {
-      a.body.rotation.x += (0.5 - a.body.rotation.x) * Math.min(1, dt * 4); a.head.rotation.x = 0.35;
-      a.arms[1].rotation.x = -0.4 - Math.max(0, Math.sin(t * 1.6)) * 0.9; a.arms[1].rotation.z = 0.1;   // reaching down to pick up stalks
-      a.arms[0].rotation.x = -1.0; a.arms[0].rotation.z = -0.25;
+    if(!RUTH.cast){
+      if (RUTH.station < 2 && ps.length && ps.every((p) => p.pos.z < RUTH.stations[RUTH.station][1] - 12)) RUTH.station++;   // well behind everyone (off screen): she goes on ahead
+      if (RUTH.station < 3 && api.taskDone('glean') && ps.length && ps.every((p) => p.pos.z < -18)) RUTH.station = 3;     // home with Naomi
+      const [sx, sz] = RUTH.stations[RUTH.station];
+      if (R.position.x !== sx || R.position.z !== sz) { R.position.set(sx, api.terrain(sx, sz) + (sz < -2 && sz > -16 ? 2 : 0), sz); R.rotation.y = RUTH.station === 3 ? 0.3 : Math.PI * 0.85; }
+      const a = R.userData.storyActor;
+      if (RUTH.station === 3) { a.body.rotation.x += (0 - a.body.rotation.x) * Math.min(1, dt * 4); api.posePerson(R, { dt, expression: 'calm', cheer: api.taskDone('home') && t % 6 < 2 }); }
+      else {
+        a.body.rotation.x += (0.5 - a.body.rotation.x) * Math.min(1, dt * 4); a.head.rotation.x = 0.35;
+        a.arms[1].rotation.x = -0.4 - Math.max(0, Math.sin(t * 1.6)) * 0.9; a.arms[1].rotation.z = 0.1;   // reaching down to pick up stalks
+        a.arms[0].rotation.x = -1.0; a.arms[0].rotation.z = -0.25;
+      }
     }
     if (RUTH.boaz) api.posePerson(RUTH.boaz, { dt, expression: RUTH.metBoaz ? 'calm' : 'listen' });
     if (RUTH.naomi) api.posePerson(RUTH.naomi, { dt, expression: api.taskDone('home') ? 'wonder' : 'worry', cheer: api.taskDone('home') && t % 7 < 2.5 });

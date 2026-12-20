@@ -308,6 +308,7 @@ const LEVEL = {
       const it = api.carryable({ x, z, mesh: g, name, to: 'the brothers at the camp',
         deliverTo: { x: HILLS.CAMP[0], z: HILLS.CAMP[1], r: 3 },
         onDeliver(p) {
+          if(HILLS.errand)HILLS.runner=p;
           api.task('food'); api.servant(p, 4, 'for serving your brothers!');
           if (api.taskDone('food')) LEVEL._giant(api);                // (the task board counts the others)
         } });
@@ -397,6 +398,7 @@ const LEVEL = {
     HILLS.challenge=true;
     if(window.SQJourney){
       const ready=()=>{
+        HILLS.errand?.end();HILLS.errand=null;
         HILLS.stones.forEach(s=>{s.m.visible=true;s.inter.alive=true;});
         api.toast('Choose five smooth stones from the brook.',3500);
       };
@@ -418,11 +420,31 @@ const LEVEL = {
     const champion=HILLS.giant.userData.champion.actor;
     champion.body.position.y=Math.sin(api.time*1.4)*.008;
     champion.head.rotation.y=Math.sin(api.time*.35)*.035;
-    if(window.SQJourney&&api.taskDone('sheep')&&!api.taskDone('food')&&!HILLS.challenge&&api.near(...HILLS.CAMP,14).length){
-      HILLS.challenge=true;api.sfx('roar');
-      api.story([{scene:'champion',title:'A voice across the valley',text:'For forty days Goliath had challenged Israel. Choose one man to fight him! The soldiers shrank back in fear. (1 Samuel 17:8–16)'}]);
+    if(window.SQJourney&&api.taskDone('sheep')&&!api.taskDone('food')){
+      const carrier=HILLS.food[0].holder;
+      if(!HILLS.errand){
+        HILLS.errand=api.storyCast([{name:'David',robe:0xa66d45,scarf:0xc9b78b,look:{beard:false,hair:0x4d3022}}],{
+          allowSwap:true,
+          assign(i,ps){
+            if(!ps.includes(HILLS.runner))HILLS.runner=ps[0];
+            return HILLS.runner;
+          },
+          pose:(i,p)=>p.holding?{grip:[[-.37,1,.7],[.37,1,.7]]}:{expression:'listen'}
+        });
+      }
+      if(carrier)HILLS.runner=carrier;
+      if(!HILLS.sent&&(carrier||api.near(...HILLS.HOUSE,5).length)){
+        HILLS.sent=true;
+        const message='Take this grain and ten loaves to your brothers. Give the cheeses to their commander. Find out how your brothers are.';
+        api.toast('Jesse · '+message+' (1 Samuel 17:17–18, retold)',5700);
+        if(SQ.Speech.on())SQ.Speech.say(message,'Jesse');
+      }
+      if(carrier&&!HILLS.challenge&&api.near(...HILLS.CAMP,14).includes(carrier)){
+        HILLS.challenge=true;api.sfx('roar');
+        api.story([{scene:'champion',title:'A voice across the valley',text:'For forty days Goliath had challenged Israel. Choose one man to fight him! The soldiers shrank back in fear. (1 Samuel 17:8–16)'}]);
+      }
     }
-    HILLS.david.visible=api.taskDone('food')||!!HILLS.done;
+    HILLS.david.visible=!HILLS.errand&&(api.taskDone('food')||!!HILLS.done);
     HILLS.shepherdDavid.visible=!api.taskDone('sheep');
     hillsAnimate(api,dt);
     HILLS.run.update(dt);

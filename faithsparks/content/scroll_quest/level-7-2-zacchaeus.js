@@ -7,7 +7,7 @@
  *   The market  (z 0..-24)  pick up food and things on the way down the street to Zacchaeus' house
  *   His house   (0, -31)    Zacchaeus gives back fourfold: run the loop past the four neighbours' doors
  * Tasks: climb the sycamore; prepare his house; give back what he took.
- * Jesus is never shown: the cards tell what He said.
+ * In the campaign, play Zacchaeus, meet Jesus beneath the tree and welcome Him home.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
 
@@ -26,6 +26,7 @@ const ZAC = {
 
 const LEVEL = {
   id: '7-2',
+  playHint(){return ZAC.hint;},
   bibleConnection: {"passage": "Luke 19:1–10", "text": "Zacchaeus climbed to see Jesus, welcomed Him and promised generous restitution. Jesus came to seek and save the lost. Our tree and repayment tasks explore his response; repayment does not buy salvation."},
   world: 'World 7-2',
   title: 'Zacchaeus',
@@ -112,8 +113,11 @@ const LEVEL = {
     ZAC.lookout = api.box({ x: tx, z: tz, w: 2.4, d: 2.4, h: 0.5, y: ZAC.TOP - 0.5, color: 0x7c5a32 });              // the lookout branch
     ZAC.branches = [];
     const branch = [[6.9, 5.6, 1.0, 'block'], [6.7, 3.0, 2.1], [8.5, 1.6, 3.2], [10.7, 2.6, 4.3, 'crumble'], [11.0, 5.6, 5.4], [8.7, 6.4, 6.5]];
+    // A wider outer fork avoids the crumbling limb. Both paths meet above the street.
+    branch.push([5,7.6,2.1,'outer'],[6.8,9.6,3.2,'outer'],[9.5,9.3,4.3,'outer'],[10.35,7.4,5.4,'outer']);
     branch.forEach(([x, z, top, kind]) => {
-      if (kind === 'crumble') api.crumble({ x, z, top });
+      if (kind === 'outer') ZAC.branches.push({ x,z,top,outer:true,box:api.box({x,z,w:2,d:1.9,h:.35,y:top-.35,color:0xc59452}) });
+      else if (kind === 'crumble') api.crumble({ x, z, top });
       else if (kind === 'block') ZAC.branches.push({ x, z, top, box: api.box({ x, z, w: 1.6, d: 1.6, h: top, color: 0x7c5a32 }) });
       else ZAC.branches.push({ x, z, top, box: api.box({ x, z, w: 1.6, d: 1.6, h: 0.35, y: top - 0.35, color: 0x7c5a32 }) });
     });
@@ -122,6 +126,11 @@ const LEVEL = {
       x: tx, z: tz, y: ZAC.TOP, r: 1.2, time: 1.5, color: 0x22c55e,
       onDone() {
         ZAC.climbed = true;
+        if(ZAC.visit){
+          const climber=api.activePlayers().find(p=>p.pos.y>=ZAC.TOP-.3&&Math.hypot(p.pos.x-tx,p.pos.z-tz)<1.5);
+          if(climber)ZAC.lead=climber;
+          ZAC.visit.called=true;
+        }
         if(!window.SQJourney) ZAC.items.forEach((it) => { it.hidden = false; });
         api.task('climb');
         api.story([
@@ -206,6 +215,79 @@ const LEVEL = {
     api.leaves([[0, 36], [-2, 26], [2, 18], [0, 10], [6.7, 3.0, 2.1 + 0.9], [11.0, 5.6, 5.4 + 0.9], [-8, 0], [1, -10], [-1, -18], [3, -28],
       [-6.6, 22.4, 1.1 + 0.9], [8, 30], [-8, -14]]);
     LEVEL._dress(api);
+    if(window.SQJourney)LEVEL._visit(api);
+  },
+
+  _visit(api){
+    const z=ZAC,T=api.THREE;
+    const guest=api.storyPerson(0xfff4db,0x853d32,1.08,{register:false,beard:true,skin:0xab6c46,hair:0x402418});
+    guest.position.set(3.6,api.terrain(3.6,6),6);guest.rotation.y=1.95;api.add(guest);
+    const circle=new T.Mesh(new T.RingGeometry(1.35,1.52,32),api.mat(0xffda65));
+    circle.rotation.x=-Math.PI/2;circle.position.set(0,.15,-29);circle.visible=false;api.add(circle);
+    const v=z.visit={guest,circle,called:false};
+    // Bystanders turn and part as the climber finally sees over the crowd.
+    v.onlookers=[-1,1].map((side,i)=>{
+      const m=api.crowdPerson(i+16,i?0x42617c:0xb66d3a,0xffe4b5);
+      api.add(m);return m;
+    });
+    v.view=0;
+    v.tick=dt=>{
+      const party=api.activePlayers();
+      if(!party.length||z.promised)return;
+      if(v.called||party.some(p=>p.pos.y>=3&&Math.hypot(p.pos.x-z.TREE[0],p.pos.z-z.TREE[1])<7))v.seen=true;
+      v.view=v.seen?Math.min(1,v.view+dt*1.5):0;
+      v.onlookers.forEach((m,i)=>{
+        const x=4.55+v.view*.4,street=6+(i?1:-1)*(.65+v.view*1.7);
+        m.position.set(x,api.terrain(x,street),street);
+        m.rotation.y=-Math.PI/2+v.view*Math.PI;
+      });
+      if(!v.cast){
+        z.lead=z.lead||party[0];
+        v.cast=api.storyCast([{name:'Zacchaeus',model:z.zac},
+          ...[0x527b63,0x345778,0x984630].map((robe,i)=>({name:'Neighbor '+(i+1),robe,scarf:0xefd299}))],{
+          allowSwap:true,
+          assign(i,ps){
+            if(ps.length&&!ps.includes(z.lead))z.lead=ps[0];
+            return i?ps.filter(p=>p!==z.lead)[i-1]:ps.find(p=>p===z.lead);
+          },
+          pose:i=>({expression:!i&&z.climbed?'wonder':'listen',headPitch:!i&&z.climbed?.2:0})
+        });
+      }
+      if(!v.called){
+        z.hint='P'+(z.lead.slot+1) +(v.seen?' · There’s Jesus! Reach the green circle above.':' plays Zacchaeus · Climb the pale branches or try the crumbling shortcut.');
+        api.posePerson(guest,{dt,headPitch:-.4});return;
+      }
+      circle.visible=true;
+      // Stay on the clear center street. No one has to escort or wait for the guest.
+      const front=Math.min(...party.map(p=>p.pos.z));
+      const dest=Math.max(-29.6,Math.min(guest.position.z,front+2.5));
+      const distance=guest.position.z-dest;
+      const speed=distance>8?12:6;
+      const next=distance>20?dest:Math.max(dest,guest.position.z-speed*dt);
+      const x=1.8+1.8*Math.max(0,next/6);
+      guest.position.set(x,api.terrain(x,next),next);
+      guest.rotation.y=next<=-29?-.92:Math.PI;
+      api.posePerson(guest,{dt,stride:Math.min(1,distance),talking:next>4,headPitch:next>4?-.45:0});
+      const atDoor=api.near(0,-29,4);
+      if(atDoor.length&&!atDoor.includes(z.lead))v.waiting=(v.waiting||0)+dt;
+      else v.waiting=0;
+      z.hint=v.waiting>8?'At the door? Use Action to take the part of Zacchaeus.':
+        'P'+(z.lead.slot+1)+' Zacchaeus · Come down and welcome Jesus at the gold circle.';
+    };
+    api.interact({x:0,z:-29,r:3.35,priority:24,label:'Welcome Jesus into your home',
+      available:()=>v.called&&!z.promised,
+      use(p){
+        if(!v.called||z.promised)return;
+        if(p!==z.lead&&!api.near(0,-29,4).includes(z.lead)){
+          if(!(v.waiting>8)){api.toast('Wait for Zacchaeus to reach the door.',1800);return;}
+          z.lead=p;
+          v.cast.tick(0);
+          api.toast('You play Zacchaeus now. Welcome Jesus.',1800);return;
+        }
+        guest.position.set(1.8,api.terrain(1.8,-29.6),-29.6);guest.rotation.y=-.92;
+        z.promised=true;circle.visible=false;z.hint='';
+        api.task('prepare');
+      }});
   },
 
   update(api, dt) {
@@ -225,12 +307,7 @@ const LEVEL = {
     });
     LEVEL._poses(api, dt);
     // the house is ready: the people grumble, and Zacchaeus makes a promise
-    if(window.SQJourney){
-      if(ZAC.climbed&&!ZAC.promised&&api.near(...ZAC.HOUSE,5).length){
-        ZAC.promised=true;api.task('prepare');
-      }
-      return;
-    }
+    if(ZAC.visit){ZAC.visit.tick(dt);return;}
     if (!ZAC.promised && api.taskDone('prepare') && api.near(ZAC.HOUSE[0], ZAC.HOUSE[1], 7).length) {
       ZAC.promised = true;
       api.story([
@@ -249,7 +326,7 @@ const LEVEL = {
     }
   },
 
-  /* ---------- presentation only: nothing here is solid, and no rule changes. Jesus is never shown. ---------- */
+  /* ---------- presentation only: nothing here is solid, and no rule changes. ---------- */
   _dress(api) {
     const T = api.THREE, g = new T.Group();
     const M = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; (parent || g).add(m); return m; };
@@ -261,7 +338,7 @@ const LEVEL = {
     M(new T.CylinderGeometry(0.55, 0.95, ZAC.TOP - 0.3, 12), bark, tx, (ZAC.TOP - 0.3) / 2, tz);
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, r = M(new T.CylinderGeometry(0.12, 0.3, 1.4, 6), bark, tx + Math.cos(a) * 0.9, 0.25, tz + Math.sin(a) * 0.9); r.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); }   // roots
     const limb = (x, y, z) => { const a = new T.Vector3(tx, Math.max(1.2, y - 1.4), tz), b = new T.Vector3(x, y - 0.2, z), v = b.clone().sub(a), m = M(new T.CylinderGeometry(0.16, 0.28, v.length(), 8), bark, 0, 0, 0); m.position.copy(a).addScaledVector(v, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); };
-    ZAC.branches.forEach((b) => { b.box.mesh.material = bark; if (b.top > 1.5) limb(b.x, b.top, b.z); });
+    ZAC.branches.forEach((b) => { if(!b.outer)b.box.mesh.material = bark; if (b.top > 1.5) limb(b.x, b.top, b.z); });
     limb(10.7, 4.3, 2.6); limb(10.8, 6.9, 7.4);
     ZAC.lookout.mesh.material = bark;
     const leaves = [0x35632a, 0x2f5a24, 0x3f7030].map((c) => new T.MeshLambertMaterial({ color: c }));
@@ -304,7 +381,7 @@ const LEVEL = {
       person: seller, speaker: 'Fruit seller', label: 'Talk with the fruit seller',
       clue(api) {
         if (!ZAC.climbed) return { text: 'Everyone wants to see who is coming, but the crowd is so thick! Up in a tree you could see.', at: [ZAC.TREE[0], ZAC.TOP + 1.5, ZAC.TREE[1]] };
-        if(window.SQJourney)return {text:'Follow Zacchaeus home to welcome Jesus.',at:[ZAC.HOUSE[0],2,ZAC.HOUSE[1]]};
+        if(window.SQJourney)return {text:'Welcome Jesus by the table at the end of the street.',at:[ZAC.HOUSE[0],2,ZAC.HOUSE[1]]};
         if (!api.taskDone('prepare')) { const it = ZAC.items.find((x) => !x.got); return { text: 'A guest at Zacchaeus\' house! Pick up bread and things on your way down the street.', at: it ? [it.x, it.y + 1, it.z] : undefined }; }
         if (!ZAC.promised) return { text: 'Hurry along to his house, at the end of the street.', at: [ZAC.HOUSE[0], 2, ZAC.HOUSE[1]] };
         const b = ZAC.bags.find((x) => !x.paid);
@@ -315,11 +392,15 @@ const LEVEL = {
 
   // After "make haste, and come down" (Luke 19:5–6) he is home, welcoming his guest.
   afterEpisode(api) {
+    ZAC.visit?.cast?.end();
+    ZAC.zac.visible=true;
+    LEVEL._hurryHome(api);
     ZAC.bags.forEach(b=>{b.paid=true;b.mesh.visible=true;});
     api.task('restore');
     api.toast('Jesus came to seek and save the lost. Luke 19:10',4200);
   },
   _hurryHome(api) {
+    if(ZAC.visit&&!ZAC.promised)return false;
     const z = ZAC.zac; if (!z) return false;
     z.position.set(ZAC.HOUSE[0] + 2.4, api.terrain(ZAC.HOUSE[0] + 2.4, ZAC.HOUSE[1] - 2.6), ZAC.HOUSE[1] - 2.6); z.rotation.y = -0.3; ZAC.zacAt = 'home';
     return false;
@@ -327,7 +408,7 @@ const LEVEL = {
 
   _poses(api, dt) {
     const t = api.time, z = ZAC.zac;
-    if (z) {
+    if (z&&(!ZAC.visit||ZAC.zacAt==='home')) {
       if (ZAC.zacAt === 'street' && ZAC.climbed) { z.position.set(10.9, 6.85, 7.3); z.rotation.y = 2.9; ZAC.zacAt = 'tree'; }   // up in his tree while the family looks too
       if (ZAC.zacAt === 'street') { z.position.y = api.terrain(z.position.x, z.position.z) + Math.max(0, Math.sin(t * 6)) * 0.3; api.posePerson(z, { dt, expression: 'listen', headPitch: -0.3 }); }   // hopping to see over the crowd
       else if (ZAC.zacAt === 'tree') api.posePerson(z, { dt, expression: 'wonder', headPitch: 0.25 });

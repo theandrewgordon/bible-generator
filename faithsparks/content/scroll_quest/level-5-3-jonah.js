@@ -8,7 +8,7 @@
  *                 everyone climbs on, then the team STEERS it round the ship through five golden rings,
  *                 past the rocks, to the beach, while Jonah prays inside. Every rider's stick helps steer.
  *   The beach     (z -4..4)   the fish puts Jonah out on dry land
- *   Nineveh       (z 22..44)  lead Jonah to five crowds; they believe God and turn from evil
+ *   Nineveh       (z 22..44)  play Jonah and the king; they believe God and turn from evil
  * God is merciful to Jonah AND to Nineveh. Thread: the sign of Jonah (Matthew 12:40).
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
@@ -31,12 +31,13 @@ const JONAH = {
   ROCKS: [[13, -34], [14, -22], [-14, -21], [-15, -29], [0, -9.5], [-17, -8]],   // each leaves a way round on both sides (never a trap against the ship)
   LAND: [8, -7],
   swim: null,
-  jonah: null,                 // asleep on deck, then the follower in Nineveh
+  jonah: null,                 // asleep on deck, then a playable role in Nineveh
   told: {}
 };
 
 const LEVEL = {
   id: '5-3',
+  playHint(){return JONAH.city?.hint;},
   seaHorizon: { side: -1 },
   bibleConnection: {"passage": "Jonah 1–4", "text": "Jonah fled, was thrown into the sea and was swallowed by a great fish God appointed. God sent him again, and Nineveh repented. Our fish ride and city walk explore the story; God’s mercy also challenged Jonah’s anger."},
   world: 'World 5-3',
@@ -63,7 +64,7 @@ const LEVEL = {
     { id: 'cargo', icon: '📦', label: 'Throw the cargo over the side', total: 4 },
     { id: 'wake', icon: '😴', label: 'Wake Jonah', total: 1, lockedUntil: 'cargo' },
     { id: 'ride', icon: '🐟', label: 'Steer the great fish to shore', total: 1, lockedUntil: 'wake' },
-    { id: 'preach', icon: '📣', label: 'Go with Jonah to the people of Nineveh', total: 5, lockedUntil: 'ride' }
+    { id: 'preach', icon: '📣', label: 'Warn Nineveh and play the king', total: 5, lockedUntil: 'ride' }
   ],
 
   memoryVerse: { text: 'But I will sacrifice unto thee with the voice of thanksgiving; I will pay that that I have vowed. Salvation is of the LORD.', ref: 'Jonah 2:9' },
@@ -205,6 +206,8 @@ const LEVEL = {
       JONAH.crowds.push({ x, z, people, ring, heard: false });
     });
 
+    LEVEL._nineveh(api);
+
     // --- fragments ---
     // 1: in the shallows (the Fisherman nets it)
     api.fragment({ x: -11, z: -9, y: -0.2, net: true });
@@ -232,6 +235,8 @@ const LEVEL = {
     // camera for the swim (switched on when the fish sets off): from behind, looking toward the beach
     JONAH.swimCam = api.camZone({ minX: 0, maxX: 0, minZ: 0, maxZ: 0, yaw: Math.PI, height: 13, back: 16, pull: 0 });
     LEVEL._dress(api);
+    // Frame the people at street level while keeping space for a spread-out party.
+    api.camZone({minX:-19,maxX:19,minZ:24,maxZ:43,yaw:0,height:9,back:9,pull:0});
     // camera: on the rocking deck, a little higher to see the hatch and the cargo chute
     api.camZone({ minX: -8, maxX: 8, minZ: JONAH.CHUTE[1] - 10, maxZ: JONAH.CHUTE[1] + 10, yaw: 0, height: 13, back: 11, focus: [0, D, JONAH.CHUTE[1]], pull: 0.3 });
   },
@@ -362,9 +367,9 @@ const LEVEL = {
       api.task('ride'); ps.forEach((p) => api.servant(p, 4));
       const j = JONAH.jonah; j.mesh.visible = true; j.pos.set(JONAH.BEACH[0], api.terrain(JONAH.BEACH[0], JONAH.BEACH[1]), JONAH.BEACH[1]); j.home.copy(j.pos);
       api.puff(JONAH.BEACH[0], 0.5, JONAH.BEACH[1], 0xbfdbfe, 14);
-      if(!api.storyPart?.('city',()=>api.toast('Call Jonah and walk with him to the crowds.',4000)))api.story([
+      if(!api.storyPart?.('city',()=>api.toast('Take Jonah’s part on the beach.',4000)))api.story([
         { art: '🔁', title: 'A second chance', text: 'And the word of the LORD came unto Jonah the second time, saying,', ref: 'Jonah 3:1' }
-      ], () => api.toast('🏖️ God told the fish to put Jonah out on dry land (Jonah 2:10). This time Jonah obeyed: call him and walk with him to each crowd in Nineveh.', 5000));
+      ], () => api.toast('🏖️ God told the fish to put Jonah out on dry land (Jonah 2:10). Take Jonah’s part on the beach.', 5000));
       JONAH.swimAway = api.time;
     }
   },
@@ -394,18 +399,108 @@ const LEVEL = {
     if (JONAH.swim) JONAH.fishMesh.rotation.y = JONAH.swim.h;
     JONAH.fishMesh.children[2].rotation.y = Math.sin(api.time * 4) * 0.3;
     if (JONAH.fishRing.visible) { JONAH.fishRing.position.set(f[0], top + 0.05, f[2]); }
-    // Jonah speaks to each crowd he is brought to
-    const j = JONAH.jonah;
-    if (api.taskDone('ride')) JONAH.crowds.forEach((c) => {
-      if (c.heard || Math.hypot(j.pos.x - c.x, j.pos.z - c.z) > 3.6) return;
-      c.heard = true; c.ring.visible = false;
-      c.people.forEach((m) => { m.children[0].material = api.mat(0x6b5a45); m.children[2].material = api.mat(0x6b5a45); m.scale.y = 0.85; });   // sackcloth, bowing
-      api.task('preach'); api.sfx('coin');
-      const lead = j.leader || ps[0];
-      api.servant(lead, 5, 'for going with Jonah!');
-      if (api.taskCount('preach') === 1) api.toast('📣 Jonah cried: "Yet forty days, and Nineveh shall be overthrown" (Jonah 3:4).', 4000);
-      else if (api.taskCount('preach') === 3) api.toast('🧎 "So the people of Nineveh believed God" (Jonah 3:5)', 3500);   // a pop-up, not a card: keeps the run going
+    JONAH.city.tick();
+  },
+
+  // Jonah 3. Keep the original five progress ticks and the B/call shortcut on shore.
+  _nineveh(api){
+    const J=JONAH,j=J.jonah,T=api.THREE;
+    const city=J.city={step:0,hint:'',actor:null};
+    const ashes=new T.Mesh(new T.CylinderGeometry(1.3,1.5,.12,20),api.mat(0x625851));
+    ashes.position.set(2.4,api.terrain(2.4,37.6)+.06,37.6);ashes.visible=false;api.add(ashes);
+    const marker=new T.Mesh(new T.RingGeometry(1.2,1.38,28),api.mat(0xffd567));
+    marker.rotation.x=-Math.PI/2;marker.visible=false;api.add(marker);
+    const say=text=>{
+      city.hint=text;
+      if(SQ.Speech.on())SQ.Speech.say(text);
+      api.refreshHUD();
+    };
+    function advance(n,text){
+      city.step=n;city.slot=null;
+      api.task('preach');
+      say(text);
+    }
+    function role(p,name,model){
+      city.cast?.end();city.actor=p;
+      city.cast=api.storyCast([{name,model},...[0x376678,0x783d58,0x487246].map((robe,i)=>({
+        name:'Ninevite '+(i+1),robe,scarf:0xded2ad
+      }))],{
+        assign(i,party){
+          if(party.length&&!party.includes(city.actor))city.actor=party[0];
+          return i?party.filter(a=>a!==city.actor)[i-1]:party.find(a=>a===city.actor);
+        },
+        pose:i=>({talking:!i&&city.speaking>api.time})
+      });
+    }
+    const takePart=p=>{
+      if(city.step||!api.taskDone('ride'))return;
+      j.state='parked';j.leader=null;
+      role(p,'Jonah',j.mesh);
+      advance(1,'As Jonah, go through the city gate. Speak to any crowd in a gold circle.');
+    };
+    function action(x,z,r,n,label,use){
+      api.interact({x,z,r,label,priority:26,available:()=>city.step===n&&api.taskDone('ride'),
+        use(p){if(city.step===n)use(p);}});
+    }
+    action(...J.BEACH,3,0,'Play as Jonah',takePart);
+    function hear(c){
+      if(c.heard)return;
+      c.heard=true;c.ring.visible=false;
+      for(const m of c.people){
+        m.children[0].material=m.children[2].material=api.mat(0x6b5a45);
+        m.scale.y=.85;
+      }
+      if(!SQ.state.gentleMotion)api.puff(c.x,.6,c.z,0xe3d5ae,5);
+    }
+    for(const c of J.crowds)action(c.x,c.z,3.5,1,'Speak the warning',p=>{
+      if(p!==city.actor){api.toast('Bring Jonah to this circle to speak.',1800);return;}
+      city.speaking=api.time+2.6;
+      hear(c);
+      for(const other of J.crowds)other.at=api.time+Math.hypot(other.x-c.x,other.z-c.z)*.28;
+      advance(2,'Jonah 3:4 · Yet forty days, and Nineveh shall be overthrown!');
+
     });
+    action(0,40,2.5,3,'Play the king · Leave the throne',p=>{
+      role(p,'King of Nineveh',J.king);
+      J.king.children[0].material=api.mat(0x6b5a45);
+      ashes.visible=true;marker.position.set(2.4,ashes.position.y+.09,37.6);
+      advance(4,'The king took off his robe and put on sackcloth. Go to the ashes.');
+    });
+    action(2.4,37.6,1.65,4,'Sit in ashes and send the decree',p=>{
+      if(p!==city.actor){api.toast('Let the king send the decree.',1800);return;}
+      city.cast.end();city.actor=null;
+      J.kingDown=true;J.king.visible=true;J.king.position.copy(ashes.position);
+      J.king.scale.y=.69;J.king.rotation.y=Math.PI;
+      marker.visible=false;
+      advance(5,'King · Fast and cry out to God! Turn from evil and violence. Who knows? God may spare us.');
+      city.until=api.time+6;
+    });
+    city.tick=()=>{
+      if(!api.taskDone('ride'))return;
+      if(city.step===0&&j.state==='follow'&&j.leader)takePart(j.leader);
+      if(city.step===1||city.step===4){
+        const p=city.actor;
+        if(p&&city.slot!==p.slot){
+          city.slot=p.slot;
+          city.hint='P'+(p.slot+1)+' · '+city.hint.replace(/^P[1-4] · /,'');
+        }
+      }
+      if(city.step===2){
+        // One visible ripple per street, triggered by a runner or spreading news.
+        const team=api.activePlayers();
+        if(api.time>city.speaking&&!city.relay){
+          city.relay=true;
+          say('Ninevite · Tell our neighbors! Run to a gold circle to pass it on.');
+        }
+        for(const c of J.crowds)if(api.time>=c.at||team.some(p=>Math.hypot(p.pos.x-c.x,p.pos.z-c.z)<3))hear(c);
+        if(api.time>city.speaking&&J.crowds.every(c=>c.heard)){
+          advance(3,'Jonah 3:5 · The people believed God and fasted. The news reached the king. Go to his throne.');
+
+          marker.visible=true;marker.position.set(0,.15,40);
+        }
+      }
+      if(city.step===5&&api.time>city.until)city.hint='';
+    };
   },
 
   objective(api) {
@@ -420,14 +515,16 @@ const LEVEL = {
       if (W && !W.done) { const r = JONAH.RINGS[W.next] || JONAH.LAND; return [r[0], 2.2, r[1]]; }
       const f = JONAH.fishPos; return [f[0], f[1] + 2, f[2]];
     }
-    const j = JONAH.jonah;
-    if (j.state !== 'follow') return [j.pos.x, j.pos.y + 2, j.pos.z];
+    const city=JONAH.city;
+    if(!city.step)return [JONAH.BEACH[0],2,JONAH.BEACH[1]];
+    if(city.step>=3)return city.step===4?[2.4,1,37.6]:[0,2,40];
+    const j=city.actor;
     const c = JONAH.crowds.filter((cr) => !cr.heard).sort((a, b) => Math.hypot(a.x - j.pos.x, a.z - j.pos.z) - Math.hypot(b.x - j.pos.x, b.z - j.pos.z))[0];
     return c ? [c.x, 1.5, c.z] : null;
   },
 
   finale: {
-    message: '👑 Everyone go to the king of Nineveh!',
+    message: 'Gather near the palace to see what God did.',
     beacon: [0, 3, 40],
     inZone(p) { return Math.hypot(p.pos.x, p.pos.z - 40) < 6; },
     onUpdate(api, t) {

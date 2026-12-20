@@ -346,19 +346,37 @@ const LEVEL = {
     api.camZone({ minX: -6, maxX: 6, minZ: -40, maxZ: -31, yaw: 0, height: 13, back: 13, focus: [0, ARK.PLATEAU, -47], pull: 0.4 });   // across the ravine: see the far side
   },
 
+  playHint(){return ARK.paradeHint;},
   /* ---------- runs every frame ---------- */
   update(api, dt) {
     const P = ARK.PLATEAU;
+    const team=api.activePlayers();
+    const flock=ARK.sheep.filter(f=>f.state==='follow');
+    ARK.paradeHint='';
+    if(flock.length&&team.some(p=>p.pos.z<-10&&p.pos.z>-32)){
+      ARK.paradeHint=ARK.calmUntil>api.time
+        ?'Sheep calm · '+Math.ceil(ARK.calmUntil-api.time)+'s'
+        :'Jump over a log to keep sheep calm, or take the side path.';
+    }
     // rolling logs on the slope (roll toward +z, downhill)
     ARK.logs.forEach((L) => {
       if (L.wait > 0) { L.wait -= dt; L.mesh.visible = false; return; }
       L.mesh.visible = true;
       L.z += L.speed * dt;
-      if (L.z > -13.5) { L.z = -32; L.wait = 1 + Math.random() * 2; }   // stop before the wood cart at z -9
+      if (L.z > -13.5) { L.z = -32; L.cleared=false; L.wait = 1 + Math.random() * 2; }   // stop before the wood cart at z -9
       const y = api.terrain(L.x, L.z) + 0.5;
       L.mesh.position.set(L.x, y, L.z);
       L.mesh.rotation.x += L.speed * dt * 2;
-      api.activePlayers().forEach((p) => {
+      team.forEach((p) => {
+        // A single clean jump by any player protects the entire parade.
+        if(flock.length&&!L.cleared&&!p.onGround&&Math.abs(p.pos.x-L.x)<2.2&&
+           Math.abs(p.pos.z-L.z)<.45&&p.pos.y-y>=.6){
+          L.cleared=true;
+          ARK.calmUntil=api.time+5;
+          for(const f of flock)f.calm=Math.max(f.calm||0,5);
+          api.puff(p.pos.x,p.pos.y,p.pos.z,0xffdf88,5);
+          api.bell(1);
+        }
         if (Math.abs(p.pos.x - L.x) < 2.2 && Math.abs(p.pos.z - L.z) < 0.8 && p.pos.y - y < 0.6) {
           api.hit(p, p.pos.x, L.z - 1, 'bump', ARK.logTold ? '' : 'Bowled over by a log! Jump over them, or cross at the top or bottom of the slope.');   // (said once)
           ARK.logTold = true;
@@ -433,6 +451,7 @@ const LEVEL = {
         api.sfx('pop');                                                   // (the puff and the pop say it)
       }
     });
+    const helpers=api.activePlayers();
     // bears: slow and sleepy, they sit down for a rest if you walk too far ahead
     ARK.bears.forEach((f) => {
       if (f.state === 'follow' && f._lp) {
@@ -440,7 +459,15 @@ const LEVEL = {
         if (d > max) { f.pos.x = f._lp.x + dx / d * max; f.pos.z = f._lp.z + dz / d * max; f.pos.y = api.groundAt(f.pos.x, f.pos.z); f.mesh.position.set(f.pos.x, f.pos.y, f.pos.z); }
         const L = f.leader;
         const nearArk = Math.hypot(f.pos.x, f.pos.z + 70) < 14;              // almost home: they keep going
-        if (L && !nearArk && Math.hypot(L.pos.x - f.pos.x, L.pos.z - f.pos.z) > 14) {
+        const gap=L?Math.hypot(L.pos.x-f.pos.x,L.pos.z-f.pos.z):0;
+        if(!nearArk&&gap>9){
+          const alongside=helpers.some(p=>p!==L&&p.onGround&&Math.abs(p.pos.y-f.pos.y)<2&&
+            Math.hypot(p.pos.x-f.pos.x,p.pos.z-f.pos.z)<4);
+          if(alongside)f.escortUntil=api.time+2;
+          if(!ARK.paradeHint)ARK.paradeHint=f.escortUntil>api.time?'A friend is keeping the bear awake!':
+            helpers.length>1?'Walk beside the bear to keep it awake.':'Slow down so the bear can keep up.';
+        }
+        if (!nearArk && gap>14 && !(f.escortUntil>api.time)) {
           f.state = 'idle'; f.leader = null; f.home.copy(f.pos); f.sat = true;
           once('bears', '🐻 The sleepy bear sat down for a rest. Go back, call it, and walk a little slower.');
         }

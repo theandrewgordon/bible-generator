@@ -131,15 +131,33 @@ const LEVEL = {
     api.box({x:0,z:-54,w:9,d:6,h:3.4,color:0xd1b68d});
     api.box({x:-12,z:-49,w:5,d:6,h:3,color:0xc3a77f});
     api.box({x:12,z:-50,w:5,d:6,h:3,color:0xc3a77f});
+    MEAL.live=!!window.SQJourney&&!LEVEL.excursion;
+    if(!MEAL.live){
     const widow=api.person(0x6b3d7b,0xe7e5d3,1);widow.position.set(-2.2,0,-49);api.add(widow);
     const son=api.person(0x417d91,0xe7e5d3,.65,{age:'child'});son.position.set(-3.4,0,-48);api.add(son);
     const elijah=api.person(0x79452c,0x8a7250,1,{age:'elder',beard:true});elijah.position.set(3,0,-49);api.add(elijah);
+    }else{
+      const ring=MEAL.ring=new T.Mesh(new T.RingGeometry(1.54,1.71,40),api.mat(0xffce53));
+      ring.rotation.x=-Math.PI/2;ring.position.set(-3,.1,35);ring.visible=false;api.add(ring);
+      api.interact({x:-3,z:35,y:0,r:2.65,vRange:1.5,priority:20,label:'Answer Elijah as the widow',
+        available:()=>ring.visible,
+        use(p){
+          if(!ring.visible)return;
+          ring.visible=false;this.remove();
+          MEAL.lead=p;MEAL.cast.tick(0);
+          const ready=()=>{
+            MEAL.spoken=true;MEAL.well.show(true);api.refreshHUD();
+            api.toast('Draw the water at the crank. Carry the pitcher home.',3800);
+          };
+          if(!api.storyPart('gate',ready))ready();
+        }});
+    }
     const table=new T.Mesh(new T.BoxGeometry(2.5,.15,1.4),api.texMat(0x98613a,'wood'));table.position.set(0,.8,-48.8);api.add(table);
     for(const x of [-.9,.9])for(const z of [-49.2,-48.4]){const leg=new T.Mesh(new T.BoxGeometry(.14,.8,.14),api.texMat(0x785132,'wood'));leg.position.set(x,.4,z);api.add(leg);}
     const meal=new T.Mesh(new T.CylinderGeometry(.5,.6,.9,16),api.texMat(0xc7aa79,'wood'));meal.position.set(4.8,.45,-50);api.add(meal);
     const flour=new T.Mesh(new T.CircleGeometry(.44,18),api.mat(0xf2dfb6));flour.rotation.x=-Math.PI/2;flour.position.set(4.8,.91,-50);api.add(flour);
     const oil=new T.Mesh(new T.SphereGeometry(.33,12,10),api.texMat(0x9c5a31,'clay'));oil.scale.y=1.2;oil.position.set(5.7,.4,-50);api.add(oil);
-    const bread=new T.Mesh(new T.CylinderGeometry(.35,.4,.15,16),api.texMat(0xe0b16e,'clay'));bread.position.set(0,.97,-48.8);api.add(bread);
+    const bread=new T.Mesh(new T.CylinderGeometry(.35,.4,.15,16),api.texMat(0xe0b16e,'clay'));bread.position.set(0,.97,-48.8);api.add(bread);MEAL.bread=bread;bread.visible=!MEAL.live;
     MEAL.table=api.zone({x:0,z:-46.5,y:0,r:2.3,vRange:.8,time:2,hidden:true,action:'Help set the household table',
       onDone(helpers){this.show(false);api.task('table');helpers.forEach(p=>api.servant(p,3));}
     });
@@ -154,8 +172,36 @@ const LEVEL = {
     api.camZone({minX:-12,maxX:8,minZ:10,maxZ:34,yaw:.3,height:9,back:13,focus:[-2,0,19],pull:.35});
     api.camZone({minX:-8,maxX:8,minZ:-20,maxZ:-6,yaw:-.2,height:8,back:12,focus:[0,0,-13],pull:.3});
   },
+  onPlay(api){
+    if(!MEAL.live)return;
+    MEAL.cast=api.storyCast([
+      {name:'Widow',robe:0x6b3d7b,scarf:0xe7e5d3,look:{beard:false}},
+      {name:'Elijah',robe:0x79452c,scarf:0x8a7250,look:{age:'elder',staff:true}},
+      {name:'Son',robe:0x417d91,scarf:0xe7e5d3,look:{age:'child',beard:false}},
+      {name:'Neighbor',robe:0x476a32,scarf:0xefd898}
+    ],{allowSwap:true,assign(i,party){
+      if(!party.includes(MEAL.lead))MEAL.lead=party[0];
+      return i?party.filter(a=>a!==MEAL.lead)[i-1]:MEAL.lead;
+    },companion(i){
+      if(i===1&&!MEAL.spoken)return [-1,35];
+      if(i===2)return [-3.4,-48];
+      return null;
+    },pose:(i,p)=>({expression:MEAL.spoken?'listen':'worry',grip:p.holding===MEAL.jug?[[-.25,.95,.56],[.25,.95,.56]]:null})});
+  },
+  playHint(){
+    if(!MEAL.cast)return '';
+    if(!MEAL.wellReady)return 'As the widow, find two sticks.';
+    if(!MEAL.spoken)return 'Use Action at the gold circle near the well.';
+    if(!MEAL.waterDrawn)return 'Work the crank beside the well.';
+    return '';
+  },
+  afterEpisode(api){
+    MEAL.cast?.end();MEAL.cast=null;MEAL.bread.visible=true;api.refreshHUD();
+  },
   update(api,dt) {
-    if(api.taskDone('sticks')&&!MEAL.wellReady){MEAL.wellReady=true;MEAL.well.show(true);api.toast('Both sticks gathered. Use the well crank, then bring the water home.',3000);}
+    if(api.taskDone('sticks')&&!MEAL.wellReady){MEAL.wellReady=true;
+      if(MEAL.live){MEAL.ring.visible=true;api.refreshHUD();api.toast('Elijah asks for water. Answer him by the well.',3600);}
+      else{MEAL.well.show(true);api.toast('Both sticks gathered. Use the well crank, then bring the water home.',3000);}}
     const work=MEAL.well.progress;MEAL.wellWheel.rotation.z=-work*Math.PI*4;MEAL.bucket.position.y=.25+work*1.5;
     const rope=MEAL.wellRope.geometry.attributes.position;rope.setY(1,MEAL.bucket.position.y+.2);rope.needsUpdate=true;
     if(!MEAL.shortcutOpen&&MEAL.shortcutPanels.every(q=>q.latched||api.near(q.x,q.z,1).some(p=>p.onGround&&Math.abs(p.pos.y)<.6))){
@@ -167,6 +213,7 @@ const LEVEL = {
   },
   objective(api) {
     const stick=MEAL.sticks.find(q=>!q.got);if(stick)return[stick.x,stick.y+1,stick.z];
+    if(MEAL.live&&!MEAL.spoken)return[-3,1.5,35];
     if(!MEAL.waterDrawn)return[-6.2,1.5,33];
     if(!api.taskDone('water')){
       if(!MEAL.jug.holder)return[MEAL.jug.x,MEAL.jug.y+1,MEAL.jug.z];

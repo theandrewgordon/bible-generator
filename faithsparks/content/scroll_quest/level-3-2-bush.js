@@ -37,13 +37,60 @@ const LEVEL = {
     // No follower API: these sheep are scenery, not another collection/escort task.
     for(let i=0;i<5;i++){const mesh=api.animalMesh('sheep');api.add(mesh);BUSH.flock.push({mesh,phase:i*1.4});}
     const bush=new T.Group();bush.position.set(-7,6,-27);
-    for(let i=0;i<6;i++){const m=new T.Mesh(new T.SphereGeometry(.7,9,6),api.mat(0x658346));m.position.set(Math.cos(i)*.8,.65+i%2*.5,Math.sin(i)*.6);bush.add(m);}
-    BUSH.flames=[];for(let i=0;i<7;i++){const f=new T.Mesh(new T.ConeGeometry(.28,1.4,6),new T.MeshBasicMaterial({color:i%2?0xffc33c:0xf0782e,transparent:true,opacity:.9}));f.position.set(Math.cos(i)*1.15,1.7+i%3*.25,Math.sin(i)*1.15);bush.add(f);BUSH.flames.push(f);}
-    api.add(bush);
-    bush.userData.sqHalo={color:0xffa34a,scale:4.6,offsetY:1.8,opacity:.3};
+    // Living leaves stay visible between the flames from every approach.
+    const stem=new T.CylinderGeometry(.045,.125,1,6),leaves=new T.SphereGeometry(1,9,6);
+    const greens=[api.mat(0x4b712a),api.mat(0x779332)],wood=api.mat(0x734526);
+    for(let i=0;i<10;i++){
+      const a=i*2.4,r=.57+.18*(i%5),h=1.92-.57*r+.16*Math.sin(i*3);
+      const tip=new T.Vector3(Math.cos(a)*r,h,Math.sin(a)*r);
+      const limb=new T.Mesh(stem,wood);limb.position.copy(tip).multiplyScalar(.5);
+      limb.scale.y=tip.length();limb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),tip.clone().normalize());
+      bush.add(limb);
+      for(const d of [-1,1]){
+        const sprig=new T.Mesh(leaves,greens[d>0?1:0]);
+        sprig.position.copy(tip);sprig.position.y+=d*.19;
+        sprig.scale.set(.46,.33,.45);sprig.rotation.z=d*.55;bush.add(sprig);
+      }
+    }
+    api.scenery(bush);
+    const shape=new T.LatheGeometry([[0,0],[.26,.18],[.32,.49],[.2,.85],[.09,1.26],[0,1.64]].map(([r,y])=>new T.Vector2(r,y)),9);
+    const vertices=shape.attributes.position;
+    const colors=[];
+    for(let i=0;i<vertices.count;i++){
+      const y=vertices.getY(i),t=y/1.64;
+      vertices.setX(i,vertices.getX(i)*1.3+.22*Math.sin(t*6)-.22*t);
+      const color=new T.Color(0xfff8ac).lerp(new T.Color(0xff5108),t**2);
+      colors.push(color.r,color.g,color.b);
+    }
+    shape.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    shape.computeVertexNormals();
+    const gold=new T.MeshBasicMaterial({vertexColors:true,color:0xffffff}),amber=new T.MeshBasicMaterial({vertexColors:true,color:0xffba55});
+    BUSH.flames=[];
+    for(let i=0;i<10;i++){
+      const a=i*2.4,r=.56+.18*(i%5);
+      const f=new T.Mesh(shape,i%2?gold:amber);
+      f.position.set(Math.cos(a)*r,1.02,Math.sin(a)*r);f.rotation.y=a;
+      f.userData.height=1.98-.59*r+.29*Math.sin(i);
+      bush.add(f);BUSH.flames.push(f);
+    }
+    bush.userData.sqHalo={color:0xffa34a,scale:5.8,offsetY:1.8,opacity:.44};
     [[-15,-34,1.6],[12,-34,1.5],[16,-30,1.1]].forEach(([x,z,scale])=>api.rock(x,z,scale));
     const glow=new T.PointLight(0xffbc61,1,9,2);glow.position.set(-7,8,-27);api.add(glow);
-    const moses=api.person(0x77664c,0xd7c4a0,1,{age:'elder',beard:true,cane:true});moses.position.set(-3.2,6,-25);api.add(moses);
+    if(window.SQJourney){
+      // One Moses. The normal party keeps its abilities for the optional trails.
+      const ring=BUSH.overlook=new T.Mesh(new T.RingGeometry(1.55,1.72,40),api.mat(0xffd264));
+      ring.position.set(0,6.04,-24);ring.rotation.x=-Math.PI/2;ring.visible=false;api.add(ring);
+      api.interact({x:0,y:6,z:-24,r:3,vRange:1.4,priority:24,
+        available:()=>BUSH.called&&!BUSH.listening,
+        label:'Moses · Answer “Here I am”',
+        use(p){
+          if(!BUSH.called||BUSH.listening)return;
+          BUSH.lead=p;BUSH.cast.tick(0);BUSH.listening=true;
+          ring.visible=false;api.task('listen');
+        }});
+    }else{
+      const moses=api.person(0x77664c,0xd7c4a0,1,{age:'elder',beard:true,cane:true});moses.position.set(-3.2,6,-25);api.add(moses);
+    }
     // The branch footbridge is optional and opens away from the holy-ground scene.
     [9,12].forEach(x=>BUSH.bridges.push(api.box({x,z:14,w:3.4,d:3,h:.25,y:5.75,hidden:true,color:0xb49160,tex:'wood',house:false})));
     api.box({x:15,z:14,w:3,d:3,h:.4,y:5.6,color:0xb5a58a,house:false});api.fragment({x:15,z:14,y:7.2});
@@ -61,14 +108,48 @@ const LEVEL = {
     api.camZone({minX:-7,maxX:8,minZ:-12,maxZ:8,yaw:.15,height:9,back:13,focus:[0,6,-8],pull:.2});
     api.camZone({minX:-16,maxX:7,minZ:-35,maxZ:-18,yaw:-.3,height:9,back:13,focus:[-5,7,-26],pull:.25});
   },
+  onPlay(api){
+    if(!BUSH.overlook)return;
+    LEVEL.finale.message='Jump onto a Bible page to finish together.';
+    BUSH.cast=api.storyCast([{name:'Moses',robe:0x77664c,scarf:0xd7c4a0,look:{age:'elder',beard:true,staff:true}}],{
+      allowSwap:true,
+      assign(i,party){
+        if(!party.includes(BUSH.lead))BUSH.lead=party[0];
+        return BUSH.lead;
+      },
+      pose:()=>({expression:BUSH.called?'wonder':'listen',headPitch:BUSH.called?-.16:0})
+    });
+  },
+  episodeReady(){return BUSH.listening;},
+  afterEpisode(api){
+    BUSH.cast?.end();BUSH.cast=null;api.refreshHUD();
+  },
+  playHint(){
+    if(!BUSH.cast)return '';
+    if(BUSH.called)return 'At the gold circle · Use Action to answer as Moses';
+    return 'Climb as Moses · The extra climbers are just for our game.';
+  },
   update(api,dt){
     BUSH.flock.forEach(f=>{const s=(api.time*.6+f.phase)%24,z=38-s;f.mesh.position.set(-11+Math.sin(s*.35+f.phase),api.terrain(-11,z),z);f.mesh.rotation.y=Math.PI;});
-    BUSH.flames.forEach((f,i)=>{f.scale.y=.9+Math.sin(api.time*2+i)*.12;});
+    BUSH.flames.forEach((f,i)=>{f.scale.y=f.userData.height*(SQ.state.gentleMotion?1:1+Math.sin(api.time*3+i)*.09);});
+    if(BUSH.overlook){
+      if(!BUSH.listening&&api.taskDone('ridge')){
+        BUSH.overlook.visible=true;
+        if(!BUSH.called&&api.near(0,-24,3.5).some(p=>p.onGround&&p.pos.y>5)){
+          BUSH.called=true;
+          api.toast('God called from the bush, “Moses, Moses!” (Exodus 3:4)',4200);
+          if(SQ.Speech.on())SQ.Speech.say('God called from the bush, Moses, Moses!');
+          api.refreshHUD();
+        }
+      }
+      return;
+    }
     if(!BUSH.listening&&api.taskDone('ridge')&&api.near(0,-24,3).length){BUSH.listening=true;api.task('listen');}
   },
   objective(api){const s=BUSH.landings.find(z=>!z.done);return s?[s.x,s.y+1,s.z]:[0,7,-24];},
   finale:{message:'Stop at the overlook and hear the Bible story.',beacon:[0,7,-24],inZone:p=>Math.hypot(p.pos.x,p.pos.z+24)<4&&p.pos.y>5,
-    onUpdate(api,t){if(t>.4&&!BUSH.told){BUSH.told=true;api.story([
+    onUpdate(api,t){if(BUSH.overlook)return t>.45;
+      if(t>.4&&!BUSH.told){BUSH.told=true;api.story([
       ...(api.shownRef('Exodus 3:14')?[]:[{art:'🔥',title:'I AM',text:'And God said unto Moses, I AM THAT I AM: and he said, Thus shalt thou say unto the children of Israel, I AM hath sent me unto you.',ref:'Exodus 3:14'}]),
       {art:'👣',title:'Sent to Pharaoh',text:'God sent Moses to bring Israel out of Egypt. Moses made excuses, and the LORD was angry at his refusal, yet appointed Aaron to speak with him (Exodus 4:10–16). God promised His presence. He is holy, faithful and able to save.'}
     ],()=>{BUSH.end=api.time;});}return BUSH.end!==undefined&&api.time-BUSH.end>1.5;}}

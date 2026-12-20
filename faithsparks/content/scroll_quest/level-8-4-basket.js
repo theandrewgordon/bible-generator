@@ -14,7 +14,7 @@
 const WALLBASKET = {
   STRAIGHT: [6, -10],          // Judas' house on the street called Straight
   WINDOW: [-14, -18],          // on the wall walk by the house: where the basket goes down
-  OUT: [-18.5, -18],           // outside the wall, where Barnabas waits
+  OUT: [-18.5, -18],           // outside the Damascus wall
   WALLX: -14,
   TOP: 4.6,
   items: [],
@@ -23,7 +23,7 @@ const WALLBASKET = {
 
 const LEVEL = {
   id: '8-4',
-  bibleConnection: {"passage": "Acts 9:1–25", "text": "The risen Jesus confronted Saul, who was led blind into Damascus. Later his friends lowered him in a basket to escape a murder plot. Our rope teamwork explores that escape; the basket puzzle did not convert him."},
+  bibleConnection: {"passage": "Acts 9:1–31", "text": "The risen Jesus confronted Saul, who was led blind into Damascus. Later his friends lowered him in a basket to escape a murder plot. Our rope teamwork explores that escape; the basket puzzle did not convert him."},
   world: 'World 8-4',
   title: 'Over the Wall',
   town: true,                 // houses get doors, windows, awnings (engine house kit)
@@ -101,6 +101,7 @@ const LEVEL = {
     const person = (robe, scarf, s, o) => api.person(robe, scarf, s, o);   // friendly round townsfolk (engine)
     const W = WALLBASKET, TOP = W.TOP, wallC = 0xcbb38a;
 
+    W.live=!!window.SQJourney&&!LEVEL.excursion;
     // --- the walls of Damascus: north wall with a gate, the west wall (a walkway on top) ---
     api.box({ x: -8, z: 10, w: 12, d: 1.4, h: TOP, color: wallC });
     api.box({ x: 11, z: 10, w: 18, d: 1.4, h: TOP, color: wallC });
@@ -127,6 +128,12 @@ const LEVEL = {
       deliverTo: { x: sx, z: sz, r: 2.4 },
       parkAt: [sx, 0, sz - 0.4],
       onDeliver(p) { api.task('lead'); api.servant(p, 6, 'for helping Saul!'); LEVEL._ananias(api); } });
+    if(W.live)W.hand=api.interact({x:0,z:27,r:2.8,priority:16,label:'Take Saul by the hand',
+      available:()=>W.saul.state==='idle',
+      use(p){
+        W.saul.state='follow';W.saul.leader=p;
+        api.toast('Guide Saul to Straight Street. Keep him close.',2800);
+      }});
     const light = new T.PointLight(0xfffbea, 2.5, 18, 2); light.position.set(0, 6, 27); api.add(light); W.light = light;
     const beam = new T.Mesh(new T.CylinderGeometry(1.2, 2.2, 12, 14, 1, true), new T.MeshBasicMaterial({ color: 0xfffbea, transparent: true, opacity: 0.25, side: T.DoubleSide, depthWrite: false }));
     beam.position.set(0, 6, 27); api.add(beam); W.beam = beam;
@@ -153,7 +160,7 @@ const LEVEL = {
     const rider = person(0x7c2d12, 0xe7e5e4, 0.8, { beard: true }); rider.position.y = -0.1; bm.add(rider);
     const rope = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 4, 5), api.mat(0xc8a46a)); rope.position.y = 2.3; bm.add(rope);
     bm.visible = false; api.add(bm); W.basketMesh = bm;
-    const barnabas = person(0x15803d, 0xfde68a, 1, { beard: true }); barnabas.position.set(W.OUT[0] - 1, 0, W.OUT[1] + 1.4); api.add(barnabas);
+    // Barnabas meets Saul later, in Jerusalem.
 
     // --- fragments ---
     // 1: a pool by the road (the Fisherman nets it)
@@ -178,10 +185,32 @@ const LEVEL = {
     // (no challenge corner: the night escape is the level)
   },
 
+  onPlay(api){
+    const W=WALLBASKET;
+    if(!W.live)return;
+    W.cast=api.storyCast([0x6e5063,0x537249,0x395675,0x834729].map((robe,i)=>({
+      name:'Companion '+(i+1),robe,scarf:0xeaca94
+    })),{allowSwap:true});
+  },
+  playHint(){
+    const W=WALLBASKET;
+    if(!W.live||!W.cast)return '';
+    if(W.saul.state==='idle')return 'Action by Saul to lead him.';
+    if(W.saul.state==='follow')return 'Lead Saul through the open gate.';
+    return W.lowerZone.visible?'Stand by the window together.':'Carry the rope and basket up the stairs.';
+  },
+  isComplete(api){
+    return WALLBASKET.live?!!WALLBASKET.down:api.taskDone('lower');
+  },
   _ananias(api) {
     const W = WALLBASKET;
     W.ananias.visible = true;
     const resume=()=>{ api.toast('Later, enemies watched the gates to kill Saul. Bring a rope and a big basket up the stairs onto the wall, to the window.', 4500);
+      if(W.live){
+        W.cast=api.storyCast([0x44536e,0x156848,0x903d38,0x74503a].map((robe,i)=>({
+          name:'Disciple '+(i+1),robe,scarf:0xf5d8a7
+        })),{allowSwap:true});
+      }
       W.band.visible = false;
       W.gate.show(true);
       W.saul.state = 'parked';
@@ -197,6 +226,7 @@ const LEVEL = {
 
   update(api, dt) {
     const W = WALLBASKET;
+    if(W.hand){W.hand.x=W.saul.pos.x;W.hand.z=W.saul.pos.z;}
     if (W.beam.material.opacity > 0) {
       W.beam.material.opacity = Math.max(0, 0.25 - api.time * 0.01);
       W.light.intensity = Math.max(0, 2.5 - api.time * 0.1);
@@ -207,6 +237,7 @@ const LEVEL = {
       W.saul.mesh.visible = false;
       if (k >= 1 && !W.down) {
         if(W.basketView){W.basketView.minX=1000;W.basketView.pull=0;}
+        W.cast?.end();W.cast=null;
         W.down = true; W.basketMesh.visible = false;
         const s = W.saul; s.mesh.visible = true; s.pos.set(W.OUT[0], 0, W.OUT[1]); s.mesh.position.copy(s.pos);
         api.toast('🧺 Saul is safely down! Jump down off the wall to join him outside.', 3000);
@@ -227,19 +258,26 @@ const LEVEL = {
   },
 
   finale: {
-    message: '🧺 Jump down outside the wall and gather with Saul and Barnabas!',
+    message: '🧺 Jump down outside the wall and gather with Saul!',
     beacon: [WALLBASKET.OUT[0], 3, WALLBASKET.OUT[1]],
     inZone(p) { return Math.hypot(p.pos.x - WALLBASKET.OUT[0], p.pos.z - WALLBASKET.OUT[1]) < 4.5 && p.pos.y < 2; },
     onUpdate(api, t) {
       if (t > 0.5 && !WALLBASKET.done) {
         WALLBASKET.done = true;
-        api.story([
+        const closing=()=>api.story([
           ...(api.shownRef('2 Corinthians 5:17') ? [] : [{ art: '🌱', text: 'Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.', ref: '2 Corinthians 5:17' }]),
           { art: '✝️', title: 'Paul', text: 'Saul became known as Paul. He told people about Jesus all over the world and wrote many books of the New Testament.' },
           { art: '💛', text: 'This is a faithful saying, and worthy of all acceptation, that Christ Jesus came into the world to save sinners; of whom I am chief.', ref: '1 Timothy 1:15' }
         ], () => { WALLBASKET.endT = api.time; });
+        if(!api.storyPart('jerusalem',closing))closing();
       }
       return WALLBASKET.endT !== undefined && api.time - WALLBASKET.endT > 2;
     }
   }
 };
+
+// Continue directly from the vision to the companions taking Saul by hand.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.approach=false;
+  LEVEL.spawn=[1.3,28];
+}

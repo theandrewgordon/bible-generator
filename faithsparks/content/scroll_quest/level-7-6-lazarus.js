@@ -3,7 +3,7 @@ const LEVEL = {
   id: '7-6',
   world: 'World 7-1B',
   title: 'Come Out, Lazarus',
-  bibleConnection:{passage:'John 11:1–53',text:'Jesus loved Martha, Mary and Lazarus. Lazarus died. Jesus wept, then called him out of the tomb alive. In our game we carry the news to the village. Jesus alone gave him life.'},
+  bibleConnection:{passage:'John 11:1–53',text:'Jesus loved Martha, Mary and Lazarus. Lazarus died. Jesus wept, then called him out of the tomb alive. In our game the family walks home together. Jesus alone gave him life.'},
   time:'day',trails:true,leafIcon:'🕊',leafShape:'scroll',leafColor:0xd1adff,
   spawn:[0,48],bounds:{minX:-20,maxX:20,minZ:-45,maxZ:53},
   musicFile:'music-7-2.ogg',
@@ -46,14 +46,46 @@ const LEVEL = {
       api.add(m);m.position.set((i-1)*1.8,0,-4);m.visible=false;return m;
     });
     LEVEL.returning=false;
+    if(window.SQJourney&&!LEVEL.excursion){
+      const jesus=LEVEL.jesus=api.storyPerson(0xfff5dd,0x853d32,1.08,{register:false,beard:true,skin:0xab6c46,hair:0x402418});
+      jesus.position.set(-3,.7,29);api.add(jesus);
+      LEVEL.family[0].position.set(6,.7,9);
+      LEVEL.family[0].visible=true;
+    }
+  },
+  onPlay(api){
+    if(!LEVEL.jesus)return;
+    LEVEL.roadCast=api.storyCast(['Thomas','Disciple 1','Disciple 2','Disciple 3'].map((name,i)=>({
+      name,robe:[0x68518a,0x547359,0x335f82,0x97402a][i],scarf:0xecc991
+    })),{allowSwap:true});
   },
   afterEpisode(api){
     LEVEL.returning=true;
-    api.toast('Just for our game · Walk back with the family to the blue step.',3600);
+    if(LEVEL.jesus){
+      LEVEL.roadCast.end();
+      LEVEL.jesus.visible=false;
+      const [martha,mary,lazarus]=LEVEL.family;
+      LEVEL.homeCast=api.storyCast([{name:'Lazarus',model:lazarus},{name:'Martha',model:martha},
+        {name:'Mary',model:mary},{name:'Neighbor',robe:0x684875,scarf:0xead38f}],{
+        allowSwap:true,companion:(i,p)=>i===1||i===2?[p.pos.x+(i===1?-1.45:1.45),p.pos.z+1.2]:null,
+        pose:()=>({expression:'wonder'})
+      });
+      api.toast('Jesus gave Lazarus life! Just for our game, walk home as Lazarus and his family.',4500);
+    }else api.toast('Just for our game · Walk back with the family to the blue step.',3600);
   },
   update(api,dt){
     const i=api.taskCount('village')+api.taskCount('home'),ps=api.activePlayers();
-    if(LEVEL.returning&&ps.length){
+    if(LEVEL.jesus&&!LEVEL.returning&&ps.length){
+      const m=LEVEL.jesus;
+      const z=i?Math.max(10.5,Math.min(29,...ps.map(p=>p.pos.z))-1.7):29;
+      const x=-3+7*(29-z)/18.5;
+      const d=Math.hypot(m.position.x-x,m.position.z-z),u=d>.02?Math.min(1,dt*8/d):1;
+      m.position.x+=(x-m.position.x)*u;m.position.z+=(z-m.position.z)*u;
+      m.position.y=api.groundAt(m.position.x,m.position.z);
+      m.rotation.y=d>.2?Math.atan2(x-m.position.x,z-m.position.z):0;
+      api.posePerson(m,{dt,stride:d>.2?.85:0,expression:'listen'});
+    }
+    if(LEVEL.returning&&!LEVEL.homeCast&&ps.length){
       const z=Math.max(-31,Math.min(-4,...ps.map(p=>p.pos.z))+2);
       LEVEL.family.forEach((m,j)=>{
         m.visible=true;
@@ -66,7 +98,13 @@ const LEVEL = {
     LEVEL.stops.forEach(({ring},j)=>ring.material.color.setHex(j<i?0x65df90:j===i?0x58e1ff:0x93785b));
     const s=LEVEL.stops[i];
     if(!s||!ps.some(p=>p.onGround&&Math.abs(p.pos.y-.7)<.21&&Math.hypot(p.pos.x-s.x,p.pos.z-s.z)<2.3))return;
-    if(i===2){api.task('home');return;}
+    if(i===2){
+      if(LEVEL.homeCast){
+        LEVEL.homeCast.end();
+        LEVEL.family.forEach((m,j)=>{m.visible=true;m.position.set(-5.4+j*1.6,0,-28);m.rotation.y=1.18;});
+      }
+      api.task('home');return;
+    }
     api.task('village');
     if(i===0)api.toast('The disciples went with Jesus. Follow the road to Bethany.',3000);
     else if(!window.SQJourney)api.story([{title:'At the tomb',text:'Jesus wept. They moved the stone. Jesus called Lazarus out and the dead man came out alive. Jesus told the people to free him from the cloths.'}],()=>LEVEL.afterEpisode(api));

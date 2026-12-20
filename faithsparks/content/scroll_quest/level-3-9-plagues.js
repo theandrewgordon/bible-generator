@@ -76,7 +76,7 @@ const LEVEL = {
   },
 
   onCallText(kind) {
-    if (PLAG.saidCall) return '';
+    if (PLAG.playBrothers || PLAG.saidCall) return '';
     PLAG.saidCall = true;
     return 'Moses and Aaron walk with you. Mind the frogs!';
   },
@@ -111,15 +111,31 @@ const LEVEL = {
     [[-12, 32, 6, 5, 3.2], [12, 31, 6, 6, 3.4], [-13, 22, 5, 6, 3], [13, 21, 5, 5, 3.2], [-12, 13, 6, 5, 3.4], [12, 13, 6, 5, 3],
      [-6.5, 27, 3.2, 3.2, 2.8], [6.5, 17, 3.2, 3.2, 2.8]].forEach(([x, z, w, d, h]) => api.box({ x, z, w, d, h, color: 0xcdb48c }));
 
-    // --- Moses and Aaron (call them; they follow you to the palace) ---
-    const moses = person(0x7c2d12, 0xe7e5e4, 1.05, { age: 'elder', beard: 0xe7e5e4, cane: true });
-    const aaron = person(0x1e3a8a, 0xf5f5f4, 1.0, { beard: 0x57534e });
-    [[moses, 'Moses', -1.4], [aaron, 'Aaron', 1.4]].forEach(([mesh, kind, dx]) => {
-      PLAG.leaders.push(api.follower({ x: dx, z: 33, kind, mesh,
-        deliverTo: { x: PLAG.GATE[0], z: PLAG.GATE[1], r: 3.2 },
-        parkAt: [PLAG.GATE[0] + dx, api.terrain(PLAG.GATE[0] + dx, PLAG.GATE[1] - 1), PLAG.GATE[1] - 1],
-        onDeliver(p) { api.task('lead'); api.servant(p, 4); if (api.taskDone('lead')) LEVEL._palace(api); } }));
-    });
+    // Campaign players take the brothers’ roles. Keep the original escort for standalone play.
+    PLAG.playBrothers=!!window.SQJourney?.acts?.['3-9']?.plea&&!LEVEL.excursion;
+    if(!PLAG.playBrothers){
+      const moses = person(0x7c2d12, 0xe7e5e4, 1.05, { age: 'elder', beard: 0xe7e5e4, cane: true });
+      const aaron = person(0x1e3a8a, 0xf5f5f4, 1.0, { beard: 0x57534e });
+      [[moses, 'Moses', -1.4], [aaron, 'Aaron', 1.4]].forEach(([mesh, kind, dx]) => {
+        PLAG.leaders.push(api.follower({ x: dx, z: 33, kind, mesh,
+          deliverTo: { x: PLAG.GATE[0], z: PLAG.GATE[1], r: 3.2 },
+          parkAt: [PLAG.GATE[0] + dx, api.terrain(PLAG.GATE[0] + dx, PLAG.GATE[1] - 1), PLAG.GATE[1] - 1],
+          onDeliver(p) { api.task('lead'); api.servant(p, 4); if (api.taskDone('lead')) LEVEL._palace(api); } }));
+      });
+
+    }else{
+      const ring=new T.Mesh(new T.TorusGeometry(1.85,.085,8,36),api.mat(0xffc436));
+      ring.position.set(0,.12,7.6);ring.rotation.x=Math.PI/2;api.add(ring);
+      PLAG.ring=ring;
+      api.interact({x:0,z:7.6,r:2.65,priority:25,label:'Hear Pharaoh’s plea',
+        available:()=>!PLAG.heard,
+        use(){
+          if(PLAG.heard)return;
+          PLAG.heard=true;ring.visible=false;
+          const finish=()=>{api.task('lead');LEVEL._palace(api);};
+          if(!api.storyPart('plea',finish))finish();
+        }});
+    }
 
     // --- frogs: everywhere in the streets (Exodus 8:3). They hop about and bump you back ---
     const frogMesh = () => {
@@ -196,8 +212,20 @@ const LEVEL = {
     api.camZone({ minX: -16, maxX: -6, minZ: -24, maxZ: -12, yaw: 0.45, height: 10, back: 13, focus: [bx, 1, bz], pull: 0.3 });
   },
 
+  onPlay(api){
+    if(!PLAG.playBrothers)return;
+    PLAG.cast=api.storyCast([
+      {name:'Moses',robe:0x7c2d12,scarf:0xe7e5e4,look:{age:'elder',beard:0xe7e5e4,cane:true}},
+      {name:'Aaron',robe:0x1e3a8a,scarf:0xf5f5f4,look:{age:'elder',beard:0x98918a}},
+      {name:'Egyptian 1',robe:0x46866f,scarf:0xecd289},
+      {name:'Egyptian 2',robe:0xaa5935,scarf:0xffecae}
+    ],{allowSwap:true,companion:(i,lead)=>i===1?[lead.pos.x+1.35,lead.pos.z+1]:null});
+  },
+
   // At the palace: the frogs die (8:13), but Pharaoh hardens his heart (8:15). Then hail.
   _palace(api) {
+    PLAG.cast?.end();
+    if(PLAG.ring)PLAG.ring.visible=false;
     api.story([
       { art: '🐸', text: 'And the LORD did according to the word of Moses; and the frogs died out of the houses, out of the villages, and out of the fields.', ref: 'Exodus 8:13' },
       { art: '👑', text: 'But when Pharaoh saw that there was respite, he hardened his heart, and hearkened not unto them; as the LORD had said.', ref: 'Exodus 8:15' }
@@ -239,6 +267,7 @@ const LEVEL = {
     const c = ps[0].pos;
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - c.x, a[2] - c.z) - Math.hypot(b[0] - c.x, b[2] - c.z))[0];
     if (!api.taskDone('lead')) {
+      if(PLAG.playBrothers)return [0,1.4,7.6];
       const idle = PLAG.leaders.filter((f) => f.state === 'idle');
       if (idle.length) return near(idle.map((f) => [f.pos.x, f.pos.y + 2.5, f.pos.z]));
       return [PLAG.GATE[0], 2, PLAG.GATE[1]];

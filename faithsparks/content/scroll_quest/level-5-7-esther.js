@@ -47,7 +47,7 @@ const LEVEL = {
 
   tasks: [
     { id: 'gather', icon: '🙏', label: 'Gather the Jews to Mordecai to fast', total: 5 },
-    { id: 'court', icon: '👑', label: 'Walk with Esther to the king', total: 1, lockedUntil: 'gather' },
+    { id: 'court', icon: '👑', label: 'Play Esther and approach the king', total: 1, lockedUntil: 'gather' },
     { id: 'banquet', icon: '👑', label: 'Speak up at the banquets', total: 1, lockedUntil: 'court' },
     { id: 'letters', icon: '📜', label: 'Run the king\'s letter to every gate', total: 5, lockedUntil: 'banquet' }
   ],
@@ -74,12 +74,12 @@ const LEVEL = {
   },
 
   playHint(){
-    const b=ESTHER.feast;
+    const b=ESTHER.feast,c=ESTHER.court;
+    if(c?.lead&&!b?.line)return 'P'+(c.lead.slot+1)+' plays Esther · '+c.hint;
     return b?.line ? (b.lead?'P'+(b.lead.slot+1)+' plays Esther · ':'')+b.ref+' — '+b.line : ESTHER.courierTip;
   },
 
   onCallText(kind, n) {
-    if (kind === 'Queen Esther') return 'Queen Esther walks with you, bravely, to the king.';
     if (ESTHER.saidCall) return '';                                    // (said once; after that they just come)
     ESTHER.saidCall = true;
     return n > 1 ? n + ' people follow you to Mordecai.' : 'Someone follows you to Mordecai.';
@@ -122,6 +122,8 @@ const LEVEL = {
     const king = person(0x6d28d9, 0xfacc15); king.position.set(kx, 0.4, kz - 2.4); api.add(king); ESTHER.king = king;
     const sceptre = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1.4, 6), new T.MeshLambertMaterial({ color: 0xfacc15, emissive: 0x5a4500 }));
     sceptre.position.set(0.45, 1.0, 0.2); sceptre.rotation.x = 0.2; king.add(sceptre); ESTHER.sceptre = sceptre;
+    const tip=new T.Mesh(new T.SphereGeometry(.13,12,8),sceptre.material);
+    tip.position.y=.7;sceptre.add(tip);
     // royal garden pool
     const pool = new T.Mesh(new T.CircleGeometry(2.5, 24), new T.MeshLambertMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.8 }));
     pool.rotation.x = -Math.PI / 2; pool.position.set(9, -0.5, -20); api.add(pool);
@@ -129,11 +131,57 @@ const LEVEL = {
     // --- Queen Esther ---
     const est = person(0xbe185d, 0xfde68a);
     const crown = new T.Mesh(new T.CylinderGeometry(0.2, 0.22, 0.16, 8), new T.MeshLambertMaterial({ color: 0xfacc15, emissive: 0x5a4500 })); crown.position.y = 1.66; est.add(crown);
-    ESTHER.esther = api.follower({ x: -7, z: -15, kind: 'Queen Esther', mesh: est,
-      deliverTo: { x: kx, z: kz + 1, r: 2.2 },
-      parkAt: [kx, 0, kz + 0.4],
-      onDeliver(p) { api.task('court'); api.servant(p, 6, 'for standing with Esther!'); LEVEL._sceptre(api); } });
-    ESTHER.esther.callable = () => (api.taskDone('gather') ? true : 'Queen Esther is fasting. Gather the people first.');
+    est.position.set(-7,api.terrain(-7,-15),-15);api.add(est);
+    ESTHER.esther={mesh:est,pos:est.position};
+    const c=ESTHER.court={lead:null,offered:false,reach:0};
+    const guide=new T.Mesh(new T.RingGeometry(.84,1,36),api.mat(0xffda65));
+    guide.rotation.x=-Math.PI/2;guide.position.set(-7,.13,-15);api.add(guide);
+    const speak=text=>{
+      c.hint=text;
+      if(SQ.Speech.on())SQ.Speech.say(text);
+      api.refreshHUD();
+    };
+    api.interact({x:-7,z:-15,r:2.5,priority:22,label:'Play as Queen Esther',
+      available:()=>!c.lead&&!api.taskDone('court'),
+      can:()=>api.taskDone('gather')||'Gather the people for the fast first.',
+      use(p){
+        if(c.lead)return;
+        c.lead=p;
+        c.cast=api.storyCast([{name:'Esther',model:est},
+          ...[0x326456,0x525a91,0x993959].map((robe,i)=>({name:'Attendant '+(i+1),robe,scarf:0xffde91,look:{beard:false}}))],{
+          assign(i,party){
+            if(!party.includes(c.lead))c.lead=party[0]||c.lead;
+            return i?party.filter(q=>q!==c.lead)[i-1]:party.find(q=>q===c.lead);
+          }});
+        guide.position.set(kx,.18,kz+3);
+        speak('I was not called. I could die. I will go to the king. · Enter the inner court.');
+      }});
+    c.update=dt=>{
+      guide.visible=api.taskDone('gather')&&!api.taskDone('court');
+      if(!c.lead||api.taskDone('court'))return;
+      const p=c.lead;
+      if(!c.offered&&!p.bubble&&p.joined&&Math.abs(p.pos.x-kx)<2.8&&p.pos.z<kz+4.9){
+        c.offered=true;guide.position.set(kx,.43,kz-1);
+        speak('The king holds out his golden scepter! Step closer and touch its tip.');
+      }
+      if(c.offered){
+        c.reach=Math.min(1,c.reach+(SQ.state.gentleMotion?1:dt*1.7));
+        const view=ESTHER.view;
+        if(!SQ.state.gentleMotion){
+          view.yaw=-.62*c.reach;view.height=9-3*c.reach;view.back=11-3*c.reach;
+        }
+        sceptre.rotation.x=.2+c.reach;
+        sceptre.position.set(.45-.15*c.reach,1+.1*c.reach,.2+.5*c.reach);
+      }
+    };
+    api.interact({x:kx,z:kz-1,r:1.85,priority:24,label:'Touch the golden scepter',
+      available:()=>c.reach===1&&!api.taskDone('court'),
+      can:p=>p===c.lead||'Let Esther touch the scepter.',
+      use(p){
+        if(p!==c.lead||api.taskDone('court'))return;
+        api.task('court');guide.visible=false;api.servant(p,6,'for speaking up for your people!');
+        LEVEL._sceptre(api);
+      }});
 
     // --- the city: houses, Mordecai at the king's gate, the people to gather ---
     [[-12, 28, 4], [10, 30, 4], [-15, 8, 4], [14, 10, 3.5], [-6, 22, 3], [6, 20, 3], [-9, 0, 3.5], [8, 0, 3]].forEach(([x, z, w]) => api.box({ x, z, w, d: w, h: 3, color: 0xd2bd92 }));
@@ -147,7 +195,7 @@ const LEVEL = {
         onDeliver(p, f) {
           api.task('gather'); api.servant(p, 4, 'for gathering God\'s people!');
           f.mesh.scale.y = 0.8;                                         // kneeling in prayer
-          if (api.taskDone('gather')) api.toast('🙏 For three days God\'s people fasted. Then Esther put on her royal clothes. Walk with her to the king!', 4500);   // (the task board counts the others)
+          if (api.taskDone('gather')) api.toast('🙏 For three days God\'s people fasted. Then Esther put on her royal clothes. Meet her by the palace gate to play Esther!', 4500);   // (the task board counts the others)
         } }));
     });
 
@@ -408,9 +456,9 @@ const LEVEL = {
     b.target=()=>b.spots.find(s=>s.available());
     station('enter',0,-25.4,'Enter the banquet',p=>{
       if(!api.enterSection(bounds,[0,.2,-24.25],'Esther’s banquet'))return api.toast('Put down what you’re carrying and gather your friends.',2400);
-      SQ.state.level.sceneActionsOnly=true;hall.visible=true;E.king.visible=false;E.esther.mesh.visible=false;E.esther.state='parked';
+      SQ.state.level.sceneActionsOnly=true;hall.visible=true;E.king.visible=false;E.court.cast?.end();E.court.lead=null;E.esther.mesh.visible=false;
       b.first=p;role(p);
-      E.view.height=5.6;E.view.back=9;E.view.pull=.84;E.view.focus=[0,1,-26.5];
+      E.view.yaw=0;E.view.height=5.6;E.view.back=9;E.view.pull=.84;E.view.focus=[0,1,-26.5];
       act('prepare','The king and Haman are coming. Serve bread on the left and fruit on the right.','Esther 5:4–5');
     });
     for(const side of [-1,1])station('prepare',side*4.7,-24.65,side<0?'Serve bread':'Serve fruit',p=>{
@@ -479,7 +527,7 @@ const LEVEL = {
       api.posePerson(haman,{dt,talking:b.phase==='threat',stride:horse.visible&&b.age<3.6?.8:0,headPitch:b.phase==='verdict'?.48:0});
       api.posePerson(king,{dt,talking:['invite','plead','accuse'].includes(b.phase)});
     };
-    b.begin=()=>act('enter','Esther invited the king and Haman to a banquet. Meet them by the throne.','Esther 5:4');
+    b.begin=()=>{b.lead=E.court.lead;act('enter','Esther invited the king and Haman to a banquet. Meet them by the throne.','Esther 5:4');};
   },
 
   _sceptre(api) {
@@ -491,6 +539,7 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    ESTHER.court.update(dt);
     ESTHER.feast.tick(dt);
     if (ESTHER.satchel.got && !api.taskDone('letters')) {
       ESTHER.letters.forEach((L, k) => {
@@ -530,7 +579,7 @@ const LEVEL = {
       return near(ESTHER.people.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 2, f.pos.z])) || null;
     }
     const e = ESTHER.esther;
-    if (!api.taskDone('court')) return e.state === 'follow' ? [ESTHER.THRONE[0], 1.5, ESTHER.THRONE[1] + 1] : [e.pos.x, e.pos.y + 2, e.pos.z];
+    if (!api.taskDone('court')) return ESTHER.court.lead ? [ESTHER.THRONE[0], 1.5, ESTHER.THRONE[1] + (ESTHER.court.offered?-1:3)] : [e.pos.x, e.pos.y + 2, e.pos.z];
     if(!api.taskDone('banquet')){
       const next=ESTHER.feast.target();
       return next?[next.x,1,next.z]:null;

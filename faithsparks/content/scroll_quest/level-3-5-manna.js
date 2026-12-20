@@ -90,6 +90,14 @@ const LEVEL = {
     api.camZone({minX:-10,maxX:9,minZ:-12,maxZ:11,yaw:.35,height:10,back:14,focus:[0,2,-4],pull:.25});
     api.camZone({minX:4,maxX:19,minZ:-25,maxZ:38,yaw:-.25,height:9,back:13,focus:[10,0,12],pull:.12});
   },
+  onPlay(api){
+    if(!window.SQJourney||LEVEL.excursion)return;
+    MANNA.cast=api.storyCast(['Israelite father','Israelite mother','Son','Daughter'].map((name,i)=>({
+      name,robe:[0x93553a,0x326086,0x558244,0x904370][i],scarf:0xf9dfad,
+      look:{beard:i===0,age:i>=2?'child':undefined}
+    })),{allowSwap:true});
+  },
+  afterEpisode(){MANNA.cast?.end();},
   update(api,dt){
     MANNA.windTime+=dt;
     for(const s of MANNA.windbreaks){

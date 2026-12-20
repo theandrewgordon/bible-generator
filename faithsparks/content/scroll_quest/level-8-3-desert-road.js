@@ -120,9 +120,12 @@ const LEVEL = {
     api.armor('sandals', 0, 36);            // feet shod with the gospel of peace: Philip ran
 
     // --- the chariot: a moving platform you can jump onto, with horses and the man from Ethiopia ---
-    DESERT.chariot = api.mover({ w: 2.6, h: 0.4, d: 2.6, color: 0x7a4a2a, path: () => { const q = desertAt(DESERT.s); return [q[0], 0.6, q[1]]; } });
+    DESERT.live=!!window.SQJourney&&!LEVEL.excursion;
+    const deck=DESERT.live?3.6:2.6;
+    DESERT.radius=deck/2+.05;
+    DESERT.chariot = api.mover({ w: deck, h: 0.4, d: deck, color: 0x7a4a2a, path: () => { const q = desertAt(DESERT.s); return [q[0], 0.6, q[1]]; } });
     const deco = new T.Group();
-    [[-1.4, 0], [1.4, 0]].forEach(([dx]) => { const wl = new T.Mesh(new T.TorusGeometry(0.55, 0.1, 8, 18), api.mat(0x5b3a1e)); wl.rotation.y = Math.PI / 2; wl.position.set(dx, 0.55, 0); deco.add(wl); });
+    [[-deck/2-.1, 0], [deck/2+.1, 0]].forEach(([dx]) => { const wl = new T.Mesh(new T.TorusGeometry(0.55, 0.1, 8, 18), api.mat(0x5b3a1e)); wl.rotation.y = Math.PI / 2; wl.position.set(dx, 0.55, 0); deco.add(wl); });
     [[-0.7, 3.2], [0.7, 3.2]].forEach(([dx, dz]) => { const h = api.animalMesh('horse'); h.position.set(dx, 0, dz); deco.add(h); });
     const man = api.person(0x6d28d9, 0xfacc15, 1, { skin: 0x6b3f22, band: true }); man.position.set(0, 1.0, 0.7); man.rotation.y = Math.PI; deco.add(man);
     const roll = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.6, 8), api.mat(0xf5e6c4)); roll.rotation.z = Math.PI / 2; roll.position.set(0, 1.7, 0.3); deco.add(roll);
@@ -173,9 +176,22 @@ const LEVEL = {
     api.leaves([[0, 39], [0, 33], [0.6, 29.6, 2.9], [-0.6, 28, 2.9], [0.6, 26.4, 2.9], [0, 22], [5, 17], [10, 10], [4, 1], [-3, -0.5], [-8, -8], [-2, -18], [2, -25]]);
   },
 
+  onPlay(api){
+    if(!DESERT.live)return;
+    DESERT.cast=api.storyCast([{name:'Philip',robe:0x246b75,scarf:0xf9d786,look:{skin:0xa4633d}}],{
+      allowSwap:true,assign(i,party){
+        if(!party.includes(DESERT.lead))DESERT.lead=party[0];
+        return DESERT.lead;
+      }
+    });
+  },
+  playHint(){
+    if(!DESERT.cast)return '';
+    return DESERT.phase==='ride'?'Stay aboard to ride to the water.':'Jump across the gully and onto the chariot.';
+  },
   update(api, dt) {
     const D = DESERT, ch = D.chariot;
-    const aboard = api.activePlayers().filter((p) => p.onGround && Math.abs(p.pos.x - ch.pos.x) < 1.35 && Math.abs(p.pos.z - ch.pos.z) < 1.35 && p.pos.y > ch.platform.top - 0.3);
+    const aboard = api.activePlayers().filter((p) => p.onGround && Math.abs(p.pos.x - ch.pos.x) < D.radius && Math.abs(p.pos.z - ch.pos.z) < D.radius && p.pos.y > ch.platform.top - 0.3);
     if (D.phase === 'drive') {
       D.s = Math.min(D.restS, D.s + dt * 1.5);
       if (D.s >= D.restS) D.phase = 'wait';
@@ -185,6 +201,7 @@ const LEVEL = {
     }
     if ((D.phase === 'drive' || D.phase === 'wait') && aboard.length) {
       D.phase = 'told';
+      if(D.cast){D.lead=aboard[0];D.cast.tick(0);}
       api.task('catch'); aboard.forEach((p) => api.servant(p, 5, 'for running to the chariot!'));
       api.sfx('fanfare');
       if(window.SQJourney)D.phase='ride';
@@ -196,10 +213,10 @@ const LEVEL = {
     if (D.phase === 'ride') {
       if (aboard.length) D.s = Math.min(D.len, D.s + dt * 2.4);
       if(window.SQJourney&&aboard.length){
-        if(!D.rolling){D.rolling=true;api.toast('Ride with Philip. Stay on the chariot to keep moving.',3200);}
+        if(!D.rolling){D.rolling=true;api.toast('Stay aboard! The chariot stops if everyone jumps off.',3200);}
         if(!D.sawWater&&D.len-D.s<9){D.sawWater=true;api.toast('Look, water! The official asked to be baptized.',3800);}
       }
-      if (D.s >= D.len) { D.phase = 'there'; api.task('ride'); api.activePlayers().forEach((p) => api.servant(p, 3)); }
+      if (D.s >= D.len) { D.phase = 'there'; D.cast?.end();D.cast=null; api.task('ride'); api.activePlayers().forEach((p) => api.servant(p, 3)); }
     }
     const q = desertAt(D.s);
     D.deco.position.set(ch.pos.x, 0.2, ch.pos.z);
@@ -231,3 +248,5 @@ const LEVEL = {
     }
   }
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion)LEVEL.approach=false;

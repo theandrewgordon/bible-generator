@@ -1855,10 +1855,36 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         }
         if(plaza)l.spawn=[-19,15];
         const booths=new T.Group();api.add(booths);
-        let display;
+        let display,parts;
+        const paint=new T.MeshPhongMaterial({vertexColors:true,shininess:6});
         function mesh(geometry,c,x,y,z){
-          const m=new T.Mesh(geometry,new T.MeshPhongMaterial({color:c,shininess:6}));
-          m.position.set(x,y,z);display.add(m);return m;
+          const m=new T.Object3D();
+          m.position.set(x,y,z);
+          parts.push({m,geometry,c});return m;
+        }
+        // Two fixed surfaces per booth. Hide the tall pieces when walking
+        // behind the booth, leaving the floor ring, label and moving fish independent.
+        function bake(ground){
+          const pos=[],norm=[],rgb=[],index=[];
+          for(const {m,geometry:g,c} of parts){
+            if((m.position.y<.31)!==ground)continue;
+            m.updateMatrix();g.applyMatrix4(m.matrix);
+            const offset=pos.length/3,color=new T.Color(c);
+            const {position,normal}=g.attributes;
+            for(let i=0;i<position.count;i++){
+              pos.push(position.getX(i),position.getY(i),position.getZ(i));
+              norm.push(normal.getX(i),normal.getY(i),normal.getZ(i));
+              rgb.push(color.r,color.g,color.b);
+            }
+            for(let i=0;i<(g.index?.count??position.count);i++)index.push(offset+(g.index?g.index.getX(i):i));
+            g.dispose();
+          }
+          const g=new T.BufferGeometry();
+          for(const [key,values] of [['position',pos],['normal',norm],['color',rgb]])g.setAttribute(key,new T.Float32BufferAttribute(values,3));
+          g.setIndex(index);
+          const part=new T.Mesh(g,paint);
+          part.name=ground?'booth-floor':'booth-display';
+          display.add(part);
         }
         const box=(x,y,z,w,h,d,c)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z);
         const orb=(x,y,z,r,c)=>mesh(new T.SphereGeometry(r,10,7),c,x,y,z);
@@ -1924,7 +1950,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         }
         for(let j=0;j<rows.length;j++){
           const [id,name,gate]=rows[j],[x,z]=positions[j];
-          display=new T.Group();booths.add(display);
+          parts=[];display=new T.Group();booths.add(display);
           const booth=display;
           const ready=gate?SQ.canVisit(gate,save):worlds.length>0;
           const title=gate?chapters.find(c=>c.id===gate)?.name:'';
@@ -1943,9 +1969,9 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
             const near=team.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<10);
             const behind=team.some(p=>Math.abs(p.pos.x-x)<2.6&&p.pos.z<z+.4&&p.pos.z>z-6);
             if(plaque)plaque.visible=near&&!behind;
-            booth.children.forEach(m=>{if(m!==plaque)m.visible=!behind||m.position.y<.31;});
+            booth.children.forEach(m=>{if(m!==plaque)m.visible=!behind||m.name==='booth-floor';});
           });
-          model(id,x,z);
+          model(id,x,z);bake(true);bake(false);parts=null;
           spot(x,z+1.75,ready?'Play '+name:'How to unlock '+name,p=>{
             if(!ready)return api.toast(clue,3800);
             invite(p,name,url);
@@ -2625,6 +2651,133 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           actions.push(play);
         }
         musicByTheFire();
+        // 1 Samuel 17:32–37. David tells Saul about earlier rescues.
+        // The hillside is a replay of that memory, separate from chapter progress.
+        function shepherdHill(){
+          const hill=state.shepherdHill={rounds:0,phase:'meet',steps:[],hint:''};
+          const previous=l.playHint;
+          l.playHint=()=>state.invite?previous?.():hill.hint||previous?.();
+          const inMeadow=p=>p.pos.x< -20&&p.pos.z< -2;
+          const hint=text=>{if(text!==hill.hint){hill.hint=text;api.refreshHUD();}};
+          const entry={x:-27,z:-6};
+          const saul=api.storyPerson(0x53396c,0xd2ae55,1.12,{beard:true,register:false});
+          saul.position.set(-24.7,0,-5.65);saul.rotation.y=-1.65;api.add(saul);
+          const say=(speaker,text)=>{
+            hill.words=speaker+' · '+text;hill.speaking=4;
+            api.toast(hill.words,5600);
+            if(SQ.Speech.on())SQ.Speech.say(text,speaker);
+          };
+          disc(entry.x,.043,entry.z,1.45,.08,0xe0ac40);
+          sign(-29.6,0,-4,'David’s hill','Meet King Saul');
+          const gold=0xffc330;
+          const rows=[[-30,-8.65,.74],[-32,-11.7,1.6],[-34,-14.4,2.46],
+            [-30.5,-17.1,3.24],[-27,-14.4,2.46],[-24.8,-11.7,1.6],[-24,-8.65,.74]];
+          for(const [i,[x,z,y]] of rows.entries()){
+            const block=api.box({x,z,w:i===3?5.4:2.94,d:i===3?3.9:2.85,h:y,color:i===3?0x73904a:0xbe945d,tex:'stone',house:false});
+            const ring=mesh(new T.TorusGeometry(1,.085,6,24),gold,x,y+.09,z);
+            ring.rotation.x=Math.PI/2;ring.visible=false;
+            hill.steps.push({x,y,z,block,ring});
+          }
+          const summit=hill.steps[3];
+          const lamb=api.animalMesh('lamb');api.add(lamb);
+          const actors=[{name:'David',robe:0xb75d34,scarf:0xe7be71,look:{age:'child',beard:false,staff:true}}];
+          const ready=p=>inMeadow(p)&&SQ.outing.present(p);
+          function reset(){
+            hill.cast?.end();hill.cast=null;
+            hill.phase='meet';hill.progress=0;hill.lead=null;
+            if(hill.beast)hill.beast.visible=false;
+            lamb.position.set(-30.2,3.24,-18.25);lamb.rotation.y=.4;
+            for(const s of hill.steps){s.ring.visible=false;s.occupied=false;}
+            hint('');
+          }
+          reset();
+          function begin(p){
+            hill.phase='climb';hill.lead=p;
+            hill.kind=hill.rounds%2?'bear':'lion';
+            hill.route=hill.rounds%2?[6,5,4,3]:[0,1,2,3];
+            if(!hill[hill.kind]){
+              hill[hill.kind]=api.animalMesh(hill.kind);api.add(hill[hill.kind]);
+            }
+            hill.beast=hill[hill.kind];hill.beast.visible=true;
+            hill.beast.position.set(-31.95,3.24,-18.15);hill.beast.rotation.y=1.4;
+            hill.cast=api.storyCast(actors,{allowSwap:true,assign(i,party){
+              if(!party.includes(hill.lead)||!ready(hill.lead))hill.lead=party.find(ready);
+              return hill.lead;
+            }});
+            actors[0].model=hill.cast.actors[0].mesh;
+            say('Saul','You are only a boy. Goliath has fought since he was young! (1 Samuel 17, retold)');
+          }
+          api.interact({...entry,y:0,r:2,vRange:1.3,priority:12,
+            available:()=>hill.phase==='tell'||hill.phase==='meet'&&!(hill.cooldown>0),
+            label:()=>hill.phase==='tell'?'David · Tell Saul who rescued you':
+              hill.rounds?'Play again · '+(hill.rounds%2?'Bear':'Lion')+' trail':'Play as David · Rescue the lamb',
+            use(p){
+              if(hill.phase==='meet'){if(!(hill.cooldown>0))begin(p);return;}
+              if(hill.phase!=='tell')return;
+              if(p!==hill.lead&&hill.lead&&Math.hypot(hill.lead.pos.x-entry.x,hill.lead.pos.z-entry.z)>2){
+                if(hill.wait<8){api.toast('David is on his way. Meet him by Saul.',1800);return;}
+                hill.lead=p;hill.cast.tick(0);
+                api.toast('You play David now. Tell Saul what happened.',2200);return;
+              }
+              hill.rounds++;hill.cooldown=.38;api.bell(2);
+              say('David','The LORD rescued me from the lion and the bear. He will rescue me from this Philistine too! (1 Samuel 17:37, retold)');
+              hill.reply=4.7;
+              reset();
+            }});
+          api.interact({x:summit.x,y:summit.y,z:summit.z,r:2.1,vRange:.55,priority:20,
+            available:()=>hill.phase==='rescue',
+            label:()=> 'Take the lamb from the '+hill.kind+' as David',
+            use(p){
+              if(hill.phase!=='rescue'||!p.onGround)return;
+              hill.lead=p;hill.phase='tell';hill.escape=0;hill.wait=0;summit.ring.visible=false;
+              api.sfx('bleat');
+              say('David','I rescued the lamb. When the '+hill.kind+' turned on me, I killed it. (1 Samuel 17:34–35, retold)');
+            }});
+          actions.push((dt,t,team)=>{
+            hill.cooldown=Math.max(0,(hill.cooldown||0)-dt);
+            hill.speaking=Math.max(0,(hill.speaking||0)-dt);
+            const nearby=team.some(p=>p.pos.x< -10&&p.pos.z<8);
+            saul.visible=lamb.visible=nearby;
+            if(hill.reply>0){
+              hill.reply-=dt;
+              if(hill.reply<=0&&nearby&&hill.phase==='meet')say('Saul','Go, and the LORD be with you. (1 Samuel 17:37, retold)');
+            }
+            if(nearby)api.posePerson(saul,{dt,talking:hill.speaking>0&&hill.words?.startsWith('Saul'),expression:hill.rounds?'calm':'worry'});
+            if(hill.phase==='meet')return;
+            const players=team.filter(ready);
+            if(!players.length){reset();return;}
+            if(hill.phase==='climb'){
+              const next=hill.steps[hill.route[hill.progress]];
+              const jumper=players.find(p=>p.onGround&&p.standingOn===next.block.platform);
+              if(jumper&&!next.occupied){
+                next.ring.visible=false;api.bell(hill.progress%3);
+                if(!S.gentleMotion)api.puff(next.x,next.y+.2,next.z,gold,5);
+                hill.progress++;
+                if(hill.progress===4)hill.phase='rescue';
+              }
+              for(const s of hill.steps)s.occupied=players.some(p=>p.onGround&&p.standingOn===s.block.platform);
+            }
+            if(hill.phase==='tell'){
+              const atSaul=players.filter(p=>Math.hypot(p.pos.x-entry.x,p.pos.z-entry.z)<2);
+              hill.wait=atSaul.length&&!atSaul.includes(hill.lead)?hill.wait+dt:0;
+              hill.escape=Math.min(1,hill.escape+dt*.8);
+              hill.beast.visible=false;
+              const u=S.gentleMotion?1:hill.escape;
+              lamb.position.set(-30.2+3.2*u,3.24*(1-u)+Math.abs(Math.sin(u*3*Math.PI))*.78,-18.25+10.75*u);
+              hint(hill.wait>=8?'Use Action at Saul’s circle to take David’s part':'Meet King Saul on the gold circle · Tell him what happened');
+              return;
+            }
+            const s=hill.steps[hill.route[Math.min(3,hill.progress)]];
+            s.ring.visible=true;s.ring.material.emissive.setHex(0xa56500);
+            s.ring.position.y=s.y+.1+(S.gentleMotion?0:.07*Math.sin(5*t));
+            const at=hill.beast.position;
+            at.z=-18.06+(S.gentleMotion?0:.37*Math.sin(2*t));
+            hill.beast.rotation.y=Math.atan2(lamb.position.x-at.x,lamb.position.z-at.z);
+            hint(hill.phase==='climb'?'David’s memory · Jump to gold '+hill.progress+' / 4 · Helpers are for our game':'Reach the lamb and use Action · 1 Samuel 17');
+          });
+        }
+        if(window.SQ_BUILD?.edition!=='demo')shepherdHill();
+
 
         // Optional game at the blue perch. Nothing is carried or consumed.
         // All three finds are live together so siblings may take separate paths.

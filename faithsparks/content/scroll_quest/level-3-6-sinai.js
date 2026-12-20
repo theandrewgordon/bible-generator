@@ -62,9 +62,11 @@ function sinaiAnimate(api,dt){
     if(SINAI.gathered)m.rotation.y=Math.PI;
     api.posePerson(m,{dt,expression:SINAI.gathered?'worry':'listen',headPitch:SINAI.gathered?-.1:0});
   });
+  if(!SINAI.live){
   const near=api.activePlayers().find(p=>Math.hypot(p.pos.x-SINAI.moses.position.x,p.pos.z-SINAI.moses.position.z)<4);
   if(near&&!SINAI.gathered)SINAI.moses.rotation.y=Math.atan2(near.pos.x-SINAI.moses.position.x,near.pos.z-SINAI.moses.position.z);else SINAI.moses.rotation.y=Math.PI;
   api.posePerson(SINAI.moses,{dt,expression:'listen',headPitch:SINAI.gathered?-.1:0});
+  }
   // Weather is present throughout the imagined camp walk, independently of markers or scores.
   if(SINAI.elapsed>=SINAI.nextThunder){SINAI.nextThunder=SINAI.elapsed+22;if(!api.settings.gentle&&SINAI.end===undefined)api.sfx('thunder');}
 }
@@ -118,15 +120,50 @@ const LEVEL = {
     });
     SINAI.campClue=api.conversation({person:SINAI.crowd[0],label:'Ask about the camp',speaker:'An Israelite',clue(){
       const next=SINAI.markers.find(s=>!s.done);
-      return {text:next?'Follow the pale ledges to the next camp marker. Stay on our side of the mountain rope.':'We are gathering below the rope. God brought us out of slavery in Egypt.',at:next?[next.x,next.y+1,next.z]:[0,1,-14]};
+      return {text:next&&SINAI.live?'Use Action at the gold ring by each family. Follow the pale ledges.':next?'Follow the pale ledges to the next camp marker. Stay on our side of the mountain rope.':'We are gathering below the rope. God brought us out of slavery in Egypt.',at:next?[next.x,next.y+1,next.z]:[0,1,-14]};
     }});
+    SINAI.live=!!window.SQJourney&&!LEVEL.excursion;
+    if(!SINAI.live){
     const moses=api.storyPerson(0x8d7d63,0xdacdb1,1.12,{age:'elder',beard:true,staff:true,skin:0xb98259});moses.position.set(-5.5,0,-12.5);api.add(moses);SINAI.moses=moses;
     SINAI.mosesClue=api.conversation({person:moses,label:'Talk with Moses',speaker:'Moses',clue(){return {text:SINAI.end===undefined?'God rescued us from Egypt before He gave His commands. Stay below the mountain rope.':'God’s law shows our sin. We need the Saviour; we cannot earn forgiveness.',at:[0,1,-14]};}});
+    }
     [[-4,15,1.1],[-4,11,2.2],[0,7,2.2],[4,3,1.1],[4,-1,1.1]].forEach(([x,z,h])=>{
       api.rockBox({x,z,w:4.4,d:4.4,h,color:0xb9b29f});
       const edge=new T.Mesh(new T.BoxGeometry(3.8,.05,.15),api.mat(0xf3e3bf));edge.position.set(x,h+.03,z+2);api.add(edge);
     });
-    [[0,31,0],[-4,11,2.2],[4,-1,1.1]].forEach(([x,z,y])=>SINAI.markers.push(api.zone({x,z,y,vRange:.65,r:1.5,time:.65,color:0xc9d8e2,onDone(){
+    if(SINAI.live){
+      // The families stand on the camp path. The third-day trumpet belongs
+      // to the account itself, never to a button, a reward or a player.
+      const calls=[
+        ['Help wash the clothes','Moses told the people to wash their clothes. Get ready for the third day!'],
+        ['Warn the family','Stay below the rope. Anyone who touches the mountain will die.'],
+        ['Call the camp together','The third morning came. Thunder rolled. The people trembled.']
+      ];
+      [[0,31,0],[-4,11,2.2],[4,-1,1.1]].forEach(([x,z,y],i)=>{
+        const villager=SINAI.crowd[i+1];
+        villager.position.set(x+1.32,y,z-.88);villager.rotation.y=-.93;
+        const ring=new T.Mesh(new T.RingGeometry(1.18,1.52,36),new T.MeshBasicMaterial({color:0xffbb12,toneMapped:false}));
+        ring.rotation.x=-Math.PI/2;ring.position.set(x,y+.055,z);api.add(ring);
+        ring.visible=i===0;
+        const mark={x,z,y,ring,done:false,villager};SINAI.markers.push(mark);
+        if(!i){
+          const basin=new T.Mesh(new T.CylinderGeometry(.81,.6,.55,16),api.texMat(0x99573e,'clay'));
+          basin.position.set(x-1.42,.27,z-.72);api.add(basin);
+          const water=new T.Mesh(new T.CylinderGeometry(.74,.74,.03,16),api.mat(0x6ca2b8));
+          water.position.set(x-1.42,.55,z-.72);api.add(water);
+          mark.cloth=new T.Mesh(new T.BoxGeometry(.93,.09,.52),api.mat(0xfff0cd));
+          mark.cloth.rotation.z=.14;mark.cloth.position.set(x-1.42,.62,z-.72);api.add(mark.cloth);
+        }
+        api.interact({x,z,y,r:2.1,vRange:.72,priority:16,whileHolding:true,label:calls[i][0],
+          available:()=>ring.visible&&!mark.done,
+          use(){
+            if(mark.done||!ring.visible)return;
+            this.remove();mark.done=true;ring.visible=false;
+            const next=SINAI.markers[i+1];if(next)next.ring.visible=true;
+            api.task('route');api.toast(calls[i][1],3600);
+          }});
+      });
+    }else [[0,31,0],[-4,11,2.2],[4,-1,1.1]].forEach(([x,z,y])=>SINAI.markers.push(api.zone({x,z,y,vRange:.65,r:1.5,time:.65,color:0xc9d8e2,onDone(){
       api.task('route');
       const n=api.taskCount('route');
       api.toast(['Wash your clothes. Get ready for the third day.','The mountain has a boundary. Tell the families to stay below it.','Listen! The trumpet is growing louder. Gather at the foot of Sinai.'][n-1],3200);
@@ -147,7 +184,30 @@ const LEVEL = {
     api.camZone({minX:-18,maxX:-9,minZ:-2,maxZ:8,yaw:-.3,height:9,back:13,focus:[-14,4,2],pull:.2});
     SINAI.gatherView=api.camZone({minX:-17,maxX:17,minZ:-18,maxZ:-7,yaw:0,height:5.5,back:25,focus:[0,6,-26],pull:.16});
   },
-  update(api,dt){sinaiAnimate(api,dt);if(!SINAI.assembled&&api.taskDone('route')&&api.near(0,-14,3).length){SINAI.assembled=true;api.task('assembly');}},
+  onPlay(api){
+    if(!SINAI.live)return;
+    SINAI.cast=api.storyCast([
+      {name:'Moses',robe:0x88402a,scarf:0xebcb84,look:{age:'elder',staff:true}},
+      {name:'Aaron',robe:0x436581,scarf:0xfed891,look:{age:'elder'}},
+      {name:'Elder 1',robe:0x6e4636,scarf:0xefdbb4,look:{age:'elder'}},
+      {name:'Elder 2',robe:0x437960,scarf:0xf1e581,look:{age:'elder'}}
+    ],{allowSwap:true});
+  },
+  playHint(){
+    if(!SINAI.cast)return '';
+    return SINAI.markers.every(m=>m.done)?'Jump on a Bible page below the rope.':'Action in each gold ring. Stay on the camp side.';
+  },
+  update(api,dt){
+    sinaiAnimate(api,dt);
+    if(SINAI.live)for(const m of SINAI.markers){
+      if(!m.done)continue;
+      m.villager.rotation.y=Math.PI;
+      if(m.cloth){
+        m.cloth.position.y=Math.min(1.32,m.cloth.position.y+dt*2);
+        m.cloth.rotation.x=Math.max(-1.4,m.cloth.rotation.x-dt*4);
+      }
+    }
+    if(!SINAI.assembled&&api.taskDone('route')&&api.near(0,-14,3).length){SINAI.assembled=true;api.task('assembly');}},
   objective(api){const z=SINAI.markers.find(s=>!s.done);return z?[z.x,z.y+1,z.z]:[0,1,-14];},
   finale:{message:'Gather below the boundary to hear God\'s commandments.',beacon:[0,1,-14],inZone:p=>Math.hypot(p.pos.x,p.pos.z+14)<4&&p.pos.z>-18,
     onUpdate(api,t){
@@ -162,7 +222,7 @@ const LEVEL = {
       {art:'📜',title:'The Ten Commandments',text:'God commanded: worship no other gods; make no idols; do not misuse His name; keep the Sabbath; honour father and mother; do not murder, commit adultery, steal, bear false witness, or covet. This is a summary: read His full words in Exodus 20:1–17 together.'},
       ...(api.shownRef('Romans 3:20')?[]:[{art:'✝️',title:'Why we need a Saviour',text:'Therefore by the deeds of the law there shall no flesh be justified in his sight: for by the law is the knowledge of sin.',ref:'Romans 3:20'}])
     ],()=>{
-      const resume=()=>{SINAI.end=api.time;api.music(true);};
+      const resume=()=>{SINAI.cast?.end();SINAI.cast=null;SINAI.end=api.time;api.music(true);};
       if(!api.storyPart?.('renewal',resume))resume();
     });}return SINAI.end!==undefined&&api.time-SINAI.end>1.5;}}
 };
