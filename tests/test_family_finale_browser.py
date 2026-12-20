@@ -433,7 +433,7 @@ def test_six_individual_phones(monkeypatch, tmp_path):
         family_size="6",
         laps="1",
         trail="ark",
-        arcade="emoji",
+        arcade="missing",
         clock="off",
     )
     server = make_server("127.0.0.1", 0, app, threaded=True)
@@ -494,6 +494,12 @@ def test_six_individual_phones(monkeypatch, tmp_path):
                 pad.click("#correct-round")
                 pad.wait_for_selector("#next-round")
                 if i == 2:
+                    tv.wait_for_selector(".stage-pics.missing img")
+                    assert (
+                        tv.locator(".stage-pics img").first.bounding_box()["width"]
+                        >= 150
+                    )
+                    tv.screenshot(path=tmp_path / "memory-game.png")
                     for n, seat in enumerate(phones):
                         seat.wait_for_selector(".stage-choices button")
                         if not n:
@@ -513,9 +519,10 @@ def test_six_individual_phones(monkeypatch, tmp_path):
             pad.click(".quest-stage button:has-text('Build the ark')")
             for i in (0, 1, 2):
                 pad.locator(".scene-taps button").nth(i).click()
-                tv.wait_for_function(
-                    f"latestState.party.journey.stage.episode?.count==={i + 1}"
-                )
+                for screen in (pad, tv):
+                    screen.wait_for_function(
+                        f"latestState.party.journey.stage.episode?.count==={i + 1}"
+                    )
             tv.wait_for_timeout(750)
             tv.screenshot(path=tmp_path / "story.png")
             pad.click(".quest-stage button:has-text('Continue to the finale')")

@@ -467,6 +467,30 @@ body.on-stage .stage-game:has(.stage-pics) .stage-pics img {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-body.on-stage[data-role="display"] .game-shell .display-stage.draw-display-round .draw-display-panel{width:min(100%,118vh);max-width:100%;align-self:center;min-width:0}
-body.on-stage[data-role="display"] .game-shell .draw-display-round .draw-display-panel :is(canvas,img){width:100%;max-height:none;height:auto}
-body.on-stage[data-role="display"] .game-shell .draw-display-round>.circle-progress{min-width:0;max-width:100%;box-sizing:border-box}
+body.on-stage[data-role="display"] .game-shell .display-stage.draw-display-round .draw-display-panel {
+  width: min(100%, 118vh);
+  max-width: 100%;
+  align-self: center;
+  min-width: 0;
+}
+body.on-stage[data-role="display"] .game-shell .draw-display-round .draw-display-panel :is(canvas, img) {
+  width: 100%;
+  max-height: none;
+  height: auto;
+}
+body.on-stage[data-role="display"] .game-shell .draw-display-round > .circle-progress {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Small-screen avatar rules must never shrink the object clues on a 720p TV. */
+body.on-stage .quest-follow .stage-pics :is(img, strong) {
+  width: min(23vw, 25vh);
+  height: auto;
+  flex: 0 0 auto;
+}
+body.on-stage .quest-follow .stage-pics:is(.zoom, .buzzer) img {
+  width: min(56vw, 35vh);
+  max-height: 23vh;
+}
