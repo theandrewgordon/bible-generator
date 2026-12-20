@@ -64,3 +64,16 @@ def test_csrf_cross_site_and_disabled_generation(setup, monkeypatch):
 
 def test_text_change_changes_key():
     assert voice.clip_path('one') != voice.clip_path('two')
+
+
+def test_shared_reader_separates_voice_profiles(setup, monkeypatch):
+    client, _, _, speech, _ = setup
+    profile = client.get('/session').json['profile']
+    assert post(setup, 'Read this.', 'light-lab').headers['X-TTS-Cache'] == 'MISS'
+    assert post(setup, 'Read  this.', 'quill').headers['X-TTS-Cache'] == 'HIT'
+    monkeypatch.setattr(voice, 'VOICE', 'cedar')
+    assert client.get('/session').json['profile'] != profile
+    assert post(setup, 'Read this.', 'grammar').headers['X-TTS-Cache'] == 'MISS'
+    monkeypatch.setattr(voice, 'VOICE', 'coral')
+    assert post(setup, 'Read this.', 'math').headers['X-TTS-Cache'] == 'HIT'
+    assert speech.call_count == 2

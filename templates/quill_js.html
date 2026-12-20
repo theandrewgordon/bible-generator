@@ -67,8 +67,12 @@ function screen(body, home = false) {
   root.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
+function listen(text) {
+  readVoice(text, "quill", message => document.getElementById("reader-status").textContent = message);
+}
 function reset() {
-  window.speechSynthesis?.cancel();
+  document.getElementById("reader-status").textContent = "";
+  stopVoice();
   actions = [];
 }
 // Coordinates within the original 1536 × 1024 watercolor sheets.
@@ -528,10 +532,7 @@ function round() {
     ${team.length > 2 ? `<div>Turn ${turn % team.length + 1} of ${team.length}</div>` : team.length > 1 ? score(team[1]) : '<div class="soloSkill">' + skill + '</div>'}
   </div>`;
   const turnLabel = team.length > 1 ? `<div class="turn">${esc(p.name)}’s turn · ${skill}</div>` : "";
-  const read = text => window.speechSynthesis ? btn("Listen", () => {
-    speechSynthesis.cancel();
-    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-  }, "listen") : "";
+  const read = text => btn("Listen", () => listen(text), "listen");
   const reading = versions.map((line, j) => "Sentence " + letters[j] + ". " + line).join(" ");
   const vote = "Which sentence do you like best?";
   screen(`<section class="showdown">${board()}

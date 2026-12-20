@@ -1,3 +1,4 @@
+import {attachVoice,stopVoice} from '/static/js/labs-voice.js?v=coral2';
 import {mountPlayers, selectedPlayers} from "../js/labs-players.js";
 (()=>{
 "use strict";
@@ -33,11 +34,12 @@ const total=()=>mode==="diagram"?qbank.length:mode==="words"?wordbank.length:1;
 function activeQuestion(){return mode==="diagram"?qbank[index]:wordbank[index]}
 function scoreText(){return players.map((player,i)=>player.name+": "+(scores[i]||0)).join(" · ");}
 function score(){ $("score").textContent=scoreText();$("turn").textContent=mode==="home"?"":players[turn].name+" playing";}
-function goHome(){mode="home";$("menu").hidden=false;$("play").hidden=true;$("location").textContent="Welcome to the Grove";score();}
+function goHome(){stopVoice();mode="home";$("menu").hidden=false;$("play").hidden=true;$("location").textContent="Welcome to the Grove";score();}
 function start(next){players=selectedPlayersForRound;mode=next;index=0;turn=0;scores=players.map(()=>0);setup();}
 function showFeedback(good,message){$("feedback").className="feedback "+(good?"correct":"incorrect");$("feedback").textContent=message;}
 function clearFeedback(){$("feedback").className="feedback";$("feedback").textContent="";}
 function setup(){
+ stopVoice();
  selected=null;placements={};checked=false;$("menu").hidden=true;$("play").hidden=false;
  $("location").textContent=mode==="diagram"?"Diagram Builder":mode==="words"?"Word Garden":"Sentence Workshop";
  $("next").hidden=true;$("check").hidden=false;$("hint").hidden=false;clearFeedback();
@@ -161,7 +163,7 @@ $("next").onclick=()=>{index++;turn=(turn+1)%players.length;if(index>=total()){g
 document.querySelectorAll("[data-mode]").forEach(btn=>btn.addEventListener("click",()=>start(btn.dataset.mode)));
 $("home").onclick=goHome;$("reset").onclick=()=>{scores=players.map(()=>0);turn=0;score();};
 mountPlayers($("grammar-players"),{game:"grammar",limit:4,onChange:selected=>{selectedPlayersForRound=selected;}});
-$("read").onclick=()=>{const text=$("sentence").textContent;if("speechSynthesis" in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.84;window.speechSynthesis.speak(u);}else showFeedback(false,"Read-aloud is not supported by this browser.");};
+attachVoice($("read"),"grammar",()=>$("sentence").textContent);
 
 // The illustrated menu buttons remain genuine accessible controls.
 document.querySelectorAll("[data-chapter]").forEach(button=>button.addEventListener("click",()=>{

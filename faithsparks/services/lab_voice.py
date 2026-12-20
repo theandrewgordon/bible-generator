@@ -69,7 +69,7 @@ def reply(body, status=200, **headers):
 
 def voice_session():
     return reply({'csrf': session.setdefault('_csrf_token', secrets.token_urlsafe(32)),
-                  'version': VERSION})
+                  'version': VERSION, 'profile': clip_path('').split('/')[-1]})
 
 def clip_path(text):
     style = HOST_STYLE if text in ADVENTURE_CUES else INSTRUCTIONS
@@ -84,7 +84,7 @@ def speak():
         return reply({'error': 'csrf'}, 403)
     payload = request.get_json(silent=True)
     if (not isinstance(payload, dict) or set(payload) != {'game', 'text'} or
-        payload['game'] not in ['geo', 'math', 'grammar', 'bodybeat'] or
+        payload['game'] not in ['geo', 'math', 'grammar', 'light-lab', 'quill', 'bodybeat'] or
         not isinstance(payload['text'], str) or not 1 <= len(payload['text'].strip()) <= 1800):
         return reply({'error': 'invalid'}, 400)
     text = ' '.join(payload['text'].split())

@@ -1,7 +1,7 @@
 /* OpenAI narration only. Durable shared clips plus bounded on-device Cache Storage. */
 const CACHE='faithsparks-learning-voice-v1', pending=new Map(), memory=new Map();
 let session=null, audio=null, generation=0;
-export function stopVoice(){generation++;if(audio){audio.pause();audio.onended=null;audio.onerror=null;audio=null}}
+export function stopVoice(){generation++;if(audio){audio.pause();URL.revokeObjectURL(audio.src);audio.onended=null;audio.onerror=null;audio=null}}
 async function credentials(){
  if(!session)session=fetch('/labs/voice/session',{credentials:'same-origin',cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('Voice is unavailable.');return r.json()}).catch(e=>{session=null;throw e});
  return session;
@@ -10,7 +10,15 @@ function normalized(text){return String(text||'').replace(/\s+/g,' ').trim()}
 async function clip(text,game){
  const raw=normalized(text);if(!raw||raw.length>1800)throw Error('This passage is too long to read at once.');
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
- const key='/labs/voice/cache/v1/'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+ // Only the last profile identifier is stored locally, never the session token.
+ let profile;
+ try{
+  profile=(await credentials()).profile||'v1';
+  try{localStorage.setItem(CACHE,profile)}catch{}
+ }catch{
+  try{profile=localStorage.getItem(CACHE)}catch{}
+ }
+ const key='/labs/voice/cache/'+(profile||'v1')+'/'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
  if(memory.has(key)){const blob=memory.get(key);memory.delete(key);memory.set(key,blob);return {blob,saved:true}}
  if(pending.has(key))return pending.get(key);
  const job=(async()=>{
@@ -27,18 +35,16 @@ async function clip(text,game){
   return {blob,saved:response.headers.get('X-TTS-Cache')==='HIT'};
  })();pending.set(key,job);try{return await job}finally{pending.delete(key)}
 }
-export async function readVoice(text,game,onStatus=()=>{}){
+export async function readVoice(text,game,onStatus=()=>{},done=()=>{},failed=()=>{}){
  stopVoice();const token=generation;onStatus('Preparing OpenAI voice…');
- let url=null;
+ let url=null,player=null;
  try{
   const result=await clip(text,game);if(token!==generation)return;
-  url=URL.createObjectURL(result.blob);audio=new Audio(url);
-  audio.onended=()=>{URL.revokeObjectURL(url);if(token===generation){audio=null;onStatus('OpenAI voice · saved for replay')}};
-  audio.onerror=()=>{URL.revokeObjectURL(url);if(token===generation){audio=null;onStatus('Audio could not play. Tap Read it to me to retry.')}};
-  await audio.play();if(token===generation)onStatus(result.saved?'OpenAI voice · playing saved audio':'OpenAI voice · saved for replay');
-  // Every started clip releases its temporary URL even when interrupted.
-  const player=audio;player.addEventListener('pause',()=>URL.revokeObjectURL(url),{once:true});
- }catch(e){if(url)URL.revokeObjectURL(url);if(token===generation)onStatus(e.name==='AbortError'?'Voice took too long. Tap to try again.':e.message)}
+  url=URL.createObjectURL(result.blob);player=audio=new Audio(url);
+  audio.onended=()=>{URL.revokeObjectURL(url);if(token===generation){audio=null;onStatus('OpenAI voice · saved for replay');done()}};
+  audio.onerror=()=>{URL.revokeObjectURL(url);if(token===generation){audio=null;onStatus('Audio could not play. Tap to retry.');failed()}};
+  await player.play();if(token!==generation||audio!==player)return;onStatus(result.saved?'OpenAI voice · playing saved audio':'OpenAI voice · saved for replay');
+ }catch(e){if(url)URL.revokeObjectURL(url);if(token===generation&&(!player||player===audio)){audio=null;failed();onStatus(e.name==='AbortError'?'Voice took too long. Tap to try again.':e.message)}}
 }
 export function attachVoice(button,game,text){
  if(!button)return;

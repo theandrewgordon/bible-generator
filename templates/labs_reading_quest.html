@@ -52,7 +52,7 @@
     <details class="rq-adult"><summary>Grown-up guide</summary><p id="rq-adult">Sit together for a short practice. Start with Word Garden, or choose a familiar skill. This sample assumes some letter-sound knowledge; it does not place or assess your reader.</p></details>
     <p class="rq-feedback" id="rq-feedback" role="status" aria-live="polite"></p>
     <div class="rq-actions"><button class="rq-action" id="rq-hear" type="button">🔊 Hear it</button><button class="rq-action" id="rq-next" type="button">▶ Play</button></div>
-    <p class="rq-note">Parent note: This prototype reinforces taught phonics; it is not a diagnostic assessment or a replacement for structured literacy instruction. Audio uses an AI-generated voice, with device speech as a fallback. The AI voice models whole words; a grown-up should model individual sounds. Dedicated sound clips are awaiting review. Audio is kept only in this page’s memory until you leave; no recordings are saved by Faith Sparks. No login or child profile is needed.</p>
+    <p class="rq-note">Parent note: This prototype reinforces taught phonics; it is not a diagnostic assessment or a replacement for structured literacy instruction. Audio uses an AI-generated OpenAI voice, with device speech as a fallback. The AI voice models whole words; a grown-up should model individual sounds. Dedicated sound clips are awaiting review. Faith Sparks saves generated lesson clips for replay. Reading Quest does not record your child. No login or child profile is needed.</p>
   </div>
 </main>
 <link rel="stylesheet" href="/static/js/labs-players.css">
@@ -73,7 +73,7 @@ function completedWorlds(){
  return worldsByPlayer.get(learner.id);
 }
 const $=id=>document.getElementById(id);
-// Audio exists only in this page's memory. Never use persistent browser storage.
+// Keep browser copies in memory. The server shares generated lesson clips.
 const audioCache=new Map(), pendingAudio=new Map();
 let audioGeneration=0, activeAudio=null, audioUnavailable=false;
 function stopAudio(){audioGeneration++;if(activeAudio){activeAudio.pause();activeAudio=null}if("speechSynthesis" in window)speechSynthesis.cancel()}

@@ -39,7 +39,7 @@
       <cite>Holy Bible, New Living Translation</cite>, copyright © 1996, 2004, 2015 by
       Tyndale House Foundation. All rights reserved.</p>
     <p><strong>AI disclosure.</strong> We used AI to create the illustrations and help write the game.
-      Verse narration uses your device’s computer-generated voice. It may mispronounce words.
+      Verse narration uses a computer-generated voice from OpenAI. Text you choose to hear is sent to OpenAI and audio is saved for replay. It may mispronounce words.
       Game content may contain errors. Some puzzles hide words or shuffle phrases.
       Check the complete verse in your Bible before memorizing it.</p>
     <p><strong>For parents.</strong> Review passages you add. Learner names and progress are saved
@@ -54,6 +54,8 @@
   </footer>
 </div>
 <script type="application/json" id="nlt-catalog">{{ {"references": references, "passages": passages, "discussion": discussion}|tojson }}</script>
-<script>{% include 'labs_light_lab_js.html' %}</script>
+<script type="module">
+import {readVoice, stopVoice} from '/static/js/labs-voice.js?v=coral2';
+{% include 'labs_light_lab_js.html' %}</script>
 </body>
 </html>

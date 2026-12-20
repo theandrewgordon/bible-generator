@@ -258,7 +258,8 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
 <header>
 <h1><img src="data:image/webp;base64,{% include 'quill_art/masthead.html' %}" alt="The World I Write"></h1></header>
 <main tabindex="-1"></main>
-<footer id="notice">Admin preview · Saved only in this browser · Use sample writing</footer>
-<script>
+<footer><span id="notice">Admin preview · Writing stays in this browser</span> · OpenAI generates and saves lesson audio for replay · <span id="reader-status" role="status"></span></footer>
+<script type="module">
+import {readVoice,stopVoice} from '/static/js/labs-voice.js?v=coral2';
 {% include 'quill_js.html' %}
 </script></body></html>

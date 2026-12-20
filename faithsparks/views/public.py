@@ -414,11 +414,20 @@ def reading_quest_tts():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict) or set(payload) != {"cue"} or not isinstance(payload["cue"], str) or payload["cue"] not in CUES:
         return reply({"error": "invalid"}, 400)
+    from faithsparks.services import lab_voice
+    text = CUES[payload["cue"]]
+    profile = [lab_voice.MODEL, lab_voice.VOICE, INSTRUCTIONS, "0.85", text]
+    digest = hashlib.sha256("\n".join(profile).encode()).hexdigest()
+    path = f"reading_quest/audio/{digest}.mp3"
+    cached = lab_voice.download_storage_bytes(path)
+    if cached:
+        return reply(cached, **{"X-AI-Voice": "OpenAI", "X-TTS-Cache": "HIT"})
     if not os.getenv("OPENAI_API_KEY") or os.getenv("READING_QUEST_TTS_DISABLED", "").lower() in {"1", "true", "yes", "on"}:
         return reply({"error": "tts_unavailable"}, 503)
     # Keyed digest avoids storing raw IPs or child identifiers in limiter records.
     ip_key = hmac.new(str(current_app.secret_key).encode(), get_client_ip().encode(), hashlib.sha256).hexdigest()
     for scope, key, limit, window in (
+        ("reading_quest_tts_clip", digest, 1, 30),
         ("reading_quest_tts_minute", ip_key, 20, 60),
         ("reading_quest_tts_day", ip_key, 100, 86400),
         ("reading_quest_tts_global", "all", 500, 86400),
@@ -432,7 +441,7 @@ def reading_quest_tts():
         # No retries: every admitted request can incur at most one paid call.
         with OpenAI(api_key=os.environ["OPENAI_API_KEY"], timeout=12, max_retries=0) as client:
             speech = client.audio.speech.create(
-                model="gpt-4o-mini-tts", voice="coral", input=CUES[payload["cue"]],
+                model=lab_voice.MODEL, voice=lab_voice.VOICE, input=text,
                 instructions=INSTRUCTIONS, response_format="mp3", speed=0.85,
             )
             audio = speech.read()
@@ -440,7 +449,8 @@ def reading_quest_tts():
             return reply({"error": "tts_failed"}, 503)
     except Exception:
         return reply({"error": "tts_failed"}, 503)
-    return reply(audio, **{"X-AI-Voice": "OpenAI"})
+    saved = lab_voice.upload_storage_bytes(audio, path, content_type="audio/mpeg")
+    return reply(audio, **{"X-AI-Voice": "OpenAI", "X-TTS-Cache": "MISS" if saved else "UNCACHED"})
 
 
 _SAME_BRAIN_FILE = Path(__file__).resolve().parents[1] / "content" / "lab_games" / "same-brain.html"

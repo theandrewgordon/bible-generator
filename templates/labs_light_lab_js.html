@@ -87,7 +87,7 @@
     root.dataset.glow=percent>70?'3':percent>35?'2':percent>0?'1':'0';
     root.style.setProperty('--lab-light',(0.22+percent/125).toFixed(3));
   }
-  function setView(next){window.speechSynthesis?.cancel();stopTimer();round=null;outcome=null;view=next;render();}
+  function setView(next){stopTimer();round=null;outcome=null;view=next;render();}
   function header(title,description){return '<div class="panel"><div class="panel-inner"><h2>'+title+'</h2><p class="lead">'+description+'</p></div></div>';}
   const catalog = JSON.parse(document.getElementById('nlt-catalog').textContent);
   const psalm = catalog.passages['Psalm 119:105'];
@@ -258,7 +258,7 @@
         <section>
           <div class="row">
             <small>Part ${gospelPage+1} of ${gospel.length}</small>
-            ${window.speechSynthesis&&window.SpeechSynthesisUtterance?'<button data-action="gospel-listen">Listen</button>':''}
+            <button data-action="gospel-listen">Listen</button>
           </div>
           <div role="status" id="gospel-status"></div>
           <h2 id="gospel-title" tabindex="-1">${h(part.title)}</h2>
@@ -310,14 +310,14 @@
     const status=screenEl.querySelector('#gospel-status');
     if(!sound){status.textContent='Turn sound on to listen.';return;}
     if(button.dataset.playing){
-      window.speechSynthesis.cancel();
+      stopVoice();
       delete button.dataset.playing;
       button.textContent='Listen';status.textContent='';return;
     }
     const part=gospel[gospelPage];
     button.dataset.playing='yes';
     button.textContent='Stop';
-    status.textContent='Computer-generated voice';
+    status.textContent='Computer-generated voice from OpenAI';
     function finish(message){
       if(!button.isConnected||!button.dataset.playing)return;
       delete button.dataset.playing;
@@ -667,7 +667,7 @@
   }
   function activityBag(r,challenge,words){
     let list=challenge?CHALLENGES.slice():Object.keys(ACTIVITY);
-    if(!sound||!('speechSynthesis' in window))list=list.filter(x=>x!=='audio');
+    if(!sound)list=list.filter(x=>x!=='audio');
     if(words.length<4)list=list.filter(function(x){return !['next','phrase','order','puzzle','multi','spot','match'].includes(x);});
     if(words.length>90)list=list.filter(function(x){return x!=='recall';});
     const key=challenge?'challengeSeen':'seen';
@@ -726,7 +726,7 @@
       q.options=shuffle(shuffle([...new Set(w.map(function(x){return x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,'');}))]).slice(0,3).concat([q.answer]));
     }
     if(activity==='recall'){q.answer=v.text;}
-    if(activity==='audio'&&!("speechSynthesis" in window)){q.activity='type';}
+    if(activity==='audio'&&!sound){q.activity='type';}
     return q;
   }
   function stopTimer(){if(roundTicker!==null){clearInterval(roundTicker);roundTicker=null;}deadline=null;}
@@ -828,18 +828,8 @@
   }
   // Keep narration independent of repetition counts and the learner's saved record.
   function readVerse(text,done,failed){
-    try{
-      const voice=new SpeechSynthesisUtterance(text);
-      voice.lang='en-US';
-      voice.rate=.83;
-      voice.onend=done;
-      voice.onerror=failed;
-      window.speechSynthesis.speak(voice);
-      return ()=>{voice.onend=voice.onerror=null;window.speechSynthesis.cancel();};
-    }catch{
-      failed();
-      return ()=>{};
-    }
+    readVoice(text,'light-lab',()=>{},done,failed);
+    return stopVoice;
   }
   function warmHtml(){
     const pid=mode==='team'?teams[turn%2]:playerId;
@@ -858,7 +848,7 @@
       store();
       chime();
       if(!done)return setView('warm');
-      window.speechSynthesis?.cancel();
+      stopVoice();
       const next=teams[turn%2];
       const actions=mode==='team'
         ? '<button class="btn" data-action="return-briefing">Next explorer · '+h(playerName(next))+' →</button>'
@@ -881,12 +871,12 @@
     }
     const get=id=>screenEl.querySelector('#'+id);
     if(step===0){
-      const canListen=sound && window.speechSynthesis && window.SpeechSynthesisUtterance;
+      const canListen=sound;
       paint('Listen, then repeat the verse aloud 3 times. You can try twice more.',
         '<p>'+h(v.text)+'</p>'+
         '<div id="narration" class="actions center">'+
         (canListen?button('listen','Listen again',true):'')+'</div>'+
-        (canListen?'<small>Computer-generated voice · Pronunciation may vary.</small>':'')+
+        (canListen?'<small>Computer-generated voice from OpenAI · Pronunciation may vary.</small>':'')+
         '<div class="warm-stars"><span aria-hidden="true">'+ '★'.repeat(reps)+'☆'.repeat(5-reps)+'</span> · '+reps+' of 5</div>',
         (reps<5?button('repeat','I said it',reps>=3):'')+(reps>=3?button('advance','Fill the blanks →'):''));
       const listen=get('listen'),repeat=get('repeat'),cue=get('warm-feedback');
@@ -1025,6 +1015,7 @@
     '<button class="btn secondary" data-action="return-briefing">Review This Verse</button><button class="btn ghost" data-view="log">Memory Log</button></div></div></section>';
   }
   function render(){
+    stopVoice();
     updateLighting();
     document.querySelectorAll('[data-view]').forEach(function(link){link.setAttribute('aria-current',link.dataset.view===view?'page':'false');});
     if(errorLoading)return;
@@ -1087,7 +1078,7 @@
       toggle.setAttribute('aria-pressed',String(sound));
       if(view==='gospel'){setView('gospel');return;}
       if(view==='warm' && screenEl.querySelector('#narration')){setView('warm');return;}
-      if(!sound)window.speechSynthesis?.cancel();
+      if(!sound)stopVoice();
       chime();return;
     }
     if(action==='partner'){
@@ -1146,7 +1137,17 @@
     if(action==='reset-pieces'){if(round)round.selected=[];render();return;}
     if(action==='check-pieces'){if(!round)return;const correct=round.selected.length===round.pieces.length && round.selected.map(id=>round.pieces.find(piece=>piece.id===id).text).join(' ')===round.answer;finishRound(correct,false);return;}
     if(action==='parent-confirm'){if(!round||round.activity!=='recall')return;if(window.confirm('Parent: Was the full passage recited accurately from memory?'))finishRound(true,false);return;}
-    if(action==='speak'){if(!sound){window.alert('Turn sound on to hear the verse.');return;}if(!round||!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const speech=new SpeechSynthesisUtterance(findVerse(round.vid).text);speech.rate=.85;window.speechSynthesis.speak(speech);return;}
+    if(action==='speak'){
+      if(!sound){window.alert('Turn sound on to hear the verse.');return;}
+      if(!round)return;
+      const hint=screenEl.querySelector('[data-action=speak]').nextElementSibling;
+      hint.textContent='Preparing OpenAI voice…';
+      readVerse(findVerse(round.vid).text,
+        ()=>hint.textContent='Listen again or type the missing word.',
+        ()=>hint.textContent='Audio unavailable. Try again or use the hint.');
+      return;
+    }
+
     if(action==='next-round'){nextMission();return;}
     if(action==='return-briefing'){setView('briefing');return;}
   }
@@ -1183,6 +1184,6 @@
     }
   });
   window.addEventListener('pagehide',stopTimer);
-  window.addEventListener('pagehide',()=>window.speechSynthesis?.cancel());
+
   load();
 })();

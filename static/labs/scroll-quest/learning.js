@@ -15,7 +15,7 @@ const activeOwner=()=>session&&session.owner===initialOwner&&owner()===session.o
 const storage=window.FaithSparksLabsStorage?.labsStorage;
 function read(key,fallback){try{if(!activeOwner())return fallback;return JSON.parse(storage.getItem(key))||fallback;}catch{return fallback;}}
 function write(key,value){try{if(activeOwner())storage.setItem(key,JSON.stringify(value));}catch{}}
-let settings={voiceMode:'openai',voice:'narrator',slow:false,autoRead:false,npcVoice:false,language:'en',age:'family'};
+let settings={voiceMode:'openai',voice:'companion',slow:false,autoRead:false,npcVoice:false,language:'en',age:'family'};
 let journal={chapters:{}};
 const labels={
  en:{listen:'Listen',help:'Help',practice:'Practice',family:'Family',title:'Learning together',listenTitle:'Hear the story',helpTitle:'A little help',practiceTitle:'Remember and discover',familyTitle:'Bring the story home',hint:'Give me a nudge',more:'A clearer clue',last:'Show the current task',explain:'Explain the passage',discuss:'Talk together',print:'Make a printable',recap:'Chapter recap',quiz:'Start practice questions',translate:'Translate study help'},
@@ -261,7 +261,7 @@ async function init(){
  try{
   const response=await fetch(base+'session',{credentials:'same-origin'});if(!response.ok)throw Error('Learning together is unavailable. The game is still ready to play.');session=await response.json();
   settings={...settings,...read('scrollquest.learning.settings.v1',{})};
-  if(!labels[settings.language])settings.language='en';if(!['young','middle','family'].includes(settings.age))settings.age='family';if(!['openai','device','off'].includes(settings.voiceMode))settings.voiceMode='openai';if(!['narrator','guide','companion'].includes(settings.voice))settings.voice='narrator';
+  if(!labels[settings.language])settings.language='en';if(!['young','middle','family'].includes(settings.age))settings.age='family';if(!['openai','device','off'].includes(settings.voiceMode))settings.voiceMode='openai';if(!['narrator','guide','companion'].includes(settings.voice))settings.voice='companion';
   selectJournal();
   $('chapter').replaceChildren();for(const ch of session.chapters){const option=text('option',(ch.displayNumber||ch.id)+' · '+ch.title);option.value=ch.id;$('chapter').append(option);}
   for(const [id,key]of [['voice-mode','voiceMode'],['voice-persona','voice'],['reading-level','age'],['study-language','language']])$(id).value=settings[key];for(const [id,key]of [['slow-voice','slow'],['auto-read','autoRead'],['npc-voice','npcVoice']])$(id).checked=!!settings[key];

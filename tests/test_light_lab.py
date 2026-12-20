@@ -262,6 +262,7 @@ def test_guided_practice_and_optional_songs(client):
     as_user(client, "admin@example.test")
     path = "/labs/light-lab"
     external = []
+    spoken = []
 
     def serve(route):
         req = route.request
@@ -269,6 +270,15 @@ def test_guided_practice_and_optional_songs(client):
         if url.hostname != "lab.test":
             external.append(req.url)
             return route.abort()
+        if url.path == "/static/js/labs-voice.js":
+            return route.fulfill(path=Path(__file__).resolve().parents[1] / "static/js/labs-voice.js",
+                                 content_type="application/javascript")
+        if url.path == "/labs/voice/session":
+            return route.fulfill(json={"csrf": "test", "profile": "coral"})
+        if url.path == "/labs/voice/tts":
+            assert req.post_data_json["game"] == "light-lab"
+            spoken.append(req.post_data_json["text"])
+            return route.fulfill(body=spoken[-1], content_type="audio/mpeg")
         if url.path not in (path, path + "/state"):
             return route.fulfill(status=204)
         response = client.open(url.path, method=req.method, data=req.post_data,
@@ -279,6 +289,17 @@ def test_guided_practice_and_optional_songs(client):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         page = browser.new_page(viewport={"width": 390, "height": 844})
+        page.add_init_script("""
+            window.readings = [];
+            window.Audio = class {
+                constructor(src) { this.src = src; }
+                async play() {
+                    this.text = await (await fetch(this.src)).text();
+                    if (this.onended) readings.push(this);
+                }
+                pause() {}
+            };
+        """)
         page.route("**/*", serve)
         page.set_default_timeout(4000)
         page.goto("https://lab.test" + path)
@@ -287,7 +308,6 @@ def test_guided_practice_and_optional_songs(client):
             page.locator(f'[data-action="{action}"]').first.click()
 
         initial_state = client.get(path + "/state").json["state"]
-        page.evaluate("() => { window.speechSynthesis.speak = voice => { window.gospelReading = voice.text } }")
         assert [label.strip() for label in page.locator(".launch button").all_inner_texts()] == ["Know the Gospel", "Know the Word", "Family Focus"]
         page.click(".launch [data-view=family]")
         assert "Psalm 119:105" in page.inner_text("#family-reading")
@@ -310,8 +330,10 @@ def test_guided_practice_and_optional_songs(client):
             assert page.locator(".gospel [aria-current=step]").get_attribute("data-value") == str(index)
             assert page.inner_text(".gospel cite").casefold() == (ref + " · NLT").casefold()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.evaluate("readings.length = 0")
             click("gospel-listen")
-            assert page.inner_text(".gospel blockquote") in page.evaluate("window.gospelReading")
+            page.wait_for_function("readings.length > 0")
+            assert page.inner_text(".gospel blockquote") in page.evaluate("readings.at(-1).text")
             assert "Computer-generated" in page.inner_text("#gospel-status")
             click("gospel-family")
             assert page.inner_text("[data-action=gospel-listen]") == "Listen"
@@ -348,29 +370,32 @@ def test_guided_practice_and_optional_songs(client):
         verse = "Your word is a lamp to guide my feet and a light for my path."
         page.evaluate("""() => {
             window.readings = [];
-            window.speechSynthesis.speak = voice => readings.push(voice);
-            window.speechSynthesis.cancel = () => {};
         }""")
         click("start-practice")
         assert not page.locator("#sing, #advance").count()
         assert "Computer-generated voice" in page.inner_text("#screen")
         assert "computer-generated voice" in page.inner_text("footer")
         assert page.is_disabled("#repeat")
-        page.evaluate("readings.at(-1).onerror()")
+        page.wait_for_function("readings.length > 0")
+        page.evaluate("readings.pop().onerror()")
         assert page.is_enabled("#repeat")
         page.click("#listen")
         click("sound")
         assert page.is_enabled("#repeat") and "Sound is off" in page.inner_text("#warm-feedback")
+        page.evaluate("readings.length = 0")
         click("sound")
         for i in range(3):
+            page.wait_for_function("readings.length > 0")
             assert page.evaluate("readings.at(-1).text") == verse
             assert page.is_disabled("#repeat")
-            page.evaluate("readings.at(-1).onend()")
+            page.evaluate("readings.pop().onended()")
             assert "Your turn" in page.inner_text("#warm-feedback")
             if i == 0:
                 page.click("#listen")
                 assert page.is_disabled("#repeat")
-                page.evaluate("readings.at(-1).onend()")
+                page.wait_for_function("readings.length > 0")
+                assert spoken.count(verse) == 1
+                page.evaluate("readings.pop().onended()")
                 assert "0 of 5" in page.inner_text(".warm-stars")
             page.click("#repeat")
         with page.expect_response(lambda r: r.request.method == "POST" and '"step":1' in r.request.post_data):

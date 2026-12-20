@@ -480,19 +480,12 @@ function lesson(id) {
   }
   if (!step) {
     const verse = verses[word];
-    const listen = (text) => {
-      speechSynthesis.cancel();
-      const voice = new SpeechSynthesisUtterance(text);
-      voice.lang = "en-US";
-      voice.rate = 0.83;
-      speechSynthesis.speak(voice);
-    };
     paint(`<p class="studyMeaning">${esc(meaning)}</p>
-      ${window.speechSynthesis ? btn("Hear definition", () => listen(word + ". " + meaning), "listen") : ""}
+      ${btn("Hear definition", () => listen(word + ". " + meaning), "listen")}
       <div class="memoryAid">
       <h4>Memory rhyme</h4>
       <div class="verse">${verse.map(line => "<div>" + esc(line).replace(new RegExp("\\b" + word + "\\b", "gi"), "<strong>$&</strong>") + "</div>").join("")}</div>
-      ${window.speechSynthesis ? btn("Hear rhyme", () => listen(verse.join(" ")), "listen") : ""}
+      ${btn("Hear rhyme", () => listen(verse.join(" ")), "listen")}
       </div>
       <p class="repeatPrompt">Say the word and its definition 3 to 5 times.</p>
       <p>${"★".repeat(reps)}${"☆".repeat(5 - reps)} · ${reps} of 5</p>

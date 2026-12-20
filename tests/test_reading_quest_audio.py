@@ -26,6 +26,11 @@ def audio(monkeypatch):
     factory.return_value.__enter__ = Mock(return_value=SimpleNamespace(audio=SimpleNamespace(speech=SimpleNamespace(create=speech))))
     factory.return_value.__exit__ = Mock(return_value=False)
     monkeypatch.setattr('openai.OpenAI', factory)
+    clips = {}
+    monkeypatch.setenv('OPENAI_API_KEY', 'test')
+    monkeypatch.setattr('faithsparks.services.lab_voice.download_storage_bytes', clips.get)
+    monkeypatch.setattr('faithsparks.services.lab_voice.upload_storage_bytes',
+                        lambda data, path, **kw: clips.setdefault(path, data))
     return client, limit, budget, factory, speech
 
 
@@ -33,7 +38,7 @@ def post(audio, body=None, **kwargs):
     return audio[0].post('/labs/reading-quest/tts', json=body if body is not None else {'cue': '0-say'}, headers={'X-CSRF-Token': 'token', **kwargs})
 
 
-def test_fixed_server_audio_and_no_persistence(audio):
+def test_fixed_server_audio_and_shared_cache(audio, monkeypatch):
     response = post(audio)
     assert response.status_code == 200 and response.data == b'audio-bytes'
     assert response.headers['Cache-Control'] == 'private, no-store'
@@ -42,10 +47,16 @@ def test_fixed_server_audio_and_no_persistence(audio):
     assert args['input'] == CUES['0-say']
     assert args['model'] == 'gpt-4o-mini-tts' and args['voice'] == 'coral'
     assert audio[3].call_args.kwargs['max_retries'] == 0
-    assert len(audio[1].call_args_list) == 3
+    assert len(audio[1].call_args_list) == 4
     assert all(c.kwargs['fail_closed'] for c in audio[1].call_args_list)
     assert '127.0.0.1' not in str(audio[1].call_args_list)
-    audio[2].assert_called_once_with('reading_quest_tts', 3)
+    assert post(audio).headers["X-TTS-Cache"] == "HIT"
+    audio[4].assert_called_once()
+    monkeypatch.setattr("faithsparks.services.lab_voice.VOICE", "marin")
+    assert post(audio).headers["X-TTS-Cache"] == "MISS"
+    assert audio[4].call_count == 2
+    assert audio[2].call_count == 2
+    audio[2].assert_called_with('reading_quest_tts', 3)
 
 
 @pytest.mark.parametrize('body', [[], 'text', {'cue': []}, {'cue': 'unknown'}, {'text': 'Child name'}, {'cue': '0-say', 'voice': 'evil'}, {'cue': '0-say', 'name': 'child'}])
