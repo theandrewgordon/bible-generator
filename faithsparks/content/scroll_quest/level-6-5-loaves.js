@@ -371,6 +371,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !LOAF.told) {
         LOAF.told = true;
+        if(api.storyPart?.('mountain',()=>{LOAF.endT=api.time;}))return false;
         api.sfx('win');
         api.story([
           { art: '🧺', title: 'Twelve baskets left over', text: 'Therefore they gathered them together, and filled twelve baskets with the fragments of the five barley loaves, which remained over and above unto them that had eaten.', ref: 'John 6:13' },

@@ -84,6 +84,7 @@ const LEVEL = {
     'Israel walked on dry ground with water on both sides.', 'Moses told them to stand still and see the LORD save them.'
   ]},
   readingShot(api,page){
+    if(page.scene==='behind')return [0,SEA.BED+2,SEA.armyZ+2,16,.28,Math.PI];
     if(page.ref==='Exodus 14:21' && SEA.opened)return [-3.4,2,28,11,.27];
     if(page.ref==='Exodus 14:22' && SEA.opened)return [0,SEA.BED+2,-10,23,.19];
     if(page.scene==='safe-shore' && SEA.mosesAcross)return [0,1.6,-56,23,.37,Math.PI];
@@ -444,6 +445,11 @@ const LEVEL = {
         SEA.joined??=new Set();
         if(!SEA.joined.has(i)){
           SEA.joined.add(i);api.bell(i+1);
+          // Freeze input and hazards for the reverse shot. Restore the forward camera on dismiss.
+          if(i===1&&!SEA.lookedBack){
+            SEA.lookedBack=true;
+            api.story([{scene:'behind',title:'Look behind you',text:'Pharaoh’s horses and chariots followed Israel into the sea. The LORD threw the army into confusion and troubled their wheels. (Exodus 14:23–25)'}]);
+          }
           api.toast(['A family is crossing with you!','The chariots are following! Keep moving.','The pillar came between the two camps.','The last family is with you. Reach the shore!'][i],2700);
         }
       }

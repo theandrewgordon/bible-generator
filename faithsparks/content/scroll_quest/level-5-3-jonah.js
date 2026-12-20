@@ -292,6 +292,10 @@ const LEVEL = {
 
   // Jonah wakes and tells the truth; cast into the sea; the sea goes calm; God prepares a fish
   _confess(api) {
+    if(api.storyPart?.('deep',()=>LEVEL._ride(api)))return;
+    LEVEL._ride(api);
+  },
+  _ride(api) {
     api.story([
       { art: '🐟', title: 'Jonah said the storm was his fault, and they put him in the sea', text: 'Now the LORD had prepared a great fish to swallow up Jonah. And Jonah was in the belly of the fish three days and three nights.', ref: 'Jonah 1:17' }
       ,{ art: '🎮', title: 'Just for our game', text: "Jonah prayed inside the fish (Jonah 2:1). Our ride on its back is imagined. Steer through the golden rings. God guided the real fish." }
@@ -358,7 +362,7 @@ const LEVEL = {
       api.task('ride'); ps.forEach((p) => api.servant(p, 4));
       const j = JONAH.jonah; j.mesh.visible = true; j.pos.set(JONAH.BEACH[0], api.terrain(JONAH.BEACH[0], JONAH.BEACH[1]), JONAH.BEACH[1]); j.home.copy(j.pos);
       api.puff(JONAH.BEACH[0], 0.5, JONAH.BEACH[1], 0xbfdbfe, 14);
-      api.story([
+      if(!api.storyPart?.('city',()=>api.toast('Call Jonah and walk with him to the crowds.',4000)))api.story([
         { art: '🔁', title: 'A second chance', text: 'And the word of the LORD came unto Jonah the second time, saying,', ref: 'Jonah 3:1' }
       ], () => api.toast('🏖️ God told the fish to put Jonah out on dry land (Jonah 2:10). This time Jonah obeyed: call him and walk with him to each crowd in Nineveh.', 5000));
       JONAH.swimAway = api.time;

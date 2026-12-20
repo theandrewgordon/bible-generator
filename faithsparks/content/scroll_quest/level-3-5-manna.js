@@ -73,7 +73,7 @@ const LEVEL = {
       const food=piece();food.position.set(x,.45,z);food.visible=false;api.add(food);
       const h={x,z,served:false,food};MANNA.households.push(h);
       api.interact({x,z,r:2,label:'Share at this tent',can:()=>api.taskDone('manna')?true:'Follow the west dune loop first; the six portions are all on the way.',use(p){this.remove();h.served=true;food.visible=true;api.task('share');api.servant(p,4);
-        if(!MANNA.saidRule){MANNA.saidRule=true;api.story([{art:'🗓️',title:'Trust God each day',text:'Some disobeyed and kept ordinary daily manna overnight: it bred worms and stank. God commanded a double portion on the sixth day; that portion kept for the Sabbath. On the seventh day there was none to gather (Exodus 16:19–30). Obedience meant trusting what God actually said.'}]);}
+        if(!window.SQJourney&&!MANNA.saidRule){MANNA.saidRule=true;api.story([{art:'🗓️',title:'Trust God each day',text:'Some disobeyed and kept ordinary daily manna overnight: it bred worms and stank. God commanded a double portion on the sixth day; that portion kept for the Sabbath. On the seventh day there was none to gather (Exodus 16:19–30). Obedience meant trusting what God actually said.'}]);}
       }});
     });
     api.armor('sandals',-5,39);

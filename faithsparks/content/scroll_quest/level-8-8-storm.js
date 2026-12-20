@@ -230,10 +230,15 @@ const LEVEL = {
     api.sfx('door');
     api.story([
       { art: '💥', text: 'And falling into a place where two seas met, they ran the ship aground; and the forepart stuck fast, and remained unmoveable, but the hinder part was broken with the violence of the waves.', ref: 'Acts 27:41' }
-    ], () => { api.toast('🪵 Cross the floating boards to the beach. God promised that everyone will be safe!', 4000);
+    ], () => {
+      const cross=()=>LEVEL._breakers(api);
+      if(!api.storyPart?.('breakers',cross))cross();
+    });
+  },
+  _breakers(api){
+      api.toast('🪵 Cross the floating boards to the beach. God promised that everyone will be safe!', 4000);
       // an urgent moment (never a fail): reach the beach before the stern breaks apart, for a bonus
       STORM.cd = api.countdown({ seconds: 45, label: '⛵ The stern is breaking up!', onEnd: () => api.toast('The stern broke apart, but God kept His promise: nobody was lost.', 3000) });
-    });
     // everyone else floats to shore on boards and broken pieces (God keeps His promise)
     STORM.passengers.forEach((f, k) => { f.toShore = { t: -k * 0.5, from: f.pos.clone(), to: new api.THREE.Vector3(-5 + k * 2, api.terrain(-5 + k * 2, -5), -5) }; });
   },

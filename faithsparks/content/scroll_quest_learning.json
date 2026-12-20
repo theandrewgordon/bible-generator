@@ -892,14 +892,8 @@
       },
       "intro": [
         {
-          "art": "🧱",
-          "title": "A name for ourselves",
-          "text": "After the flood, people settled in Shinar. They wanted a city and tower to make a name for themselves and avoid being scattered. The LORD confused their language and scattered them over the earth. Their proud plan could not overrule God (Genesis 11:1–9)."
-        },
-        {
-          "art": "🪜",
-          "title": "Just for our game",
-          "text": "Explore the unfinished city. Reach three rings, then walk down. Our bridge and lifts are pretend."
+          "title": "The Tower of Babel",
+          "text": "Everyone spoke the same language. On the plain of Shinar the people planned a city and a tower. They wanted a great name and feared being scattered."
         }
       ],
       "ending": {
@@ -961,16 +955,30 @@
       ],
       "startMessage": "Just for our game: hop through the brick yard, then explore the unfinished tower.",
       "cues": {
-        "3e07b02e2cc9dba5": {
+        "a6b6ebaa30d76fdd": {
           "title": "Fit the baked bricks",
-          "text": "The builders wanted a great name for themselves. They wanted to stay together in one place.",
+          "text": "They wanted the top of the tower to reach heaven. The LORD came down to see the city and the tower they were building.",
           "ref": "",
           "passage": "Genesis 11:1–9",
           "kind": "narration"
         },
-        "ec903bb6d6ed0962": {
-          "title": "Match the silent gestures",
-          "text": "The LORD confused their speech. They could no longer understand each other. The work stopped and the people scattered.",
+        "739ac7eb68029e84": {
+          "title": "Watch the crane stop",
+          "text": "The LORD confused their speech. Workers could no longer understand each other. They stopped building. The game keeps your controls the same.",
+          "ref": "",
+          "passage": "Genesis 11:1–9",
+          "kind": "narration"
+        },
+        "9020c8b3498e1955": {
+          "title": "Follow pictures down",
+          "text": "People in our game point to pictures to find a safe way down. The tower stays unfinished.",
+          "ref": "",
+          "passage": "Genesis 11:1–9",
+          "kind": "narration"
+        },
+        "a1c016e21ded722c": {
+          "title": "Descend the outer platforms",
+          "text": "The tower is silent. In our game, follow the gold diamonds to the stairs. The safety lifts still work.",
           "ref": "",
           "passage": "Genesis 11:1–9",
           "kind": "narration"
@@ -981,15 +989,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "61f58f7930896e8f": {
-          "title": "A name for ourselves",
-          "text": "After the flood, people settled in Shinar. They wanted a city and tower to make a name for themselves and avoid being scattered. The LORD confused their language and scattered them over the earth. Their proud plan could not overrule God (Genesis 11:1–9).",
-          "ref": "",
-          "kind": "narration"
-        },
-        "4b00ed4393a51c75": {
-          "title": "Just for our game",
-          "text": "Explore the unfinished city. Reach three rings, then walk down. Our bridge and lifts are pretend.",
+        "4bffdf88a2b966c5": {
+          "title": "The Tower of Babel",
+          "text": "Everyone spoke the same language. On the plain of Shinar the people planned a city and a tower. They wanted a great name and feared being scattered.",
           "ref": "",
           "kind": "narration"
         },
@@ -1036,6 +1038,18 @@
           "ref": "",
           "passage": "Genesis 9:1 and 11:1–4",
           "kind": "narration"
+        },
+        "61f58f7930896e8f": {
+          "title": "Game dialogue",
+          "text": "After the flood, people settled in Shinar. They wanted a city and tower to make a name for themselves and avoid being scattered. The LORD confused their language and scattered them over the earth. Their proud plan could not overrule God (Genesis 11:1–9).",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "4b00ed4393a51c75": {
+          "title": "Game dialogue",
+          "text": "Explore the unfinished city. Reach three rings, then walk down. Our bridge and lifts are pretend.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "d3f3849b1509a3d7": {
           "title": "Game dialogue",
@@ -3288,14 +3302,8 @@
       },
       "intro": [
         {
-          "art": "🏃",
-          "title": "Trapped at the sea",
-          "text": "God brought Israel out of Egypt. But Pharaoh changed his mind and chased them with his chariots. Now the sea was in front of them, and the army was behind them."
-        },
-        {
-          "art": "📜",
-          "text": "Fear ye not, stand still, and see the salvation of the LORD, which he will shew to you to day:",
-          "ref": "Exodus 14:13"
+          "title": "Through the Sea",
+          "text": "The cloud stood between the camps. The Egyptians could not reach Israel that night."
         }
       ],
       "ending": {
@@ -3347,16 +3355,16 @@
       ],
       "startMessage": "Cross the sea! Families will join as you pass. Stay ahead of the chariots.",
       "cues": {
-        "287a03dc3c55b12e": {
-          "title": "Look back toward the chariots",
-          "text": "Pharaoh’s army was coming. The people were terrified, trapped between soldiers and the sea.",
+        "2f37a5a8b65440a0": {
+          "title": "Stay together through the night",
+          "text": "God told Israel to go forward. He told Moses to lift his rod and stretch out his hand. Watch the wind sweep across the water.",
           "ref": "",
           "passage": "Exodus 14:10–22",
           "kind": "narration"
         },
-        "53d68db0bcb1647d": {
+        "4062a29f38fc9f96": {
           "title": "Stretch out the rod",
-          "text": "The LORD put the pillar of cloud between Israel and Egypt. Moses stretched out his hand. A strong east wind blew all night. The LORD opened dry ground between the waters.",
+          "text": "Moses stretched out his hand. The LORD drove back the sea with a strong east wind all night. The ground beneath was dry.",
           "ref": "",
           "passage": "Exodus 14:10–22",
           "kind": "narration"
@@ -3373,9 +3381,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "33ba1f88a359350f": {
-          "title": "Trapped at the sea",
-          "text": "God brought Israel out of Egypt. But Pharaoh changed his mind and chased them with his chariots. Now the sea was in front of them, and the army was behind them.",
+        "bff706ebe11e2c3a": {
+          "title": "Through the Sea",
+          "text": "The cloud stood between the camps. The Egyptians could not reach Israel that night.",
           "ref": "",
           "kind": "narration"
         },
@@ -3423,6 +3431,12 @@
           "passage": "Exodus 12:29–33; Exodus 13:21–22",
           "kind": "narration"
         },
+        "33ba1f88a359350f": {
+          "title": "Game dialogue",
+          "text": "God brought Israel out of Egypt. But Pharaoh changed his mind and chased them with his chariots. Now the sea was in front of them, and the army was behind them.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "b37d70788d40c12d": {
           "title": "Game dialogue",
           "text": "Stand still and watch what the LORD will do.",
@@ -3444,6 +3458,12 @@
         "3704bfe0f8c9a183": {
           "title": "Game dialogue",
           "text": "Everyone is across! Up onto the far shore.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "5f0a81ea4404c2e7": {
+          "title": "Game dialogue",
+          "text": "Pharaoh’s horses and chariots followed Israel into the sea. The LORD threw the army into confusion and troubled their wheels. (Exodus 14:23–25)",
           "ref": "",
           "kind": "dialogue"
         },
@@ -3561,23 +3581,44 @@
       ],
       "startMessage": "Watch the wind flags. Jump the ledges and use the special action at each windbreak.",
       "cues": {
-        "29083da23aca8c19": {
-          "title": "Compare the morning portions",
-          "text": "Ordinary leftovers spoiled. On day six God gave enough to keep for the Sabbath.",
+        "d0326840cf8d44ac": {
+          "title": "Measure enough for each tent",
+          "text": "Day by day they gathered as much as each person needed. In the heat of the sun the manna melted. Moses told them to keep none overnight.",
           "ref": "",
           "passage": "Exodus 16:19–30; 17:1–7",
           "kind": "narration"
         },
-        "9bcb0c6475f2ff5a": {
-          "title": "Rest on the seventh day",
-          "text": "The people rested. Later at Rephidim there was no water.",
+        "7ad46892658b9c56": {
+          "title": "Open the covered dish",
+          "text": "Some ignored Moses and kept food until morning. Look at what happened.",
           "ref": "",
           "passage": "Exodus 16:19–30; 17:1–7",
           "kind": "narration"
         },
-        "bb5fe810efb5ff23": {
+        "3baf618f94928f12": {
+          "title": "Prepare for the seventh day",
+          "text": "On the sixth day the leaders found everyone had gathered twice as much. This time Moses told them to keep what was left.",
+          "ref": "",
+          "passage": "Exodus 16:19–30; 17:1–7",
+          "kind": "narration"
+        },
+        "59a74d3a72e15e2d": {
+          "title": "Look outside the tent",
+          "text": "The seventh day was a Sabbath to the LORD. Some went out looking for manna. They found none.",
+          "ref": "",
+          "passage": "Exodus 16:19–30; 17:1–7",
+          "kind": "narration"
+        },
+        "600abb5c4cf34f42": {
+          "title": "Hear the people at Rephidim",
+          "text": "At Rephidim there was no water. The people quarreled with Moses and feared that their families and livestock would die of thirst.",
+          "ref": "",
+          "passage": "Exodus 16:19–30; 17:1–7",
+          "kind": "narration"
+        },
+        "ff857518217618c6": {
           "title": "Go to the rock with the elders",
-          "text": "Moses followed God’s command and struck the rock. God gave the people water.",
+          "text": "The LORD told Moses to take the elders and his rod to the rock at Horeb. Moses struck the rock in their sight. God gave them water.",
           "ref": "",
           "passage": "Exodus 16:19–30; 17:1–7",
           "kind": "narration"
@@ -5009,14 +5050,8 @@
       },
       "intro": [
         {
-          "art": "👑",
-          "title": "A jealous king",
-          "text": "God had chosen David to be the next king. King Saul was jealous and angry, and he hunted David to kill him (1 Samuel 24:11)."
-        },
-        {
-          "art": "🐐",
-          "text": "Then Saul took three thousand chosen men out of all Israel, and went to seek David and his men upon the rocks of the wild goats.",
-          "ref": "1 Samuel 24:2"
+          "title": "Mercy in the Cave",
+          "text": "Saul came to the sheepfolds beside the road. Keep together in the shadows and listen for the patrol."
         }
       ],
       "ending": {
@@ -5111,17 +5146,11 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "d8d5a2cefb975ea3": {
-          "title": "A jealous king",
-          "text": "God had chosen David to be the next king. King Saul was jealous and angry, and he hunted David to kill him (1 Samuel 24:11).",
+        "a58fec44e577abd9": {
+          "title": "Mercy in the Cave",
+          "text": "Saul came to the sheepfolds beside the road. Keep together in the shadows and listen for the patrol.",
           "ref": "",
           "kind": "narration"
-        },
-        "d6aa81eac62981bb": {
-          "title": "",
-          "text": "Then Saul took three thousand chosen men out of all Israel, and went to seek David and his men upon the rocks of the wild goats.",
-          "ref": "1 Samuel 24:2",
-          "kind": "scripture"
         },
         "f8fe5095460bc119": {
           "text": "And he said to David, Thou art more righteous than I: for thou hast rewarded me good, whereas I have rewarded thee evil.",
@@ -5166,6 +5195,18 @@
           "ref": "",
           "passage": "1 Samuel 18:6–12 and 24:1–3",
           "kind": "narration"
+        },
+        "d8d5a2cefb975ea3": {
+          "title": "Game dialogue",
+          "text": "God had chosen David to be the next king. King Saul was jealous and angry, and he hunted David to kill him (1 Samuel 24:11).",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "d6aa81eac62981bb": {
+          "title": "Bible passage",
+          "text": "Then Saul took three thousand chosen men out of all Israel, and went to seek David and his men upon the rocks of the wild goats.",
+          "ref": "1 Samuel 24:2",
+          "kind": "scripture"
         },
         "9afbc8ad15945f24": {
           "title": "Bible passage",
@@ -6027,9 +6068,8 @@
       },
       "intro": [
         {
-          "art": "🏃",
-          "title": "Jonah ran away",
-          "text": "God told Jonah to go to the great city of Nineveh and warn the people. But Jonah ran the other way, onto a ship sailing far from Nineveh. That was disobeying God."
+          "title": "Jonah's Second Chance",
+          "text": "The sailors cried out to their gods. Below deck Jonah was fast asleep. The ship was breaking up."
         }
       ],
       "ending": {
@@ -6102,16 +6142,23 @@
       ],
       "startMessage": "A great storm! Throw the cargo over the side to lighten the ship.",
       "cues": {
-        "4203e8d3700d958c": {
-          "title": "Make a shelter outside Nineveh",
-          "text": "Jonah was angry that God had spared the people. He waited to see what would happen.",
+        "64d200fb403dcadc": {
+          "title": "Look down on Nineveh",
+          "text": "Jonah was angry that God had spared the city. He knew God was gracious and merciful. He asked to die. The LORD asked if he was right to be angry.",
           "ref": "",
           "passage": "Jonah 4",
           "kind": "narration"
         },
-        "f0819fdd07bf0b2a": {
-          "title": "Sit under the shade",
-          "text": "God provided a plant, then a worm that damaged it. Jonah grieved for the plant. Should God not care about a whole city?",
+        "b4b887100f2c6083": {
+          "title": "Watch the sunrise",
+          "text": "Jonah was delighted with the shade God had given him. At dawn God sent a worm that attacked the plant.",
+          "ref": "",
+          "passage": "Jonah 4",
+          "kind": "narration"
+        },
+        "78e3eff4d01a681f": {
+          "title": "Look again at the city",
+          "text": "Jonah cared about a plant he had never grown. The LORD asked whether Jonah was right to be so angry about it. He said he was angry enough to die.",
           "ref": "",
           "passage": "Jonah 4",
           "kind": "narration"
@@ -6128,9 +6175,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "04af42a1f136af12": {
-          "title": "Jonah ran away",
-          "text": "God told Jonah to go to the great city of Nineveh and warn the people. But Jonah ran the other way, onto a ship sailing far from Nineveh. That was disobeying God.",
+        "1b299a7fc721876e": {
+          "title": "Jonah's Second Chance",
+          "text": "The sailors cried out to their gods. Below deck Jonah was fast asleep. The ship was breaking up.",
           "ref": "",
           "kind": "narration"
         },
@@ -6177,6 +6224,12 @@
           "ref": "",
           "passage": "Jonah 1:1–3",
           "kind": "narration"
+        },
+        "04af42a1f136af12": {
+          "title": "Game dialogue",
+          "text": "God told Jonah to go to the great city of Nineveh and warn the people. But Jonah ran the other way, onto a ship sailing far from Nineveh. That was disobeying God.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "2841cc8293460207": {
           "title": "Game dialogue",
@@ -6955,7 +7008,7 @@
         "maxZ": 36
       },
       "page": "world-5-7-esther.html",
-      "passage": "Esther 3–9",
+      "passage": "Esther 2–9",
       "connection": "Haman planned to kill all the Jews. Esther risked her life to speak up for her people. We act out the story. The dishes and delivery route are for our game.",
       "memoryVerse": {
         "text": "And we know that all things work together for good to them that love God, to them who are the called according to his purpose.",
@@ -6963,20 +7016,8 @@
       },
       "intro": [
         {
-          "art": "😠",
-          "title": "A wicked plan",
-          "text": "A proud man named Haman hated Mordecai, Esther's cousin, because Mordecai would not bow down to him. So Haman tricked the king into a law to destroy all the Jews."
-        },
-        {
-          "art": "📜",
-          "title": "For such a time as this",
-          "text": "For if thou altogether holdest thy peace at this time, then shall there enlargement and deliverance arise to the Jews from another place; but thou and thy father’s house shall be destroyed: and who knoweth whether thou art come to the kingdom for such a time as this?",
-          "ref": "Esther 4:14"
-        },
-        {
-          "art": "🙏",
-          "text": "Go, gather together all the Jews that are present in Shushan, and fast ye for me, and neither eat nor drink three days, night or day: I also and my maidens will fast likewise; and so will I go in unto the king, which is not according to the law: and if I perish, I perish.",
-          "ref": "Esther 4:16"
+          "title": "For Such a Time",
+          "text": "Haman planned to destroy all the Jews. Esther’s people were in danger, and the king still did not know she was Jewish."
         }
       ],
       "ending": {
@@ -7081,7 +7122,7 @@
           "kind": "narration"
         },
         "703977eabb3bd852": {
-          "title": "For such a time as this",
+          "title": "",
           "text": "For if thou altogether holdest thy peace at this time, then shall there enlargement and deliverance arise to the Jews from another place; but thou and thy father’s house shall be destroyed: and who knoweth whether thou art come to the kingdom for such a time as this?",
           "ref": "Esther 4:14",
           "kind": "scripture"
@@ -7092,17 +7133,11 @@
           "ref": "Proverbs 21:1",
           "kind": "scripture"
         },
-        "91398a6447bc8c56": {
-          "title": "A wicked plan",
-          "text": "A proud man named Haman hated Mordecai, Esther's cousin, because Mordecai would not bow down to him. So Haman tricked the king into a law to destroy all the Jews.",
+        "6a32655d13830500": {
+          "title": "For Such a Time",
+          "text": "Haman planned to destroy all the Jews. Esther’s people were in danger, and the king still did not know she was Jewish.",
           "ref": "",
           "kind": "narration"
-        },
-        "eeccd5aed173b179": {
-          "title": "",
-          "text": "Go, gather together all the Jews that are present in Shushan, and fast ye for me, and neither eat nor drink three days, night or day: I also and my maidens will fast likewise; and so will I go in unto the king, which is not according to the law: and if I perish, I perish.",
-          "ref": "Esther 4:16",
-          "kind": "scripture"
         },
         "4e13bfc2ae4f16f1": {
           "text": "And we know that all things work together for good to them that love God, to them who are the called according to his purpose.",
@@ -7120,7 +7155,7 @@
           "title": "Bible connection",
           "text": "Haman planned to kill all the Jews. Esther risked her life to speak up for her people. We act out the story. The dishes and delivery route are for our game.",
           "ref": "",
-          "passage": "Esther 3–9",
+          "passage": "Esther 2–9",
           "kind": "explanation"
         },
         "2d3f46cb4a684d60": {
@@ -7153,6 +7188,18 @@
           "ref": "",
           "passage": "Esther 2:17 and 3:13",
           "kind": "narration"
+        },
+        "91398a6447bc8c56": {
+          "title": "Game dialogue",
+          "text": "A proud man named Haman hated Mordecai, Esther's cousin, because Mordecai would not bow down to him. So Haman tricked the king into a law to destroy all the Jews.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "eeccd5aed173b179": {
+          "title": "Bible passage",
+          "text": "Go, gather together all the Jews that are present in Shushan, and fast ye for me, and neither eat nor drink three days, night or day: I also and my maidens will fast likewise; and so will I go in unto the king, which is not according to the law: and if I perish, I perish.",
+          "ref": "Esther 4:16",
+          "kind": "scripture"
         },
         "8f423567f7ecaac3": {
           "title": "Game dialogue",
@@ -8501,15 +8548,8 @@
       },
       "intro": [
         {
-          "art": "⛰️",
-          "title": "A great crowd",
-          "text": "When Jesus then lifted up his eyes, and saw a great company come unto him, he saith unto Philip, Whence shall we buy bread, that these may eat?",
-          "ref": "John 6:5"
-        },
-        {
-          "art": "🧺",
-          "text": "There is a lad here, which hath five barley loaves, and two small fishes: but what are they among so many?",
-          "ref": "John 6:9"
+          "title": "Enough for Everyone",
+          "text": "Andrew knew of a boy with five barley loaves and two small fish. What was that among so many? Help everyone settle on the grass."
         }
       ],
       "ending": {
@@ -8588,9 +8628,9 @@
           "passage": "John 6:8–13",
           "kind": "narration"
         },
-        "729bf7783dd3a6fe": {
-          "title": "Take the bread Jesus gives you",
-          "text": "Jesus gave thanks and supplied the food. Everyone could eat as much as they wanted.",
+        "8196ff08f6561077": {
+          "title": "Watch the crowd eat",
+          "text": "Jesus took the loaves and gave thanks. He supplied the bread and fish. Everyone received as much as they wanted.",
           "ref": "",
           "passage": "John 6:8–13",
           "kind": "narration"
@@ -8607,11 +8647,11 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "8b75581efef90626": {
-          "title": "A great crowd",
-          "text": "When Jesus then lifted up his eyes, and saw a great company come unto him, he saith unto Philip, Whence shall we buy bread, that these may eat?",
-          "ref": "John 6:5",
-          "kind": "scripture"
+        "8c3f8a5899e26df2": {
+          "title": "Enough for Everyone",
+          "text": "Andrew knew of a boy with five barley loaves and two small fish. What was that among so many? Help everyone settle on the grass.",
+          "ref": "",
+          "kind": "narration"
         },
         "0534fc4df17f1f49": {
           "title": "Bible connection",
@@ -8661,6 +8701,12 @@
           "title": "Bible passage",
           "text": "When they were filled, he said unto his disciples, Gather up the fragments that remain, that nothing be lost.",
           "ref": "John 6:12",
+          "kind": "scripture"
+        },
+        "8b75581efef90626": {
+          "title": "Bible passage",
+          "text": "When Jesus then lifted up his eyes, and saw a great company come unto him, he saith unto Philip, Whence shall we buy bread, that these may eat?",
+          "ref": "John 6:5",
           "kind": "scripture"
         },
         "eafc209830604e0c": {
@@ -11894,9 +11940,16 @@
           "passage": "Acts 27:27–38",
           "kind": "narration"
         },
-        "f09c43fd613ad877": {
-          "title": "Cut the boat ropes",
-          "text": "Paul warned that the sailors had to stay aboard. The soldiers let the small boat drift away.",
+        "8beb15e463ffbff0": {
+          "title": "Watch the ropes",
+          "text": "Some sailors lowered the little boat, pretending to put out anchors from the bow. They meant to escape. Paul warned the centurion and soldiers that the sailors must stay aboard.",
+          "ref": "",
+          "passage": "Acts 27:27–38",
+          "kind": "narration"
+        },
+        "09e5c0fc797cb837": {
+          "title": "Choose a lantern",
+          "text": "Just for our game, take different posts to steady the crew. Stay by any lantern or tap Action. One player can finish.",
           "ref": "",
           "passage": "Acts 27:27–38",
           "kind": "narration"
@@ -12091,9 +12144,9 @@
           "passage": "Revelation 1–3 • John’s vision",
           "kind": "narration"
         },
-        "a0aafceed9f4d53f": {
-          "title": "Record the message for Ephesus",
-          "text": "Ephesus had left its first love. Smyrna was called to be faithful even in suffering.",
+        "8e799e540d245fea": {
+          "title": "Prepare to write",
+          "text": "John was told to write what he saw to seven churches. Each game challenge pictures a message. Jesus alone gives the promises.",
           "ref": "",
           "passage": "Revelation 1–3 • John’s vision",
           "kind": "narration"

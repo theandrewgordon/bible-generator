@@ -86,14 +86,21 @@ const LEVEL = {
       const lamp={x,z,flame,emblem};
 
       api.interact({x,y,z,r:2.1,vRange:.6,label:window.SQJourney?'Write to '+name:'Light lamp · '+name,available:()=>!flame.visible,
-        use(){flame.visible=true;
+        use(){
+          if(flame.visible)return;
+          // Commit the message only after the family completes its illustration.
+          const write=()=>{
+          flame.visible=true;
           if(window.SQJourney){
             emblem.visible=true;
             const page=new api.THREE.Mesh(new api.THREE.BoxGeometry(1.25,.07,1.66),api.mat(0xffedbc));
             page.position.set(x,y+.12,z+.82);page.rotation.x=.29;api.add(page);
             for(let k=-2;k<=2;k++){const ink=new api.THREE.Mesh(new api.THREE.BoxGeometry(.95,.025,.04),api.mat(0x6c4322));ink.position.set(0,.045,k*.21);page.add(ink);}
           }
-          api.task('lamps');api.bell(i);api.story([{title:name+' · Revelation '+ref,text:window.SQJourney?text+'  •  '+symbols[i][0]+' (Revelation '+symbols[i][1]+')':text}]);}});
+          api.task('lamps');api.bell(i);
+          };
+          if(api.storyPart?.('letter'+i,write))return;
+          write();api.story([{title:name+' · Revelation '+ref,text:window.SQJourney?text+'  •  '+symbols[i][0]+' (Revelation '+symbols[i][1]+')':text}]);}});
       return lamp;
     });
     api.leaves(trail);

@@ -339,6 +339,7 @@ const LEVEL = {
       if(t>.3&&!CAVE.out){CAVE.out=true;CAVE.davidWalk={from:CAVE.david.position.clone(),t:0};api.finishCaption(false,false);}
       if(t>.5&&CAVE.davidOutside&&!CAVE.done) {
         CAVE.done = true;
+        if(api.storyPart?.('oath',()=>{CAVE.endT=api.time;}))return false;
         api.story([
           { art: '😢', text: 'And he said to David, Thou art more righteous than I: for thou hast rewarded me good, whereas I have rewarded thee evil.', ref: '1 Samuel 24:17' },
           { art: '💛', title: 'Mercy', text: 'But I say unto you which hear, Love your enemies, do good to them which hate you,', ref: 'Luke 6:27' }

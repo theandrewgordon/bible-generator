@@ -22,7 +22,7 @@ const ESTHER = {
 
 const LEVEL = {
   id: '5-7', storyLevel:true,
-  bibleConnection: {passage:'Esther 3–9',text:'Haman planned to kill all the Jews. Esther risked her life to speak up for her people. We act out the story. The dishes and delivery route are for our game.'},
+  bibleConnection: {passage:'Esther 2–9',text:'Haman planned to kill all the Jews. Esther risked her life to speak up for her people. We act out the story. The dishes and delivery route are for our game.'},
   world: 'World 5-7',
   title: 'For Such a Time',
   town: true,                 // houses get doors, windows, awnings (engine house kit)
@@ -431,6 +431,7 @@ const LEVEL = {
       act('record','Haman built gallows to hang Mordecai. That night the king could not sleep. He asked to hear the royal records.','Esther 5:14–6:1');
     });
     station('record',-3.85,-25.6,'Read the royal records',()=>{
+      if(api.storyPart?.('honorRide',()=>act('honor','Haman returned in shame. The king’s attendants came to hurry him to Esther’s second banquet.','Esther 6:12–14')))return;
       act('honor','Mordecai once saved the king’s life! The king ordered Haman to lead Mordecai through town on the royal horse.','Esther 6:2–11');
     });
     station('honor',3.85,-25.6,'Return for the second banquet',()=>{

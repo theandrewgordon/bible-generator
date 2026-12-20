@@ -249,17 +249,23 @@ const LEVEL = {
 
   // midnight: they pray and sing; then God sends the earthquake
   _midnight(api) {
-    api.story([
-      { art: '🎵', title: 'Singing in the dark', text: 'And at midnight Paul and Silas prayed, and sang praises unto God: and the prisoners heard them.', ref: 'Acts 16:25' },
-      { art: '🌍', text: 'And suddenly there was a great earthquake, so that the foundations of the prison were shaken: and immediately all the doors were opened, and every one\'s bands were loosed.', ref: 'Acts 16:26' }
-    ], () => { api.toast(window.SQJourney?'The doors are open. Stay with the prisoners at the ring!':'🛡️ Stand firm! Shelter under the stone arches when the ground shakes. The doors are open, but nobody should run away: gather every prisoner to Paul.', 4500);
+    if(api.storyPart?.('hymn',()=>LEVEL._openDoors(api)))return;
+    LEVEL._openDoors(api,true);
+  },
+  _openDoors(api,read){
+    const open=()=>{ api.toast(window.SQJourney?'The doors are open. Stay with the prisoners at the ring!':'🛡️ Stand firm! Shelter under the stone arches when the ground shakes. The doors are open, but nobody should run away: gather every prisoner to Paul.', 4500);
       NIGHT.quake = true; NIGHT.quakeT = 0;
       NIGHT.doors.forEach((d) => d.show(false));
       NIGHT.prisoners.forEach((p) => { p.state = window.SQJourney?'parked':'idle'; });
       NIGHT.ring.visible = true;
       NIGHT.stocks.visible = false;
       api.sfx('door');
-    });
+    };
+    if(!read)return open();
+    api.story([
+      { art: '🎵', title: 'Singing in the dark', text: 'And at midnight Paul and Silas prayed, and sang praises unto God: and the prisoners heard them.', ref: 'Acts 16:25' },
+      { art: '🌍', text: 'And suddenly there was a great earthquake, so that the foundations of the prison were shaken: and immediately all the doors were opened, and every one\'s bands were loosed.', ref: 'Acts 16:26' }
+    ],open);
   },
 
   update(api, dt) {
@@ -367,6 +373,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !NIGHT.told) {
         NIGHT.told = true;
+        if(api.storyPart?.('morning',()=>{NIGHT.endT=api.time;}))return false;
         api.story([
           { art: '🎉', text: 'And when he had brought them into his house, he set meat before them, and rejoiced, believing in God with all his house.', ref: 'Acts 16:34' },
           ...(api.shownRef('Ephesians 6:10') ? [] : [{ art: '💪', title: 'Stand firm', text: 'Finally, my brethren, be strong in the Lord, and in the power of his might.', ref: 'Ephesians 6:10' }]),

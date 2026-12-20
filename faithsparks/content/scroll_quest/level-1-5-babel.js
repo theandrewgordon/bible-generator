@@ -97,6 +97,19 @@ const LEVEL = {
     api.camZone({minX:11,maxX:21,minZ:28,maxZ:41,yaw:-.3,height:10,back:14,focus:[16,3,34],pull:.2});
     api.trail([[0,40],[0,34],[-3,30],[-4,26],[0,22],[4,18],[5,14],[2,10],[0,6],[0,2],[0,-2],[3,-6],[5,-10],[3,-14],[0,-18],[-3,-22],[0,-26],[0,-30],[0,-36]],3);
     [[18,37],[6,25],[-6,8],[-24,-6]].forEach(([a,b],i)=>api.camZone({minX:-6,maxX:9,minZ:Math.min(a,b),maxZ:Math.max(a,b),yaw:i<2?.32:-.25,height:10,back:14,focus:i===0?[0,4,22]:i===1?[0,8,6]:i===2?[3,6,-10]:[0,2,-29],pull:.24}));
+    // The crane is decorative. Stopping it never disables the safety lifts.
+    const crane=BABEL.crane=new T.Group();api.add(crane);
+    const timber=(x,y,z,w,h,d,c)=>{
+      const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.mat(c));m.position.set(x,y,z);crane.add(m);return m;
+    };
+    timber(-7,5,3,.36,10,.36,0x704323);timber(-7,10,3,6,.36,.48,0x986330);
+    BABEL.load=timber(-5,7,3,1.84,1.1,1.1,0xb1633c);
+    BABEL.cable=timber(-5,8.6,3,.07,1,.07,0x43281a);
+    BABEL.markers=[];
+    for(const [x,z,y] of route.slice(9)){
+      const marker=timber(x,y+.12,z,.86,.06,.86,0xffda64);
+      marker.rotation.y=.785;marker.visible=false;BABEL.markers.push(marker);
+    }
     babelLifts(api);babelScaffoldArt(api,route);babelMechanism(api,0,[]);
   },
   update(api,dt){
@@ -104,6 +117,15 @@ const LEVEL = {
       BABEL.entry.done=true;api.checkpoint({x:0,z:44,label:'Unfinished city'});api.toast('Climb the three marked scaffold landings.',2600);
     }
     const ps=api.activePlayers();
+    if(!api.taskDone('route')){
+      BABEL.load.position.y=6.4+1.7*Math.sin(api.time);
+      const length=9.9-BABEL.load.position.y;
+      BABEL.cable.scale.y=length;BABEL.cable.position.y=9.9-length/2;
+    }else if(!BABEL.quiet){
+      BABEL.quiet=true;
+      BABEL.markers.forEach(marker=>marker.visible=true);
+      api.toast('The crane is still. Follow the gold diamonds down the outside stairs.',4200);
+    }
     babelMechanism(api,dt,ps);
     babelUpdateLifts(api,ps);
     babelGuide(api,ps);

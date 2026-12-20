@@ -54,6 +54,11 @@
     .psub { text-align: center; font: italic 15px Georgia, serif; color: #e8d4a8; margin: 0 0 14px; }
     .verse { background: #f6e7c1; color: #2f1d0b; border-radius: 14px; padding: 14px 16px; margin: 12px 0; border: 3px solid #d4af37; }
     .verse.locked { background: #4a2c10; color: #c9b48a; border-style: dashed; border-color: #8b6a3a; }
+    .story-page {display:flow-root;margin:12px 0;padding:12px;background:#fff3d6;border-radius:12px;font:17px/1.42 Georgia,serif}
+    .story-page p {margin:.45em 0}
+    .story-page b {color:#67401a}
+    .story-print {float:left;width:min(43%,330px);margin:0 16px 10px 0;border-radius:10px;box-shadow:0 2px 5px #52270033}
+    @media(max-width:600px){.story-print{float:none;width:100%;margin:0 0 10px}}
     .verse .vt { font: italic 19px/1.45 Georgia, serif; }
     .verse .vr { font: bold 14px sans-serif; color: #7c4a1e; margin-top: 6px; }
     .verse .vl { font: bold 12px sans-serif; letter-spacing: 1px; text-transform: uppercase; color: #9a6b2f; margin-bottom: 4px; }
@@ -630,6 +635,55 @@
         "market-pantry": "The market pantry",
         "street-rooftops": "The high street route"
 };
+      // Finished chapters are the collection. Older saves inherit their pictures automatically.
+      const storyPrints={
+        '1-5':['Genesis 11:1–9','The unfinished city','After the flood, families settled in Shinar.','The builders wanted a great name. The LORD confused their language. Work stopped and they scattered.','God later called Abram and promised to bless families through him.','Why did the builders want a tower?','The stepped tower above two roads'],
+        '3-4':['Exodus 14–15','A road through the sea','Pharaoh let Israel go, then sent his army after them.','The LORD parted the sea. Israel crossed on dry ground. The pursuing army drowned when the water returned.','Moses and Israel sang. Miriam led the women with timbrels.','What frightened Israel before the crossing?','Moses between walls of water'],
+        '3-5':['Exodus 16–17','Bread for tomorrow','Israel came into the wilderness hungry.','The LORD gave manna. Extra food spoiled on ordinary days. The double portion on day six kept for the Sabbath.','At Rephidim God gave water from the rock.','Why did saving food on the sixth day show trust?','Two full bowls beneath the morning sun'],
+        '4-4':['1 Samuel 24','A corner of cloth','Saul hunted David among the rocks of En-gedi.','David cut a corner from Saul’s robe. His conscience troubled him. He held his men back and spared Saul.','Saul wept. David promised to spare Saul’s family and returned to his stronghold.','Why was David troubled even after sparing Saul?','David holding a scrap of the king’s robe'],
+        '5-3':['Jonah 1–4','Whom should I pity?','Jonah ran from the LORD’s command to go to Nineveh.','The sailors threw him overboard. God sent a fish. Jonah prayed, went to Nineveh and warned the people. They turned from evil and God spared them.','Jonah was angry. When a plant died, God asked him about compassion for the city.','Why did Jonah care more for the plant than the people?','A great fish beneath a ship'],
+        '5-7':['Esther 2–9','The forgotten record','Esther became queen. Mordecai uncovered a plot against the king.','Haman plotted to kill the Jews. The king remembered Mordecai’s service. Esther risked her life and exposed Haman at the banquet.','Haman was hanged. A new decree allowed the Jews to defend themselves. They celebrated Purim.','Why was it dangerous for Esther to speak?','Esther and the royal record with its seal'],
+        '6-5':['John 6:1–15','More than enough','Jesus asked Philip how to feed the crowd.','Andrew found a boy with five barley loaves and two fish. Jesus gave thanks. Everyone ate their fill and the disciples gathered twelve baskets.','The people wanted to make Jesus king by force. He went up the mountain alone.','What did the disciples have at the end?','Five barley loaves and two fish'],
+        '8-6':['Acts 16:16–40','Open doors','Paul commanded a spirit to leave an enslaved girl. Her owners lost their income.','Paul and Silas were beaten and jailed. They sang. An earthquake opened the doors. They stayed, and Paul stopped the jailer from hurting himself.','The jailer and his household were baptized. The magistrates came in person to release Paul and Silas.','How did staying in prison help someone?','Paul and Silas singing beside the open gate'],
+        '8-8':['Acts 27–28','Everyone ashore','Paul was sailing to Rome as a prisoner.','A storm drove the ship aground. The centurion stopped the soldiers from killing the prisoners. Some swam and others floated on wreckage. All 276 reached land.','The people of Malta welcomed them with a fire. Paul later reached Rome.','Who protected the prisoners when the ship broke?','A ship breaking apart near Malta'],
+        '8-10':['Revelation 1–3','Seven golden lights','John was on Patmos because of the word of God and his testimony about Jesus.','John saw the risen Jesus among seven lampstands. The lampstands stood for churches. Jesus knew each one and told them what needed to change or what they must hold on to.','John next saw an open door in heaven and a throne.','What did Jesus know about the church with little strength?','Seven golden lampstands beneath the stars']
+      };
+      function printArt(id,alt){
+        const night=['8-6','8-8','8-10','4-4'].includes(id),ink='#282337',cream='#fff0c0',gold='#ffc44c',sea='#197c90';
+        const path=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>';
+        const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+        const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" fill="'+c+'"/>';
+        const times=(n,fn)=>Array.from({length:n},(_,j)=>fn(j)).join('');
+        const person=(x,c)=>path('M'+(x-13)+' 101l5-36h16l6 36z',c)+dot(x,58,10,'#b96b3f')+path('M'+(x-11)+' 59q0-23 22-5l-2 10-4-9-16 4',cream);
+        const fish=(x,y,c)=>'<g transform="translate('+x+' '+y+')">'+path('M-23 0Q-3-19 16-2L27-10 25 10 16 3Q-3 18-23 0',c)+dot(-12,-2,2,ink)+'</g>';
+        const ship=path('M72 64h108l-18 20H90z',ink)+rect(119,14,4,56,ink)+path('M127 15l39 41h-39zM115 26L87 57h28z',cream);
+        const waves=path('M0 81Q34 66 60 80T120 79T180 82T240 79V120H0Z',sea);
+        const bread=(x,y)=>'<g transform="translate('+x+' '+y+')">'+path('M-17 0Q-13-19 12-9Q22-4 12 4Q-6 10-17 0','#bf6227')+path('M-8-8l7 6-2-8M1-9l6 5-1-7',cream)+'</g>';
+        const art={
+          '1-5':times(5,j=>rect(63+j*8,84-j*15,114-j*16,14,j%2?'#9b4533':'#bd6140')+times(3,i=>rect(89+i*28,87-j*15,6,11,ink)))+path('M116 98L36 120H7L101 98M124 98l80 22h29l-94-22',cream),
+          '3-4':path('M0 120V14q89 7 72 65l27 41M240 120V14q-90 7-72 65l-27 41',sea)+fish(35,53,cream)+fish(206,72,gold)+person(119,'#a33732')+rect(136,43,4,60,ink),
+          '3-5':times(2,j=>dot(87+67*j,76,19,cream)+path('M'+(60+67*j)+' 75h54q-25 54-54 0',sea)),
+          '4-4':path('M0 120V0h240v120h-37Q129-58 34 120',ink)+person(115,sea)+path('M125 71l27-10-9 23-15-3','#9f3e54'),
+          '5-3':ship+waves+'<g transform="translate(130 95) scale(1.96 1.82)">'+fish(0,0,'#61d1bb')+'</g>',
+          '5-7':person(84,'#793979')+path('M71 52l-2-17 10 8 6-13 5 13 10-9-4 18',gold)+rect(111,32,65,66,cream)+times(4,i=>rect(120,42+i*9,43,3,ink))+dot(163,87,9,'#bb3630'),
+          '6-5':times(5,j=>bread(76+(j%3)*44+(j>2?21:0),42+(j>2?22:0)))+fish(88,91,sea)+fish(153,91,sea),
+          '8-6':times(8,j=>rect(j<4?j*17:182+(j-4)*17,16,5,86,ink))+person(98,sea)+person(143,'#903251')+times(3,i=>dot(92+i*25,31-i%2*9,4,gold)+rect(94+i*25,18-i%2*9,2,14,gold)),
+          '8-8':ship+waves+path('M124 54l-9 20 10 5-19 32 33-34-11-4 9-19',sea)+rect(54,96,47,6,cream)+rect(151,104,31,6,cream),
+          '8-10':times(7,j=>rect(27+j*30,59,6,36,gold)+rect(20+j*30,94,20,5,gold)+dot(30+j*30,53,7,cream)+path('M'+(24+j*30)+' 51l7-17 5 17',gold))
+        };
+        return '<svg class="story-print" role="img" aria-label="'+alt+'" viewBox="0 0 240 120">'+rect(0,0,240,120,night?'#253356':'#82cccf')+dot(183,25,16,night?cream:gold)+path('M0 66L61 25 106 76 168 46 240 88V120H0Z',night?'#524c74':'#da9772')+path('M0 90q103-30 240 2v28H0Z',night?'#826681':'#f9cd85')+art[id]+'</svg>';
+      }
+      function addStoryPrint(d,id,mk){
+        const entry=storyPrints[id];if(!entry)return;
+        const [ref,name,before,account,after,question,alt]=entry;
+        const card=document.createElement('section');card.className='story-page';
+        card.innerHTML=printArt(id,alt);
+        for(const [tag,value] of [['strong',name+' · '+ref],['p',before+' '+account],['p',after],['b',question]]){
+          const el=document.createElement(tag);el.textContent=value;card.appendChild(el);
+        }
+        d.insertBefore(card,d.querySelector('.vt'));
+        mk('Read story',()=>say([name,before,account,after,question].join(' ')));
+      }
       function journal(box){
         tabs(document.getElementById('chapters'),worlds.map(w=>'World '+w.dataset.world),pageWorld-1,j=>{pageWorld=j+1;renderShelf();});
         const pages=Array.from(box.children);
@@ -713,6 +767,7 @@
           mk('Read it', function () { say(v.text + '. ' + spokenRef(v.ref) + '.'); });
           mk('Practise', function () { practise(d, v); });
           mk('Show big', function () { showBig(v); });
+          addStoryPrint(d,id,mk);
           box.appendChild(d);
         });
         if(window.SQ)journal(box);
