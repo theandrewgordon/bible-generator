@@ -84,11 +84,6 @@ const portraits = [
 const face = (i, small = false) =>
   `<img class="${small ? 'portrait' : 'buddy'}" src="${portraits[i]}" alt="">`;
 const avatar = (p) => face(p.buddy, true);
-function writerOptions(selected, exclude) {
-  return players.map((p, i) => i === exclude ? "" :
-    `<option value="${i}" ${selected === i ? "selected" : ""}>${esc(p.name)}</option>`).join("");
-}
-
 function welcome(content) {
   screen(`<div class="split home"><section><h2>How to Play</h2><ol>
     <li>Choose your writing buddy.</li><li>Learn definitions to earn cards.</li>
@@ -119,7 +114,7 @@ function editWriter(editing = false, forMatch = false) {
     <p role="alert" hidden>Pick a writing buddy first.</p>
     <div class="row">
       ${players.length ? '<button type="button" id="cancelWriter">Cancel</button>' : ""}
-      <button type="submit" class="primary">${editing ? "Save Changes" : forMatch ? "Add Opponent" : "To the Writing Desk →"}</button>
+      <button type="submit" class="primary">${editing ? "Save Changes" : forMatch ? "Add Writer" : "To the Writing Desk →"}</button>
     </div>
   </form>`);
   const form = root.querySelector("#writerForm");
@@ -134,7 +129,7 @@ function editWriter(editing = false, forMatch = false) {
     };
   });
   if (players.length) {
-    form.querySelector("#cancelWriter").onclick = () => forMatch ? setup() : editing ? menu() : start();
+    form.querySelector("#cancelWriter").onclick = () => forMatch ? forMatch() : editing ? menu() : start();
   }
   input.oninput = () => input.setCustomValidity("");
   form.onsubmit = (event) => {
@@ -157,7 +152,7 @@ function editWriter(editing = false, forMatch = false) {
       if (!forMatch) user = players.length - 1;
     }
     save();
-    if (forMatch) setup(players.length - 1);
+    if (forMatch) forMatch(players.length - 1);
     else menu();
   };
 }
@@ -423,46 +418,51 @@ function shuffle(a) {
   }
   return a;
 }
-function setup(opponent = user === 0 ? 1 : 0) {
-  const pair = players.length > 1 ? [user, opponent] : [user];
+function setup(mode = 1, selected = [user]) {
   reset();
-  screen(`<section class="showdown"><h2>Sentence Showdown</h2><p>Two sentences want your vote! Pick the one that catches your attention. Then spot a writing trick for 10 points.</p>
-  <p class="small">A strong word helps you see, hear or understand more. Even a short sentence can win!</p><p class="small">Up to five rounds with words you’ve learned.</p>
-  <div class="split">${pair
-    .map(i => `<section class="contestant">${avatar(players[i])}<div>${i === user
-      ? `<strong>${esc(me().name)}</strong>`
-      : `<label>Opponent <select id="opponent">${writerOptions(opponent, user)}</select></label>`}
-  ${players[i].studied?.length
-    ? `<p class="small">${players[i].studied.length} learned</p>`
-    : `<p class="small">Learn a word to start playing.</p>${go("Word Bank Building · " + esc(players[i].name), () => { user = i; wordBank(); })}`}
-  <label>Level <select id="level${i}"><option>Starter · Pick a sentence</option><option>Advanced · Find the word</option></select></label>
-  <label>Buddy <select id="buddy${i}">${buddies.map((b) => "<option>" + b + "</option>").join("")}</select></label></div></section>`,
-    )
-    .join("")}
-    ${pair.length === 1 ? `<section><h3>Want to play together?</h3>${btn("+ Add Writer", () => editWriter(false, true))}</section>` : ""}
-  </div>
-  <div class="row">${btn("‹ Games", practice)}
-    ${me().studied?.length ? btn("Solo · " + esc(me().name), () => play([user])) : ""}
-    ${pair.length > 1 && pair.every(i => players[i].studied?.length) ? go("Sibling Showdown →", () => play(pair)) : ""}
-  </div></section>`);
-  if (pair.length > 1) document.querySelector("#opponent").onchange = (e) => setup(Number(e.target.value));
-  pair.forEach((i) =>
-    ["level", "buddy"].forEach((k) => {
+  const ready = selected.length >= mode && selected.every(i => players[i].studied?.length);
+  const labels = ["Solo", "Two players", "Multiplayer"];
+  const choose = i => {
+    if (mode === 2) return setup(mode, [user, i]);
+    setup(mode, selected.includes(i) ? selected.filter(j => j !== i) : [...selected, i]);
+  };
+  const picker = mode === 1 ? "" : `
+    <p>${mode === 2 ? "Pick one other writer." : "Pick two or more other writers."} Take turns on this device.</p>
+    <div class="row roster">${players.map((p, i) => i === user ? "" :
+      btn(avatar(p) + esc(p.name), () => choose(i), "small", selected.includes(i))).join("")}
+      ${btn("+ Add Writer", () => editWriter(false, i => i === undefined ? setup(mode, selected) : choose(i)))}</div>`;
+  screen(`<section class="showdown"><h2>Sentence Showdown</h2>
+    <div class="row">${labels.map((label, i) => btn(label, () => setup(i + 1), "", mode === i + 1)).join("")}</div>
+    <p>Vote for the sentence that catches your attention. Spot the writing trick for 10 points. Finish with a rewrite of your own!</p>
+    ${picker}
+    <div class="${selected.length === 1 ? "soloSeat" : "split"}">${selected.map(i => {
       const p = players[i];
-      const el = document.getElementById(k + i);
-      el.selectedIndex = p[k];
+      return `<section class="contestant">${avatar(p)}<div><strong>${esc(p.name)}</strong>
+        ${p.studied?.length ? `<div class="small">${p.studied.length} learned</div>`
+          : `<p>Learn one word to play.</p>${go("Word Bank Building", () => { user = i; wordBank(); })}`}
+        <label>Level <select id="level${i}"><option>Starter · Pick a sentence</option><option>Advanced · Find the word</option></select></label>
+        <label>Buddy <select id="buddy${i}">${buddies.map(b => "<option>" + b + "</option>").join("")}</select></label>
+      </div></section>`;
+    }).join("")}</div>
+    <div class="row">${btn("‹ Games", practice)}
+      ${ready ? go(mode === 1 ? "Play solo →" : "Play · " + selected.length + " writers →", () => play(selected)) : ""}
+    </div></section>`);
+  selected.forEach(i => {
+    for (const key of ["level", "buddy"]) {
+      const el = root.querySelector("#" + key + i);
+      el.selectedIndex = players[i][key];
       el.onchange = () => {
-        p[k] = el.selectedIndex;
+        players[i][key] = el.selectedIndex;
         save();
-        setup(opponent);
+        if (key === "buddy") el.closest(".contestant").querySelector("img").src = portraits[el.selectedIndex];
       };
-    }),
-  );
+    }
+  });
 }
 function play(ids, practiced = false) {
   const pools = ids.map(id => shuffle([...(players[id].studied || [])]));
   rounds = Math.min(5, ...pools.map(pool => pool.length));
-  if (!rounds) return setup(ids[1]);
+  if (!rounds) return setup(Math.min(3, ids.length), ids);
   team = ids;
   practicedMatch = practiced;
   if (practiced) {
@@ -470,16 +470,17 @@ function play(ids, practiced = false) {
     order = [latest.pop(), ...shuffle(latest)];
     return startRounds();
   }
-  // Both writers get equal turns from their own banks. Match skills when possible.
+  // Draw from each writer’s own bank and avoid showing the same pair twice when possible.
   order = [];
-  const [first, second] = pools;
   for (let n = 0; n < rounds; n++) {
-    const word = first.pop();
-    order.push(word);
-    if (second) {
-      let match = second.findIndex(i => i !== word && deck[i][3] === deck[word][3]);
-      if (match < 0) match = second.findIndex(i => i !== word);
-      order.push(second.splice(Math.max(0, match), 1)[0]);
+    const seen = new Set();
+    const skill = deck[pools[0][0]][3];
+    for (const pool of pools) {
+      let match = pool.findIndex(i => !seen.has(i) && deck[i][3] === skill);
+      if (match < 0) match = pool.findIndex(i => !seen.has(i));
+      const [word] = pool.splice(Math.max(0, match), 1);
+      seen.add(word);
+      order.push(word);
     }
   }
   startRounds();
@@ -491,7 +492,8 @@ function startRounds() {
 }
 function round() {
   reset();
-  const id = team[turn % team.length],
+  user = team[turn % team.length];
+  const id = user,
     p = players[id],
     n = Math.floor(turn / team.length);
   const i = order[turn];
@@ -514,12 +516,12 @@ function round() {
     ${avatar(players[j])}<div><strong>${esc(players[j].name)}</strong>
     <span>${scores[j]} pts</span></div></div>`;
   const board = () => `<div class="matchHead">
-    ${score(team[0])}
+    ${score(team.length > 2 ? id : team[0])}
     <div class="matchTitle"><h2>Sentence Showdown</h2>
       <div class="roundCount">Round ${n + 1} of ${rounds}</div>
       <div class="steps" aria-hidden="true">${Array.from({length:rounds}, (_, k) => `<i class="${k <= n ? "filled" : ""}"></i>`).join("")}</div>
     </div>
-    ${team.length > 1 ? score(team[1]) : '<div class="soloSkill">' + skill + '</div>'}
+    ${team.length > 2 ? `<div>Turn ${turn % team.length + 1} of ${team.length}</div>` : team.length > 1 ? score(team[1]) : '<div class="soloSkill">' + skill + '</div>'}
   </div>`;
   const turnLabel = team.length > 1 ? `<div class="turn">${esc(p.name)}’s turn · ${skill}</div>` : "";
   const read = text => window.speechSynthesis ? btn("Listen", () => {
@@ -565,20 +567,182 @@ function round() {
       <p>${plain}</p><p><b>${highlight}</b></p>
       <p><b>${technique}</b> · “${word}” tells us that ${effect}.</p>
       ${tip ? `<p class="small">${tip}</p>` : ""}
-      ${go(next === order.length ? "See results" : team.length === 1 ? "Next round →"
-        : "Pass to " + esc(players[team[next % 2]].name) + " →", () => {
+      ${go(next === order.length ? "Rewrite · " + esc(players[team[0]].name) + " →" : team.length === 1 ? "Next round →"
+        : "Pass to " + esc(players[team[next % team.length]].name) + " →", () => {
         turn++;
-        turn === order.length ? finish() : round();
+        turn === order.length ? rewrite() : round();
       })}</div>${card(i)}</div></section>`);
   }
 }
+const rewriteLines = {
+  "tiptoed": "Bonnie went past the sleeping bear.",
+  "bounded": "The rabbit got over the puddle.",
+  "sauntered": "Rowdy walked to the shady tree.",
+  "misty": "The woods were hard to see.",
+  "crackled": "The sticks made a sound in the campfire.",
+  "however": "The box looked light. It was heavy.",
+  "slipped": "The kitten went out through the gate.",
+  "darted": "The mouse went under the sofa.",
+  "prowled": "The tiger moved near the water.",
+  "hazy": "The mountains looked unclear.",
+  "hissed": "Air came out of the tire.",
+  "therefore": "The pond froze. We took out our skates.",
+  "galloped": "Rowdy ran across the field.",
+  "waddled": "A penguin walked to the sea.",
+  "crept": "The fox went closer to the nest.",
+  "soared": "Everett flew over the lake.",
+  "fluttered": "The moth moved around the lamp.",
+  "dived": "The seal went into the pool.",
+  "scrambled": "Bonnie went up the rocky hill.",
+  "trudged": "Millie walked home through the mud.",
+  "glided": "The swan moved across the pond.",
+  "whispered": "“Don’t wake the baby,” Thea said.",
+  "shouted": "“Wait for me!” Bonnie said from far away.",
+  "gasped": "Millie made a sound when the box moved.",
+  "giggled": "The friends laughed at the silly hat.",
+  "replied": "“Yes, I found it,” Thea said to Bonnie.",
+  "asked": "Mateo wanted to know where the key was.",
+  "warned": "“Watch out for the hole!” Rowdy said.",
+  "cheered": "The crowd made a noise when our team won.",
+  "explained": "Everett told us how a kite flies.",
+  "bubbled": "The soup made a sound in the pot.",
+  "rustled": "Something moved in the tall grass.",
+  "roared": "The waterfall was loud.",
+  "jingled": "The keys made a sound in my pocket.",
+  "pattered": "Little feet moved down the hall.",
+  "cawed": "A crow made a noise on the roof.",
+  "creaked": "The old door made a sound.",
+  "boomed": "Thunder was loud above the hills.",
+  "buzzed": "A fly made a sound by my ear.",
+  "velvety": "The blanket felt nice.",
+  "rough": "The stone felt strange in my paw.",
+  "sleek": "The otter had a nice coat.",
+  "fragile": "We carried the glass bird carefully.",
+  "sticky": "The jam made my paws messy.",
+  "fluffy": "A cloud floated over the barn.",
+  "icy": "The path was slippery.",
+  "tangled": "The kite string got in a mess.",
+  "muddy": "Millie left dirty paw prints on the floor.",
+  "gloomy": "The cave looked dark.",
+  "brilliant": "The stars were bright.",
+  "narrow": "The bridge was small.",
+  "vast": "The ocean looked big.",
+  "ancient": "We found a very old stone wall.",
+  "peaceful": "The meadow was quiet.",
+  "bustling": "The train station was busy.",
+  "abandoned": "No one lived in the old farmhouse.",
+  "towering": "The cliffs were tall.",
+  "curious": "Bonnie wanted to know what made that noise.",
+  "nervous": "Mateo felt funny before his first flight.",
+  "proud": "Rowdy felt good about winning the race.",
+  "relieved": "Thea felt better when she found her key.",
+  "lonely": "Millie missed her friends at lunch.",
+  "furious": "Bonnie was upset about the broken kite.",
+  "delighted": "Everett liked the surprise party.",
+  "brave": "Thea stepped onto the high bridge.",
+  "eager": "Rowdy wanted the race to start.",
+  "peeked": "Thea looked through a tiny gap.",
+  "gazed": "Bonnie looked at the stars for a long time.",
+  "examined": "Mateo looked closely at a feather.",
+  "spotted": "Everett saw a nest high in the tree.",
+  "searched": "Millie looked for her lost toy.",
+  "imagined": "Bonnie thought about living on the moon.",
+  "remembered": "Thea thought about last winter.",
+  "compared": "Mateo looked for differences between two shells.",
+  "chose": "Millie picked the red ball over the blue one.",
+  "first": "We washed the apples. We sliced them.",
+  "next": "I folded the paper. I drew a star.",
+  "then": "Bonnie opened the gate. She walked through.",
+  "finally": "We waited a long time. The bus arrived.",
+  "meanwhile": "Thea made lunch. At the same time, Millie set the table.",
+  "suddenly": "A branch broke without warning.",
+  "until": "Rowdy waited. The gate opened.",
+  "during": "It started to rain. The parade was still going on.",
+  "before": "We packed our bags. Later, the sun came up.",
+  "because": "Millie hid. Thunder scared her.",
+  "instead": "We had no bread. We ate crackers.",
+  "together": "Bonnie and Thea carried the box as a team.",
+  "although": "It was cold. Rowdy went swimming anyway.",
+  "also": "I brought a book. I brought a snack too.",
+  "beneath": "The key was under the rug.",
+  "including": "We saw five birds. One was an owl.",
+  "so": "It was dark. Mateo lit a lantern.",
+  "despite": "The wind blew hard. The kite stayed up.",
+  "evidence": "Crumbs were a clue that someone ate the cake.",
+  "observe": "We watch the ants closely each day.",
+  "research": "We use books to find out about whales.",
+  "reason": "The mud made us late.",
+  "opinion": "I think apple pie is the best dessert.",
+  "plan": "Bonnie drew how she wanted the garden to look.",
+  "conclusion": "At the end of our test, we decided that seeds need water."
+};
+function rewrite(seat = 0, draft = "", suggestion = order[seat]) {
+  reset();
+  user = team[seat];
+  const p = me();
+  const original = rewriteLines[deck[suggestion][0]];
+  const heading = `<div class="row">${avatar(p)}<b>${esc(p.name)} · Final round</b></div>`;
+  const next = seat + 1 < team.length ? "Pass to " + esc(players[team[seat + 1]].name) + " →" : "See results";
+  const advance = () => seat + 1 < team.length ? rewrite(seat + 1) : finish();
+  screen(`<section class="showdown rewrite">${heading}<h2>Make it stronger</h2>
+    <p>Keep the idea. Add a detail with a word from your bank. This round is just for practice.</p>
+    <div class="split">
+      <div><h3>My Word Bank</h3>
+        <select aria-label="Explore my words">${bankGroups(p.words).map(([name, ids]) =>
+          `<optgroup label="${name}">${ids.map(i => `<option value="${i}" ${i === suggestion ? "selected" : ""}>${deck[i][0]}</option>`).join("")}</optgroup>`).join("")}</select>
+        <div id="suggestion"></div>
+      </div>
+      <div><h3>Starting sentence</h3><p>${original}</p>
+        <label>My rewrite<textarea maxlength="500" placeholder="Try a stronger version…">${esc(draft)}</textarea></label>
+        <div role="status" id="rewriteHint"></div>
+        ${go("Compare sentences", compare)}
+      </div>
+    </div>${btn("Skip my turn", advance, "small")}</section>`);
+  const input = root.querySelector("textarea"), picker = root.querySelector("select");
+  function preview() {
+    const i = Number(picker.value);
+    root.querySelector("#suggestion").innerHTML = picture(i) + `<b>${deck[i][0]}</b><br>${deck[i][1]}`;
+  }
+  picker.onchange = preview;
+  preview();
+  function compare() {
+    const body = input.value.trim();
+    const added = p.words.filter(i => used(body, i) && !used(original, i));
+    const hint = root.querySelector("#rewriteHint");
+    if (cleanWords(body).split(" ").filter(Boolean).length < 2) {
+      hint.textContent = "Write a whole sentence so your reader can picture it.";
+      return;
+    }
+    if (!added.length) {
+      hint.textContent = "Try adding a word from your bank. Use the spelling on the card.";
+      return;
+    }
+    reset();
+    const marked = added.reduce((line, i) => line.replace(new RegExp("\\b" + deck[i][0] + "\\b", "gi"), "<mark>$&</mark>"), esc(body));
+    screen(`<section class="showdown rewrite">${heading}<h2>Read both aloud</h2>
+      <div class="split"><div><h3>Before</h3>${original}</div><div><h3>My rewrite</h3>${marked}</div></div>
+      <p>Does the new word fit? What can your reader picture or understand better?</p>
+      <div class="row">${btn("Revise", () => rewrite(seat, body, suggestion))}
+        ${btn("Save to My Journal", () => {
+          p.entries.unshift({ subject: 3, title: "Sentence Showdown · " + added.map(i => deck[i][0]).join(", ").slice(0, 50),
+            plan: ["", "", ""], body, done: true, original });
+          save();
+          const button = root.querySelector(".saveRewrite");
+          button.disabled = true;
+          button.textContent = "★ In My Journal";
+        }, "saveRewrite")}${go(next, advance)}</div></section>`);
+  }
+}
 function finish() {
-  me().matches = (me().matches || 0) + 1;
+  user = team[0];
+  for (const id of team) players[id].matches = (players[id].matches || 0) + 1;
   save();
   reset();
-  const [first, second] = team;
-  const winner = scores[first] > scores[second] ? first : second;
-  screen(`<section class="showdown"><h2>★ ${team.length === 1 ? "Showdown complete" : scores[first] === scores[second] ? "It’s a tie!" : esc(players[winner].name) + " wins!"}</h2>
+  const best = Math.max(...Object.values(scores));
+  const winners = team.filter(id => scores[id] === best).map(id => esc(players[id].name));
+  const title = team.length === 1 ? "Showdown complete" : winners.length === 1
+    ? winners[0] + " wins!" : "Tie · " + winners.join(" &amp; ");
+  screen(`<section class="showdown"><h2>★ ${title}</h2>
     ${team
       .map(
         (j) =>
@@ -588,7 +752,7 @@ function finish() {
           })}</p>`,
       )
       .join("")}
-    ${go("Play again", () => practicedMatch ? play([user], true) : setup(second))}</section>`);
+    ${go("Play again", () => play(team, practicedMatch))} ${btn("Change players", () => setup(Math.min(3, team.length), team))}</section>`);
 }
 const used = (body, i) => new RegExp("\\b" + deck[i][0] + "\\b", "i").test(body);
 function bankGroups(cards = me().words) {
@@ -719,7 +883,7 @@ function edit(
           : `<div class="row small">${categoryPicker(groups)}
               <select id="wordPicker" aria-label="Choose a word"></select>
             </div><div id="bankPreview"></div>`;
-  screen(`<div class="split"><section><h3>${project ? project[2] : prompts[draft.subject][1]}</h3>
+  screen(`<div class="split"><section><h3>${entry.original ? "Strengthen this sentence · " + esc(entry.original) : project ? project[2] : prompts[draft.subject][1]}</h3>
     ${project ? `<details class="model"><summary>${project[0]} · See an example</summary><p>${project[4]}</p></details>` : ""}<div class="row">${[
     "Plan",
     "My Word Bank",
@@ -805,7 +969,7 @@ function journal(entry = me().entries[0], fresh = false) {
     .join("")}
   ${nextProject(entry)}
   ${go("New Writing +", () => workshop())}</section>
-  <section>${entry ? `<h2>${esc(entry.title)}</h2><p class="copy">${esc(entry.body)}</p>${btn(entry.done ? "Edit" : "Continue", () => edit(entry))} ${btn("Print", () => window.print())}` : "Your writing will appear here."}</section></div>`);
+  <section>${entry ? `<h2>${esc(entry.title)}</h2>${entry.original ? `<p>Before · ${esc(entry.original)}</p><b>My rewrite</b>` : ""}<p class="copy">${esc(entry.body)}</p>${btn(entry.done ? "Edit" : "Continue", () => edit(entry))} ${btn("Print", () => window.print())}` : "Your writing will appear here."}</section></div>`);
 }
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();

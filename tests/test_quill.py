@@ -70,3 +70,14 @@ def test_showdown_has_a_sentence_pair_for_every_card():
         target = re.compile(r"\b" + re.escape(word) + r"\b", re.I)
         assert not target.search(plain) and not target.search(effect), word
         assert target.search(revision[0] if revision else example), word
+
+
+def test_showdown_rewrites_offer_a_fresh_prompt_per_word():
+    game = (Path(__file__).resolve().parents[1] / "templates" / "quill_js.html").read_text(encoding="utf-8")
+    pairs, _ = json.JSONDecoder().raw_decode(game.split("const comparisons = ", 1)[1])
+    lines, _ = json.JSONDecoder().raw_decode(game.split("const rewriteLines = ", 1)[1])
+    assert lines.keys() == pairs.keys()
+    assert len(set(lines.values())) == len(lines)
+    for word, line in lines.items():
+        assert line and line != pairs[word][0]
+        assert not re.search(r"\b" + re.escape(word) + r"\b", line, re.I), word
