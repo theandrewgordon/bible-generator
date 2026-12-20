@@ -21,6 +21,38 @@ BODYBEAT_CUES = frozenset({"Reach left", "Reach right", "Reach up", "Duck", "Fre
                             "Arms wide", "Hands together", "Left high, right low", "Right high, left low",
                             "Left step", "Right step", "Hands high", "Hold high", "Dance!",
                             "You've got it!", "One more time together!", "Here comes the chorus!"})
+ADVENTURE_CUES = frozenset({
+    'Pilots, rescue the lost bots!',
+    'Storm ahead! Hold tight!',
+    'Rescue the bots!',
+    'The volcano is waking up!',
+    'Hot potato! Keep moving!',
+    'Grab the crystals!',
+    'Dino chase! Watch the branches!',
+    'Did that dinosaur just sneeze?',
+    'Save the eggs!',
+    'Ahoy! Row to the island!',
+    'The map is upside down!',
+    'Dig for gold!',
+    'Dive in! Follow the bubbles!',
+    'Jellyfish dance party!',
+    'Collect the pearls!',
+    'March in place',
+    'Take a breather',
+    'Nice work! Keep going!',
+    'Last stretch!',
+    'Pump left',
+    'Pump right',
+    'Climb left',
+    'Climb right',
+    'Row wide',
+    'Pull in',
+    'Dig low',
+    'Lean left',
+    'Lean right'
+})
+BODYBEAT_CUES |= ADVENTURE_CUES
+HOST_STYLE = 'Be a playful adventure guide. Speak briskly with excitement. Read only the given words.'
 _LOCKS = [threading.Lock() for _ in range(32)]
 
 def reply(body, status=200, **headers):
@@ -35,7 +67,8 @@ def voice_session():
                   'version': VERSION})
 
 def clip_path(text):
-    digest = hashlib.sha256('\n'.join([VERSION, MODEL, VOICE, INSTRUCTIONS, text]).encode()).hexdigest()
+    style = HOST_STYLE if text in ADVENTURE_CUES else INSTRUCTIONS
+    digest = hashlib.sha256('\n'.join([VERSION, MODEL, VOICE, style, text]).encode()).hexdigest()
     return f'learning_labs/audio/{VERSION}/{digest}.mp3'
 
 def speak():
@@ -86,7 +119,8 @@ def speak():
         try:
             with OpenAI(api_key=os.environ['OPENAI_API_KEY'], timeout=25, max_retries=0) as client:
                 audio = client.audio.speech.create(model=MODEL, voice=VOICE, input=text,
-                    instructions=INSTRUCTIONS, speed=0.9, response_format='mp3').read()
+                    instructions=HOST_STYLE if text in ADVENTURE_CUES else INSTRUCTIONS,
+                    speed=1.12 if text in ADVENTURE_CUES else 0.9, response_format='mp3').read()
             if not audio or len(audio) > 2_000_000:
                 return reply({'error': 'audio_unavailable'}, 503)
         except Exception:

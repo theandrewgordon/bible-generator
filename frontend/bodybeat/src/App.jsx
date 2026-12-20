@@ -1,3 +1,4 @@
+import {worlds,marathonIndex} from "./engine/adventure";
 import {createRemix,RemixMeter} from "./components/Remix";
 import {SongLibrary,useSongLibrary} from "./components/SongLibrary";
 import { useRef, useState, useCallback, useEffect } from "react";
@@ -89,7 +90,7 @@ export default function App() {
       localStorage.setItem(
         PREFS_KEY,
         JSON.stringify({
-          dance:Object.fromEntries(["style","team","adapt","noFail","calm","gentle","handsFree","predictable","skin","stage"].map(k=>[k,settings[k]])),
+          dance:Object.fromEntries(["style","team","adapt","noFail","calm","gentle","handsFree","adventureVoice","predictable","skin","stage"].map(k=>[k,settings[k]])),
           themeId: settings.themeId,
           numPlayers: settings.numPlayers,
           gameMode: settings.gameMode,
@@ -307,8 +308,12 @@ export default function App() {
     if(settings.daily) updateSettings({daily:false,activeRoutine:null});
   };
   const next=()=>{
-    if(mix?.remix.flight && !settings.predictable)return playMix(3,mix.remix.pack,(mix.remix.route+1)%3);
-    if(mix)return playMix(mix.remix.flight?0:(mix.remix.index+1)%3,mix.remix.pack);
+    if(mix?.remix.flight){
+      const {index,pack,route}=mix.remix;
+      const nextWorld=index===marathonIndex?3:3+(index-2)%worlds.length;
+      return playMix(nextWorld,pack,(route+1)%3);
+    }
+    if(mix)return playMix((mix.remix.index+1)%3,mix.remix.pack);
     if(!practice && settings.team==="relay"){
       change(f=>({...f,turn:(f.turn+1)%f.players.length}));
       if(settings.activeRoutine?.guidedMoves) return startGame();
@@ -333,7 +338,7 @@ export default function App() {
         }} family={family} change={change}
         practice={startPractice} ready={aiReady} launchDaily={daily}/>}
       {screen==="fit" && <div className="bb-fit">
-        {mix && <small>{mix.remix.name} · {mix.remix.flight?"Save four lost bots! March in place if you like. Follow the arrows.":"Copy the poses, then grab four gold stars!"}</small>}
+        {mix && <small>{mix.remix.name} · {mix.remix.marathon?"Five worlds · March or rest between runs":mix.remix.flight?worlds[mix.remix.index-3].hint+" · Stay in place":"Copy the poses, then grab four gold stars!"}</small>}
         {!practice && runtime.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
         <strong>{!practice && settings.numPlayers===2?"One on each side · ":""}Raise both hands</strong>
         <progress max="100" value={fitting}/>
@@ -477,7 +482,7 @@ export default function App() {
       {screen === "countdown" && countdownNumber !== null && (
         <div className="countdown-overlay">
           <div className="countdown-num">{countdownNumber}</div>
-          <div className="countdown-sub">{mix?"Copy the coach!":"GET READY TO DANCE!"}</div>
+          <div className="countdown-sub">{mix?.remix.flight?mix.remix.name:mix?"Copy the coach!":"GET READY TO DANCE!"}</div>
         </div>
       )}
 

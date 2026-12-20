@@ -22,7 +22,8 @@ import { MicBeatDetector } from "../audio/MicBeatDetector";
 import { speakCoach } from "../audio/voiceCoach";
 import { createGuidedChart, MOVE_CUES, moveForMode, moveTargets, replayTip } from "./guidedRoutine";
 import { countPlaytestEvent } from "../storage/playtestStats";
-import { playCoachCue } from "../audio/guidedVoice";
+import {stage,hostLine,worlds,prompts} from "./adventure.js";
+import { playCoachCue,loadHost,stopCoachCue } from "../audio/guidedVoice";
 import { GameClock } from "./GameClock";
 import { AdaptivePlayerTracker } from "./AdaptivePlayerTracker";
 import { ChallengeScheduler } from "./ChallengeScheduler";
@@ -309,13 +310,13 @@ export function useVolcanoEngine({
       g.lastHit=paired ? null : {playerIdx,time:performance.now()};
       setEnergy(Math.min(100,Math.round(100*g.shared/Math.max(2,Math.floor(opts.duration/(opts.style==="freeze"?7:opts.team==="mirror"?4:3))))));
     }
-    if (opts.voiceCoach && playerIdx===0 && p.combo===4) playCoachCue("You've got it!");
+    if (opts.voiceCoach && !opts.remix?.flight && playerIdx===0 && p.combo===4) playCoachCue("You've got it!");
     p.combo++;
     p.hits++;
     if (p.combo > p.maxCombo) p.maxCombo = p.combo;
 
     const streakMult = Math.min(4, 1 + Math.floor(p.combo / 5));
-    const gold=opts.remix && beat>=64;
+    const gold=opts.remix && (opts.remix.flight?stage(opts.remix,beat).final:beat>=64);
     if(gold){
       p.gold.add(beat);
       g.gold.add(beat);
@@ -661,7 +662,19 @@ export function useVolcanoEngine({
       const cueSettings = settingsRef.current;
       const {style,team,duration,bpm,voiceCoach,gameMode,difficulty}=cueSettings;
       const flight=cueSettings.remix?.flight;
-      const part=flight ? (beatNum>=61?"Rescue run":beatNum>=29?"Storm pass":"Sky training") : cueSettings.remix ? act(beatNum) : g.songMap ? (g.songMap.sections?.[Math.floor(beatNum/8)] || "On beat") : section(beatNum,Math.floor(duration*bpm/60));
+      const leg=flight?stage(cueSettings.remix,beatNum):null;
+      const line=flight?hostLine(cueSettings.remix,beatNum):null;
+      if(flight){
+        g.world=leg.index;
+        g.stageProgress=leg.local/(cueSettings.remix.marathon?360:80);
+        if(cueSettings.adventureVoice && line)playCoachCue(line);
+        if(leg.rest){
+          setGuidedCue({icon:"♫",text:leg.local<20?"March in place":"Take a breather",move:"dance"});
+          return;
+        }
+        if(cueSettings.remix.marathon && leg.local%180===20)setGuidedCue(null);
+      }
+      const part=flight ? (leg.final?"Double points":leg.world.loot) : cueSettings.remix ? act(beatNum) : g.songMap ? (g.songMap.sections?.[Math.floor(beatNum/8)] || "On beat") : section(beatNum,Math.floor(duration*bpm/60));
       if (!g.songMap && voiceCoach && !cueSettings.practice && !activeRoutine && [44,140].includes(beatNum) && style==="dance")
         playCoachCue(beatNum===44 ? "Here comes the chorus!" : "One more time together!");
       const mirror=team==="mirror" && isSplit && !cueSettings.practice;
@@ -703,7 +716,7 @@ export function useVolcanoEngine({
         const move=preview||actual;
         const cue=flight?obstacles[move]:MOVE_CUES[move];
         setGuidedCue({...cue,move:cue.demo||move,next:!!preview && !flight,part});
-        if (preview && voiceCoach) playCoachCue(cue.text);
+        if(preview && (flight?cueSettings.adventureVoice:voiceCoach) && !line)playCoachCue(cue.text);
       } else if (passive && !g.activeChallenge && beatNum%2===0) {
         setGuidedCue({...MOVE_CUES.dance,move:"dance"});
       } else if (!g.activeChallenge && g.guidedChart[beatNum-2]) setGuidedCue(null);
@@ -714,7 +727,7 @@ export function useVolcanoEngine({
         if(Object.hasOwn(poses,reach) || flight && Object.hasOwn(obstacles,reach)){
           const beat=beatNum+APPROACH_BEATS;
           const due=g.songMap ? timeFor(g.songMap,beat) : clockRef.current.tick().trackNow+APPROACH_BEATS*60/getEffectiveBpm();
-          p.poseGoal={name:reach,beat,due,held:0,seen:0};
+          p.poseGoal={name:reach,beat,due,held:0,seen:0,gold:flight && stage(cueSettings.remix,beat).final};
         }
         if (level<=-2 && beatNum%8===1 && !cueSettings.practice && !activeRoutine && moveTargets(reach).length) {
           g.floatingTexts.push({x:canvas.width*(i?.75:.25),y:canvas.height*.34,text:"REST",color:"#fff",alpha:1,vy:-.25});
@@ -821,7 +834,7 @@ export function useVolcanoEngine({
     const bpm = getEffectiveBpm();
     const muteSynthDrums = audioSource === "youtube" || audioSource === "mic";
     soundRef.current.startLoop({
-      remix:!!settingsRef.current.remix,
+      remix:!!settingsRef.current.remix,marathon:!!settingsRef.current.remix?.marathon,
       phase:Math.max(0,settingsRef.current.firstBeatSeconds||0),
       total:Math.floor(settingsRef.current.duration*bpm/60),
       silence:settingsRef.current.style==="freeze" ? Object.entries(gameRef.current.guidedChart||{}).filter(([,m])=>m==="freeze").map(([b])=>+b) : [],
@@ -848,6 +861,7 @@ export function useVolcanoEngine({
       countPlaytestEvent("tracking_pauses");
     }
 
+    stopCoachCue();
     const pausedAt = clockRef.current.pause();
     g.remainingAtPause = Math.max(0, g.roundEndTime - pausedAt);
     soundRef.current.stopLoop();
@@ -934,6 +948,9 @@ export function useVolcanoEngine({
   const runCancellableCountdown = useCallback(async (onComplete) => {
     const token = lifecycleRef.current.beginCountdown();
     setScreen("countdown");
+    const opts=settingsRef.current;
+    if(opts.remix?.flight && opts.adventureVoice && !opts.remix.marathon)
+      playCoachCue(worlds[opts.remix.index-3].intro);
 
     for (const step of [3, 2, 1]) {
       if (!lifecycleRef.current.isTokenValid(token)) {
@@ -1073,6 +1090,8 @@ export function useVolcanoEngine({
     g.liveMicBeatCount = 0;
     g.currentBeatNum = -1;
     g.flightRoute=settingsRef.current.remix?.route||0;
+    g.world=settingsRef.current.remix?.flight?stage(settingsRef.current.remix,0).index:0;
+    g.stageProgress=0;
     if(audioSource==="youtube"){
       const source=settingsRef.current.youtubeSource;
       const current=ytPlayerRef.current?.getVideoData?.()?.video_id;
@@ -1128,7 +1147,7 @@ export function useVolcanoEngine({
     setTimerDisplay(isPlaylist ? "00:00" : formatTime(duration));
     setScreen("playing");
 
-    if (!isRecording) speakCoach(`Let's dance! ${theme.subtitle}`, voiceCoach);
+    if (!isRecording && !settingsRef.current.remix?.flight) speakCoach(`Let's dance! ${theme.subtitle}`, voiceCoach);
 
     if (audioSource !== "youtube") {
       startLoopWithCurrentSettings();
@@ -1347,6 +1366,7 @@ export function useVolcanoEngine({
     const topScore = Math.max(...activePlayers.map((p) => p.score));
     if (!settingsRef.current.practice) setHighScoreInfo(recordHighScore(settingsRef.current, topScore));
     setPodiumResults(activePlayers);
+    stopCoachCue();
     setScreen("podium");
   }, [onRoutineSaved, ytPlayerRef]);
 
@@ -1394,6 +1414,12 @@ export function useVolcanoEngine({
     if (lifecycleRef.current.phase !== "lobby" || startingRef.current) return;
     startingRef.current = true;
     if (overrides) settingsRef.current = { ...settingsRef.current, ...overrides };
+    if(overrides?.remix?.flight && settingsRef.current.adventureVoice){
+      const list=overrides.remix.marathon?worlds:[worlds[overrides.remix.index-3]];
+      loadHost([...list.flatMap(w=>[w.intro,w.twist,w.finish]),...prompts,
+        ...Array.from(new Set(Object.values(overrides.activeRoutine.guidedMoves)),m=>obstacles[m].text),
+        "Reach left","Reach right","Hands high"]);
+    }
     try {
       setRecoveryError(null);
       await soundRef.current.ensureContext();
@@ -1490,6 +1516,7 @@ export function useVolcanoEngine({
   ]);
 
   const quitToLobby = useCallback(() => {
+    stopCoachCue();
     const g = gameRef.current;
     g.fit?.(false);
     g.fit=null;

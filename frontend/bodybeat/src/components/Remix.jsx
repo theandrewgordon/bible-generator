@@ -1,4 +1,5 @@
-import {flightChart,routes} from "../engine/sky";
+import {routes} from "../engine/sky";
+import {worlds,marathonIndex,adventureChart,stage} from "../engine/adventure";
 import {useEffect,useState} from "react";
 import {askCoach} from "./ParentTools";
 import {builtIn,mixes,poses,remixChart} from "../engine/remix";
@@ -39,23 +40,29 @@ export function RemixPicker({play,ready,player}){
 }
 
 export function createRemix(index,pack,settings,previous=0,route=0) {
-  const flight=index===3;
-  const mix=flight?{name:"Sky Rescue",trackId:"volcano-dash"}:mixes[index];
-  return {remix:{flight,route,index,pack,previous,name:mix.name},style:"dance",team:"team",daily:false,
-    duration:40,bpm:120,trackId:mix.trackId,audioSource:"synth",firstBeatSeconds:0,
+  const flight=index>=3,marathon=index===marathonIndex;
+  const mix=marathon?{name:"Adventure Marathon",trackId:worlds[0].trackId}:flight?worlds[index-3]:mixes[index];
+  const remix={flight,marathon,route,index,pack,previous,name:mix.name};
+  return {remix,style:"dance",team:"team",daily:false,
+    duration:marathon?900:40,bpm:120,trackId:mix.trackId,audioSource:"synth",firstBeatSeconds:0,
     isRecording:false,youtubeSource:null,activeRoutineId:"remix-"+index,
-    activeRoutine:{guidedMoves:flight?flightChart(settings.predictable,route):remixChart(pack,index,settings.predictable)}};
+    activeRoutine:{guidedMoves:flight?adventureChart(remix,settings.predictable):remixChart(pack,index,settings.predictable)}};
 }
 
 export function RemixMeter({mix,finale,timer,points,cue}){
   const seconds=Number(timer.split(":").at(-1));
   const final=seconds<=9;
-  if(mix.flight)return <div className={"mix-meter "+(final?"gold":"")} style={{"--mix":"#6efbff"}}>
-    <strong>{final?"Power the rescue!":"Sky Rescue"}</strong>
-    {final?<span>{"★".repeat(finale)}{"☆".repeat(4-finale)}</span>:
-      <small>{seconds>26?routes[mix.route]+" · Dodge the towers":seconds>13?"Through the storm":"Find the lost bots"}</small>}
-    <progress aria-label="Flight progress" max="40" value={40-seconds}/>
-  </div>;
+  if(mix.flight){
+    const elapsed=(mix.marathon?900:40)-timer.split(":").reduce((a,b)=>60*a+Number(b),0);
+    const {world,index,local,rest,final:bonus}=stage(mix,Math.min(mix.marathon?1799:79,elapsed*2));
+    return <div className={"mix-meter adventure-meter "+(bonus?"gold":"")} style={{"--mix":world.color}}>
+      <strong>{mix.marathon?(index+1)+"/5 · ":""}{world.name}</strong>
+      <small>{rest?(local<20?world.intro:"Catch your breath")+" · "+Math.ceil((20-local%180)/2)+"s":
+        bonus?world.finish:!mix.marathon && index===0?routes[mix.route]+" · "+world.hint:world.hint}</small>
+      <progress aria-label="Course progress" max={mix.marathon?360:80} value={local}/>
+      <small>★ {finale}/{mix.marathon?20:4} · {bonus?"Double points":mix.marathon?"Adventure Marathon":world.loot}</small>
+    </div>;
+  }
   const pose=poses[cue?.move];
   return <div className={"mix-meter "+(final?"gold":"")} style={{"--mix":mixes[mix.index].color}}>
     <strong>{final?"×2　Steal the beat":mix.name}</strong>

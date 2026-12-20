@@ -1,5 +1,13 @@
+import {scenery,token} from "./scenery.js";
 // The course uses the same beat clock and calibration as dance rounds.
 export const obstacles={
+  pumpA:{icon:"↖",text:"Pump left",demo:"bolt_left"},
+  pumpB:{icon:"↗",text:"Pump right",demo:"bolt_right"},
+  climbA:{icon:"↖",text:"Climb left",demo:"bolt_left"},
+  climbB:{icon:"↗",text:"Climb right",demo:"bolt_right"},
+  row:{icon:"↔",text:"Row wide",demo:"star"},
+  pull:{icon:"→←",text:"Pull in",demo:"heart"},
+  dig:{icon:"↓",text:"Dig low",demo:"dig"},
   steer_left:{icon:"←",text:"Reach left",demo:"reach_left"},
   steer_right:{icon:"→",text:"Reach right",demo:"reach_right"},
   bank_left:{icon:"←",text:"Lean left",demo:"reach_left"},
@@ -23,6 +31,15 @@ export function cleared(move,p,w,h){
   const b=p.body;
   if(!b)return false;
   const {nose,left_hand:l,right_hand:r}=p.smoothedLandmarks;
+  if(["pumpA","pumpB","climbA","climbB","row","pull","dig"].includes(move)){
+    if(!l?.visible||!r?.visible)return false;
+    const dy=point=>(point.y/h-b.y)/b.ry;
+    if(move==="dig")return Math.min(dy(l),dy(r))>.42 && Math.abs(l.x-r.x)<b.span*w*1.3;
+    if(move==="pull")return Math.abs(l.x-r.x)<b.span*w*.75 && Math.abs(dy(l))<.52 && Math.abs(dy(r))<.52;
+    if(move==="row")return l.x<w*(b.x-.78*b.span) && r.x>w*(b.x+.78*b.span);
+    const [high,low]=move.endsWith("A")?[l,r]:[r,l];
+    return dy(high)<(move.startsWith("climb")?-.43:-.08) && dy(low)>.08;
+  }
   if(move==="steer_left")return l?.visible && l.x<w*(b.x-.7*b.span);
   if(move==="steer_right")return r?.visible && r.x>w*(b.x+.7*b.span);
   if(move==="boost")return l?.visible && r?.visible && Math.max(l.y,r.y)<h*(b.y-.24*b.ry);
@@ -35,12 +52,14 @@ export function cleared(move,p,w,h){
 export function drawFlight(ctx,w,h,time,g,calm){
   ctx.save();
   ctx.scale(w,h);
+  const world=g.world||0;
   const sky=ctx.createLinearGradient(0,0,0,1);
-  sky.addColorStop(0,["#281567a6","#016063ad","#972653a6"][g.flightRoute]);
-  sky.addColorStop(.53,"#ff976a33");
+  sky.addColorStop(0,["","#8a1535bf","#104d38a8","#2690c8ad","#1642a2c9"][world]||["#281567a6","#016063ad","#972653a6"][g.flightRoute]);
+  sky.addColorStop(.53,world===4?"#24ddff44":"#ff976a33");
   sky.addColorStop(1,"#141544ce");
   ctx.fillStyle=sky;
   ctx.fillRect(0,0,1,1);
+  if(world)scenery(ctx,world,time,calm,g.stageProgress);
   function line(x,y,a,b,color,width=.004){
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);
     ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
@@ -73,8 +92,20 @@ export function drawFlight(ctx,w,h,time,g,calm){
         const left=goal.name.endsWith("_left");
         const start=low?-.49:left?-.03:-.5,width=low?.98:.53,height=low?.105:.52;
         ctx.translate(start,low?-.19:-.28);
-        ctx.fillStyle="#4f104caa";ctx.fillRect(0,0,width,height);
-        ctx.strokeStyle="#ff587b";ctx.lineWidth=.012;ctx.strokeRect(0,0,width,height);
+        ctx.fillStyle=["#4f104caa","#752729d4","#633a1dcd","#543c1dc9","#651478ba"][world];ctx.fillRect(0,0,width,height);
+        if(world===2 && low){
+          for(let i=0;i<11;i++){
+            ctx.fillStyle=i%2?"#aadb46":"#479352";ctx.beginPath();
+            ctx.ellipse(.04+i*.09,-.023,.061,.033,i%2?.45:-.45,0,Math.PI*2);ctx.fill();
+          }
+        }
+        if(world===1){
+          for(let i=0;i<8;i++){
+            ctx.fillStyle=i%2?"#fc6e28":"#ad3526";ctx.beginPath();
+            ctx.arc((i+.5)*width/8,i%2?height:0,.042,0,Math.PI*2);ctx.fill();
+          }
+        }
+        ctx.strokeStyle=world===2?"#ae7238":"#ff587b";ctx.lineWidth=.012;ctx.strokeRect(0,0,width,height);
         for(let k=0;k<5;k++){
           const a=(k+.5)*width/5;
           if(low){
@@ -86,21 +117,29 @@ export function drawFlight(ctx,w,h,time,g,calm){
           }
         }
       }else{
-        const wide=goal.name==="wings";
+        const wide=goal.name==="wings"||goal.name==="row";
+        const down=goal.name==="dig";
+        if(goal.name==="pull")ctx.translate(0,.21);
+        if(down)ctx.scale(1,-1);
+        if(/[AB]$/.test(goal.name))ctx.translate(goal.name.endsWith("A")?-.23:.23,0);
         ctx.strokeStyle="#61ffda";ctx.lineWidth=.016;
         ctx.beginPath();ctx.ellipse(0,wide?0:-.21,wide?.37:.14,wide?.14:.18,0,0,Math.PI*2);ctx.stroke();
         for(const d of [-1,1]){
-          if(wide)line(d*.13,0,d*.3,0,"#fff89c",.02);
+          if(goal.name==="pull"){
+            line(d*.12,-.21,d*.03,-.21,"#fff89c",.016);
+            for(const k of [-1,1])line(d*.03,-.21,d*.067,-.21+k*.034,"#fff89c",.014);
+          }else if(wide)line(d*.13,0,d*.3,0,"#fff89c",.02);
           else line(0,-.29,d*.065,-.17,"#fff89c",.02);
         }
       }
       ctx.restore();
     }
-    if(goal?.beat>=64){
+    if(goal?.gold && world)token(ctx,world,.5,.38);
+    if(goal?.gold && !world){
       const bob=calm?0:.012*Math.sin(time*5);
       ctx.save();
       ctx.translate(.5,.32+bob);
-      const paint=["#ffda55","#69f6fc","#ff8fbb","#98ff84"][(goal.beat-64)/4];
+      const paint=["#ffda55","#69f6fc","#ff8fbb","#98ff84"][((goal.beat-64)/4)%4];
       line(0,0,0,-.065,paint,.009);
       line(-.01,-.065,.01,-.065,paint,.016);
       ctx.fillStyle=paint;ctx.fillRect(-.048,-.04,.096,.08);
@@ -113,6 +152,14 @@ export function drawFlight(ctx,w,h,time,g,calm){
     }
     // The pilot follows the player's lean even between gates.
     ctx.translate(x,y);
+    if(world){
+      const success=g.currentBeatNum-p.flightHit<2;
+      ctx.fillStyle=success?"#fff873":"#61fbfd";
+      ctx.beginPath();ctx.arc(0,0,.048,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#151539";ctx.beginPath();ctx.arc(0,0,.035,0,Math.PI*2);ctx.fill();
+      line(-.014,-.012,-.014,.01,"white",.008);line(.014,-.012,.014,.01,"white",.008);
+      ctx.restore();continue;
+    }
     const won=g.currentBeatNum-p.flightHit<2;
     ctx.fillStyle=won?"#ffe364":"#6efbff";ctx.strokeStyle="#231647";ctx.lineWidth=.006;
     ctx.beginPath();ctx.moveTo(0,-.066);ctx.lineTo(.068,.04);ctx.lineTo(0,.014);ctx.lineTo(-.068,.04);ctx.closePath();ctx.fill();ctx.stroke();

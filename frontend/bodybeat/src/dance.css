@@ -103,3 +103,10 @@
 }
 .bb-home .sky-btn{background:linear-gradient(110deg,#50ebff,#98ffd0);color:#172348;border-color:#cfffee;box-shadow:0 4px #308399;font-weight:900}
 .mix-meter progress{height:7px;width:100%;accent-color:#6efbff}
+.bb-courses{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bb-home .bb-courses button{border-color:var(--accent);color:var(--accent);background:linear-gradient(145deg,#ffffff12,#100c32);font-weight:900;padding:12px 6px}
+.bb-courses button span{display:block;font-size:1.6em;margin-bottom:5px}
+.bb-courses button small{color:#fff;font-size:.8em}
+.bb-home .bb-courses .long-run{--accent:#ffe36d;background:linear-gradient(140deg,#792f90,#432987)}
+.adventure-meter{max-width:64vw;pointer-events:none;gap:2px}
+.adventure-meter small{font-size:clamp(12px,1.5vw,16px)}

@@ -32,9 +32,19 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   await expect(button(/Play now/i)).toBeVisible();
+  await button(/Adventures/).click();
+  for(const name of ["Lava Escape","Dinosaur Dash","Treasure Island","Coral Reef","Adventure Marathon"]){
+    await expect(button(new RegExp(name))).toBeVisible();
+  }
   await button(/Sky Rescue/).click();
   await expect(page.locator(".mix-meter")).toContainText("Sky Rescue",{timeout:12000});
   await expect(page.locator(".guided-cue")).toContainText(/Lean left|Reach left/);
+  await button(/PAUSE/).click();
+  await button(/BACK TO/).click();
+  await button(/Adventures/).click();
+  await button(/Adventure Marathon/).click();
+  await expect(page.locator(".adventure-meter")).toContainText("1/5",{timeout:12000});
+  await expect(page.locator(".guided-cue")).toContainText("March in place");
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   const calls=[];

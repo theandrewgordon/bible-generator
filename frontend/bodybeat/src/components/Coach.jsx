@@ -36,7 +36,7 @@ export function Coach({cue,skin=0,points=0,bpm=118,paused=false,calm=false}) {
           const reach=move==="star" || move===(side<0?"reach_left":"reach_right");
           const bolt=move.startsWith("bolt_");
           const up=high || move===(side<0?"bolt_left":"bolt_right");
-          const x=120+side*(up?74:reach?102:bolt?85:60), y=up?25:reach?111:bolt?178:still?117:156;
+          const x=120+side*(move==="dig"?14:up?74:reach?102:bolt?85:60), y=move==="dig"?187:up?25:reach?111:bolt?178:still?117:156;
           if(move==="heart")return null;
           return <g key={side}><path d={`M${120+side*27} 116 Q${120+side*63} ${up?82:130} ${x} ${y}`} stroke="#241b4a" strokeWidth="17" fill="none" strokeLinecap="round"/>
             <circle cx={x} cy={y} r="15" stroke="#241b4a" strokeWidth="4" fill={side<0?"#00f0ff":"#ff4389"}/>

@@ -1,3 +1,4 @@
+import {worlds} from "../engine/adventure.js";
 import {transposeFor, section} from "../engine/phrases.js";
 import { SAMPLE_TRACKS } from "../constants/sampleTracks";
 import { analyzeLocalAudioBuffer } from "./BeatSyncEngine";
@@ -40,11 +41,11 @@ export class SoundEngine {
     this.customBuffer = null;
   }
 
-  startLoop({ remix=false,phase=0, total=180, silence=[], bpm, trackId = "volcano-dash", muteSynthDrums = false, latencyOffsetSec, onVisualBeat, firstBeat = 0, useCustomAudio = true }) {
+  startLoop({ remix=false,marathon=false,phase=0, total=180, silence=[], bpm, trackId = "volcano-dash", muteSynthDrums = false, latencyOffsetSec, onVisualBeat, firstBeat = 0, useCustomAudio = true }) {
     this.stopLoop();
     const beatSec = 60 / bpm;
     const startOffset = this.ctx.currentTime + 0.25;
-    const track = SAMPLE_TRACKS.find((t) => t.id === trackId) || SAMPLE_TRACKS[0];
+    const defaultTrack = SAMPLE_TRACKS.find((t) => t.id === trackId) || SAMPLE_TRACKS[0];
 
     const customBuffer = useCustomAudio ? this.customBuffer : null;
     const run = this.loopGeneration;
@@ -67,14 +68,17 @@ export class SoundEngine {
         const time = this.nextNoteTime;
 
         if (!customBuffer && !muteSynthDrums && !silence.some(b=>beatNum>=b && beatNum<b+6)) {
+          const leg=marathon?beatNum%360:beatNum;
+          const track=marathon?SAMPLE_TRACKS.find(t=>t.id===worlds[Math.floor(beatNum/360)]?.trackId)||defaultTrack:defaultTrack;
+          const gold=marathon?344:64;
           const ratio=transposeFor(beatNum,total);
           const accent=["Chorus","Finale"].includes(section(beatNum,total));
-          if(remix && beatNum>=64){
+          if(remix && leg>=gold){
             this.playHiHat(time+beatSec*.25);
             this.playHiHat(time+beatSec*.75);
             if(beatNum%4===0) this.playLead(time,1046.5,beatSec*.4,"sine");
           }
-          if(!remix || beatNum<60 || beatNum>=64) this.playKick(time);
+          if(!remix || leg<gold-4 || leg>=gold) this.playKick(time);
           if (beatNum % 2 === 1) this.playSnare(time);
           this.playHiHat(time + beatSec * 0.5);
 
