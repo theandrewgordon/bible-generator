@@ -103,6 +103,7 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await expect(page.getByText("Step back into view")).toBeVisible();
   await page.evaluate(()=>{window.noPlayers=false;});
   await expect(page.locator(".adventure-meter")).toContainText("Unicorn Ride",{timeout:9000});
+  await expect(page.locator(".adventure-meter")).toContainText(/★ ([3-9]|[1-9]\d+) \/ 30/);
   await button(/Side view/).click();
   await button(/First person/).click();
   await button(/Chase view/).click();

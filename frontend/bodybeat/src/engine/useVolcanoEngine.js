@@ -928,8 +928,11 @@ export function useVolcanoEngine({
     const g = gameRef.current;
     if (!g.isPlaying || !clockRef.current.isPaused) return;
 
-    setFinding(false);
-    if (source==="tracking") lifecycleRef.current.startPlaying();
+    if (source==="tracking") {
+      lifecycleRef.current.startPlaying();
+      setScreen("playing");
+      setFinding(false);
+    }
     if (settingsRef.current.audioSource === "youtube" && (source === "user" || source==="tracking")) {
       lifecycleRef.current.pauseReason = "media";
       setBanner({
@@ -969,6 +972,8 @@ export function useVolcanoEngine({
       }
     }
 
+    // The first simulation step after a pause must exclude countdown time.
+    g.lastTickNow = now;
     g.roundEndTime = now + g.remainingAtPause;
     setFinding(false);
     setIsPaused(false);
