@@ -17,7 +17,7 @@ function Stable({family,change,start}){
     <small>★ {stars} {next?" · "+(next.stars-stars)+" more for "+next.name:" · All unicorns unlocked!"}</small>
     <div>{mounts.map((m,i)=><button key={m.name} disabled={m.stars>stars} aria-pressed={i===chosen}
       style={{"--mane":m.color}} onClick={()=>change(f=>({...f,mount:m.name}))}>
-      <i aria-hidden="true" style={i?{backgroundPosition:((i-1)%2)*100+"% "+(i>2?100:0)+"%"}:{backgroundImage:"url(/static/labs/bodybeat/art/ride.jpg)",backgroundSize:"cover",backgroundPosition:"center"}}/>
+      <i aria-hidden="true" style={i?{backgroundImage:"url(/static/labs/bodybeat/art/stable.png)",backgroundPosition:((i-1)%2)*100+"% "+(i>2?100:0)+"%"}:{backgroundImage:"url(/static/labs/bodybeat/art/ride.jpg)",backgroundSize:"cover",backgroundPosition:"center"}}/>
       {m.name}<small>{m.stars>stars?"★ "+m.stars:i===chosen?"✓ Riding":"Ride"}</small>
     </button>)}</div>
   </div>;
