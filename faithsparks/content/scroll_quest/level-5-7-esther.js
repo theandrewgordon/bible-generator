@@ -215,9 +215,9 @@ const LEVEL = {
       api.box({ x: gx + (side ? -2.2 : 0), z: gz + (side ? 0 : -2.2), w: side ? 1 : 1, d: 1, h: 3.4, color: 0xb59a6d });
       api.box({ x: gx + (side ? 2.2 : 0), z: gz + (side ? 0 : 2.2), w: 1, d: 1, h: 3.4, color: 0xb59a6d });
       const g = new T.Group();
-      const horse = new T.Mesh(new T.BoxGeometry(0.7, 0.8, 1.8), api.mat(0x7c5a3a)); horse.position.y = 0.9; g.add(horse);
-      const neck = new T.Mesh(new T.BoxGeometry(0.4, 0.8, 0.4), api.mat(0x7c5a3a)); neck.position.set(0, 1.4, 0.8); neck.rotation.x = -0.4; g.add(neck);
-      const rider = person(0x0f766e, 0xf5f5f4, 0.8); rider.position.y = 1.1; g.add(rider);
+      const horse = api.animalMesh('horse'); g.add(horse);
+      const legs = horse.children.filter(c=>c.name==='leg');
+      const rider = person(0x0f766e, 0xf5f5f4, 0.8); rider.position.y = horse.userData.back; g.add(rider);
       const rx = gx * 0.86, rz = gz + (side ? -2 : 0);
       g.position.set(rx, 0, rz); g.rotation.y = side ? 0 : (gx > 0 ? Math.PI / 2 : -Math.PI / 2); api.add(g);
       const tags=['Wait for the letters','Get the satchel first','Run past with letters'].map(line=>{
@@ -225,7 +225,7 @@ const LEVEL = {
         if(sign){sign.position.set(rx,4.7,rz-.65);sign.visible=false;api.add(sign);}
         return sign;
       });
-      ESTHER.riders.push({ tags, g, x: rx, z: rz, dx: side ? 0 : Math.sign(gx), dz: side ? 1 : 0, go: undefined });
+      ESTHER.riders.push({ tags, g, legs, x: rx, z: rz, dx: side ? 0 : Math.sign(gx), dz: side ? 1 : 0, go: undefined });
     });
 
     // --- fragments ---
@@ -505,7 +505,11 @@ const LEVEL = {
       api.task('banquet');
       api.story([{art:'📜',title:'The first law could not be erased',text:'With the king’s permission, Mordecai wrote a new order. The Jews could gather and defend their lives against anyone who attacked them. Esther 8:8–14.'}],()=>{
         E.satchel.hidden=false;E.satchel.mesh.visible=true;
-        api.toast('Esther 8:10 · Get the letter bag and run past the five riders!',3600);
+        // Optional horses for the family, including anyone joining during the dispatch.
+        E.courierMounts=[-6,-4,-2,0].map(x=>api.follower({
+          x,z:-15,kind:'horse',ride:true,rideSpeed:1.35,seat:1.48,call:false,waitForRider:true
+        }));
+        api.toast('Esther 8:10 · Get the letter bag. Ride or run past all five riders!',4200);
         E.cd=api.countdown({seconds:100,label:'Royal riders',onEnd:()=>api.toast('Keep going! The letters still matter.',2200)});
       });
     });
@@ -564,7 +568,9 @@ const LEVEL = {
       r.tags.forEach((sign,i)=>{if(sign)sign.visible=nearby&&i===stage;});
       if (r.go === undefined) return;
       const k = Math.min(1, (api.time - r.go) / 3);
-      r.g.position.set(r.x + r.dx * k * 14, Math.abs(Math.sin(api.time * 14)) * 0.15, r.z + r.dz * k * 14);
+      const moving=!SQ.state.gentleMotion;
+      for(const leg of r.legs)leg.rotation.x=moving?.45*Math.sin(api.time*14+leg.userData.phase):0;
+      r.g.position.set(r.x + r.dx * k * 14, moving?Math.abs(Math.sin(api.time * 14)) * 0.15:0, r.z + r.dz * k * 14);
       if (k >= 1) r.g.visible = false;
     });
   },

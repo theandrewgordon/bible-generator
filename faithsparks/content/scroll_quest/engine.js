@@ -533,6 +533,10 @@
     },
     layer() {                                    // 0..3 from how much of the level's work is done
       const st = SQ.state; if (!st || !st.level) return 0;
+      if(SQ.trails?.active){
+        const run=SQ.trails.state;
+        return run?Math.min(3,1+Math.floor(2.5*run.lead/run.length)):0;
+      }
       if (st.finaleStarted || st.finaleDone) return 3;
       if(st.level.sideView)return st.tasks.pages?.count||0;
       let c = 0, t = 0; for (const k in st.tasks) { c += Math.min(st.tasks[k].count, st.tasks[k].total); t += st.tasks[k].total; }
@@ -1109,6 +1113,7 @@
   function buildPause() {
     UI.pause.innerHTML = '<div class="sq-scroll" style="max-width:440px"><div class="sq-h">Paused</div>' +
       '<button class="sq-big" data-act="resume">Resume</button><br><div data-pause-tasks class="sq-help"></div>' +
+      ((/^[1-8]-[0-9]+$/.test(S.level.id)||S.level.excursion==='camp')&&window.SQ_BUILD?.edition!=='demo'?'<button class="sq-big" data-act="trails">Family Trails</button><br><button class="sq-big" data-act="village">Adventure Village</button><br>':'') +
       '<button class="sq-big" data-act="reread">Read the last story again (R)</button><br>' +
       '<button class="sq-big" data-act="reader"></button><br>' +
       '<button class="sq-big" data-act="timer"></button><br>' +
@@ -1146,6 +1151,8 @@
     }
   }
   function pauseAct(a) {
+    if(a==='village'){village.open();return;}
+    if(a==='trails'){trails.open();return;}
     if(a==='verse'){pauseVerse(UI.pause.querySelector('[data-verse-copy]').hidden);return;}
     if(S.homeInterior&&a==='respawn'){togglePause();exitHomeInterior();return;}
     if(S.homeInterior&&a==='reread'){togglePause();toast('Explore the loft ledger, share bread at the table, and return outside together.',3500);return;}
@@ -1169,6 +1176,10 @@
     const controls=UI.pause.querySelector('[data-pause-controls]');if(controls){if(!controls.outdoorText)controls.outdoorText=controls.textContent;controls.textContent=S.level.boardHelp?S.level.boardHelp:S.level.overheadView?'Steer along paths • Jump over birds • Gold fruit lets everyone chase birds':S.level.sideView?'Move left or right • Jump onto ink blots • Collect blue drops for gold • No camera controls needed':S.homeInterior?'Move • Jump • Use at the table or ledger • Return outside together • Fixed shared room view':touchUI&&touchOwner()&&!String(touchOwner().device).startsWith('gp')?'Left thumb: move • Drag right side: camera • JUMP • Labelled button: use nearby things • RUN toggles • Role changes character • Share equipment • CENTER resets the camera':controls.outdoorText;}
     for(const key of ['music','effects','voice']){const b=UI.pause.querySelector('[data-act="volume-'+key+'"]');if(b)b.textContent=({music:'🎵 Music',effects:'🔔 Sound effects',voice:'🗣️ Narration'}[key])+': '+volumeName(key);}
     const ts=UI.pause.querySelector('[data-act="touch-size"]'),to=UI.pause.querySelector('[data-act="touch-opacity"]');if(ts)ts.textContent='Touch buttons: '+touchSize();if(to)to.textContent='Button background: '+touchOpacity()+'%';
+    const villageButton=UI.pause.querySelector('[data-act="village"]');
+    if(villageButton)villageButton.disabled=S.pauseFrom!=='play'||!!S.homeInterior;
+    const launch=UI.pause.querySelector('[data-act="trails"]');
+    if(launch){launch.disabled=S.pauseFrom!=='play'||!!S.homeInterior;launch.textContent=launch.disabled?'Family Trails • Available during play':'★ Family Trails • Play & rewards';}
     const btns = UI.pause.querySelectorAll('button');
     const respawn=UI.pause.querySelector('[data-act="respawn"]');if(respawn){respawn.textContent=S.homeInterior?'Return outside':'Return P'+((S.pauseOwner||0)+1)+' to checkpoint ('+(S.lifeMode==='practice'?'free':'costs 1 team life')+')';respawn.disabled=S.pauseFrom==='story';}
     const rb = UI.pause.querySelector('[data-act="reader"]');
@@ -5838,7 +5849,7 @@
       f.mesh = o.mesh || shineUp(animalMesh(o.kind));
       if(o.ride){
         if(!f.seat)f.seat=o.kind==='camel'?1.45:o.kind==='donkey'?.95:1.1;
-        if(['camel','donkey'].includes(o.kind)&&f.mesh.userData.animal)saddle(f);
+        if(['camel','donkey','horse'].includes(o.kind)&&f.mesh.userData.animal)saddle(f);
       }
       f.pos = new THREE.Vector3(o.x, groundAt(o.x, o.z), o.z);
       f.home = f.pos.clone();
@@ -6571,12 +6582,12 @@
     const camel=f.kind==='camel';
     const fabric=mat(f.cloth||0x1c8186),trim=mat(0xffcd61),thread=mat(0xfff0bd);
     const group=new THREE.Group();
-    group.position.set(0,camel?1.2:.78,-.06);
+    group.position.set(0,camel?1.2:f.kind==='horse'?f.mesh.userData.back-.27:.78,-.06);
     const strip=(m,x,y,z,w,h,d)=>{
       const panel=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
       panel.position.set(x,y,z);group.add(panel);return panel;
     };
-    const width=camel?.432:.37;
+    const width=camel||f.kind==='horse'?.432:.37;
     strip(fabric,0,.31,0,width*2,.13,.74);
     for(const side of [-1,1]){
       const x=side*width;
@@ -7192,7 +7203,8 @@
       }
     });
     // Enter = second keyboard player; A/Start on an unused controller = new player
-    if (pressedKeys.Enter && !deviceInUse('kb2') && S.phase === 'lobby') {
+    if (pressedKeys.Enter && !deviceInUse('kb2') &&
+      (S.phase==='lobby'||S.phase==='play'&&(S.episode||village.active||trails.active))) {
       const i = nextFreeSlot(); if (i > 0) joinSlot(i, 'kb2');
     }
     // E = the WASD keyboard joins again after a controller took Player 1
@@ -7825,7 +7837,15 @@
     }
     const tx=p.stun>0?p.vel.x:p.rollT?p.rollX*speed:p.slam?0:inp.mx*speed;
     const tz=p.stun>0?p.vel.z:p.rollT?p.rollZ*speed:p.slam?0:inp.mz*speed;
-    const k = Math.min(1, dt * (p.onGround ? T.accelGround : p.longT ? 1.6 : T.accelAir));
+    // Make small corrections crisp without changing top speed or scripted motion.
+    const freeSteer=!p.rollT&&!p.slam&&!p.longT&&!p.riding&&!p.stun&&!dragging&&!inMud&&!p.holding;
+    const reverse=tx*p.vel.x+tz*p.vel.z<-.25;
+    let response=p.onGround?T.accelGround:p.longT?1.6:T.accelAir;
+    if(freeSteer){
+      if(p.onGround)response*=reverse?1.65:tx===0&&tz===0?1.6:1.2;
+      else if(reverse)response*=1.35;
+    }
+    const k=1-Math.pow(1-Math.min(1,response/60),dt*60);
     p.vel.x += (tx - p.vel.x) * k;
     p.vel.z += (tz - p.vel.z) * k;
     if (Math.abs(inp.mx) + Math.abs(inp.mz) > 0.1) {
@@ -12703,6 +12723,16 @@
     // global keys
     if (pressedKeys.KeyM) toast(Audio.toggleMute() ? '🔇 Sound off' : '🔊 Sound on', 1200);
     const inputs = S.players.map((p) => (p.joined ? readInput(p.device) : null));
+    if(village.active){
+      S.time-=dt;village.tick(dt,inputs);
+      for(const k in pressedKeys)delete pressedKeys[k];
+      return;
+    }
+    if(trails.active){
+      S.time-=dt;trails.tick(dt,inputs);
+      for(const k in pressedKeys)delete pressedKeys[k];
+      return;
+    }
     const anyPause = inputs.some((i) => i && i.pause);
     if(anyPause&&S.phase!=='paused')S.pauseOwner=inputs.findIndex(i=>i&&i.pause);
     if(S.episode&&S.phase==='play'){
@@ -12786,7 +12816,7 @@
             A.pos.x -= dx * push; A.pos.z -= dz * push; B.pos.x += dx * push; B.pos.z += dz * push;
           }
         }
-        updateFollowers(dt);
+        updateFollowers(dt);village.walk(dt);
         updateTruth();
         updateZones(dt);
         updatePickups(dt); updateWater(); updateJars(dt); updateRoleSpots(dt); updateTeamPads(dt); updateLights(dt); updatePeople(dt);
@@ -13572,6 +13602,8 @@
     try{return renderer.render(scene,camera);}finally{for(const part of hidden)part.visible=true;}
   }
   function renderFrame() {
+    if(village.active)return;
+    if(trails.active){trails.render();return;}
     if(S.episode)return S.episode.render(S.renderer);
     if(!S.readingShot||S.phase!=='story')return renderView();
     // Helpers can finish right in the doorway of a close-up. Hide them only
@@ -13790,6 +13822,7 @@
       S.divider=el('div',{'aria-hidden':'true'});
       S.divider.style.cssText='position:fixed;top:0;bottom:0;left:50%;width:3px;background:#231d17cc;pointer-events:none;z-index:1';
       S.divider.hidden=true;document.body.appendChild(S.divider);
+      trails.install();village.install();
       const contact=contactMap();softContactMaterials.forEach(m=>{m.map=contact;m.needsUpdate=true;});
       const lightTargets=[];S.scene.traverse(obj=>{if(obj.userData.sqHalo||obj.userData.sqRay)lightTargets.push(obj);});
       lightTargets.forEach(obj=>{
@@ -13846,6 +13879,2399 @@
       showError((e && e.stack) || String(e));
     }
   };
+
+  // Golden Trails. A separate play space with no campaign task, life or clock writes.
+  const trails=SQ.trails=(()=>{
+    const chapters={
+      '1-1':['Herd of the morning','herd','Genesis 2 • Adam named the animals. Ride beside the herd in our game.'],
+      '1-5':['Down from Babel','descent','Genesis 11 • The builders scattered and stopped building. The scaffold race is imagined.'],
+      '3-4':['Between the waters','rescue','Exodus 14 • The LORD parted the sea. Help the travelers on our crossing.'],
+      '4-3':['Valley of Elah','sling','1 Samuel 17 • David trusted the LORD. Practice the timing of his one shot.'],
+      '5-7':['Royal dispatch','courier','Esther 8 • Mordecai sent the decree by mounted couriers. Ride through the gold gates.'],
+      '3-8':['Echo of the horns','horn','Joshua 6 • God brought down the wall. Echo the horns in this rhythm game.'],
+      '5-3':['Into the deep','dive','Jonah 1–2 • The LORD provided a great fish. In our game, dive like a dolphin.'],
+      '8-8':['Timbers to shore','wreck','Acts 27 • Everyone reached land safely. Cross the broken deck in our game.'],
+      '2-5':['Below the granaries','tunnel','Genesis 41 • Joseph stored grain. Our underground cart track is imagined.'],
+      '3-9':['Out of the fields','hail','Exodus 9 • People who heeded the warning brought their livestock under shelter.'],
+      '5-6':['At first light','dawn','Daniel 6 • Darius hurried to the den at dawn. God sent his angel to protect Daniel.'],
+      '6-4':['Two boats','net','Luke 5 • Jesus provided the catch. Practice bringing the nets ashore.']
+    };
+    const secrets=[
+      ['Fern forest','forest','Bound along giant ferns. Find the high amber rings.'],
+      ['Caravan cup','race','Ride through the checkpoints ahead of the rival caravan.'],
+      ['Under the palace','maze','Read the arrows and pass through the open lanes.'],
+      ['Above the ramparts','roof','Use the spring roofs to climb above the battlements.'],
+      ['The pearl caves','dive','Swim after the pearls. Jump to swim up and release to sink.'],
+      ['Moonlight fishing','net','Cast beside the silver fish. Everyone shares the catch.'],
+      ['The hidden treasury','treasure','Find the three keys to the rooftop vault.'],
+      ['Island flotilla','sail','Steer through the buoys. Lift the sail to catch the wind.']
+    ];
+    const gear=[
+      ['Eagle','Spread wings to glide'],['Lion','Charge through red barriers'],['Gazelle','Leap again in the air'],
+      ['Dolphin','Dive and burst upward'],['Helmet','Smash down through stone'],['Vine','Swing forward on a vine'],
+      ['Feather','Ride a rising breeze'],['Ram','Spring off the ground']
+    ];
+    const skills={shepherd:'Call a mount and vault',fisherman:'Cast a rescue line',scribe:'Reveal a hidden path',builder:'Lay a crossing',apostle:'Call a guide to clear the road'};
+    const paths={
+  "1-1": [
+    "In the Beginning",
+    "herd",
+    "World 1 • A family practice route inspired by this chapter."
+  ],
+  "1-2": [
+    "The First Choice",
+    "forest",
+    "Genesis 3 • Adam and Eve disobeyed God and had to leave Eden."
+  ],
+  "1-3": [
+    "Two by Two",
+    "sail",
+    "Genesis 7 • Noah’s family went into the ark. The LORD shut them in."
+  ],
+  "1-4": [
+    "The Rainbow Promise",
+    "sail",
+    "Genesis 9 • The rainbow was the sign of God’s covenant with all living creatures."
+  ],
+  "1-5": [
+    "The Tower of Babel",
+    "descent",
+    "World 1 • A family practice route inspired by this chapter."
+  ],
+  "2-1": [
+    "Beneath a Thousand Stars",
+    "dawn",
+    "Genesis 15 • God told Abram to look at the stars and promised many descendants."
+  ],
+  "2-4": [
+    "The LORD Will Provide",
+    "summit",
+    "Genesis 22 • God stopped Abraham and provided a ram in Isaac’s place."
+  ],
+  "2-2": [
+    "Water at the Well",
+    "race",
+    "Genesis 24 • Rebekah drew water for the servant and his camels."
+  ],
+  "2-3": [
+    "The Dream at Bethel",
+    "roof",
+    "Genesis 28 • Jacob saw angels going up and down a stairway in a dream."
+  ],
+  "2-5": [
+    "Joseph's Storehouses",
+    "tunnel",
+    "World 2 • A family practice route inspired by this chapter."
+  ],
+  "2-6": [
+    "The Road to Forgiveness",
+    "courier",
+    "Genesis 45 • Joseph told his brothers who he was and sent for his father."
+  ],
+  "3-1": [
+    "Among the Reeds",
+    "sail",
+    "Exodus 2 • Moses’ sister watched as Pharaoh’s daughter found him in the reeds."
+  ],
+  "3-2": [
+    "The Burning Bush",
+    "forest",
+    "Exodus 3 • God called Moses from a bush that burned without burning up."
+  ],
+  "3-9": [
+    "Let My People Go",
+    "hail",
+    "World 3 • A family practice route inspired by this chapter."
+  ],
+  "3-3": [
+    "The Passover",
+    "dawn",
+    "Exodus 12 • Death came to Egypt. The LORD passed over the homes marked with blood."
+  ],
+  "3-4": [
+    "Through the Sea",
+    "rescue",
+    "World 3 • A family practice route inspired by this chapter."
+  ],
+  "3-5": [
+    "Bread in the Wilderness",
+    "dawn",
+    "Exodus 16 • God gave Israel bread each morning in the wilderness."
+  ],
+  "3-6": [
+    "At Mount Sinai",
+    "desert",
+    "Exodus 19 • The people stayed below the mountain. God called Moses up."
+  ],
+  "3-7": [
+    "A Place to Meet God",
+    "courier",
+    "Exodus 35 • People brought gifts freely for the tabernacle."
+  ],
+  "3-8": [
+    "The Walls Fall Down",
+    "horn",
+    "World 3 • A family practice route inspired by this chapter."
+  ],
+  "4-1": [
+    "Ruth's Harvest",
+    "forest",
+    "Ruth 2 • Ruth gleaned behind the harvesters. Boaz made sure she was safe."
+  ],
+  "4-2": [
+    "Speak, LORD",
+    "dawn",
+    "1 Samuel 3 • God called Samuel and told him of the judgment against Eli’s house."
+  ],
+  "4-3": [
+    "The Shepherd's Hills",
+    "sling",
+    "World 4 • A family practice route inspired by this chapter."
+  ],
+  "4-4": [
+    "Mercy in the Cave",
+    "tunnel",
+    "1 Samuel 24 • David spared Saul in the cave."
+  ],
+  "4-5": [
+    "Abigail's Peace Mission",
+    "race",
+    "1 Samuel 25 • Abigail hurried to meet David and pleaded with him to spare lives."
+  ],
+  "4-6": [
+    "A House for Worship",
+    "roof",
+    "1 Kings 8 • God’s glory filled the temple when the priests came out."
+  ],
+  "5-1": [
+    "The Last Little Meal",
+    "forest",
+    "1 Kings 17 • God provided food. The widow’s son died and God restored his life."
+  ],
+  "5-2": [
+    "The Still Small Voice",
+    "summit",
+    "1 Kings 19 • After wind, earthquake and fire, Elijah heard a quiet voice."
+  ],
+  "5-3": [
+    "Jonah's Second Chance",
+    "dive",
+    "World 5 • A family practice route inspired by this chapter."
+  ],
+  "5-4": [
+    "Wounded for Us",
+    "dawn",
+    "Isaiah 53 • The servant suffered and died for our sins."
+  ],
+  "5-5": [
+    "The Fiery Furnace",
+    "maze",
+    "Daniel 3 • Three friends refused to worship the statue. God saved them in the fire."
+  ],
+  "5-6": [
+    "The Lions' Den",
+    "dawn",
+    "World 5 • A family practice route inspired by this chapter."
+  ],
+  "5-7": [
+    "For Such a Time",
+    "courier",
+    "World 5 • A family practice route inspired by this chapter."
+  ],
+  "5-8": [
+    "Rebuild the Walls",
+    "roof",
+    "Nehemiah 6 • The wall was finished in fifty-two days with God’s help."
+  ],
+  "6-1": [
+    "Shepherds in the Night",
+    "forest",
+    "Luke 2 • Shepherds heard the good news and hurried to see Jesus."
+  ],
+  "6-7": [
+    "By Another Road",
+    "desert",
+    "Matthew 2 • Warned in a dream, the wise men went home by another road."
+  ],
+  "6-2": [
+    "The Night Road to Egypt",
+    "race",
+    "Matthew 2 • Joseph took Jesus and Mary to Egypt by night to escape Herod."
+  ],
+  "6-4": [
+    "Leave Your Nets",
+    "net",
+    "World 6 • A family practice route inspired by this chapter."
+  ],
+  "6-3": [
+    "Through the Roof",
+    "roof",
+    "Mark 2 • Four men lowered their friend through the roof. Jesus forgave and healed him."
+  ],
+  "6-5": [
+    "Enough for Everyone",
+    "courier",
+    "John 6 • Jesus fed the crowd with five loaves and two fish."
+  ],
+  "6-6": [
+    "Be Not Afraid",
+    "sail",
+    "Matthew 14 • Jesus walked on the sea and saved Peter when he began to sink."
+  ],
+  "7-1": [
+    "A Neighbour on the Road",
+    "race",
+    "Luke 10 • In Jesus’ story a Samaritan carried a wounded man to an inn."
+  ],
+  "7-6": [
+    "Come Out, Lazarus",
+    "dawn",
+    "John 11 • Lazarus died. Jesus called him out of the tomb alive."
+  ],
+  "7-2": [
+    "Zacchaeus",
+    "roof",
+    "Luke 19 • Zacchaeus climbed a tree to see Jesus. Jesus called him by name."
+  ],
+  "7-3": [
+    "The Upper Room",
+    "dawn",
+    "John 13 • Jesus washed his disciples’ feet and taught them to serve one another."
+  ],
+  "7-4": [
+    "The Crucifixion of Jesus",
+    "forest",
+    "Luke 23 • Simon carried the cross behind Jesus. Jesus was crucified, died and was buried."
+  ],
+  "7-5": [
+    "The Resurrection of Jesus",
+    "dawn",
+    "Luke 24 • The tomb was empty. Jesus rose bodily and appeared to his disciples."
+  ],
+  "8-1": [
+    "Good News for Many Nations",
+    "courier",
+    "Acts 2 • The Holy Spirit came. Visitors heard God’s works in their own languages."
+  ],
+  "8-2": [
+    "No One Forgotten",
+    "maze",
+    "Acts 6 • Seven men were chosen to help when widows were being overlooked."
+  ],
+  "8-14": [
+    "Stephen’s Witness",
+    "tunnel",
+    "Acts 7 • Stephen asked the Lord to forgive those who stoned him to death."
+  ],
+  "8-3": [
+    "The Desert Road",
+    "race",
+    "Acts 8 • Philip explained the good news of Jesus to an Ethiopian official."
+  ],
+  "8-4": [
+    "Over the Wall",
+    "descent",
+    "Acts 9 • Saul’s friends lowered him in a basket through an opening in the wall."
+  ],
+  "8-5": [
+    "Knocking at the Gate",
+    "maze",
+    "Acts 12 • An angel led Peter out of prison. Rhoda knew his voice at the gate."
+  ],
+  "8-6": [
+    "Songs at Midnight",
+    "horn",
+    "Acts 16 • Paul and Silas sang in prison. An earthquake opened the doors."
+  ],
+  "8-7": [
+    "The Uproar in Ephesus",
+    "maze",
+    "Acts 19 • The crowd rushed into the theater. The disciples kept Paul from entering."
+  ],
+  "8-8": [
+    "Through the Storm",
+    "wreck",
+    "World 8 • A family practice route inspired by this chapter."
+  ],
+  "8-10": [
+    "The Seven Lampstands",
+    "summit",
+    "Revelation 1 • John saw Jesus among seven lampstands representing seven churches."
+  ],
+  "8-11": [
+    "Worthy Is the Lamb",
+    "summit",
+    "Revelation 5 • The Lamb who was slain was worthy to open the scroll."
+  ],
+  "8-12": [
+    "From Every Nation",
+    "horn",
+    "Revelation 7 • A great crowd from every nation worshiped God and the Lamb."
+  ],
+  "8-13": [
+    "The King and the Books",
+    "dawn",
+    "Revelation 20 • John saw the dead judged according to what was written in the books."
+  ],
+  "8-9": [
+    "The Tree of Life",
+    "forest",
+    "Revelation 22 • John saw the river of life and the tree of life in the holy city."
+  ]
+};
+    const ids=Object.keys(paths),clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
+    const gold=0xffca4f,cream=0xffedc9,sea=0x2199af,red=0xc44337,wood=0x884f37;
+    const colors=[0x3fa8fb,0xff7266,0xb486ff,0xabe45d];
+    let root,mode='',game,book,menu,sel=0,scene,camera,owned,ui,touch={},cache,notice='',cool=0;
+    const campaign=()=>!!paths[S.level.id];
+    function read(){
+      const d=loadProgress();
+      const b=d.goldenTrails||{};
+      const data={...b,runs:{},mastery:{...b.mastery}};
+      for(const [key,max] of Object.entries({seeds:500,decor:3,pet:4,tune:2}))
+        data[key]=Number.isInteger(b[key])?clamp(b[key],0,max):0;
+      for(const [id,r] of Object.entries(b.runs||{})){
+        if(!(ids.includes(id)||/^secret[1-8]$/.test(id)||id==='summit')||!r||!Number.isInteger(r.tier))continue;
+        data.runs[id]={...r,tier:clamp(r.tier,1,ids.includes(id)?2:5),stars:clamp(Math.floor(Number(r.stars)||1),1,3)};
+      }
+      return data;
+    }
+    function save(){
+      try{
+        const d=loadProgress();d.goldenTrails=book;
+        if(persistProgress(d)!==false)return true;
+      }catch{}
+      notice='Could not save. Keep this tab open and check Family settings.';return false;
+    }
+    function complete(w){
+      const d=loadProgress().levels;
+      return ids.filter(i=>+i[0]===w).every(i=>d[i]?.done);
+    }
+    const wins=()=>Object.keys(book.runs).length;
+    const unlocked=w=>Object.keys(book.runs).some(id=>id[0]===String(w)&&book.runs[id]?.seal);
+    function spec(id){
+      if(id==='summit')return ['The lantern summit','summit','Master all eight islands. Reach the lanterns together.'];
+      if(id.startsWith('secret'))return secrets[+id.slice(6)-1];
+      return chapters[id]||paths[id];
+    }
+
+    // Scene-owned geometry and materials are shared locally. Character assets
+    // remain owned by the chapter renderer.
+    function releaseScene(){
+      if(!scene)return;
+      scene.traverse(m=>{
+        if(m.geometry)owned.add(m.geometry);
+        if(m.isInstancedMesh)owned.add(m);
+      });
+      for(const item of owned)item.dispose?.();
+    }
+    function resetScene(){
+      releaseScene();
+      owned=new Set();cache=new Map();
+      scene=new THREE.Scene();
+      camera=new THREE.OrthographicCamera(-12,12,7,-7,.1,150);
+      scene.add(new THREE.HemisphereLight(0xfff9dc,0x786693,.84));
+      const sun=new THREE.DirectionalLight(0xffeed3,.93);sun.position.set(-6,10,5);scene.add(sun);
+    }
+    function asset(k,make){
+      if(!cache.has(k)){const m=make();cache.set(k,m);owned.add(m);}
+      return cache.get(k);
+    }
+    function group(x,y,z,parent=scene){
+      const m=new THREE.Group();parent.add(m);m.position.set(x,y,z);return m;
+    }
+    function shape(type,x,y,z,w,h,d,c,parent=scene){
+      const geom=asset(type,()=>type==='box'?new THREE.BoxGeometry(1,1,1):type==='orb'?new THREE.SphereGeometry(1,10,7):type==='cone'?new THREE.CylinderGeometry(.06,1,1,9):type==='ring'?new THREE.TorusGeometry(1,.135,6,24):new THREE.CylinderGeometry(1,1,1,10));
+      const m=new THREE.Mesh(geom,asset(c,()=>new THREE.MeshLambertMaterial({color:c})));
+      parent.add(m);m.position.set(x,y,z);m.scale.set(w,h,d);return m;
+    }
+    const box=(...a)=>shape('box',...a),orb=(...a)=>shape('orb',...a),post=(...a)=>shape('post',...a);
+    function animal(kind,x,y,z,parent=scene){
+      const m=animalMesh(kind);parent.add(m);m.position.set(x,y,z);m.rotation.y=Math.PI/2;return m;
+    }
+    function person(c,x,y,z,parent=scene,look={}){
+      const m=storyPersonMesh(c,cream,.94,{register:false,beard:false,...look});
+      parent.add(m);m.position.set(x,y,z);return m;
+    }
+    function palm(x,y,z,r){
+      const g=group(x,y,z);g.scale.setScalar(r);
+      post(0,1.6,0,.17,3.2,.17,wood,g).rotation.z=.06;
+      for(let i=0;i<6;i++){
+        const b=group(-.12,3,0,g);b.rotation.y=i*1.047;
+        orb(.86,.12,0,1.14,.22,.42,i%2?0x4a8655:0x75ad54,b).rotation.z=i%2?.28:-.21;
+      }
+    }
+    function house(x,y,z,c){
+      box(x,y+1.45,z,3.3,2.9,2.7,c);
+      box(x,y+3,z,3.52,.24,2.92,cream);
+      box(x,y+.96,z+1.4,.88,1.92,.1,wood);
+      for(const d of [-1,1])box(x+d,y+1.7,z+1.4,.51,.7,.12,gold);
+    }
+    // Bake the static scenery only. Moving, breakable and disappearing pieces
+    // retain their own transforms. Short batches let offscreen sections cull.
+    function batchScenery(g){
+      if(!THREE.InstancedMesh)return;
+      const fixed=new Map();
+      scene.updateMatrixWorld(true);
+      const dynamic=new Set([...g.foam.map(pair=>pair[0]),...g.weather,g.sun,...g.motes,...g.tiles.filter(b=>b.gap).map(b=>b.tile)]);
+      function visit(node){
+        if(dynamic.has(node))return;
+        if(node.isMesh){
+          const key=[node.geometry.id,node.material.id,Math.floor(node.matrixWorld.elements[12]/30)].join('/');
+          if(!fixed.has(key))fixed.set(key,[]);
+          fixed.get(key).push(node);
+        }
+        node.children.forEach(visit);
+      }
+      visit(scene);
+      for(const list of fixed.values())if(list.length>=3){
+        const batch=new THREE.InstancedMesh(list[0].geometry,list[0].material,list.length);
+        list.forEach((part,i)=>{batch.setMatrixAt(i,part.matrixWorld);part.parent.remove(part);});
+        batch.computeBoundingSphere?.();scene.add(batch);
+      }
+    }
+    function landscape(g){
+      const night=['dawn','treasure','net','summit'].includes(g.kind)||g.tier===3;
+      const sky=g.dive?0x14557c:night?0x344270:g.tier===2?0xe09b81:0x96dbe0;
+      scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,29,70);
+      g.foam=[];g.weather=[];g.sun=orb(0,6,-16,2.4,2.4,.48,night?cream:gold);
+      for(let i=-1;i<=g.length/8+2;i++){
+        const x=i*8,y=floor(g,x);
+        orb(x,y-4,-14,8,5+Math.sin(i*1.8)*2,4,g.water?0x407c92:night?0x595576:0xa0b589);
+        if(g.kind==='rescue'){
+          for(const side of [-1,1]){
+            const z=side*6;
+            for(let j=0;j<4;j++){
+              const xx=x+j*2-3;
+              const wave=orb(xx,side<0?3.7:.16,z-side*.97,1.45,side<0?1.4:.26,.37,j%2?0x2e96af:0x32bfc2);
+              wave.rotation.z=.27;
+              const froth=orb(xx,side<0?4.74:.51,z-side*1.08,1.35,.33,.49,0xbbffff);
+              g.foam.push([froth,froth.position.y]);
+              if(side<0){
+                orb(xx,2.48+.56*Math.sin(j+x),-4.87,.37,.13,.12,0x146177);
+                orb(xx-.38,2.48+.56*Math.sin(j+x),-4.87,.12,.19,.06,0x146177);
+              }
+            }
+            box(x,y+(side<0?2:-1.8),z,8,5,1.8,sea);
+            orb(x,y+(side<0?4.5:.53),z,4.5,.46,1.05,0x93e4ed);
+          }
+        }else if(g.dive){
+          for(let j=0;j<3;j++)orb(x+j,y+.4,-6,.32,1.2+j*.68,.4,j%2?0xe78378:0x43baa4).rotation.z=.33*j;
+        }else if(g.city){
+          box(x,y-4,-7,8.15,8,4,night?0x493653:0xa58362);
+          house(x,y,-7,night?0x805777:0xc99970);
+          for(let i=0;i<4;i++)box(x-1.36+i*.89,y+3.31,-5.84,.52,.43,.57,cream);
+          box(x,y+2.14,-5.35,1.64,.12,.71,i%2?0x226e79:0xad483f).rotation.x=.24;
+          post(x+2.78,y+1.84,-5.2,.06,3.68,.06,wood);
+          box(x+3.27,y+3.28,-5.2,1,.64,.08,0xb95348);
+        }
+        else if(!g.water){
+          box(x,y-4.12,-6,8.2,8,4,0x82a766);
+          palm(x,y,-6,.78+.26*Math.cos(i));
+          orb(x-2,y-.06,-5.6,1,.73,.84,0x669851);
+          orb(x-2.92,y+.15,-5.4,.76,.54,.58,0x507447);
+        }
+      }
+      g.motes=Array.from({length:24},(_,i)=>orb(0,0,0,.055,.08,.055,g.dive?0x8ae5ef:cream));
+    }
+    function floor(g,x){
+      if(g.kind==='descent')return -Math.max(0,x)*.16;
+      if(['roof','summit'].includes(g.kind))return Math.max(0,x)*.09;
+      return 0;
+    }
+    function player(g,p,i){
+      const rig=group(0,0,0),color=colors[p.slot];
+      const hero=person(p.role.color,0,0,0,rig,{scarf:color});
+      const shadow=post(0,0,0,.58,.032,.58,0x675557);
+      const marker=shape('cone',0,2.38,0,.16,.36,.16,color,rig);marker.rotation.z=Math.PI;
+      const a={p,rig,hero,shadow,marker,x:0,z:[0,-2,2,1][i],y:0,v:0,vx:0,ground:true,boost:0,stun:0,
+        gear:(g.seed+i)%8,power:0,skill:0,shield:0,grace:0,jumps:0,used:false,help:0};
+      if(g.mount||g.kind==='herd'){
+        a.mount=animal(g.kind==='race'?'camel':g.kind==='herd'?'deer':'horse',0,0,0,rig);
+        a.mount.scale.setScalar(.85);a.mount.rotation.y=1.12;
+      }
+      if(g.kind==='tunnel'){
+        a.cart=group(0,0,0,rig);
+        box(0,.49,0,1.58,.56,1,wood,a.cart);
+        for(const d of [-1,1])for(const side of [-1,1])post(.53*d,.27,.47*side,.28,.15,.28,0x463442,a.cart).rotation.x=1.57;
+      }
+      if(g.kind==='sail'||g.kind==='net'){
+        a.boat=group(0,0,0,rig);box(0,.25,0,2.2,.42,.93,wood,a.boat);
+        for(const d of [-1,1])box(d,.42,0,.55,.32,.9,wood,a.boat).rotation.z=d*.51;
+        post(-.74,1.25,0,.04,2,.04,wood,a.boat);box(-.77,1.62,0,.06,1.05,.86,cream,a.boat);
+      }
+      dress(a);return a;
+    }
+    function dress(a){
+      if(a.suit)a.rig.remove(a.suit);
+      const m=a.suit=group(0,0,0,a.rig),i=a.gear;
+      const c=[cream,0xd68531,0x44d08e,0x58cdfc,0xef695b,0x639347,0xba95fb,gold][i];
+      if(i===0||i===6){
+        for(const d of [-1,1])for(let j=0;j<3;j++)orb(-.4,1.14+j*.16,d*(.48+j*.19),.72,.1,.32,c,m).rotation.z=.18;
+      }else if(i===1||i===4||i===7){
+        orb(0,1.66,0,.53,.35,.53,c,m);
+        for(const d of [-1,1])shape(i===7?'ring':'cone',0,1.87,d*.44,.2,.32,.19,c,m);
+      }else if(i===3){
+        shape('cone',-.46,1.25,0,.26,.9,.17,c,m).rotation.z=.52;
+        orb(0,.8,0,.53,.3,.58,c,m);
+      }else if(i===2){
+        for(const d of [-1,1])orb(.04,.18,d*.2,.35,.16,.18,c,m);
+      }else shape('ring',0,.84,0,.53,.53,.53,c,m).rotation.x=Math.PI/2;
+    }
+    function start(id,tier){
+      resetScene();mode='play';touch={};cool=.22;
+      const [name,kind,lesson]=spec(id);
+      const seed=Array.from(id).reduce((v,c)=>v*3+c.charCodeAt(0),tier)%997;
+      const g=game={id,tier,seed,name,kind,lesson,t:0,lead:0,cam:0,length:84+tier*18,
+        city:['roof','treasure','courier','maze','descent','horn','summit'].includes(kind),
+        mount:['courier','race'].includes(kind),water:['dive','net','sail','wreck'].includes(kind),
+        dive:kind==='dive',tiles:[],items:[],team:0,stars:0,marked:0,seal:false,miss:0,
+        checkpoint:0,toast:'',until:0,brigade:[],links:0,flags:[],rhythm:0};
+      const {length}=g;
+      landscape(g);
+      const grass=['herd','forest','sling','dawn'].includes(kind);
+      const deck=['descent','wreck','roof','tunnel','summit','forest'].includes(kind);
+      const paint=g.water?sea:grass?0x8ab653:g.city?0xe6ab61:0xeecf8d;
+      if(g.tier>1||kind==='wreck'||kind==='hail'){
+        for(let j=0;j<28;j++)g.weather.push(orb(0,0,0,.032,.28,.032,0x99deef));
+      }
+      if(g.water)box(length/2,-1.8,0,length+32,2.6,27,0x247d9a);
+      for(let x=-3;x<length+8;x+=6){
+        const isGap=deck&&x>8&&x<length-6&&((x+3)/6+seed)%(tier>1?3:4)===0;
+        const tile=group(x,floor(g,x),0);
+        tile.rotation.z=Math.atan(floor(g,1));
+        const mat=deck?((x+3)%12===0?0xae754d:0xcb935a):paint;
+        box(0,-.26,0,6.13,.51,8,mat,tile);
+        if(!g.water&&!deck)box(0,-2.12,0,6.13,3.27,7.96,0xa36b50,tile);
+        if(deck)for(const d of [-1,1])post(0,-2.9,d*3,.18,5,.18,wood,tile);
+        if(isGap){
+          tile.visible=false;
+          for(const d of [-1,1])box(x+d*3.28,floor(g,x+d*3.28)+.04,0,.52,.075,8,gold);
+        }
+        g.tiles.push({x,tile,gap:isGap,bridge:0});
+        if(!isGap){
+          for(const z of [-1.22,1.22])box(0,.009,z,4,.018,.036,deck?0xeec791:0xffebb3,tile);
+          if(deck)for(const d of [-1,1]){
+            box(0,-.1,d*3.96,6,.23,.16,wood,tile);
+            box(d*1.58,.006,0,.055,.012,7.95,wood,tile);
+          }
+          if(grass)for(let j=0;j<6;j++){
+            const xx=j-2.5,z=(j%2?1:-1)*3.81;
+            for(let i=-1;i<=1;i++)shape('cone',xx+i*.1,.23,z,.12,.52,.15,i===0?0x558838:0x73ae42,tile).rotation.z=-i*.4;
+            orb(xx,.52,z,.13,.15,.13,j%2?0xf6b146:0xed6387,tile);
+          }
+          if(kind==='tunnel'||kind==='maze'){
+            for(const d of [-1,1])box(d*.56,.025,0,.32,.075,7.97,wood,tile);
+            box(0,1.8,-4,.47,4,.48,wood,tile);
+            box(0,4,-4,6,.4,.48,wood,tile);
+            orb(0,2.7,-3.65,.2,.38,.18,gold,tile);
+          }
+        }
+      }
+      batchScenery(g);
+      function item(type,x,z=0,h=0){
+        const m=group(x,floor(g,x)+h,z);
+        if(h>0)post(x,floor(g,x)+.03,z,.44,.035,.44,type==='key'?0x896299:0x97734c);
+        const obj={type,x,z,h,m};g.items.push(obj);return obj;
+      }
+      function ring(type,x,z,h,c){
+        const o=item(type,x,z,h);
+        shape('ring',0,0,0,.59,.59,.59,c,o.m);
+        if(type==='seal')box(0,0,0,.42,.42,.14,gold,o.m).rotation.z=.785;
+        return o;
+      }
+      const zones=['courier','race','sail','maze'].includes(kind);
+      for(let n=0;n<5+tier;n++){
+        const x=12+n*15,z=(((seed+n*5)%3)-1)*2.35;
+        if(zones){
+          const gate=item('gate',x,z);
+          for(const d of [-1,1]){
+            post(0,1.4,1.45*d,.095,2.8,.095,wood,gate.m);
+            box(.42,2.52,d*1.45,.86,.54,.09,gold,gate.m);
+          }
+          box(0,.04,0,.87,.07,2.85,gold,gate.m);
+          if(kind==='maze')for(const l of [-2.35,0,2.35])if(l!==z)box(0,.72,l-z,.65,1.44,1.96,red,gate.m);
+        }else if(kind==='rescue'||kind==='hail'){
+          const o=item('friend',x,z);o.actor=kind==='hail'?animal('cow',0,0,0,o.m):person(0x643969,0,0,0,o.m,{age:'child'});
+          shape('ring',0,1.93,0,.32,.32,.32,gold,o.m);
+        }else if(kind==='net'){
+          const o=item('fish',x,z,.33);
+          orb(0,0,0,.64,.31,.3,cream,o.m);
+          shape('cone',-.67,0,0,.35,.52,.13,0xe4a447,o.m).rotation.z=-1.57;
+          orb(.38,.08,.23,.07,.07,.06,wood,o.m);
+        }else if(kind==='horn'){
+          const o=ring('horn',x,0,1,gold);
+          post(0,.48,0,.07,.96,.07,wood,o.m);
+        }else if(kind!=='treasure')ring('star',x,z,g.dive?1+(n%3)*1.65:1.2,gold);
+        const hx=x+5;
+        if(!g.tiles.some(t=>t.gap&&Math.abs(t.x-hx)<3.75)){
+          const o=item('hazard',hx,-z);
+          o.moving=tier>1||kind==='sling'||kind==='hail';
+          if(id==='5-6'){
+            const lion=animal('lion',0,0,0,o.m);
+            lion.rotation.y=-1.3;
+            post(0,.035,0,1.1,.048,1.1,red,o.m);
+            o.moving=true;
+          }else if(kind==='sling'||kind==='hail'||kind==='dive'){
+            orb(0,.53,0,.6,.6,.6,kind==='hail'?0xaeeaff:red,o.m);
+            post(0,.035,0,.94,.048,.94,red,o.m);
+          }else{
+            box(0,.42,0,.68,.84,2.5,red,o.m);
+            for(const d of [-1,1])box(0,.44,d*.58,.71,.91,.13,cream,o.m).rotation.x=.4;
+          }
+        }
+        if(n%2===0)ring('gear',x-5,-2.3,1.1,0x72ebfe);
+      }
+      for(let i=0;i<3;i++)ring('key',18+24*i,[-2.3,2.3,0][i],1.7,0xe4a5ff);
+      ring('seal',length-12,2.3,g.dive?4.5:2.15,0xffed82);
+      if(['forest','summit','roof'].includes(kind))for(let x=6;x<length;x+=12){
+        const o=item('spring',x,0);post(0,.09,0,.83,.18,.83,0x44c5be,o.m);
+        post(0,.22,0,.51,.09,.51,cream,o.m);
+      }
+      g.keys=0;
+      if(kind==='herd'||kind==='race')for(let i=0;i<3;i++)g.brigade.push(animal(kind==='race'?'camel':'deer',4+i,0,-3+i*2.75));
+      if(kind==='rescue'||kind==='wreck'||kind==='descent'){
+        g.chase=group(-7,0,0);
+        if(kind==='rescue'){
+          for(const z of [-2,2]){
+            animal('horse',0,0,z,g.chase);
+            box(-1.7,.8,z,1.4,.8,1.1,wood,g.chase);
+            person(0x97332c,-1.7,1,z,g.chase);
+            for(const d of [-1,1])shape('ring',-1.7,.59,z+d*.65,.57,.57,.57,gold,g.chase);
+          }
+        }else for(let j=0;j<7;j++)orb(-Math.sin(j),.2,j-3,1.4,.8,1,kind==='wreck'?sea:0xe4c498,g.chase);
+      }
+      if(kind==='sling'){
+        g.giant=person(0x663333,length+2,0,0,scene,{beard:true});
+        g.giant.scale.setScalar(2.65);g.giant.rotation.y=-1.25;
+        post(1,1,0,.06,2,.06,wood,g.giant);
+        g.stone=orb(0,0,0,.2,.2,.2,cream);g.stone.visible=false;
+      }
+      if(id==='5-7'){
+        // Haman's plot and the later royal dispatch happen at different times.
+        g.palace=true;
+        g.haman=person(0x60254b,6,0,-2);g.haman.rotation.y=-1;
+        g.screen=box(3,1.15,0,1.8,2.3,.22,0x743356);
+        g.lantern=post(6,.045,0,1.6,.08,3.4,0xf7b14c);
+        g.lesson='Esther 3 • Haman plotted against the Jews. In this game, slip past his lookout when the light turns away.';
+      }
+      if(id==='3-8')for(let j=0;j<7;j++)g.flags.push(box(length+2,2,j-3,1.5,4,.98,0xc1865a));
+      g.finish=group(length,floor(g,length),0);
+      for(const d of [-1,1]){
+        post(0,2,d*3.6,.15,4,.15,wood,g.finish);
+        box(.75,3.55,d*3.6,1.5,.9,.08,0x50888a,g.finish);
+      }
+      box(0,.045,0,1.3,.09,7.5,gold,g.finish);
+      g.chaseAt=0;
+      g.team=S.players.filter(p=>p.joined&&!p.lostSaid).map((p,i)=>player(g,p,i));
+      if(!g.team.length){close();return;}
+      g.team.forEach(equip);
+      if(book.crest&&book.wear)for(const a of g.team){
+        const cape=box(-.34,.95,0,.09,.95,.67,0x9f305b,a.rig);
+        cape.rotation.z=-.35;orb(-.38,1.28,0,.14,.14,.14,gold,a.rig);
+      }
+      gameUI();orient(g,0);
+    }
+    function equip(a){
+        a.line=post(0,0,0,.045,1,.045,cream);a.line.visible=false;
+        a.ally=person(0x2f877b,0,0,0);a.ally.visible=false;
+        a.companion=animal((pets[book.pet-1]||'Lamb').toLowerCase(),0,0,0);a.companion.visible=false;
+        return a;
+    }
+    function say(g,s,t=1.6){g.toast=s;g.until=g.t+t;}
+    function bridge(g,x){
+      const tile=g.tiles.find(t=>t.gap&&t.x>=x-3&&t.x<x+13);
+      if(tile){tile.bridge=g.t+4;tile.tile.visible=true;}
+      return tile;
+    }
+    function tether(a,x,y,z){
+      const v=new THREE.Vector3(x-a.x,y-a.rig.position.y-1,z-a.z);
+      const m=a.line;m.visible=true;m.scale.y=v.length();
+      m.position.set(a.x+v.x/2,a.rig.position.y+1+v.y/2,a.z+v.z/2);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
+    }
+    function assist(g,a){
+      if(a.skill>g.t)return;
+      a.skill=g.t+1.5;a.used=true;a.help=g.t+.75;
+      const buddy=g.team.find(b=>b!==a&&b.y<-.38)||g.team.find(b=>b!==a&&Math.abs(a.x-b.x)<4);
+      if(buddy){
+        const caught=buddy.y<-.38;
+        if(caught){buddy.x=a.x;buddy.z=a.z;buddy.y=Math.max(0,a.y);buddy.v=10;}
+        buddy.grace=g.t+2;buddy.launch=g.t+1.6;
+        a.link=buddy;g.links++;api.bell(2);
+        say(g,caught?'Caught!':'Team spring • Jump now for extra height');
+        if(buddy.power>g.t){a.shield=buddy.shield=g.t+3;say(g,'Power pair • Shared shield!');}
+      }else a.link=null;
+      switch(a.p.role.id){
+        case 'shepherd':a.ride=g.t+3;a.v=12;
+          if(!a.mount&&!a.boat&&!a.cart){
+            a.summon??=animal('deer',0,0,0,a.rig);
+            a.summon.scale.setScalar(.85);
+          }
+          break;
+        case 'fisherman':a.grapple=g.t+.66;a.v=10;a.boost=g.t+.8;break;
+        case 'scribe':g.reveal=g.t+6;bridge(g,a.x);a.shield=g.t+1;break;
+        case 'builder':bridge(g,a.x);a.launch=g.t+3;break;
+        case 'apostle':a.guide=g.t+3;break;
+      }
+      if(!buddy)say(g,skills[a.p.role.id]||'Team call');
+    }
+    function power(g,a){
+      if(a.power>g.t)return;
+      a.power=g.t+1.4;
+      switch(a.gear){
+        case 0:a.v=9;a.glide=g.t+2.4;break;
+        case 1:a.boost=g.t+1.2;a.shield=g.t+1.3;break;
+        case 2:a.v=13;a.jumps=0;a.boost=g.t+.6;break;
+        case 3:a.v=a.y>1?-14:12;a.dolphin=g.t+1;break;
+        case 4:a.v=-17;a.smash=true;break;
+        case 5:a.grapple=g.t+.84;a.v=12;a.boost=g.t+1;break;
+        case 6:a.wind=g.t+.7;a.glide=g.t+2;break;
+        case 7:a.v=13;a.bounce=g.t+2;break;
+      }
+      api.bell(1);say(g,gear[a.gear][1],.85);
+    }
+    function knock(g,a){
+      if(a.grace>g.t||a.shield>g.t)return;
+      a.stun=g.t+.42;a.grace=g.t+1.5;a.v=5;a.vx=-3;g.miss++;
+      say(g,'Look for the red marks • Jump or steer around');
+    }
+    function motion(g,a,i,dt){
+      const t=g.t;
+      if(i.share||i.carry)assist(g,a);
+      if(i.swap||i.swapBack){a.gear=(a.gear+(i.swap?1:7))%8;dress(a);say(g,gear[a.gear].join(' • '));}
+      if(i.act&&!g.aim){
+        if(g.kind==='sail'||g.kind==='race')a.boost=t+1;
+        else if(!['net','horn'].includes(g.kind))power(g,a);
+      }
+      if(i.jumpP)a.buffer=t+.14;
+      const speed=(g.mount||g.kind==='herd'?10:8.7)+(a.boost>t||a.ride>t?4:0)+(i.run||g.kind==='race'&&a.boost>t?1.6:0);
+      const dx=clamp(i.mx||0,-1,1),dz=clamp(i.mz||0,-1,1);
+      if(i.catchup&&g.team.length>1){const b=g.team.find(b=>b!==a&&b.ground);if(b){a.x=b.x;a.z=b.z;a.y=1;a.v=1;}}
+      const brake=a.ground&&dx*a.vx<=0?78:50;
+      a.vx+=clamp((a.stun>t?0:dx*speed)-a.vx,-dt*brake,dt*brake);
+      if(a.ground)a.coyote=t+.1;
+      if(a.buffer>t&&(a.coyote>t||g.dive||a.gear===2&&a.jumps===1)){
+        a.v=a.launch>t?14:g.dive?6.6:10.9;a.buffer=0;a.coyote=0;a.jumps++;a.ground=false;
+        if(a.launch>t)a.launch=0;
+      }
+      a.x=clamp(a.x+dt*a.vx,Math.max(-1,g.lead-12),g.length+1);
+      a.z=clamp(a.z+dt*dz*6.6,-3.45,3.45);
+      if(a.wind>t)a.v=8;
+      a.v-=dt*(g.dive?8:19.6);
+      if(a.glide>t)a.v=Math.max(-1.7,a.v);
+      a.y=Math.min(6,a.y+dt*a.v);
+      if(g.dive&&a.y>=6)a.v=Math.min(0,a.v);
+      if(a.gear===2&&i.jumpP&&a.y>.5&&Math.abs(a.z)>2.9){
+        a.v=11;a.z*=.8; a.jumps=2;
+      }
+      const hole=g.tiles.find(b=>b.gap&&Math.abs(b.x-a.x)<2.82&&b.bridge<t);
+      const land=!hole&&a.y<=0&&a.y>-.4&&a.v<=0;
+      if(land){
+        if(!a.ground){a.land=t;a.jumps=0;}
+        a.ground=true;a.y=a.v=0;
+        if(a.bounce>t)a.v=10;
+        if(a.smash){
+          for(const o of g.items)if(o.type==='hazard'&&Math.abs(o.x-a.x)<5)o.done=true;
+          a.smash=false;api.bell(0);
+        }
+      }else a.ground=false;
+      if(a.dolphin>t&&a.y<=0){a.v=13;a.dolphin=0;}
+      if(a.y<-2.8){
+        const pal=g.team.find(b=>b!==a&&b.ground&&Math.abs(b.x-a.x)<8);
+        if(pal){a.x=pal.x;a.z=pal.z;g.links++;say(g,'Pulled up by a friend!');}
+        else{a.x=hole?hole.x-4:Math.max(0,a.x-4);g.miss++;say(g,'Jump from the gold edge • Try again');}
+        a.y=.1;a.v=9;a.grace=t+1.5;a.vx=0;a.smash=false;
+      }
+      if(a.x<g.lead-10.5){
+        const leader=g.team.find(b=>b.x>=g.lead-.5&&b.ground);
+        if(leader){a.x=leader.x;a.y=1;a.v=2;a.grace=t+1;}
+      }
+      if(a.summon){a.summon.visible=a.ride>t;if(!S.gentleMotion)gallop(a.summon,t,Math.abs(a.vx));}
+      const y=floor(g,a.x),seat=a.mount||a.summon?.visible?1.08:(a.boat||a.cart)?.4:0;
+      a.rig.position.set(a.x,y+a.y,a.z);
+      a.hero.position.y=a.suit.position.y=seat;
+      a.marker.position.y=seat+2.35;
+      a.hero.rotation.y=a.vx<-.2?-1:1;
+      a.suit.rotation.y=a.vx<-.2?Math.PI:0;
+      a.rig.rotation.z=S.gentleMotion?0:clamp(-a.vx*.008+a.v*.012,-.2,.2);
+      a.shadow.visible=!hole;a.shadow.position.set(a.x,y+.026,a.z);
+      a.marker.rotation.y=t;a.marker.scale.y=a.shield>t?.82:.36;
+      a.companion.visible=a===g.team[0]&&book.pet>0;
+      if(a.companion.visible)a.companion.position.set(a.x-1.55,y+.18*Math.abs(Math.sin(9*t)),a.z-.6);
+      a.ally.visible=a.guide>t;
+      if(a.ally.visible)a.ally.position.set(a.x+2,y,a.z);
+      a.line.visible=false;
+      if(a.grapple>t){
+        tether(a,a.x+3,y+5.7,a.z);
+        for(const friend of g.team)if(friend!==a&&friend.launch>t&&friend.v>0&&Math.abs(friend.x-a.x)<5){
+          friend.boost=Math.max(friend.boost,t+.32);friend.grace=t+.55;
+        }
+      }
+      else if(a.help>t&&a.link)tether(a,a.link.x,a.link.rig.position.y+1,a.link.z);
+      if(a.mount&&!S.gentleMotion){
+        a.mount.position.y=.066*Math.sin(t*14);gallop(a.mount,t,Math.abs(a.vx));
+      }
+      if(a.land&&t-a.land<.17&&!S.gentleMotion)a.hero.scale.y=.94-.105*Math.sin((t-a.land)*18);
+      else a.hero.scale.y=.94;
+      const actor=a.hero.userData.storyActor;
+      if(actor)actor.walkCycle=t*10;
+      api.posePerson(a.hero,{at:t,dt,stride:a.ground?Math.abs(a.vx)/10:0,cheer:a.v>4,expression:a.stun>t?'worry':'wonder',headPitch:a.y>0?.21:0});
+    }
+    function collect(g,o,a){
+      o.done=true;o.m.visible=false;
+      if(o.type==='seal'){g.seal=true;say(g,'Hidden route found • Visit the campsite after finishing!',2);}
+      else if(o.type==='key'){g.keys++;say(g,'Amethyst key '+g.keys+'/3');}
+      else if(o.type==='gear'){
+        a.gear=(a.gear+1)%8;dress(a);a.power=0;say(g,gear[a.gear].join(' • '));
+      }else{
+        g.stars++;
+        if(o.type==='friend')say(g,g.kind==='hail'?'Sheltered!':'Travelers together!');
+        if(o.type==='fish')say(g,'In the net!');
+        if(o.type==='gate')say(g,g.id==='5-7'?'Decree delivered!':'Through the gate!',.75);
+      }
+      api.bell(g.stars%3);
+    }
+    function obstacles(g,dt,inputs){
+      for(const tile of g.tiles)if(tile.gap)tile.tile.visible=tile.bridge>=g.t;
+      for(const o of g.items){
+        if(o.done){o.m.visible=false;continue;}
+        const {x,z,m,type}=o;
+        if(type==='hazard'&&o.moving){
+          m.position.z=2.5*Math.sin(g.t*1.9+x);
+          if(g.kind==='hail')m.children[0].position.y=.45+Math.abs(Math.cos(3*g.t+x))*4;
+        }
+        if(type==='fish')m.position.z=2.65*Math.sin(g.t*1.3+x);
+        if(type==='seal'){
+          if(!S.gentleMotion)m.rotation.y=.77*Math.sin(g.t*2);
+          if(g.reveal>g.t)m.scale.setScalar(1.4);
+        }
+        if(type==='key')m.visible=g.kind==='treasure'||g.reveal>g.t||Math.abs(g.lead-x)<8;
+        if(type==='horn')m.scale.setScalar(1+.24*Math.cos(g.t*5));
+        for(const a of g.team){
+          const i=inputs[a.p.slot]||{},dx=Math.abs(a.x-x),dz=Math.abs(a.z-m.position.z);
+          if(type==='hazard'){
+            if(a.guide>g.t&&dx<3){o.done=true;break;}
+            if(dx<.84&&dz<1.43&&a.y<1&&a.y>-.3&&(g.kind!=='hail'||m.children[0].position.y<a.y+1.9)){
+              if(a.shield>g.t||a.smash){o.done=true;api.bell(0);break;}
+              knock(g,a);
+            }
+          }else if(type==='spring'){
+            if(dx<.8&&dz<1&&a.ground){a.v=13;api.bell(2);}
+          }else if(type==='fish'){
+            if(dx<3.6&&dz<3&&(i.act||a.help>g.t)){collect(g,o,a);break;}
+          }else if(type==='horn'){
+            if(dx<3.3&&(i.act||i.jumpP)&&Math.cos(g.t*5)>-.45){collect(g,o,a);break;}
+          }else if(type==='friend'){
+            if(dx<1.45&&dz<1.5||dx<4&&a.help>g.t){collect(g,o,a);break;}
+          }else if(type==='gate'){
+            if(dx<.83&&dz<1.5){collect(g,o,a);break;}
+            if(g.kind==='maze'&&dx<.58&&dz>=1.5&&a.y<1.44&&a.x<x){a.x=x-.62;a.vx=0;}
+          }else if(dx<1&&dz<1.15&&Math.abs(a.y+1-o.h)<1.12){collect(g,o,a);break;}
+        }
+      }
+    }
+    function gallop(m,t,v){
+      for(const part of m.children)if(part.name==='leg')part.rotation.x=Math.sin(t*13+Math.sign(part.position.z)*1.4+Math.sign(part.position.x)*1.1)*Math.min(.58,v*.068);
+    }
+    function orient(g,dt){
+      const aspect=Math.max(.45,innerWidth/innerHeight),h=Math.max(5.8,10/aspect),w=aspect*h;
+      camera.left=-w;camera.right=w;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();
+      const x=g.cam+Math.min(w*.22,2.6),y=floor(g,x)+1.35;
+      camera.position.set(x-1.4,y+11,21);camera.lookAt(x,y,0);
+      g.sun.position.set(x+6,y-.12,-13);
+      if(!S.gentleMotion){
+        g.foam.forEach(([m,h],i)=>m.position.y=h+.2*Math.sin(g.t*3+i));
+        g.weather.forEach((m,i)=>m.position.set(x+(i*7.24+g.t*3)%26-13,y+6-(i*5.9+g.t*8)%10,i%8-4));
+      }
+      g.motes.forEach((m,i)=>m.position.set(x+(i*7.24+(S.gentleMotion?0:g.t*1.55))%26-13,y+(i*3.63+(S.gentleMotion?0:g.t*.36))%7-2.4,i%7-5));
+      for(const [i,b] of g.brigade.entries()){
+        if(!S.gentleMotion)gallop(b,g.t+i,9);
+        const px=g.kind==='race'?g.t*(6.8+g.tier*.7)+i:Math.max(3,g.lead+4+i*1.42);
+        b.position.x=px;b.position.y=Math.max(0,Math.sin(g.t*5+i)*.42);
+      }
+      if(g.chase){
+        const pace=g.kind==='rescue'?8.1:6.8;
+        const behind=Math.max(g.lead-8,Math.min(g.lead-1.8,-6+g.t*(pace+g.tier*.55)));
+        g.chase.position.set(behind,floor(g,behind),0);
+        if(behind>=g.lead-2&&g.t>2&&g.chaseAt<g.t){
+          g.chaseAt=g.t+3;g.miss++;
+          for(const a of g.team){a.boost=g.t+1.4;a.shield=g.t+1.4;}
+          say(g,'Close call! Keep moving →');
+        }
+      }
+    }
+    function tickCourse(dt,inputs){
+      const g=game;g.t+=dt;
+      if(g.palace){
+        const safe=Math.sin(g.t*2)>.05||g.t>8;
+        g.lantern.position.z=safe?-7:0;
+        g.haman.rotation.y=safe?2.8:-1;
+        const a=g.team[0],movement=inputs.find(i=>i&&Math.abs(i.mx)>.18)?.mx||0;
+        a.x=clamp(a.x+dt*movement*6,0,safe?9:Math.max(3,a.x));
+        a.rig.position.set(a.x,0,0);a.shadow.position.set(a.x,.03,0);
+        g.team.forEach((b,j)=>{
+          b.mount.visible=false;b.suit.visible=false;b.hero.position.y=0;b.marker.position.y=2.3;
+          if(j)b.rig.position.set(a.x-j,0,-j*.68);
+        });
+        hint(g.t<2?g.lesson:safe?'Go! → Slip past the lookout':'Wait by the purple screen');
+        if(a.x>7.7){
+          g.palace=false;g.haman.visible=g.screen.visible=g.lantern.visible=false;
+          g.lesson='Esther 7–8 • Esther exposed Haman. Later Mordecai sent the king’s letters by mounted couriers.';
+          g.t=0;g.team.forEach(b=>{b.x=0;b.mount.visible=b.suit.visible=true;});
+        }
+        return;
+      }
+      const press=inputs.some(i=>i?.act||i?.jumpP);
+      if(g.aim){
+        const u=g.t-g.aim;
+        const sight=Math.sin(u*(S.gentleMotion?1.6:3.8));
+        g.giant.rotation.y=-1.3;
+        if(!g.shot){
+          g.stone.visible=true;
+          g.stone.position.set(g.length-.6,3.8+sight*2,0);
+          const ready=Math.abs(sight)<.4+Math.min(.48,u/20);
+          if(press&&u>.4){
+            if(ready){g.shot=g.t;api.bell(2);}
+            else say(g,'Wait for gold • Try your timing again',.56);
+          }
+          hint(ready?'NOW • Use the sling!':'Aim • Wait for gold',ready);
+        }else{
+          const f=Math.min(1,(g.t-g.shot)*3);
+          g.stone.position.set(g.length-.6+f*2.6,3.8+f*.18,0);
+          g.giant.rotation.z=clamp((g.t-g.shot-.31)*2,0,1.55);
+          hint('David struck Goliath with one stone and killed him.',true);
+          if(g.t-g.shot>2.4)finish(g);
+        }
+        return;
+      }
+      if(g.ending){
+        const t=g.t-g.ending;
+        g.flags.forEach((m,i)=>m.position.y=2-clamp(t*2-i*.12,0,1)*4.2);
+        hint('Joshua 6 • The people shouted and the wall fell.',true);
+        if(t>2.2)finish(g);
+        return;
+      }
+      for(const p of S.players)if(p.joined&&!p.lostSaid&&!g.team.some(a=>a.p===p))g.team.push(equip(player(g,p,g.team.length)));
+      if(!inputs.some(i=>i&&(i.mx||i.mz||i.act||i.jumpP||i.share||i.swap||i.swapBack||i.carry))&&!g.go){
+        g.t=0;hint(g.lesson,false);return;
+      }
+      g.go=true;
+      for(const a of g.team)motion(g,a,inputs[a.p.slot]||{},dt);
+      g.lead=Math.max(...g.team.map(a=>a.x));
+      g.cam+=(g.lead-g.cam)*Math.min(1,dt*8);
+      obstacles(g,dt,inputs);
+      orient(g,dt);
+      const next=g.items.find(o=>!o.done&&o.x>g.lead-1&&['fish','horn','friend','gate','seal'].includes(o.type));
+      const gap=g.tiles.find(b=>b.gap&&b.x>g.lead&&b.x-g.lead<9&&b.bridge<g.t);
+      const prompts={fish:'Use beside a fish to cast',horn:'Jump on the beat by a horn',friend:'Reach a traveler or use Team nearby',gate:'Steer through the gold flags',seal:'Jump through the gold seal on the near side'};
+      let tip=gap?'Jump from the gold edge!':next&&next.x-g.lead<8?prompts[next.type]:'→ Run • Jump red obstacles or dodge sideways';
+      if(g.kind==='sail')tip='Steer between flags • Use for a gust';
+      if(g.kind==='hail'&&next?.type==='friend')tip='Reach the cattle before the hail';
+      if(g.dive)tip='Tap Jump to swim up • Release to dive';
+      if(g.kind==='treasure')tip='Touch all three purple keys • '+g.keys+'/3';
+      if(g.kind==='race')tip='Hold Run • Use to sprint • Beat the caravan • '+Math.max(0,Math.ceil((g.length-2)/(6.8+g.tier*.7)-g.t))+'s';
+      if(g.t<2.6)tip=g.lesson;
+      if(g.id==='5-6'&&g.t>2.6&&g.t<6)tip='Practice • Dodge the lions on your way to the den';
+      if(g.t>2&&g.t<3.8&&g.kind==='rescue')tip='Pharaoh’s army is coming! Run together →';
+      if(g.tier>1&&g.t<2.6&&!['treasure','race'].includes(g.kind))tip='Collect '+(g.tier+1)+' targets • '+tip;
+      hint(g.until>g.t?g.toast:tip,g.until>g.t);
+      if(g.lead>=g.length-.35){
+        if(g.kind==='sling')g.aim=g.t;
+        else if(g.id==='3-8')g.ending=g.t;
+        else finish(g);
+      }
+    }
+    function finish(g){
+      const target=g.tier+1,secret=g.id.startsWith('secret'),tier=g.tier;
+      const ok=g.kind==='treasure'?g.keys===3:g.kind==='race'?g.brigade[2].position.x<g.length:
+        secret||tier>1?g.stars>=target:true;
+      const key=g.id,old=book.runs[key]||{},teamKey='time'+tier+'p'+g.team.length,best=old[teamKey];
+      const stars=1+Number(g.miss===0)+Number(g.stars>=3||g.keys===3);
+      const fresh=ok&&(old.tier||0)<tier;
+      if(ok){
+        book.runs[key]={...old,stars:Math.max(stars,old.stars||0),tier:Math.max(tier,old.tier||0),
+          seal:old.seal||g.seal,[teamKey]:Math.min(best||Infinity,g.t),['time'+tier]:Math.min(old['time'+tier]||Infinity,g.t),plays:(old.plays||0)+1};
+        for(const a of g.team)if(a.used)book.mastery[a.p.role.id]=true;
+        if(fresh)book.seeds+=1+Number(g.keys===3);
+        if(g.keys===3)book.chest=true;
+        if(g.links)book.teamRibbon=true;
+        if(stars===3)book.crest=true;
+        save();
+        for(let i=0;i<3;i++)api.bell(i,.16*i);
+      }
+      const result=ok?('★'.repeat(stars)+'   '+g.t.toFixed(1)+'s'+(best&&g.t<best?' • Team best!':'')+(g.seal?' • Secret found!':'')+(fresh?' • Camp seed earned':'')):
+        g.kind==='race'?'Hold Run and use a burst to beat the caravan':g.kind==='treasure'?'Find all three purple keys':'Reach '+target+' targets to finish';
+      const rows=[['Play again',()=>start(key,tier)]];
+      if(ok&&g.seal&&!secret&&campaign())rows.push(['Open secret island',islands]);
+      if(secret&&ok&&tier<5)rows.unshift(['Next course • '+(tier+1)+'/5',()=>start(key,tier+1)]);
+      rows.push(['Return to chapter',close],['Camp & rewards',campMenu]);
+      panel(g.name,result,rows,0);
+    }
+    const tips={
+      net:'Cast at the silver fish',dive:'Swim through pearl rings',race:'Outrun the first camel',
+      rescue:'Reach travelers before the army',courier:'Ride through gold gates',sling:'Dodge, then time a single shot',
+      maze:'Steer between red blocks',roof:'Climb with springs',treasure:'Catch all three keys',
+      sail:'Sail between flags',forest:'Jump through amber rings',descent:'Leap across scaffold gaps',
+      wreck:'Jump the broken deck',herd:'Gallop with the deer',horn:'Play the horns',hail:'Reach the cattle'
+    };
+    function hint(text,lit){
+      if(ui.tip.textContent!==text)ui.tip.textContent=text;
+      ui.tip.classList.toggle('lit',lit);
+      const g=game,a=g.team[0];
+      const total=g.kind==='treasure'?g.keys:g.stars;
+      const goal=g.kind==='treasure'?3:g.kind==='race'?0:g.tier>1||g.id.startsWith('secret')?g.tier+1:0;
+      const score=g.name+'   •   '+Math.min(100,Math.floor(g.lead/g.length*100))+'%   •   '+(g.kind==='treasure'?'Keys ': '★ ')+total+(goal?'/'+goal:'')+
+        (g.seal?'   ◆':'')+'   '+(g.links?'♥ '+g.links:'');
+      if(score!==ui.score.textContent)ui.score.textContent=score;
+      const text2=g.team.map(a=>'P'+(a.p.slot+1)+' '+gear[a.gear][0]).join('   ·   ');
+      if(ui.gear.textContent!==text2)ui.gear.textContent=text2;
+    }
+    function gameUI(){
+      root.innerHTML='<div class="gtScore"></div><button class="gtExit">Ⅱ Menu</button><div class="gtTip"></div><div class="gtGear"></div><div class="gtPad"></div>';
+      root.querySelector('.gtExit').onclick=stopped;
+      ui={tip:root.querySelector('.gtTip'),score:root.querySelector('.gtScore'),gear:root.querySelector('.gtGear')};
+      const pad=root.querySelector('.gtPad');
+      for(const [name,field] of [['◀','left'],['▶','right'],['▲','up'],['▼','down'],['Team','share'],['Gear','swap'],['Use','act'],['Jump','jumpP']]){
+        const b=document.createElement('button');pad.append(b);b.textContent=name;
+        b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch[field]=true;};
+        b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{if(['left','right','up','down'].includes(field))touch[field]=false;};
+      }
+    }
+    function panel(title,desc,rows,index=0){
+      mode='menu';menu=rows;sel=index;touch={};cool=.18;
+      root.innerHTML='<section><small>SCROLL QUEST　 /　 FAMILY TRAILS</small><h2></h2><p></p><div class="gtRows"></div><footer>↑ ↓ Choose　 •　 A / Space Select　 •　 Start / Esc Back</footer></section>';
+      root.querySelector('h2').textContent=title;
+      root.querySelector('p').textContent=notice||desc;
+      const list=root.querySelector('.gtRows');
+      rows.forEach(([s,fn],i)=>{
+        const b=document.createElement('button');b.textContent=s;b.onclick=fn;b.classList.toggle('picked',i===sel);list.append(b);
+      });
+    }
+    function stopped(){
+      if(mode!=='play')return;
+      panel(game.name,'Paused • Your chapter is waiting for you.',[
+        ['Continue trail',()=>{mode='play';gameUI();cool=.2;}],['Restart trail',()=>start(game.id,game.tier)],['Choose another trail',home],['Return to chapter',close]]);
+    }
+    function home(){
+      releaseScene();scene=null;game=null;
+      const id=campaign()?S.level.id:'1-1',w=+id[0];
+      const [name,kind]=spec(id),rows=[];
+      if(campaign())rows.push(['▶ '+name+'  '+('★'.repeat(book.runs[id]?.stars||0)),()=>start(id,1)]);
+      if(campaign()&&complete(w))rows.push(['Golden Scroll • World '+w,()=>worldMenu(w)]);
+      rows.push(['Secret islands • '+secrets.filter((_,i)=>unlocked(i+1)).length+'/8',()=>islands()],
+        ['Camp & rewards • '+book.seeds+' seeds',campMenu],['How to play',guide],['Return to game',close]);
+      const story=spec(id)[2];
+      const intro=chapters[id]?story:story+'  •  In our game, '+(tips[kind]||'Take the high route').toLowerCase()+'.';
+      panel('Family Trails',campaign()?intro+' Find the gold diamond and finish to open a secret island.':"Bring your team’s discoveries home.",rows);
+    }
+    function guide(){
+      const rows=gameParty().map(p=>[p.role.name+' • '+skills[p.role.id],home]);
+      rows.push(['Gear guide',()=>panel('Trail gear','Use • Y or E     Change • bumpers or Tab',gear.map(pair=>[pair.join(' • '),guide]))],['Back',home]);
+      panel('Run together','Move with stick or WASD. Jump with A or Space. Y or E uses gear. B or Q uses your role. Call near a friend to boost their next jump. Find the gold diamond in the near lane. Finish every chapter in a world for Golden Scroll routes.',rows);
+    }
+    function gameParty(){return S.players.filter(p=>p.joined&&!p.lostSaid);}
+    function worldMenu(w){
+      panel('Golden Scroll '+w,'Harder routes • Aim for three targets and reach the end. No story interruptions.',
+        ids.filter(i=>+i[0]===w).map(i=>[i+' • '+spec(i)[0]+(book.runs[i]?.tier>=2?'  ✓':''),()=>start(i,2)]).concat([['Back',home]]));
+    }
+    function islands(){
+      const rows=secrets.map(([name],i)=>{
+        const w=i+1,key='secret'+w,r=book.runs[key];
+        return [unlocked(w)?name+'   '+(r?.tier||0)+'/5':'🔒 Find a gold diamond in world '+w,()=>{
+          if(!unlocked(w)){
+            panel('Island '+w,'Open a chapter in World '+w+' and choose Family Trails from Pause. Jump through the gold diamond near the finish, then finish the route.',[['Back',islands]]);return;
+          }
+          const count=Math.min(5,(r?.tier||0)+1);
+          panel(name,secrets[i][2],Array.from({length:count},(_,k)=>['Course '+(k+1)+(r?.tier>k?'  ✓':''),()=>start(key,k+1)]).concat([['Back',islands]]));
+        }];
+      });
+      for(let w=1;w<=8;w++)if(complete(w))rows.unshift(['Golden Scroll '+w,()=>worldMenu(w)]);
+      if(secrets.every((_,i)=>book.runs['secret'+(i+1)]?.tier===5))rows.unshift(['Lantern summit',()=>start('summit',5)]);
+      rows.push(['Back',home]);panel('Secret islands','Five courses per island. Master all forty to find the lantern summit.',rows);
+    }
+    const pets=['Lamb','Rabbit','Goat','Deer'];
+    function campMenu(){
+      resetScene();game=null;
+      scene.background=new THREE.Color(0x444e75);
+      camera.position.set(2,7,15);camera.lookAt(2,1,0);
+      camera.left=-10;camera.right=10;camera.top=10*innerHeight/innerWidth;camera.bottom=-camera.top;camera.updateProjectionMatrix();
+      const base=group(-2.8,0,0);
+      post(0,-.63,0,4.6,1.2,4.6,0x987355,base);post(0,0,0,4.65,.3,4.65,0x799e63,base);
+      orb(-2,4.8,-8,1.2,1.2,.6,cream,base);
+      const paint=[0x975849,0x30787e,0x794e94,0xdf914e][book.decor%4];
+      for(const d of [-1,1]){
+        box(d*.95,1.32,-1,2.9,.17,3,paint,base).rotation.z=-d*.83;
+        box(d*.8,1,.46,1,1.6,.1,cream,base).rotation.z=d*.29;
+      }
+      for(let i=0;i<Math.min(12,book.seeds);i++){
+        const x=i%6*.49-1.25,z=3+Math.floor(i/6)*.39;
+        post(x,.46,z,.045,.7,.045,0x347452,base);orb(x,.81,z,.18,.16,.18,i%2?gold:0xed8386,base);
+      }
+      if(book.pet)animal(pets[book.pet-1].toLowerCase(),-2,.18,1.7,base);
+      if(book.tree){
+        post(2.66,1.6,-1,.32,3,.32,wood,base);
+        orb(2.66,3.4,-1,1.8,1.4,1.8,0x478450,base);
+        box(2.66,2.7,.38,1.8,1.35,1.8,0xd99f5a,base);
+        box(2.66,3.45,.38,2.18,.22,2.2,paint,base);
+        box(2.66,2.75,1.31,.68,.69,.07,wood,base);
+        for(let i=0;i<8;i++)box(2.66,.24+i*.25,1.35,.9,.1,.19,cream,base);
+      }
+      if(book.guest)person(0x88402a,-.7,.2,1.44,base,{beard:true,hair:cream});
+      for(let j=0;j<Math.min(8,wins());j++)orb(-3+j*.84,1.3+Math.sin(j*.45),-2.9,.23,.28,.23,gold,base);
+      if(book.chest){
+        box(2,.58,1.95,1.05,.76,.75,wood,base);
+        for(const d of [-1,1])box(2+d*.28,.58,1.95,.12,.82,.8,gold,base);
+      }
+      if(book.teamRibbon)shape('ring',0,2.95,.7,.31,.31,.31,gold,base);
+      const change=(field,v)=>()=>{book[field]=v;save();campMenu();};
+      const rows=[['Tents • Change cloth',change('decor',(book.decor+1)%4)]];
+      if(book.crest)rows.push([book.wear?'Remove crimson cape':'Wear crimson cape',change('wear',!book.wear)]);
+      if(wins())rows.push(['Pet • '+(pets[book.pet-1]||'Adopt'),change('pet',(book.pet+1)%(Math.min(wins(),4)+1))]);
+      if(wins()>=2)rows.push(['Harp • Play a tune',()=>{book.tune=(book.tune+1)%3;[0,2,1,2,0,1].forEach((n,i)=>api.bell((n+book.tune)%3,i*.19));save();}]);
+      if(book.seeds>=3)rows.push([book.tree?'Pack up treehouse':'Build treehouse',change('tree',!book.tree)]);
+      if(loadProgress().levels['3-2']?.done)rows.push([book.guest?'Say goodbye to Moses':'Story visit • Moses',change('guest',!book.guest)]);
+      rows.push(['Trophy shelf • '+wins(),trophies],['Secret islands',islands],['Back',home]);
+      panel('Our campsite',book.seeds+' flowers • '+(book.seeds<3?'Earn three seeds for a treehouse.':'Story visits are pretend.')+' One seed per new course. Three keys open a chest.',rows);
+      root.querySelector('section').classList.add('gtCamp');
+    }
+    function trophies(){
+      const rows=Object.entries(book.runs).filter(([id])=>spec(id)).map(([id,r])=>[
+        spec(id)[0]+' • '+'★'.repeat(r.stars)+' • '+Number(r['time'+r.tier]).toFixed(1)+'s',()=>start(id,r.tier)]);
+      rows.push(['Back to camp',campMenu]);
+      panel('Trophy shelf','Mastered • '+(Object.keys(book.mastery).join(', ')||'Use Team and finish a trail')+'. '+(book.chest?'Gold chest found!':'Find three keys in one run.'),rows);
+    }
+    function open(){
+      if(S.phase==='paused'&&S.pauseFrom!=='play')return;
+      if(mode||(!campaign()&&S.level.excursion!=='camp')||!gameParty().length||S.homeInterior)return;
+      if(S.phase==='paused')togglePause();
+      if(S.phase!=='play')return;
+      Speech.stop();book=read();notice='';
+      root=document.createElement('div');root.id='sq-trails';document.body.appendChild(root);
+      document.body.classList.add('gtActive');
+      root.style.setProperty('--gt-width',innerWidth+'px');
+      if(!document.getElementById('gtStyle')){
+        const css=document.createElement('style');css.id='gtStyle';
+        css.textContent=`
+        .gtActive> :not(#sq-trails):not(#sq-canvas):not(#sq-error){visibility:hidden!important}
+        #sq-trails{position:fixed;inset:0;display:flex;justify-content:center;align-items:center;z-index:2147483000;color:#fff6db;text-align:center;font:700 clamp(13px,1.7vw,20px)/1.28 system-ui;touch-action:none}
+        #sq-trails section{box-sizing:border-box;border:2px solid #f0c675;background:linear-gradient(165deg,#123b49f7,#102335fb);width:min(94vw,530px);max-height:94vh;overflow:auto;touch-action:pan-y;padding:clamp(12px,3vw,28px);border-radius:24px;box-shadow:0 16px 80px #08122188}
+        #sq-trails small,#sq-trails footer{letter-spacing:.09em;font-size:.68em;color:#a6ddd7}
+        #sq-trails h2{font:700 1.75em Georgia;color:#ffdb85;margin:.25em 0}
+        #sq-trails p{font-weight:500;font-size:.86em;line-height:1.4;margin:.55em 0 1em}
+        #sq-trails button{color:#fff8e7;background:#153548e8;font:inherit;font-size:.89em;border:1px solid #81b9bb88;border-radius:13px;min-height:44px;padding:.65em .85em;cursor:pointer;touch-action:manipulation}
+        #sq-trails .gtRows button{display:block;width:100%;margin:6px 0;background:#285161}
+        #sq-trails button.picked,#sq-trails button:active{color:#192d36;background:#ffda81;border-color:#ffefbd}
+        #sq-trails footer{display:block;margin-top:1.3em}
+        #sq-trails .gtScore,#sq-trails .gtTip,#sq-trails .gtGear,#sq-trails .gtExit{position:absolute;background:#0b253cec;border:1px solid #ffda8177;border-radius:14px;padding:.55em .82em}
+        #sq-trails .gtScore{left:2%;top:3%;max-width:69%;color:#ffda81}
+        #sq-trails .gtExit{right:2%;top:3%}
+        #sq-trails .gtTip{bottom:19%;max-width:78%;font-size:.88em}
+        #sq-trails .gtTip.lit{color:#ffda81}
+        #sq-trails .gtGear{top:15%;left:2%;font-size:.68em;color:#a7ebe6}
+        #sq-trails .gtPad{position:absolute;bottom:3%;width:96%;display:flex;gap:5px}
+        #sq-trails .gtPad button{min-width:44px;touch-action:none}
+        #sq-trails .gtPad button:nth-child(5){margin-left:auto}
+        #sq-trails .gtPad button:last-child{background:#dd9b38;color:#122940}
+        @media(min-aspect-ratio:6/5){#sq-trails section.gtCamp{margin-left:51%;width:45%}}
+        @media(max-width:580px){#sq-trails .gtPad{flex-wrap:wrap;justify-content:center}#sq-trails .gtPad button{padding:4px}#sq-trails .gtTip{bottom:24%}}
+        `;document.head.appendChild(css);
+      }
+      home();
+    }
+    function close(){
+      mode='';root?.remove();document.body.classList.remove('gtActive');
+      releaseScene();
+      root=game=scene=camera=menu=cache=owned=ui=null;touch={};
+    }
+    function tick(dt,inputs){
+      cool-=dt;
+      if(cool>0)return;
+      if(inputs.some(i=>i?.pause)){if(mode==='play')stopped();else close();return;}
+      if(mode==='menu'){
+        const i=inputs.find(i=>i&&(i.up||i.down||i.jumpP||i.act));
+        if(!i)return;
+        if(i.jumpP||i.act){menu[sel][1]();return;}
+        sel=(sel+(i.up?-1:1)+menu.length)%menu.length;
+        root.querySelectorAll('button').forEach((b,j)=>{b.classList.toggle('picked',j===sel);if(j===sel)b.scrollIntoView?.({block:'nearest'});});
+        return;
+      }
+      checkJoins();
+      const slot=gameParty()[0]?.slot??0;
+      const active=inputs[slot]||{};
+      if(touch.left||touch.right)active.mx=touch.left?-1:1;
+      if(touch.up||touch.down)active.mz=touch.up?-1:1;
+      for(const key of ['jumpP','act','share','swap'])if(touch[key]){active[key]=true;delete touch[key];}
+      inputs[slot]=active;
+      tickCourse(dt,inputs);
+    }
+    function install(){
+      if(window.SQ_BUILD?.edition==='demo')return;
+      const inCamp=S.level.excursion==='camp';
+      const entry={'1-1':[-3.5,59],'1-5':[-3,77],'3-4':[-4,34],'4-3':[-3.5,30],'5-7':[-1.5,17]};
+      if(!inCamp&&!entry[S.level.id])return;
+      const [x,z]=inCamp?[-5,20]:entry[S.level.id];
+      const y=groundAt(x,z);
+      if(inCamp){
+        const b=read();
+        for(let j=0;j<Math.min(8,b.seeds);j++){
+          const bud=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),api.mat(j%2?gold:0xdc6b92));
+          bud.position.set(x-1.4+j*.4,y+.28,z+.71);S.scene.add(bud);
+        }
+        if(b.pet){
+          const friend=animalMesh(pets[b.pet-1].toLowerCase());
+          friend.position.set(x-1.3,y,z-.38);S.scene.add(friend);
+        }
+      }
+      const sign=worldSign(['Family Trails',inCamp?'Camp • Secret islands':spec(S.level.id)[0]],4);
+      if(sign){sign.position.set(x,y+2.55,z);sign.layers.set(GUIDE_LAYER);S.scene.add(sign);}
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.66,.09,8,24),api.mat(gold));
+      ring.position.set(x,y+.9,z);S.scene.add(ring);
+      const star=new THREE.Mesh(new THREE.OctahedronGeometry(.36),api.mat(0x32dad9));
+      star.position.copy(ring.position);S.scene.add(star);
+      api.interact({x,z,y,r:1.48,priority:-6,label:'Optional • Family Trails',use:open});
+    }
+    return {open,close,install,tick,get active(){return !!mode;},get state(){return game;},
+      render(){if(scene)S.renderer.render(scene,camera);}};
+  })();
+
+  // Adventure Village • Local co-op. Each outing borrows the current party and
+  // leaves chapter state in place. Records are separate from campaign flags.
+  const village=SQ.village=(()=>{
+    const gold='#ffcd63',ink='#162638',ivory='#fff4ce',mint='#74ebc2',red='#fa7260';
+    const colors=['#56bcff','#ff8061','#c89aff','#ffe05f'];
+    const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    const games={
+      cistern:['The Hidden Cistern',6,'Turn the brass mirrors with Use. Send the sunbeam to the blue basin, then walk through the arch.'],
+      paper:['Parchment Run',10,'Jump the torn pages. Hold Jump to rise higher. Find a secret upper exit or reach the flag.'],
+      race:['The Great Expedition',24,'Steer through the gold gates. Jump red hurdles. Use spends a boost. Share a slipstream to go faster.'],
+      thunder:['Thunder Valley',5,'Race the sunset! Stay on the winding road. Hit blue pads for speed. Team to share a boost.'],
+      herd:['The Great Stampede',5,'Guide the herd through the fence openings. Use rings a bell to turn the closest animal. Team raises a rescue ramp.'],
+      splash:['Splash Arena',5,'Aim by moving. Use sprays nearby targets. Jump over waves. Team fills a friend’s tank.'],
+      dark:['Lanterns in the Dark',5,'Avoid lantern beams. Hide in blue alcoves. Team rings a decoy bell. Find the key and leave by the arch.'],
+      stones:['Solomon’s Stones',5,'Slide the stone. Use rotates. Jump sets it down. Fill the gold blueprint. Players take turns placing stones.']
+    };
+    const vehicles=['Camel','Chariot','Horse','Raft','Sailboat','Deer','Glider','Mine cart'];
+    const regions=['Saffron dunes','Royal road','Cedar pass','Foam canyon','Coral coast','Fern hollow','Cloud spires','Copper tunnels'];
+    const waterModes=['Garden rescue','Fountain frenzy','Target rush','Water balloon rally','Storm survival'];
+    const species=['lamb','rabbit','goat','deer','donkey','horse','camel','ox','cow','dove','sheep','bear','lion'];
+    const coats=['Meadow','Sunlit','Dusk','Moonstone'];
+    const names=['Pip','Fig','Clover','Dawn','Barley','Saffron','Pebble','Acorn','Hazel','Snow','Cotton','Honey','Amber'];
+    const petName=n=>coats[Math.floor(n/13)]+' '+species[n%13]+' · '+names[n%13];
+    const stories=[
+      ['Joseph','Genesis 37','His brothers sold him. His father thought he was dead.','Genesis 39–41','The LORD was with Joseph in prison. Pharaoh later put him in charge of storing grain.','Genesis 45, 50','Joseph wept, made himself known and provided for the brothers who had harmed him.'],
+      ['Moses','Exodus 3–4','Moses feared he could not speak well. God promised to help him and sent Aaron.','Exodus 5','Pharaoh made the work harder. The people blamed Moses, who cried out to God.','Exodus 14–15','The LORD brought Israel through the sea. Moses and the people sang to him.'],
+      ['David','1 Samuel 17','David remembered how the LORD had rescued him from a lion and a bear. He killed Goliath.','1 Samuel 18–20, 24','Saul tried to kill David. Jonathan protected his friend. David later spared Saul.','2 Samuel 11–12','David took Bathsheba and arranged Uriah’s death. Nathan confronted him. David confessed, and there were painful consequences.'],
+      ['Esther','Esther 3–4','Haman plotted to destroy the Jews. Esther knew that going uninvited to the king could cost her life.','Esther 5–7','The king held out his scepter. At the second banquet Esther named Haman. He was executed.','Esther 8–9','The first decree still stood. A second decree allowed the Jews to defend themselves. Their mourning turned to joy.'],
+      ['Peter','Luke 5','Peter fell at Jesus’ knees after the great catch. He left everything to follow Jesus.','Luke 22','Peter denied knowing Jesus three times. When Jesus looked at him, Peter went out and wept.','John 21','After rising from the dead, Jesus asked Peter three times about his love and told him to care for his sheep.'],
+      ['Paul','Acts 8–9','Saul dragged believers to prison. On the road to Damascus the risen Jesus confronted him.','Acts 9, 13','Ananias came to Saul despite his fear. Saul, also called Paul, began preaching about Jesus.','Acts 27–28','Paul encouraged people aboard a sinking ship. Everyone reached land alive. In Rome he kept teaching about Jesus.']
+    ];
+    const camp=()=>S.level.excursion==='camp',chapter=()=>/^[1-8]-\d+$/.test(S.level.id);
+    const party=()=>S.players.filter(p=>p.joined&&!p.lostSaid);
+    let data,root,menu,buttons,index,canvas,c,game,mode,wait=0,pressed={},held={},message='',villageGroup,buddies=[],stations=[],host=0,voiceAt=0,appearance='';
+    function read(){
+      const b=loadProgress().village||{};
+      return {records:{...b.records},pets:Array.isArray(b.pets)?[...new Set(b.pets.filter(n=>Number.isInteger(n)&&n>=0&&n<52))]:[],
+        equip:{...b.equip},bond:{...b.bond},stamps:{...b.stamps},quiet:!!b.quiet,festival:!!b.festival,visits:{...b.visits},trim:b.trim%4||0};
+    }
+    function save(){
+      try{const d=loadProgress();d.village=data;if(persistProgress(d)!==false)return true;}catch{}
+      message='Progress could not be saved on this device.';return false;
+    }
+    const count=()=>Object.keys(data.records).length;
+    const skill=n=>['Find hidden keys','Reveal shortcuts','Extend a boost','Longer lantern cover'][n%4];
+    function adopt(n){
+      if(!data.pets.includes(n)){data.pets.push(n);api.bell(2);return petName(n);}
+      return '';
+    }
+    function friend(n){
+      const m=animalMesh(species[n%13]);m.scale.multiplyScalar(.68);
+      const hue=[null,0xffbd60,0xbb91df,0x97e8ff][Math.floor(n/13)];
+      if(hue)m.traverse(o=>{if(o.isMesh&&o.material?.color){o.material=o.material.clone();o.material.color.lerp(new THREE.Color(hue),.31);}});
+      return m;
+    }
+    function companions(){
+      for(const a of buddies){
+        a.m.parent?.remove(a.m);
+        a.m.traverse(o=>{o.geometry?.dispose();if(a.n>=13&&o.material?.color)o.material.dispose();});
+      }
+      buddies=[];
+      if(S.level.solemn)return;
+      for(const [key,n] of Object.entries(data.equip)){
+        if(!data.pets.includes(n)||!S.players[+key])continue;
+        const m=friend(n);S.scene.add(m);m.visible=false;
+        buddies.push({p:S.players[+key],m,n});
+      }
+    }
+    function sign(x,y,z,title,small,width=5){
+      const m=worldSign([title,small],width);if(!m)return;
+      m.position.set(x,y,z);m.layers.set(GUIDE_LAYER);S.scene.add(m);
+    }
+    function station(x,z,label,act,r=2.35){
+      const y=groundAt(x,z);
+      api.interact({x,z,y,r,priority:-4,label,use:act});
+    }
+    const sites=[
+      [27,16,'Field journal','pets'],[39,16,'Parchment Run','paper'],[51,16,'Solomon’s Stones','stones'],
+      [27,1,'Hidden Cistern','cistern'],[39,1,'Story stage','story'],[51,1,'Splash Arena','splash'],
+      [27,-14,'Lanterns','dark'],[39,-14,'Stampede','herd'],[51,-14,'Expedition','race'],
+      [27,-26,'Thunder Valley','thunder'],[39,-26,'Treehouse','museum'],[51,-26,'Festival','festival']
+    ];
+    function buildVillage(){
+      const state=JSON.stringify([count(),data.festival,data.stamps]);
+      if(appearance===state)return;
+      appearance=state;
+      const group=new THREE.Group(),tier=Math.min(6,count());
+      function part(x,y,z,w,h,d,color,kind){
+        const geo=kind==='roof'?new THREE.ConeGeometry(1,1,6):kind==='orb'?new THREE.SphereGeometry(1,8,6):new THREE.BoxGeometry(1,1,1);
+        const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);m.scale.set(w,h,d);group.add(m);return m;
+      }
+      const post=(x,z,h)=>part(x,h/2,z,.2,h,.2,0x704534);
+      const paints=[0x258378,0xb75346,0x5478aa,0x73448c];
+      for(const [j,[x,z,title,id]] of sites.entries()){
+        const col=paints[j%4],raised=id==='museum'&&tier>=4,base=raised?2.2:0;
+        const earned=data.stamps[id]||tier>j%6;
+        part(x,.06,z,7,.12,5,0xc98e58);
+        if(raised){
+          part(x,2,z,.85,4,.85,0x77412c);
+          part(x,5,z-1,3.7,2.5,3,0x418455,'orb');
+          for(let a=0;a<7;a++)part(x,.18+a*.32,z+2.4,.98,.11,.14,0xf6c285);
+        }
+        if(id==='splash'||id==='race'){
+          part(x,.13,z-1,8,.09,5,0x389cbe);
+          part(x, .43,z-1,3.4,.57,1.45,0x995331);
+          post(x,z-1,4.3);part(x+.84,2.88,z-1,1.6,2.3,.13,0xffdf91);
+          if(earned)for(let i=0;i<4;i++)part(x-3.5+i*2,.23,z-2,1,.09,.14,0xbef4e6);
+        }else if(id==='cistern'){
+          for(const side of [-1,1])part(x+side*2,1.5,z,1.3,3,2.3,0x827f85);
+          part(x,3.2,z,5.4,1,2,0xaaa8a2);
+          for(let k=-2;k<=2;k++)part(x+k*.6,1.64,z+.51,.53,3.3,1, k%2?0x49c5c7:0x409ec9);
+        }else{
+          for(const side of [-1,1])post(x+side*2,z+1.34,2.8+base);
+          part(x,base+.28,z,5,.36,3.7,0x97563d);
+          part(x,base+1.27,z-.7,4.3,1.82,1.7,earned?0xfad99e:0xdba367);
+          part(x,base+1.2,z+.22,1.15,1.67,.21,0x513743);
+          part(x,base+2.8,z,3.5,1.65,2.6,col,'roof');
+          if(earned)for(const side of [-1,1]){
+            part(x+side*1.46,base+1.47,z+.28,.64,.75,.23,0xffef9c);
+            part(x+side*2,base+2.03,z+1.4,.3,.43,.3,0xffbb56,'orb');
+          }
+          if(id==='pets'||id==='herd'){const m=animalMesh(id==='pets'?'rabbit':'deer');m.position.set(x+1,.45,z+1.12);group.add(m);}
+          if(id==='race'||id==='thunder'||id==='festival'){
+            post(x,z,4.5);part(x+.65,4.1,z,1.28,.69,.1,0xffbd40);
+          }
+        }
+        if(data.stamps[id])part(x,4.26+base,z,.44,.44,.44,0xffc237,'orb');
+        if(!stations.length){
+          sign(x,4.9+base,z-.75,title,'Use to enter',4.1);
+          station(x,z+3.05,title,()=>open(id));
+        }
+      }
+      // Leave the walking streets clear. Cluster trees behind the buildings.
+      for(const x of [23,32,45,55])for(const z of [-28,-17,-2,13]){
+        const h=1.95+.42*Math.cos(x+z);
+        post(x,z,h);
+        part(x,h,z,1.31,1.43,1.18,0x38735a,'orb');
+        part(x+.42,h+.61,z,1,1.11,1.01,0x74a957,'orb');
+        for(let k=0;k<5;k++)part(x+Math.sin(k*2)*1.2,.15,z+.91+k*.32,.18,.19,.17,k%2?0xffcd50:0xf59f79,'orb');
+      }
+      for(const z of [4,19,-11])for(let j=0;j<16;j++)part(24+j*2,.038,z+Math.sin(j*3)*.45,1.37,.07,.83,0xeecd98);
+      if(tier>=2)for(let i=0;i<8;i++){
+        const x=24+i*4;post(x,-7,3.4);
+        part(x,3.4,-7,.35,.45,.35,0xffc947,'orb');
+        if(i<7)part(x+2,3.38,-7,4,.055,.055,0x764532);
+      }
+      if(tier>=3){
+        for(const side of [-1,1]){
+          const m=animalMesh(side>0?'camel':'lamb');m.position.set(27+side*3,0,13);group.add(m);
+        }
+        for(let j=0;j<5;j++)part(39+(j-2)*.68,4+Math.sin(j)*.4,1,.18,.27,.18,0xfad35e,'orb');
+      }
+      if(data.festival&&tier>=6)for(let i=0;i<80;i++){
+        part(23+(i*17)%32,4.5+Math.sin(i)*1.4,-26+(i*13)%47,.14,.21,.14,[0xffdf7e,0xff846d,0x8de1dc][i%3],'orb');
+      }
+      if(villageGroup){S.scene.remove(villageGroup);villageGroup.traverse(m=>m.geometry?.dispose());}
+      villageGroup=mergeStatic(group,[]);S.scene.add(villageGroup);stations=sites;
+    }
+    function install(){
+      if(window.SQ_BUILD?.edition==='demo'||(!camp()&&!chapter()))return;
+      data=read();companions();
+      if(camp()){
+        sign(4,2.7,18,'Adventure Village →','Use for village map',5.25);
+        station(4,18,'Adventure Village • map',()=>open(),1.65);
+        buildVillage();
+      }
+    }
+    function walk(dt){
+      if(!data)return;
+      for(const {m,p} of buddies){
+        m.visible=p.joined&&!p.bubble&&!p.riding&&!p.seat&&!S.homeInterior&&!S.roomBounds&&p.onGround;
+        if(!m.visible)continue;
+        const x=p.pos.x-1.25*Math.sin(p.facing),z=p.pos.z-1.25*Math.cos(p.facing),y=groundAt(x,z,p.pos.y);
+        if(!Number.isFinite(y)||Math.abs(y-p.pos.y)>.8){m.visible=false;continue;}
+        const k=Math.hypot(m.position.x-x,m.position.z-z)>3?1:Math.min(1,dt*7);
+        m.position.x+=(x-m.position.x)*k;m.position.z+=(z-m.position.z)*k;m.position.y=y;m.rotation.y=p.facing;
+        if(!S.gentleMotion)for(const l of m.children)if(l.name==='leg')l.rotation.x=Math.sin(S.time*10+l.userData.phase)*Math.min(.42,Math.hypot(p.vel.x,p.vel.z)*.07);
+      }
+      if(camp()&&data.festival&&S.time>voiceAt&&S.players.some(p=>p.joined&&p.pos.x>23)){
+        api.bell([0,2,1,2,0,2,1,0][Math.floor(S.time*2)%8]);voiceAt=S.time+.5;
+      }
+    }
+    function open(id){
+      if(root||!data||S.homeInterior||!party().length)return;
+      if(S.phase==='paused'&&S.pauseFrom==='play')togglePause();
+      if(S.phase!=='play')return;
+      data=read();message='';Speech.stop();root=document.createElement('div');root.id='sqVillage';
+      if(!document.getElementById('sqVillageStyle')){
+        const st=document.createElement('style');st.id='sqVillageStyle';
+        st.textContent=`
+          #sqVillage{position:fixed;inset:0;z-index:20000;background:radial-gradient(ellipse at top,#21505ed9,#09192dfc);font:600 clamp(14px,2.5vh,20px)/1.4 system-ui;color:#fff4d1;display:grid;place-items:center;text-align:center;touch-action:none;user-select:none}
+          #sqVillage *{box-sizing:border-box}
+          #sqVillage section{position:relative;width:min(92vw,625px);max-height:93dvh;overflow:auto;padding:clamp(14px,3.6vh,35px);background:linear-gradient(145deg,#214958,#122b40);border:2px solid #f4c064;box-shadow:0 16px 90px #08152399;border-radius:24px;touch-action:pan-y}
+          #sqVillage small{color:#89ebcf;letter-spacing:.12em;font-size:.7em}
+          #sqVillage h2{font:bold 1.8em Georgia;color:#ffd37b;margin:.22em 0}
+          #sqVillage p{margin:.45em 0 1em;font-weight:500;white-space:pre-line}
+          #sqVillage button{background:#122b41ed;color:#fff7df;border:1px solid #83b8ba88;border-radius:12px;font:inherit;cursor:pointer;padding:.53em;min-height:40px;touch-action:manipulation}
+          #sqVillage section button{display:block;width:100%;margin:6px 0}
+          #sqVillage button.sel,#sqVillage button:active{background:#ffd071;color:#193447}
+          #sqVillage canvas{width:min(100vw,177.77dvh);height:auto;display:block}
+          #sqVillage aside{position:absolute;inset:auto 1% 2%;display:flex;gap:5px;pointer-events:none}
+          #sqVillage aside button{pointer-events:auto;touch-action:none;min-width:clamp(39px,6vw,68px);opacity:.84}
+          #sqVillage aside button:nth-child(5){margin-left:auto}
+          #sqVillage .stop{position:absolute;right:1%;top:1%;font-size:.8em}
+          @media(max-width:570px){#sqVillage aside{gap:1px;flex-wrap:wrap}#sqVillage aside button{padding:5px}}
+        `;document.head.append(st);
+      }
+      document.body.append(root);select(id);
+    }
+    function close(){
+      if(!root)return;
+      Speech.stop();root.remove();root=mode=game=c=canvas=buttons=menu=null;held={};pressed={};
+      if(JSON.stringify(buddies.map(b=>b.n))!==JSON.stringify(Object.values(data.equip)))companions();if(camp())buildVillage();
+    }
+    function panel(title,desc,rows,back=home){
+      mode='menu';held={};pressed={};wait=.16;index=0;menu={rows,back};
+      root.innerHTML='<section><small>SCROLL QUEST　·　ADVENTURE VILLAGE</small><h2></h2><p></p><div></div><small>↑ ↓ Choose　 A / Space Select　 Start / Esc Back</small></section>';
+      root.querySelector('h2').textContent=title;root.querySelector('p').textContent=message||desc;
+      buttons=rows.map(([txt,act],i)=>{
+        const b=document.createElement('button');b.textContent=txt;b.className=i?'':'sel';
+        b.onclick=()=>act();root.querySelector('div').append(b);return b;
+      });
+    }
+    function select(id){
+      if(id==='meet')return start('story',1+plays.findIndex(p=>p.chapter===S.level.id));
+      if(games[id])return courses(id);
+      if(id==='story')return stage();
+      if(id==='pets')return journal();
+      if(id==='museum')return museum();
+      if(id==='festival')return festival();
+      home();
+    }
+    function home(){
+      game=null;
+      panel('Adventure Village','Walk east from the campfire or choose a destination.\n'+count()+' wins on the map   •   '+data.pets.length+'/52 friends',
+        [...(plays.some(p=>p.chapter===S.level.id)?[['Play this chapter’s encounter',()=>select('meet')]]:[]),...sites.map(([x,z,name,id])=>[(data.stamps[id]?'★ ':'')+name,()=>select(id)]),['Return to play',close]],close);
+    }
+    function journal(slot=party()[0].slot){
+      const n=data.equip[slot];
+      const rows=party().map(p=>['P'+(p.slot+1)+' · '+(data.pets.includes(data.equip[p.slot])?petName(data.equip[p.slot]):'Choose a companion'),()=>journal(p.slot)]);
+      rows.push(['Leave companion at camp',()=>{delete data.equip[slot];save();journal(slot);}]);
+      for(const k of data.pets)rows.push([(k===n?'✓ ':'')+petName(k)+' · '+skill(k)+' · ♥ '+(data.bond[k]||0),()=>{data.equip[slot]=k;save();journal(slot);}]);
+      rows.push(['Explore the cistern',()=>courses('cistern')],['Village map',home]);
+      panel('Field journal · P'+(slot+1),'Win a new course to meet a friend. Look for four coats in thirteen families. Choose a friend below. It follows you outdoors and helps in village games.',rows);
+    }
+    function festival(){
+      const ok=count()>=6;
+      panel('Lantern festival',ok?'Celebrate together under the lanterns. Listen for the bells as you explore the village.':'Finish '+(6-count())+' more different courses to light the festival.',
+        [...(ok?[[data.festival?'Take down lanterns':'Light the village',()=>{data.festival=!data.festival;save();close();}]]:[]),['Village map',home]]);
+    }
+    function museum(){
+      panel('Treehouse museum',count()+' courses cleared • '+Object.keys(data.stamps).length+' activity seals. Four wins raise the treehouse.',
+        [['Change racing colors',()=>{data.trim=(data.trim+1)%4;save();panel('Racing colors',['Sky','Coral','Lilac','Sun'][data.trim],[['Back',museum]],museum);}],
+        ...Object.entries(data.records).flatMap(([key,r])=>{const [id,k]=key.split('/');return games[id]&&+k>=1&&+k<=games[id][1]&&r?.best>0?[[games[id][0]+' '+k+'  ·  '+Number(r.best).toFixed(1)+'s  ·  '+r.plays+' wins',()=>start(id,+k)]]:[];}),['Village map',home]]);
+    }
+    function rotateLead(){
+      const ps=party(),i=ps.findIndex(p=>p.slot===host);
+      host=ps[(i+1)%ps.length].slot;stage();
+    }
+    function stage(){
+      if(!party().some(p=>p.slot===host))host=party()[0]?.slot||0;
+      panel('Beside the fire','P'+(host+1)+' takes the lead. Extra helpers and timing challenges are for our game.',[
+        ...plays.map((p,j)=>['Play '+p.cast[0]+' · '+p.title+(data.visits[j]?'  ✓':''),()=>start('story',j+1)]),
+        ...(party().length>1?[['Pass the lead • Now P'+(host+1),rotateLead]]:[]),
+        ['Meet the six travelers',()=>panel('Their stories','Short biographies and Scripture references.',[...stories.map(([name],j)=>[name,()=>bio(j)]),['Back',stage]],stage)],['Village map',home]]);
+    }
+    function label(id,n){
+      if(id==='race')return regions[Math.floor((n-1)/3)]+' · '+['Daybreak','Twilight','Championship'][(n-1)%3];
+      if(id==='splash')return waterModes[n-1];
+      if(id==='paper')return ['Olive grove','Falling ink','Reed islands','Windmill','Moon bridge','Broken seals','The high orchard','Paper birds','Cliff stairs','The last fold'][n-1];
+      return 'Course '+n;
+    }
+    function courses(id){
+      const [title,num,hint]=games[id];
+      const rows=Array.from({length:num},(_,j)=>[(data.records[id+'/'+(j+1)]?'★ ':'')+label(id,j+1),()=>start(id,j+1)]);
+      if(id==='race')rows.unshift(['Grand relay · land, river and sky',()=>start('relay',1)]);
+      if(id==='dark')rows.unshift(['Suspense · '+(data.quiet?'Gentle':'Standard'),()=>{data.quiet=!data.quiet;save();courses(id);}]);
+      if(id==='stones')rows.push(['Endless workshop',()=>start('stones',6)]);
+      rows.push(['Village map',home]);panel(title,hint,rows);
+    }
+    function resume(){
+      mode='play';wait=.12;held={};pressed={};
+      root.innerHTML='<canvas width="960" height="540"></canvas><button class="stop">Ⅱ</button><aside></aside>';
+      canvas=root.querySelector('canvas');c=window.CanvasRenderingContext2D?canvas.getContext('2d'):null;
+      root.querySelector('.stop').onclick=pause;
+      for(const [txt,field] of [['◀','left'],['▶','right'],['▲','up'],['▼','down'],['Team','share'],['Use','act'],['Jump','jumpP']]){
+        const b=document.createElement('button');b.textContent=txt;
+        b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[field]=pressed[field]=true;};
+        b.onlostpointercapture=()=>delete held[field];root.querySelector('aside').append(b);
+      }
+      paint();
+    }
+    function pause(){
+      const {id,n,title,hint}=game;
+      panel(title,hint,[['Continue',resume],['Start over',()=>start(id,n)],['Choose another',home],['Return to chapter',close]],resume);
+    }
+    function start(id,n){
+      const base=id==='relay'?'race':id,story=id==='story';
+      const g=game={id,n,base,title:story?stories[n-1][0]:id==='relay'?'Grand relay':games[id][0],
+        hint:story?'Walk to the glowing scene. Use to relive it.':games[base][2],t:0,score:0,miss:0,items:[],team:[],particles:[],beat:0,toast:'',until:0};
+      party().forEach(p=>addPlayer(g,p));
+      if(base==='race'||base==='thunder')initRace(g);
+      if(base==='paper')initPaper(g);
+      if(base==='stones')initStones(g);
+      if(['dark','cistern'].includes(id))initRoom(g);
+      if(['splash','herd'].includes(id))initArena(g);
+      if(story){
+        const k=g.team.findIndex(a=>a.slot===host);
+        if(k>0)g.team.unshift(...g.team.splice(k,1));
+        initPlay(g);
+      }
+      resume();
+    }
+    function addPlayer(g,p){
+      const j=g.team.length,first=g.team[0],pet=data.equip[p.slot];
+      g.team.push({slot:p.slot,x:first?.x??115,y:first?.y??254,vx:0,vy:0,cd:0,grace:0,teamAt:0,water:5,ground:false,dir:1,
+        s:first?.s||0,lane:(j-1.5)*.26,speed:0,boost:1,jump:0,color:colors[p.slot],pet:data.pets.includes(pet)?pet%4:-1});
+    }
+    function note(g,txt,seconds=1.55){g.toast=txt;g.until=g.t+seconds;}
+    function burst(g,x,y,col=gold){
+      api.bell(g.score%3);
+      if(!S.gentleMotion)for(let i=0;i<9;i++)g.particles.push({x,y,vx:Math.sin(i*2)*80,vy:Math.cos(i*2)*80-60,col,t:.55});
+    }
+    function finish(g,ok=true){
+      if(mode!=='play')return;
+      const {id,n,title}=g,key=id+'/'+n;
+      const rows=[],old=data.records[key],next=n+1;
+      let summary=ok?'Together in '+g.t.toFixed(1)+'s  •  '+g.score+' points':'Try a different route together. Your chapter is safe.';
+      if(ok){
+        if(id==='story'){data.visits[n-1]=true;summary=g.play.ending+' · '+g.play.ref;}
+        else{
+          data.records[key]={best:Math.min(old?.best||Infinity,g.t),plays:(old?.plays||0)+1,high:Math.max(old?.high||0,g.score),hidden:old?.hidden||!!g.secret};
+          data.stamps[g.base]=true;
+          if(!old){
+            const pet=adopt((count()-1)*17%52);
+            if(pet)summary+='\nNew friend! '+pet;
+            if(count()===4)summary+='\nThe treehouse is built!';
+            if(count()===6)summary+='\nThe lantern festival is ready!';
+          }
+          if(g.secret)summary+='\nSecret exit found!';
+          if(old&&g.t<old.best)summary+='\nNew family best!';
+          for(const k of new Set(g.team.map(a=>data.equip[a.slot])))if(data.pets.includes(k))data.bond[k]=Math.min(99,(data.bond[k]||0)+1);
+        }
+        save();api.sfx('fanfare');
+        if(id==='story'&&party().length>1)rows.push(['Swap roles and replay',()=>{host=g.team.find(a=>a.slot!==g.team[0].slot&&!S.players[a.slot].lostSaid)?.slot??host;start('story',n);}]);
+        if(id==='story')rows.push(['About '+stories[n-1][0],()=>bio(n-1)]);
+        if(games[id]&&next<=games[id][1])rows.push(['Next • '+label(id,next),()=>start(id,next)]);
+      }
+      rows.push(['Play again',()=>start(id,n)],['Choose another',()=>select(g.base)],['Village map',home],['Return to play',close]);
+      panel(title+(ok?'  ★':'  •  Again?'),summary,rows,home);
+    }
+    function tick(dt,inputs){
+      wait-=dt;if(wait>0)return;
+      if(mode==='menu'){
+        const i=inputs.find(i=>i&&(i.pause||i.up||i.down||i.jumpP||i.act));
+        if(!i)return;
+        if(i.pause)return menu.back();
+        if(i.jumpP||i.act)return menu.rows[index][1]();
+        buttons[index].classList.remove('sel');index=(index+(i.up?-1:1)+buttons.length)%buttons.length;
+        buttons[index].classList.add('sel');buttons[index].scrollIntoView?.({block:'nearest'});return;
+      }
+      if(inputs.some(i=>i?.pause))return pause();
+      checkJoins();const g=game;
+      for(const p of party())if(!g.team.some(a=>a.slot===p.slot))addPlayer(g,p);
+      const lead=party()[0]?.slot??0,i=inputs[lead]||{};
+      if(held.left||held.right)i.mx=held.left?-1:1;
+      if(held.up||held.down)i.mz=held.up?-1:1;
+      if(held.jumpP)i.jump=true;
+      Object.assign(i,pressed);pressed={};inputs[lead]=i;
+      for(const a of g.team){
+        const q=inputs[a.slot]||{};a.i={mx:0,mz:0,...q,team:q.share||q.carry};
+      }
+      if(g.id==='story'&&g.team.some(({i})=>i.share||i.reread))Speech.say(g.hint);
+      if(!g.t&&!g.team.some(({i})=>i.mx||i.mz||i.jumpP||i.act||i.team))return;
+      g.t+=dt;
+      if(g.base==='race'||g.base==='thunder')race(g,dt);
+      if(g.id==='paper')paper(g,dt);
+      if(g.id==='stones')stones(g,dt);
+      if(g.id==='dark'||g.id==='cistern')room(g,dt);
+      if(g.id==='splash'||g.id==='herd')arena(g,dt);
+      if(g.id==='story')storyTick(g,dt);
+      for(const a of g.particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=240*dt;a.t-=dt;}
+      g.particles=g.particles.filter(a=>a.t>0);
+      if(mode==='play')paint();
+    }
+    // Illustration helpers use a fixed logical canvas. Physics stays independent of the display size.
+    function rect(x,y,w,h,col,r=0){
+      c.fillStyle=col;
+      if(!r||!c.roundRect)c.fillRect(x,y,w,h);
+      else{c.beginPath();c.roundRect(x,y,w,h,r);c.fill();}
+    }
+    function oval(x,y,w,h,col){
+      c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill();
+    }
+    function poly(col,...points){
+      c.fillStyle=col;c.beginPath();for(let j=0;j<points.length;j+=2)c.lineTo(points[j],points[j+1]);c.closePath();c.fill();
+    }
+    function line(x,y,X,Y,col,w=4){
+      c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke();
+    }
+    function text(str,x,y,size=17,col=ivory,align='center',max=900){
+      c.textAlign=align;c.fillStyle=col;c.font='bold '+size+'px system-ui';c.fillText(str,x,y,max);
+    }
+    function wash(top,bottom){
+      const f=c.createLinearGradient(0,0,0,520);f.addColorStop(0,top);f.addColorStop(1,bottom);rect(0,0,960,540,f);
+    }
+    function jewel(x,y,r=12,col=gold){
+      poly(col,x,y-r,x+r*.84,y,x,y+r,x-r*.84,y);poly('#ffffffa3',x,y-r,x+r*.84,y,x,y+1);
+    }
+    function landscape(g,scroll=0,night=false){
+      wash(night?'#18213f':'#60bfce',night?'#875082':'#ffdf9c');
+      oval(751,121,48,48,ivory);
+      if(night)for(let i=0;i<40;i++)oval((i*1117)%960,38+i*41%190,1.4,1.4,ivory);
+      for(let layer=1;layer<=3;layer++){
+        for(let j=-1;j<=9;j++){
+          const x=j*148-scroll*layer*.08%148,y=158+layer*49+Math.sin(j*5.73+layer+g.n)*61;
+          poly((night?['#534479','#403865','#2c3256']:['#94b9ae','#62958f','#326f73'])[layer-1],x-165,500,x,y,x+193,500);
+        }
+      }
+    }
+    function doll(a,x=a.x,y=a.y,s=1,mood='joy'){
+      c.save();c.translate(x,y);c.scale(s,s);
+      const step=!S.gentleMotion&&a.moving?Math.sin(game.t*15)*4:0;
+      oval(0,0,17,5,'#17223555');
+      for(const d of [-1,1]){oval(6*d,step*d-4,5,4,'#552f2a');line(9*d,-23,15*d,-15+step*d,'#af6845',6);}
+      poly(a.color,-10,-29,10,-29,14,-6,-14,-6);rect(-12,-15,24,3,gold);
+      oval(0,-35,12,13,'#ca8553');oval(-2,-43,14,8,'#492d32');
+      rect(-15,-47,30,7,a.color,4);rect(-11,-51,21,6,a.color,3);
+      for(const d of [-1,1])oval(d*5,-35,1.75,2.3,ink);
+      if(a.beard)oval(0,-26,10,6,'#593943');
+      c.strokeStyle=ink;c.lineWidth=1.6;c.beginPath();c.arc(0,mood==='joy'?-31:-26,3,mood==='joy'?0:Math.PI,mood==='joy'?Math.PI:2*Math.PI);c.stroke();
+      if(a.slot!==undefined)text('P'+(a.slot+1),0,-57,13,ivory);
+      c.restore();
+    }
+    function beast(x,y,s,kind,dir=1){
+      c.save();c.translate(x,y);c.scale(s*dir,s);
+      const col=['#cc8c42','#bf7146','#874937','#f6e4c3','#e0ad63','#c67838','#b4845c','#dbc399'][kind%8];
+      oval(0,2,31,6,'#17223555');
+      for(const d of [-1,1]){line(14*d,-18,19*d,-1,col,6);line(17*d,0,21*d,0,ink,4);}
+      if(!kind)oval(-4,-28,10,11,col);
+      oval(0,-20,26,12,col);line(14,-20,23,-39,col,11);oval(25,-39,10,8,col);
+      oval(31,-36,6,5,'#eab478');oval(25,-42,2,2,ink);
+      poly(col,18,-43,17,-54,24,-43);line(-22,-21,-29,-11,'#684133',4);
+      if(kind===5)for(const d of [-1,1]){line(22,-44,22+d*9,-57,ivory,2);line(22+d*5,-51,22+d*5,-57,ivory,2);}
+      c.restore();
+    }
+    function paint(){
+      if(!c||!game)return;
+      const g=game;c.save();c.clearRect(0,0,960,540);
+      if(g.base==='race'||g.base==='thunder')drawRace(g);
+      if(g.id==='paper')drawPaper(g);
+      if(g.id==='stones')drawStones(g);
+      if(g.id==='dark'||g.id==='cistern')drawRoom(g);
+      if(g.id==='splash'||g.id==='herd')drawArena(g);
+      if(g.id==='story')drawStory(g);
+      for(const p of g.particles)jewel(p.x,p.y,5,p.col);
+      rect(12,10,862,43,'#102738ed',15);
+      text(g.title,30,39,22,gold,'left',290);text(g.sub||'',500,38,17,ivory,'center',350);
+      text(g.id==='story'?'Scene '+(g.scene+1)+'/3':'★ '+g.score+'   '+g.t.toFixed(1)+' s',850,38,18,mint,'right',156);
+      rect(150,450,660,40,'#102738ef',14);
+      text(g.until>g.t?g.toast:g.prompt||'Move to begin',480,476,17,ivory,'center',635);
+      c.restore();
+    }
+    // Each region has three sets of bends, hazards and conditions. Relay changes physics mid-course.
+    const rideType=(g,s)=>g.id==='relay'?(s<g.length/3?2:s<g.length*2/3?3:6):g.id==='thunder'?1:Math.floor((g.n-1)/3);
+    function initRace(g){
+      g.hard=g.id==='thunder'?g.n:(g.n-1)%3+1;
+      g.length=g.id==='relay'?1050:490+g.hard*102;g.fast=g.id==='thunder';g.cam=0;
+      g.limit=g.length/(g.fast?37+g.hard*3:22+g.hard*3);
+      g.prompt='Steer left and right • Jump red barriers • Use for a burst';
+      for(let j=1;j*38<g.length;j++){
+        const kind=['gate','pad','bar','gate','cut'][j%5];
+        g.items.push({s:j*38,x:Math.sin(j*3.6+g.n)*.6,kind,passed:new Set()});
+      }
+    }
+    function race(g,dt){
+      let best=0;
+      for(const a of g.team){
+        const i=a.i,k=rideType(g,a.s),air=k===6,water=k===3||k===4;
+        const steer=clamp(i.mx,-1,1),turn=(g.hard+1)*.104*Math.sin(a.s*.035+g.n);
+        const together=g.team.some(b=>b!==a&&b.s>a.s&&b.s-a.s<27&&Math.abs(a.lane-b.lane)<.43);
+        a.lane=clamp(a.lane+(steer*(air?2.6:k===7?3.8:2.1)-turn+(water?.42*Math.sin(g.t*2):0))*dt,-1.16,1.16);
+        if(i.jumpP&&a.jump<=0)a.jump=air?1.25:.79;
+        a.jump=Math.max(0,a.jump-dt);
+        if(i.act&&a.boost>0){a.boost--;a.until=g.t+(a.pet===2?2.4:1.52);}
+        if(i.team&&a.boost&&g.team.length>1){
+          a.boost--;for(const b of g.team)b.until=g.t+1.4;note(g,'Shared slipstream!');
+        }
+        const cap=(g.fast?55:34+k*.64)*(a.until>g.t?1.58:1)*(together?1.19:1)*(Math.abs(a.lane)>1?.48:1)*(a.slow>g.t?.48:1);
+        a.speed+=(cap-a.speed)*Math.min(1,dt*(water?2:4));a.s+=dt*a.speed;
+        for(const o of g.items){
+          if(o.passed.has(a.slot)||o.s>a.s)continue;o.passed.add(a.slot);
+          const hit=Math.abs(o.x-a.lane)<(o.kind==='gate'?.46:.32);
+          if(o.kind==='bar'&&hit&&a.jump<=0){a.slow=g.t+.82;g.miss++;note(g,'Jump red hurdles');}
+          if(hit&&o.kind!=='bar'){
+            g.score+=o.kind==='cut'?3:1;api.bell(g.score%3);
+            if(o.kind==='cut'){a.s+=16;note(g,'Hidden shortcut!');}
+            if(o.kind==='pad')a.until=g.t+1.4;
+            if(o.kind==='gate')a.boost=Math.min(3,a.boost+1);
+          }
+        }
+        best=Math.max(a.s,best);
+      }
+      g.cam=best;
+      for(const a of g.team)if(best-a.s>36){a.s=best-21;a.until=g.t+.7;}
+      const k=rideType(g,best);
+      g.sub=(g.fast?'Thunder '+g.n:vehicles[k])+'   '+Math.min(100,Math.floor(best/g.length*100))+'%   ·   '+Math.max(0,g.limit-g.t).toFixed(1)+'s left';
+      g.prompt='Boosts  '+g.team.map(a=>'P'+(a.slot+1)+' ×'+a.boost).join('   ')+'   •   Gold gates refill';
+      if(g.t>g.beat){
+        const final=best>g.length*.72;g.beat=g.t+(final?.158:.22);
+        const n=Math.floor(g.t*5)%8;
+        Audio.tone([147,220,294,330,392,330,294,220][n]*(final?2:1),.13,'triangle',.055,null,0,'music');
+        if(n%2===0)Audio.tone(n===4?98:73.5,.2,'sine',.08,null,0,'music');
+      }
+      if(best>=g.length){g.score+=Math.max(0,Math.floor(g.limit-g.t));finish(g,g.t<=g.limit);}
+    }
+    function drawRace(g){
+      const k=rideType(g,g.cam),water=k===3||k===4,air=k===6;
+      landscape(g,g.cam,g.fast||g.hard===2||k===7);
+      const track=['#eab769','#80534b','#99856c','#3196ab','#2b77aa','#85ad4d','#9ec6dc','#4f4652'][k];
+      const bend=Math.sin(g.cam*.035+g.n)*165;
+      const proj=(s,l=0)=>{const r=1/(1+Math.max(-.28,s*.026));return {x:480+bend*(1-r)+l*r*353,y:132+r*250,r};};
+      rect(0,374,960,166,air?'#bed4e4':water?'#28adb7':k===0?'#edc379':'#426555');
+      const left=proj(-5,-1),right=proj(-5,1);
+      poly(track,left.x,left.y,right.x,right.y,1120,540,-160,540);
+      for(let j=47;j>=0;j--){
+        const s=j*4-g.cam%4,u=proj(s),v=proj(s+4);
+        for(const [w,col] of [[1.06,j%4<2?ivory:red],[1,track]]){
+          poly(col,u.x-u.r*353*w,u.y+1,u.x+u.r*353*w,u.y+1,v.x+v.r*353*w,v.y,v.x-v.r*353*w,v.y);
+        }
+        if((j+Math.floor(g.cam/4))%5===0){
+          for(const d of [-1,1]){
+            const x=u.x+d*u.r*432,r=u.r,y=u.y;
+            if(air)oval(x,y-45*r,70*r,18*r,ivory);
+            else if(water){line(x,y,x,y-48*r,ivory,7*r);oval(x,y-45*r,12*r,12*r,red);}
+            else{
+              line(x,y,x,y-85*r,'#795435',12*r);
+              if(k===0||k===2||k===5)for(let b=-2;b<=2;b++)oval(x+b*13*r,y-(95-Math.abs(b)*8)*r,19*r,14*r,'#41735a');
+              else poly(gold,x,y-86*r,x+d*48*r,y-73*r,x,y-58*r);
+            }
+          }
+        }
+        if(j%3===0)rect(u.x-4*u.r,u.y,9*u.r,6*u.r,ivory);
+        if(k===7)rect(u.x-315*u.r,u.y,630*u.r,3*u.r,'#c08b59');
+      }
+      // Pace rider follows the target time. It is a guide and never blocks anyone.
+      const rival=g.t*g.length/g.limit-g.cam;
+      if(rival>1&&rival<175){
+        const {x,y,r}=proj(rival,Math.sin(g.t*.78)*.42);
+        doll({color:gold},x,y,r);text('PACE',x,y-r*58,13,gold);
+      }
+      for(const o of [...g.items].reverse()){
+        const s=o.s-g.cam;if(s< -6||s>190)continue;
+        const {x,y,r}=proj(s,o.x);
+        if(o.kind==='gate'){
+          for(const d of [-1,1])line(x+d*r*130,y,x+d*r*130,y-87*r,gold,7*r);
+          line(x-130*r,y-87*r,x+130*r,y-87*r,gold,8*r);
+        }else if(o.kind==='cut')jewel(x,y-22*r,24*r,'#d781fc');
+        else rect(x-r*95,y-r*(o.kind==='bar'?32:8),190*r,(o.kind==='bar'?32:11)*r,o.kind==='bar'?red:mint);
+      }
+      for(const a of g.team){
+        const x=480+a.lane*336,y=365+Math.min(37,g.cam-a.s)*1.25-Math.sin(a.jump*Math.PI/(air?1.25:.79))*82;
+        const col=colors[(a.slot+data.trim)%4];oval(x,385,40,9,'#14203e45');
+        if(a.until>g.t)poly('#ffce60aa',x-13,y,x+13,y,x,y+70);
+        if([0,2,5].includes(k))beast(x,y,1.3,k);
+        else{
+          poly(col,x-42,y-36,x+42,y-36,x+26,y,x-26,y);
+          if(air)poly(gold,x-107,y-34,x,y-57,x+107,y-34,x,y-20);
+          if(k===4)poly(ivory,x-38,y-38,x-38,y-120,x+23,y-42);
+          if(!air&&!water)for(const d of [-1,1])oval(x+27*d,y,11,11,ink);
+        }
+        doll(a,x,y-27,.96);
+      }
+    }
+    // Paper theatre: one-way ledges, rising ink, wind, spring folds and an upper route.
+    function initPaper(g){
+      g.cam=0;g.pads=[];g.prompt='Run right • Hold Jump for height • Team boosts a nearby jumper';
+      let x=0,y=390;
+      for(let j=0;j<10+g.n;j++){
+        const w=j===0?345:198-g.n*5+28*Math.cos(j+g.n);
+        g.pads.push({x,y,w,j});x+=w+42+g.n*3;
+        y=clamp(y+(Math.sin(j*2+g.n)>0?-37:41),301,408);
+      }
+      g.length=g.pads.at(-1).x+68;
+      for(const p of g.pads){
+        if(p.j>1&&p.j%3===1)p.spring=true;
+        if(p.j>1&&p.j%3===2)p.ink=true;
+        if(p.j>0&&p.j%3===0&&g.n>=3)p.float=true;
+        if(p.j>0&&p.j<g.pads.length-1&&p.j%4===1)p.fold=g.n>=2;
+        p.top=p.y;
+      }
+      const end=g.pads.at(-2);
+      g.exit={x:end.x+end.w*.55,y:end.y-121};
+      g.team.forEach((a,j)=>{a.x=65+j*34;a.y=390;a.ground=true;a.last=0;});
+    }
+    function paper(g,dt){
+      for(const p of g.pads){
+        p.top=p.y+(p.float?Math.sin(g.t*2+p.j)*18:0);
+        if(p.reset&&p.reset<g.t){p.reset=0;p.fall=0;}
+      }
+      for(const a of g.team){
+        const i=a.i;
+        if(i.jumpP)a.buffer=g.t+.14;
+        if(a.ground)a.grace=g.t+.13;
+        if(i.team&&a.teamAt<=g.t){
+          for(const b of g.team)if(Math.abs(b.x-a.x)<200)b.high=g.t+2;
+          a.teamAt=g.t+2;note(g,'High jump ready!');
+        }
+        if(a.buffer>g.t&&a.grace>g.t){
+          a.vy=a.high>g.t?-635:-526;a.high=0;a.grace=a.buffer=0;a.ground=false;api.sfx('jump');
+        }
+        if(i.jump===false&&a.vy< -275&&!a.spring)a.vy=-275;
+        const riding=g.pads[a.floorIndex];
+        if(a.ground&&riding)a.y=riding.top;
+        const old=a.y;
+        a.vx+=(i.mx*285-a.vx)*Math.min(1,dt*(a.ground?24:13));
+        a.x=clamp(a.x+dt*(a.vx+(g.n===4?28*Math.sin(g.t):0)),g.cam+12,g.length+15);
+        a.vy+=dt*1130;a.y+=dt*a.vy;a.ground=false;a.moving=Math.abs(a.vx)>12;
+        for(const p of g.pads){
+          if(a.x<p.x-7||a.x>p.x+p.w+7||p.reset||old>p.top+2||a.y<p.top-1||a.vy<0)continue;
+          a.ground=true;a.floorIndex=p.j;a.spring=false;a.y=p.top;a.vy=0;if(!p.fold)a.last=p.j;
+          if(p.fold&&!p.fall)p.fall=g.t+.87;
+          if(p.spring&&(i.jumpP||i.mz<-.4)&&Math.abs(a.x-p.x-p.w*.47)<28){a.vy=-625;a.spring=true;a.ground=false;}
+          if(p.ink&&Math.abs(a.x-p.x-p.w*.5)<17&&!(a.safe>g.t)){
+            a.safe=g.t+1;a.vx*=.75;g.miss++;note(g,'Jump the ink blot!');
+          }
+        }
+        if(a.y>481){
+          const p=g.pads[a.last||0];g.cam=Math.min(g.cam,Math.max(0,p.x-90));a.x=p.x+21;a.y=p.top-4;a.vx=a.vy=0;g.miss++;
+          const b=g.team.find(b=>b!==a&&b.ground);
+          if(b){a.x=b.x;a.y=b.y-7;note(g,'Your friend pulled you up!');}else note(g,'Try again from the last page.');
+        }
+        if(Math.abs(a.x-g.exit.x)<26&&a.y<g.exit.y+35){g.secret=true;g.score+=15;return finish(g);}
+        for(const p of g.pads)if(!p.got&&Math.abs(a.x-p.x-48)<22&&Math.abs(a.y-p.top+47)<50){p.got=true;g.score++;api.bell(0);}
+      }
+      for(const p of g.pads)if(p.fall&&p.fall<g.t&&!p.reset)p.reset=g.t+1.4;
+      const lead=Math.max(...g.team.map(a=>a.x));
+      g.cam=clamp(lead-357,0,g.length-750);
+      for(const a of g.team)if(a.x<g.cam+20&&lead-a.x>320){const b=g.team.find(b=>b.x===lead);a.x=b.x;a.y=b.y-48;a.ground=false;a.vy=0;a.last=b.last;}
+      g.sub=label(g.id,g.n)+'  ·  '+Math.floor(100*lead/g.length)+'%';
+      if(lead>=g.length)finish(g);
+    }
+    function drawPaper(g){
+      landscape(g,g.cam,[5,8,10].includes(g.n));
+      for(let j=0;j<20;j++){
+        const x=(j*93-g.cam*.3)%1150,y=404+Math.cos(j*3)*34;
+        line(x,y,x,y-72,'#694538',6);oval(x,y-77,25,36,'#255652');oval(x-6,y-84,19,23,'#558658');
+        for(let h=0;h<3;h++)oval(x+Math.cos(h*4)*13,y-87+h*8,4,4,gold);
+      }
+      c.save();c.translate(-g.cam,0);
+      for(const p of g.pads){
+        if(p.reset||p.x>g.cam+990||p.x+p.w<g.cam)continue;
+        const {x,top:y,w}=p;
+        rect(x,y+5,w,32,'#995e42',7);rect(x,y,w,27,p.fall?'#ff9a6b':'#ffecc3',6);
+        for(let i=0;i<3;i++)line(x+12,y+8+i*6,x+w-13,y+8+i*6,'#c99b66',1.2);
+        if(p.ink){oval(x+w/2,y-11,17,14,ink);for(const d of [-1,1])oval(x+w/2+d*5,y-14,3,3,ivory);}
+        if(p.spring)rect(x+w*.47-21,y-9,42,10,mint,5);
+        if(p.fold)for(let i=0;i<3;i++)line(x+w*.5-13+i*12,y+3,x+w*.5-6+i*12,y+21,red,3);
+        if(!p.got)jewel(x+48,y-60);
+      }
+      const e=g.exit;if(g.team.some(a=>a.pet===1))text('SECRET EXIT',e.x,e.y-57,15,ivory);
+      rect(e.x-20,e.y-43,40,64,ink,18);jewel(e.x,e.y-13,13,mint);
+      line(g.length,390,g.length,175,ivory,6);poly(red,g.length,175,g.length+73,201,g.length,222);
+      for(const a of g.team)doll(a);
+      c.restore();
+    }
+    // Top-down chambers. A mirror is slash or backslash. Ray traversal stops on a repeated state.
+    function initRoom(g){
+      g.team.forEach((a,j)=>{a.x=93;a.y=345-j*38;});
+      g.exit={x:864,y:240};g.key={x:748,y:365};g.decoy=0;
+      g.walls=[{x:214,y:76,w:43,h:210},{x:417,y:229,w:48,h:213},{x:644,y:76,w:45,h:204}];
+      if(g.id==='cistern'){
+        const route=[[156,232],[156,126],[337,126],[337,356],[544,356],[544,154],[747,154],[747,240]];
+        g.mirrors=route.map(([x,y],j)=>({x,y,slash:[1,1,0,0,1,1,0,0][j]^(j<g.n+1?1:0)}));
+        g.walls=[];g.prompt='Use near each mirror • Follow the beam to the basin';ray(g);
+      }else g.prompt='Find the gold key • Hide on blue tiles • Team distracts guards';
+    }
+    function ray(g){
+      let x=40,y=232,dx=1,dy=0;g.beam=[[x,y]];g.lit=false;
+      for(let t=0;t<18;t++){
+        let next=null,best=999;
+        for(const m of [...g.mirrors,g.exit]){
+          const d=(m.x-x)*dx+(m.y-y)*dy;
+          if(d>0&&d<best&&(m.x-x)*dy===(m.y-y)*dx){next=m;best=d;}
+        }
+        if(!next){g.beam.push([clamp(x+dx*999,34,923),clamp(y+dy*999,76,433)]);return;}
+        x=next.x;y=next.y;g.beam.push([x,y]);
+        if(next===g.exit){g.lit=true;return;}
+        const k=next.slash?-1:1;[dx,dy]=[dy*k,dx*k];
+      }
+    }
+    function walk2(a,dt,walls=[],speed=212){
+      const i=a.i,scale=dt*speed/Math.max(1,Math.hypot(i.mx,i.mz));
+      a.moving=!!(i.mx||i.mz);
+      for(const [dim,v] of [['x',i.mx],['y',i.mz]]){
+        const old=a[dim];a[dim]=clamp(old+v*scale,dim==='x'?55:102,dim==='x'?905:423);
+        if(walls.some(b=>a.x>b.x-14&&a.x<b.x+b.w+14&&a.y>b.y-10&&a.y<b.y+b.h+11))a[dim]=old;
+      }
+    }
+    const hides=[{x:320,y:345},{x:546,y:141},{x:795,y:323}];
+    function room(g,dt){
+      const dark=g.id==='dark';
+      if(dark)g.guards=Array.from({length:Math.min(5,g.n+1)},(_,j)=>({
+        x:[151,355,550,773,855][j],y:254+104*Math.sin(g.t*(data.quiet?.55:1.1)+j*2),
+        angle:g.decoy>g.t?-Math.PI/2:Math.sin(j+g.t*(data.quiet?.69:1.44))*2.7}));
+      for(const a of g.team){
+        walk2(a,dt,g.walls);
+        if(!dark){
+          const near=g.mirrors.find(m=>dist(a,m)<57);
+          if(near&&a.i.act&&!(near.cd>g.t)){
+            near.cd=g.t+.2;near.slash^=1;ray(g);api.bell(1);
+            if(g.lit)note(g,'Water flows! Reach the blue arch.');
+          }
+          if(a.i.team||a.pet===0)g.flash=g.t+2;
+          g.score=g.beam.length-2;g.sub=g.lit?'Arch open':'Chamber '+g.n+'  ·  '+g.score+' reflections';
+        }else{
+          if(a.i.team&&a.teamAt<g.t){g.decoy=g.t+2.1;a.teamAt=g.t+6;api.bell(1);note(g,'The guards look away!');}
+          a.hidden=hides.some(m=>dist(a,m)<(a.pet===3?63:44));
+          if(!g.lit&&dist(a,g.key)<35){g.lit=true;g.score++;burst(g,a.x,a.y);note(g,'Key found! Reach the arch.');}
+          for(const b of g.guards){
+            const sight=Math.cos(Math.atan2(a.y-b.y,a.x-b.x)-b.angle);
+            if(!a.hidden&&a.grace<g.t&&dist(a,b)<(data.quiet?77:122)&&sight>.93){
+              a.grace=g.t+2.2;g.miss++;api.sfx('land');note(g,data.quiet?'Seen • Try a blue tile':'Spotted! Try a decoy or hide in blue.');
+              if(!data.quiet){const h=hides.filter(h=>h.x<a.x&&h.x<700).at(-1);a.x=h?.x||93;a.y=h?.y||350;}
+              break;
+            }
+          }
+          g.sub=g.lit?'Key found':'Key needed • '+(data.quiet?'Gentle':'Standard');
+        }
+        if(g.lit&&dist(a,g.exit)<42)return finish(g);
+      }
+    }
+    function drawRoom(g){
+      const dark=g.id==='dark';
+      wash('#122536','#386076');
+      for(let j=0;j<8;j++)for(let i=0;i<17;i++)rect(26+i*54,68+j*47,52,45,['#24495b','#204151','#244657'][(i*j+g.n)%3],5);
+      for(const w of g.walls){
+        rect(w.x,w.y,w.w,w.h,ink,4);for(let y=w.y;y<w.y+w.h-18;y+=27)rect(w.x+1,y,w.w-2,24,'#688199',4);
+      }
+      if(dark){
+        for(const h of hides){oval(h.x,h.y,44,36,'#2d85bc');text('HIDE',h.x,h.y+4,14);}
+        if(!g.lit){jewel(g.key.x,g.key.y,22);if(g.team.some(a=>a.pet===0))text('KEY',748,330);}
+        for(const b of g.guards||[]){
+          c.fillStyle='#ffdf7766';c.beginPath();c.moveTo(b.x,b.y);c.arc(b.x,b.y,data.quiet?77:122,b.angle-.38,b.angle+.38);c.fill();
+          doll({...b,color:'#954257'},b.x,b.y,.77,'worry');oval(b.x,b.y,7,7,gold);
+        }
+      }else{
+        for(let i=1;i<g.beam.length;i++)line(...g.beam[i-1],...g.beam[i],g.lit?mint:gold,5);
+        for(const m of g.mirrors){
+          oval(m.x,m.y,26,26,ink);const d=m.slash?-15:15;
+          line(m.x-15,m.y-d,m.x+15,m.y+d,ivory,7);
+          if(g.team.some(a=>dist(a,m)<57))text('USE',m.x,m.y+41,14,gold);
+        }
+        if(g.flash>g.t&&!g.lit){const p=g.beam.at(-2);text('TURN',p[0],p[1]-33,14,mint);}
+      }
+      rect(835,193,58,76,g.lit?mint:'#448bb7',22);text(g.lit?'GO':'◆',864,242,18,ink);
+      for(const a of g.team)doll(a,a.x,a.y,.82);
+    }
+    // Cooperative stampede and splash games share movement, but never harm a sibling.
+    function initArena(g){
+      g.target=g.id==='herd'?4+g.n:5+g.n;
+      g.limit=70+g.n*4;g.ramp=0;g.next=0;g.shots=[];g.wave=0;
+      g.team.forEach((a,j)=>{a.x=320+j*84;a.y=275;});
+      if(g.id==='splash'){
+        g.points=Array.from({length:g.n===2?4:6},(_,i)=>({x:160+(i%3)*310,y:i<3?155:374,cd:0}));
+        g.prompt='Move near a target and press Use • Jump ripples • Team refills';
+      }else g.prompt='Use near a runner to guide it to the gate • Team builds a ramp';
+    }
+    function arena(g,dt){
+      const herd=g.id==='herd',n=g.n,t=g.t;
+      if(herd&&t>=g.next){
+        g.next=t+2.72-n*.22;
+        g.items.push({x:23,y:124+(Math.floor(t*3)*73+n*26)%254,goal:[157,350][(g.items.length+Math.floor(t))%2],guided:false});
+      }
+      if(!herd){
+        g.wave=(t*(68+n*16))%1020-32;
+        if(n===2)g.active=Math.floor(t/3)%4;
+        if(n===3||n===4)g.points.forEach((p,j)=>{p.x=176+j%3*300+Math.sin(t*1.5+j)*115;p.y=(j<3?156:354)+Math.cos(t+j)*44;});
+        if(n===5&&t>=g.next){g.next=t+1.35;g.points.push({x:68,y:114+(t*133)%280,cd:0});}
+        if(n===5)for(const p of g.points){p.x+=dt*103;if(p.x>905)p.x=68;}
+        g.points=g.points.filter(p=>!p.done);
+      }
+      for(const a of g.team){
+        walk2(a,dt,[],a.slow>t?98:245);
+        if(a.i.jumpP&&!(a.air>t))a.air=t+.65;
+        if(a.i.team&&a.teamAt<=t){
+          a.teamAt=t+4.4;
+          if(herd){g.ramp=t+2.5;note(g,'Ramp up • Every lane is safe!');}
+          else{g.team.forEach(b=>{b.water=5;b.safe=t+1.6;});note(g,'Tanks full • Shared shield');}
+          api.bell(0);
+        }
+        if(herd){
+          const b=g.items.slice().sort((l,r)=>dist(l,a)-dist(r,a)).find(b=>!b.guided&&dist(a,b)<155);
+          if(a.i.act&&b){b.guided=true;api.bell(2);burst(g,b.x,b.y,mint);}
+          if(b&&dist(a,b)<38&&!b.guided&&!(a.air>t))a.slow=t+.3;
+        }else{
+          if(Math.abs(a.x-g.wave)<14&&!(a.air>t||a.safe>t)&&n>=3){a.slow=t+.4;a.safe=t+.95;a.water=Math.max(0,a.water-1);}
+          a.water=Math.min(5,a.water+dt*.68);
+          if(a.i.act&&a.cd<t&&a.water>=1){
+            const b=g.points.filter((p,j)=>p.cd<=t&&!p.done&&(n!==2||g.active===j)).sort((l,r)=>dist(l,a)-dist(r,a))[0];
+            if(!b||dist(a,b)>226){note(g,'Move closer to the colored target');continue;}
+            a.water--;a.cd=t+.29;g.score++;b.cd=t+2;g.shots.push({x:a.x,y:a.y,X:b.x,Y:b.y,end:t+.25});
+            if(n===5)b.done=true;
+            burst(g,b.x,b.y,'#76deff');
+          }
+        }
+      }
+      if(herd){
+        for(const b of g.items){
+          b.x+=dt*(91+n*19);
+          if(b.guided)b.y+=(b.goal-b.y)*Math.min(1,dt*5);
+          if(b.x>869){
+            if(g.ramp>t||Math.abs(b.y-b.goal)<29){g.score++;burst(g,860,b.y);}else g.miss++;
+          }
+        }
+        g.items=g.items.filter(b=>b.x<=869);
+      }
+      g.shots=g.shots.filter(b=>b.end>t);
+      g.sub=(herd?'Herd '+n:waterModes[n-1])+' · '+g.score+'/'+g.target+' · '+Math.ceil(g.limit-t)+'s';
+      if(g.score>=g.target||t>g.limit)finish(g,g.score>=g.target);
+    }
+    function drawArena(g){
+      const herd=g.id==='herd';
+      wash(herd?'#417666':'#158ca4',herd?'#aaca6d':'#67d7d7');
+      for(let j=0;j<70;j++){
+        const x=(j*157)%960,y=54+j*107%394;
+        line(x,y,x+(herd?6:29),y-(herd?8:0),'#fffccd33',4);
+      }
+      if(herd){
+        for(let y=84;y<430;y+=16)if(Math.abs(y-157)>35&&Math.abs(y-350)>35)rect(878,y,16,14,g.ramp>g.t?mint:'#804a2c',3);
+        for(const y of [157,350])text('→',881,y,33,gold);
+        for(const b of g.items){
+          line(b.x,b.y,858,b.goal,'#ffffff55',2);beast(b.x,b.y,.89,5);
+          text(b.guided?'✓':'♪',b.x,b.y-58,26,b.guided?mint:gold);
+        }
+      }else{
+        if(g.n>=3)line(g.wave,65,g.wave,436,'#e0f7ff99',16);
+        g.points.forEach((b,j)=>{
+          const on=b.cd<=g.t&&(g.n!==2||j===g.active);
+          oval(b.x,b.y,38,25,on?ivory:'#32657a');
+          const col=on?[null,'#ff823f','#39bdff','#ff564e','#bd5bea','#444984'][g.n]:ink;
+          oval(b.x,b.y-5,28,25,col);
+          if(g.n===1&&on)poly(gold,b.x-18,b.y,b.x+9,b.y-51,b.x+13,b.y);
+          if(g.n===4&&on)doll({color:col},b.x,b.y,.73);
+          if(g.n===2&&on)for(const d of [-1,0,1])line(b.x,b.y,b.x+d*12,b.y-39,mint,4);
+          if(on)jewel(b.x,b.y,11);
+        });
+        for(const b of g.shots)line(b.x,b.y-20,b.X,b.Y,ivory,7);
+      }
+      for(const a of g.team){
+        doll(a,a.x,a.y-(a.air>g.t?29:0));
+        if(!herd){rect(a.x-23,a.y+4,46,6,ink);rect(a.x-23,a.y+4,a.water*9.2,6,mint);}
+      }
+    }
+    // Construction puzzle: fill an outline with rotatable stone pairs. Each
+    // blueprint is made from adjacent pairs so it is solvable without luck.
+    function initStones(g){
+      g.turn=0;g.board=0;g.filled=new Set();g.target=new Set();g.history=[];
+      const heights=[[2,2,2,2],[4,2,2,4],[4,4,2,2,4,4],[6,4,2,2,4,6],[6,4,6,6,4,6]];
+      const h=heights[Math.min(4,g.n-1)];
+      h.forEach((n,j)=>{for(let k=0;k<n;k++)g.target.add(j+Math.floor((8-h.length)/2)+8*k);});
+      g.prompt='Left / right • Use turns • Jump drops • Team undoes one stone';
+      newPair(g);
+    }
+    function newPair(g){g.col=3;g.vertical=false;g.drop=0;g.repeat=0;}
+    function landing(g){
+      const w=g.vertical?1:2;
+      for(let y=7;y>=0;y--){
+        const p=y*8+g.col;
+        if(y===0||Array.from({length:w},(_,i)=>g.filled.has(p-8+i)).some(Boolean))return [p,p+(g.vertical?8:1)];
+      }
+    }
+    function stones(g,dt){
+      const active=g.team.filter(a=>!S.players[a.slot].lostSaid);
+      if(!active.length)return;
+      const a=active[g.turn%active.length],i=a.i;
+      g.sub='P'+(a.slot+1)+' builds   ·   '+g.filled.size+'/'+g.target.size+(g.n===6?'   Round '+(g.board+1):'');
+      if(i.team&&g.history.length){
+        for(const k of g.history.pop())g.filled.delete(k);
+        g.turn=Math.max(0,g.turn-1);g.score=Math.max(0,g.score-1);newPair(g);return;
+      }
+      if(i.act){g.vertical=!g.vertical;g.col=Math.min(g.col,g.vertical?7:6);}
+      if(i.left||i.right||Math.abs(i.mx)>.45&&g.repeat<=g.t){
+        g.col=clamp(g.col+(i.left||i.mx<0?-1:1),0,g.vertical?7:6);g.repeat=g.t+.2;
+      }
+      g.drop+=dt*(i.mz>.4?3:1)/(Math.max(1.8,8-g.n*.65-g.board*.12));
+      if(i.jumpP||g.drop>=1){
+        const pair=landing(g);
+        if(!pair.every(k=>g.target.has(k)&&!g.filled.has(k))){
+          note(g,'Try a gold column • Use turns the stone');g.drop=0;return;
+        }
+        pair.forEach(k=>g.filled.add(k));g.history.push(pair);g.score++;g.turn++;newPair(g);api.bell(g.score%3);
+        if(g.filled.size===g.target.size){
+          if(g.n!==6)return finish(g);
+          g.board++;g.filled.clear();g.history=[];note(g,'Workshop '+(g.board+1)+' • Faster!');
+          if(g.board%2===1){g.target.delete(5*8+1);g.target.delete(4*8+1);}
+          else{g.target.add(5*8+1);g.target.add(4*8+1);}
+        }
+      }
+    }
+    function drawStones(g){
+      landscape(g,0,true);rect(303,59,354,385,ink,17);
+      const stone=(k,col,edge)=>{const x=320+k%8*40,y=398-Math.floor(k/8)*40;
+        rect(x,y,38,38,col,6);rect(x+4,y+3,29,4,edge,2);};
+      for(let i=0;i<64;i++)stone(i,g.filled.has(i)?'#c58651':g.target.has(i)?'#786035':'#223e56',g.target.has(i)?gold:'#315168');
+      const goal=landing(g);
+      for(const k of goal)if(k<64)stone(k,g.target.has(k)?'#477f75':'#673542',mint);
+      const at=goal[0]+8*Math.round((7-Math.floor(goal[0]/8))*(1-g.drop));
+      for(const k of [at,at+(g.vertical?8:1)])stone(k,'#46b2c0',ivory);
+      for(const [i,a] of g.team.entries())doll(a,145+i%2*76,248+Math.floor(i/2)*108,1.3);
+      text('BLUEPRINT',797,185,21,gold);text('Fill the gold spaces',797,223,17);text('Mint marks the landing',797,251,16);
+    }
+    // Short reenactments. Supporting gestures are game cues. Player actions
+    // never determine a miracle, someone's death, or the outcome of Scripture.
+    const plays=[
+      {chapter:'2-6',title:'I am Joseph',ref:'Genesis 45:1–15',cast:['Joseph','Benjamin','Judah','Brother'],
+        lines:['Joseph could no longer hold back his tears. He sent his attendants out.','Joseph told his brothers who he was. They were afraid. He called them closer.','Joseph wept as he embraced Benjamin. He kissed all his brothers and wept over them.'],
+        tasks:['Go to the curtain and Use to send the attendants out','Walk to your brothers and Use to tell them who you are','Meet Benjamin • Use to embrace him'],
+        ending:'His brothers finally spoke with him. Joseph sent for his father and promised to provide for them during the famine.'},
+      {chapter:'3-5',title:'Hold up his hands',ref:'Exodus 17:8–16',cast:['Moses','Aaron','Hur','Helper'],
+        lines:['Amalek attacked Israel. Joshua went to fight. Moses, Aaron and Hur climbed the hill.','As Moses grew tired, Aaron and Hur put a stone under him to sit on.','Aaron and Hur supported his hands, one on each side, until sunset.'],
+        tasks:['Climb right to the ridge • Jump over rocks','Move the stone toward Moses • Use beside him','Tap Use as each hand tires • Partners can support either side'],
+        ending:'Joshua defeated Amalek. Moses built an altar and called it The LORD Is My Banner.'},
+      {chapter:'4-4',title:'Beyond the arrows',ref:'1 Samuel 20:18–42',cast:['David','Jonathan','Boy','Helper'],
+        lines:['Saul wanted David dead. Jonathan had arranged a signal. David hid in the field.','Jonathan shot beyond the boy and called that the arrow was farther away. David had to flee.','After the boy left, David came out. The friends wept and said goodbye.'],
+        tasks:['Move David behind the rock • Use to hide','Jonathan • Use when the arrow points past the boy','Walk to your friend and Use to say goodbye'],
+        ending:'Jonathan sent David away in peace. They had made a promise before the LORD that included their families.'},
+      {chapter:'5-7',title:'Before the king',ref:'Esther 4:11–17 and 5:1–8',cast:['Esther','Maid','Attendant','Helper'],
+        lines:['Esther asked for a three-day fast. Going before the king uninvited could cost her life.','On the third day she entered the inner court. The king saw her and held out his golden scepter.','Esther invited the king and Haman to a banquet, then asked them to come again the next day.'],
+        tasks:['Walk to the palace gates • Use to put on the royal robes','Wait for the scepter to extend • Walk up and Use to touch its tip','Go to the banquet • Use to invite both guests again'],
+        ending:'At the second banquet Esther named Haman and begged for her people’s lives. Haman was executed. A later decree allowed the Jews to defend themselves. Esther 7–8.'},
+      {chapter:'8-5',title:'Who is knocking?',ref:'Acts 12:5–17',cast:['Peter','Rhoda','Believer','Helper'],
+        lines:['An angel led Peter out of prison. The iron gate opened by itself. After the angel left, Peter went to Mary’s house.','Rhoda recognized Peter’s voice. She was so glad that she ran inside without opening the gate!','They did not believe Rhoda. Peter kept knocking until they opened the gate.'],
+        tasks:['Walk to the house and Use to knock','Rhoda • Run back to the people praying • Use to tell them','Peter • Tap Use to knock again • Rhoda can open the gate'],
+        ending:'They were astonished. Peter motioned for quiet and told them how the Lord had brought him out.'},
+      {chapter:'8-8',title:'All the way to shore',ref:'Acts 27:21–44',cast:['Paul','Sailor','Soldier','Passenger'],
+        lines:['Paul told the crew to take courage. God had promised that everyone aboard would survive, though the ship would be lost.','At daybreak Paul gave thanks to God and broke bread. The others took courage and ate too.','The ship ran aground. The stern broke apart. Some swam. Others held on to planks or pieces of the ship.'],
+        tasks:['Move across the rolling deck • Use to encourage the crew','Meet the crew at the bread • Use to give thanks and break it','Steer right to shore • Jump the waves on the floating planks'],
+        ending:'All 276 people reached land safely. The island was Malta. The people there welcomed them and built a fire. Acts 28:1–2.'}
+    ];
+    function bio(j){
+      const s=stories[j];
+      panel(s[0],s.slice(1).reduce((a,v,i)=>a+(i%2?'  ':'\n\n')+v,'').trim(),
+        [['Play as '+s[0],()=>start('story',j+1)],['Read to me',()=>Speech.say(s.slice(1).join('. '))],['Back',stage]],stage);
+    }
+    function initPlay(g){
+      const p=g.play=plays[g.n-1];
+      g.title=p.title;g.scene=-1;g.knocks=0;g.left=g.right=0;g.stone=213;
+      g.team.forEach((a,j)=>{a.x=[97,740,819,877][j];a.y=372;a.jump=0;});
+      if(g.n===2||g.n===6||g.n===4)g.team.forEach((a,j)=>a.x=168-j*34);
+      if(g.n===3)g.team[0].x=810;
+      if(g.n===5&&g.team[1])g.team[1].x=554;
+      advance(g);
+    }
+    function advance(g){
+      if(++g.scene===3){g.scene=2;return finish(g);}
+      const p=g.play;
+      g.at=g.t;g.until=0;g.sub=p.ref;g.prompt=p.tasks[g.scene];
+      g.hint=p.lines[g.scene]+' '+g.prompt;
+      if(Speech.on())Speech.say(p.lines[g.scene]);
+      const rootHz=[196,220,247,262,294,330][g.n-1];
+      if(channelVolume('music'))[1,1.25,1.5].forEach((v,i)=>Audio.tone(rootHz*v,.21,'triangle',.047,null,i*.14,'music'));
+    }
+    function storyTick(g,dt){
+      const n=g.n,j=g.scene,age=g.t-g.at,actors=g.team.filter(a=>!S.players[a.slot].lostSaid);
+      if(!actors.length)return;
+      const a=actors[0],b=actors[1],near=(a,x,r=58)=>Math.abs(a.x-x)<r;
+      const action=q=>q.i.act&&age>.23;
+      const solo=actors.length===1;
+      const lead=(j===1&&(n===3||n===5))?(b||a):a;
+      const role=g.play.cast[j===1&&(n===3||n===5)?1:0];
+      const help=actors.some(q=>q!==lead&&(q.i.team||q.i.act));
+      if(help){g.help=g.t+2;g.score++;}
+      g.player=lead.slot;g.role=role;
+      if(solo&&j===1&&n===3&&age<.04)a.x=150;
+      if(solo&&j===1&&n===5&&age<.04)a.x=519;
+      if(solo&&j===2&&age<.04){if(n===3)a.x=726;if(n===5)a.x=435;}
+      for(const q of actors){
+        q.moving=Math.abs(q.i.mx)>.1;
+        if(q.i.jumpP&&q.jump<=0)q.jump=.69;
+        q.jump=Math.max(0,(q.jump||0)-dt);
+        const dx=dt*q.i.mx*(g.help>g.t?303:241);
+        if(n===3&&j===1&&q===a&&!solo)continue;
+        q.x=clamp(q.x+dx,60,903);
+        if(n===4&&j===1)q.x=Math.min(q.x,age<1.5?570:730);
+        if(n===5&&j<2)q.x=q===a&&!(solo&&j===1)?Math.min(q.x,436):Math.max(516,q.x);
+        if(n===6&&j===2){
+          const wave=900-(age*176)%850;
+          if(near(q,wave,22)&&!q.jump&&q.grace<g.t){
+            q.grace=g.t+1;q.x=Math.max(64,q.x-48);note(g,'Jump as the white water reaches you',.85);
+          }
+        }
+      }
+      g.prompt=g.play.tasks[j];
+      if(n===1){
+        if(j===2&&b&&age>2&&Math.abs(b.i.mx)<.1)b.x+=clamp(a.x-b.x,-1,1)*dt*65;
+        if(j===0&&near(a,351)&&action(a))return advance(g);
+        if(j===1&&near(a,564)&&action(a))return advance(g);
+        if(j===2){
+          if(b&&g.help>g.t)b.x+=(a.x-b.x)*dt*5;
+          if(near(a,b?.x??739,72)&&(action(a)||b&&action(b)))return advance(g);
+        }
+      }
+      if(n===2){
+        if(j===2){
+          a.x=655;
+          if(b)b.x=598;
+          if(actors[2])actors[2].x=712;
+        }
+        if(j===0){
+          if(a.x>344&&a.x<383&&!a.jump)a.x=344;
+          if(a.x>491&&a.x<534&&!a.jump)a.x=491;
+          if(a.x>668)return advance(g);
+        }
+        if(j===1){
+          const p=b||a;
+          if(!b)g.stone=Math.max(g.stone,Math.min(638,213+age*105));
+          else if(p.x<g.stone+65&&p.x>g.stone-78)g.stone=clamp(g.stone+Math.max(0,p.i.mx)*dt*260,213,638);
+          if(b&&age>2.25)g.stone=Math.min(638,g.stone+dt*116);
+          if(action(a)&&near(a,659)&&g.stone>=570){g.stone=638;return advance(g);}
+          if(g.stone>=585&&action(p)){g.stone=638;return advance(g);}
+        }
+        if(j===2){
+          g.left=Math.max(0,g.left-dt*.31);g.right=Math.max(0,g.right-dt*.32);
+          for(const q of actors)if(action(q)||q.i.team){
+            if(q===a||q===b)g.left=1;
+            if(q!==b||actors.length===2)g.right=1;
+            api.bell(q.slot%3);
+          }
+          if(g.left&&g.right)g.work=(g.work||0)+dt;
+          if(g.work>4.2)return advance(g);
+        }
+      }
+      if(n===3){
+        if(j===0&&near(a,727)&&action(a))return advance(g);
+        if(j===1){
+          g.arrow=450+260*Math.sin(age*(S.gentleMotion?1.4:2.8));
+          if(action(lead)){
+            if(g.arrow>550||age>8){g.shotAt=g.t;return advance(g);}
+            note(g,'Wait until the marker passes the boy',.8);
+          }
+        }
+        if(j===2&&near(a,b?.x??201,76)&&(action(a)||b&&action(b)))return advance(g);
+      }
+      if(n===4){
+        if(j===0&&near(a,390)&&action(a))return advance(g);
+        if(j===1&&near(a,710,68)&&action(a)&&age>=1.5)return advance(g);
+        if(j===2&&near(a,326)&&action(a))return advance(g);
+      }
+      if(n===5){
+        if(j===0&&near(a,431)&&action(a))return advance(g);
+        if(j===1&&near(lead,810)&&action(lead))return advance(g);
+        if(j===2&&age>.24){
+          if(near(a,430)&&action(a)){g.knocks++;api.sfx('block');}
+          if(g.knocks>=3||g.knocks&&b&&near(b,531)&&action(b))return advance(g);
+        }
+      }
+      if(n===6){
+        if(j===0&&near(a,726)&&action(a))return advance(g);
+        if(j===1&&near(a,254)&&action(a)){for(const [k,q] of actors.entries())q.x=110+k*31;return advance(g);}
+        if(j===2&&a.x>836)return advance(g);
+      }
+      g.target=[[351,564,b?.x??739],[676,659,655],[727,lead.x,b?.x??201],[390,710,326],[431,810,430],[726,254,838]][n-1][j];
+    }
+    function drawStory(g){
+      const j=g.scene,n=g.n,age=g.t-g.at,night=n===5||n===6&&j===0;
+      const players=g.team.filter(a=>!S.players[a.slot].lostSaid),second=players[1];
+      if(!players.length){text('Reconnect a controller',480,250,25);return;}
+      const npc=(x,name,color='#944562',y=366)=>{doll({color,beard:!['Rhoda','Boy'].includes(name)},x,y,1.13,j===1?'sad':'joy');text(name,x,y-69,16,ivory);};
+      const gate=(x,col)=>{rect(x-61,199,122,180,'#4f3243',54);rect(x-53,211,106,168,col,49);for(const d of [-1,1])rect(x+d*53-6,252,12,126,gold);};
+      landscape(g,0,night);
+      rect(0,375,960,165,n===6?'#2184a2':'#965e41');
+      if(n===1||n===4){
+        for(let k=0;k<7;k++){rect(5+k*150,139,36,236,'#d79e67');rect(k*150,146,48,16,gold);}
+        gate(n===1?351:390,'#713e56');
+      }
+      if(n===1){
+        if(!j){npc(308,'Attendant');npc(409,'Attendant');}
+        if(!second)npc(739,'Benjamin','#297772');
+        if(players.length<3)npc(847,'Judah','#b97f34');
+        if(j===2)text('♥',730,256,32,gold);
+      }else if(n===2){
+        if(!j)for(const x of [364,512])oval(x,368,21,18,'#4e5362');
+        if(j>0)oval(g.stone,358,45,26,'#5b5661');
+        if(j===2){
+          oval(805,180+Math.min(1,(g.work||0)/4.2)*180,46,46,'#ffb254');
+          for(const d of [-1,1]){
+            const x=players[0].x,v=d<0?g.left:g.right;
+            line(x,343,x+d*41,340-v*59,'#de9865',9);
+            if(!players[d<0?1:2])npc(x+d*47,d<0?'Aaron':'Hur','#657342');
+          }
+        }
+      }else if(n===3){
+        if(!second&&j!==1)npc(201,'Jonathan');
+        if(j===1){
+          if(players.length<3)npc(484,'Boy','#407768');
+          line(167,216,764,216,ivory);line(551,216,764,216,mint,13);jewel(g.arrow||450,216,15);
+          text('Beyond the boy',655,196,17,ink);
+        }
+        oval(727,365,60,47,'#65576b');
+        if(j===2&&age<1)line(148+age*525,229,201+age*525,229,gold,5);
+      }else if(n===4){
+        npc(819,'King','#954664');poly(gold,801,308,803,285,817,298,829,283,837,308);
+        if(j===1){const x=805-103*clamp((age-.5),0,1);line(808,347,x,329,gold,7);oval(x,329,9,9,gold);}
+        if(j===2){npc(215,'Haman','#463348');rect(259,325,143,37,'#7d3646');for(let i=0;i<4;i++)oval(278+i*34,322,13,8,gold);}
+      }else if(n===5){
+        gate(480,g.knocks>=3?'#26515f':'#895134');
+        if(j===1&&!second)npc(425,'Peter');
+        if(j!==1&&!second)npc(549,'Rhoda','#397a76');
+        if(players.length<3)npc(869,'Believer');
+        if(j===2)text('Knock! '.repeat(g.knocks),477,181,20,gold);
+      }else{
+        if(j!==2){
+          rect(40,370,854,48,'#7e4c35',22);line(509,369,509,151,'#72432a',12);poly(ivory,518,155,518,305,749,305);
+          if(j===1)oval(254,375,30,15,gold);if(!second)npc(779,'Sailor');
+        }else{
+          for(let i=0;i<13;i++)oval(i*81,390+Math.sin(age*4+i)*9,54,26,'#329dba');
+          oval(941,396,126,51,'#f0c07b');oval(900-(age*176)%850,368,29,26,ivory);
+          for(const q of players)rect(q.x-29,373,61,8,'#81432b');
+        }
+      }
+      for(const [i,a] of players.entries()){
+        const name=i===0?(players.length===1&&j===1&&(n===3||n===5)?g.play.cast[1]:g.play.cast[0]):g.play.cast[i];
+        if(n===3&&j===1&&i===0&&second)continue;
+        const y=373-Math.sin((a.jump||0)*Math.PI/.69)*81;
+        doll({...a,beard:i===0&&n!==4&&name!=='Rhoda',color:i===0&&n===4&&j>0?'#c456ac':a.color},a.x,y,1.22,j===1?'sad':'joy');
+        rect(a.x-48,y+7,96,24,ink,9);text(name,a.x,y+24,14,a.color);
+      }
+      if(g.target&&!(n===3&&j===1))jewel(g.target,256,13,mint);
+      rect(49,68,862,78,'#152535f2',17);
+      const words=g.play.lines[j].split(' '),lines=[''];
+      for(const w of words){if(lines.at(-1).length+w.length>76)lines.push('');lines[lines.length-1]+=w+' ';}
+      lines.forEach((l,i)=>text(l,480,99+i*25,18));
+      text('P'+((g.player??players[0]?.slot??0)+1)+' · '+(g.role||g.title)+'   /   Extra helpers are for our game',480,432,16,ivory);
+    }
+    return {install,walk,open,close,tick,get active(){return !!root;},get state(){return game;}};
+  })();
 
   // test hooks (used by the automated checker, harmless in the browser)
   SQ._frame = frame;

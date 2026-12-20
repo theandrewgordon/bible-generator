@@ -159,7 +159,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
     id:'outing-'+key,world:camp?'Family campsite':game?'Family games':'Secret trails',
     title:camp?'Evening by the fire':game?game[1]:cup?'Keepsake Cup':chapter.name,
     excursion:camp?'camp':game?'game':'trail',key,
-    spawn:[0,20],bounds:{minX:camp?-41:-22,maxX:22,minZ:-32,maxZ:26},time:camp||key==='treasure'?'sunset':'day',
+    spawn:[0,20],bounds:{minX:camp?-41:-22,maxX:camp&&window.SQ_BUILD?.edition!=='demo'?57:22,minZ:-32,maxZ:26},time:camp||key==='treasure'?'sunset':'day',
     startMessage:camp?(query.get('nest')==='1'?null:'Meet Pip at the blue perch!'):game?game[3]:'Follow the ribbons. Find three lights to open the room.',
     tasks:camp?[]:[{id:'outing',label:game?game[1]:'Find three lights and the keepsake',total:4}],
     ending:{message:game?'The whole team shares this finish.':'Every keepsake lights a new bead by the fire.'},
@@ -169,6 +169,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         if(Math.abs(x)>8.75||z< -7.5||z>10)return 0x83af60;
         return Math.floor((z+7.5)/2.5)%2?0x52a16d:0x63af74;
       }
+      if(camp&&x>18)return Math.abs(z-4)<2.3||Math.abs(z-19)<1.8||Math.abs(z+11)<1.8||Math.abs(x-39)<2.2?0xe6ba79:0x7eae69;
       if(camp&&x< -12&&z>0)return Math.abs(z-15)<1.5||Math.abs(x+29)<1.4||Math.abs(z-8)<1?0xe2b878:0x749f64;
       if(camp)return Math.hypot(x,z-4)<6||Math.abs(x)<2.5||Math.abs(z-4)<2.5?0xd5ab6c:0x749f64;
       if(state.theme==='reef')return Math.abs(x)<10?0x9ebfb9:0x287794;

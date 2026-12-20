@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "44e8939ddd99b447121315d00b507e051502b19ef52906a994139d25c0e72350",
+  "engineSha256": "cd793ff767e5c0c9082b1758786ef7766cf0e613be7cf0901851205b31ccb281",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -3647,42 +3647,49 @@
           "title": "Measure enough for each tent",
           "text": "Day by day they gathered as much as each person needed. In the heat of the sun the manna melted. Moses told them to keep none overnight.",
           "ref": "",
-          "passage": "Exodus 16:19–30; 17:1–7",
+          "passage": "Exodus 16:19–30 and 17:1–16",
           "kind": "narration"
         },
         "7ad46892658b9c56": {
           "title": "Open the covered dish",
           "text": "Some ignored Moses and kept food until morning. Look at what happened.",
           "ref": "",
-          "passage": "Exodus 16:19–30; 17:1–7",
+          "passage": "Exodus 16:19–30 and 17:1–16",
           "kind": "narration"
         },
         "3baf618f94928f12": {
           "title": "Prepare for the seventh day",
           "text": "On the sixth day the leaders found everyone had gathered twice as much. This time Moses told them to keep what was left.",
           "ref": "",
-          "passage": "Exodus 16:19–30; 17:1–7",
+          "passage": "Exodus 16:19–30 and 17:1–16",
           "kind": "narration"
         },
         "59a74d3a72e15e2d": {
           "title": "Look outside the tent",
           "text": "The seventh day was a Sabbath to the LORD. Some went out looking for manna. They found none.",
           "ref": "",
-          "passage": "Exodus 16:19–30; 17:1–7",
+          "passage": "Exodus 16:19–30 and 17:1–16",
           "kind": "narration"
         },
         "600abb5c4cf34f42": {
           "title": "Hear the people at Rephidim",
           "text": "At Rephidim there was no water. The people quarreled with Moses and feared that their families and livestock would die of thirst.",
           "ref": "",
-          "passage": "Exodus 16:19–30; 17:1–7",
+          "passage": "Exodus 16:19–30 and 17:1–16",
           "kind": "narration"
         },
         "ff857518217618c6": {
           "title": "Go to the rock with the elders",
           "text": "The LORD told Moses to take the elders and his rod to the rock at Horeb. Moses struck the rock in their sight. God gave them water.",
           "ref": "",
-          "passage": "Exodus 16:19–30; 17:1–7",
+          "passage": "Exodus 16:19–30 and 17:1–16",
+          "kind": "narration"
+        },
+        "05a35fa1770a2b3c": {
+          "title": "Stand with Moses until sunset",
+          "text": "At Rephidim Amalek attacked Israel. Joshua fought below while Moses, Aaron and Hur climbed the hill. Moses carried the staff of God.",
+          "ref": "",
+          "passage": "Exodus 16:19–30 and 17:1–16",
           "kind": "narration"
         },
         "f6ec340dcf4c7179": {
