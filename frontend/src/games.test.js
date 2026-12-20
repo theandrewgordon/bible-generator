@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pageBundle } from './test-bundle.js';
+import { pageBundle, waitForMount } from './test-bundle.js';
 import { JSDOM } from 'jsdom';
 const settle=()=>new Promise(resolve=>setTimeout(resolve,35));
 function setup(){
@@ -16,7 +16,8 @@ const click=(d,text)=>[...d.querySelectorAll('button')].find(b=>b.textContent===
 test('review is explicit and revoked after edits, topic changes, and word removals',async()=>{
  const dom=setup(),w=dom.window,d=w.document;
  try{
-  load(w);await settle();assert.equal(d.getElementById('createGameBtn').disabled,true);
+  load(w);await waitForMount(()=>d.getElementById('createGameBtn').hasAttribute('aria-disabled'));
+  assert.equal(d.getElementById('createGameBtn').disabled,true);
   d.getElementById('confirmWords').click();await settle();assert.equal(d.getElementById('createGameBtn').disabled,false);
   const version=d.getElementById('version');version.value='kjv';version.dispatchEvent(new w.Event('change',{bubbles:true}));await settle();
   assert.equal(d.getElementById('confirmWords').checked,false);assert.equal(d.getElementById('createGameBtn').disabled,true);

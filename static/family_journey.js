@@ -15,6 +15,7 @@ const FamilyJourney = (() => {
     "The empty tomb",
   ];
   const tasks = {
+    arcade: ["Family arcade", "Choose together."],
     sketch: [
       "Everybody draws",
       "Draw the answer on paper or trace it in the air together. Count to three and reveal!",
@@ -190,7 +191,7 @@ const FamilyJourney = (() => {
               .join(" ") +
             "</div>",
         );
-      if (phone && p.special === "telephone") GameInk.telephone(target, s);
+      if (phone && ["telephone", "sprint"].includes(p.special)) GameInk.telephone(target, s);
       if (!j.activity && !p.finale) {
         const row = document.createElement("div");
         row.className = "story-beat";
@@ -370,8 +371,9 @@ const FamilyJourney = (() => {
         phone,
       );
     }
+    if (a.kind === "arcade") FamilyStage.arcade(section, s, phone);
     if (j.voyage) mini(section, s, phone, seat);
-    if (tv && s.last_result.mode === "draw") {
+    if (tv && a.kind !== "arcade" && s.last_result.mode === "draw") {
       const art = target.querySelector(".draw-display-panel");
       if (art) section.append(art);
     }
@@ -486,6 +488,7 @@ const FamilyJourney = (() => {
           ),
           answers: j.memories,
           modes: j.played,
+          games: j.stage?.log || [],
           favorite: details.querySelector("select").value,
           note: details.querySelector("[maxlength]").value,
           art: details.querySelector("input").checked ? GameInk.pictures().map((p) => p.src) : [],

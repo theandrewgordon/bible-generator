@@ -531,7 +531,7 @@ def sitemap_xml():
     else:
         paths = [
             "/", "/about", "/start-here", "/families", "/churches", "/prepare", "/lesson-pack",
-            "/generate", "/browse", "/games", "/worship", "/verse-of-the-week",
+            "/generate", "/browse", "/verse-of-the-week",
             "/plus", "/terms", "/privacy", "/copyright",
         ]
         try:  # public collection pages (the same list /browse shows visitors)

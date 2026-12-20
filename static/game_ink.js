@@ -36,6 +36,34 @@ const GameInk = (() => {
     </div>`;
   }
 
+  // A fill stores its seed and palette index. Replaying the same earlier strokes
+  // on the fixed-size canvas also restores fills after undo or a reconnect.
+  function fill(ctx, line) {
+    const frame = ctx.getImageData(0, 0, 640, 420);
+    const pixels = new Uint32Array(frame.data.buffer),
+      stack = new Int32Array(pixels.length);
+    const seed = Math.min(639, line[2]) + 640 * Math.min(419, line[3]),
+      target = pixels[seed];
+    const rgb = parseInt(palette[line[1]].slice(1), 16);
+    const color = new Uint32Array(new Uint8Array([rgb >> 16, rgb >> 8, rgb, 255]).buffer)[0];
+    if (target === color) return;
+    let top = 0;
+    const push = (i) => {
+      if (pixels[i] === target) {
+        pixels[i] = color;
+        stack[top++] = i;
+      }
+    };
+    push(seed);
+    while (top) {
+      const i = stack[--top];
+      if (i % 640) push(i - 1);
+      if (i % 640 !== 639) push(i + 1);
+      if (i >= 640) push(i - 640);
+      if (i < 640 * 419) push(i + 640);
+    }
+    ctx.putImageData(frame, 0, 0);
+  }
   function paint(canvas, lines, base, limit = Infinity) {
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = palette[8];
@@ -44,6 +72,11 @@ const GameInk = (() => {
     ctx.lineCap = ctx.lineJoin = "round";
     for (const line of lines) {
       if (limit <= 0) break;
+      if (line[0] === 9) {
+        fill(ctx, line);
+        limit--;
+        continue;
+      }
       ctx.strokeStyle = palette[line[0]];
       ctx.lineWidth = sizes[line[1]];
       ctx.beginPath();
@@ -188,7 +221,8 @@ const GameInk = (() => {
         ...points.flatMap(([dx, dy]) => [clampX(x + dx), Math.max(0, Math.min(420, y + dy))]),
       ];
     }
-    let shape = null;
+    let shape = null,
+      bucket = null;
     const saved = await frame(turn).catch(() => null);
     if (!current()) return;
     if (!restored && saved) lines = saved.lines;
@@ -272,10 +306,23 @@ const GameInk = (() => {
         return b;
       };
       action("Grid", () => canvas.classList.toggle("grid-paper"));
-      let zoom = 1;
+      if (state.party.journey.stage && !mirror && twist !== "line") {
+        bucket = action("Fill", (b) => {
+          shape = null;
+          b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
+        });
+      }
+      let zoom = 1,
+        tx = 0,
+        ty = 0,
+        midX = 0,
+        midY = 0;
       const scale = (v) => {
         zoom = Math.min(2.5, Math.max(1, v));
-        canvas.style.transform = "scale(" + zoom + ")";
+        const clamp = (v, size) => Math.sign(v) * Math.min(Math.abs(v), (size * (zoom - 1)) / 2);
+        tx = clamp(tx, canvas.offsetWidth);
+        ty = clamp(ty, canvas.offsetHeight);
+        canvas.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + zoom + ")";
         canvas.classList.toggle("zoom-art", zoom > 1);
       };
       action("Zoom", () => scale(zoom === 1 ? 1.5 : 1));
@@ -291,12 +338,16 @@ const GameInk = (() => {
           renderTools();
           changed();
         }
+        midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - tx;
+        midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - ty;
         distance = span(e);
         startScale = zoom;
       };
       canvas.ontouchmove = (e) => {
         if (e.touches.length === 2 && distance) {
           e.preventDefault();
+          tx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - midX;
+          ty = (e.touches[0].clientY + e.touches[1].clientY) / 2 - midY;
           scale((startScale * span(e)) / distance);
         }
       };
@@ -319,6 +370,29 @@ const GameInk = (() => {
         status.textContent = "Finish the missing lines, then add your clue";
         renderTools();
         changed();
+      }
+      if (twist === "sprint") {
+        const tasks = ["Circle", "Triangle", "Square"],
+          extras = ["Cat", "Flower", "Bicycle"];
+        const label = () =>
+          chain.length === 0
+            ? "1 · " + tasks[state.round_index % 3]
+            : chain.length === 1
+              ? "2 · " + extras[state.round_index % 3]
+              : "3 · Secret answer";
+        const b = action(label(), () => {
+          if (!lines.length || chain.length >= 2) return;
+          chain.push(lines);
+          lines = [];
+          redo = [];
+          base = null;
+          color = chain.length === 1 ? 2 : 5;
+          renderTools();
+          changed();
+          b.textContent = label();
+          b.disabled = chain.length === 2;
+        });
+        status.textContent = "Tap the task after each sketch";
       }
       if (twist === "mural") {
         let seat = 0;
@@ -418,6 +492,18 @@ const GameInk = (() => {
         status.textContent = "Stroke limit reached. Undo or clear.";
         return;
       }
+      if (bucket?.getAttribute("aria-pressed") === "true") {
+        bucket.setAttribute("aria-pressed", "false");
+        if (lines.filter((x) => x[0] === 9).length >= 4) {
+          status.textContent = "Four fills used · Undo to replace";
+          return;
+        }
+        lines.push([9, color, ...point(e)]);
+        redo = [];
+        renderTools();
+        changed();
+        return;
+      }
       if (shape) {
         lines.push(stamp(shape, ...point(e)));
         redo = [];
@@ -464,6 +550,7 @@ const GameInk = (() => {
         return;
       }
       if (d.stamp) {
+        bucket?.setAttribute("aria-pressed", "false");
         shape = shape === d.stamp ? null : d.stamp;
         panel
           .querySelectorAll("[data-stamp]")
@@ -521,6 +608,7 @@ const GameInk = (() => {
     if (!draft?.chain?.length || draft.turn !== state.round.turn) return;
     const strip = document.createElement("div");
     strip.className = "voyage-book";
+    if (state.party.special === "sprint" && draft.lines.length) draft.chain.push(draft.lines);
     for (const item of draft.chain) {
       if (typeof item === "string") {
         const label = document.createElement("strong");
@@ -532,7 +620,36 @@ const GameInk = (() => {
         strip.append(picture);
       }
     }
-    target.prepend(strip);
+    const download = document.createElement("button");
+    download.className = "quest-action";
+    download.textContent = state.party.special === "sprint" ? "Save speed sketches" : "Save telephone strip";
+    download.onclick = () => {
+      const sheet = Object.assign(document.createElement("canvas"), {
+        width: 680,
+        height: 90 + draft.chain.reduce((y, x) => y + (typeof x === "string" ? 74 : 430), 0),
+      });
+      const ctx = sheet.getContext("2d");
+      ctx.fillStyle = "#162b51";
+      ctx.fillRect(0, 0, sheet.width, sheet.height);
+      ctx.fillStyle = "#ffdc78";
+      ctx.font = "bold 30px system-ui";
+      ctx.fillText(state.last_result.answer, 22, 50, 620);
+      let y = 70;
+      for (const item of strip.children) {
+        if (item.tagName === "CANVAS") {
+          ctx.drawImage(item, 20, y);
+          y += 430;
+        } else {
+          ctx.fillText(item.textContent, 22, y + 42, 620);
+          y += 74;
+        }
+      }
+      const link = document.createElement("a");
+      link.download = "picture-telephone.png";
+      link.href = sheet.toDataURL();
+      link.click();
+    };
+    target.prepend(strip, download);
   }
   function restore(state) {
     if (!state.party?.festival) return;

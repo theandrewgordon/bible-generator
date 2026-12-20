@@ -3,6 +3,7 @@
 import re
 import time
 
+from . import family_stage as stage
 from . import family_trails as trails
 from . import family_voyage as voyage
 
@@ -387,6 +388,8 @@ def control(room, action, value):
     if not task:
         raise ValueError("This activity has finished.")
     kind = task["kind"]
+    if kind == "arcade" and value != "skip" and not stage.active(room)["closed"]:
+        raise ValueError("Let everyone choose first.")
     if action == "countdown":
         durations = {"freeze": 6, "find": 15, "sketch": 20}
         if not room.get("voyage") or kind not in durations:
@@ -460,6 +463,8 @@ def state(room):
     }
     if room.get("voyage"):
         result.update(voyage.public(room))
+    if room.get("stage"):
+        result["stage"] = stage.public(room)
     if final and phase == "prepare":
         text, targets, _ = HUNTS[key]
         if room["challenge_step"] == 0 and len(room["found"]) < len(targets):

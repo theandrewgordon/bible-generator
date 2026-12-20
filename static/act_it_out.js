@@ -231,6 +231,7 @@ function topTeams(teams) {
 }
 
 const partyNames = {
+  sprint:["Speed sketch","Draw two warm-ups and the secret answer before time runs out. Guess all three together."],
   mural:["Family mural","Everyone adds a detail in a new color. Pass the brush around the family."],
   back:["Back-to-back","Have a partner face away from the screen. Describe the shapes while they draw on paper, then compare."],
   paper:["Everybody draws","Keep the answer private. Give shape directions to everyone drawing on paper. Reveal together."],
@@ -1012,6 +1013,7 @@ function render(state) {
   NightShow.render(state);
   FamilyFinale.render(state);
   Everybody.render(state);
+  if(state.party?.journey?.stage)FamilyStage.render(state);
   if (playing && state.phase==="round") {
     app.querySelector(".judge-controls")?.classList.add("party-dock");
     app.querySelector(".judge-controls p")?.classList.add("party-check");

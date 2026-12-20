@@ -24,6 +24,7 @@ from faithsparks.services import family_trails as trails
 from faithsparks.services import family_adventure as adventure
 from faithsparks.services import family_journey as journey
 from faithsparks.services import family_party as party
+from faithsparks.services import family_stage as stage
 from faithsparks.services import game_show as show
 from faithsparks.services.firestore import db
 from faithsparks.services.controller_capability import (
@@ -1051,7 +1052,7 @@ def _turn_id(room):
     return f"{room.get('created_at')}-{room.get('round_index')}-{room.get('round_started_at')}"
 
 
-def _valid_ink(lines):
+def _valid_ink(lines, *, fills=False):
     # Each line contains palette index, brush index, then x/y pairs.
     return (
         isinstance(lines, list)
@@ -1064,10 +1065,11 @@ def _valid_ink(lines):
                 type(n) is int and 0 <= n <= (640 if i % 2 == 0 else 420)
                 for i, n in enumerate(line)
             )
-            and line[0] <= 8
-            and line[1] <= 2
+            and ((line[0] <= 8 and line[1] <= 2) or
+                 (fills and line[0]==9 and len(line)==4 and line[1]<=8))
             for line in lines
         )
+        and sum(line[0]==9 for line in lines)<=4
     )
 
 
@@ -1079,7 +1081,7 @@ def live_ink(code):
         if not request.content_length or request.content_length > 128000:
             abort(413)
         lines = request.get_json(silent=True)
-        if not _valid_ink(lines):
+        if not _valid_ink(lines, fills=bool((_local_rooms.get(code) or {}).get("stage"))):
             abort(400)
     with _local_lock:
         room = _local_rooms.get(code)
@@ -1325,6 +1327,7 @@ def _render_family_setup(error: str | None = None, status: int = 200):
         owns_complete_game=owns_complete_game,
         categories=FAMILY_CATEGORIES,
         trails=trails.TRAILS,
+        arcade_games=zip(stage.GAMES,stage.TITLES),
         capacity_matrix=capacity_matrix,
         favorite_prompt_count=len(session.get("family_game_night_favorite_prompt_ids", [])),
         error=error,
@@ -1338,6 +1341,119 @@ def _render_family_setup(error: str | None = None, status: int = 200):
 def family_game_night_setup():
     _record_family_page_event("setup_view")
     return _render_family_setup()
+
+
+@bp.get("/family-game-night/pad/<code>")
+def family_pad(code):
+    room = _require_room(code.upper())
+    if not room.get("devices"):
+        abort(404)
+    response = current_app.make_response(
+        render_template("family_pad.html", code=code.upper())
+    )
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@bp.get("/family-game-night/pad/<code>/<int:seat>.png")
+def family_pad_qr(code, seat):
+    code = code.upper()
+    room = _require_room(code)
+    if (
+        not room.get("devices")
+        or _controller_role(code, room) != "couch"
+        or seat >= len(room["passes"])
+    ):
+        abort(403)
+    link = (
+        request.url_root.rstrip("/")
+        + f"/family-game-night/pad/{code}#"
+        + room["passes"][seat]
+    )
+    output = io.BytesIO()
+    qrcode.make(link).save(output, format="PNG")
+    output.seek(0)
+    response = send_file(output, mimetype="image/png")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@bp.post("/api/family-game-night/pad/<code>")
+def family_pad_state(code):
+    code = code.upper()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        abort(400)
+
+    def seat_for(r):
+        token = data.get("token")
+        if (
+            not r.get("devices")
+            or r.get("expires_at", 0) <= time.time()
+            or not isinstance(token, str)
+            or token not in r["passes"]
+        ):
+            abort(403)
+        return r["passes"].index(token)
+
+    room = _require_room(code)
+    seat = seat_for(room)
+    if "vote" in data:
+
+        def cast(r):
+            if data.get("album") != r["album"] or data.get("round") != r["round_index"]:
+                raise ValueError
+            stage.vote(r, seat_for(r), data["vote"])
+
+        try:
+            result = _mutate_room(code, cast)
+            if not result:
+                abort(404)
+            room = result[1]
+        except ValueError:
+            return jsonify(error="Refresh your challenge."), 409
+    current = stage.active(room)
+    response = jsonify(
+        name=room["family_names"][seat],
+        avatar=room["avatars"][seat],
+        phase=room["phase"],
+        album=room["album"],
+        round=room["round_index"],
+        board=stage.board(room, current, seat) if current else None,
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@bp.route("/api/family-game-night/club", methods=["GET", "POST", "DELETE"])
+def family_cloud():
+    email = _host_email()
+    if not email or "/" in email:
+        abort(403)
+    client = db()
+    if not client:
+        return jsonify(error="Account storage is unavailable."), 503
+    ref = (
+        client.collection("users")
+        .document(email)
+        .collection("game_night")
+        .document("club")
+    )
+    if request.method == "DELETE":
+        ref.delete()
+        return jsonify(ok=True)
+    if request.method == "POST":
+        payload = request.get_json(silent=True)
+        try:
+            clean = stage.backup(payload)
+        except (TypeError, ValueError):
+            return jsonify(error="Check your archive size and format."), 400
+        ref.set(clean)
+        return jsonify(ok=True)
+    response = jsonify(ref.get().to_dict() or {})
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @bp.post("/api/family-game-night/analytics")
@@ -1502,17 +1618,19 @@ def create_family_game_night_room():
     if family_names:
         room.update(family_names=family_names, family_goal=600)
         if laps:
-            if request.form.get("edition")=="voyage":
+            if request.form.get("edition") in ("voyage","stage"):
                 interests=[request.form.get(f"interest{i+1}","") for i in range(len(levels))]
                 partners=[request.form.get(f"partner{i+1}",-1,type=int) for i in range(len(levels))]
                 room.update(voyage=True,interests=[m if m in party.MODES else "" for m in interests],
                             partners=[j if j in range(len(levels)) and j!=i else -1 for i,j in enumerate(partners)])
-            if request.form.get("edition") in ("journey","voyage"):
+            if request.form.get("edition") in ("journey","voyage","stage"):
                 recent=request.form.get("club_recent","")[:2400].split("|")[:90]
                 room.update(journey=True, fun=request.form.get("scoring")=="fun",club_recent=recent)
-            if request.form.get("edition") in ("together","journey","voyage"):
+            if request.form.get("edition") in ("together","journey","voyage","stage"):
                 room.update(festival=True,studio=request.form.get("playlist")=="studio",untimed=request.form.get("clock")=="off")
             room.update(single=request.form.get("device")=="single",trail=trail,adaptive=request.form.get("adaptive")!="off",avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
+            if request.form.get("edition")=="stage":
+                stage.configure(room,request.form)
             try:
                 party.deal(room, set(read_recent_history(session.get("family_game_night_recent_prompt_ids"))), session.get("family_game_night_hidden_prompt_ids", []))
             except ValueError as exc:
@@ -1972,6 +2090,9 @@ def game_night_show(code):
         role = _controller_role(code, room)
         remote = _show_remote(room, code)
         phase = room["phase"]
+        if room.get("stage") and action in ("tempo","respond","together","scene"):
+            if role!="couch":raise PermissionError
+            return stage.command(room,action,value)
         if room.get("journey") and action in ("participate","simplify","collect","arrange","countdown"):
             if role!="couch":
                 raise PermissionError

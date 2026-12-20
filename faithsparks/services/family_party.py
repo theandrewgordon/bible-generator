@@ -5,6 +5,7 @@ from functools import lru_cache
 
 from . import family_adventure as adventure
 from . import family_journey as journey
+from . import family_stage as stage
 from . import family_trails as trails
 from . import family_voyage as voyage
 from .game_content import CONTENT_PATH, canonical_answer, load_family_game_content
@@ -277,6 +278,8 @@ def deal(room, recent, hidden=()):
         adventure.groups(room, rng)
     if room.get("journey"):
         journey.deal(room, rng)
+        if room.get("stage"):
+            stage.deal(room, rng)
     adventure.reset(room)
 
 
@@ -331,6 +334,8 @@ def prepare(room):
             room.update(challenge_step=0, stars=0)
         if room.get("untimed"):
             room["pace_note"] = "Play at your own pace"
+        if room.get("stage"):
+            stage.prepare(room)
 
 
 def swap(room):

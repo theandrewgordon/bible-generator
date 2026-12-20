@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pageBundle } from './test-bundle.js';
+import { pageBundle, waitForMount } from './test-bundle.js';
 import { JSDOM } from 'jsdom';
 
 function setup({fromUrl = true, blockedStorage = false} = {}) {
@@ -33,7 +33,7 @@ const click = (doc, label) => {
 test('builder validates, reviews, posts original fields and CSRF, and recovers after back navigation', async () => {
   const dom = setup(); const w = dom.window, d = w.document;
   try {
-    w.eval(bundle()); await settle();
+    w.eval(bundle()); await waitForMount(() => d.querySelector('[data-fallback-actions]').hidden);
     const form = d.querySelector('form'), verse = form.elements.namedItem('verse');
     assert.equal(d.querySelector('[data-builder-step="1"]').hidden, true);
     verse.value = ' '; verse.dispatchEvent(new w.Event('input', {bubbles: true})); await settle();

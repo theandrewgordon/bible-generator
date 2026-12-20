@@ -7,6 +7,7 @@
     note = document.getElementById("crew-note");
   const fields = [
     "playlist",
+    "arcade",
     "scoring",
     "clock",
     "device",
@@ -55,6 +56,7 @@
           field(k).value = saved[k];
       const used = new Set();
       for (const n of seats) {
+        if (saved["adult" + n] !== undefined) field("adult" + n).checked = saved["adult" + n] === true;
         const animal = saved["avatar" + n];
         const chosen =
           animals.includes(animal) && !used.has(animal) ? animal : animals.find((a) => !used.has(a));
@@ -62,7 +64,7 @@
         setPortrait(portraits[n - 1], chosen);
         if (n > Number(saved.family_size)) continue;
         field("seat" + n).value = String(saved["seat" + n] || "").slice(0, 18);
-        for (const prefix of ["interest", "partner"]) {
+        for (const prefix of ["interest", "partner", "hat"]) {
           const control = field(prefix + n);
           if ([...control.options].some((o) => o.value === saved[control.name]))
             control.value = saved[control.name];
@@ -220,8 +222,9 @@
     if (!remember.checked) return;
     const crew = Object.fromEntries(fields.map((k) => [k, field(k).value]));
     for (const n of seats.slice(0, Number(crew.family_size)))
-      for (const prefix of ["seat", "level", "avatar", "interest", "partner"])
+      for (const prefix of ["seat", "level", "avatar", "interest", "partner", "hat"])
         crew[prefix + n] = field(prefix + n).value;
+    for (const n of seats) crew["adult" + n] = field("adult" + n).checked;
     try {
       localStorage.setItem(key, JSON.stringify(crew));
     } catch {

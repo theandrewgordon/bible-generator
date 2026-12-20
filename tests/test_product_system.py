@@ -43,6 +43,8 @@ def test_bodybeat_is_listed_and_serves_the_scoped_bundle(plus_visitor, monkeypat
 def test_geo_detectives_is_an_illustrated_guess_first_root_lab(plus_visitor, monkeypatch):
     from faithsparks.products import products_for
 
+    from types import SimpleNamespace
+    monkeypatch.setattr("faithsparks.views.public.google", SimpleNamespace(authorized=True))
     monkeypatch.setenv("ADMIN_EMAILS", "member@example.test")
     item = next(product for product in products_for("labs") if product["id"] == "geo-detectives")
     assert item["path"] == "/labs/learningadventure/geo"
@@ -156,7 +158,10 @@ def test_labs_are_noindex_and_sitemap_only_lists_public_core_routes(plus_visitor
         assert sitemap.status_code == 200
         assert sitemap.mimetype == "application/xml"
         assert b"/prepare</loc>" in sitemap.data
-        assert b"/play</loc>" in sitemap.data
+        learning = client.get("/sitemap.xml", base_url="https://faithsparkslearning.com")
+        assert b"/play</loc>" in learning.data
+        assert b"/family-game-night</loc>" in learning.data
+        assert b"/labs" not in learning.data
         assert b"/families</loc>" in sitemap.data
         assert b"/churches</loc>" in sitemap.data
         assert b"/labs" not in sitemap.data

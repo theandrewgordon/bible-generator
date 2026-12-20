@@ -44,6 +44,7 @@ def render(destination):
     (destination / 'gathering.html').write_text(website.app.test_client().get('/lesson-pack?verse=Psalm+23&mode=family').get_data(as_text=True), encoding='utf-8')
     with website.app.test_request_context('/labs/learningadventure'):
         from faithsparks.products import learning_adventures
+        (destination / 'learning-admin.html').write_text(render_template('learning_adventure.html', adventures=learning_adventures(), is_learning_admin=True), encoding='utf-8')
         (destination / 'learning.html').write_text(render_template('learning_adventure.html', adventures=learning_adventures()), encoding='utf-8')
     (destination / 'static').symlink_to(ROOT / 'static', target_is_directory=True)
 

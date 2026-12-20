@@ -24,6 +24,9 @@ test('explicit passage keeps other saved preferences and sign-in keeps edited ch
 test('learning hub only resumes a known subject and links all four subjects',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('faithsparks.learning.lastSubject','math'));
  await page.goto('/learning.html');await expect(page.getByRole('link',{name:'Return to Math Fact Adventure'})).toHaveAttribute('href','/labs/learningadventure/math');
+ for(const subject of ['Math','Latin'])await expect(page.getByRole('link',{name:'Open '+subject,exact:true})).toBeVisible();
+ for(const subject of ['Grammar','Geography'])await expect(page.getByRole('link',{name:'Open '+subject,exact:true})).toHaveCount(0);
+ await page.goto('/learning-admin.html');
  for(const subject of ['Grammar','Math','Latin','Geography'])await expect(page.getByRole('link',{name:'Open '+subject,exact:true})).toBeVisible();
 });
 test('settings and theme remain usable when browser storage is blocked',async({page})=>{

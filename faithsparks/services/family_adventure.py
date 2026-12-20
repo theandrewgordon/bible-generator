@@ -216,6 +216,10 @@ def public(room):
 
 def reveal(room, result, now):
     result["story"] = room["rounds"][room["round_index"]].get("story", "")
+    if room.get("stage"):
+        play = room["plays"].get(str(room["round_index"]))
+        if play:
+            play["start"] = now
     room["undo_until"] = now + 12
     room["advance_at"] = now + 5 if room["auto_next"] else None
     if room.get("journey") and (
@@ -286,6 +290,7 @@ def control(room, action, value, now):
         and isinstance(value, str)
         and (
             value in trails.TWISTS
+            or (room.get("stage") and value == "sprint")
             or (room.get("voyage") and value == "mural")
             or (room.get("journey") and value in journey.STUDIO)
         )

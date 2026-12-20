@@ -26,7 +26,12 @@ def finish_activity(pad):
             pad.click("[data-show=countdown]")
             pad.wait_for_function("latestState.party.journey.until>0")
             key = pad.evaluate("latestState.show.key")
-        if kind == "choose":
+        if kind == "arcade":
+            if pad.evaluate("latestState.party.journey.stage.board.closed"):
+                pad.click(".quest-controls button:first-child")
+            else:
+                pad.click(".stage-choices button:first-child")
+        elif kind == "choose":
             pad.click(f".quest-controls [data-value='{task['turn'] % 2}']")
         elif kind == "build":
             pad.fill(".quest-follow input", "We helped each other.")
@@ -59,6 +64,7 @@ def finish_activity(pad):
 def solve_mission(pad, tv=None):
     from faithsparks.services.family_journey import HUNTS, MISSIONS
 
+    pad.wait_for_selector(".hunt")
     state = pad.evaluate("latestState.party")
     j = state["journey"]
     picked = set()
@@ -139,7 +145,7 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
             pad.select_option("#circle-form [name=device]", "single")
             pad.select_option("#circle-form [name=trail]", "david")
             pad.check(f"#circle-form [name=family_size][value='{size}']")
-            pad.click("#circle-form > details > summary")
+            pad.click("#circle-form > details:not(.club-profile) > summary")
             if studio:
                 pad.set_viewport_size({"width": 360, "height": 640})
                 pad.select_option("#circle-form [name=scoring]", "fun")
@@ -322,7 +328,7 @@ def test_shared_studio(monkeypatch, tmp_path):
     code, clients = setup_game(
         monkeypatch,
         quick_start="1",
-        edition="voyage",
+        edition="stage",
         family_size="4",
         laps="2",
         playlist="studio",
@@ -406,6 +412,119 @@ def test_shared_studio(monkeypatch, tmp_path):
             for n in (1, 2, 3):
                 pad.click(f'[data-seat="{n}"] button:last-child')
             tv.wait_for_selector(".trail-ribbon:has-text('Family favorites')")
+            assert not errors
+            browser.close()
+    finally:
+        server.shutdown()
+
+
+@pytest.mark.skipif(not os.environ.get("GAME_BROWSER"), reason="requires Playwright")
+def test_six_individual_phones(monkeypatch, tmp_path):
+    from playwright.sync_api import sync_playwright
+    from test_game_show import setup_game
+
+    code, clients = setup_game(
+        monkeypatch,
+        quick_start="1",
+        edition="stage",
+        playlist="versus",
+        interest1="draw",
+        device="each",
+        family_size="6",
+        laps="1",
+        trail="ark",
+        arcade="emoji",
+        clock="off",
+    )
+    server = make_server("127.0.0.1", 0, app, threaded=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    errors = []
+    try:
+        with sync_playwright() as p:
+            browser = getattr(p, os.environ["GAME_BROWSER"]).launch(
+                executable_path=os.getenv("GAME_BROWSER_PATH")
+            )
+            tv = browser.new_page(viewport={"width": 1280, "height": 720})
+            pad = browser.new_page(viewport={"width": 390, "height": 844})
+            for page, role, path in [(tv, "owner", "display"), (pad, "couch", "play")]:
+                page.set_default_timeout(15000)
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.context.add_cookies(
+                    [
+                        {"name": c.key, "value": c.value, "url": url}
+                        for c in clients[role]._cookies.values()
+                    ]
+                )
+                page.goto(url + f"/group-games/act-it-out/{path}/{code}")
+            pad.click(".stage-invite summary")
+            pad.wait_for_function(
+                "document.querySelector('.stage-invite img').naturalWidth>100"
+            )
+            phones = []
+            for token in game._get_room(code)["passes"]:
+                seat = browser.new_page(viewport={"width": 360, "height": 640})
+                seat.on("pageerror", lambda e: errors.append(str(e)))
+                seat.set_default_timeout(15000)
+                seat.goto(url + f"/family-game-night/pad/{code}#{token}")
+                seat.wait_for_selector("header")
+                phones.append(seat)
+            pad.click("#start-game")
+            for i in range(6):
+                pad.wait_for_selector(".circle-handoff")
+                if pad.evaluate("latestState.round.mode") == "draw":
+                    pad.click(".help-drawer summary")
+                    pad.select_option(".twist-pick select", "classic")
+                    pad.wait_for_function("!latestState.party.special")
+                pad.click("[data-show=uncover]")
+                pad.click("#ready-round")
+                pad.wait_for_selector("#correct-round")
+                if pad.evaluate("latestState.round.mode") == "draw":
+                    pad.wait_for_selector(".art-director")
+                    tv.wait_for_selector(".draw-display-round .draw-display-panel")
+                    assert tv.evaluate("""() => {
+                      const art=document.querySelector('.draw-display-round .draw-display-panel').getBoundingClientRect();
+                      const score=document.querySelector('.draw-display-round .circle-progress').getBoundingClientRect();
+                      return art.right <= score.left && art.bottom<=innerHeight;
+                    }""")
+                    pad.click(".art-director button:has-text('Fill')")
+                    pad.locator("#draw-canvas").click()
+                    pad.wait_for_selector("[data-tool=undo]:enabled")
+                    pad.click("[data-tool=undo]")
+                pad.click("#correct-round")
+                pad.wait_for_selector("#next-round")
+                if i == 2:
+                    for n, seat in enumerate(phones):
+                        seat.wait_for_selector(".stage-choices button")
+                        if not n:
+                            seat.screenshot(path=tmp_path / "player.png")
+                        seat.locator(".stage-choices button").nth(n % 3).click()
+                    tv.wait_for_selector(".stage-choices .hit")
+                    assert (
+                        tv.evaluate("latestState.party.journey.stage.board.cast.length")
+                        == 6
+                    )
+                    tv.screenshot(path=tmp_path / "arcade.png")
+                    pad.wait_for_function(
+                        "latestState.party.journey.stage.board.closed"
+                    )
+                finish_activity(pad)
+                pad.click("#next-round")
+            pad.click(".quest-stage button:has-text('Build the ark')")
+            for i in (0, 1, 2):
+                pad.locator(".scene-taps button").nth(i).click()
+                tv.wait_for_function(
+                    f"latestState.party.journey.stage.episode?.count==={i + 1}"
+                )
+            tv.wait_for_timeout(750)
+            tv.screenshot(path=tmp_path / "story.png")
+            pad.click(".quest-stage button:has-text('Continue to the finale')")
+            solve_mission(pad, tv)
+            pad.click("#ready-round")
+            pad.click("#show-judge-answer")
+            pad.click("#correct-round")
+            pad.click("#next-round")
+            pad.wait_for_selector(".memory-stats")
             assert not errors
             browser.close()
     finally:

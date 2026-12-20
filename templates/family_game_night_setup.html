@@ -15,6 +15,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='act_it_out.css') }}?v={{ static_v|default(1) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='family_journey.css', v=static_v) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='family_voyage.css', v=static_v) }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='family_stage.css',v=static_v) }}">
+    <script defer src="{{ url_for('static',filename='family_club.js',v=static_v) }}"></script>
   </head>
   <body class="bee-body">
     <header class="bee-header">
@@ -39,7 +41,7 @@
           </div>
           <form id="circle-form" method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="edition" value="voyage">
+            <input type="hidden" name="edition" value="stage">
             <input type="hidden" name="club_recent">
             <div id="clubhouse"></div>
             <label>How shall we celebrate?
@@ -47,13 +49,13 @@
             </label>
             <input type="hidden" name="quick_start" value="1">
             <label>What shall we play?
-              <select name="playlist"><option value="mix">Everybody Plays · all four games</option><option value="studio">Drawing studio · sketches + family finale</option></select>
+              <select name="playlist"><option value="mix">Surprise us · Mixed games</option><option value="adventure">Bible adventure</option><option value="silly">Silly family night</option><option value="arcade">Challenge arcade</option><option value="versus">Parents vs kids</option><option value="shuffle">Rotating teams</option><option value="studio">Drawing studio · sketches + family finale</option></select>
             </label>
             <input type="hidden" name="control_mode" value="couch">
             <label>Where will you play?
               <select name="device">
                 <option value="tv">Phone + shared screen</option>
-                <option value="single">Just this device · pass it around</option>
+                <option value="single">Just this device · pass it around</option><option value="each">TV + individual voting phones</option>
               </select>
             </label>
             <fieldset><legend>How many are playing?</legend>
@@ -83,6 +85,7 @@
             </label>
             <output id="party-preview" aria-live="polite"></output>
             <details><summary>Characters, names &amp; settings</summary>
+              <label>First arcade challenge<select name="arcade"><option value="">Surprise us</option>{% for key,title in arcade_games %}<option value="{{key}}">{{title}}</option>{% endfor %}</select></label>
               <label>Game clock<select name="clock"><option value="on">Timed rounds</option><option value="off">Relaxed · no clock or clue deductions</option></select></label>
               <label>Adjust time as we play<select name="adaptive"><option value="on">Adjust to our pace</option><option value="off">Keep our usual time</option></select></label>
               <p>Go clockwise. Tap a character to change or trade it. Use nicknames everyone can see, or keep the numbers.</p>
@@ -101,6 +104,8 @@
                 <details class="seat-role"><summary>Role &amp; buddy</summary>
                 <select name="interest{{n}}" aria-label="Player {{n}} preferred role"><option value="">Surprise me</option><option value="act">Actor</option><option value="draw">Artist</option><option value="clue">Storyteller</option><option value="guess">Detective</option></select>
                 <select name="partner{{n}}" aria-label="Player {{n}} buddy"><option value="-1">Solo lead</option>{% for j in range(1,7) if j!=n %}<option value="{{j-1}}">With Player {{j}}</option>{% endfor %}</select>
+                <select name="hat{{n}}" aria-label="Player {{n}} costume"><option value="">No costume</option>{% for hat in ["👑","🎩","🎀","🧢","🌼","⭐"] %}<option>{{hat}}</option>{% endfor %}</select>
+                <label class="parent-choice"><input type="checkbox" name="adult{{n}}" {% if n<3 %}checked{% endif %}>Parent team</label>
                 </details></div>
               {% endfor %}
               </div>

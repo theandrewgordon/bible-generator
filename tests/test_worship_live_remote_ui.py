@@ -108,8 +108,8 @@ class WorshipLiveRemoteUiTests(unittest.TestCase):
 
     def test_remote_has_boundary_aware_navigation(self):
         self.assertIn("function updateNavigation()", self.template)
-        self.assertIn("previousBtn.disabled=ended||atStart", self.template)
-        self.assertIn("nextBtn.disabled=ended||atEnd", self.template)
+        self.assertIn("previousBtn.disabled=ended||offlineLocked||atStart", self.template)
+        self.assertIn("nextBtn.disabled=ended||offlineLocked||atEnd", self.template)
         self.assertIn("atStart?'Start of set'", self.template)
         self.assertIn("atEnd?'End of set'", self.template)
 

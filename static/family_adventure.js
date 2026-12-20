@@ -356,6 +356,7 @@ const StoryTrail = (() => {
           `<label class="twist-pick">Drawing challenge <select>${[
             "classic",
             ...(p.journey?.voyage ? ["mural"] : []),
+            ...(p.journey?.stage ? ["sprint"] : []),
             ...(p.journey ? ["paper", "mirror", "back", "combine", "telephone", "detective"] : []),
             "relay",
             "blind",
