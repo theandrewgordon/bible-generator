@@ -11,7 +11,7 @@ export function Preview({world,mount=0,level,calm=false,icon=false,large=false})
   useEffect(()=>{
     const el=ref.current,ctx=el.getContext("2d");
     if(!ctx)return;
-    loadCourseArt(world,icon||world===5?[mount]:[],true);
+    const sheets=loadCourseArt(world,icon||world===5?[mount]:[],true);
     const reduce=matchMedia("(prefers-reduced-motion: reduce)");
     const race=newRace({level},mount);
     let timer,visible=false,elapsed=0;
@@ -19,7 +19,7 @@ export function Preview({world,mount=0,level,calm=false,icon=false,large=false})
       clearTimeout(timer);
       if(!visible||document.hidden)return;
       if(icon){
-        if(!portrait(ctx,el.width,mount)&&elapsed++<40)timer=setTimeout(paint,150);
+        portrait(ctx,el.width,mount);
         return;
       }
       const still=calm||reduce.matches;
@@ -33,13 +33,16 @@ export function Preview({world,mount=0,level,calm=false,icon=false,large=false})
         encounters:[{name:moves[world],beat:8,world,due:hit,hit:phase>=0?hit:null,hazard:"rainbow"}]};
       drawFlight(ctx,el.width,el.height,time,{world,players:[p]},still,null,false,mount);
       elapsed+=large?42:83;
-      if(!still||elapsed<3000)timer=setTimeout(paint,still?300:large?42:83);
+      if(!still)timer=setTimeout(paint,large?42:83);
     }
     const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;paint();});
+    // Repaint on decode even on a slow connection or in reduced-motion mode.
+    for(const image of sheets)image.addEventListener("load",paint);
     observer.observe(el);
     document.addEventListener("visibilitychange",paint);
     reduce.addEventListener("change",paint);
     return ()=>{visible=false;observer.disconnect();clearTimeout(timer);
+      for(const image of sheets)image.removeEventListener("load",paint);
       document.removeEventListener("visibilitychange",paint);reduce.removeEventListener("change",paint);};
   },[world,mount,level,calm,icon,large]);
   return <canvas aria-hidden="true" ref={ref} className={icon?"rider-icon":"game-preview"} width={icon?144:large?800:336} height={icon?144:large?456:192}/>;

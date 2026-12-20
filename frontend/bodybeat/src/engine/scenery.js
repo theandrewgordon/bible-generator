@@ -28,6 +28,7 @@ export function loadCourseArt(world,mounts=[],preview=false){
     image.onerror=()=>{delete images[id];};
     image.src="/static/labs/bodybeat/art/"+id+((id==="lands"||id==="kingdoms"||id==="space")?".jpg":".png");
   }
+  return keys.map(key=>images[key]).filter(Boolean);
 }
 // Trimmed bounds in the artists' atlas. Bottom anchors keep the hooves planted.
 const gait=[[3,25,136,83],[142,23,136,91],[281,25,138,89],

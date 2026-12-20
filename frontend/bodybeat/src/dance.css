@@ -320,3 +320,29 @@ canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height
   .ride-power{gap:4px}
   .motion-tip{top:55%;max-width:40vw}
 }
+
+/* Keep the preview and start action next to a full collection. */
+@media(min-width:960px){
+  .bb-home .character-pick{width:min(1110px,100%);grid-template-columns:40% minmax(0,1fr);column-gap:24px}
+  .character-pick h2{grid-column:1/-1}
+  .character-pick .launch-scene{grid-area:2/1/4/2;align-self:start;grid-template-columns:1fr;gap:10px}
+  .character-pick .bb-row{grid-area:2/2}
+  .character-pick .pony-stable{grid-area:3/2;align-self:start}
+  .character-pick>small{grid-column:1/-1}
+  .character-pick .pick-grid button{width:18%;font-size:clamp(12px,1.15vw,16px);padding:4px 1px}
+  .character-pick .rider-icon{width:min(68px,9vh)}
+}
+@media(max-width:959px){
+  .bb-home .character-pick{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  .character-pick .pick-grid{max-height:36dvh;overflow-y:auto;align-content:start;padding:4px}
+  .character-pick .pick-grid button{padding:4px 0}
+  .character-pick .pick-grid canvas{width:min(16vw,8vh)}
+}
+@media(min-width:960px) and (max-height:800px){
+  .bb-home{padding-block:14px;gap:10px}
+  .bb-home .bb-atlas{padding:12px}
+  .bb-atlas>h2,.bb-atlas>.bb-link{grid-area:1/1}
+  .bb-atlas>h2{align-self:center;pointer-events:none;font-size:30px}
+  .bb-home .bb-atlas .cover{aspect-ratio:2.05}
+  .bb-atlas .bb-courses button{font-size:18px}
+}

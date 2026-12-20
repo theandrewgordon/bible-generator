@@ -80,13 +80,16 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/Unicorn Ride/).click();
   await button(/^Start Unicorn Ride/).click();
   await expect(page.locator(".adventure-meter")).toContainText("Unicorn Ride",{timeout:12000});
+  async function checkHud(){
+    const bars=await page.locator(".course-stats,.course-controls,.adventure-meter,.ride-cue").evaluateAll(
+      nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+    expect(bars).toHaveLength(4);
+    for(const [i,a] of bars.entries())for(const b of bars.slice(i+1))
+      expect(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom).toBe(true);
+  }
   const confirmed=page.locator(".ride-cue.confirmed");
   await expect(confirmed).toContainText("Hold the reins");
-  const bars=await page.locator(".course-stats,.course-controls,.adventure-meter,.ride-cue").evaluateAll(
-    nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
-  expect(bars).toHaveLength(4);
-  for(const [i,a] of bars.entries())for(const b of bars.slice(i+1))
-    expect(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom).toBe(true);
+  await checkHud();
   await expect(confirmed).toContainText("Hop or lift hands");
   await expect(confirmed).toContainText("Lean left");
   await expect(page.locator(".adventure-meter")).toContainText("★ 3 / 30");
@@ -115,11 +118,7 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await expect(confirmed).toContainText("Hop or lift hands");
   await button(/^Reins$/).click();
   await expect(confirmed).toContainText("Hold the reins");
-  const bars=await page.locator(".course-stats,.course-controls,.adventure-meter,.ride-cue").evaluateAll(
-    nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
-  expect(bars).toHaveLength(4);
-  for(const [i,a] of bars.entries())for(const b of bars.slice(i+1))
-    expect(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom).toBe(true);
+  await checkHud();
   await button(/^Done$/).click();
   const calls=[];
   await page.route("**/labs/voice/session",r=>r.fulfill({json:{csrf:"test"}}));

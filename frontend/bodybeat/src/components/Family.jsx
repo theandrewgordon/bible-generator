@@ -71,7 +71,7 @@ export function Home({playMix:startMix,settings:s,patch,play,studio,family,chang
     const name=mode?.playground?"Riding school":kingdoms[mode?.level]?.name||
       (index===marathonIndex?"Adventure Marathon":worlds[world]?.name||"Space Patrol");
     const hero=stable(riderAt(family,lane)).chosen;
-    return <main className="bb-home"><section className="bb-sheet character-pick" style={{"--accent":hero.color}}>
+    return <main key="picker" className="bb-home"><section className="bb-sheet character-pick" style={{"--accent":hero.color}}>
       <button className="bb-link" onClick={()=>pick(null)}>‹ Back</button>
       <h2>Pick your character</h2>
       <div className="launch-scene">
@@ -91,7 +91,7 @@ export function Home({playMix:startMix,settings:s,patch,play,studio,family,chang
       <small>Playing together? Pick P2’s character, then both raise your hands.</small>
     </section></main>;
   }
-  return <main className={"bb-home stage-"+(s.stage||0)} style={{"--covers":"url('/static/labs/bodybeat/art/worlds.jpg')","--ride":"url('/static/labs/bodybeat/art/ride.jpg')"}}>
+  return <main key={tab||"home"} className={"bb-home stage-"+(s.stage||0)} style={{"--covers":"url('/static/labs/bodybeat/art/worlds.jpg')","--ride":"url('/static/labs/bodybeat/art/ride.jpg')"}}>
     <nav><a href="/labs">‹ Faith Sparks Labs</a>
       <button onClick={()=>open("stable")}>My unicorns · ★ {stable(player).stars}</button>
       <button onClick={()=>open("family")}>Profiles · {player.name}　★ {player.stars}</button>
