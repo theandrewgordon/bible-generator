@@ -354,6 +354,9 @@ const LEVEL = {
       }
       if (t > 3.5 && !STARS.told) {
         STARS.told = true;
+        if(api.storyPart?.('laughter',()=>{
+          api.story([{title:'The promised Seed',text:'Now to Abraham and his seed were the promises made. He saith not, And to seeds, as of many; but as of one, And to thy seed, which is Christ.',ref:'Galatians 3:16'}],()=>{STARS.endT=api.time;api.music(true);});
+        }))return false;
         api.story([
           { art: '🌙', title: 'Later, under the stars', text: 'Later, the LORD spoke to Abram. Abram still had no child to inherit the promise. God brought him outside.' },
           { art: '✨', text: 'And he brought him forth abroad, and said, Look now toward heaven, and tell the stars, if thou be able to number them: and he said unto him, So shall thy seed be.', ref: 'Genesis 15:5' },

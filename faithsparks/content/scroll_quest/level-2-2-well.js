@@ -251,6 +251,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !WELL.told) {
         WELL.told = true;
+        if(api.storyPart?.('marriage',()=>{WELL.endT=api.time;}))return false;
         api.story([
           { art: '🚶‍♀️', text: 'And they called Rebekah, and said unto her, Wilt thou go with this man? And she said, I will go.', ref: 'Genesis 24:58' },
           { art: '✝️', title: 'God keeps His promise', text: 'God was building Abraham\'s family, just as He promised. Many years later, Jesus would be born into this very family.' },

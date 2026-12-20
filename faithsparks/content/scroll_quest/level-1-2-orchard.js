@@ -22,7 +22,6 @@ const ORCH = {
   lamps: [],
   serpent: null,
   sawSerpent: false,
-  obeyed: {},
   firstFruit: true,
   BELT: [0, 12]
 };
@@ -182,7 +181,7 @@ const LEVEL = {
       ORCH.trees.push(tree);
     });
 
-    // --- the forbidden tree in the midst of the garden (fenced; we obey) ---
+    // --- the forbidden tree in the midst of the garden (fenced) ---
     ORCH.knowledgeTree=orchardTree(api,api.tree(0,22,1.4,0x6b21a8));
     for (let i = 0; i < 5; i++) {
       const f = new T.Mesh(new T.SphereGeometry(0.3, 8, 6), api.mat(0xfacc15, { emissive: 0x6b4f00 }));
@@ -193,16 +192,10 @@ const LEVEL = {
       const a = (i / 10) * Math.PI * 2;
       api.rock(Math.cos(a) * 3.2, 22 + Math.sin(a) * 3.2, 0.32);
     }
+    // Approaching the tree starts the fixed account. No points for changing history.
     api.interact({
-      x: 0, z: 22, r: 4.4, vRange: 4, priority: 1, label: 'Leave it (obey)',
-      use(p) {
-        api.sfx('block');
-        if (!ORCH.obeyed[p.slot]) {
-          ORCH.obeyed[p.slot] = true;
-          api.servant(p, 5, 'chose to obey');
-          api.toast('🙏 God said not this tree. P' + (p.slot + 1) + ' chooses to obey!', 3000);
-        }
-      }
+      x: 0, z: 22, r: 4.4, vRange: 4, priority: 1, label: 'Remember God’s command',
+      use(){api.toast('God gave them every tree for food except the tree of the knowledge of good and evil.',3800);}
     });
 
     // --- the serpent (just talks; never hurts anyone) ---

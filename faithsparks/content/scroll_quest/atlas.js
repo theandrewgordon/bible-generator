@@ -215,6 +215,7 @@
       case '8-7':for(let i=0;i<5;i++)part('post',stone,0,.22+.34*i,-.86,2.52-i*.28,.35,1.61-i*.17);portico(0,-1, .68);break;
       case '8-8':boatWater();boat(-.84,-1.01,.85,false);box(wood,.41,1.42,-1,.16,2.95,.18,0,0,-.86);hill(2,-1,.83,1.4,slate);break;
       case '8-10':boatWater();for(let j=-3;j<=3;j++){rod(honey,j*.57,1,-1,.07,1.4);flame(j*.57,1.87,-1,.48);}break;
+      case '8-14':portico(0,-1.7,.95);scroll(0,-.5,1.2,1.15);palm(-1.6,-1.25);break;
       case '8-11':portico(0,-1.7,.95);scroll(0,-.5,1.4,1.2);break;
       case '8-12':palm(-1.5,-1.5);palm(1.5,-1.5);ring(honey,0,.6,-.45,.56);break;
       case '8-13':gate(0,-1.65,1.15);for(let i=-2;i<=2;i++)flame(i*.36,2.85,-1.6,.42);break;

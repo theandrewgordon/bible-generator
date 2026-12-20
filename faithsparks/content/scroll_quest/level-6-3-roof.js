@@ -492,13 +492,16 @@ const LEVEL = {
       if(t>.5&&ROOF.lowerT===undefined){ROOF.lowerT=api.time;api.music(false);api.finishCaption(false);api.sfx('drop');}
       if (t > 4 && !ROOF.told) {
         ROOF.told = true;
-        api.story([
+        const account=window.SQJourney ? [
+          {art:'🙌',title:'The crowd makes way',text:'And immediately he arose, took up the bed, and went forth before them all; insomuch that they were all amazed, and glorified God, saying, We never saw it on this fashion.',ref:'Mark 2:12'}
+        ] : [
           { art: '🙌', title: 'Through the roof', text: 'And when they could not come nigh unto him for the press, they uncovered the roof where he was: and when they had broken it up, they let down the bed wherein the sick of the palsy lay.', ref: 'Mark 2:4' },
           { art: '💛', title: 'Jesus forgives', text: 'When Jesus saw their faith, he said unto the sick of the palsy, Son, thy sins be forgiven thee.', ref: 'Mark 2:5' },
           { art: '🤔', text: 'Jesus forgave the man’s sins first. His healing showed His authority to forgive.' },
           { art: '🛏️', title: 'Jesus heals', text: 'But that ye may know that the Son of man hath power on earth to forgive sins, (he saith to the sick of the palsy,) I say unto thee, Arise, and take up thy bed, and go thy way into thine house.', ref: 'Mark 2:10–11' },
           { art: '🎉', text: 'And immediately he arose, took up the bed, and went forth before them all; insomuch that they were all amazed, and glorified God, saying, We never saw it on this fashion.', ref: 'Mark 2:12' }
-        ], () => {
+        ];
+        api.story(account, () => {
           const T = api.THREE;
           const g = ROOF.person(0xf1e6cf, 0xffffff, 1, { beard: true });
           const bed=new T.Mesh(new T.CylinderGeometry(.17,.17,1.18,16),api.texMat(0xd9c69d,'weave'));bed.rotation.z=Math.PI/2;bed.position.set(0,1,.38);g.add(bed);ROOF.rolledBed=bed;

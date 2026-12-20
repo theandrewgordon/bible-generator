@@ -255,6 +255,11 @@ window.SQ_VERSES = {
   "text": "And he hath on his vesture and on his thigh a name written, KING OF KINGS, AND LORD OF LORDS.",
   "ref": "Revelation 19:16"
  },
+ "8-14": {
+  "title": "Stephen’s Witness",
+  "text": "Therefore they that were scattered abroad went every where preaching the word.",
+  "ref": "Acts 8:4"
+ },
  "8-2": {
   "title": "",
   "text": "But we will give ourselves continually to prayer, and to the ministry of the word.",

@@ -203,23 +203,28 @@ const LEVEL = {
       { art: '👑', text: 'But when Pharaoh saw that there was respite, he hardened his heart, and hearkened not unto them; as the LORD had said.', ref: 'Exodus 8:15' }
     ], () => {
       PLAG.frogs.forEach((f) => { f.off = true; });
+      if(!api.storyPart?.('fields',()=>LEVEL._hailStart(api)))LEVEL._hailStart(api);
+    });
+  },
+  _hailStart(api) {
       PLAG.cows.forEach((c) => { c.state = 'idle'; });
       PLAG.hail.on = true;
       api.rain(true); api.sfx('roar');
       api.toast('🧊 Still Pharaoh said no, and God sent hail. Bring the cattle in from the field (Exodus 9:19)! Watch for shadows; shelter under the roofs.', 5000);
-    });
   },
 
   // The hail stops (9:33); thick darkness (10:22); Israel has light (10:23)
   _darkness(api) {
     PLAG.hail.on = false; api.rain(false);
+    if(api.storyPart?.('locusts',()=>LEVEL._night(api)))return;
     api.story([
       { art:'👑', title:'Another broken promise',text:'When the hail stopped, Pharaoh hardened his heart again. Locusts ate what the hail had left. Pharaoh still refused to let Israel go. (Exodus 9:34–10:20)' },
       { art: '🌑', text: 'And Moses stretched forth his hand toward heaven; and there was a thick darkness in all the land of Egypt three days:', ref: 'Exodus 10:22' }
-    ], () => {
+    ], () => LEVEL._night(api));
+  },
+  _night(api) {
       api.darkness(0.85); PLAG.dark = true;
       api.toast('🏮 Follow the lamps to Goshen: God\'s people had light in their homes (Exodus 10:23).', 4000);
-    });
   },
 
   update(api, dt) {

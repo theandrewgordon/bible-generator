@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "f886df95bf02a7afbbdb05953f6dcbd064605611d5e69444a7a40e00eff1e081",
+  "engineSha256": "1fc5398f27ab85c5649d701becfacd8883086eb6dae1dfa338937d6c512c5459",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -240,10 +240,8 @@
       },
       "intro": [
         {
-          "art": "🌳",
-          "title": "The First Choice: one rule",
-          "text": "But of the tree of the knowledge of good and evil, thou shalt not eat of it: for in the day that thou eatest thereof thou shalt surely die.",
-          "ref": "Genesis 2:17"
+          "title": "The First Choice",
+          "text": "God gave the man a garden full of food. One tree was forbidden. Listen for the change in the serpent’s words."
         }
       ],
       "ending": {
@@ -295,16 +293,30 @@
       ],
       "startMessage": "Go to the tree. What did God say about its fruit?",
       "cues": {
-        "030fc8c34ddf580f": {
-          "title": "Shelter behind the tree",
-          "text": "The serpent deceived Eve. She and Adam ate the forbidden fruit. They tried to hide from God.",
+        "a8e4babc07a27e80": {
+          "title": "Remember the command",
+          "text": "God gave them permission to eat from the trees except the tree of the knowledge of good and evil. The serpent challenged God’s word.",
           "ref": "",
           "passage": "Genesis 3:1–24",
           "kind": "narration"
         },
-        "1ddc12b1ae98ac88": {
+        "ca7b5d3cdbac0094": {
+          "title": "Watch what happened",
+          "text": "The serpent denied that they would die. Eve saw that the fruit looked good and wanted wisdom.",
+          "ref": "",
+          "passage": "Genesis 3:1–24",
+          "kind": "narration"
+        },
+        "bc7701153afddf5a": {
+          "title": "Shelter behind the tree",
+          "text": "Their eyes were opened. They knew they were naked and sewed fig leaves together. They heard the LORD God walking in the garden.",
+          "ref": "",
+          "passage": "Genesis 3:1–24",
+          "kind": "narration"
+        },
+        "d122ec669239ece8": {
           "title": "Come out of hiding",
-          "text": "God called them. They blamed others. God judged their sin and made clothes for them.",
+          "text": "God called to Adam. Adam blamed the woman. She said the serpent deceived her. Sin brought pain, hard labor and death. God made clothes for them.",
           "ref": "",
           "passage": "Genesis 3:1–24",
           "kind": "narration"
@@ -328,11 +340,11 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "5946b0c1877e1dd0": {
-          "title": "The First Choice: one rule",
-          "text": "But of the tree of the knowledge of good and evil, thou shalt not eat of it: for in the day that thou eatest thereof thou shalt surely die.",
-          "ref": "Genesis 2:17",
-          "kind": "scripture"
+        "e71d748dfd7f05eb": {
+          "title": "The First Choice",
+          "text": "God gave the man a garden full of food. One tree was forbidden. Listen for the change in the serpent’s words.",
+          "ref": "",
+          "kind": "narration"
         },
         "13cb300ce77db879": {
           "text": "And I will put enmity between thee and the woman, and between thy seed and her seed; it shall bruise thy head, and thou shalt bruise his heel.",
@@ -377,6 +389,12 @@
           "ref": "",
           "passage": "Genesis 2:16–17",
           "kind": "narration"
+        },
+        "5946b0c1877e1dd0": {
+          "title": "Bible passage",
+          "text": "But of the tree of the knowledge of good and evil, thou shalt not eat of it: for in the day that thou eatest thereof thou shalt surely die.",
+          "ref": "Genesis 2:17",
+          "kind": "scripture"
         },
         "aa43f38d07d0a771": {
           "title": "Bible passage",
@@ -1274,17 +1292,17 @@
           "ref": "Genesis 12:4",
           "kind": "scripture"
         },
-        "56c220e850935958": {
-          "title": "Game dialogue",
-          "text": "Later, the LORD spoke to Abram. Abram still had no child to inherit the promise. God brought him outside.",
-          "ref": "",
-          "kind": "dialogue"
-        },
         "8db43dd918e46961": {
           "title": "Bible passage",
           "text": "Now to Abraham and his seed were the promises made. He saith not, And to seeds, as of many; but as of one, And to thy seed, which is Christ.",
           "ref": "Galatians 3:16",
           "kind": "scripture"
+        },
+        "56c220e850935958": {
+          "title": "Game dialogue",
+          "text": "Later, the LORD spoke to Abram. Abram still had no child to inherit the promise. God brought him outside.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "7478225164992c60": {
           "title": "Game dialogue",
@@ -1998,19 +2016,8 @@
       },
       "intro": [
         {
-          "art": "😢",
-          "title": "Sold, but not forgotten",
-          "text": "Joseph's jealous brothers sold him as a slave. He was taken to Egypt and even put in prison. But God was with Joseph."
-        },
-        {
-          "art": "🌾",
-          "text": "Behold, there come seven years of great plenty throughout all the land of Egypt:",
-          "ref": "Genesis 41:29"
-        },
-        {
-          "art": "🏜️",
-          "text": "And there shall arise after them seven years of famine; and all the plenty shall be forgotten in the land of Egypt; and the famine shall consume the land;",
-          "ref": "Genesis 41:30"
+          "title": "Joseph's Storehouses",
+          "text": "Two years passed. Pharaoh woke from two troubling dreams. At last the cupbearer remembered Joseph in prison."
         }
       ],
       "ending": {
@@ -2102,23 +2109,11 @@
           "ref": "John 6:35",
           "kind": "scripture"
         },
-        "958ef7964b949e9d": {
-          "title": "Sold, but not forgotten",
-          "text": "Joseph's jealous brothers sold him as a slave. He was taken to Egypt and even put in prison. But God was with Joseph.",
+        "786d14cc33051cf6": {
+          "title": "Joseph's Storehouses",
+          "text": "Two years passed. Pharaoh woke from two troubling dreams. At last the cupbearer remembered Joseph in prison.",
           "ref": "",
           "kind": "narration"
-        },
-        "4dd23c3077191017": {
-          "title": "",
-          "text": "Behold, there come seven years of great plenty throughout all the land of Egypt:",
-          "ref": "Genesis 41:29",
-          "kind": "scripture"
-        },
-        "dd7f93cd62055872": {
-          "title": "",
-          "text": "And there shall arise after them seven years of famine; and all the plenty shall be forgotten in the land of Egypt; and the famine shall consume the land;",
-          "ref": "Genesis 41:30",
-          "kind": "scripture"
         },
         "4aa97cf519b95bdd": {
           "text": "But as for you, ye thought evil against me; but God meant it unto good, to bring to pass, as it is this day, to save much people alive.",
@@ -2163,12 +2158,30 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "cbe3d55c4d0e2266": {
+        "834fba716fd5bfd4": {
           "title": "The story so far",
-          "text": "Joseph’s brothers sold him. Years later, Pharaoh put Joseph in charge of storing food in Egypt.",
+          "text": "Joseph was still in prison when Pharaoh sent for him to hear his dreams.",
           "ref": "",
-          "passage": "Genesis 37:28 and 41:39–41",
+          "passage": "Genesis 40:23–41:14",
           "kind": "narration"
+        },
+        "958ef7964b949e9d": {
+          "title": "Game dialogue",
+          "text": "Joseph's jealous brothers sold him as a slave. He was taken to Egypt and even put in prison. But God was with Joseph.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "4dd23c3077191017": {
+          "title": "Bible passage",
+          "text": "Behold, there come seven years of great plenty throughout all the land of Egypt:",
+          "ref": "Genesis 41:29",
+          "kind": "scripture"
+        },
+        "dd7f93cd62055872": {
+          "title": "Bible passage",
+          "text": "And there shall arise after them seven years of famine; and all the plenty shall be forgotten in the land of Egypt; and the famine shall consume the land;",
+          "ref": "Genesis 41:30",
+          "kind": "scripture"
         },
         "6681a2c0bd464ff0": {
           "title": "Bible passage",
@@ -2228,7 +2241,7 @@
       "intro": [
         {
           "title": "The Road to Forgiveness",
-          "text": "Before Joseph ruled in Egypt, his brothers had betrayed him. Go back to the day he disappeared."
+          "text": "Famine reached Canaan. Jacob sent ten sons to Egypt for food. They bowed before the governor. They did not recognize their brother Joseph."
         }
       ],
       "ending": {
@@ -2280,39 +2293,11 @@
       ],
       "startMessage": "Call the scattered brothers together. Go to Egypt with Benjamin. Gifts along the road are optional.",
       "cues": {
-        "1f2c7b796481fb41": {
-          "title": "Find your brothers near Dothan",
-          "text": "Years earlier, Jacob sent Joseph to check on his brothers. They hated him because their father favored him and because of his dreams.",
-          "ref": "",
-          "passage": "Genesis 37 • 39–43",
-          "kind": "narration"
-        },
-        "02c6b8a743fc5979": {
-          "title": "Return to the empty pit",
-          "text": "Reuben had planned to rescue Joseph. His brothers stripped Joseph of his robe and threw him into a dry pit. While Reuben was away they sold Joseph for twenty pieces of silver.",
-          "ref": "",
-          "passage": "Genesis 37 • 39–43",
-          "kind": "narration"
-        },
-        "1d3a6b7904d9e085": {
-          "title": "Hear two dreams in prison",
-          "text": "In Egypt Joseph refused to sin with his master’s wife. She accused him falsely. In prison he noticed two sad men. Joseph said interpretations belong to God.",
-          "ref": "",
-          "passage": "Genesis 37 • 39–43",
-          "kind": "narration"
-        },
-        "661611f01dfc48a1": {
-          "title": "Follow Joseph’s years in Egypt",
-          "text": "The cupbearer forgot Joseph for two full years. Then Pharaoh dreamed of cows and grain. No one could explain the dreams.",
-          "ref": "",
-          "passage": "Genesis 37 • 39–43",
-          "kind": "narration"
-        },
         "31255eab5bc4503e": {
           "title": "Go back to your father",
           "text": "Joseph recognized his brothers. They bowed to him without knowing him. He held Simeon and sent them home to bring Benjamin.",
           "ref": "",
-          "passage": "Genesis 37 • 39–43",
+          "passage": "Genesis 42–43",
           "kind": "narration"
         },
         "2367dd4ec3ac142b": {
@@ -2355,9 +2340,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "c7fbcb96dd8ef281": {
+        "cee2537e38af099a": {
           "title": "The Road to Forgiveness",
-          "text": "Before Joseph ruled in Egypt, his brothers had betrayed him. Go back to the day he disappeared.",
+          "text": "Famine reached Canaan. Jacob sent ten sons to Egypt for food. They bowed before the governor. They did not recognize their brother Joseph.",
           "ref": "",
           "kind": "narration"
         },
@@ -2871,14 +2856,8 @@
       },
       "intro": [
         {
-          "art": "🐸",
-          "text": "And Aaron stretched out his hand over the waters of Egypt; and the frogs came up, and covered the land of Egypt.",
-          "ref": "Exodus 8:6"
-        },
-        {
-          "art": "🎮",
-          "title": "Just for our game",
-          "text": "God sent every plague. Our frog route, cattle shelter and lamp trail are imagined ways to explore what happened."
+          "title": "Let My People Go",
+          "text": "The LORD sent Moses and Aaron to Pharaoh. Listen to his answer. On this road you will see nine plagues. The last comes at Passover."
         }
       ],
       "ending": {
@@ -2952,9 +2931,16 @@
           "passage": "Exodus 5–10",
           "kind": "narration"
         },
-        "10bef5030f880b35": {
+        "99993abf608a7d3f": {
+          "title": "Search beside the Nile",
+          "text": "Pharaoh refused to listen. Aaron lifted the rod in sight of Pharaoh and his servants. The LORD turned the water to blood.",
+          "ref": "",
+          "passage": "Exodus 5–10",
+          "kind": "narration"
+        },
+        "c3c349198ca39e93": {
           "title": "Get past the frogs",
-          "text": "Water turned to blood. Frogs came into homes. Lice, flies, death among livestock, boils, hail, locusts and darkness would follow.",
+          "text": "The river teemed with frogs. They got into houses, beds and even the bread bowls. Reach the palace through the streets.",
           "ref": "",
           "passage": "Exodus 5–10",
           "kind": "narration"
@@ -2971,15 +2957,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "2a2bef76594bdbfa": {
-          "title": "",
-          "text": "And Aaron stretched out his hand over the waters of Egypt; and the frogs came up, and covered the land of Egypt.",
-          "ref": "Exodus 8:6",
-          "kind": "scripture"
-        },
-        "bb061ef95dfa192d": {
-          "title": "Just for our game",
-          "text": "God sent every plague. Our frog route, cattle shelter and lamp trail are imagined ways to explore what happened.",
+        "bf94356adace6f68": {
+          "title": "Let My People Go",
+          "text": "The LORD sent Moses and Aaron to Pharaoh. Listen to his answer. On this road you will see nine plagues. The last comes at Passover.",
           "ref": "",
           "kind": "narration"
         },
@@ -3026,6 +3006,18 @@
           "ref": "",
           "passage": "Exodus 4:27–31 and 5:1–2",
           "kind": "narration"
+        },
+        "2a2bef76594bdbfa": {
+          "title": "Bible passage",
+          "text": "And Aaron stretched out his hand over the waters of Egypt; and the frogs came up, and covered the land of Egypt.",
+          "ref": "Exodus 8:6",
+          "kind": "scripture"
+        },
+        "bb061ef95dfa192d": {
+          "title": "Game dialogue",
+          "text": "God sent every plague. Our frog route, cattle shelter and lamp trail are imagined ways to explore what happened.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "8c6735c15e26c522": {
           "title": "Bible passage",
@@ -4044,15 +4036,8 @@
       },
       "intro": [
         {
-          "art": "🙏",
-          "text": "And the LORD said unto Joshua, See, I have given into thine hand Jericho, and the king thereof, and the mighty men of valour.",
-          "ref": "Joshua 6:2"
-        },
-        {
-          "art": "🟥",
-          "title": "Rahab believed",
-          "text": "for the LORD your God, he is God in heaven above, and in earth beneath.",
-          "ref": "Joshua 2:11"
+          "title": "The Walls Fall Down",
+          "text": "Before crossing the Jordan, Joshua sent two spies to Jericho. The king heard that they had come to Rahab’s house."
         }
       ],
       "ending": {
@@ -4118,18 +4103,32 @@
       ],
       "startMessage": "Find Rahab’s red cord. Bring her family to her house on the wall.",
       "cues": {
+        "d9d36ef0c9cc9a0f": {
+          "title": "Hide on the roof",
+          "text": "The king sent men to demand the spies. Rahab had hidden both men under stalks of flax on her roof.",
+          "ref": "",
+          "passage": "Joshua 2",
+          "kind": "narration"
+        },
+        "00248dc24bc21501": {
+          "title": "Hear Rahab’s request",
+          "text": "Before the spies went to sleep, Rahab came up to them. Jericho had heard how the LORD dried up the Red Sea. Everyone was afraid.",
+          "ref": "",
+          "passage": "Joshua 2",
+          "kind": "narration"
+        },
         "289b30abfb7e1268": {
           "title": "Lower the spies by a rope",
           "text": "Rahab helped the two spies escape from her house on the wall.",
           "ref": "",
-          "passage": "Joshua 2:15–21; 6:22–25",
+          "passage": "Joshua 2",
           "kind": "narration"
         },
-        "4838c5620df4e51c": {
+        "ba71f596b34c7e8b": {
           "title": "Tie the scarlet cord",
-          "text": "The cord marked the house. Rahab needed to bring her family inside before the city fell.",
+          "text": "The spies hid in the hills for three days. Rahab tied the cord in the window. After Israel crossed the Jordan, her family needed to stay inside.",
           "ref": "",
-          "passage": "Joshua 2:15–21; 6:22–25",
+          "passage": "Joshua 2",
           "kind": "narration"
         },
         "9675d2cd84009aee": {
@@ -4144,17 +4143,11 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "8160bcf78f0a1296": {
-          "title": "",
-          "text": "And the LORD said unto Joshua, See, I have given into thine hand Jericho, and the king thereof, and the mighty men of valour.",
-          "ref": "Joshua 6:2",
-          "kind": "scripture"
-        },
-        "481236c8c56d824f": {
-          "title": "Rahab believed",
-          "text": "for the LORD your God, he is God in heaven above, and in earth beneath.",
-          "ref": "Joshua 2:11",
-          "kind": "scripture"
+        "10d90531088f004d": {
+          "title": "The Walls Fall Down",
+          "text": "Before crossing the Jordan, Joshua sent two spies to Jericho. The king heard that they had come to Rahab’s house.",
+          "ref": "",
+          "kind": "narration"
         },
         "4597269faca78bad": {
           "text": "Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.",
@@ -4193,12 +4186,24 @@
           "ref": "Ephesians 6:14",
           "kind": "scripture"
         },
-        "db9a0afd5b95bbcd": {
+        "909ba4eb8150f54c": {
           "title": "The story so far",
-          "text": "After Moses died, Joshua led Israel across the Jordan. Jericho stood ahead.",
+          "text": "After Moses died, Joshua led Israel. Before the crossing he sent two spies to Jericho.",
           "ref": "",
-          "passage": "Joshua 1:1–2 and 3:17",
+          "passage": "Joshua 1:1–2 and 2:1",
           "kind": "narration"
+        },
+        "8160bcf78f0a1296": {
+          "title": "Bible passage",
+          "text": "And the LORD said unto Joshua, See, I have given into thine hand Jericho, and the king thereof, and the mighty men of valour.",
+          "ref": "Joshua 6:2",
+          "kind": "scripture"
+        },
+        "481236c8c56d824f": {
+          "title": "Bible passage",
+          "text": "for the LORD your God, he is God in heaven above, and in earth beneath.",
+          "ref": "Joshua 2:11",
+          "kind": "scripture"
         },
         "b53872869f0a2f05": {
           "title": "Game dialogue",
@@ -7393,10 +7398,8 @@
       },
       "intro": [
         {
-          "art": "🐑",
-          "title": "Keeping watch by night",
-          "text": "And there were in the same country shepherds abiding in the field, keeping watch over their flock by night.",
-          "ref": "Luke 2:8"
+          "title": "Shepherds in the Night",
+          "text": "Nearby, shepherds were watching their sheep at night. They did not yet know who had been born."
         }
       ],
       "ending": {
@@ -7455,9 +7458,9 @@
       ],
       "startMessage": "Just for our game: cross the watch path. Bring a pair of sheep into the fold and listen.",
       "cues": {
-        "d88d7da917649be0": {
-          "title": "Find the child lying in a manger",
-          "text": "The shepherds found Mary and Joseph and the baby, just as the angel had said.",
+        "04f399728b9a8a3c": {
+          "title": "Find the sign",
+          "text": "The angel had given the shepherds a sign. Could they find the baby wrapped in cloths and lying in a manger?",
           "ref": "",
           "passage": "Luke 2:15–20",
           "kind": "narration"
@@ -7470,7 +7473,7 @@
           "kind": "narration"
         },
         "943e8b757f546560": {
-          "title": "Keeping watch by night",
+          "title": "",
           "text": "And there were in the same country shepherds abiding in the field, keeping watch over their flock by night.",
           "ref": "Luke 2:8",
           "kind": "scripture"
@@ -7480,6 +7483,12 @@
           "ref": "Luke 2:11",
           "title": "Memory verse",
           "kind": "scripture"
+        },
+        "a5ca568ca4f5e05d": {
+          "title": "Shepherds in the Night",
+          "text": "Nearby, shepherds were watching their sheep at night. They did not yet know who had been born.",
+          "ref": "",
+          "kind": "narration"
         },
         "8c2c660f08626cb0": {
           "text": "Glory to God in the highest, and on earth peace, good will toward men.",
@@ -8304,9 +8313,16 @@
       ],
       "startMessage": "Climb the market crates. Ride the timber lift and open the stairway for friends.",
       "cues": {
-        "902f885e5b82c994": {
-          "title": "Lower the mat through the opening",
-          "text": "Four people brought a man who could not walk. Jesus forgave his sins. The scribes questioned his authority.",
+        "1e2ad3c3836f245f": {
+          "title": "Lower the bed evenly",
+          "text": "The doorway was packed. Four friends opened the roof over Jesus. Now they could let their friend down.",
+          "ref": "",
+          "passage": "Mark 2:3–12",
+          "kind": "narration"
+        },
+        "c040c51628083217": {
+          "title": "Listen inside the house",
+          "text": "Jesus saw their faith. He told the man his sins were forgiven. Some scribes thought this was blasphemy. Who could forgive sins except God?",
           "ref": "",
           "passage": "Mark 2:3–12",
           "kind": "narration"
@@ -8440,6 +8456,12 @@
           "ref": "",
           "kind": "dialogue"
         },
+        "c32182c1f6f91c86": {
+          "title": "Bible passage",
+          "text": "And immediately he arose, took up the bed, and went forth before them all; insomuch that they were all amazed, and glorified God, saying, We never saw it on this fashion.",
+          "ref": "Mark 2:12",
+          "kind": "scripture"
+        },
         "52370ca8db205e40": {
           "title": "Bible passage",
           "text": "And when they could not come nigh unto him for the press, they uncovered the roof where he was: and when they had broken it up, they let down the bed wherein the sick of the palsy lay.",
@@ -8456,12 +8478,6 @@
           "title": "Bible passage",
           "text": "But that ye may know that the Son of man hath power on earth to forgive sins, (he saith to the sick of the palsy,) I say unto thee, Arise, and take up thy bed, and go thy way into thine house.",
           "ref": "Mark 2:10–11",
-          "kind": "scripture"
-        },
-        "c32182c1f6f91c86": {
-          "title": "Bible passage",
-          "text": "And immediately he arose, took up the bed, and went forth before them all; insomuch that they were all amazed, and glorified God, saying, We never saw it on this fashion.",
-          "ref": "Mark 2:12",
           "kind": "scripture"
         }
       }
@@ -9616,40 +9632,50 @@
         {
           "id": "scene2",
           "total": 1,
-          "label": "Hear Pilate’s decision"
+          "label": "Follow from a distance"
         },
         {
           "id": "scene3",
           "total": 1,
-          "label": "Shoulder the cross and follow Jesus"
+          "label": "Remember Jesus’ warning"
         },
         {
           "id": "scene4",
           "total": 1,
-          "label": "Go to the place called the Skull"
+          "label": "Hear Pilate’s decision"
         },
         {
           "id": "scene5",
           "total": 1,
-          "label": "Stay and remember"
+          "label": "Shoulder the cross and follow Jesus"
         },
         {
           "id": "scene6",
           "total": 1,
-          "label": "See what happened in the temple"
+          "label": "Go to the place called the Skull"
         },
         {
           "id": "scene7",
           "total": 1,
-          "label": "Ask Pilate for Jesus’ body"
+          "label": "Stay and remember"
         },
         {
           "id": "scene8",
           "total": 1,
-          "label": "Take his body to the tomb"
+          "label": "See what happened in the temple"
         },
         {
           "id": "scene9",
+          "total": 1,
+          "label": "Ask Pilate for Jesus’ body"
+        },
+        {
+          "id": "scene10",
+          "total": 1,
+          "label": "Take his body to the tomb"
+        },
+        {
+          "id": "scene11",
           "total": 1,
           "label": "Roll the stone across the tomb"
         }
@@ -9695,70 +9721,84 @@
           "title": "Keep watch in the garden",
           "text": "Jesus prayed. His disciples fell asleep. Judas came with an armed crowd and betrayed him.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "9146fabc954e5c68": {
           "title": "Watch the arrest",
           "text": "Jesus stopped the sword and was taken away. His disciples fled.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
+          "kind": "narration"
+        },
+        "6233d386f023c12a": {
+          "title": "Follow from a distance",
+          "text": "They took Jesus to the high priest’s house. Peter followed at a distance. In the courtyard people had kindled a fire.",
+          "ref": "",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
+          "kind": "narration"
+        },
+        "a8f7af84e768fff1": {
+          "title": "Remember Jesus’ warning",
+          "text": "About an hour passed. Another man insisted Peter was with Jesus because he too was a Galilean.",
+          "ref": "",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "b01565122d05b207": {
           "title": "Hear Pilate’s decision",
           "text": "Pilate handed Jesus over to be crucified. Soldiers beat him and mocked him.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "5a080e4bb98d89a5": {
           "title": "Shoulder the cross and follow Jesus",
           "text": "Jesus went out bearing his cross. Soldiers forced Simon of Cyrene to carry it behind him.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "66ae98b85ed6ceb2": {
           "title": "Go to the place called the Skull",
           "text": "They crucified Jesus between two criminals. He asked his Father to forgive them. Darkness came over the land.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "ed5aa4c636947552": {
           "title": "Stay and remember",
           "text": "Jesus said it was finished. He died on the cross for our sins. The earth shook.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "3b3cbb3ebac6e63f": {
           "title": "See what happened in the temple",
           "text": "The temple curtain tore in two from top to bottom.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "989cf3b79cb08529": {
           "title": "Ask Pilate for Jesus’ body",
           "text": "Pilate gave permission. Joseph and Nicodemus wrapped Jesus’ body with spices in linen.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "1cb3fa534934ff05": {
           "title": "Take his body to the tomb",
           "text": "Jesus was buried in a new tomb cut out of rock. The women followed and saw where he was laid.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "83fee4751c823c7c": {
           "title": "Roll the stone across the tomb",
           "text": "The women went home, prepared spices and rested on the Sabbath. Remember this garden.",
           "ref": "",
-          "passage": "Matthew 26–27 • Luke 23 • John 19",
+          "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
         "def3921fafb4782b": {
@@ -10595,6 +10635,164 @@
         "7b036bdc20ea1c0a": {
           "title": "Game dialogue",
           "text": "People who were being missed mattered to the church. The Bible tells us about both their care and the spread of God’s word. Our delivery course helps us remember this account; a delivery score does not cause anyone to believe.",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
+    "8-14": {
+      "id": "8-14",
+      "displayNumber": "8-2B",
+      "title": "Stephen’s Witness",
+      "bounds": {
+        "minX": -20,
+        "maxX": 20,
+        "minZ": -45,
+        "maxZ": 53
+      },
+      "page": "world-8-14-stephen.html",
+      "passage": "Acts 6:8–8:4",
+      "connection": "Stephen spoke about Jesus even when people lied about him. They killed him. He prayed for them. The scattered believers carried the good news with them.",
+      "memoryVerse": {
+        "text": "Therefore they that were scattered abroad went every where preaching the word.",
+        "ref": "Acts 8:4"
+      },
+      "intro": [
+        {
+          "title": "Stephen’s Witness",
+          "text": "Stephen was one of the seven. He did great signs among the people. Some opposed him but could not answer the wisdom the Spirit gave him."
+        }
+      ],
+      "ending": {
+        "message": "They killed Stephen. They could not stop the good news. Philip went to Samaria.",
+        "verse": {
+          "text": "Therefore they that were scattered abroad went every where preaching the word.",
+          "ref": "Acts 8:4"
+        }
+      },
+      "tasks": [
+        {
+          "id": "remember",
+          "icon": "📜",
+          "label": "Jump to the three memories",
+          "total": 3
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Who did Stephen see standing at God’s right hand?",
+          "options": [
+            "Abraham",
+            "Jesus",
+            "Saul"
+          ],
+          "answer": 1,
+          "ref": "Acts 7:55–56",
+          "explain": "Stephen saw the glory of God and Jesus standing at his right hand."
+        },
+        {
+          "q": "What did Stephen ask for his killers?",
+          "options": [
+            "Forgiveness",
+            "Money",
+            "Revenge"
+          ],
+          "answer": 0,
+          "ref": "Acts 7:60",
+          "explain": "He prayed that the Lord would not hold this sin against them."
+        },
+        {
+          "q": "Who watched the coats?",
+          "options": [
+            "James",
+            "Philip",
+            "Saul"
+          ],
+          "answer": 2,
+          "ref": "Acts 7:58",
+          "explain": "Saul approved of Stephen’s death. Later he met the risen Jesus."
+        }
+      ],
+      "startMessage": "Follow the memories in order. Jump onto each blue stand.",
+      "cues": {
+        "9e531fbd19ccf5b0": {
+          "title": "Stand before the council",
+          "text": "Men stirred up the people and seized Stephen. False witnesses accused him of speaking against the temple and the law.",
+          "ref": "",
+          "passage": "Acts 6:8–7:1",
+          "kind": "narration"
+        },
+        "67b4d25bf4e52d55": {
+          "title": "",
+          "text": "And they stoned Stephen, calling upon God, and saying, Lord Jesus, receive my spirit.",
+          "ref": "Acts 7:59",
+          "kind": "scripture"
+        },
+        "9b3bda6ecad26bb8": {
+          "title": "Stephen’s Witness",
+          "text": "Stephen was one of the seven. He did great signs among the people. Some opposed him but could not answer the wisdom the Spirit gave him.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "3758fb231dc6c90e": {
+          "text": "Therefore they that were scattered abroad went every where preaching the word.",
+          "ref": "Acts 8:4",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "3661726d54baca76": {
+          "title": "Bible connection",
+          "text": "Stephen spoke about Jesus even when people lied about him. They killed him. He prayed for them. The scattered believers carried the good news with them.",
+          "ref": "",
+          "passage": "Acts 6:8–8:4",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "d63f2e4258880a3c": {
+          "title": "The story so far",
+          "text": "Stephen helped care for widows. God gave him wisdom. When his opponents could not answer him, they brought false witnesses.",
+          "ref": "",
+          "passage": "Acts 6:5–15",
+          "kind": "narration"
+        },
+        "ac9deae71216eb10": {
+          "title": "Game dialogue",
+          "text": "Stephen spoke before the council. Our three stands are pictures from his speech. Remember Abraham, Joseph and Moses.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "3c9777b5842fe51b": {
+          "title": "Game dialogue",
+          "text": "Stephen saw Jesus standing at God’s right hand. They dragged him out and stoned him. He prayed for them and died. Saul approved.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "84407edd3be24979": {
+          "title": "Game dialogue",
+          "text": "Saul dragged believers to prison. Those who fled kept telling people about Jesus.",
           "ref": "",
           "kind": "dialogue"
         }

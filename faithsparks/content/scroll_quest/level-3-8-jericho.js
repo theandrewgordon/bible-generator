@@ -400,6 +400,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && JER.settled && !JER.told) {
         JER.told = true;
+        if(api.storyPart?.('rescue',()=>{JER.endT=api.time;}))return false;
         api.story([
           { art: '🧱', text: 'So the people shouted when the priests blew with the trumpets: and it came to pass, when the people heard the sound of the trumpet, and the people shouted with a great shout, that the wall fell down flat,', ref: 'Joshua 6:20' },
           { art: '🟥', text: 'And the young men that were spies went in, and brought out Rahab, and her father, and her mother, and her brethren, and all that she had; and they brought out all her kindred, and left them without the camp of Israel.', ref: 'Joshua 6:23' },
