@@ -1,3 +1,4 @@
+import {rideTotal} from "./stable.js";
 const key="bodybeat.family.v1";
 export function day(now=new Date()) {
   return Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
@@ -31,5 +32,6 @@ export function award(family,results,opts) {
     if(opts.daily) p.daily=day();
   });
   const weekly=(family.week===week()?family.weekly:0)+1;
-  return {...family,players,week:week(),weekly};
+  const rideStars=(family.rideStars||0)+rideTotal(results);
+  return {...family,players,rideStars,week:week(),weekly};
 }

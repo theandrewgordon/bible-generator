@@ -1,4 +1,6 @@
 import {worlds,marathonIndex} from "./engine/adventure";
+import {stable,rideTotal} from "./storage/stable.js";
+import {loadCourseArt} from "./engine/scenery.js";
 import {createRemix,RemixMeter} from "./components/Remix";
 import {SongLibrary,useSongLibrary} from "./components/SongLibrary";
 import { useRef, useState, useCallback, useEffect } from "react";
@@ -181,7 +183,7 @@ export default function App() {
     }));
   }, []);
 
-  const runtime=mix?{...settings,...mix}:settings;
+  const runtime=mix?{...settings,...mix,mountIndex:stable(family).chosen}:settings;
   const {
     aiReady, finale, fitting, relaxFit, handPositions, teamEnergy, setRecoveryError,
     cameraPreview,
@@ -292,6 +294,8 @@ export default function App() {
     const previous=family.players[family.turn].remixBest?.[index===marathonIndex?"tour6":index===8?"unicorn":index]||0;
     const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
     setPractice(false);
+    if(round.remix.flight)loadCourseArt();
+    round.startStars=stable(family).stars;
     setMix(round);
     updateSettings({numPlayers:1,autoPair:true});
     startGame({...round,numPlayers:1,autoPair:true,practice:false});
@@ -349,8 +353,8 @@ export default function App() {
         <div className="bb-row"><button onClick={home}>Cancel</button><button onClick={relaxFit}>Use lower reach</button></div>
       </div>}
       {screen==="playing" && mix && !isPaused && <RemixMeter mix={mix.remix} timer={timerDisplay}
-        points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
-      {screen==="playing" && !runtime.isRecording && !isPaused &&
+        stars={mix.startStars+rideTotal(hudPlayers)} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
+      {screen==="playing" && !runtime.isRecording && !isPaused && !mix?.remix.flight &&
         <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:runtime.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
         {guidedCue?.part&&<small>{guidedCue.part}</small>}</div>}
       <video ref={videoRef} autoPlay muted playsInline />
@@ -411,8 +415,23 @@ export default function App() {
         />
       )}
 
-      {screen==="playing" && library.id && !isPaused && <SongLibrary key={library.id} library={library} live/>}
-      {screen === "playing" && (
+      {screen==="playing" && !mix && library.id && !isPaused && <SongLibrary key={library.id} library={library} live/>}
+      {screen==="playing" && mix?.remix.flight && !isPaused && <>
+        <div className="course-stats">
+          <strong>{timerDisplay}</strong>
+          {hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>
+            <span key={i}>{effectivePlayersCount===2?"P"+(i+1)+" ":""}{p.score} pts</span>)}
+        </div>
+        <div className="course-controls">
+          <button onClick={()=>updateSettings({sideView:!settings.sideView})}>
+            {settings.sideView?"First person":"Side view"}
+          </button>
+          <button onClick={pauseGame}>Ⅱ PAUSE</button>
+        </div>
+        {guidedCue && <div className="guided-cue ride-cue"><span aria-hidden="true">{guidedCue.icon}</span>{guidedCue.text}</div>}
+        {banner.visible && <div id="action-banner" className="visible" style={{background:banner.gradient}}>{banner.text}</div>}
+      </>}
+      {screen === "playing" && !mix?.remix.flight && (
         <HudOverlay
           themeId={settings.themeId}
           numPlayers={effectivePlayersCount}
@@ -518,7 +537,7 @@ export default function App() {
       )}
 
       {screen === "podium" && (
-        <Results family={family} opts={runtime} finale={finale} results={podiumResults} practice={practice} home={home}
+        <Results change={change} family={family} opts={runtime} finale={finale} results={podiumResults} practice={practice} home={home}
           tip={practice||mix?null:nextRoundTip} tryTip={()=>launch(nextRoundTip.patch)}
           again={()=>{
             if(mix) return playMix(mix.remix.index,mix.remix.pack,mix.remix.route);

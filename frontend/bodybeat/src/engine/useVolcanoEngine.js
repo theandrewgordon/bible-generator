@@ -1,3 +1,4 @@
+import {beginEncounter,landMove,shiftEncounters} from "./encounter.js";
 import {danceLights} from "./stageArt.js";
 import {flightMove,obstacles,cleared,drawFlight} from "./sky.js";
 import {poses,matchesPose,act} from "./remix.js";
@@ -286,13 +287,13 @@ export function useVolcanoEngine({
     const [p0, p1] = gameRef.current.players;
     setHudPlayers([
       {
-        score: p0.score,
+        score: p0.score, rideStars:p0.rideStars,
         combo: Math.min(4, 1 + Math.floor(p0.combo / 5)),
         runEnergy: p0.runEnergy,
         isTurbo: p0.isTurbo
       },
       {
-        score: p1.score,
+        score: p1.score, rideStars:p1.rideStars,
         combo: Math.min(4, 1 + Math.floor(p1.combo / 5)),
         runEnergy: p1.runEnergy,
         isTurbo: p1.isTurbo
@@ -729,6 +730,7 @@ export function useVolcanoEngine({
           const beat=beatNum+APPROACH_BEATS;
           const due=g.songMap ? timeFor(g.songMap,beat) : clockRef.current.tick().trackNow+APPROACH_BEATS*60/getEffectiveBpm();
           p.poseGoal={name:reach,beat,due,held:0,seen:0,gold:flight && stage(cueSettings.remix,beat).final};
+          if(flight)beginEncounter(p,g.world);
         }
         if (level<=-2 && beatNum%8===1 && !cueSettings.practice && !activeRoutine && moveTargets(reach).length) {
           g.floatingTexts.push({x:canvas.width*(i?.75:.25),y:canvas.height*.34,text:"REST",color:"#fff",alpha:1,vy:-.25});
@@ -923,7 +925,7 @@ export function useVolcanoEngine({
     const now = tick.trackNow;
 
     if (settingsRef.current.audioSource !== "youtube") {
-      g.players.forEach(p=>{if(p.poseGoal)p.poseGoal.due+=pausedDuration;});
+      g.players.forEach(p=>{if(p.poseGoal)p.poseGoal.due+=pausedDuration;shiftEncounters(p,pausedDuration);});
       g.targets.forEach((t) => {
         t.spawnTime += pausedDuration;
         t.hitTime += pausedDuration;
@@ -1113,8 +1115,8 @@ export function useVolcanoEngine({
 
     g.players.forEach((p) => {
       p.poseGoal=null;
-      p.leapAt=-100;
-      p.flightHit=-100;
+      p.encounters=[];
+      p.rideStars=0;
       p.gold=new Set();
       p.recent=[];
       p.successes=p.attempts=p.perfect=0;
@@ -1356,7 +1358,7 @@ export function useVolcanoEngine({
     const activePlayers = g.players
       .slice(0, g.effectivePlayers)
       .map((p) => ({
-        gold:p.gold.size,attempts:p.attempts, successes:p.successes, perfect:p.perfect,
+        rideStars:p.rideStars,gold:p.gold.size,attempts:p.attempts, successes:p.successes, perfect:p.perfect,
         id: p.id,
         name: p.name,
         accentColor: p.accentColor,
@@ -1664,10 +1666,12 @@ export function useVolcanoEngine({
         const visualNow = now - latencySecRef.current;
 
         if (!paused) g.beatPulse *= 0.88;
-        drawMirroredVideo(ctx, video, w, h, g.beatPulse, theme, isFrozen);
-        if(g.isPlaying && settingsRef.current.remix?.flight)
-          drawFlight(ctx,w,h,visualNow,g,settingsRef.current.calm);
-        else if(g.isPlaying) danceLights(ctx,w,h,visualNow,g.beatPulse,settingsRef.current.calm);
+        if(g.isPlaying && settingsRef.current.remix?.flight){
+          drawFlight(ctx,w,h,visualNow,g,settingsRef.current.calm,video,settingsRef.current.sideView,settingsRef.current.mountIndex);
+        }else{
+          drawMirroredVideo(ctx, video, w, h, g.beatPulse, theme, isFrozen);
+          if(g.isPlaying)danceLights(ctx,w,h,visualNow,g.beatPulse,settingsRef.current.calm);
+        }
 
         const allTrackable = [...EXTRA_LANDMARKS, ...ALL_LIMBS];
 
@@ -1830,10 +1834,11 @@ export function useVolcanoEngine({
 
         const activeLimbs = getActiveLimbs(g.activeBodyMode);
 
-        if (g.effectivePlayers === 2) drawLaneDivider(ctx, w, h);
+        const inCourse=g.isPlaying && settingsRef.current.remix?.flight;
+        if (!inCourse && g.effectivePlayers === 2) drawLaneDivider(ctx, w, h);
 
         const anyTurbo = g.activePlayerIndices.some((idx) => g.players[idx].isTurbo);
-        if (!settingsRef.current.calm && !paused && !isFrozen && Math.random() < (anyTurbo ? 0.65 : 0.25)) {
+        if (!inCourse && !settingsRef.current.calm && !paused && !isFrozen && Math.random() < (anyTurbo ? 0.65 : 0.25)) {
           g.embers.push({
             x: Math.random() * w,
             y: h + 10,
@@ -1863,7 +1868,7 @@ export function useVolcanoEngine({
           ctx.restore();
         }
 
-        if (!isFrozen && !settingsRef.current.calm) {
+        if (!inCourse && !isFrozen && !settingsRef.current.calm) {
           ctx.strokeStyle = anyTurbo
             ? `rgba(${theme.turboBorderRgb}, ${0.4 + g.beatPulse * 0.5})`
             : `rgba(${theme.borderRgb}, ${0.2 + g.beatPulse * 0.45})`;
@@ -1928,9 +1933,10 @@ export function useVolcanoEngine({
                   const perfect=Math.abs(visualNow-goal.due)<.24;
                   recordAttempt(p,true);
                   if(perfect) p.perfect++;
-                  if(flying && goal.name==="leap")p.leapAt=visualNow;
-                  if(flying)p.flightHit=goal.beat;
-                  addScore(pIdx,perfect?45:30,p.body.x*w,h*.38,flying?"CLEAR!":perfect?"PERFECT POSE!":"GOT IT!", "#fff373",goal.beat);
+                  if(flying)landMove(p,goal,visualNow);
+                  const star=flying && g.world===5;
+                  if(star)p.rideStars++;
+                  addScore(pIdx,perfect?45:30,p.body.x*w,h*.38,star?"★ +1":flying?"CLEAR!":perfect?"PERFECT POSE!":"GOT IT!", "#fff373",goal.beat);
                   soundRef.current.playHitChime(perfect,1.3);
                   p.poseGoal=null;
                 }
@@ -2197,6 +2203,7 @@ export function useVolcanoEngine({
 
         for (const pIdx of g.activePlayerIndices) {
           const p = g.players[pIdx];
+          if(inCourse)continue;
           if (g.effectivePlayers === 2 && p.smoothedLandmarks.nose?.visible) {
             const nose = p.smoothedLandmarks.nose;
             ctx.save();

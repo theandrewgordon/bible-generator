@@ -2,7 +2,7 @@ import {flightChart} from "./sky.js";
 
 export const worlds=[
   {name:"Sky Rescue",icon:"✈",color:"#79ecff",trackId:"volcano-dash",loot:"bots",
-   intro:"Pilots, rescue the lost bots!",hint:"Lean past towers",twist:"Storm ahead! Hold tight!",finish:"Rescue the bots!"},
+   intro:"Pilots, rescue the lost bots!",hint:"Lean past storm clouds",twist:"Storm ahead! Hold tight!",finish:"Rescue the bots!"},
   {name:"Lava Escape",icon:"🌋",color:"#ff9466",trackId:"jungle-sprint",loot:"crystals",
    intro:"The volcano is waking up!",hint:"Pump your arms and dodge rocks",twist:"Hot potato! Keep moving!",finish:"Grab the crystals!"},
   {name:"Dinosaur Dash",icon:"🦖",color:"#bafb73",trackId:"kingdom-groove",loot:"eggs",
@@ -12,17 +12,17 @@ export const worlds=[
   {name:"Coral Reef",icon:"🪸",color:"#fa9cff",trackId:"disco-medusae",loot:"pearls",
    intro:"Dive in! Follow the bubbles!",hint:"Swim past jellyfish",twist:"Jellyfish dance party!",finish:"Collect the pearls!"},
   {name:"Unicorn Ride",icon:"🦄",color:"#ffbaff",trackId:"pinball-spring",loot:"stars",
-   intro:"Saddle up! Ride the rainbow!",hint:"Steer and raise hands to jump",twist:"Stardust shortcut!",finish:"Catch the shooting stars!"}
+   intro:"Saddle up! Ride the rainbow!",hint:"Dodge unicorns and jump rainbows",twist:"Stardust shortcut!",finish:"Catch the shooting stars!"}
 ];
 export const marathonIndex=3+worlds.length;
 export const prompts=["March in place","Take a breather","Nice work! Keep going!","Last stretch!"];
 const paths=[
   null,
-  ["ABLRU","ABDLR","UABRW","LRDU"],
-  ["ABDLR","LDABR","WDRLA","DRLU"],
+  ["ABLRU","ABDLU","UABRW","LRDU"],
+  ["ABDLU","LDABR","WDRLU","DRLU"],
   ["OPOPU","CEMLR","CEMUP","CMEM"],
   ["WPRLU","WPDRL","UWPLR","WPUW"],
-  ["HLRJW","RLJHD","JWHRL","LHRJ"]
+  ["HJLRJ","JLHJR","LJRJL","JRJH"]
 ];
 const moves={H:"reins",J:"leap",L:"bank_left",R:"bank_right",D:"tunnel",U:"boost",W:"wings",A:"pumpA",B:"pumpB",O:"row",P:"pull",C:"climbA",E:"climbB",M:"dig"};
 export function course(world,route,predictable){

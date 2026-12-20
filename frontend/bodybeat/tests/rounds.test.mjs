@@ -85,6 +85,7 @@ for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","ad
   assert.ok(game.players[0].hits>0);
   if(two) assert.ok(game.players[1].hits>0);
   if(settings.remix?.flight){
+    for(const p of game.players.slice(0,two?2:1))assert.equal(p.rideStars,style==="marathon"?57:style==="unicorn"?19:0);
     assert.equal(game.gold.size,style==="marathon"?24:4);
     for(const p of game.players.slice(0,two?2:1))assert.equal(p.hits,style==="marathon"?342:19);
   }

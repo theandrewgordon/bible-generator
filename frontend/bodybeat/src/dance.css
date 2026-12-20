@@ -143,3 +143,43 @@
  .bb-atlas .bb-courses small{font-size:12px}
 }
 .bb-credits a{color:#91f5ff;text-decoration:underline}
+
+/* Leave the horizon and the approaching lane clear. */
+.course-stats,.course-controls,.mix-meter.adventure-meter{
+  position:fixed;z-index:15;top:max(10px,env(safe-area-inset-top));
+  color:white;font-size:clamp(13px,1.65vw,23px);font-weight:850;
+}
+.course-stats,.course-controls{display:flex;gap:.45em;align-items:center}
+.course-stats,.course-controls button,.mix-meter.adventure-meter,.guided-cue.ride-cue{
+  background:#151239ee;border:2px solid #ffffffb8;border-radius:1em;box-shadow:0 4px 0 #130c3b55;
+}
+.course-stats{left:1vw;padding:.46em .7em;flex-wrap:wrap;max-width:26vw}
+.course-stats span{color:#ffe06e}
+.course-controls{right:1vw}
+.course-controls button{padding:.53em .7em;color:white;font:inherit;cursor:pointer}
+.mix-meter.adventure-meter{max-width:38vw;padding:.35em 1em;border-color:var(--mix)}
+.mix-meter.adventure-meter small:first-of-type{display:none}
+.mix-meter.adventure-meter strong{font-size:1em}
+.guided-cue.ride-cue{
+  inset:clamp(95px,16vh,170px) auto auto 50%;border-color:#fff37f;
+  font-size:clamp(19px,min(4.6vw,5.4vh),45px);font-weight:950;padding:.22em .8em;
+}
+@media(max-width:740px),(max-height:520px){
+  .mix-meter.adventure-meter{font-size:12px;padding:4px 7px;max-width:39vw}
+  .adventure-meter small{font-size:10px}
+  .course-controls,.course-stats{flex-direction:column;gap:2px;font-size:12px}
+  .course-controls button{padding:6px}
+  .guided-cue.ride-cue{top:76px}
+}
+.pony-stable{display:grid;gap:6px;width:min(630px,100%);margin:auto;color:white}
+.pony-stable strong{color:#ffe27a;font-size:1.3em}
+.pony-stable>div{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+:is(.bb-home,.bb-end) .pony-stable button{
+  display:grid;justify-items:center;gap:4px;background:linear-gradient(#261b56,#100e30);
+  padding:6px 1px;font-size:clamp(10px,2.7vw,16px);border-radius:12px;
+  border:2px solid var(--mane);color:white;box-shadow:none;min-width:0;
+}
+:is(.bb-home,.bb-end) .pony-stable button:disabled{opacity:.78;cursor:default}
+:is(.bb-home,.bb-end) .pony-stable button[aria-pressed=true]{background:#463290;box-shadow:inset 0 0 0 2px white}
+.pony-stable i{width:min(90%,10vh);aspect-ratio:1;background:url(/static/labs/bodybeat/art/stable.png) 0 0/200% 200%;border-radius:9px}
+.pony-stable button small{color:var(--mane);font-size:.88em}
