@@ -44,7 +44,9 @@ test("each player can vote from their own lane and victory poses do not choose",
   assert.equal(vote(player(78,16,60)),0);
   assert.equal(vote(player(19,60,15)),1);
   assert.equal(vote(player(78,16,16)),-1);
-  assert.equal(vote(player(20,16,60),player(76,60,16)),-1);
+  assert.equal(vote(player(20,16,60),player(76,60,16)),"split");
+  assert.equal(vote(player(20,60,16),player(76,60,16)),1);
+  assert.equal(vote(player(20,16,60),player(76,16,60)),0);
   assert.equal(vote(player(20,60,60)),"ready");
 });
 test("results need lowered hands and an uninterrupted hold",()=>{
@@ -77,4 +79,26 @@ test("a missing partner or camera freeze cancels resume",()=>{
     if(lost)resumeProgress(state,[],100,1350);
     assert.equal(resumeProgress(state,[up],100,lost?1400:1800),-1);
   }
+});
+
+import {returningLanes,teamBreak} from "../src/engine/playSignals.js";
+test("reusing calibration requires a matching lane, distance and clear view",()=>{
+  const pair=[pose(.25,.08),pose(.75,.09)];
+  const players=pair.map(lm=>({body:measure(lm,1280,720)}));
+  assert.deepEqual(returningLanes(players,pair,false),[0,1]);
+  assert.deepEqual(returningLanes(players,[null,pair[1]],false),[1]);
+  assert.deepEqual(returningLanes(players,pair,true),[]);
+  assert.deepEqual(returningLanes(players,[pose(.44,.08),null],false),[]);
+  assert.deepEqual(returningLanes(players,[pose(.25,.16),null],false),[]);
+});
+test("overlap cannot start solo mode and a returning partner regains their own lane",()=>{
+  const state={},both=[pose(.25),pose(.75)];
+  const tick=(poses,t,y,overlap=false)=>teamBreak(state,poses,[player(25,y,y),player(75,y,y)],overlap,100,t,true);
+  for(let t=0;t<6000;t+=100)assert.equal(tick(both,t,t<4500?70:15,true).present,false);
+  for(let t=6000;t<11000;t+=100)tick([null,both[1]],t,t<9600?70:15);
+  assert.deepEqual(tick([null,both[1]],11000,15).indices,[1]);
+  assert.equal(tick([both[0],null],11100,15).present,false);
+  assert.deepEqual(tick(both,11200,15).indices,[1]);
+  for(let t=11300;t<=11800;t+=100)tick(both,t,15);
+  assert.deepEqual(tick(both,11900,15).indices,[0,1]);
 });

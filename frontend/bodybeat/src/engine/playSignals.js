@@ -44,13 +44,16 @@ export function replaySignal(players,w,h){
     const offset=Math.max(.035*w,Math.abs(a.x-b.x)*.3);
     const hands=[left,right].filter(p=>p?.visible);
     if(hands.length===2&&hands.every(p=>p.y>y+.025*h))lowered=true;
-    for(const hand of hands){
-      if(hand.y>y-.045*h)continue;
-      if(Math.abs(hand.x-x)<offset)return -1;
-      votes.push(Number(hand.x>x));
+    const high=hands.filter(hand=>hand.y<=y-.045*h);
+    if(high.length===2)return -1;
+    if(high.length){
+      const dx=high[0].x-x;
+      if(Math.abs(dx)<offset)return -1;
+      votes.push(Number(dx>0));
     }
   }
-  return votes.length===1?votes[0]:votes.length===0&&lowered?"ready":-1;
+  if(!votes.length)return lowered?"ready":-1;
+  return votes.every(side=>side===votes[0])?votes[0]:"split";
 }
 
 export function updateVote(state,signal,now){
@@ -59,7 +62,7 @@ export function updateVote(state,signal,now){
   if(side!==state.side||now-state.last>250)state.since=now;
   state.last=now;
   state.side=side;
-  return {side,pct:side<0?0:Math.min(100,(now-state.since)/12),armed:!!state.armed};
+  return {side,split:signal==="split",pct:side<0?0:Math.min(100,(now-state.since)/12),armed:!!state.armed};
 }
 
 // Only a deliberate down-then-up sequence can release a manual pause.
@@ -89,4 +92,48 @@ export function resumeProgress(state,players,h,ms){
   }
   state.high=high?(state.high??ms):null;
   return high?Math.min(100,Math.floor((ms-state.high)/10)):0;
+}
+
+// A returning player keeps their calibrated reach. Require the same scale
+// and position before bypassing setup. A new pair still gets normal setup.
+export function returningLanes(players,poses,ambiguous){
+  if(ambiguous)return [];
+  const lanes=[];
+  for(const [i,lm] of poses.entries()){
+    if(!lm)continue;
+    const b=players[i]?.body;
+    if(!b||!inFrame([lm],1,false)||!(lm[0]?.visibility>.45))return [];
+    const span=Math.abs(lm[11].x-lm[12].x);
+    const x=1-(lm[11].x+lm[12].x)/2,y=(lm[11].y+lm[12].y)/2;
+    if(Math.abs(x-b.x)>.13||Math.abs(y-b.y)>.09||span<b.span*.73||span>b.span*1.35)return [];
+    lanes.push(i);
+  }
+  return lanes;
+}
+
+// Keep the original lane's score while a partner takes a break. Never
+// collapse a pair into one player when both are present but overlapping.
+export function teamBreak(state,poses,players,ambiguous,h,ms,paused){
+  const pair=inFrame(poses,2,ambiguous);
+  const lane=poses.findIndex(Boolean);
+  const alone=lane>=0&&!poses[1-lane]&&inFrame([poses[lane]],1,ambiguous);
+  if(pair){
+    state.pairSince??=ms;
+    if(ms-state.pairSince>=450)state.solo=null;
+  }else state.pairSince=null;
+  if(!alone||!paused||lane!==state.lane||ms-state.last>240){
+    state.since=ms;
+    state.gesture={};
+  }
+  state.last=ms;
+  state.lane=lane;
+  let progress=null;
+  if(alone&&paused&&state.solo==null&&ms-state.since>=3000){
+    progress=resumeProgress(state.gesture,[players[lane]],h,ms);
+    if(progress===100){state.solo=lane;progress=null;}
+  }
+  if(state.solo!=null){
+    return {indices:[state.solo],present:pair||(alone&&lane===state.solo),progress};
+  }
+  return {indices:[0,1],present:pair,progress};
 }

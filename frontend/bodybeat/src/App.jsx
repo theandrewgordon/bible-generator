@@ -35,6 +35,12 @@ function loadSavedPrefs() {
   }
 }
 
+// A right-side player may finish the session solo. Change only the round's
+// view of the lineup, so a returning partner still owns the left lane.
+function lineup(family,rightOnly){
+  return rightOnly?{...family,turn:family.players.indexOf(riderAt(family,1)),second:family.turn}:family;
+}
+
 export default function App() {
   const [family,change]=useState(loadFamily);
   const initialFamily=useRef(family);
@@ -186,10 +192,15 @@ export default function App() {
     }));
   }, []);
 
+  const group=lineup(family,mix?.rightOnly);
+  const updateGroup=update=>change(current=>{
+    const changed=update(lineup(current,mix?.rightOnly));
+    return mix?.rightOnly?{...current,players:changed.players,weekly:changed.weekly,week:changed.week}:changed;
+  });
   const racing=mix?.remix.index===8||mix?.remix.marathon;
-  const runtime=mix?{...settings,...mix,mountIndex:[0,1].map(i=>stable(riderAt(family,i)).chosen.art)}:settings;
+  const runtime=mix?{...settings,...mix,mountIndex:[0,1].map(i=>stable(riderAt(group,i)).chosen.art)}:settings;
   const {
-    aiReady, finale, fitting, guidance,lesson,skipLesson,relaxFit, finding, resumeHold, voteSignal, teamEnergy, setRecoveryError,
+    aiReady, finale, fitting, guidance,lesson,skipLesson,relaxFit, finding, resumeHold, soloHold, returningPlayers, voteSignal, teamEnergy, setRecoveryError,
     cameraPreview,
     framingStatus,
     resolvedBodyMode,
@@ -272,7 +283,7 @@ export default function App() {
   useEffect(()=>{
     if(screen!=="podium" || practice || credited.current===podiumResults) return;
     credited.current=podiumResults;
-    change(f=>award(f,podiumResults,runtime));
+    updateGroup(f=>award(f,podiumResults,runtime));
   },[screen,podiumResults,settings,practice,mix]);
 
   const launch=(opts)=>{
@@ -294,25 +305,29 @@ export default function App() {
     play({daily:true,team:"team",numPlayers:1,trackId:routine?"joyful-praise":t.id,bpm:routine?118:t.bpm,
       duration:60,style:["dance","match","praise"][day()%3],activeRoutine:routine?draftToRoutine({...routine,duration:60},"daily"):null});
   };
-  const playMix=(index,pack,route=0,mode={})=>{
-    const previous=family.players[family.turn].remixBest?.[index===marathonIndex?"tour6":index===8?"unicorn":index]||0;
+  const playMix=(index,pack,route=0,mode={},lanes=[])=>{
+    const rightOnly=lanes.length===1&&(lanes[0]===1||!!mix?.rightOnly);
+    const group=lineup(family,rightOnly);
+    const previous=group.players[group.turn].remixBest?.[index===marathonIndex?"tour6":index===8?"unicorn":index]||0;
     const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
     setPractice(false);
     if(index===8&&mode.playground){
       round.remix.playground=true;
       round.remix.name="Riding school";
       round.duration=40;
-    }else if(index===8&&kingdoms[mode.level]&&mode.level<=unlocked(riderAt(family))){
+    }else if(index===8&&kingdoms[mode.level]&&mode.level<=unlocked(riderAt(group))){
       round.remix.level=mode.level;
       round.remix.name=kingdoms[mode.level].name;
       round.trackId=kingdoms[mode.level].track;
     }
-    round.mountIndex=[0,1].map(i=>stable(riderAt(family,i)).chosen.art);
+    round.rightOnly=rightOnly;
+    round.mountIndex=[0,1].map(i=>stable(riderAt(group,i)).chosen.art);
     if(round.remix.flight)loadCourseArt(index===marathonIndex?"tour":index-3,round.mountIndex);
-    round.startStars=[0,1].map(i=>stable(riderAt(family,i)).stars);
+    round.startStars=[0,1].map(i=>stable(riderAt(group,i)).stars);
     setMix(round);
-    updateSettings({numPlayers:1,autoPair:true});
-    startGame({...round,numPlayers:1,autoPair:true,practice:false});
+    const players={numPlayers:lanes.length||1,autoPair:!lanes.length};
+    updateSettings(players);
+    startGame({...round,...players,practice:false},lanes);
   };
   const startPractice = () => {
     setMix(null);
@@ -326,15 +341,16 @@ export default function App() {
     setPractice(false);
     if(settings.daily) updateSettings({daily:false,activeRoutine:null});
   };
-  const next=()=>{
+  const next=(gesture=false)=>{
+    const lanes=gesture&&mix?.remix.flight?returningPlayers():[];
     if(mix?.remix.flight){
       const {index,pack,route}=mix.remix;
       if(mix.remix.level!=null){
-        const level=Math.min(mix.remix.level+1,unlocked(riderAt(family)));
-        return playMix(8,pack,(route+1)%3,{level});
+        const level=Math.min(mix.remix.level+1,unlocked(riderAt(group)));
+        return playMix(8,pack,(route+1)%3,{level},lanes);
       }
       const nextWorld=nextCourse(index).id;
-      return playMix(nextWorld,pack,(route+1)%3);
+      return playMix(nextWorld,pack,(route+1)%3,{},lanes);
     }
     if(mix)return playMix((mix.remix.index+1)%3,mix.remix.pack);
     if(!practice && settings.team==="relay"){
@@ -368,12 +384,13 @@ export default function App() {
       {screen==="fit" && <div className="bb-fit">
         <small>{mix?.remix.name||(!practice&&runtime.team==="relay"?family.players[family.turn].name+"’s turn":practice?"Practice":"BodyBeat")} · {settings.numPlayers===2&&!practice?"One on each side":"Stand with space to move"}</small>
         <strong role="status">{lesson?"Practice blast":guidance||"Raise both hands"}</strong>
-        {lesson?<small>{guidance}</small>:<progress aria-label="Ready" max="100" value={fitting}/>}
+        {lesson&&<small>{guidance}</small>}
+        <progress aria-label={lesson?"Practice time":"Ready"} max="100" value={fitting}/>
         {settings.numPlayers===2 && !practice && !lesson && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
         <div className="bb-row"><button onClick={home}>Cancel</button>{lesson?<button onClick={skipLesson}>Start now</button>:<button onClick={relaxFit}>Use lower reach</button>}</div>
       </div>}
       {screen==="playing" && mix && !isPaused && <RemixMeter drill={settings.drill} mix={mix.remix} timer={timerDisplay}
-        riders={hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>({...riderAt(family,i),race:p.race,rideStars:mix.startStars[i]+(p.rideStars||0)}))} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
+        riders={hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>({...riderAt(group,i),race:p.race,rideStars:mix.startStars[i]+(p.rideStars||0)}))} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
       {screen==="playing" && !runtime.isRecording && !isPaused && !mix?.remix.flight &&
         <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:runtime.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
         {guidedCue?.part&&<small>{guidedCue.part}</small>}</div>}
@@ -467,7 +484,10 @@ export default function App() {
         {banner.visible && <div id="action-banner" className="visible" style={{background:banner.gradient}}>{banner.text}</div>}
       </>}
       {screen==="playing" && finding && <div className="bb-fit bb-return">
-        <strong role="status">{finding==="camera"?"Waiting for camera":effectivePlayersCount===2?"One on each side":"Step back into view"}</strong>
+        {soloHold!=null&&finding==="player"?<>
+          <strong role="status">{soloHold<0?"Playing solo? Lower both hands":"Hold both hands up to keep playing"}</strong>
+          <progress aria-label="Continue solo" max="100" value={Math.max(0,soloHold)}/>
+        </>:<strong role="status">{finding==="camera"?"Waiting for camera":effectivePlayersCount===2?"One on each side":"Step back into view"}</strong>}
         <small>Game paused · We’ll count you back in</small>
         <button onClick={home}>Back home</button>
       </div>}
@@ -587,10 +607,10 @@ export default function App() {
       )}
 
       {screen === "podium" && (
-        <Results change={change} family={family} opts={runtime} finale={finale} results={podiumResults} practice={practice} home={home}
+        <Results change={updateGroup} family={group} opts={runtime} finale={finale} results={podiumResults} practice={practice} home={home}
           tip={practice||mix?null:nextRoundTip} tryTip={()=>launch(nextRoundTip.patch)}
-          again={()=>{
-            if(mix) return playMix(mix.remix.index,mix.remix.pack,mix.remix.route,mix.remix);
+          again={gesture=>{
+            if(mix) return playMix(mix.remix.index,mix.remix.pack,mix.remix.route,mix.remix,gesture&&mix.remix.flight?returningPlayers():[]);
             if(practice) return startPractice();
             if(settings.shuffle && settings.audioSource==="synth" && !settings.activeRoutine)return play({autoPair:settings.autoPair});
             if(settings.audioSource==="youtube") ytPlayerRef.current?.seekTo?.(0,true);

@@ -215,8 +215,8 @@ export function Results({change,finale,family,results,opts,again,next,home,signa
     const state={};
     const timer=setInterval(()=>{
       const vote=updateVote(state,signal(),performance.now());
-      setHold(old=>old.side===vote.side&&old.pct===vote.pct&&old.armed===vote.armed?old:vote);
-      if(vote.pct===100){clearInterval(timer);actions.current[vote.side]();}
+      setHold(old=>old.split===vote.split&&old.side===vote.side&&old.pct===vote.pct&&old.armed===vote.armed?old:vote);
+      if(vote.pct===100){clearInterval(timer);actions.current[vote.side](true);}
     },80);
     return ()=>clearInterval(timer);
   },[]);
@@ -234,6 +234,13 @@ export function Results({change,finale,family,results,opts,again,next,home,signa
   const loot=opts.remix?.index===patrolIndex?patrol.loot:opts.remix?.marathon?"treasures":worlds[opts.remix?.index-3]?.loot;
   const winner=results[0].score===results[1]?.score ? "Tie!" : (results[0].score>results[1]?.score? "P1":"P2")+" wins!";
   return <div className="bb-end"><section className="bb-sheet">
+    <div className="bb-vote">
+    {opts.handsFree&&<strong>{hold.split?"Choose the same side":hold.armed?"Raise one hand and hold":"Lower both hands to choose"}</strong>}
+    <div className="bb-row">{[opts.remix?"Rematch":practice?"Practice again":"Play again",level!=null?(level<unlocked(riderAt(family))?"Next kingdom":"Race again"):opts.remix?.flight?nextCourse(opts.remix.index).name:opts.remix?"Next mix":practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
+      <button key={i} className="go" data-vote={hold.side===i} onClick={()=>actions.current[i]()}>
+        {opts.handsFree&&<span aria-hidden="true">{i?"Right ↗":"↖ Left"}</span>}{name}
+        {opts.handsFree&&<progress max="100" value={hold.side===i?hold.pct:0}/>}</button>)}</div>
+    <button onClick={home}>Home</button></div>
     {riding&&results.map((r,i)=><div key={i}>
       <h2>{riderAt(family,i).name} · +{r.rideStars||0} ★</h2>
       {level!=null&&<p>{kingdoms[level].name} · {r.race.legs.map((n,j)=>
@@ -245,13 +252,6 @@ export function Results({change,finale,family,results,opts,again,next,home,signa
     {opts.remix?.index!==8&&<h2>{opts.remix?.flight?(opts.remix.marathon?"Six worlds complete!":opts.remix.name+" · "+finale+"/4 "+loot):opts.remix?(finale===4?"You stole the beat!":opts.remix.name+" · "+finale+"/4"):practice?"Practice complete":opts.team==="versus"&&results.length===2?winner:results.length===2?"Team energy "+energy+"%":"Great dancing!"}</h2>}
     {!riding&&opts.remix&&<p>{results[0].score>opts.remix.previous && opts.remix.previous>0?"New personal best! ":""}{opts.remix.flight?(finale===goal?"Perfect run!":"Next goal · "+(finale+1)+" "+loot) :finale===4?"Try the next mix.":"Rematch goal · "+(finale+1)+" gold stars"}</p>}
     {results.map((r,i)=><p key={i}>{riderAt(family,i).name} · {r.score} points · {r.hits} moves · {r.perfect} perfect {practice||riding?"":"· ★ "+(1+Number(r.maxCombo>=5)+Number(r.perfect>=4))}</p>)}
-    <div className="bb-vote">
-    {opts.handsFree&&<strong>{hold.armed?"Raise one hand and hold":"Lower both hands to choose"}</strong>}
-    <div className="bb-row">{[opts.remix?"Rematch":practice?"Practice again":"Play again",level!=null?(level<unlocked(riderAt(family))?"Next kingdom":"Race again"):opts.remix?.flight?nextCourse(opts.remix.index).name:opts.remix?"Next mix":practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
-      <button key={i} className="go" data-vote={hold.side===i} onClick={()=>actions.current[i]()}>
-        {opts.handsFree&&<span aria-hidden="true">{i?"Right ↗":"↖ Left"}</span>}{name}
-        {opts.handsFree&&<progress max="100" value={hold.side===i?hold.pct:0}/>}</button>)}</div>
-    <button onClick={home}>Home</button></div>
     {tip&&<p>{tip.text} {tip.patch&&<button onClick={tryTip}>Try it</button>}</p>}
     {!practice && <><button disabled={feedback==="Thinking…"} onClick={ask}>Ask AI coach</button><small>Shares only move counts, timing results and longest combo.</small><p role="status">{feedback}</p></>}
   </section></div>;
