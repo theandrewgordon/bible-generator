@@ -81,3 +81,15 @@ def test_showdown_rewrites_offer_a_fresh_prompt_per_word():
     for word, line in lines.items():
         assert line and line != pairs[word][0]
         assert not re.search(r"\b" + re.escape(word) + r"\b", line, re.I), word
+
+
+def test_paragraph_puzzle_has_distinct_choices_and_writing_prompts():
+    templates = Path(__file__).resolve().parents[1] / "templates"
+    game = (templates / "quill_paragraph.html").read_text(encoding="utf-8")
+    puzzles, _ = json.JSONDecoder().raw_decode(game.split("const paragraphPuzzles = ", 1)[1])
+    assert len({row[0] for row in puzzles}) == len(puzzles) >= 12
+    for title, topic, first, second, closing, stray, extra, new_idea, prompt in puzzles:
+        sentences = [topic, first, second, closing, stray, extra, new_idea]
+        assert len(set(sentences)) == len(sentences), title
+        assert all(s.endswith((".", "!")) for s in sentences), title
+        assert "?" in prompt, title

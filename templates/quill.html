@@ -174,8 +174,21 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
 .lessonGrid .headword{font-size:1.65em}
 .lessonGrid .mini{display:block;max-width:260px}
 .warm h3{font-size:1.45em;margin:0}
-.gameChoice{max-width:810px}
-.gameIcons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,24px);margin-top:20px}
+.gameChoice{max-width:1100px}
+.puzzleIcon .portrait{width:min(96%,270px);height:auto;border:0;border-radius:11px;margin:0 0 12px}
+.puzzle .portrait{width:58px;height:auto;border-radius:12px}
+.puzzle h3{margin:8px auto;color:#075c58}
+.puzzlePaper{background:#fffdf4cc;border:1px solid #b98745;border-radius:14px;padding:12px;text-align:left}
+.puzzlePaper div{padding:9px;border-bottom:1px solid #d8c498}
+.puzzlePaper b{display:block;color:#075c58;font-size:.9em}
+.puzzlePaper .openSlot{background:#fff1bf;border-radius:8px}
+.puzzleChoices{display:grid;gap:10px}
+.puzzleChoices button{text-align:left}
+.puzzleChoices button:disabled{opacity:.52;cursor:default}
+#puzzleHint{color:#075c58;font-weight:bold}
+.puzzle .whole{max-width:52ch;text-align:left;margin:12px auto}
+@media(max-width:720px){.puzzle .split{display:flex;flex-direction:column}.puzzlePaper div{padding:4px}.puzzlePaper .openSlot~div{display:none}}
+.gameIcons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2vw,24px);margin-top:20px}
 .gameIcons button{display:grid;justify-items:center;align-content:start;padding:16px 6px 20px;font-size:clamp(19px,1.85vw,25px);line-height:1.35}
 .gameIcons small{color:#075c58;font-size:16px;font-weight:450;margin-top:6px}
 .practiceIcon{display:block;width:min(96%,270px);aspect-ratio:1;background:var(--practice) left center/200% auto no-repeat;border-radius:11px;margin-bottom:12px}
@@ -199,7 +212,7 @@ textarea{width:100%;min-height:215px;line-height:1.6;background:repeating-linear
 @media(max-width:570px){
  .gameIcons{grid-template-columns:1fr}
  .gameIcons button{grid-template-columns:32% 1fr;align-items:center;padding:12px 6px;font-size:18px}
- .practiceIcon{grid-row:span 2;margin:0}
+ .puzzleIcon .portrait,.practiceIcon{grid-row:span 2;margin:0}
  .gameIcons small{font-size:15px}
 }
 .restore{font-size:clamp(18px,1.6vw,23px);line-height:1.7;background:#fffdf2bd;border-block:1px solid #b58a4b77;padding:16px 6px;margin:16px auto;text-wrap:balance}

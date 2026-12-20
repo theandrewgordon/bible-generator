@@ -418,37 +418,41 @@ function shuffle(a) {
   }
   return a;
 }
-function setup(mode = 1, selected = [user]) {
+{% include 'quill_paragraph.html' %}
+function setup(mode = 1, selected = [user], puzzle = false) {
+  const lobby = (m, ids) => setup(m, ids, puzzle);
   reset();
-  const ready = selected.length >= mode && selected.every(i => players[i].studied?.length);
+  const ready = selected.length >= mode && (puzzle || selected.every(i => players[i].studied?.length));
   const labels = ["Solo", "Two players", "Multiplayer"];
   const choose = i => {
-    if (mode === 2) return setup(mode, [user, i]);
-    setup(mode, selected.includes(i) ? selected.filter(j => j !== i) : [...selected, i]);
+    if (mode === 2) return lobby(mode, [user, i]);
+    lobby(mode, selected.includes(i) ? selected.filter(j => j !== i) : [...selected, i]);
   };
   const picker = mode === 1 ? "" : `
     <p>${mode === 2 ? "Pick one other writer." : "Pick two or more other writers."} Take turns on this device.</p>
     <div class="row roster">${players.map((p, i) => i === user ? "" :
       btn(avatar(p) + esc(p.name), () => choose(i), "small", selected.includes(i))).join("")}
-      ${btn("+ Add Writer", () => editWriter(false, i => i === undefined ? setup(mode, selected) : choose(i)))}</div>`;
-  screen(`<section class="showdown"><h2>Sentence Showdown</h2>
-    <div class="row">${labels.map((label, i) => btn(label, () => setup(i + 1), "", mode === i + 1)).join("")}</div>
-    <p>Pick your favorite. Find the clue for 10 points. Then try a rewrite!</p>
+      ${btn("+ Add Writer", () => editWriter(false, i => i === undefined ? lobby(mode, selected) : choose(i)))}</div>`;
+  screen(`<section class="showdown"><h2>${puzzle ? "Paragraph Puzzle" : "Sentence Showdown"}</h2>
+    <div class="row">${labels.map((label, i) => btn(label, () => lobby(i + 1), "", mode === i + 1)).join("")}</div>
+    ${puzzle ? `<p>Pick a topic sentence, two details and an ending. Then catch the sentence that sneaked in!</p>
+      <p class="small">10 points on your first try · 5 after a hint · 50 points for a perfect game</p>`
+      : "<p>Pick your favorite. Find the clue for 10 points. Then try a rewrite!</p>"}
     ${picker}
     <div class="${selected.length === 1 ? "soloSeat" : "split"}">${selected.map(i => {
       const p = players[i];
       return `<section class="contestant">${avatar(p)}<div><strong>${esc(p.name)}</strong>
-        ${p.studied?.length ? `<div class="small">${p.studied.length} learned</div>`
+        ${puzzle ? `<p>Best · ${p.paragraphBest || 0} / 50</p>` : p.studied?.length ? `<div class="small">${p.studied.length} learned</div>`
           : `<p>Learn one word to play.</p>${go("Word Discovery", () => { user = i; wordBank(); })}`}
-        <label>Level <select id="level${i}"><option>Starter · Pick a sentence</option><option>Advanced · Find the word</option></select></label>
+        ${puzzle ? "" : `<label>Level <select id="level${i}"><option>Starter · Pick a sentence</option><option>Advanced · Find the word</option></select></label>`}
         <label>Buddy <select id="buddy${i}">${buddies.map(b => "<option>" + b + "</option>").join("")}</select></label>
       </div></section>`;
     }).join("")}</div>
     <div class="row">${btn("‹ Games", practice)}
-      ${ready ? go(mode === 1 ? "Play solo →" : "Play · " + selected.length + " writers →", () => play(selected)) : ""}
+      ${ready ? go(mode === 1 ? "Play solo →" : "Play · " + selected.length + " writers →", () => puzzle ? paragraphGame(selected) : play(selected)) : ""}
     </div></section>`);
   selected.forEach(i => {
-    for (const key of ["level", "buddy"]) {
+    for (const key of (puzzle ? ["buddy"] : ["level", "buddy"])) {
       const el = root.querySelector("#" + key + i);
       el.selectedIndex = players[i][key];
       el.onchange = () => {
@@ -862,7 +866,8 @@ function edit(
   const change = (m, w = word) => edit(entry, w, m, draft);
   const history = draft.subject === 1;
   const project = projectFor(entry);
-  const fields = project ? project[3] : history
+  const puzzle = paragraphPuzzles[entry.puzzle];
+  const fields = puzzle ? paragraphParts : project ? project[3] : history
     ? ["Topic sentence", "Two examples", "Closing sentence"]
     : ["Beginning", "Middle", "Ending"];
   const groups = mode === "words" ? bankGroups() : [];
@@ -875,7 +880,9 @@ function edit(
           ? '<p>“Life, Liberty and the pursuit of Happiness”</p><a target="_blank" rel="noopener noreferrer" href="https://www.archives.gov/founding-docs/declaration-transcript">Declaration of Independence · National Archives ↗</a>'
           : "")
       : mode === "check"
-        ? [project ? project[5] : "I answered the prompt.", "I used specific details.", "I checked spelling and punctuation."]
+        ? (puzzle
+            ? ["I gave one big idea.", "Both details fit my idea.", "My last sentence wraps it up."]
+            : [project ? project[5] : "I answered the prompt.", "I used specific details.", "I checked spelling and punctuation."])
             .map((t) => '<label><input type="checkbox"> ' + t + "</label>")
             .join("")
         : !me().words.length
@@ -883,7 +890,7 @@ function edit(
           : `<div class="row small">${categoryPicker(groups)}
               <select id="wordPicker" aria-label="Choose a word"></select>
             </div><div id="bankPreview"></div>`;
-  screen(`<div class="split"><section><h3>${entry.original ? "Strengthen this sentence · " + esc(entry.original) : project ? project[2] : prompts[draft.subject][1]}</h3>
+  screen(`<div class="split"><section><h3>${puzzle ? puzzle[8] : entry.original ? "Strengthen this sentence · " + esc(entry.original) : project ? project[2] : prompts[draft.subject][1]}</h3>
     ${project ? `<details class="model"><summary>${project[0]} · See an example</summary><p>${project[4]}</p></details>` : ""}<div class="row">${[
     "Plan",
     "My Word Bank",

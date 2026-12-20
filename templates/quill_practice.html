@@ -407,6 +407,7 @@ function practice() {
     <div class="gameIcons">
       ${btn('<span class="practiceIcon" aria-hidden="true"></span>Word Discovery<small>Learn a new word. Earn its card!</small>', wordBank)}
       ${btn('<span class="practiceIcon trophy" aria-hidden="true"></span>Sentence Showdown<small>Vote for the sentence that grabs you</small>', () => setup())}
+      ${btn(avatar(me()) + 'Paragraph Puzzle<small>Build a paragraph. Catch the odd sentence!</small>', () => setup(1, [user], true), "puzzleIcon")}
     </div></section>`);
 }
 const learningGroups = new Map(bankGroups(deck.map((_, i) => i)));

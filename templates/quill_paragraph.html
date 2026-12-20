@@ -1,0 +1,110 @@
+// Title, topic, two details, closing, two stray details, new ending idea, writing prompt.
+const paragraphPuzzles = [
+  ["A cozy reading spot", "Bonnie made a cozy place to read.", "She tucked a soft pillow into the window seat.", "She spread a warm quilt across her lap.", "Now Bonnie can curl up with a book in comfort.", "Bonnie’s book has twelve chapters.", "Bonnie learned to read last year.", "Next, Bonnie wants to learn to swim.", "Where do you like to read? What makes it comfortable?"],
+  ["Ready for rain", "Millie knows how to stay dry in a storm.", "Her tall boots keep puddles out.", "A wide umbrella shields her ears.", "With the right gear, Millie stays dry from nose to toes.", "Millie loves the sound of thunder.", "Millie counts the worms on the path.", "Tomorrow she plans to bake bread.", "How do you get ready for a rainy day?"],
+  ["A garden for bees", "Thea’s garden gives bees what they need.", "Bright flowers offer plenty of nectar.", "A shallow dish with pebbles gives bees a safe place to drink.", "No wonder so many bees visit her garden!", "Thea painted her garden gate blue.", "Thea keeps her shovel in the shed.", "Next year Thea wants a bigger shed.", "How could you help animals in your yard?"],
+  ["A great teammate", "Rowdy helps everyone on his team.", "He cheers when a friend scores.", "He helps new players learn the rules.", "With Rowdy around, everyone feels part of the team.", "Rowdy wears a green shirt.", "Rowdy’s ball has black spots.", "His next game is on Tuesday.", "What makes someone a good teammate?"],
+  ["A noisy night", "The woods were full of sounds after dark.", "An owl hooted above our tent.", "Dry leaves crackled under tiny paws.", "Even at midnight, the woods were far from quiet.", "The moon looked like a silver coin.", "Our tent was bright red.", "We ate pancakes the next morning.", "What sounds can you hear at night?"],
+  ["Fun without a screen", "A cardboard box can become all sorts of toys.", "Mateo turned one box into a pirate ship.", "His sister made a puppet stage from another.", "A little imagination turns a plain box into a world of fun.", "Mateo’s box came in the mail.", "The box had a label on top.", "The mail truck comes at noon.", "What can you make from a cardboard box?"],
+  ["A clean beach", "Everett and his friends cleaned up the beach.", "They picked up bottles along the shore.", "They pulled scraps of plastic from the sand.", "By sunset, the beach was free of litter.", "Everett found a striped shell.", "A gull flew over the waves.", "Tomorrow the tide will be high.", "How can you keep a favorite place clean?"],
+  ["A clever disguise", "The little moth was hard to see on the tree.", "Its gray wings matched the bark.", "Dark lines on its wings looked like tiny cracks in the wood.", "The moth blended right into the tree.", "The moth had six legs.", "A bird sang in a nearby tree.", "Some trees grow very tall.", "How could an animal hide in the snow?"],
+  ["A picnic for everyone", "Bonnie planned a picnic everyone could enjoy.", "She packed a favorite snack for each friend.", "She found a shady spot big enough for the whole group.", "All her friends felt welcome at the picnic.", "The picnic basket had a brass buckle.", "The park opened at eight.", "A new park will open next summer.", "How could you make a guest feel welcome?"],
+  ["A safe bike ride", "Thea takes care to ride her bike safely.", "She buckles her helmet under her chin.", "She stops to look both ways at every crossing.", "Those habits help Thea stay safe on two wheels.", "Thea’s bike is purple.", "Thea got her bike in June.", "Her birthday is in June too.", "How do you stay safe while playing outside?"],
+  ["Winter warmth", "Animals have different ways to keep warm in winter.", "Foxes grow thick winter coats.", "Penguins huddle close to share body heat.", "Fur or friends can help animals beat the cold.", "Foxes have pointed ears.", "Penguins lay eggs.", "Some birds build nests in trees.", "How do you stay warm on a cold day?"],
+  ["A better playground", "Our playground needs more shade.", "The metal slide gets too hot to touch in the sun.", "We have nowhere cool to rest after a game.", "A few shady trees would make playtime much cooler.", "Our playground has four swings.", "We play tag on Fridays.", "We should paint the fence yellow.", "What would you change about your playground? Why?"]
+];
+const paragraphParts = ["Topic sentence", "Supporting detail", "Supporting detail", "Closing sentence"];
+function paragraphGame(ids) {
+  const results = [];
+  const draw = shuffle(paragraphPuzzles.map((_, i) => i));
+  const best = me().paragraphBest || 0;
+  function build(seat) {
+    user = ids[seat];
+    const puzzle = draw[seat % draw.length];
+    const [title, topic, first, second, closing, stray, extra, newIdea] = paragraphPuzzles[puzzle];
+    const offset = ids.length % draw.length || 1;
+    const bonus = paragraphPuzzles[draw[(seat + offset) % draw.length]];
+    const built = [];
+    let points = 0;
+    const head = () => `<div class="row">${avatar(me())}<b>${esc(me().name)}</b> · ${points} / 50 points</div>`;
+    const paper = () => `<div class="puzzlePaper"><h3>${title}</h3>${paragraphParts.map((label, i) =>
+      `<div class="${i === built.length ? "openSlot" : ""}"><b>${label}</b>${built[i] || "…"}</div>`).join("")}</div>`;
+    function step() {
+      reset();
+      const n = built.length;
+      const hunt = n === 4;
+      const [question, hint, pool, correct] = [
+        ["Which sentence gives the big idea?", "A topic sentence tells what the whole paragraph is about.", [topic, first, stray], [topic]],
+        ["Which detail supports the big idea?", "A detail gives an example or a reason. Look for one that fits the topic.", [first, second, stray, extra], [first, second]],
+        ["Find one more detail.", "Look for another example of the same idea.", [first, second, stray, extra], [first, second]],
+        ["Which sentence wraps it up?", "Say the big idea in a new way. Save new ideas for later.", [closing, newIdea, extra], [closing]],
+        ["Bonus! Which sentence sneaked in?", "Find the sentence that does not support the topic.", [bonus[2], bonus[3], bonus[5]], [bonus[5]]]
+      ][n];
+      let tries = 0;
+      const choices = shuffle(pool.filter(line => !built.includes(line)));
+      function pick(line) {
+        const feedback = root.querySelector("#puzzleHint");
+        const buttons = [...root.querySelectorAll(".puzzleChoices button")];
+        if (!correct.includes(line)) {
+          tries++;
+          buttons[choices.indexOf(line)].disabled = true;
+          feedback.textContent = n === 0 && line === first ? "That’s one detail. Find the bigger idea." :
+            hunt ? "That one fits. Look for a detail about something else." :
+            n === 3 ? "That starts a new idea. Try again." : "Does that help explain the topic? Try again.";
+          return;
+        }
+        const gain = tries ? 5 : 10;
+        points += gain;
+        if (!hunt) built.push(line);
+        if (!hunt && built.length < 4) {
+          step();
+          root.querySelector("#puzzleHint").textContent = "+" + gain + " points! " + (n === 0 ? "You found the topic." : "That detail fits.");
+          return;
+        }
+        if (!hunt) {
+          reset();
+          screen(`<section class="showdown puzzle">${head()}<h2>★ Paragraph complete!</h2>
+            ${paper()}<p>Read it all together.</p><p class="whole">${built.join(" ")}</p>${go("Bonus hunt →", step)}</section>`);
+          return;
+        }
+        const writer = me();
+        writer.paragraphBest = Math.max(writer.paragraphBest || 0, points);
+        writer.lastPuzzle = puzzle;
+        save();
+        results.push({ id: user, points, puzzle });
+        reset();
+        screen(`<section class="showdown puzzle">${head()}<h2>You caught it! +${gain}</h2>
+          <p>“${line}” doesn’t help explain this idea.</p><p><b>${bonus[1]}</b></p>
+          ${seat + 1 < ids.length ? go("Pass to " + esc(players[ids[seat + 1]].name) + " →", () => build(seat + 1)) : go("See results", finishPuzzle)}</section>`);
+      }
+      screen(`<section class="showdown puzzle">${head()}
+        <div class="split">${hunt ? `<div class="puzzlePaper"><h3>${bonus[0]}</h3><div><b>Topic sentence</b>${bonus[1]}</div></div>` : paper()}
+        <div><h3>${question}</h3><p>${hint}</p>
+        <div class="puzzleChoices">${choices.map(line => btn(line, () => pick(line))).join("")}</div>
+        <p id="puzzleHint" role="status"></p></div></div></section>`);
+    }
+    step();
+  }
+  function finishPuzzle() {
+    reset();
+    user = ids[0];
+    const high = Math.max(...results.map(r => r.points));
+    const top = results.filter(r => r.points === high);
+    const title = ids.length === 1 ? high === 50 ? "Perfect paragraph!" : high > best ? "New personal best!" : "Puzzle solved!"
+      : top.length === 1 ? esc(players[top[0].id].name) + " wins!" : "Tie for first!";
+    screen(`<section class="showdown puzzle"><h2>★ ${title}</h2>
+      ${results.map(({id, points, puzzle}) => `<div class="row">${avatar(players[id])}
+        <b>${esc(players[id].name)} · ${points} / 50</b> Best · ${players[id].paragraphBest}
+        ${btn("Write my own", () => {
+          user = id;
+          const entry = { subject: 3, puzzle, title: paragraphPuzzles[puzzle][0], plan: ["", "", "", ""], body: "", done: false };
+          me().entries.unshift(entry);
+          save();
+          edit(entry);
+        })}</div>`).join("")}
+      <p>Try your own paragraph in Writer’s Workshop.</p>
+      <div class="row">${go("Play again", () => paragraphGame(ids))}${btn("Change players", () => setup(Math.min(ids.length, 3), ids, true))}${btn("‹ Games", practice)}</div></section>`);
+  }
+  if (draw[0] === me().lastPuzzle) [draw[0], draw[1]] = [draw[1], draw[0]];
+  build(0);
+}
