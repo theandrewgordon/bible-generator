@@ -33,7 +33,8 @@ export function ParentTools({ onUseRoutine }) {
     try {
       if (action === "routine") {
         const data = await askCoach({ action, description: description.trim() });
-        setDraft(data.routine);
+        const relay=/\b(relay|three|four|five|six|seven|eight|[3-8]) (dancers|kids|sisters|players|children|people)\b|\brelay\b/i.test(description);
+        setDraft(relay ? {...data.routine,numPlayers:1,relay:true} : data.routine);
       } else {
         const data = await askCoach({ action, counts: getPlaytestStats() });
         setSummary(data.summary);
@@ -67,7 +68,7 @@ export function ParentTools({ onUseRoutine }) {
       </button>
       {draft && (
         <div aria-live="polite">
-          <strong>{draft.name} · {draft.duration}s · {draft.numPlayers} {draft.numPlayers === 1 ? "player" : "players"}</strong>
+          <strong>{draft.name} · {draft.duration}s · {draft.relay?"Family relay":draft.numPlayers===1?"1 player":"2 players"}</strong>
           <p>{draft.moves.map((move) => MOVE_CUES[move]?.text).join(" → ")}</p>
           <button type="button" className="toggle-btn" onClick={() => onUseRoutine(draft)}>Use this routine</button>
         </div>

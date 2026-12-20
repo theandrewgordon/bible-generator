@@ -190,7 +190,6 @@ export default function App() {
     recoverWithBuiltinMusic,
     enableCameraPreview,
     screen,
-    setScreen,
     guidedCue,
     nextRoundTip,
     countdownNumber,
@@ -201,7 +200,6 @@ export default function App() {
     isUrgentTime,
     hudPlayers,
     podiumResults,
-    highScoreInfo,
     recordedCount,
     recordSpecialCue,
     micLearning,
@@ -211,7 +209,6 @@ export default function App() {
     startAudioLearner,
     stopAudioLearner,
     startGame,
-    beginRound,
     pauseGame,
     resumeGame,
     handleYouTubePlaying,
@@ -272,7 +269,10 @@ export default function App() {
     if(settings.daily) updateSettings({daily:false,activeRoutine:null});
   };
   const next=()=>{
-    if(!practice && settings.team==="relay") change(f=>({...f,turn:(f.turn+1)%f.players.length}));
+    if(!practice && settings.team==="relay"){
+      change(f=>({...f,turn:(f.turn+1)%f.players.length}));
+      if(settings.activeRoutine?.guidedMoves) return startGame();
+    }
     if(!practice && settings.audioSource==="youtube" && isContinuousDance) {
       ytPlayerRef.current?.cuePlaylist?.({list:settings.youtubeSource.playlistId,index:(currentTrackInfo?.playlistIndex??0)+1});
       startGame();
@@ -287,6 +287,7 @@ export default function App() {
         studio={parents=>setPanel(parents?"parents":"music")} family={family} change={change}
         practice={startPractice} ready={aiReady} launchDaily={daily}/>}
       {screen==="fit" && <div className="bb-fit">
+        {!practice && settings.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
         <strong>{!practice && settings.numPlayers===2?"One on each side · ":""}Raise both hands</strong>
         <progress max="100" value={fitting}/>
         {settings.numPlayers===2 && !practice && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
@@ -296,10 +297,10 @@ export default function App() {
       {screen==="playing" && !settings.isRecording && !isPaused &&
         <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:settings.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
         {guidedCue?.part&&<small>{guidedCue.part}</small>}</div>}
-      <video ref={videoRef} autoPlay playsInline />
+      <video ref={videoRef} autoPlay muted playsInline />
       <canvas ref={canvasRef} />
 
-      {!practice && settings.audioSource === "youtube" && settings.youtubeSource && (
+      {!practice && (screen!=="lobby" || panel) && settings.audioSource === "youtube" && settings.youtubeSource && (
         <YouTubePlayer
           youtubeSource={settings.youtubeSource}
           isPlayingScreen={screen === "playing"}
@@ -452,7 +453,7 @@ export default function App() {
           hasReturningPlaylist={hasReturningPlaylist}
           onStart={() => {
             setPractice(false);
-            launch({autoPair:false,daily:false,team:settings.team==="mirror"?"team":settings.team});
+            launch({autoPair:false,daily:false,team:settings.activeRoutine?.relay?"relay":"team"});
           }}
           onStartPractice={startPractice}
         />
@@ -461,7 +462,11 @@ export default function App() {
       {screen === "podium" && (
         <Results family={family} opts={settings} results={podiumResults} practice={practice} home={home}
           tip={practice?null:nextRoundTip} tryTip={()=>launch(nextRoundTip.patch)}
-          again={()=>practice?startPractice():startGame()} next={next} positions={handPositions}
+          again={()=>{
+            if(practice) return startPractice();
+            if(settings.audioSource==="youtube") ytPlayerRef.current?.seekTo?.(0,true);
+            startGame();
+          }} next={next} positions={handPositions}
           canvas={canvasRef} energy={teamEnergy}/>
       )}
 

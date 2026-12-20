@@ -30,6 +30,7 @@ import {
   drawLavaWave,
   drawLaserLine,
   drawPowerGate,
+  drawTracePath,
   drawTarget,
   drawCoachSilhouette
 } from "./canvasRenderer";
@@ -270,6 +271,7 @@ export function useVolcanoEngine({
 
   const retryVision = useCallback(() => {
     setRecoveryError(null);
+    setAiReady(false);
     setVisionAttempt((attempt) => attempt + 1);
   }, []);
 
@@ -302,7 +304,7 @@ export function useVolcanoEngine({
       g.lastHit=paired ? null : {playerIdx,time:performance.now()};
       setEnergy(Math.min(100,Math.round(100*g.shared/Math.max(6,Math.floor(opts.duration/3)))));
     }
-    if (opts.voiceCoach && p.combo===4) playCoachCue("You've got it!");
+    if (opts.voiceCoach && playerIdx===0 && p.combo===4) playCoachCue("You've got it!");
     p.combo++;
     p.hits++;
     if (p.combo > p.maxCombo) p.maxCombo = p.combo;
@@ -328,7 +330,7 @@ export function useVolcanoEngine({
     if (isPlaylist || settingsRef.current.noFail) return; // Continuous Dance never punishes misses
     const p = gameRef.current.players[playerIdx];
     const diff = settingsRef.current.difficulty || "normal";
-    if (diff === "challenge") {
+    if (diff !== "easy") {
       p.combo = 0;
       syncHud();
     }
@@ -478,12 +480,19 @@ export function useVolcanoEngine({
     const chosen = shapes[(shapeIdx !== null ? shapeIdx : Math.floor(Math.random() * shapes.length)) % shapes.length];
     const limb = ALL_LIMBS.find((l) => l.id === chosen.limbId);
 
+    const body = gameRef.current.players[playerIdx].body;
+    const points = chosen.pts.map(({rx,y})=>{
+      if(!body) return {x:laneMin+rx*laneW,y};
+      const edge=isSplit?playerIdx*.5:0;
+      return {x:Math.max(edge+.05,Math.min(edge+(isSplit?.45:.95),body.x+(rx-.5)*body.rx*1.7)),
+              y:Math.max(.15,Math.min(.85,body.y+(y-.42)*body.ry*2))};
+    });
     gameRef.current.traces.push({
       playerIdx,
       limbId: limb.id,
       label: `${limb.label} • ${chosen.name}`,
       color: limb.color,
-      points: chosen.pts.map((p) => ({ x: laneMin + p.rx * laneW, y: p.y })),
+      points,
       completedIdx: 0,
       spawnTime: now,
       endTime: now + 4.5 * beatSec
@@ -636,10 +645,12 @@ export function useVolcanoEngine({
       const cueSettings = settingsRef.current;
       const {style,team,duration,bpm,voiceCoach,gameMode,difficulty}=cueSettings;
       const part=section(beatNum,Math.floor(duration*bpm/60));
-      if (voiceCoach && !cueSettings.practice && !activeRoutine && [44,140].includes(beatNum) && style==="dance") playCoachCue("Here comes the chorus!");
+      if (voiceCoach && !cueSettings.practice && !activeRoutine && [44,140].includes(beatNum) && style==="dance")
+        playCoachCue(beatNum===44 ? "Here comes the chorus!" : "One more time together!");
       const mirror=team==="mirror" && isSplit && !cueSettings.practice;
       const passive=style==="freeze" && !cueSettings.practice && !activeRoutine && !mirror;
       if (mirror && beatNum%8===0) {
+        g.leadStart=mirrorPose(g.players[0],canvas.height);
         setGuidedCue({text:"P1 • Choose a reach",icon:"↔",move:"dance"});
       }
       const adapt=(move,p)=>{
@@ -647,8 +658,9 @@ export function useVolcanoEngine({
         return moveForMode(move, restricted || (!p.feet && move?.startsWith("step")) ? "hands" : gameMode,difficulty);
       };
       if (mirror && beatNum%8===4) {
-        const move=mirrorPose(g.players[0],canvas.height);
-        g.echo=move;
+        const pose=mirrorPose(g.players[0],canvas.height);
+        const move=pose!==g.leadStart ? pose : null;
+
         setGuidedCue(move ? {...MOVE_CUES[move],move,next:true,text:"P2 • "+MOVE_CUES[move].text} : {text:"P1 • Lift a hand",icon:"↑",move:"reach_up"});
         if (move) {
           for(const [id,x,y] of moveTargets(move)) spawnTarget(1,id,.54+x*.4,y);
@@ -679,7 +691,10 @@ export function useVolcanoEngine({
         const p=g.players[i];
         const level=tune(p,cueSettings);
         const reach=preview;
-        if (level<=-2 && beatNum%8===1 && !cueSettings.practice && !activeRoutine && !["gate","duck","freeze","lava"].includes(reach)) continue;
+        if (level<=-2 && beatNum%8===1 && !cueSettings.practice && !activeRoutine && moveTargets(reach).length) {
+          g.floatingTexts.push({x:canvas.width*(i?.75:.25),y:canvas.height*.34,text:"REST",color:"#fff",alpha:1,vy:-.25});
+          continue;
+        }
         for(const [id,x,y] of moveTargets(reach)) spawnTarget(i,id,isSplit ? (i ? .54 : .06)+x*.4 : x,y);
         if(level===2 && !cueSettings.predictable && (reach==="reach_left" || reach==="reach_right")){
           const side=reach==="reach_left" ? .72 : .28;
@@ -1200,6 +1215,7 @@ export function useVolcanoEngine({
     g.lavaLevel = 0;
     lifecycleRef.current.resetToLobby(settingsRef.current.audioSource);
     soundRef.current.stopLoop();
+    micRef.current.stop();
     soundRef.current.playVictoryFanfare();
 
     if (settingsRef.current.audioSource === "youtube" && ytPlayerRef?.current?.pauseVideo) {
@@ -1345,6 +1361,7 @@ export function useVolcanoEngine({
 
       const camOk = await enableCameraPreview();
       if (!camOk) {
+        micRef.current.stop();
         countPlaytestEvent("camera_errors");
         return;
       }
@@ -1903,7 +1920,7 @@ export function useVolcanoEngine({
 
           if (g.activeChallenge?.type === "DUCK") {
 
-            let anyHit = false;
+
             for (const pIdx of g.activePlayerIndices) {
               const p = g.players[pIdx];
               const nose = p.smoothedLandmarks.nose;
@@ -1914,7 +1931,7 @@ export function useVolcanoEngine({
               drawLaserLine(ctx,split?w/2:w,laserY,nose?.visible && nose.y<laserY,theme);
               ctx.restore();
               if (now>g.activeChallenge.graceUntil && nose?.visible && nose.y < laserY) {
-                anyHit = true;
+
                 if (p.survivedChallenge) {
                   p.survivedChallenge = false;
                   softenCombo(pIdx);
@@ -1946,7 +1963,7 @@ export function useVolcanoEngine({
             if (!g.identityAmbiguous && limb?.visible && nextPt) {
               const nx = nextPt.x * w;
               const ny = nextPt.y * h;
-              if (Math.hypot(limb.x - nx, limb.y - ny) < 68) {
+              if (Math.hypot(limb.x - nx, limb.y - ny) < h*.095) {
                 tr.completedIdx++;
                 soundRef.current.playHitChime(false, 1.05 + tr.completedIdx * 0.08);
                 for (let j = 0; j < 8; j++) {

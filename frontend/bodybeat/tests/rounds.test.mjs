@@ -31,12 +31,12 @@ Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>({g
 globalThis.performance={now:()=>seconds*1000};
 globalThis.setTimeout=(fn)=>{queueMicrotask(fn);return 0;};
 
-for(const style of [...Object.keys(modes),"mirror"]) test("synthetic calibrated round • "+style, async()=>{
+for(const style of [...Object.keys(modes),"mirror","free"]) test("synthetic calibrated round • "+style, async()=>{
   const two=style==="mirror"||style==="praise";
   Object.assign(globalThis,{states:[],effects:[],refs:[],seconds:1,poses:two?[pose(.25,.075),pose(.75,.085)]:[pose()]});
   const video={setAttribute:noop,play:async()=>{},readyState:4,videoWidth:1280,videoHeight:720,currentTime:0};
   const canvas={width:1280,height:720,getContext:()=>context};
-  const settings={style,team:style==="mirror"?"mirror":"team",numPlayers:two?2:1,bpm:120,duration:60,themeId:"worship",audioSource:"synth",gameMode:"auto",difficulty:"normal",adapt:true};
+  const settings={style,team:style==="mirror"?"mirror":"team",numPlayers:two?2:1,bpm:120,duration:60,themeId:"worship",audioSource:style==="free"?"mp3":"synth",gameMode:"auto",difficulty:"normal",adapt:true};
   const api=useVolcanoEngine({settings,videoRef:{current:video},canvasRef:{current:canvas},latencyMs:0});
   effects.forEach(f=>f());
   await new Promise(setImmediate);
@@ -54,7 +54,7 @@ for(const style of [...Object.keys(modes),"mirror"]) test("synthetic calibrated 
         const target=game.targets.find(t=>t.playerIdx===j && t.limbId===(index===15?"left_hand":"right_hand"));
         if(target && seconds>target.hitTime-.16){
           lm[index].x=1-target.x;lm[index].y=target.y;
-        } else {lm[index].x=lm[0].x;lm[index].y=game.activeChallenge?.type==="GATE"||style==="mirror"?.18:.68;}
+        } else {lm[index].x=lm[0].x;lm[index].y=game.activeChallenge?.type==="GATE"||(style==="mirror" && i%120>12 && i%120<80) ? .18 : .68;}
       }
     }
     tick();

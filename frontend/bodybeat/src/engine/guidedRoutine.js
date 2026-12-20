@@ -58,7 +58,7 @@ export function createGuidedChart(settings) {
   return Object.fromEntries(entries.filter(([beat]) => beat + 7 < totalBeats));
 }
 
-export function moveForMode(move, gameMode, difficulty) {
+export function moveForMode(move, gameMode, _difficulty) {
   const adapted = move === "duck" && ["hands", "seated"].includes(gameMode) ? "reach_up" : move;
   if (["hands","seated"].includes(gameMode)) {
     if (move==="step_left") return "reach_left";
@@ -84,7 +84,7 @@ export function draftToRoutine(draft, id) {
     guidedMoves[beat] = draft.moves[index % draft.moves.length];
   }
   return {
-    id, name: draft.name, bpm: GUIDED_BPM, duration: draft.duration,
+    id, relay:!!draft.relay, name: draft.name, bpm: GUIDED_BPM, duration: draft.duration,
     difficulty: draft.difficulty, gameMode: draft.gameMode, numPlayers: draft.numPlayers,
     events: [], guidedMoves
   };

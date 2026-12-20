@@ -67,7 +67,7 @@ export async function importRoutineFile(file) {
         )) {
       throw new Error("Invalid guided routine.");
     }
-    Object.assign(normalized, { duration, difficulty, gameMode, numPlayers, guidedMoves, bpm: GUIDED_BPM });
+    Object.assign(normalized, { relay:parsed.relay===true && numPlayers===1, duration, difficulty, gameMode, numPlayers, guidedMoves, bpm: GUIDED_BPM });
   }
   return saveRoutine(normalized);
 }
