@@ -1,10 +1,10 @@
-import {beginEncounter,landMove,shiftEncounters} from "./encounter.js";
+import {beginEncounter,landMove,shiftEncounters,holdMove} from "./encounter.js";
 import {danceLights} from "./stageArt.js";
 import {flightMove,obstacles,cleared,drawFlight} from "./sky.js";
 import {poses,matchesPose,act} from "./remix.js";
 import {timeFor, beatAt, choreography} from "../audio/songMap.js";
 import {loadSavedYouTubeBeatmap} from "../audio/BeatSyncEngine.js";
-import {measure, tune, targetFor, judge, recordAttempt, gateCharge, duckLine, mirrorPose, challengeSeen, survived} from "./movement";
+import {riderCandidates,measure, tune, targetFor, judge, recordAttempt, gateCharge, duckLine, mirrorPose, challengeSeen, survived} from "./movement";
 import {section} from "./phrases";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { PoseLandmarker } from "@mediapipe/tasks-vision";
@@ -1702,7 +1702,9 @@ export function useVolcanoEngine({
               onAutoPair?.();
             }
           } else g.pairSince=null;
-          const assignedPoses = playerTrackerRef.current.assignPoses(detectedItems, numPlayers, nowMs);
+          const candidates=g.isPlaying && settingsRef.current.remix?.flight && numPlayers===1
+            ?riderCandidates(detectedItems,g.players[0].body):detectedItems;
+          const assignedPoses = playerTrackerRef.current.assignPoses(candidates, numPlayers, nowMs);
 
           for (let pIdx = 0; pIdx < 2; pIdx++) {
             const p = g.players[pIdx];
@@ -1733,7 +1735,7 @@ export function useVolcanoEngine({
 
           const adaptive = playerTrackerRef.current.update({
             selectedCapacity: numPlayers,
-            detectedCount: detected.length,
+            detectedCount: candidates.length,
             p0Visible: Boolean(assignedPoses[0]),
             p1Visible: Boolean(assignedPoses[1]),
             nowMs
@@ -1800,10 +1802,11 @@ export function useVolcanoEngine({
 
           // Camera tracking-loss pause & cancellable return countdown
           if (g.isPlaying && !isRecording) {
-            if (detected.length === 0 || g.identityAmbiguous) {
+            if (candidates.length === 0 || g.identityAmbiguous) {
               g.playerReturnedSinceMs = null;
               if (lifecycleRef.current.phase === "countdown") {
                 lifecycleRef.current.cancelCountdown("playing");
+                setScreen("playing");
                 setCountdownNumber(null);
               }
               if (lifecycleRef.current.pauseReason !== "tracking") {
@@ -1917,7 +1920,7 @@ export function useVolcanoEngine({
             const p = g.players[pIdx];
 
             const goal=p.poseGoal;
-            if(goal && visualNow>=goal.due-.34){
+            if(goal && visualNow>=goal.due-(inCourse?1.32:.34)){
               const lm=p.smoothedLandmarks;
               const visible=lm.left_hand?.visible && lm.right_hand?.visible;
               if(visualNow>goal.due+.58){
@@ -1928,8 +1931,7 @@ export function useVolcanoEngine({
                 if(visible) goal.seen+=dt;
                 const flying=settingsRef.current.remix?.flight;
                 const match=flying?cleared(goal.name,p,w,h):matchesPose(goal.name,p,w,h);
-                goal.held=match?goal.held+dt:0;
-                if(goal.held>=.16){
+                if(holdMove(goal,match,dt,flying)){
                   const perfect=Math.abs(visualNow-goal.due)<.24;
                   recordAttempt(p,true);
                   if(perfect) p.perfect++;

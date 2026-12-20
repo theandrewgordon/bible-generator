@@ -85,3 +85,42 @@ test("two riders bank stars together, retain unlocks and save their mount",()=>{
     assert.equal(stable({...f,mount:"Snowflake"}).chosen,2);
   }finally{globalThis.localStorage=previous;}
 });
+
+import {holdMove,steering} from "../src/engine/encounter.js";
+import {lanePoint} from "../src/engine/scenery.js";
+import {measure,riderCandidates} from "../src/engine/movement.js";
+import {pose} from "./testPose.js";
+
+test("herd stays on the road through turns, jumps and split screen",()=>{
+  for(const w of [320,640,1280])for(const horizon of [.42,.49,.62])for(const turn of [-.31,0,.31]){
+    for(let i=0;i<=100;i++){
+      const z=i/100;
+      const size=Math.min(720*.44,w*.32)*(.19+z);
+      for(const lane of [-1,0,1]){
+        const {x,y}=lanePoint(w,720,horizon,turn,z,lane,size);
+        const edge=w*(.055+.625*(y/720-horizon)/(1-horizon));
+        assert.ok(Math.abs(x-w*(.5+turn))+.66*size<=edge);
+      }
+    }
+  }
+});
+test("foreground spectator is rejected and a small mirrored lean registers",()=>{
+  const lm=pose(.61,.07),body=measure(lm,1280,720);
+  const rider={lm,cx:.61,cy:.46};
+  const spectator={lm:pose(.45,.24),cx:.45,cy:.46};
+  assert.deepEqual(riderCandidates([spectator,rider],body),[rider]);
+  assert.deepEqual(riderCandidates([spectator],body),[]);
+  const p={body,smoothedLandmarks:{nose:{visible:true,x:.57*1280}}};
+  assert.ok(steering(p,1280)<-.48);
+  assert.ok(cleared("bank_left",p,1280));
+  assert.ok(!cleared("bank_right",p,1280));
+});
+test("quick moves survive a single lost frame, not a sustained loss",()=>{
+  const goal={held:0};
+  assert.ok(!holdMove(goal,true,.055,true));
+  assert.ok(!holdMove(goal,false,.04,true));
+  assert.ok(holdMove(goal,true,.05,true));
+  holdMove(goal,false,.05,true);
+  holdMove(goal,false,.05,true);
+  assert.equal(goal.held,0);
+});

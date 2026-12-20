@@ -1,3 +1,4 @@
+import {steering} from "./encounter.js";
 // The course uses the same beat clock and calibration as dance rounds.
 export const obstacles={
   reins:{icon:"♢",text:"Hold the reins",demo:"heart"},
@@ -32,9 +33,9 @@ export function cleared(move,p,w,h){
   const b=p.body;
   if(!b)return false;
   const {nose,left_hand:l,right_hand:r}=p.smoothedLandmarks;
-  if(move==="reins")return l?.visible && r?.visible && Math.abs(l.x-r.x)<b.span*w*1.2 &&
-    Math.abs(l.y-r.y)<b.ry*h*.4 && Math.abs((l.y+r.y)/2/h-b.y-.32*b.ry)<b.ry*.54;
-  if(move==="leap")return l?.visible && r?.visible && Math.max(l.y,r.y)<h*(b.y-.28*b.ry);
+  if(move==="reins")return l?.visible && r?.visible && Math.abs(l.x-r.x)<b.span*w*1.42 &&
+    Math.abs(l.y-r.y)<b.ry*h*.64 && (l.y+r.y)/2/h>b.y-.23*b.ry && (l.y+r.y)/2/h<b.y+1.34*b.ry;
+  if(move==="leap")return l?.visible && r?.visible && Math.max(l.y,r.y)<h*(b.y-.18*b.ry);
   if(["pumpA","pumpB","climbA","climbB","row","pull","dig"].includes(move)){
     if(!l?.visible||!r?.visible)return false;
     const dy=point=>(point.y/h-b.y)/b.ry;
@@ -50,7 +51,7 @@ export function cleared(move,p,w,h){
   if(move==="wings")return l?.visible && r?.visible && l.x<w*(b.x-.63*b.span) && r.x>w*(b.x+.63*b.span);
   if(!nose?.visible)return false;
   if(move==="tunnel")return nose.y/h>Math.min(.86,b.nose+.24*b.ry);
-  return (nose.x/w-b.x)*(move==="bank_left"?-1:1)>.32*b.span;
+  return steering(p,w)*(move==="bank_left"?-1:1)>.48;
 }
 
 export { drawFlight } from "./scenery.js";

@@ -1,4 +1,4 @@
-import {encounterAt} from "./encounter.js";
+import {encounterAt,steering} from "./encounter.js";
 
 const images={};
 export function loadCourseArt(){
@@ -156,34 +156,44 @@ function runner(c,t,x,y,size,coat,calm){
   oval(c,x,y,size*.39,size*.055,"#39216855");
   sprite(c,"herd",frame,x-size*.16,y+size*.024,size);
 }
+// Use the actual runway edges at each animal's hooves, including on turns.
+// The sprite's tail extends farther left than its hooves.
+export function lanePoint(w,h,horizon,turn,z,lane,size){
+  const half=w*(.055+.625*z);
+  const room=Math.max(0,half*.94-.66*size);
+  return {x:w*(.5+turn)+lane*room,y:h*(horizon+(1-horizon)*z)};
+}
 function pack(c,w,h,t,horizon,turn,calm){
   for(let i=0;i<8;i++){
     const sign=i%2?1:-1;
-    const z=.045+.033*i+(calm?0:.016*Math.sin(t*1.63+i));
-    const x=.5+turn*(.4+z)+sign*(.045+.58*z+(i%3)*.024);
-    runner(c,t+i*.43,x*w,h*(horizon+.5*z),Math.min(h,w)*(.041+z*.27),i%3,calm);
+    const z=.06+.039*i+(calm?0:.014*Math.sin(t*1.63+i));
+    const size=Math.min(h,w)*(.047+z*.31);
+    const {x,y}=lanePoint(w,h,horizon,turn,z,sign*(.72+.1*(i%3)),size);
+    runner(c,t+i*.43,x,y,size,i%3,calm);
   }
 }
 function passHerd(c,e,w,h,t,horizon,turn,z,calm){
-  const lane=.086+z*.31;
-  const center=.5+turn*(.4+z);
-  const y=h*(horizon+z*.52);
-  const width=Math.min(h*.44,w*.32)*(.19+z);
+  const size=Math.min(h*.44,w*.32)*(.19+z);
+  const point=slot=>lanePoint(w,h,horizon,turn,z,slot*.84,size);
   const lanes=herdLanes(e.name);
   if(e.dt<.1){
-    const x=w*(center+(lanes[0]===0?-1:1)*lane);
-    const r=width*.34;
+    const {x,y}=point(lanes[0]===0?-1:1);
+    const r=size*.34;
     oval(c,x,y,r,r*.29,"#49ffebaa");
     oval(c,x,y,r*.69,r*.14,"#ffffff");
   }
   c.save();
   if(!e.hit&&e.dt>.02)c.globalAlpha=.36;
-  lanes.forEach((slot,i)=>runner(c,t+i*.3,w*(center+slot*lane),y,width,(e.beat/4+i)%3,calm));
+  lanes.forEach((slot,i)=>{
+    const {x,y}=point(slot);
+    runner(c,t+i*.3,x,y,size,(e.beat/4+i)%3,calm);
+  });
   c.restore();
 }
-function ride(c,w,h,id,t,events,action,calm,mount){
+function ride(c,w,h,id,t,events,action,calm,mount,lean){
   const lift=action?.lift||0;
-  const turn=action?.type==="dodge"?(lift>0?1:-1)*action.arc*.34:0;
+  const dodge=action?.type==="dodge"?action.arc:0;
+  const turn=(lift>0?1:-1)*dodge*.31-lean*.075*(1-dodge);
   const horizon=.49+(action?.type==="dodge"?0:lift)*(calm?.16:.39);
   backdrop(c,id,w,h,t,calm,lift);
   runway(c,id,w,h,calm?0:t,horizon,turn,false);
@@ -198,15 +208,15 @@ function ride(c,w,h,id,t,events,action,calm,mount){
       continue;
     }
     const size=Math.min(h*.85,w*.83)*(.11+z*(e.type==="collect"?.37:.63));
-    const x=w*(.5+turn*(.4+.95*z));
+    const x=w*(.5+turn);
     const y=h*(horizon+.52*z+(e.type==="jump"?lift*1.1*z:e.type==="duck"?-z*(.26+.64*e.arc):e.type==="collect"?-.16*z:0));
     drawItem(c,obstacleArt(id,e,e.type),x,y,size,!e.hit&&e.dt>.05,e.gold);
   }
   const width=Math.min(.98*w,h*[1.19,1.34,1.25,1,.95,.62][id]);
   const bob=calm?0:h*.009*Math.sin(t*(id===5?14:7));
   c.save();
-  c.translate(w*.5,h*1.025+bob-Math.max(0,lift)*.14*h);
-  if(!calm)c.rotate(turn*.23);
+  c.translate(w*(.5+.049*lean),h*1.025+bob-Math.max(0,lift)*.14*h);
+  if(!calm)c.rotate(turn*.23+lean*.12);
   if(id!==5||!mount||!sprite(c,"stable",mount-1,0,h*.028,Math.min(w*.68,h*.36)))
     sprite(c,"pov",id,0,id===5?h*.012:h*.055,width);
   c.restore();
@@ -220,14 +230,30 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
     const events=(g.players[i].encounters||[]).filter(e=>e.world===id)
       .map(e=>({...e,...encounterAt(e,time)})).filter(e=>e.visible);
     const action=events.find(e=>e.hit&&e.arc>0);
-    (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,mount);
+    (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,mount,steering(g.players[i],w));
     c.restore();
   });
   if(indices.length>1){c.fillStyle="white";c.fillRect(width-2,0,4,h);}
   if(video?.readyState>=2&&video.videoWidth){
-    const vw=Math.min(w*.21,h*.34),vh=vw*video.videoHeight/video.videoWidth;
+    const vw=Math.min(w*.245,h*.41),vh=vw*video.videoHeight/video.videoWidth;
     c.save();c.translate(vw+h*.022,h*.978-vh);c.scale(-1,1);
     c.beginPath();c.roundRect(0,0,vw,vh,h*.022);c.clip();
-    c.drawImage(video,0,0,vw,vh);c.strokeStyle="white";c.lineWidth=h*.009;c.stroke();c.restore();
+    c.drawImage(video,0,0,vw,vh);
+    c.strokeStyle="white";c.lineWidth=h*.009;c.stroke();
+    // Landmarks already use mirrored screen coordinates.
+    c.translate(vw,0);c.scale(-1,1);
+    for(const i of indices){
+      const player=g.players[i];
+      const lm=player.smoothedLandmarks;
+      const color=i?"#ff87dd":"#50ffcb";
+      for(const key of ["nose","left_hand","right_hand"]){
+        const pt=lm?.[key];
+        if(!pt?.visible)continue;
+        const x=pt.x*vw/w,y=pt.y*vh/h,r=vh*(key==="nose"?.028:.04);
+        oval(c,x,y,r*1.3,r*1.3,"#181635");
+        oval(c,x,y,r,r,color);
+      }
+    }
+    c.restore();
   }
 }

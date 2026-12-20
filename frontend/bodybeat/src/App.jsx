@@ -431,6 +431,16 @@ export default function App() {
         {guidedCue && <div className="guided-cue ride-cue"><span aria-hidden="true">{guidedCue.icon}</span>{guidedCue.text}</div>}
         {banner.visible && <div id="action-banner" className="visible" style={{background:banner.gradient}}>{banner.text}</div>}
       </>}
+      {screen==="playing" && mix?.remix.flight && isPaused && (
+        <div className="pause-modal-backdrop" style={{zIndex:28}}>
+          <div className="setup-card pause-modal-card">
+            <h3>{banner.text||"Paused"}</h3>
+            <p>Keep your face and hands in the camera preview.</p>
+            <button className="toggle-btn active" onClick={()=>resumeGame()}>▶ RESUME</button>
+            <button className="secondary-btn" onClick={home}>BACK TO ADVENTURES</button>
+          </div>
+        </div>
+      )}
       {screen === "playing" && !mix?.remix.flight && (
         <HudOverlay
           themeId={settings.themeId}

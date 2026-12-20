@@ -27,7 +27,7 @@ export function encounterAt(event,now){
   const dt=now-start;
   const u=Math.max(0,Math.min(1,dt/1.04));
   const approach=Math.max(0,Math.min(1,(start-event.due+1.5)/1.98));
-  const mark=.63-.18*approach;
+  const mark=1.12-.67*approach;
   const x=dt<0?1.12-(1.12-mark)*Math.max(0,(now-event.due+1.5)/(start-event.due+1.5)):
     dt<.52?mark+(.29-mark)*dt/.52:.29-(dt-.52)*.79;
   const arc=hit?4*u*(1-u):0;
@@ -35,4 +35,24 @@ export function encounterAt(event,now){
   const lift=type==="jump"?.335:type==="duck"?-.11:type==="dodge"?
     (event.name.endsWith("left")?.175:-.117):event.name==="dig"?-.066:.09;
   return {x,dt,u,hit,arc,type,lift:lift*arc,visible:dt<1.11 && now>=event.due-1.55};
+}
+
+// In a mirrored camera the rider leans toward the desired screen edge.
+export function steering(p,w){
+  const nose=p.smoothedLandmarks?.nose,b=p.body;
+  if(!b||!nose?.visible)return 0;
+  const offset=nose.x/w-(b.noseX??b.x);
+  return Math.max(-1,Math.min(1,offset/(.46*b.span)));
+}
+
+// Allow a quick gesture made on seeing the cue, even if it ends before the beat.
+export function holdMove(goal,match,dt,flight){
+  if(match){
+    goal.gap=0;
+    goal.held+=dt;
+  }else{
+    goal.gap=(goal.gap||0)+dt;
+    if(!flight||goal.gap>.075)goal.held=0;
+  }
+  return match&&goal.held>=(flight?.095:.16);
 }

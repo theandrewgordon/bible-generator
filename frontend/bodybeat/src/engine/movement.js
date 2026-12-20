@@ -10,7 +10,7 @@ export function measure(lm, width, height, relaxed = false) {
   const seated = [23,24].every(i=>lm[i]?.visibility>.65 && lm[i+2]?.visibility>.65 &&
     Math.abs(lm[i].y-lm[i+2].y)*height < span*width*.4);
   const footY = [27,28].every(i=>lm[i]?.visibility>.55) ? (lm[27].y+lm[28].y)/2 : null;
-  return {x,y,span,footY,rx:reach/width,ry:reach/height,nose:nose.y,seated};
+  return {x,y,span,footY,rx:reach/width,ry:reach/height,nose:nose.y,noseX:1-nose.x,seated};
 }
 
 export function tune(player, settings) {
@@ -80,4 +80,17 @@ export function challengeSeen(p, challenge, dt, landmarks) {
 }
 export function survived(p) {
   return p.survivedChallenge && p.seen >= .35 && p.seen >= .72*p.required;
+}
+
+// Keep a passing adult or spectator from taking over a calibrated solo rider.
+export function riderCandidates(items,body){
+  if(!body)return items;
+  return items.filter(({lm,cx,cy})=>{
+    const [a,b]=[lm[11],lm[12]];
+    if(!a||!b||Math.min(a.visibility,b.visibility)<.3)return false;
+    const span=Math.abs(a.x-b.x);
+    return span<body.span*1.95 && span>body.span*.32 &&
+      Math.abs(cx-body.x)<Math.max(.24,body.span*1.75) &&
+      Math.abs(cy-body.y)<Math.max(.24,body.ry*1.4);
+  });
 }
