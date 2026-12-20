@@ -16,7 +16,7 @@ export async function bodyBeatCsrf() {
 export function preloadCoachCues() {
   if (loading) return loading;
   loading = bodyBeatCsrf().then(async (csrf) => {
-    await Promise.allSettled(Object.values(MOVE_CUES).map(async ({ text }) => {
+    await Promise.allSettled([...Object.values(MOVE_CUES), ...["You've got it!", "One more time together!", "Here comes the chorus!"].map(text=>({text}))].map(async ({ text }) => {
       if (clips.has(text)) return;
       const response = await fetch("/labs/voice/tts", {
         method: "POST",

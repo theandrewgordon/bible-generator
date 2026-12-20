@@ -1,7 +1,7 @@
 import { THEMES } from "../constants/themes";
 
 export function HudOverlay({
-  themeId,
+  themeId, teamMode,
   numPlayers,
   hudPlayers,
   timerDisplay,
@@ -61,7 +61,7 @@ export function HudOverlay({
                   ? currentTrackInfo?.playlistTotal > 0
                     ? `🎵 SONG ${currentTrackInfo.playlistIndex + 1} OF ${currentTrackInfo.playlistTotal}`
                     : "🎵 CONTINUOUS DANCE"
-                  : practice ? "PRACTICE ROUND" : theme.missionLabel}
+                  : teamMode ? "TEAM "+missionProgress+"%" : practice ? "PRACTICE ROUND" : theme.missionLabel}
               </span>
               <div className="mission-track">
                 <div
@@ -76,7 +76,7 @@ export function HudOverlay({
                 </span>
               </div>
               <span className="mission-goal">
-                {isContinuousDance ? "DANCE PARTY" : theme.missionGoalLabel}
+                {teamMode ? "★" : isContinuousDance ? "DANCE PARTY" : theme.missionGoalLabel}
               </span>
             </div>
           )}

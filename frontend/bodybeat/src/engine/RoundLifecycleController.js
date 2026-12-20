@@ -92,7 +92,7 @@ export class RoundLifecycleController {
    */
   handleExternalMediaPaused() {
     if (this.phase !== "playing") return { action: "IGNORE" };
-    if (this.pauseReason === "user") return { action: "IGNORE" };
+    if (this.pauseReason === "user" || this.pauseReason === "tracking") return { action: "IGNORE" };
     this.pauseReason = "media";
     return { action: "PAUSE_MEDIA" };
   }

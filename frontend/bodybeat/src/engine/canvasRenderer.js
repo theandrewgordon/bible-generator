@@ -90,8 +90,7 @@ export function drawLaserLine(ctx, w, laserY, anyHit, theme) {
   ctx.restore();
 }
 
-export function drawPowerGate(ctx, w, h, progress, numPlayers) {
-  const gateY = h * 0.24;
+export function drawPowerGate(ctx, w, h, progress, numPlayers, gateY = h * .24) {
   ctx.save();
   ctx.setLineDash([10, 8]);
   ctx.beginPath();

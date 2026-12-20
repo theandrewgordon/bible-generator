@@ -1,0 +1,126 @@
+import {useState,useEffect,useRef} from "react";
+import {Coach,characters} from "./Coach";
+import {modes,teams} from "../engine/phrases";
+import {day,week,dailyTheme} from "../storage/family";
+import {askCoach} from "./ParentTools";
+import {SAMPLE_TRACKS} from "../constants/sampleTracks";
+
+export function Home({settings:s,patch,play,studio,family,change,practice,ready,launchDaily}) {
+  const [tab,open]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [notice,note]=useState("");
+  const player=family.players[family.turn];
+  const total=family.players.reduce((n,p)=>n+p.stars,0);
+  const track=SAMPLE_TRACKS.find(t=>t.id===s.trackId)||SAMPLE_TRACKS[1];
+  const select=(id,attr)=> <button key={id} aria-pressed={s[attr]===id} onClick={()=>patch({[attr]:id})}>
+    {attr==="style"?modes[id][0]:teams[id]}</button>;
+  const daily=async()=>{
+    setBusy(true);
+    try {
+      let routine=family.dailyDay===day()?family.routine:null;
+      if(!routine) {
+        const data=await askCoach({action:"routine",description:dailyTheme()+". Easy 60 second, one player, seated friendly. Alternate sides. Day "+day()});
+        routine=data.routine;
+        change({...family,routine,dailyDay:day()});
+      }
+      note("Ready! "+routine.name);
+    } catch {note("AI unavailable. Play today's built-in challenge instead.");}
+    finally {setBusy(false);}
+  };
+  return <main className={"bb-home stage-"+(s.stage||0)}>
+    <nav><a href="/labs">‹ Faith Sparks Labs</a>
+      <button onClick={()=>open("family")}>{player.name}　★ {player.stars}</button>
+      <button onClick={()=>open("settings")}>⚙ Parents</button></nav>
+    {!tab ? <div className="bb-hero">
+      <div className="bb-art"><div className="disc"/><Coach skin={s.skin} bpm={track.bpm} calm={s.calm}/>
+        <span>{characters[s.skin][0]} · {characters[s.skin][2]}</span></div>
+      <div className="bb-start">
+        <h1>Body<span>Beat</span></h1>
+        <button className="bb-link" onClick={()=>open("style")}>{modes[s.style][0]}　▾</button>
+        <button className="go" disabled={!ready} onClick={()=>play({numPlayers:1,team:"team",autoPair:true})}>{ready?"▶　Play now":"Loading motion tracking…"}</button>
+        <button className="duo" onClick={()=>open("team")}>✦　Play together</button>
+        <button onClick={()=>open("music")}>♫　Choose music</button>
+        <small>{track.title} · {s.duration}s</small>
+      </div>
+    </div> : <section className="bb-sheet">
+      <button className="bb-link" onClick={()=>open("")}>‹ Back</button>
+      {tab==="style" && <><h2>Pick a game</h2>{Object.entries(modes).map(([id,[name,detail]])=>
+        <button key={id} aria-pressed={s.style===id} onClick={()=>{patch({style:id});open("");}}>{name} <small>{detail}</small></button>)}</>}
+      {tab==="music" && <><h2>Choose music</h2>{SAMPLE_TRACKS.map(t=><button aria-pressed={s.trackId===t.id} key={t.id} onClick={()=>{patch({trackId:t.id,bpm:t.bpm});open("");}}>{t.title} <small>{t.bpm} BPM</small></button>)}
+        <button onClick={()=>studio(false)}>YouTube, files & playlists ›</button></>}
+      {tab==="team" && <><h2>Play together</h2><div className="bb-row">{Object.keys(teams).map(k=>select(k,"team"))}</div>
+        <p>{{team:"Fill one star meter together.",mirror:"P1 lifts a hand. P2 copies on the opposite side.",together:"Hit together to fill the meter. Hold both hands up for gates.",relay:"Take turns, one dancer per song.",versus:"Two lanes. Highest score wins."}[s.team]}</p>
+        <button onClick={()=>open("family")}>{player.name} + {family.players[(family.turn+1)%family.players.length].name} · Change dancers</button>
+        <button className="go" disabled={!ready} onClick={()=>play({numPlayers:s.team==="relay"?1:2,style:s.team==="mirror"?"dance":s.style})}>▶　{ s.team==="relay"?player.name+" starts":"Start"}</button></>}
+      {tab==="settings" && <><h2>Dance settings</h2>
+        <div className="bb-row">{Object.entries({adapt:"Adaptive difficulty",calm:"Calm visuals",noFail:"No-fail",predictable:"Predictable moves",gentle:"Gentle reach",voiceCoach:"Voice coach",handsFree:"Hands-free replay"}).map(([key,name])=>
+          <button key={key} aria-pressed={!!s[key]} onClick={()=>patch({[key]:!s[key]})}>{name} {s[key]?"✓":"○"}</button>)}</div>
+        <small>Voice uses AI-generated clips when available. Camera tracking stays on this device.</small>
+        <div className="bb-row">{["auto","hands","seated","full"].map(gameMode=><button key={gameMode} aria-pressed={s.gameMode===gameMode} onClick={()=>patch({gameMode})}>{gameMode}</button>)}</div>
+        <div className="bb-row">{[30,60,90,180].map(duration=><button key={duration} aria-pressed={s.duration===duration} onClick={()=>patch({duration})}>{duration}s</button>)}</div>
+        <button onClick={()=>studio(true)}>Parent studio · AI routines, difficulty & recording</button></>}
+      {tab==="family" && <><h2>Family stars</h2>
+        <p>{family.week===week()?family.weekly:0} / 5 rounds this week · {total} stars {family.week===week()&&family.weekly>=5?"🏆 Family champions":""}</p>
+        <small>On this device · choose the first dancer, then the next name joins for duets.</small>
+        {family.players.map((p,i)=><div className="bb-row" key={i}>
+          <input aria-label={"Dancer "+(i+1)} maxLength={16} value={p.name} onChange={e=>change({...family,players:family.players.map((v,j)=>j===i?{...v,name:e.target.value}:v)})}/>
+          <button aria-pressed={family.turn===i} onClick={()=>change({...family,turn:i})}>★ {p.stars} · Best {p.best} {p.combo?"🔥":""}{p.partner?"🤝":""}{p.daily===day()?"☀":""}</button></div>)}
+        {family.players.length<8 && <button onClick={()=>change({...family,players:[...family.players,{name:"Dancer "+(family.players.length+1),stars:0,best:0,rounds:0}]})}>+ Add dancer</button>}
+        <h3>Coach & outfit</h3><div className="bb-row">{characters.map(([name,,,cost],skin)=><button key={name} disabled={total<cost} aria-pressed={s.skin===skin} onClick={()=>patch({skin})}>{name} {cost>total?cost+"★":""}</button>)}</div>
+        <div className="bb-row">{["Twilight","Lagoon","Sunset"].map((name,stage)=><button key={name} disabled={total<stage*3} aria-pressed={s.stage===stage} onClick={()=>patch({stage})}>{name} {total<stage*3?stage*3+"★":""}</button>)}</div></>}
+      {tab==="daily" && <><h2>{dailyTheme()}</h2>
+        <p>{player.daily===day()?"Daily badge earned!":"Finish today's dance for a sunshine badge."}</p>
+        <button className="go" disabled={!ready||busy} onClick={()=>launchDaily(family.dailyDay===day()?family.routine:null)}>▶ {family.dailyDay===day()?family.routine.name:"Daily dance"}</button>
+        <small>Parents can generate one routine for today with AI. Only the theme and game instructions are sent.</small>
+        <button disabled={busy||family.dailyDay===day()} onClick={daily}>{busy?"Creating…":"Create with AI"}</button><p role="status">{notice}</p></>}
+    </section>}
+    {!tab&&<footer><button onClick={()=>open("daily")}>☀ Daily dance</button><button disabled={!ready} onClick={practice}>Practice · 20s</button></footer>}
+  </main>;
+}
+
+export function Results({family,results,opts,again,next,home,positions,canvas,practice,energy,tip,tryTip}) {
+  const [feedback,setFeedback]=useState("");
+  const [hold,setHold]=useState({side:-1,pct:0});
+  useEffect(()=>{
+    if(!opts.handsFree) return;
+    const idle=setTimeout(home,90000);
+    return ()=>clearTimeout(idle);
+  },[]);
+  const actions=useRef([]);
+  actions.current=[again,next];
+  useEffect(()=>{
+    if(!opts.handsFree) return;
+    let since=0,prev=-1,armed=false;
+    const timer=setInterval(()=>{
+      const hands=positions();
+      const w=canvas.current.width,h=canvas.current.height;
+      const hand=hands.find(l=>l.y/h<.6 && (l.x/w<.32||l.x/w>.68));
+      if(hands.length && !hand) armed=true;
+      const side=hand && armed ? Number(hand.x>w/2) : -1;
+      if(side!==prev){since=Date.now();prev=side;}
+      const pct=side<0?0:Math.min(100,(Date.now()-since)/15);
+      setHold({side,pct});
+      if(pct===100){clearInterval(timer);actions.current[side]();}
+    },80);
+    return ()=>clearInterval(timer);
+  },[]);
+  const ask=async()=>{
+    setFeedback("Thinking…");
+    const counts={};
+    for(const k of ["hits","perfect","attempts","successes","maxCombo"])
+      counts[k]=Math.min(10000,results.reduce((n,r)=>k==="maxCombo"?Math.max(n,r[k]):n+r[k],0));
+    try {setFeedback((await askCoach({action:"feedback",counts})).summary);}
+    catch {setFeedback("Coach offline. Try matching the circle as it closes.");}
+  };
+  const winner=results[0].score===results[1]?.score ? "Tie!" : (results[0].score>results[1]?.score? "P1":"P2")+" wins!";
+  return <div className="bb-end"><section className="bb-sheet">
+    <h2>{practice?"Practice complete":opts.team==="versus"&&results.length===2?winner:results.length===2?"Team energy "+energy+"%":"Great dancing!"}</h2>
+    {results.map((r,i)=><p key={i}>{family.players[(family.turn+i)%family.players.length].name} · {r.score} points · {r.hits} moves · {r.perfect} perfect {practice?"":"· ★ "+(1+Number(r.maxCombo>=5)+Number(r.perfect>=4))}</p>)}
+    {opts.handsFree&&<small>Lower hands, then hold high on the left to replay or right to continue.</small>}
+    <div className="bb-row">{[practice?"Practice again":"Play again",practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
+      <button key={i} className="go" onClick={()=>actions.current[i]()}>{name}<progress max="100" value={hold.side===i?hold.pct:0}/></button>)}</div>
+    <button onClick={home}>Home</button>
+    {tip&&<p>{tip.text} {tip.patch&&<button onClick={tryTip}>Try it</button>}</p>}
+    {!practice && <><button disabled={feedback==="Thinking…"} onClick={ask}>Ask AI coach</button><small>Shares only move counts, timing results and longest combo.</small><p role="status">{feedback}</p></>}
+  </section></div>;
+}

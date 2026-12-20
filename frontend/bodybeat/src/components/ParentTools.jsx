@@ -3,7 +3,7 @@ import { bodyBeatCsrf } from "../audio/guidedVoice";
 import { MOVE_CUES } from "../engine/guidedRoutine";
 import { getPlaytestStats } from "../storage/playtestStats";
 
-async function askCoach(payload) {
+export async function askCoach(payload) {
   const csrf = await bodyBeatCsrf();
   const response = await fetch("/labs/bodybeat/coach", {
     method: "POST",

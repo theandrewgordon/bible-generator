@@ -1,3 +1,4 @@
+import {transposeFor, section} from "../engine/phrases.js";
 import { SAMPLE_TRACKS } from "../constants/sampleTracks";
 import { analyzeLocalAudioBuffer } from "./BeatSyncEngine";
 
@@ -39,7 +40,7 @@ export class SoundEngine {
     this.customBuffer = null;
   }
 
-  startLoop({ bpm, trackId = "volcano-dash", muteSynthDrums = false, latencyOffsetSec, onVisualBeat, firstBeat = 0, useCustomAudio = true }) {
+  startLoop({ phase=0, total=180, silence=[], bpm, trackId = "volcano-dash", muteSynthDrums = false, latencyOffsetSec, onVisualBeat, firstBeat = 0, useCustomAudio = true }) {
     this.stopLoop();
     const beatSec = 60 / bpm;
     const startOffset = this.ctx.currentTime + 0.25;
@@ -52,10 +53,10 @@ export class SoundEngine {
       this.activeSource.buffer = customBuffer;
       this.activeSource.loop = true;
       this.activeSource.connect(this.ctx.destination);
-      this.activeSource.start(startOffset);
+      this.activeSource.start(startOffset,firstBeat ? (phase+beatSec*firstBeat)%customBuffer.duration : 0);
     }
 
-    this.nextNoteTime = startOffset;
+    this.nextNoteTime = startOffset+(customBuffer && !firstBeat ? phase : 0);
     this.currentBeat = firstBeat;
     this.isRunning = true;
 
@@ -65,16 +66,19 @@ export class SoundEngine {
         const beatNum = this.currentBeat;
         const time = this.nextNoteTime;
 
-        if (!customBuffer && !muteSynthDrums) {
+        if (!customBuffer && !muteSynthDrums && !silence.some(b=>beatNum>=b && beatNum<b+6)) {
+          const ratio=transposeFor(beatNum,total);
+          const accent=["Chorus","Finale"].includes(section(beatNum,total));
           this.playKick(time);
           if (beatNum % 2 === 1) this.playSnare(time);
           this.playHiHat(time + beatSec * 0.5);
 
           const bassFreq = track.bassNotes[beatNum % track.bassNotes.length];
-          if (bassFreq > 0) this.playBass(time, bassFreq, beatSec, track.rootType);
+          if (bassFreq > 0) this.playBass(time, bassFreq*ratio, beatSec, track.rootType);
 
           const leadFreq = track.leadNotes[beatNum % track.leadNotes.length];
-          if (leadFreq > 0) this.playLead(time, leadFreq, beatSec, track.leadType);
+          if (leadFreq > 0) this.playLead(time, leadFreq*ratio, beatSec, track.leadType);
+          if (accent && leadFreq && beatNum%2===0) this.playLead(time+beatSec*.5, leadFreq*ratio*1.5, beatSec*.45, "sine");
         }
 
         const delayMs = Math.max(0, (time + latencyOffsetSec - this.ctx.currentTime) * 1000);

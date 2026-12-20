@@ -1,3 +1,5 @@
+import {measure, tune, targetFor, judge, recordAttempt, gateCharge, duckLine, mirrorPose, challengeSeen, survived} from "./movement";
+import {section} from "./phrases";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { PoseLandmarker } from "@mediapipe/tasks-vision";
 import wasmLoaderPath from "@mediapipe/tasks-vision/vision_wasm_internal.js?url";
@@ -79,10 +81,13 @@ export function useVolcanoEngine({
   latencyMs,
   onBpmDetected,
   onRoutineSaved,
+  onAutoPair,
   onFallbackToBuiltinMusic
 }) {
   const [aiReady, setAiReady] = useState(false);
   const [visionAttempt, setVisionAttempt] = useState(0);
+  const [fitting, setFitting] = useState(0);
+  const [teamEnergy,setEnergy] = useState(0);
   const [cameraPreview, setCameraPreview] = useState(false);
   const [framingStatus, setFramingStatus] = useState("OFF");
   const [resolvedBodyMode, setResolvedBodyMode] = useState("hands");
@@ -289,6 +294,15 @@ export function useVolcanoEngine({
   const addScore = useCallback((playerIdx, points, x, y, text, color) => {
     const g = gameRef.current;
     const p = g.players[playerIdx];
+    const opts=settingsRef.current;
+    if (g.effectivePlayers===2 && opts.team!=="versus") {
+      const paired=g.lastHit && g.lastHit.playerIdx!==playerIdx && performance.now()-g.lastHit.time<700;
+      const gain=opts.team==="together" ? (paired ? 2 : 0) : (paired ? 2 : 1);
+      g.shared+=gain;
+      g.lastHit=paired ? null : {playerIdx,time:performance.now()};
+      setEnergy(Math.min(100,Math.round(100*g.shared/Math.max(6,Math.floor(opts.duration/3)))));
+    }
+    if (opts.voiceCoach && p.combo===4) playCoachCue("You've got it!");
     p.combo++;
     p.hits++;
     if (p.combo > p.maxCombo) p.maxCombo = p.combo;
@@ -311,7 +325,7 @@ export function useVolcanoEngine({
 
   const softenCombo = useCallback((playerIdx) => {
     const isPlaylist = settingsRef.current.youtubeSource?.type === "playlist";
-    if (isPlaylist) return; // Continuous Dance never punishes misses
+    if (isPlaylist || settingsRef.current.noFail) return; // Continuous Dance never punishes misses
     const p = gameRef.current.players[playerIdx];
     const diff = settingsRef.current.difficulty || "normal";
     if (diff === "challenge") {
@@ -337,24 +351,18 @@ export function useVolcanoEngine({
     const isFreePlay =
       settingsRef.current.audioSource === "youtube" &&
       gameRef.current.activeTrackRhythm?.rhythmTier !== "matched";
-    const diffPad =
-      isFreePlay || settingsRef.current.difficulty === "easy"
-        ? 14
-        : settingsRef.current.difficulty === "challenge"
-          ? -4
-          : 0;
-
+    const player=gameRef.current.players[playerIdx];
+    const opts=settingsRef.current;
+    const level=tune(player,opts);
+    const canvas=canvasRef.current;
+    const point=targetFor(player.body,limbId,x,y,playerIdx,isSplit,level,canvas.width,canvas.height);
+    const windowSec=(isFreePlay ? .78 : .48)-level*.085;
     gameRef.current.targets.push({
-      playerIdx,
-      limbId: limb.id,
-      label: limb.label,
-      color: limb.color,
-      x,
-      y,
-      radius: (isSplit ? 42 : 48) + diffPad,
+      playerIdx, limbId:limb.id, label:limb.label, color:limb.color,
+      ...point, window:windowSec,
       spawnTime: now,
       hitTime: now + APPROACH_BEATS * beatSec,
-      expireTime: now + (APPROACH_BEATS + (isFreePlay ? 2.1 : 1.65)) * beatSec
+      expireTime: now + APPROACH_BEATS * beatSec + windowSec
     });
   }, [getEffectiveBpm]);
 
@@ -492,7 +500,7 @@ export function useVolcanoEngine({
     const now = clockRef.current.tick().trackNow;
     const activeIndices = g.activePlayerIndices;
 
-    g.players.forEach((p) => (p.survivedChallenge = true));
+    g.players.forEach(p=>{p.survivedChallenge=true; p.seen=0; p.required=0; p.anchor=null;});
     g.gateCharge = 0;
 
     if (type === "LAVA") {
@@ -504,13 +512,13 @@ export function useVolcanoEngine({
       };
       setBanner({
         visible: true,
-        text: bodyMode === "hands" ? theme.floorBannerHands : theme.floorBannerFull,
+        text: g.guidedChart ? "HANDS HIGH!" : bodyMode === "hands" ? theme.floorBannerHands : theme.floorBannerFull,
         gradient: "linear-gradient(90deg, #ea580c, #dc2626)"
       });
-      speakCoach(theme.floorVoice, voiceCoach);
+      speakCoach(theme.floorVoice, voiceCoach && announce);
       if (playSfx && !theme.isChoreoMode) soundRef.current.playLavaRumble();
     } else if (type === "DUCK") {
-      g.activeChallenge = { type: "DUCK", startBeat: beatNum, endBeat: beatNum + 6 };
+      g.activeChallenge = { type: "DUCK", graceUntil:now+beatSec*1.5, startBeat: beatNum, endBeat: beatNum + 6 };
       setBanner({
         visible: true,
         text: theme.overheadBanner,
@@ -589,7 +597,7 @@ export function useVolcanoEngine({
   const handleVisualBeat = useCallback((beatNum) => {
     const g = gameRef.current;
     const canvas = canvasRef.current;
-    if (!g.isPlaying || clockRef.current.isPaused || !canvas) return;
+    if (!g.isPlaying || clockRef.current.isPaused || g.identityAmbiguous || !canvas) return;
 
     g.currentBeatNum = beatNum;
     g.beatPulse = 1.0;
@@ -609,7 +617,9 @@ export function useVolcanoEngine({
               ? theme.freezeWinText
               : theme.overheadWinText;
         for (const pIdx of activeIndices) {
-          if (g.players[pIdx].survivedChallenge) {
+          if (g.players[pIdx].required>.35 && g.players[pIdx].seen>=.72*g.players[pIdx].required)
+            recordAttempt(g.players[pIdx],survived(g.players[pIdx]));
+          if (survived(g.players[pIdx])) {
             const zoneCenterX = !isSplit ? 0.5 : pIdx === 0 ? 0.25 : 0.75;
             addScore(pIdx, pts, canvas.width * zoneCenterX, canvas.height * 0.35, label, "#fde047");
             soundRef.current.playHitChime(true, pIdx === 0 ? 1.0 : 1.12);
@@ -624,28 +634,60 @@ export function useVolcanoEngine({
 
     if (g.guidedChart) {
       const cueSettings = settingsRef.current;
-      const at = (beat) => moveForMode(g.guidedChart[beat], cueSettings.gameMode, cueSettings.difficulty);
-      const preview = at(beatNum + 4);
-      const reach = at(beatNum + APPROACH_BEATS);
-      const current = at(beatNum);
-      if (preview) {
-        setGuidedCue({ ...MOVE_CUES[preview], next: true });
-        if (cueSettings.voiceCoach) playCoachCue(MOVE_CUES[preview].text);
-      } else if (current) {
-        setGuidedCue({ ...MOVE_CUES[current], next: false });
-      } else if (at(beatNum - 2)) {
-        setGuidedCue(null);
+      const {style,team,duration,bpm,voiceCoach,gameMode,difficulty}=cueSettings;
+      const part=section(beatNum,Math.floor(duration*bpm/60));
+      if (voiceCoach && !cueSettings.practice && !activeRoutine && [44,140].includes(beatNum) && style==="dance") playCoachCue("Here comes the chorus!");
+      const mirror=team==="mirror" && isSplit && !cueSettings.practice;
+      const passive=style==="freeze" && !cueSettings.practice && !activeRoutine && !mirror;
+      if (mirror && beatNum%8===0) {
+        setGuidedCue({text:"P1 • Choose a reach",icon:"↔",move:"dance"});
       }
-
-      for (const [limbId, x, y] of moveTargets(reach)) {
-        for (const pIdx of activeIndices) {
-          const laneX = isSplit ? (pIdx === 0 ? 0.06 : 0.54) + x * 0.40 : x;
-          spawnTarget(pIdx, limbId, laneX, y);
+      const adapt=(move,p)=>{
+        const restricted=gameMode==="seated" || gameMode==="hands" || (gameMode==="auto" && p.body?.seated);
+        return moveForMode(move, restricted || (!p.feet && move?.startsWith("step")) ? "hands" : gameMode,difficulty);
+      };
+      if (mirror && beatNum%8===4) {
+        const move=mirrorPose(g.players[0],canvas.height);
+        g.echo=move;
+        setGuidedCue(move ? {...MOVE_CUES[move],move,next:true,text:"P2 • "+MOVE_CUES[move].text} : {text:"P1 • Lift a hand",icon:"↑",move:"reach_up"});
+        if (move) {
+          for(const [id,x,y] of moveTargets(move)) spawnTarget(1,id,.54+x*.4,y);
+          addScore(0,10,canvas.width*.25,canvas.height*.4,"LEADER","#fde047");
         }
       }
-      if (current === "duck" || current === "freeze") {
-        triggerChallenge(current === "duck" ? "DUCK" : "FREEZE", beatNum, false);
+      if (mirror) return;
+      const raw=g.guidedChart[beatNum+APPROACH_BEATS];
+      const current=g.guidedChart[beatNum];
+      const sharedMove=(m)=>adapt(m,{body:{seated:activeIndices.some(i=>g.players[i].body?.seated)},feet:activeIndices.every(i=>g.players[i].feet)});
+      const rest=beatNum%8===1 && !cueSettings.practice && !activeRoutine && moveTargets(sharedMove(raw)).length && activeIndices.every(i=>tune(g.players[i],cueSettings)<=-2);
+      if (rest) {
+        setGuidedCue({text:"Catch your breath",icon:"♫",move:"dance"});
+        g.restBeat=beatNum+APPROACH_BEATS;
+        return;
       }
+      if (beatNum===g.restBeat) { setGuidedCue(null); return; }
+      const preview=sharedMove(raw);
+      const actual=sharedMove(current);
+      if (preview || actual) {
+        const move=preview||actual;
+        setGuidedCue({...MOVE_CUES[move],move,next:!!preview,part});
+        if (preview && voiceCoach) playCoachCue(MOVE_CUES[preview].text);
+      } else if (passive && !g.activeChallenge && beatNum%2===0) {
+        setGuidedCue({...MOVE_CUES.dance,move:"dance"});
+      } else if (!g.activeChallenge && g.guidedChart[beatNum-2]) setGuidedCue(null);
+      if (raw) for(const i of activeIndices) {
+        const p=g.players[i];
+        const level=tune(p,cueSettings);
+        const reach=preview;
+        if (level<=-2 && beatNum%8===1 && !cueSettings.practice && !activeRoutine && !["gate","duck","freeze","lava"].includes(reach)) continue;
+        for(const [id,x,y] of moveTargets(reach)) spawnTarget(i,id,isSplit ? (i ? .54 : .06)+x*.4 : x,y);
+        if(level===2 && !cueSettings.predictable && (reach==="reach_left" || reach==="reach_right")){
+          const side=reach==="reach_left" ? .72 : .28;
+          spawnTarget(i,side>.5?"right_hand":"left_hand",isSplit?(i?.54:.06)+side*.4:side,.3);
+          g.targets.at(-1).bonus=true;
+        }
+      }
+      if (["duck","freeze","gate","lava"].includes(actual)) triggerChallenge(actual.toUpperCase(),beatNum,false);
       return;
     }
 
@@ -739,6 +781,9 @@ export function useVolcanoEngine({
     const bpm = getEffectiveBpm();
     const muteSynthDrums = audioSource === "youtube" || audioSource === "mic";
     soundRef.current.startLoop({
+      phase:Math.max(0,settingsRef.current.firstBeatSeconds||0),
+      total:Math.floor(settingsRef.current.duration*bpm/60),
+      silence:settingsRef.current.style==="freeze" ? Object.entries(gameRef.current.guidedChart||{}).filter(([,m])=>m==="freeze").map(([b])=>+b) : [],
       bpm,
       trackId,
       muteSynthDrums,
@@ -797,7 +842,8 @@ export function useVolcanoEngine({
     const g = gameRef.current;
     if (!g.isPlaying || !clockRef.current.isPaused) return;
 
-    if (settingsRef.current.audioSource === "youtube" && source === "user") {
+    if (source==="tracking") lifecycleRef.current.startPlaying();
+    if (settingsRef.current.audioSource === "youtube" && (source === "user" || source==="tracking")) {
       lifecycleRef.current.pauseReason = "media";
       setBanner({
         visible: true,
@@ -932,6 +978,14 @@ export function useVolcanoEngine({
     lifecycleRef.current.startPlaying();
     clockRef.current.reset(audioSource === "youtube" ? "youtube" : "audio");
     playerTrackerRef.current.reset(numPlayers, performance.now());
+    playerTrackerRef.current.effectivePlayers=numPlayers;
+    g.effectivePlayers=numPlayers;
+    g.activePlayerIndices=numPlayers===2 ? [0,1] : [0];
+    setEffectivePlayersCount(numPlayers);
+    g.restBeat=null;
+    g.shared=0;
+    g.lastHit=null;
+    setEnergy(0);
     schedulerRef.current.reset();
 
     g.targets = [];
@@ -958,6 +1012,8 @@ export function useVolcanoEngine({
     g.lastTickNow = null;
 
     g.players.forEach((p) => {
+      p.recent=[];
+      p.successes=p.attempts=p.perfect=0;
       p.score = 0;
       p.combo = 0;
       p.maxCombo = 0;
@@ -1168,6 +1224,12 @@ export function useVolcanoEngine({
       }));
     }
 
+    if (settingsRef.current.isRecording || !settingsRef.current.handsFree) {
+      g.cameraReady=false;
+      videoRef.current?.srcObject?.getTracks().forEach(track=>track.stop());
+      if(videoRef.current) videoRef.current.srcObject=null;
+      setCameraPreview(false);
+    }
     if (settingsRef.current.isRecording) {
       const s = settingsRef.current;
       const newRoutine = {
@@ -1188,6 +1250,7 @@ export function useVolcanoEngine({
     const activePlayers = g.players
       .slice(0, g.effectivePlayers)
       .map((p) => ({
+        attempts:p.attempts, successes:p.successes, perfect:p.perfect,
         id: p.id,
         name: p.name,
         accentColor: p.accentColor,
@@ -1226,6 +1289,7 @@ export function useVolcanoEngine({
           await new Promise((res) => video.addEventListener("loadeddata", res, { once: true }));
         }
         gameRef.current.cameraReady = true;
+        gameRef.current.fresh=performance.now();
       }
       setCameraPreview(true);
       setRecoveryError(null);
@@ -1286,6 +1350,14 @@ export function useVolcanoEngine({
       }
       countPlaytestEvent("camera_ready");
 
+      const game=gameRef.current;
+      game.fitStart=0; game.pairSince=null;
+      game.relaxed=false;
+      setScreen("fit");
+      setFitting(0);
+      const ready=await new Promise(resolve=>{game.fit=resolve;});
+      game.fit=null;
+      if (!ready) return;
       const prep = lifecycleRef.current.beginPreparingMedia(settingsRef.current.audioSource);
       if (prep.phase === "preparing_media") {
         if (!settingsRef.current.youtubeSource) {
@@ -1333,6 +1405,13 @@ export function useVolcanoEngine({
 
   const quitToLobby = useCallback(() => {
     const g = gameRef.current;
+    g.fit?.(false);
+    g.fit=null;
+    g.cameraReady=false;
+    videoRef.current?.srcObject?.getTracks().forEach(t=>t.stop());
+    if (videoRef.current) videoRef.current.srcObject=null;
+    setCameraPreview(false);
+    micRef.current.stop();
     g.isPlaying = false;
     g.targets = [];
     g.traces = [];
@@ -1364,7 +1443,12 @@ export function useVolcanoEngine({
       const canvas = canvasRef.current;
       const g = gameRef.current;
 
-      if (video && canvas && video.readyState >= 2) {
+      if (g.cameraReady && video && video.readyState>=2 && video.currentTime!==g.lastVideoTime) g.fresh=performance.now();
+      if (g.cameraReady && performance.now()-g.fresh>2800) {
+        quitToLobby();
+        setRecoveryError({kind:"camera", title:"Camera stopped",message:"Reconnect your camera, then tap Play again."});
+      }
+      if (video && canvas && video.readyState >= 2 && g.cameraReady) {
         if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
           canvas.width = video.videoWidth;
           canvas.height = video.videoHeight;
@@ -1470,13 +1554,30 @@ export function useVolcanoEngine({
         if (g.poseLandmarker && video.currentTime !== g.lastVideoTime) {
           g.lastVideoTime = video.currentTime;
           const nowMs = performance.now();
-          const results = g.poseLandmarker.detectForVideo(video, nowMs);
+          let results;
+          try {
+            results=g.poseLandmarker.detectForVideo(video, nowMs);
+            g.fresh=nowMs;
+          } catch {
+            quitToLobby();
+            setRecoveryError({kind:"vision",title:"Tracking stopped",message:"Reload motion tracking to play again."});
+            rafId=requestAnimationFrame(renderLoop);
+            return;
+          }
           const detected = results.landmarks || [];
 
           const detectedItems = detected.map((lm) => ({
             lm,
             ...getMirroredTorsoCentroid(lm)
           }));
+          if (g.fit && settingsRef.current.autoPair && numPlayers===1 && detected.length===2 &&
+              detected.every(lm=>measure(lm,w,h)) && Math.abs(detectedItems[0].cx-detectedItems[1].cx)>.22) {
+            g.pairSince ??= nowMs;
+            if (nowMs-g.pairSince>350) {
+              g.fitStart=0;
+              onAutoPair?.();
+            }
+          } else g.pairSince=null;
           const assignedPoses = playerTrackerRef.current.assignPoses(detectedItems, numPlayers, nowMs);
 
           for (let pIdx = 0; pIdx < 2; pIdx++) {
@@ -1514,7 +1615,7 @@ export function useVolcanoEngine({
             nowMs
           });
 
-          if (adaptive.layoutChanged) {
+          if (adaptive.layoutChanged && !(g.isPlaying && numPlayers===2)) {
             g.targets = [];
             g.traces = [];
             if (g.activeChallenge?.type === "GATE") {
@@ -1524,6 +1625,24 @@ export function useVolcanoEngine({
             setEffectivePlayersCount(adaptive.effectivePlayers);
           }
 
+          if (g.fit) {
+            const bodies=assignedPoses.slice(0,numPlayers).map(lm=>measure(lm,w,h,g.relaxed));
+            const valid=bodies.every(Boolean) && !g.pairSince && !playerTrackerRef.current.identityAmbiguous;
+            if (!valid) g.fitStart=0;
+            else if (!g.fitStart) g.fitStart=nowMs;
+            const progress=valid ? Math.min(100,Math.floor((nowMs-g.fitStart)/8)) : 0;
+            setFitting(progress);
+            if (progress===100) {
+              bodies.forEach((body,i)=>{g.players[i].body=body;});
+              g.fit(true);
+              g.fit=null;
+            }
+          }
+          if (g.isPlaying && numPlayers===2) {
+            adaptive.effectivePlayers=2;
+            adaptive.activePlayerIndices=[0,1];
+            adaptive.identityAmbiguous=playerTrackerRef.current.identityAmbiguous || !assignedPoses.every(Boolean);
+          }
           const wasAmbiguous = g.identityAmbiguous;
           g.effectivePlayers = adaptive.effectivePlayers;
           g.activePlayerIndices = adaptive.activePlayerIndices;
@@ -1541,8 +1660,9 @@ export function useVolcanoEngine({
             }
           }
 
-          const activeP = g.players[g.activePlayerIndices[0] ?? 0].smoothedLandmarks;
-          const feetVisible = Boolean(activeP.left_foot?.visible && activeP.right_foot?.visible);
+
+          for(const p of g.players) p.feet=!!(p.smoothedLandmarks.left_foot?.visible && p.smoothedLandmarks.right_foot?.visible);
+          const feetVisible=g.activePlayerIndices.every(i=>g.players[i].feet && !g.players[i].body?.seated);
           const nextBodyMode = playerTrackerRef.current.updateBodyMode({
             requestedMode: gameMode,
             feetVisible,
@@ -1556,7 +1676,7 @@ export function useVolcanoEngine({
 
           // Camera tracking-loss pause & cancellable return countdown
           if (g.isPlaying && !isRecording) {
-            if (detected.length === 0) {
+            if (detected.length === 0 || g.identityAmbiguous) {
               g.playerReturnedSinceMs = null;
               if (lifecycleRef.current.phase === "countdown") {
                 lifecycleRef.current.cancelCountdown("playing");
@@ -1564,7 +1684,7 @@ export function useVolcanoEngine({
               }
               if (lifecycleRef.current.pauseReason !== "tracking") {
                 if (!g.noPlayerSinceMs) g.noPlayerSinceMs = nowMs;
-                if (nowMs - g.noPlayerSinceMs >= 1600) {
+                if (nowMs - g.noPlayerSinceMs >= 550) {
                   g.targets = [];
                   g.traces = [];
                   pauseGame("tracking");
@@ -1593,7 +1713,7 @@ export function useVolcanoEngine({
         if (g.effectivePlayers === 2) drawLaneDivider(ctx, w, h);
 
         const anyTurbo = g.activePlayerIndices.some((idx) => g.players[idx].isTurbo);
-        if (!paused && !isFrozen && Math.random() < (anyTurbo ? 0.65 : 0.25)) {
+        if (!settingsRef.current.calm && !paused && !isFrozen && Math.random() < (anyTurbo ? 0.65 : 0.25)) {
           g.embers.push({
             x: Math.random() * w,
             y: h + 10,
@@ -1623,7 +1743,7 @@ export function useVolcanoEngine({
           ctx.restore();
         }
 
-        if (!isFrozen) {
+        if (!isFrozen && !settingsRef.current.calm) {
           ctx.strokeStyle = anyTurbo
             ? `rgba(${theme.turboBorderRgb}, ${0.4 + g.beatPulse * 0.5})`
             : `rgba(${theme.borderRgb}, ${0.2 + g.beatPulse * 0.45})`;
@@ -1667,21 +1787,24 @@ export function useVolcanoEngine({
           }
         }
 
-        if (g.isPlaying && !paused && !isRecording && !isOverlapFrozen) {
+        if (g.isPlaying && !paused && !isRecording && !isOverlapFrozen && !g.identityAmbiguous && performance.now()-g.fresh<260) {
           for (const pIdx of g.activePlayerIndices) {
             const p = g.players[pIdx];
 
-            if (isFrozen && now > g.activeChallenge.graceUntil && p.survivedChallenge) {
+            if (g.activeChallenge && now > g.activeChallenge.graceUntil) {
+              const ids=g.activeChallenge.type==="DUCK" ? ["nose"] :
+                g.activeChallenge.type==="LAVA" && !g.guidedChart && g.activeBodyMode==="full" ? ["left_foot","right_foot"] : ["left_hand","right_hand"];
+              challengeSeen(p,g.activeChallenge,dtSource,ids);
+            }
+            if (isFrozen && g.activeChallenge && now > g.activeChallenge.graceUntil && p.survivedChallenge) {
               const lh = p.smoothedLandmarks.left_hand;
               const rh = p.smoothedLandmarks.right_hand;
-              let jitter = 0;
-              if (lh?.visible && p.prevLandmarkPos.lh) {
-                jitter += Math.hypot((lh.x - p.prevLandmarkPos.lh.x) / w, (lh.y - p.prevLandmarkPos.lh.y) / h);
-              }
-              if (rh?.visible && p.prevLandmarkPos.rh) {
-                jitter += Math.hypot((rh.x - p.prevLandmarkPos.rh.x) / w, (rh.y - p.prevLandmarkPos.rh.y) / h);
-              }
-              if (jitter > 0.055) {
+              if (!p.anchor && lh?.visible && rh?.visible) p.anchor=[lh.x,lh.y,rh.x,rh.y];
+              const moved=p.anchor && lh?.visible && rh?.visible && Math.max(
+                Math.hypot(lh.x-p.anchor[0],lh.y-p.anchor[1]),
+                Math.hypot(rh.x-p.anchor[2],rh.y-p.anchor[3])
+              ) > (p.body?.ry || .35)*h*.34;
+              if (moved) {
                 p.survivedChallenge = false;
                 softenCombo(pIdx);
                 soundRef.current.playHazardZap();
@@ -1706,18 +1829,24 @@ export function useVolcanoEngine({
           if (frameCounter % 4 === 0) syncHud();
 
           if (g.activeChallenge?.type === "GATE") {
-            const gateY = h * 0.24;
+            const gateY = h * .24;
             let allHandsUp = g.activePlayerIndices.length > 0;
             for (const pIdx of g.activePlayerIndices) {
               const p = g.players[pIdx];
               const lh = p.smoothedLandmarks.left_hand;
               const rh = p.smoothedLandmarks.right_hand;
-              if (!lh?.visible || !rh?.visible || lh.y > gateY || rh.y > gateY) {
+              const line = p.body ? Math.max(.14,p.body.y-p.body.ry*.4)*h : gateY;
+              ctx.save();
+              const split=g.effectivePlayers===2;
+              if(split) ctx.translate(pIdx*w/2,0);
+              drawPowerGate(ctx,split?w/2:w,h,g.gateCharge,1,line);
+              ctx.restore();
+              if (!lh?.visible || !rh?.visible || lh.y > line || rh.y > line) {
                 allHandsUp = false;
               }
             }
-            if (allHandsUp && !g.activeChallenge.completed) {
-              g.gateCharge = Math.min(1, g.gateCharge + 0.018);
+            if (!g.activeChallenge.completed) {
+              g.gateCharge = gateCharge(g.gateCharge,dtSource,allHandsUp);
               if (g.gateCharge >= 1) {
                 g.activeChallenge.completed = true;
                 for (const pIdx of g.activePlayerIndices) {
@@ -1727,7 +1856,7 @@ export function useVolcanoEngine({
                 }
               }
             }
-            drawPowerGate(ctx, w, h, g.gateCharge, g.effectivePlayers);
+
           }
 
           const targetLava = g.activeChallenge && g.activeChallenge.type === "LAVA" ? 1 : 0;
@@ -1739,7 +1868,7 @@ export function useVolcanoEngine({
                 const p = g.players[pIdx];
                 if (!p.survivedChallenge) continue;
                 let burned = false;
-                if (g.activeBodyMode === "full") {
+                if (g.activeBodyMode === "full" && !g.guidedChart) {
                   const lf = p.smoothedLandmarks.left_foot;
                   const rf = p.smoothedLandmarks.right_foot;
                   if ((lf?.visible && lf.y > lavaTopY) || (rf?.visible && rf.y > lavaTopY)) {
@@ -1773,12 +1902,18 @@ export function useVolcanoEngine({
           }
 
           if (g.activeChallenge?.type === "DUCK") {
-            const laserY = g.activeBodyMode === "hands" ? h * 0.55 : h * 0.46;
+
             let anyHit = false;
             for (const pIdx of g.activePlayerIndices) {
               const p = g.players[pIdx];
               const nose = p.smoothedLandmarks.nose;
-              if (nose?.visible && nose.y < laserY) {
+              const laserY=h*duckLine(p.body);
+              const split=g.effectivePlayers===2;
+              ctx.save();
+              if(split) ctx.translate(pIdx*w/2,0);
+              drawLaserLine(ctx,split?w/2:w,laserY,nose?.visible && nose.y<laserY,theme);
+              ctx.restore();
+              if (now>g.activeChallenge.graceUntil && nose?.visible && nose.y < laserY) {
                 anyHit = true;
                 if (p.survivedChallenge) {
                   p.survivedChallenge = false;
@@ -1796,7 +1931,7 @@ export function useVolcanoEngine({
                 }
               }
             }
-            drawLaserLine(ctx, w, laserY, anyHit, theme);
+
           }
 
           for (let i = g.traces.length - 1; i >= 0; i--) {
@@ -1843,47 +1978,24 @@ export function useVolcanoEngine({
             const p = g.players[t.playerIdx];
 
             if (!g.identityAmbiguous && visualNow > t.expireTime) {
+              if (!t.observed || t.bonus) { g.targets.splice(i,1); continue; }
+              recordAttempt(p,false);
               g.misses++;
               g.targets.splice(i, 1);
               softenCombo(t.playerIdx);
-              if (!isContinuousPlaylist) {
-                g.floatingTexts.push({ x: tx, y: ty, text: "MISS", color: "#94a3b8", alpha: 1, vy: -1.2 });
+              if (!isContinuousPlaylist && !settingsRef.current.noFail) {
+                g.floatingTexts.push({ x: tx, y: ty, text: "ALMOST!", color: "#94a3b8", alpha: 1, vy: -1.2 });
               }
               continue;
             }
 
-            const diff = settingsRef.current.difficulty || "normal";
-            const isFreePlay =
-              settingsRef.current.audioSource === "youtube" &&
-              g.activeTrackRhythm?.rhythmTier !== "matched";
-            const freeBonus = isFreePlay || isContinuousPlaylist ? 14 : 0;
-            const reachPad = (diff === "easy" ? 56 : diff === "challenge" ? 34 : 44) + freeBonus;
-            const perfectWindowMs =
-              isFreePlay || isContinuousPlaylist
-                ? 420
-                : diff === "easy"
-                  ? 360
-                  : diff === "challenge"
-                    ? 170
-                    : 260;
-
             const limb = p.smoothedLandmarks[t.limbId];
-            if (
-              !g.identityAmbiguous &&
-              limb?.visible &&
-              Math.hypot(limb.x - tx, limb.y - ty) < t.radius + reachPad
-            ) {
-              const offsetMs = Math.round((visualNow - t.hitTime) * 1000);
-              const absMs = Math.abs(offsetMs);
-              const isPerfect = absMs <= perfectWindowMs;
-              const timingLabel = isContinuousPlaylist
-                ? isPerfect
-                  ? "AWESOME!"
-                  : "STAR!"
-                : isPerfect
-                  ? "PERFECT!"
-                  : "NICE!";
-
+            if (limb?.visible && Math.abs(visualNow-t.hitTime)<t.window) t.observed=true;
+            const timingLabel=judge(t,limb,visualNow,w,h);
+            if (!g.identityAmbiguous && timingLabel) {
+              recordAttempt(p,true);
+              const isPerfect=timingLabel==="PERFECT!";
+              if (isPerfect) p.perfect++;
               addScore(
                 t.playerIdx,
                 isPerfect ? 25 : 15,
@@ -1893,7 +2005,7 @@ export function useVolcanoEngine({
                 isPerfect ? "#fde047" : "#38bdf8"
               );
               soundRef.current.playHitChime(isPerfect, t.playerIdx === 0 ? 1.0 : 1.12);
-              for (let j = 0; j < 12; j++) {
+              for (let j = 0; !settingsRef.current.calm && j < 12; j++) {
                 const angle = (Math.PI * 2 * j) / 12;
                 const speed = 3 + Math.random() * 5;
                 g.particles.push({
@@ -1916,7 +2028,7 @@ export function useVolcanoEngine({
           }
         }
 
-        if (g.isPlaying && !isRecording && theme.isChoreoMode) {
+        if (g.isPlaying && !g.guidedChart && !isRecording && theme.isChoreoMode) {
           drawCoachSilhouette(ctx, w, h, g.targets, g.activeChallenge, g.beatPulse);
         }
 
@@ -2038,7 +2150,13 @@ export function useVolcanoEngine({
   }, [addScore, canvasRef, finishRound, getEffectiveBpm, pauseGame, resumeGame, runCancellableCountdown, softenCombo, syncHud, videoRef]);
 
   return {
-    aiReady,
+    aiReady, fitting, teamEnergy, setRecoveryError,
+    relaxFit: () => { gameRef.current.relaxed=true; },
+    handPositions: () => {
+      const g=gameRef.current;
+      if (performance.now()-g.fresh>300) return [];
+      return g.players.flatMap(p=>["left_hand","right_hand"].map(k=>p.smoothedLandmarks[k]).filter(l=>l?.visible));
+    },
     cameraPreview,
     framingStatus,
     resolvedBodyMode,

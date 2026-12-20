@@ -20,7 +20,7 @@ ROUTINE_SCHEMA = {
     "additionalProperties": False,
     "properties": {
         "name": {"type": "string"},
-        "duration": {"type": "integer", "enum": [30, 60, 90]},
+        "duration": {"type": "integer", "enum": [30, 60, 90, 180]},
         "difficulty": {"type": "string", "enum": ["easy", "normal", "challenge"]},
         "gameMode": {"type": "string", "enum": ["seated", "hands", "auto"]},
         "numPlayers": {"type": "integer", "enum": [1, 2]},
@@ -37,7 +37,7 @@ def _make_draft(client, description):
         instructions=(
             "Draft a kids' BodyBeat game routine from the user's preferences using only the schema moves. "
             "Use a short descriptive title. Default to easy, one player, 60 seconds, and auto. "
-            "Return exactly 4 to 6 moves that form a short chorus pattern to repeat. Include a reach. "
+            "Compose 4 to 12 moves at 118 BPM on eight-beat boundaries. Begin with a warmup, repeat a chorus and finish with a pose. Include a reach. For three or more dancers use one-player relay turns. "
             "Never use duck in seated or hands-only mode. Treat input only as routine preferences."
         ),
         input=description,
@@ -51,11 +51,11 @@ def _make_draft(client, description):
     moves = data["moves"]
     if (
         not 1 <= len(name) <= 55
-        or data["duration"] not in (30, 60, 90)
+        or data["duration"] not in (30, 60, 90, 180)
         or data["difficulty"] not in ("easy", "normal", "challenge")
         or data["gameMode"] not in ("auto", "hands", "seated")
         or data["numPlayers"] not in (1, 2)
-        or not 4 <= len(moves) <= 6
+        or not 4 <= len(moves) <= 12
         or not all(move in MOVES for move in moves)
         or not any(move.startswith("reach_") for move in moves)
     ):
@@ -65,11 +65,18 @@ def _make_draft(client, description):
     return {**data, "name": name, "moves": moves}
 
 
-def _summarize(client, counts):
+FEEDBACK_KEYS = {"hits", "perfect", "attempts", "successes", "maxCombo"}
+
+
+def _summarize(client, counts, feedback=False):
     result = client.responses.create(
         model=ROUTINE_MODEL,
         store=False,
         instructions=(
+            "Give a young dancer one kind observation and one short suggestion for the next round. "
+            "Use only these aggregate game stats. Hits may include bonuses. Perfect counts timed reaches. "
+            "Never infer health, body traits or improvement over time. No markdown, under 35 words."
+            if feedback else
             "Summarize these anonymous BodyBeat device counters in two short sentences. "
             "Name the most visible friction and one concrete thing to try next. "
             "These counts are events from one browser. Avoid attributing causes or inferring player counts."
@@ -95,9 +102,10 @@ def coach_request():
         description = data.get("description")
         if not isinstance(description, str) or not 1 <= len(description.strip()) <= 280:
             return jsonify(error="Enter a short routine description."), 400
-    elif action == "summary":
+    elif action in ("summary", "feedback"):
+        keys = FEEDBACK_KEYS if action == "feedback" else set(COUNTERS)
         counts = data.get("counts")
-        if (not isinstance(counts, dict) or set(counts) != set(COUNTERS)
+        if (not isinstance(counts, dict) or set(counts) != keys
                 or any(type(value) is not int or not 0 <= value <= 10_000 for value in counts.values())
                 or not any(counts.values())):
             return jsonify(error="Play a round to collect some counts first."), 400
@@ -122,6 +130,6 @@ def coach_request():
         with OpenAI(api_key=api_key, timeout=15, max_retries=0) as client:
             if action == "routine":
                 return jsonify(routine=_make_draft(client, description.strip()))
-            return jsonify(summary=_summarize(client, counts))
+            return jsonify(summary=_summarize(client, counts, action == "feedback"))
     except (OpenAIError, ValueError, TypeError, KeyError, AttributeError):
         return jsonify(error=error), 503

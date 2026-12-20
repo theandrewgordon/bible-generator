@@ -56,7 +56,7 @@ export async function importRoutineFile(file) {
     const { duration, difficulty, gameMode, numPlayers, guidedMoves } = parsed;
     const endBeat = Math.floor(duration * GUIDED_BPM / 60);
     const entries = guidedMoves && Object.entries(guidedMoves);
-    if (![30, 60, 90].includes(duration)
+    if (![30, 60, 90, 180].includes(duration)
         || !["easy", "normal", "challenge"].includes(difficulty)
         || !["auto", "hands", "seated"].includes(gameMode)
         || ![1, 2].includes(numPlayers)

@@ -17,7 +17,9 @@ VERSION = 'v1'
 INSTRUCTIONS = ('Read only the supplied educational text in a warm, clear American English voice. '
                 'Speak calmly for children. Read mathematical symbols and missing boxes naturally. '
                 'Do not solve questions, add answers, or add any commentary.')
-BODYBEAT_CUES = frozenset({"Reach left", "Reach right", "Reach up", "Duck", "Freeze"})
+BODYBEAT_CUES = frozenset({"Reach left", "Reach right", "Reach up", "Duck", "Freeze",
+                            "Left step", "Right step", "Hands high", "Hold high", "Dance!",
+                            "You've got it!", "One more time together!", "Here comes the chorus!"})
 _LOCKS = [threading.Lock() for _ in range(32)]
 
 def reply(body, status=200, **headers):

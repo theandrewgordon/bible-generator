@@ -14,7 +14,7 @@ import {
 import { resolveTrackRhythm, deriveSyncSummary } from "../audio/syncState";
 
 export function LobbyOverlay({
-  aiReady,
+  aiReady, parents,back,
   framingStatus,
   resolvedBodyMode,
   settings,
@@ -38,7 +38,7 @@ export function LobbyOverlay({
     if (settings.audioSource === "mp3" || settings.activeRoutineId) return "mymusic";
     return "builtin";
   });
-  const [showStudio, setShowStudio] = useState(false);
+  const [showStudio, setShowStudio] = useState(parents);
   const [studioTab, setStudioTab] = useState("customize");
   const [trackName, setTrackName] = useState("");
   const [ytInput, setYtInput] = useState(settings.youtubeUrl || "");
@@ -318,7 +318,7 @@ export function LobbyOverlay({
   return (
     <div className="fullscreen-overlay transparent-lobby">
       <div className="subtitle">
-        <a href="/labs">Faith Sparks Labs</a> / BodyBeat {bestScore > 0 ? `• 🏆 ${bestScore}` : ""}
+        <button className="toggle-btn" onClick={back}>‹ Home</button> / BodyBeat {bestScore > 0 ? `• 🏆 ${bestScore}` : ""}
       </div>
       <h1>{activeTheme.title}</h1>
 
@@ -458,7 +458,7 @@ export function LobbyOverlay({
             </button>
 
             <span className="sync-meta" style={{ fontSize: "0.74rem" }}>
-              {framingStatus === "SEARCHING"
+              {framingStatus === "OFF" ? "Camera starts on Play" : framingStatus === "SEARCHING"
                 ? "• Step into view"
                 : resolvedBodyMode === "full"
                   ? "• Full body detected"

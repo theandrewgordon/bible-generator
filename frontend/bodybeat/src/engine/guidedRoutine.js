@@ -1,7 +1,8 @@
+import { phraseChart } from "./phrases.js";
 export const GUIDED_TRACK = "joyful-praise";
 export const GUIDED_BPM = 118;
 export const PRACTICE_SETTINGS = {
-  practice: true,
+  practice: true, autoPair:false,numPlayers:1, team:"team",style:"dance",
   audioSource: "synth",
   trackId: GUIDED_TRACK,
   bpm: GUIDED_BPM,
@@ -14,6 +15,11 @@ export const PRACTICE_SETTINGS = {
 };
 
 export const MOVE_CUES = {
+  step_left: { text:"Left step", icon:"↙" },
+  step_right: { text:"Right step", icon:"↘" },
+  lava: { text:"Hands high", icon:"♨" },
+  gate: { text:"Hold high", icon:"⇈" },
+  dance: { text:"Dance!", icon:"♫" },
   reach_left: { text: "Reach left", icon: "←" },
   reach_right: { text: "Reach right", icon: "→" },
   reach_up: { text: "Reach up", icon: "↑" },
@@ -29,13 +35,20 @@ const CHORUS = [[0, "reach_left"], [8, "reach_right"], [16, "duck"], [24, "freez
 const FINALE = [[0, "reach_right"], [8, "reach_left"], [16, "reach_up"], [24, "freeze"]];
 
 export function createGuidedChart(settings) {
-  if (settings.audioSource !== "synth" || settings.isRecording) return null;
+  if (settings.isRecording) return null;
+  if (settings.audioSource!=="synth") {
+    if (!settings.activeRoutine && settings.hasPhaseLock && settings.style &&
+        ["mp3","youtube"].includes(settings.audioSource) && settings.youtubeSource?.type!=="playlist")
+      return phraseChart({...settings,style:settings.style==="freeze"?"dance":settings.style});
+    return null;
+  }
   if (settings.activeRoutine?.guidedMoves) return settings.activeRoutine.guidedMoves;
   if (settings.activeRoutine) return null;
-  if (settings.trackId !== GUIDED_TRACK && !["hands", "seated"].includes(settings.gameMode)) return null;
+  if (!settings.style && settings.trackId !== GUIDED_TRACK && !["hands", "seated"].includes(settings.gameMode)) return null;
 
   const totalBeats = Math.floor(settings.duration * settings.bpm / 60);
   if (settings.practice) return Object.fromEntries(PRACTICE);
+  if (settings.style) return phraseChart(settings);
   const finaleStart = Math.floor((totalBeats - 32) / 8) * 8;
   const entries = [...INTRO];
   for (let start = 32; start < finaleStart; start += 32) {
@@ -47,10 +60,17 @@ export function createGuidedChart(settings) {
 
 export function moveForMode(move, gameMode, difficulty) {
   const adapted = move === "duck" && ["hands", "seated"].includes(gameMode) ? "reach_up" : move;
-  return adapted === "reach_up" && difficulty === "easy" ? "reach_right" : adapted;
+  if (["hands","seated"].includes(gameMode)) {
+    if (move==="step_left") return "reach_left";
+    if (move==="step_right") return "reach_right";
+    if (move==="lava") return "gate";
+  }
+  return adapted;
 }
 
 export function moveTargets(move) {
+  if (move === "step_left") return [["left_foot",.32,.8]];
+  if (move === "step_right") return [["right_foot",.68,.8]];
   if (move === "reach_left") return [["left_hand", 0.28, 0.41]];
   if (move === "reach_right") return [["right_hand", 0.72, 0.41]];
   if (move === "reach_up") return [["left_hand", 0.28, 0.28], ["right_hand", 0.72, 0.28]];

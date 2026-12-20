@@ -1,0 +1,83 @@
+const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
+export function measure(lm, width, height, relaxed = false) {
+  const [nose, a, b, left, right] = [0,11,12,15,16].map(i=>lm?.[i]);
+  if (![nose,a,b,left,right].every(p=>p?.visibility > .55 && p.y > .01 && p.y < .97 && p.x > .01 && p.x < .99)) return null;
+  const y = (a.y+b.y)/2, x = 1-(a.x+b.x)/2;
+  const span = Math.abs(a.x-b.x);
+  if (span < .042 || (!relaxed && Math.max(left.y,right.y) > y-.025)) return null;
+  const arm = Math.min(...[left,right].map((p,i)=>Math.hypot((p.x-[a,b][i].x)*width,(p.y-y)*height)));
+  const reach = clamp(arm,span*width*.68,span*width*1.85);
+  const seated = [23,24].every(i=>lm[i]?.visibility>.65 && lm[i+2]?.visibility>.65 &&
+    Math.abs(lm[i].y-lm[i+2].y)*height < span*width*.4);
+  const footY = [27,28].every(i=>lm[i]?.visibility>.55) ? (lm[27].y+lm[28].y)/2 : null;
+  return {x,y,span,footY,rx:reach/width,ry:reach/height,nose:nose.y,seated};
+}
+
+export function tune(player, settings) {
+  const scores = player.recent || [];
+  let level = {easy:-1, normal:0, challenge:1}[settings.difficulty] || 0;
+  if (settings.adapt && scores.length >= 6) {
+    const rate = scores.reduce((a,b)=>a+b,0)/scores.length;
+    level = rate < .5 ? -2 : rate < .7 ? -1 : rate < .85 ? 0 : rate <= .95 ? 1 : 2;
+  }
+  return settings.gentle ? Math.min(-1,level) : level;
+}
+export function recordAttempt(player, hit) {
+  player.recent = [...(player.recent || []),Number(hit)].slice(-12);
+  player.attempts = (player.attempts||0)+1;
+  if (hit) player.successes = (player.successes||0)+1;
+}
+
+export function targetFor(body, limb, x, y, lane, split, level, w, h) {
+  const foot = limb.includes("foot");
+  const scale = clamp(Math.min(w/1280,h/720),.3,2.5);
+  const size = (split ? 43 : 50) * scale * (1-level*.12);
+  if (body) {
+    const sign = limb.startsWith("left") ? -1 : 1;
+    const local = split ? (x-(lane ? .54 : .06))/.4 : x;
+    const extension = .68 + level*.11;
+    const up = y <= .32;
+    const side = foot ? .78 : up ? .12 : clamp(Math.abs(local-.5)*3.8,.26,.9);
+    x = body.x + sign*(body.span*.43+body.rx*side*extension);
+    y = foot ? (body.footY||.88)-body.ry*.12 : body.y+body.ry*extension*(up ? -.87 : clamp((y-.43)*3,-.38,.72));
+  }
+  const pad = size/w+.015;
+  return {x:clamp(x,split ? lane*.5+pad : pad,split ? (lane+1)*.5-pad : 1-pad),
+    y:clamp(y,Math.max(.13,size/h),.93), radius:size, scale};
+}
+
+// A reach must travel into the circle. Holding after arrival is fine.
+export function judge(t, limb, now, w, h) {
+  if (!limb?.visible) return null;
+  const distance = Math.hypot(limb.x-t.x*w,limb.y-t.y*h);
+  const range = t.radius * 1.52;
+  if (distance > range) t.outside = true;
+  if (distance > range || !t.outside) return null;
+  const delta = Math.abs(now-t.hitTime);
+  if (delta > t.window) return null;
+  return delta < t.window*.42 ? "PERFECT!" : "GREAT!";
+}
+export function gateCharge(value, seconds, raised) {
+  return clamp(value+Math.min(.1,seconds)*(raised ? 1 : -1.5),0,1);
+}
+export function duckLine(body) {
+  return body ? Math.min(.85, body.nose+body.ry*.29) : .46;
+}
+export function mirrorPose(p, h) {
+  const {left_hand:l,right_hand:r} = p.smoothedLandmarks;
+  if (!l?.visible || !r?.visible) return null;
+  const high = (p.body?.y ?? .42)*h;
+  if (l.y < high && r.y < high) return "reach_up";
+  if (l.y < high) return "reach_right";
+  if (r.y < high) return "reach_left";
+  return null;
+}
+export function challengeSeen(p, challenge, dt, landmarks) {
+  const observed = landmarks.every(id=>p.smoothedLandmarks[id]?.visible);
+  if (observed) p.seen += Math.min(.1,dt);
+  p.required += Math.min(.1,dt);
+  return observed;
+}
+export function survived(p) {
+  return p.survivedChallenge && p.seen >= .35 && p.seen >= .72*p.required;
+}

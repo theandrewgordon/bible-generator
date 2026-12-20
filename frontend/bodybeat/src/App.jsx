@@ -6,11 +6,16 @@ import { preloadCoachCues } from "./audio/guidedVoice";
 import { countPlaytestEvent } from "./storage/playtestStats";
 import { HudOverlay } from "./components/HudOverlay";
 import { LobbyOverlay } from "./components/LobbyOverlay";
-import { PodiumOverlay } from "./components/PodiumOverlay";
+import {Home,Results} from "./components/Family";
+import {Coach} from "./components/Coach";
+import {SAMPLE_TRACKS} from "./constants/sampleTracks";
+import {loadFamily,saveFamily,award,day} from "./storage/family";
+import {draftToRoutine} from "./engine/guidedRoutine";
 import { YouTubePlayer } from "./components/YouTubePlayer";
 import { parseYouTubeInput } from "./utils/youtubeUrl";
 import { loadSavedRoutines } from "./storage/routineStorage";
 import "./styles.css";
+import "./dance.css";
 
 const PREFS_KEY = "bodybeat_saved_prefs_v2";
 
@@ -24,6 +29,9 @@ function loadSavedPrefs() {
 }
 
 export default function App() {
+  const [family,change]=useState(loadFamily);
+  useEffect(()=>saveFamily(family),[family]);
+  const [panel,setPanel]=useState("");
   const [practice, setPractice] = useState(false);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -37,6 +45,8 @@ export default function App() {
     const savedYtUrl = prefs.lastYouTubeUrl || "";
     const parsedYt = savedYtUrl ? parseYouTubeInput(savedYtUrl) : null;
     return {
+      style:"dance",team:"team",adapt:true,noFail:true,skin:0,stage:0,handsFree:true,
+      ...prefs.dance,
       themeId: prefs.themeId || "worship",
       numPlayers: prefs.numPlayers || 1,
       gameMode: prefs.gameMode || "auto",
@@ -76,6 +86,7 @@ export default function App() {
       localStorage.setItem(
         PREFS_KEY,
         JSON.stringify({
+          dance:Object.fromEntries(["style","team","adapt","noFail","calm","gentle","handsFree","predictable","skin","stage"].map(k=>[k,settings[k]])),
           themeId: settings.themeId,
           numPlayers: settings.numPlayers,
           gameMode: settings.gameMode,
@@ -91,6 +102,7 @@ export default function App() {
       // Ignore storage errors
     }
   }, [
+    settings,
     settings.themeId,
     settings.numPlayers,
     settings.gameMode,
@@ -113,11 +125,11 @@ export default function App() {
   };
 
   const updateSettings = useCallback((patch) => {
-    if (patch.youtubeSource !== undefined) {
+    if (patch.youtubeSource !== undefined && patch.youtubeSource!==settings.youtubeSource) {
       ytReadyRef.current = false;
     }
     setSettings((prev) => ({ ...prev, ...patch }));
-  }, []);
+  }, [settings.youtubeSource]);
 
   const handleFallbackToBuiltinMusic = useCallback(() => {
     ytReadyRef.current = false;
@@ -166,7 +178,7 @@ export default function App() {
   }, []);
 
   const {
-    aiReady,
+    aiReady, fitting, relaxFit, handPositions, teamEnergy, setRecoveryError,
     cameraPreview,
     framingStatus,
     resolvedBodyMode,
@@ -220,17 +232,70 @@ export default function App() {
     latencyMs,
     onBpmDetected: handleBpmDetected,
     onRoutineSaved: handleRoutineSaved,
+    onAutoPair:()=>updateSettings({numPlayers:2,autoPair:false}),
     onFallbackToBuiltinMusic: handleFallbackToBuiltinMusic
   });
 
   const isContinuousDance = !practice && settings.youtubeSource?.type === "playlist";
+  const credited=useRef(null);
+  useEffect(()=>{
+    if(screen!=="podium" || practice || credited.current===podiumResults) return;
+    credited.current=podiumResults;
+    change(f=>award(f,podiumResults,settings));
+  },[screen,podiumResults,settings,practice]);
+
+  const launch=(opts)=>{
+    setPractice(false);
+    updateSettings(opts);
+    startGame({...settings,...opts,practice:false});
+  };
+  const play=(overrides={})=>{
+    const track=SAMPLE_TRACKS.find(t=>t.id===settings.trackId)||SAMPLE_TRACKS[1];
+    const style=overrides.style||settings.style;
+    launch({autoPair:false,audioSource:"synth",trackId:track.id,bpm:track.bpm,activeRoutine:null,activeRoutineId:null,
+      youtubeSource:null,isRecording:false,daily:false,firstBeatSeconds:0,
+      themeId:style==="lava"?"volcano":style==="praise"?"worship":settings.themeId,...overrides});
+  };
+  const daily=routine=>{
+    const t=SAMPLE_TRACKS[day()%4];
+    play({daily:true,team:"team",numPlayers:1,trackId:routine?"joyful-praise":t.id,bpm:routine?118:t.bpm,
+      duration:60,style:["dance","match","praise"][day()%3],activeRoutine:routine?draftToRoutine({...routine,duration:60},"daily"):null});
+  };
   const startPractice = () => {
     setPractice(true);
-    startGame(PRACTICE_SETTINGS);
+    startGame({...PRACTICE_SETTINGS,numPlayers:1});
   };
-
+  const home=()=>{
+    quitToLobby();
+    setPanel("");
+    setPractice(false);
+    if(settings.daily) updateSettings({daily:false,activeRoutine:null});
+  };
+  const next=()=>{
+    if(!practice && settings.team==="relay") change(f=>({...f,turn:(f.turn+1)%f.players.length}));
+    if(!practice && settings.audioSource==="youtube" && isContinuousDance) {
+      ytPlayerRef.current?.cuePlaylist?.({list:settings.youtubeSource.playlistId,index:(currentTrackInfo?.playlistIndex??0)+1});
+      startGame();
+      return;
+    }
+    const t=SAMPLE_TRACKS[(SAMPLE_TRACKS.findIndex(t=>t.id===settings.trackId)+1)%SAMPLE_TRACKS.length];
+    play(practice?{numPlayers:1,team:"team"}:{trackId:t.id,bpm:t.bpm});
+  };
   return (
-    <div id="game-container">
+    <div id="game-container" className={settings.calm?"quiet":""}>
+      {screen==="lobby" && !panel && <Home settings={settings} patch={updateSettings} play={play}
+        studio={parents=>setPanel(parents?"parents":"music")} family={family} change={change}
+        practice={startPractice} ready={aiReady} launchDaily={daily}/>}
+      {screen==="fit" && <div className="bb-fit">
+        <strong>{!practice && settings.numPlayers===2?"One on each side · ":""}Raise both hands</strong>
+        <progress max="100" value={fitting}/>
+        {settings.numPlayers===2 && !practice && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
+        <small>Keep your face and hands in view. Clear space around you.</small>
+        <div className="bb-row"><button onClick={home}>Cancel</button><button onClick={relaxFit}>Use lower reach</button></div>
+      </div>}
+      {screen==="playing" && !settings.isRecording && !isPaused &&
+        <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:settings.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
+        {guidedCue?.part&&<small>{guidedCue.part}</small>}</div>}
       <video ref={videoRef} autoPlay playsInline />
       <canvas ref={canvasRef} />
 
@@ -294,7 +359,8 @@ export default function App() {
           numPlayers={effectivePlayersCount}
           hudPlayers={hudPlayers}
           timerDisplay={timerDisplay}
-          missionProgress={missionProgress}
+          missionProgress={effectivePlayersCount===2 && settings.team!=="versus"?teamEnergy:missionProgress}
+          teamMode={effectivePlayersCount===2 && settings.team!=="versus"}
           isUrgentTime={isUrgentTime}
           isContinuousDance={isContinuousDance}
           currentTrackInfo={currentTrackInfo}
@@ -307,9 +373,9 @@ export default function App() {
           onRecordSpecialCue={recordSpecialCue}
           onSkipSong={skipPlaylistSong}
           onFinishEarly={finishRound}
-          onTogglePause={isPaused ? resumeGame : pauseGame}
+          onTogglePause={()=>isPaused?resumeGame():pauseGame()}
           onSyncBeatOne={syncBeatOne}
-          onQuitToLobby={() => { quitToLobby(); setPractice(false); }}
+          onQuitToLobby={home}
           banner={banner}
           guidedCue={guidedCue}
           practice={practice}
@@ -348,7 +414,7 @@ export default function App() {
             <button
               type="button"
               className="text-link-btn"
-              onClick={quitToLobby}
+              onClick={home}
             >
               CHOOSE MUSIC
             </button>
@@ -363,8 +429,9 @@ export default function App() {
         </div>
       )}
 
-      {screen === "lobby" && (
+      {screen === "lobby" && panel && (
         <LobbyOverlay
+          back={home} parents={panel==="parents"}
           aiReady={aiReady}
           cameraPreview={cameraPreview}
           framingStatus={framingStatus}
@@ -385,28 +452,17 @@ export default function App() {
           hasReturningPlaylist={hasReturningPlaylist}
           onStart={() => {
             setPractice(false);
-            startGame({ ...settings, practice: false });
+            launch({autoPair:false,daily:false,team:settings.team==="mirror"?"team":settings.team});
           }}
           onStartPractice={startPractice}
         />
       )}
 
       {screen === "podium" && (
-        <PodiumOverlay
-          results={podiumResults}
-          highScoreInfo={highScoreInfo}
-          practice={practice}
-          tip={practice ? null : nextRoundTip}
-          onPlayAgain={() => beginRound()}
-          onTryTip={() => {
-            updateSettings(nextRoundTip.patch);
-            beginRound(nextRoundTip.patch);
-          }}
-          onChangeSettings={() => {
-            setPractice(false);
-            setScreen("lobby");
-          }}
-        />
+        <Results family={family} opts={settings} results={podiumResults} practice={practice} home={home}
+          tip={practice?null:nextRoundTip} tryTip={()=>launch(nextRoundTip.patch)}
+          again={()=>practice?startPractice():startGame()} next={next} positions={handPositions}
+          canvas={canvasRef} energy={teamEnergy}/>
       )}
 
       {recoveryError && (
