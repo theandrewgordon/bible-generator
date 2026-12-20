@@ -835,7 +835,7 @@ export function useVolcanoEngine({
     const bpm = getEffectiveBpm();
     const muteSynthDrums = audioSource === "youtube" || audioSource === "mic";
     soundRef.current.startLoop({
-      remix:!!settingsRef.current.remix,marathon:!!settingsRef.current.remix?.marathon,
+      route:settingsRef.current.remix?.route||0,remix:!!settingsRef.current.remix,marathon:!!settingsRef.current.remix?.marathon,
       phase:Math.max(0,settingsRef.current.firstBeatSeconds||0),
       total:Math.floor(settingsRef.current.duration*bpm/60),
       silence:settingsRef.current.style==="freeze" ? Object.entries(gameRef.current.guidedChart||{}).filter(([,m])=>m==="freeze").map(([b])=>+b) : [],
@@ -1425,6 +1425,7 @@ export function useVolcanoEngine({
     try {
       setRecoveryError(null);
       await soundRef.current.ensureContext();
+      if(settingsRef.current.audioSource==="synth")soundRef.current.prepareSong(settingsRef.current.trackId);
 
       if (settingsRef.current.audioSource === "mic" && !micRef.current.isListening) {
         await micRef.current.start({

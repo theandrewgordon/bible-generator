@@ -9,9 +9,9 @@ export const worlds=[
    intro:"Dino chase! Watch the branches!",hint:"Run in place and duck",twist:"Did that dinosaur just sneeze?",finish:"Save the eggs!"},
   {name:"Treasure Island",icon:"🏝️",color:"#ffda64",trackId:"joyful-praise",loot:"coins",
    intro:"Ahoy! Row to the island!",hint:"Row, climb and dig",twist:"The map is upside down!",finish:"Dig for gold!"},
-  {name:"Coral Reef",icon:"🪸",color:"#fa9cff",trackId:"coral",loot:"pearls",
+  {name:"Coral Reef",icon:"🪸",color:"#fa9cff",trackId:"disco-medusae",loot:"pearls",
    intro:"Dive in! Follow the bubbles!",hint:"Swim past jellyfish",twist:"Jellyfish dance party!",finish:"Collect the pearls!"},
-  {name:"Unicorn Ride",icon:"🦄",color:"#ffbaff",trackId:"orbit",loot:"stars",
+  {name:"Unicorn Ride",icon:"🦄",color:"#ffbaff",trackId:"pinball-spring",loot:"stars",
    intro:"Saddle up! Ride the rainbow!",hint:"Steer and raise hands to jump",twist:"Stardust shortcut!",finish:"Catch the shooting stars!"}
 ];
 export const marathonIndex=3+worlds.length;

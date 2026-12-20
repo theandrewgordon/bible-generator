@@ -12,6 +12,11 @@ export const SAMPLE_TRACKS = [
 ].map(([id,title,bpm,key,rootType,leadType,chords,hook,kick,bass])=>
   ({id,title,bpm,key,rootType,leadType,chords,hook,kick,bass}));
 
+// Each recording also has a compatible built-in backing if the asset is unavailable.
+SAMPLE_TRACKS.push(
+  {...SAMPLE_TRACKS[5],id:"disco-medusae",title:"Disco Medusae",file:"Disco",bpm:120},
+  {...SAMPLE_TRACKS[7],id:"pinball-spring",title:"Pinball Spring",file:"Pinball",bpm:120}
+);
 export function drawTrack(previous,remaining=[],random=Math.random){
   const ids=SAMPLE_TRACKS.map(t=>t.id);
   const available=ids.filter(id=>id!==previous && remaining.includes(id));

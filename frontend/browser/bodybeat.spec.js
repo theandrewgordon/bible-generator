@@ -21,7 +21,7 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await page.addStyleTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".css")).text});
   await page.addScriptTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".js")).text});
   const button=name=>page.getByRole("button",{name});
-  await expect(page.getByText(/Shuffle · 8 songs/)).toBeVisible();
+  await expect(page.getByText(/Shuffle · 10 songs/)).toBeVisible();
   await button(/Choose music/).click();
   await button(/Moonwalk/).click();
   await expect(page.getByText(/Moonwalk ·/)).toBeVisible();

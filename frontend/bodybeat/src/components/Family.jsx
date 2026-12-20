@@ -48,7 +48,7 @@ export function Home({playMix,settings:s,patch,play,studio,family,change,practic
         <button className="sky-btn" onClick={()=>open("adventures")}>✈　Adventures · 6 worlds</button>
         <button className="duo" onClick={()=>open("team")}>✦　Play together</button>
         <button onClick={()=>open("music")}>♫　Choose music</button>
-        <small>{s.shuffle?"Shuffle · 8 songs":track.title} · {s.duration}s</small>
+        <small>{s.shuffle?"Shuffle · 10 songs":track.title} · {s.duration}s</small>
       </div>
     </div> : <section className={"bb-sheet "+(tab==="adventures"?"bb-atlas":"")}>
       <button className="bb-link" onClick={()=>open("")}>‹ Back</button>
@@ -72,7 +72,8 @@ export function Home({playMix,settings:s,patch,play,studio,family,change,practic
       {tab==="music" && <><h2>Choose music</h2>
         <button aria-pressed={!!s.shuffle} onClick={()=>{patch({shuffle:true});open("");}}>Shuffle · New song each round</button>
         {SAMPLE_TRACKS.map(t=><button aria-pressed={!s.shuffle && s.trackId===t.id} key={t.id} onClick={()=>{patch({trackId:t.id,bpm:t.bpm,shuffle:false});open("");}}>{t.title} <small>{t.bpm} BPM</small></button>)}
-        <button onClick={()=>studio(false)}>YouTube, files & playlists ›</button></>}
+        <button onClick={()=>studio(false)}>YouTube, files & playlists ›</button>
+        <small className="bb-credits">Music by Kevin MacLeod · <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1500041" target="_blank" rel="noreferrer">Disco Medusae</a> and <a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100741" target="_blank" rel="noreferrer">Pinball Spring</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Edited for length, volume, looping and tempo.</small></>}
       {tab==="team" && <><h2>Play together</h2><div className="bb-row">{Object.keys(teams).map(k=>select(k,"team"))}</div>
         <p>{{team:"Fill one star meter together.",mirror:"P1 lifts a hand. P2 copies on the opposite side.",together:"Hit together to fill the meter. Hold both hands up for gates.",relay:"Take turns, one dancer per song.",versus:"Two lanes. Highest score wins."}[s.team]}</p>
         <button onClick={()=>open("family")}>{player.name} + {family.players[(family.turn+1)%family.players.length].name} · Change dancers</button>

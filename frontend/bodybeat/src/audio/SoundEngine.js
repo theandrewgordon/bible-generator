@@ -1,3 +1,4 @@
+import {Recordings} from "./recordings.js";
 import {worlds} from "../engine/adventure.js";
 import {arrange} from "./arrangement.js";
 import { SAMPLE_TRACKS } from "../constants/sampleTracks";
@@ -5,6 +6,7 @@ import { analyzeLocalAudioBuffer } from "./BeatSyncEngine";
 
 export class SoundEngine {
   constructor() {
+    this.recordings=new Recordings();
     this.ctx = null;
     this.customBuffer = null;
     this.activeSource = null;
@@ -41,7 +43,11 @@ export class SoundEngine {
     this.customBuffer = null;
   }
 
-  startLoop({ remix=false,marathon=false,phase=0, total=180, silence=[], bpm, trackId = "volcano-dash", muteSynthDrums = false, latencyOffsetSec, onVisualBeat, firstBeat = 0, useCustomAudio = true }) {
+  prepareSong(id){
+    this.recordings.prepare(this.ctx,SAMPLE_TRACKS.find(track=>track.id===id)?.file);
+  }
+
+  startLoop({ route=0,remix=false,marathon=false,phase=0, total=180, silence=[], bpm, trackId = "volcano-dash", muteSynthDrums = false, latencyOffsetSec, onVisualBeat, firstBeat = 0, useCustomAudio = true }) {
     this.stopLoop();
     const beatSec = 60 / bpm;
     const startOffset = this.ctx.currentTime + 0.25;
@@ -50,6 +56,8 @@ export class SoundEngine {
     this.music.connect(this.ctx.destination);
     const defaultTrack = SAMPLE_TRACKS.find((t) => t.id === trackId) || SAMPLE_TRACKS[0];
 
+    if(!muteSynthDrums && !useCustomAudio)
+      this.prepareSong(marathon?worlds[Math.floor(firstBeat/300)]?.trackId:trackId);
     const customBuffer = useCustomAudio ? this.customBuffer : null;
     const run = this.loopGeneration;
     if (customBuffer && !muteSynthDrums) {
@@ -70,20 +78,27 @@ export class SoundEngine {
         const beatNum = this.currentBeat;
         const time = this.nextNoteTime;
 
-        if (!customBuffer && !muteSynthDrums && !silence.some(b=>beatNum>=b && beatNum<b+6)) {
+        if (!customBuffer && !muteSynthDrums) {
           const leg=marathon?beatNum%300:beatNum;
           const track=marathon?SAMPLE_TRACKS.find(t=>t.id===worlds[Math.floor(beatNum/300)]?.trackId)||defaultTrack:defaultTrack;
-          const gold=marathon?284:64;
-          const rest=marathon && leg%100<20;
-          const notes=arrange(track,leg,marathon?300:total,rest);
-          for(const {kind,at,hz,len,level} of notes){
-            const start=time+beatSec*at;
-            if(kind==="kick"){
-              if(!remix || leg<gold-4 || leg>=gold)this.playKick(start);
-            }else if(kind==="snare")this.playSnare(start);
-            else if(kind==="hat")this.playHiHat(start);
-            else if(kind==="bass")this.playBass(start,hz,beatSec*len,track.rootType);
-            else this.playLead(start,hz,beatSec*len,kind==="lead"?track.leadType:"sine",level,kind==="chord");
+          if(marathon && (leg===260 || beatNum===firstBeat && leg>260 && this.recordings.ready===track.file))
+            this.prepareSong(worlds[Math.floor(beatNum/300)+1]?.trackId);
+          if(marathon && leg===0)this.prepareSong(track.id);
+          const recorded=bpm===120 && this.recordings.schedule(this.ctx,this.music,track.file,time,leg,
+            marathon?300:total,marathon?firstBeat%300:firstBeat,remix && !marathon?route*48:0,silence);
+          if(!recorded && !silence.some(b=>beatNum>=b && beatNum<b+6)){
+            const gold=marathon?284:64;
+            const rest=marathon && leg%100<20;
+            const notes=arrange(track,leg,marathon?300:total,rest);
+            for(const {kind,at,hz,len,level} of notes){
+              const start=time+beatSec*at;
+              if(kind==="kick"){
+                if(!remix || leg<gold-4 || leg>=gold)this.playKick(start);
+              }else if(kind==="snare")this.playSnare(start);
+              else if(kind==="hat")this.playHiHat(start);
+              else if(kind==="bass")this.playBass(start,hz,beatSec*len,track.rootType);
+              else this.playLead(start,hz,beatSec*len,kind==="lead"?track.leadType:"sine",level,kind==="chord");
+            }
           }
         }
 
@@ -103,6 +118,7 @@ export class SoundEngine {
   }
 
   stopLoop() {
+    this.recordings.stop();
     this.music?.disconnect();
     this.loopGeneration = (this.loopGeneration ?? 0) + 1;
     this.isRunning = false;
