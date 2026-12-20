@@ -439,7 +439,7 @@ function setup(mode = 1, selected = [user]) {
       const p = players[i];
       return `<section class="contestant">${avatar(p)}<div><strong>${esc(p.name)}</strong>
         ${p.studied?.length ? `<div class="small">${p.studied.length} learned</div>`
-          : `<p>Learn one word to play.</p>${go("Word Bank Building", () => { user = i; wordBank(); })}`}
+          : `<p>Learn one word to play.</p>${go("Word Discovery", () => { user = i; wordBank(); })}`}
         <label>Level <select id="level${i}"><option>Starter · Pick a sentence</option><option>Advanced · Find the word</option></select></label>
         <label>Buddy <select id="buddy${i}">${buddies.map(b => "<option>" + b + "</option>").join("")}</select></label>
       </div></section>`;
@@ -793,8 +793,8 @@ function collection(selected) {
       <input type="search" id="findWord" aria-label="Find a word" placeholder="Find a word" size="12">
       </div><p id="noWords" hidden>No matches. Try another category or word.</p>` : ""}
     <div class="grid collection">${slots || '<span class="cardBack" aria-hidden="true">✦</span>'.repeat(3)}</div>
-    ${go("Word Bank Building", wordBank)} ${me().studied?.length ? btn("Play Sentence Showdown", setup) : ""}</section>
-    <section class="displayCard" aria-live="polite">${selected === undefined ? "Finish a definition in Word Bank Building to earn your first card." : card(selected) + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
+    ${go("Word Discovery", wordBank)} ${me().studied?.length ? btn("Play Sentence Showdown", setup) : ""}</section>
+    <section class="displayCard" aria-live="polite">${selected === undefined ? "Learn a word in Word Discovery to earn your first card." : card(selected) + go("Use in Writer’s Workshop →", () => workshop(selected))}</section></div>`);
   if (!words.length) return;
   const find = root.querySelector("#findWord"), category = root.querySelector("#category");
   const display = root.querySelector(".displayCard");
@@ -879,7 +879,7 @@ function edit(
             .map((t) => '<label><input type="checkbox"> ' + t + "</label>")
             .join("")
         : !me().words.length
-          ? "Earn cards in Word Bank Building first."
+          ? "Earn cards in Word Discovery first."
           : `<div class="row small">${categoryPicker(groups)}
               <select id="wordPicker" aria-label="Choose a word"></select>
             </div><div id="bankPreview"></div>`;

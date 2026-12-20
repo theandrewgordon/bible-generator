@@ -400,12 +400,12 @@ const verses = {
     "It’s the last part of my report on flight."
   ]
 };
-// Word Bank Building uses stable deck IDs. Reviews refresh the practice order without duplicating cards.
+// Word Discovery uses stable deck IDs. Reviews refresh the practice order without duplicating cards.
 function practice() {
   reset();
   screen(`<section class="showdown gameChoice"><h2>Play &amp; Practice</h2>
     <div class="gameIcons">
-      ${btn('<span class="practiceIcon" aria-hidden="true"></span>Word Bank Building<small>Learn definitions and earn cards</small>', wordBank)}
+      ${btn('<span class="practiceIcon" aria-hidden="true"></span>Word Discovery<small>Learn a new word. Earn its card!</small>', wordBank)}
       ${btn('<span class="practiceIcon trophy" aria-hidden="true"></span>Sentence Showdown<small>Vote for the sentence that grabs you</small>', () => setup())}
     </div></section>`);
 }
@@ -437,7 +437,7 @@ function wordBank(category) {
         <li>Write the definition from memory. Ask for a clue if you get stuck.</li>
       </ol>
     </section>
-    <section class="showdown warm"><h2>Word Bank Building</h2>
+    <section class="showdown warm"><h2>Word Discovery</h2>
       ${ids ? `<div class="row">${btn("‹ All categories", () => wordBank())}<h3>${category}</h3></div>` : ""}
       <p>${esc(p.name)} · ${ids ? earned(ids) : p.words.length} of ${ids?.length ?? deck.length} cards earned</p>
       ${resume !== undefined ? go("Continue · " + deck[resume][0], () => lesson(resume)) : ""}

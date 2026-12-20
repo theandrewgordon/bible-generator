@@ -29,7 +29,7 @@ def test_quill_admin_preview(monkeypatch):
                 continue
             assert response.status_code == 200
             assert b"Sentence Showdown" in response.data
-            assert b"Word Bank Building" in response.data
+            assert b"Word Discovery" in response.data
             assert b"Memory rhyme" in response.data
             assert b"I said the definition" in response.data
             assert b"Sing along" not in response.data
