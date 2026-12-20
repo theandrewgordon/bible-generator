@@ -20,9 +20,9 @@ export function award(family,results,opts) {
     const p=players[(family.turn+i)%players.length];
     p.rounds++;
     if(opts.remix){
-      const i=opts.remix.index;
+      const i=opts.remix.bestKey??opts.remix.index;
       p.remixBest={...p.remixBest,[i]:Math.max(r.score,p.remixBest?.[i]||0)};
-      if(r.gold===(opts.remix.marathon?20:4)) p.remixCrown=true;
+      if(r.gold===(opts.remix.marathon?24:4)) p.remixCrown=true;
     }
     p.best=Math.max(p.best,r.score);
     p.stars+=1+Number(r.maxCombo>=5)+Number(r.perfect>=4);

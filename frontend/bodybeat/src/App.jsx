@@ -11,7 +11,7 @@ import { HudOverlay } from "./components/HudOverlay";
 import { LobbyOverlay } from "./components/LobbyOverlay";
 import {Home,Results} from "./components/Family";
 import {Coach} from "./components/Coach";
-import {SAMPLE_TRACKS} from "./constants/sampleTracks";
+import {SAMPLE_TRACKS,drawTrack} from "./constants/sampleTracks";
 import {loadFamily,saveFamily,award,day} from "./storage/family";
 import {draftToRoutine} from "./engine/guidedRoutine";
 import { YouTubePlayer } from "./components/YouTubePlayer";
@@ -50,7 +50,7 @@ export default function App() {
     const parsedYt = savedYtUrl ? parseYouTubeInput(savedYtUrl) : null;
     return {
       style:"dance",team:"team",adapt:true,noFail:true,skin:0,stage:0,handsFree:true,
-      ...prefs.dance,
+      shuffle:true,...prefs.dance,
       themeId: prefs.themeId || "worship",
       numPlayers: prefs.numPlayers || 1,
       gameMode: prefs.gameMode || "auto",
@@ -90,7 +90,7 @@ export default function App() {
       localStorage.setItem(
         PREFS_KEY,
         JSON.stringify({
-          dance:Object.fromEntries(["style","team","adapt","noFail","calm","gentle","handsFree","adventureVoice","predictable","skin","stage"].map(k=>[k,settings[k]])),
+          dance:Object.fromEntries(["style","team","adapt","noFail","calm","gentle","handsFree","shuffle","remaining","adventureVoice","predictable","skin","stage"].map(k=>[k,settings[k]])),
           themeId: settings.themeId,
           numPlayers: settings.numPlayers,
           gameMode: settings.gameMode,
@@ -276,19 +276,20 @@ export default function App() {
     startGame({...settings,...opts,practice:false});
   };
   const play=(overrides={})=>{
-    const track=SAMPLE_TRACKS.find(t=>t.id===settings.trackId)||SAMPLE_TRACKS[1];
+    const draw=settings.shuffle && !overrides.trackId?drawTrack(settings.trackId,settings.remaining):null;
+    const track=SAMPLE_TRACKS.find(t=>t.id===(draw?.id||settings.trackId))||SAMPLE_TRACKS[1];
     const style=overrides.style||settings.style;
-    launch({autoPair:false,audioSource:"synth",trackId:track.id,bpm:track.bpm,activeRoutine:null,activeRoutineId:null,
+    launch({autoPair:false,remaining:draw?.remaining??settings.remaining,audioSource:"synth",trackId:track.id,bpm:track.bpm,activeRoutine:null,activeRoutineId:null,
       youtubeSource:null,isRecording:false,daily:false,firstBeatSeconds:0,
       themeId:style==="lava"?"volcano":style==="praise"?"worship":settings.themeId,...overrides});
   };
   const daily=routine=>{
-    const t=SAMPLE_TRACKS[day()%4];
+    const t=SAMPLE_TRACKS[day()%SAMPLE_TRACKS.length];
     play({daily:true,team:"team",numPlayers:1,trackId:routine?"joyful-praise":t.id,bpm:routine?118:t.bpm,
       duration:60,style:["dance","match","praise"][day()%3],activeRoutine:routine?draftToRoutine({...routine,duration:60},"daily"):null});
   };
   const playMix=(index,pack,route=0)=>{
-    const previous=family.players[family.turn].remixBest?.[index]||0;
+    const previous=family.players[family.turn].remixBest?.[index===marathonIndex?"tour6":index===8?"unicorn":index]||0;
     const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
     setPractice(false);
     setMix(round);
@@ -325,6 +326,7 @@ export default function App() {
       startGame();
       return;
     }
+    if(settings.shuffle && !practice)return play();
     const t=SAMPLE_TRACKS[(SAMPLE_TRACKS.findIndex(t=>t.id===settings.trackId)+1)%SAMPLE_TRACKS.length];
     play(practice?{numPlayers:1,team:"team"}:{trackId:t.id,bpm:t.bpm});
   };
@@ -338,7 +340,7 @@ export default function App() {
         }} family={family} change={change}
         practice={startPractice} ready={aiReady} launchDaily={daily}/>}
       {screen==="fit" && <div className="bb-fit">
-        {mix && <small>{mix.remix.name} · {mix.remix.marathon?"Five worlds · March or rest between runs":mix.remix.flight?worlds[mix.remix.index-3].hint+" · Stay in place":"Copy the poses, then grab four gold stars!"}</small>}
+        {mix && <small>{mix.remix.name} · {mix.remix.marathon?"Six worlds · March or rest between runs":mix.remix.flight?worlds[mix.remix.index-3].hint+" · Stay in place":"Copy the poses, then grab four gold stars!"}</small>}
         {!practice && runtime.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
         <strong>{!practice && settings.numPlayers===2?"One on each side · ":""}Raise both hands</strong>
         <progress max="100" value={fitting}/>
@@ -521,6 +523,7 @@ export default function App() {
           again={()=>{
             if(mix) return playMix(mix.remix.index,mix.remix.pack,mix.remix.route);
             if(practice) return startPractice();
+            if(settings.shuffle && settings.audioSource==="synth" && !settings.activeRoutine)return play({autoPair:settings.autoPair});
             if(settings.audioSource==="youtube") ytPlayerRef.current?.seekTo?.(0,true);
             startGame();
           }} next={next} positions={handPositions}

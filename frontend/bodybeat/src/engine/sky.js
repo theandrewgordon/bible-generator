@@ -1,6 +1,9 @@
+import {drawSet,trail,star,unicorn} from "./stageArt.js";
 import {scenery,token} from "./scenery.js";
 // The course uses the same beat clock and calibration as dance rounds.
 export const obstacles={
+  reins:{icon:"♢",text:"Hold the reins",demo:"heart"},
+  leap:{icon:"↑",text:"Hands up to jump",demo:"reach_up"},
   pumpA:{icon:"↖",text:"Pump left",demo:"bolt_left"},
   pumpB:{icon:"↗",text:"Pump right",demo:"bolt_right"},
   climbA:{icon:"↖",text:"Climb left",demo:"bolt_left"},
@@ -31,6 +34,9 @@ export function cleared(move,p,w,h){
   const b=p.body;
   if(!b)return false;
   const {nose,left_hand:l,right_hand:r}=p.smoothedLandmarks;
+  if(move==="reins")return l?.visible && r?.visible && Math.abs(l.x-r.x)<b.span*w*1.2 &&
+    Math.abs(l.y-r.y)<b.ry*h*.4 && Math.abs((l.y+r.y)/2/h-b.y-.32*b.ry)<b.ry*.54;
+  if(move==="leap")return l?.visible && r?.visible && Math.max(l.y,r.y)<h*(b.y-.28*b.ry);
   if(["pumpA","pumpB","climbA","climbB","row","pull","dig"].includes(move)){
     if(!l?.visible||!r?.visible)return false;
     const dy=point=>(point.y/h-b.y)/b.ry;
@@ -59,7 +65,8 @@ export function drawFlight(ctx,w,h,time,g,calm){
   sky.addColorStop(1,"#141544ce");
   ctx.fillStyle=sky;
   ctx.fillRect(0,0,1,1);
-  if(world)scenery(ctx,world,time,calm,g.stageProgress);
+  drawSet(ctx,1,1,world);
+  if(world && world<5)scenery(ctx,world,time,calm,g.stageProgress);
   function line(x,y,a,b,color,width=.004){
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);
     ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
@@ -79,6 +86,7 @@ export function drawFlight(ctx,w,h,time,g,calm){
     ctx.save();
     if(split){ctx.translate(i*.5,0);ctx.scale(.5,1);}
     ctx.beginPath();ctx.rect(0,0,1,1);ctx.clip();
+    if(world===5)trail(ctx,calm?0:time);
     const n=p.smoothedLandmarks.nose,b=p.body;
     const x=n?.visible && b?Math.max(.19,Math.min(.81,.5+(n.x/w-b.x)/b.span*.46)):.5;
     const y=n?.visible && b?.ry ? .79+Math.max(-.07,Math.min(.1,(n.y/h-b.nose)/b.ry*.22)):.79;
@@ -92,7 +100,7 @@ export function drawFlight(ctx,w,h,time,g,calm){
         const left=goal.name.endsWith("_left");
         const start=low?-.49:left?-.03:-.5,width=low?.98:.53,height=low?.105:.52;
         ctx.translate(start,low?-.19:-.28);
-        ctx.fillStyle=["#4f104caa","#752729d4","#633a1dcd","#543c1dc9","#651478ba"][world];ctx.fillRect(0,0,width,height);
+        ctx.fillStyle=["#4f104caa","#752729d4","#633a1dcd","#543c1dc9","#651478ba","#8f359abb"][world];ctx.fillRect(0,0,width,height);
         if(world===2 && low){
           for(let i=0;i<11;i++){
             ctx.fillStyle=i%2?"#aadb46":"#479352";ctx.beginPath();
@@ -119,13 +127,13 @@ export function drawFlight(ctx,w,h,time,g,calm){
       }else{
         const wide=goal.name==="wings"||goal.name==="row";
         const down=goal.name==="dig";
-        if(goal.name==="pull")ctx.translate(0,.21);
+        if(["pull","reins"].includes(goal.name))ctx.translate(0,.21);
         if(down)ctx.scale(1,-1);
         if(/[AB]$/.test(goal.name))ctx.translate(goal.name.endsWith("A")?-.23:.23,0);
         ctx.strokeStyle="#61ffda";ctx.lineWidth=.016;
         ctx.beginPath();ctx.ellipse(0,wide?0:-.21,wide?.37:.14,wide?.14:.18,0,0,Math.PI*2);ctx.stroke();
         for(const d of [-1,1]){
-          if(goal.name==="pull"){
+          if(["pull","reins"].includes(goal.name)){
             line(d*.12,-.21,d*.03,-.21,"#fff89c",.016);
             for(const k of [-1,1])line(d*.03,-.21,d*.067,-.21+k*.034,"#fff89c",.014);
           }else if(wide)line(d*.13,0,d*.3,0,"#fff89c",.02);
@@ -134,7 +142,8 @@ export function drawFlight(ctx,w,h,time,g,calm){
       }
       ctx.restore();
     }
-    if(goal?.gold && world)token(ctx,world,.5,.38);
+    if(goal?.gold && world===5)star(ctx,.5,.4,.053);
+    else if(goal?.gold && world)token(ctx,world,.5,.38);
     if(goal?.gold && !world){
       const bob=calm?0:.012*Math.sin(time*5);
       ctx.save();
@@ -151,6 +160,12 @@ export function drawFlight(ctx,w,h,time,g,calm){
       ctx.restore();
     }
     // The pilot follows the player's lean even between gates.
+    if(world===5){
+      const steer=goal?.name?.startsWith("steer_")?(goal.name==="steer_left"?-.16:.16):0;
+      const riderX=steer && cleared(goal.name,p,w,h) ? .5+steer : x;
+      unicorn(ctx,riderX,calm?0:time,time-p.leapAt,calm);
+      ctx.restore();continue;
+    }
     ctx.translate(x,y);
     if(world){
       const success=g.currentBeatNum-p.flightHit<2;

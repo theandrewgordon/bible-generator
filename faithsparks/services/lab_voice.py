@@ -49,6 +49,11 @@ ADVENTURE_CUES = frozenset({
     'Pull in',
     'Dig low',
     'Lean left',
+    'Saddle up! Ride the rainbow!',
+    'Stardust shortcut!',
+    'Catch the shooting stars!',
+    'Hold the reins',
+    'Hands up to jump',
     'Lean right'
 })
 BODYBEAT_CUES |= ADVENTURE_CUES

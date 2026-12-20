@@ -42,7 +42,7 @@ export function RemixPicker({play,ready,player}){
 export function createRemix(index,pack,settings,previous=0,route=0) {
   const flight=index>=3,marathon=index===marathonIndex;
   const mix=marathon?{name:"Adventure Marathon",trackId:worlds[0].trackId}:flight?worlds[index-3]:mixes[index];
-  const remix={flight,marathon,route,index,pack,previous,name:mix.name};
+  const remix={bestKey:marathon?"tour6":index===8?"unicorn":index,flight,marathon,route,index,pack,previous,name:mix.name};
   return {remix,style:"dance",team:"team",daily:false,
     duration:marathon?900:40,bpm:120,trackId:mix.trackId,audioSource:"synth",firstBeatSeconds:0,
     isRecording:false,youtubeSource:null,activeRoutineId:"remix-"+index,
@@ -56,11 +56,11 @@ export function RemixMeter({mix,finale,timer,points,cue}){
     const elapsed=(mix.marathon?900:40)-timer.split(":").reduce((a,b)=>60*a+Number(b),0);
     const {world,index,local,rest,final:bonus}=stage(mix,Math.min(mix.marathon?1799:79,elapsed*2));
     return <div className={"mix-meter adventure-meter "+(bonus?"gold":"")} style={{"--mix":world.color}}>
-      <strong>{mix.marathon?(index+1)+"/5 · ":""}{world.name}</strong>
-      <small>{rest?(local<20?world.intro:"Catch your breath")+" · "+Math.ceil((20-local%180)/2)+"s":
+      <strong>{mix.marathon?(index+1)+"/6 · ":""}{world.name}</strong>
+      <small>{rest?(local<20?world.intro:"Catch your breath")+" · "+Math.ceil((20-local%100)/2)+"s":
         bonus?world.finish:!mix.marathon && index===0?routes[mix.route]+" · "+world.hint:world.hint}</small>
-      <progress aria-label="Course progress" max={mix.marathon?360:80} value={local}/>
-      <small>★ {finale}/{mix.marathon?20:4} · {bonus?"Double points":mix.marathon?"Adventure Marathon":world.loot}</small>
+      <progress aria-label="Course progress" max={mix.marathon?300:80} value={local}/>
+      <small>★ {finale}/{mix.marathon?24:4} · {bonus?"Double points":mix.marathon?"Adventure Marathon":world.loot}</small>
     </div>;
   }
   const pose=poses[cue?.move];

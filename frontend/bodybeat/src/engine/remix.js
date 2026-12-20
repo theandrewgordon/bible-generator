@@ -10,9 +10,9 @@ export const builtIn=[
   "bolt_right","bolt_left","reach_up","star"
 ];
 export const mixes=[
-  {name:"Neon Pop",icon:"♥",trackId:"joyful-praise",color:"#ff80c4"},
-  {name:"Orbit",icon:"✦",trackId:"kingdom-groove",color:"#6bf7eb"},
-  {name:"Lightning",icon:"ϟ",trackId:"volcano-dash",color:"#ffe15a"}
+  {name:"Neon Pop",icon:"♥",trackId:"roller",color:"#ff80c4"},
+  {name:"Orbit",icon:"✦",trackId:"orbit",color:"#6bf7eb"},
+  {name:"Lightning",icon:"ϟ",trackId:"pixel",color:"#ffe15a"}
 ];
 export function remixChart(pack,index,predictable=false) {
   const hook=pack.slice(index*4,index*4+4);

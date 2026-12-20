@@ -1,38 +1,22 @@
+// Each song has its own key, chord changes, hook, bass rhythm and drum pattern.
+// Chords are scale degrees, rhythm positions are sixteenths within a bar.
 export const SAMPLE_TRACKS = [
-  {
-    id: "volcano-dash",
-    title: "🌋 Volcano Dash",
-    bpm: 128,
-    rootType: "sawtooth",
-    leadType: "triangle",
-    bassNotes: [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83],
-    leadNotes: [440, 0, 523.25, 587.33, 659.25, 587.33, 523.25, 392.0]
-  },
-  {
-    id: "joyful-praise",
-    title: "🙌 Joyful Praise Bounce",
-    bpm: 118,
-    rootType: "triangle",
-    leadType: "sine",
-    bassNotes: [130.81, 130.81, 98.0, 98.0, 110.0, 110.0, 87.31, 87.31],
-    leadNotes: [523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 440.0, 523.25]
-  },
-  {
-    id: "jungle-sprint",
-    title: "🌴 Jungle Sprint",
-    bpm: 136,
-    rootType: "square",
-    leadType: "triangle",
-    bassNotes: [82.41, 82.41, 98.0, 110.0, 123.47, 110.0, 98.0, 73.42],
-    leadNotes: [659.25, 587.33, 493.88, 587.33, 659.25, 783.99, 659.25, 493.88]
-  },
-  {
-    id: "kingdom-groove",
-    title: "👑 Kingdom Celebration",
-    bpm: 104,
-    rootType: "triangle",
-    leadType: "triangle",
-    bassNotes: [98.0, 98.0, 123.47, 146.83, 130.81, 130.81, 146.83, 98.0],
-    leadNotes: [392.0, 493.88, 587.33, 0, 523.25, 493.88, 440.0, 392.0]
-  }
-];
+  ["volcano-dash","Volcano Dash",128,48,"sawtooth","triangle","64536415","03654632",[0,4,8,12],[0,3,6,10,14]],
+  ["joyful-praise","Joyful Praise Bounce",118,48,"triangle","sine","15644125","24574532",[0,6,8,11],[0,6,8,14]],
+  ["jungle-sprint","Jungle Sprint",136,43,"square","triangle","62456245","64202352",[0,3,8,10],[0,3,7,10,12]],
+  ["kingdom-groove","Kingdom Celebration",104,43,"triangle","sine","41564125","02475642",[0,7,10],[0,4,7,11,14]],
+  ["roller","Roller Disco",116,46,"sawtooth","triangle","25162536","46245210",[0,4,8,12],[0,2,6,8,10,14]],
+  ["coral","Tidal Glow",110,50,"sine","sine","16453245","75420245",[0,6,10],[0,6,11]],
+  ["pixel","Pixel Parade",132,45,"square","triangle","14651435","20257452",[0,4,8,11,14],[0,4,6,8,12]],
+  ["orbit","Moonwalk",122,41,"triangle","sine","63456145","52024576",[0,5,8,14],[0,5,8,10,15]]
+].map(([id,title,bpm,key,rootType,leadType,chords,hook,kick,bass])=>
+  ({id,title,bpm,key,rootType,leadType,chords,hook,kick,bass}));
+
+export function drawTrack(previous,remaining=[],random=Math.random){
+  const ids=SAMPLE_TRACKS.map(t=>t.id);
+  const available=ids.filter(id=>id!==previous && remaining.includes(id));
+  const bag=available.length?available:ids;
+  const choices=bag.filter(id=>id!==previous);
+  const id=choices[Math.floor(random()*choices.length)];
+  return {id,remaining:bag.filter(item=>item!==id)};
+}

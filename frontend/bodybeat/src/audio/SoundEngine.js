@@ -1,5 +1,5 @@
 import {worlds} from "../engine/adventure.js";
-import {transposeFor, section} from "../engine/phrases.js";
+import {arrange} from "./arrangement.js";
 import { SAMPLE_TRACKS } from "../constants/sampleTracks";
 import { analyzeLocalAudioBuffer } from "./BeatSyncEngine";
 
@@ -45,6 +45,9 @@ export class SoundEngine {
     this.stopLoop();
     const beatSec = 60 / bpm;
     const startOffset = this.ctx.currentTime + 0.25;
+    this.music=this.ctx.createGain();
+    this.music.gain.value=.74;
+    this.music.connect(this.ctx.destination);
     const defaultTrack = SAMPLE_TRACKS.find((t) => t.id === trackId) || SAMPLE_TRACKS[0];
 
     const customBuffer = useCustomAudio ? this.customBuffer : null;
@@ -68,26 +71,20 @@ export class SoundEngine {
         const time = this.nextNoteTime;
 
         if (!customBuffer && !muteSynthDrums && !silence.some(b=>beatNum>=b && beatNum<b+6)) {
-          const leg=marathon?beatNum%360:beatNum;
-          const track=marathon?SAMPLE_TRACKS.find(t=>t.id===worlds[Math.floor(beatNum/360)]?.trackId)||defaultTrack:defaultTrack;
-          const gold=marathon?344:64;
-          const ratio=transposeFor(beatNum,total);
-          const accent=["Chorus","Finale"].includes(section(beatNum,total));
-          if(remix && leg>=gold){
-            this.playHiHat(time+beatSec*.25);
-            this.playHiHat(time+beatSec*.75);
-            if(beatNum%4===0) this.playLead(time,1046.5,beatSec*.4,"sine");
+          const leg=marathon?beatNum%300:beatNum;
+          const track=marathon?SAMPLE_TRACKS.find(t=>t.id===worlds[Math.floor(beatNum/300)]?.trackId)||defaultTrack:defaultTrack;
+          const gold=marathon?284:64;
+          const rest=marathon && leg%100<20;
+          const notes=arrange(track,leg,marathon?300:total,rest);
+          for(const {kind,at,hz,len,level} of notes){
+            const start=time+beatSec*at;
+            if(kind==="kick"){
+              if(!remix || leg<gold-4 || leg>=gold)this.playKick(start);
+            }else if(kind==="snare")this.playSnare(start);
+            else if(kind==="hat")this.playHiHat(start);
+            else if(kind==="bass")this.playBass(start,hz,beatSec*len,track.rootType);
+            else this.playLead(start,hz,beatSec*len,kind==="lead"?track.leadType:"sine",level,kind==="chord");
           }
-          if(!remix || leg<gold-4 || leg>=gold) this.playKick(time);
-          if (beatNum % 2 === 1) this.playSnare(time);
-          this.playHiHat(time + beatSec * 0.5);
-
-          const bassFreq = track.bassNotes[beatNum % track.bassNotes.length];
-          if (bassFreq > 0) this.playBass(time, bassFreq*ratio, beatSec, track.rootType);
-
-          const leadFreq = track.leadNotes[beatNum % track.leadNotes.length];
-          if (leadFreq > 0) this.playLead(time, leadFreq*ratio, beatSec, track.leadType);
-          if (accent && leadFreq && beatNum%2===0) this.playLead(time+beatSec*.5, leadFreq*ratio*1.5, beatSec*.45, "sine");
         }
 
         const delayMs = Math.max(0, (time + latencyOffsetSec - this.ctx.currentTime) * 1000);
@@ -106,6 +103,7 @@ export class SoundEngine {
   }
 
   stopLoop() {
+    this.music?.disconnect();
     this.loopGeneration = (this.loopGeneration ?? 0) + 1;
     this.isRunning = false;
     if (this.schedulerTimer) {
@@ -131,7 +129,7 @@ export class SoundEngine {
     gain.gain.setValueAtTime(0.55, time);
     gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.music);
     osc.start(time);
     osc.stop(time + 0.18);
   }
@@ -150,12 +148,12 @@ export class SoundEngine {
     filter.frequency.value = 950;
 
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.22, time);
+    gain.gain.setValueAtTime(0.15, time);
     gain.gain.exponentialRampToValueAtTime(0.01, time + 0.12);
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.music);
     noise.start(time);
   }
 
@@ -178,7 +176,7 @@ export class SoundEngine {
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.music);
     noise.start(time);
   }
 
@@ -198,22 +196,23 @@ export class SoundEngine {
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.music);
     osc.start(time);
     osc.stop(time + beatSec * 0.85);
   }
 
-  playLead(time, freq, beatSec, waveType = "triangle") {
+  playLead(time, freq, beatSec, waveType, level, pad) {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = waveType;
     osc.frequency.setValueAtTime(freq, time);
-    gain.gain.setValueAtTime(0.11, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + beatSec * 0.75);
+    gain.gain.setValueAtTime(.0001,time);
+    gain.gain.linearRampToValueAtTime(level,time+(pad?.046:.009));
+    gain.gain.exponentialRampToValueAtTime(0.001, time + beatSec);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.music);
     osc.start(time);
-    osc.stop(time + beatSec * 0.75);
+    osc.stop(time + beatSec);
   }
 
   playFreezeBell() {

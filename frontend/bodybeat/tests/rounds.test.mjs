@@ -33,16 +33,16 @@ Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>({g
 globalThis.performance={now:()=>seconds*1000};
 globalThis.setTimeout=(fn)=>{queueMicrotask(fn);return 0;};
 
-for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","adventure"]) test("synthetic calibrated round • "+style, async()=>{
+for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","adventure","unicorn"]) test("synthetic calibrated round • "+style, async()=>{
   const two=style==="marathon"||style==="mirror"||style==="praise";
   Object.assign(globalThis,{states:[],effects:[],refs:[],seconds:1,poses:two?[pose(.25,.075),pose(.75,.085)]:[pose()]});
   const video={setAttribute:noop,play:async()=>{},readyState:4,videoWidth:1280,videoHeight:720,currentTime:0};
   const canvas={width:1280,height:720,getContext:()=>context};
   const settings={style,team:style==="mirror"?"mirror":"team",numPlayers:two?2:1,bpm:120,duration:60,themeId:"worship",audioSource:style==="free"?"mp3":"synth",gameMode:"auto",difficulty:"normal",adapt:true};
   if(style==="remix") Object.assign(settings,{duration:40,remix:{index:0},activeRoutine:{guidedMoves:remixChart(builtIn,0)}});
-  if(style==="marathon"||style==="adventure"){
+  if(style==="marathon"||style==="adventure"||style==="unicorn"){
     const marathon=style==="marathon";
-    const remix={index:marathon?marathonIndex:6,flight:true,marathon,route:0};
+    const remix={index:marathon?marathonIndex:style==="unicorn"?8:6,flight:true,marathon,route:0};
     Object.assign(settings,{style:"dance",duration:marathon?900:40,remix,activeRoutine:{guidedMoves:adventureChart(remix,false)}});
   }
   const api=useVolcanoEngine({settings,videoRef:{current:video},canvasRef:{current:canvas},latencyMs:0});
@@ -66,8 +66,8 @@ for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","ad
           const x=1-game.players[j].body.x;
           lm[0].x=x+(m==="bank_left"?.07:m==="bank_right"?-.07:0);
           lm[0].y=m==="tunnel"?.49:.32;
-          lm[index].x=x-side*(["pull","dig"].includes(m)?.025:game.players[j].body.span*.94);
-          lm[index].y=m==="boost"?.19:m==="dig"?.68:/[AB]$/.test(m)?((side===-1)===m.endsWith("A")?.19:.65):.46;
+          lm[index].x=x-side*(["pull","dig","reins"].includes(m)?.025:game.players[j].body.span*.94);
+          lm[index].y=["boost","leap"].includes(m)?.19:m==="dig"?.68:/[AB]$/.test(m)?((side===-1)===m.endsWith("A")?.19:.65):.46;
         }else if(goal && seconds>goal.due-.3){
           const sign=index===15?-1:1;
           lm[index].x=lm[0].x-sign*(goal.name==="heart"?.018:.19);
@@ -85,8 +85,8 @@ for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","ad
   assert.ok(game.players[0].hits>0);
   if(two) assert.ok(game.players[1].hits>0);
   if(settings.remix?.flight){
-    assert.equal(game.gold.size,style==="marathon"?20:4);
-    for(const p of game.players.slice(0,two?2:1))assert.equal(p.hits,style==="marathon"?380:19);
+    assert.equal(game.gold.size,style==="marathon"?24:4);
+    for(const p of game.players.slice(0,two?2:1))assert.equal(p.hits,style==="marathon"?342:19);
   }
   if(style==="remix")assert.equal(game.gold.size,4);
 });

@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({page})=>{
-  test.setTimeout(65000);
+  test.setTimeout(82000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   const bundle=await build({
@@ -21,6 +21,12 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await page.addStyleTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".css")).text});
   await page.addScriptTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".js")).text});
   const button=name=>page.getByRole("button",{name});
+  await expect(page.getByText(/Shuffle · 8 songs/)).toBeVisible();
+  await button(/Choose music/).click();
+  await button(/Moonwalk/).click();
+  await expect(page.getByText(/Moonwalk ·/)).toBeVisible();
+  await button(/Choose music/).click();
+  await button(/Shuffle · New song/).click();
   await button(/Play together/i).click();
   await expect(button(/Teamwork/)).toHaveAttribute("aria-pressed","true");
   await button(/Back/).click();
@@ -33,7 +39,7 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/BACK TO/).click();
   await expect(button(/Play now/i)).toBeVisible();
   await button(/Adventures/).click();
-  for(const name of ["Lava Escape","Dinosaur Dash","Treasure Island","Coral Reef","Adventure Marathon"]){
+  for(const name of ["Lava Escape","Dinosaur Dash","Treasure Island","Coral Reef","Unicorn Ride","Adventure Marathon"]){
     await expect(button(new RegExp(name))).toBeVisible();
   }
   await button(/Sky Rescue/).click();
@@ -43,8 +49,13 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/BACK TO/).click();
   await button(/Adventures/).click();
   await button(/Adventure Marathon/).click();
-  await expect(page.locator(".adventure-meter")).toContainText("1/5",{timeout:12000});
+  await expect(page.locator(".adventure-meter")).toContainText("1/6",{timeout:12000});
   await expect(page.locator(".guided-cue")).toContainText("March in place");
+  await button(/PAUSE/).click();
+  await button(/BACK TO/).click();
+  await button(/Unicorn Ride/).click();
+  await expect(page.locator(".adventure-meter")).toContainText("Unicorn Ride",{timeout:12000});
+  await expect(page.locator(".guided-cue")).toContainText("Hold the reins");
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   const calls=[];

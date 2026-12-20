@@ -2,7 +2,7 @@ import {worlds,marathonIndex} from "../engine/adventure";
 import {builtIn} from "../engine/remix";
 import {RemixPicker} from "./Remix";
 import {useState,useEffect,useRef} from "react";
-import {Coach,characters} from "./Coach";
+import {characters} from "./Coach";
 import {modes,teams} from "../engine/phrases";
 import {day,week,dailyTheme} from "../storage/family";
 import {askCoach} from "./ParentTools";
@@ -30,34 +30,38 @@ export function Home({playMix,settings:s,patch,play,studio,family,change,practic
     } catch {note("AI unavailable. Play today's built-in challenge instead.");}
     finally {setBusy(false);}
   };
-  return <main className={"bb-home stage-"+(s.stage||0)}>
+  return <main className={"bb-home stage-"+(s.stage||0)} style={{"--covers":"url('/static/labs/bodybeat/art/worlds.jpg')","--ride":"url('/static/labs/bodybeat/art/ride.jpg')"}}>
     <nav><a href="/labs">‹ Faith Sparks Labs</a>
       <button onClick={()=>open("family")}>{player.name}　★ {player.stars}</button>
       <button onClick={()=>open("settings")}>⚙ Parents</button></nav>
     {!tab ? <div className="bb-hero">
-      <div className="bb-art"><div className="disc"/><Coach skin={s.skin} bpm={track.bpm} calm={s.calm}/>
-        <span>{characters[s.skin][0]} · {characters[s.skin][2]}</span></div>
+      <div className="bb-art">
+        <div className="dj-poster" aria-hidden="true"/>
+        <button className="ride-ticket" disabled={!ready} onClick={()=>playMix(8,builtIn,Math.floor(Math.random()*3))}>
+          <i aria-hidden="true"/><span>Unicorn Ride<small>Ride the rainbow　▶</small></span>
+        </button>
+      </div>
       <div className="bb-start">
         <h1>Body<span>Beat</span></h1>
         <button className="bb-link" onClick={()=>open("style")}>{modes[s.style][0]}　▾</button>
         <button className="go" disabled={!ready} onClick={()=>play({numPlayers:1,team:"team",autoPair:true})}>{ready?"▶　Play now":"Loading motion tracking…"}</button>
-        <button className="sky-btn" onClick={()=>open("adventures")}>✈　Adventures · 5 worlds</button>
+        <button className="sky-btn" onClick={()=>open("adventures")}>✈　Adventures · 6 worlds</button>
         <button className="duo" onClick={()=>open("team")}>✦　Play together</button>
         <button onClick={()=>open("music")}>♫　Choose music</button>
-        <small>{track.title} · {s.duration}s</small>
+        <small>{s.shuffle?"Shuffle · 8 songs":track.title} · {s.duration}s</small>
       </div>
-    </div> : <section className="bb-sheet">
+    </div> : <section className={"bb-sheet "+(tab==="adventures"?"bb-atlas":"")}>
       <button className="bb-link" onClick={()=>open("")}>‹ Back</button>
       {tab==="adventures"&&<>
         <h2>Pick an adventure</h2>
         <div className="bb-courses">{worlds.map((world,i)=><button key={world.name} disabled={!ready}
           style={{"--accent":world.color}} onClick={()=>playMix(i+3,builtIn,Math.floor(Math.random()*3))}>
-          <span>{world.icon}</span>{world.name}
+          <i className={"cover cover-"+i} aria-hidden="true"/>{world.name}
           <small>{world.hint} · 40s</small>
-          {player.remixBest?.[i+3]>0&&<small>Best {player.remixBest[i+3]}</small>}
+          {player.remixBest?.[i===5?"unicorn":i+3]>0&&<small>Best {player.remixBest[i===5?"unicorn":i+3]}</small>}
         </button>)}
         <button className="long-run" disabled={!ready} onClick={()=>playMix(marathonIndex,builtIn,Math.floor(Math.random()*3))}>
-          <span>🏆</span>Adventure Marathon<small>15 min · All five worlds with breaks</small>
+          🏆　Adventure Marathon<small>15 min · All six worlds with breaks</small>
         </button></div>
         <button aria-pressed={!!s.adventureVoice} onClick={()=>patch({adventureVoice:!s.adventureVoice})}>AI voice host · {s.adventureVoice?"On":"Off"}</button>
         <small>Stay in place. Raise hands together to team up. Pause anytime.</small>
@@ -65,7 +69,9 @@ export function Home({playMix,settings:s,patch,play,studio,family,change,practic
       {tab==="mix"&&<RemixPicker play={playMix} ready={ready} player={player}/>}
       {tab==="style" && <><h2>Pick a game</h2>{Object.entries(modes).map(([id,[name,detail]])=>
         <button key={id} aria-pressed={s.style===id} onClick={()=>{patch({style:id});open("");}}>{name} <small>{detail}</small></button>)}</>}
-      {tab==="music" && <><h2>Choose music</h2>{SAMPLE_TRACKS.map(t=><button aria-pressed={s.trackId===t.id} key={t.id} onClick={()=>{patch({trackId:t.id,bpm:t.bpm});open("");}}>{t.title} <small>{t.bpm} BPM</small></button>)}
+      {tab==="music" && <><h2>Choose music</h2>
+        <button aria-pressed={!!s.shuffle} onClick={()=>{patch({shuffle:true});open("");}}>Shuffle · New song each round</button>
+        {SAMPLE_TRACKS.map(t=><button aria-pressed={!s.shuffle && s.trackId===t.id} key={t.id} onClick={()=>{patch({trackId:t.id,bpm:t.bpm,shuffle:false});open("");}}>{t.title} <small>{t.bpm} BPM</small></button>)}
         <button onClick={()=>studio(false)}>YouTube, files & playlists ›</button></>}
       {tab==="team" && <><h2>Play together</h2><div className="bb-row">{Object.keys(teams).map(k=>select(k,"team"))}</div>
         <p>{{team:"Fill one star meter together.",mirror:"P1 lifts a hand. P2 copies on the opposite side.",together:"Hit together to fill the meter. Hold both hands up for gates.",relay:"Take turns, one dancer per song.",versus:"Two lanes. Highest score wins."}[s.team]}</p>
@@ -131,12 +137,12 @@ export function Results({finale,family,results,opts,again,next,home,positions,ca
     try {setFeedback((await askCoach({action:"feedback",counts})).summary);}
     catch {setFeedback("Coach offline. Try matching the circle as it closes.");}
   };
-  const goal=opts.remix?.marathon?20:4;
+  const goal=opts.remix?.marathon?24:4;
   const loot=opts.remix?.marathon?"treasures":worlds[opts.remix?.index-3]?.loot;
   const winner=results[0].score===results[1]?.score ? "Tie!" : (results[0].score>results[1]?.score? "P1":"P2")+" wins!";
   return <div className="bb-end"><section className="bb-sheet">
-    {opts.remix?.marathon?<div className="mix-stars">🏆 · {finale}/20</div>:opts.remix&&<div className="mix-stars">{"★".repeat(finale)}{"☆".repeat(4-finale)}</div>}
-    <h2>{opts.remix?.flight?(opts.remix.marathon?"Five worlds complete!":opts.remix.name+" · "+finale+"/4 "+loot):opts.remix?(finale===4?"You stole the beat!":opts.remix.name+" · "+finale+"/4"):practice?"Practice complete":opts.team==="versus"&&results.length===2?winner:results.length===2?"Team energy "+energy+"%":"Great dancing!"}</h2>
+    {opts.remix?.marathon?<div className="mix-stars">🏆 · {finale}/24</div>:opts.remix&&<div className="mix-stars">{"★".repeat(finale)}{"☆".repeat(4-finale)}</div>}
+    <h2>{opts.remix?.flight?(opts.remix.marathon?"Six worlds complete!":opts.remix.name+" · "+finale+"/4 "+loot):opts.remix?(finale===4?"You stole the beat!":opts.remix.name+" · "+finale+"/4"):practice?"Practice complete":opts.team==="versus"&&results.length===2?winner:results.length===2?"Team energy "+energy+"%":"Great dancing!"}</h2>
     {opts.remix&&<p>{results[0].score>opts.remix.previous && opts.remix.previous>0?"New personal best! ":""}{opts.remix.flight?(finale===goal?"Perfect run!":"Next goal · "+(finale+1)+" "+loot) :finale===4?"Try the next mix.":"Rematch goal · "+(finale+1)+" gold stars"}</p>}
     {results.map((r,i)=><p key={i}>{family.players[(family.turn+i)%family.players.length].name} · {r.score} points · {r.hits} moves · {r.perfect} perfect {practice?"":"· ★ "+(1+Number(r.maxCombo>=5)+Number(r.perfect>=4))}</p>)}
     {opts.handsFree&&<small>Lower hands, then hold high on the left to replay or right to continue.</small>}

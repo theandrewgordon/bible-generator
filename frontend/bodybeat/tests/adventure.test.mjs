@@ -18,7 +18,7 @@ test("every route has accessible alternatives and four prizes",()=>{
     }
   }
 });
-test("a full marathon gives 100 seconds of breaks and 20 chances to score gold",()=>{
+test("a full marathon gives 180 seconds of breaks and 24 chances to score gold",()=>{
   const mix={route:0,index:marathonIndex,marathon:true};
   const chart=adventureChart(mix,false);
   let rest=0,gold=0;
@@ -26,8 +26,8 @@ test("a full marathon gives 100 seconds of breaks and 20 chances to score gold",
     const s=stage(mix,b);
     if(s.rest){rest++;assert.equal(chart[b],undefined);}
     if(s.final && chart[b])gold++;
-    if(b%360===0)assert.equal(hostLine(mix,b),worlds[b/360].intro);
+    if(b%300===0)assert.equal(hostLine(mix,b),worlds[b/300].intro);
   }
-  assert.equal(rest,200);
-  assert.equal(gold,20);
+  assert.equal(rest,360);
+  assert.equal(gold,24);
 });

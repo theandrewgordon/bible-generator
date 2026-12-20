@@ -1,3 +1,4 @@
+import {danceLights} from "./stageArt.js";
 import {flightMove,obstacles,cleared,drawFlight} from "./sky.js";
 import {poses,matchesPose,act} from "./remix.js";
 import {timeFor, beatAt, choreography} from "../audio/songMap.js";
@@ -666,13 +667,13 @@ export function useVolcanoEngine({
       const line=flight?hostLine(cueSettings.remix,beatNum):null;
       if(flight){
         g.world=leg.index;
-        g.stageProgress=leg.local/(cueSettings.remix.marathon?360:80);
+        g.stageProgress=leg.local/(cueSettings.remix.marathon?300:80);
         if(cueSettings.adventureVoice && line)playCoachCue(line);
         if(leg.rest){
           setGuidedCue({icon:"♫",text:leg.local<20?"March in place":"Take a breather",move:"dance"});
           return;
         }
-        if(cueSettings.remix.marathon && leg.local%180===20)setGuidedCue(null);
+        if(cueSettings.remix.marathon && leg.local%100===20)setGuidedCue(null);
       }
       const part=flight ? (leg.final?"Double points":leg.world.loot) : cueSettings.remix ? act(beatNum) : g.songMap ? (g.songMap.sections?.[Math.floor(beatNum/8)] || "On beat") : section(beatNum,Math.floor(duration*bpm/60));
       if (!g.songMap && voiceCoach && !cueSettings.practice && !activeRoutine && [44,140].includes(beatNum) && style==="dance")
@@ -1112,6 +1113,7 @@ export function useVolcanoEngine({
 
     g.players.forEach((p) => {
       p.poseGoal=null;
+      p.leapAt=-100;
       p.flightHit=-100;
       p.gold=new Set();
       p.recent=[];
@@ -1664,6 +1666,7 @@ export function useVolcanoEngine({
         drawMirroredVideo(ctx, video, w, h, g.beatPulse, theme, isFrozen);
         if(g.isPlaying && settingsRef.current.remix?.flight)
           drawFlight(ctx,w,h,visualNow,g,settingsRef.current.calm);
+        else if(g.isPlaying) danceLights(ctx,w,h,visualNow,g.beatPulse,settingsRef.current.calm);
 
         const allTrackable = [...EXTRA_LANDMARKS, ...ALL_LIMBS];
 
@@ -1924,6 +1927,7 @@ export function useVolcanoEngine({
                   const perfect=Math.abs(visualNow-goal.due)<.24;
                   recordAttempt(p,true);
                   if(perfect) p.perfect++;
+                  if(flying && goal.name==="leap")p.leapAt=visualNow;
                   if(flying)p.flightHit=goal.beat;
                   addScore(pIdx,perfect?45:30,p.body.x*w,h*.38,flying?"CLEAR!":perfect?"PERFECT POSE!":"GOT IT!", "#fff373",goal.beat);
                   soundRef.current.playHitChime(perfect,1.3);
