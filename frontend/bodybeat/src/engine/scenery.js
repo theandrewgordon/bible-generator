@@ -1,13 +1,13 @@
 import {encounterAt,steering} from "./encounter.js";
 
 const images={};
-export function loadCourseArt(){
+export function loadCourseArt(spaceOnly=false){
   if(typeof Image==="undefined")return;
-  for(const id of ["lands","items","pov","pony","herd","stable","kingdoms","magic"]){
+  for(const id of spaceOnly?["orbit","space"]:["lands","items","pov","pony","herd","stable","kingdoms","magic"]){
     if(images[id])continue;
     const image=images[id]=new Image();
     image.onerror=()=>{delete images[id];};
-    image.src="/static/labs/bodybeat/art/"+id+((id==="lands"||id==="kingdoms")?".jpg":".png");
+    image.src="/static/labs/bodybeat/art/"+id+((id==="lands"||id==="kingdoms"||id==="space")?".jpg":".png");
   }
 }
 // Trimmed bounds in the artists' atlas. Bottom anchors keep the hooves planted.
@@ -30,7 +30,7 @@ export function obstacleArt(world,event,type){
 function sprite(c,key,id,x,base,width){
   const img=images[key];
   if(!img?.naturalWidth)return false;
-  const [left,top,w,h]=key==="magic"?[140*(id%3),[0,134,262][Math.floor(id/3)],140,[134,128,158][Math.floor(id/3)]]:key==="herd"?[140*(id%3),140*Math.floor(id/3),140,140]:
+  const [left,top,w,h]=key==="orbit"?[210*(id%2),id<2?0:202,210,id<2?202:211]:key==="magic"?[140*(id%3),[0,134,262][Math.floor(id/3)],140,[134,128,158][Math.floor(id/3)]]:key==="herd"?[140*(id%3),140*Math.floor(id/3),140,140]:
     key==="stable"?[210*(id%2),210*Math.floor(id/2),210,206]:
     key==="pony"?gait[id]:key==="pov"?cockpit[id]:
     [105*(id%4),105*Math.floor(id/4),105,105];
@@ -254,13 +254,13 @@ function rainbowRoad(c,w,h,r,project,calm){
   const travel=calm?0:r.travel;
   const colors=r.secret?["#bb73ff","#a662ec","#755aff","#5c90ff","#59c8ef","#49efd8"]:spectrum;
   let a=project(0);
-  for(let i=1;i<=36;i++){
-    const b=project(i/36);
+  for(let i=1;i<=22;i++){
+    const b=project(i/22);
     const stripe=(lo,hi,color)=>quad(c,a.x+a.width*lo,a.y-.8,a.x+a.width*hi,a.y-.8,
       b.x+b.width*lo,b.y,b.x+b.width*hi,b.y,color);
     stripe(-1.04,1.04,"#fffbee");
     for(let k=0;k<6;k++)stripe(k/3-1,(k+1)/3-1,colors[k]);
-    stripe(-1,1,i%2?"#ffffff15":"#ffffff0c");
+    if(i%2)stripe(-1,1,"#ffffff13");
     a=b;
   }
   for(let i=0;i<14;i++){
@@ -316,12 +316,12 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r){
   rainbowRoad(c,w,h,r,project,calm);
   herdRace(c,w,h,r,project,frameTime,calm);
   const gate=r.clock%20;
-  if(gate>17.4&&!r.practice){
+  if(gate>17.4&&!r.practice&&r.level!=null){
     const z=((gate-17.4)/2.6)**2;
     const {x,y,width}=project(z);
     sprite(c,"magic",4,x,y,width*2);
   }
-  if(r.secret>5||r.clock%16>13.5){
+  if(r.secret>5||r.clock%16>13.5&&gate<17.4){
     const age=r.secret>5?8-r.secret:r.clock%16-13.5;
     const {x,y,width}=project((age/2.5)**2);
     sprite(c,"magic",r.secret>5?2:5,x,y,width*2.08);
@@ -388,6 +388,71 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r){
   if(action&&!calm)burst(c,w*.5,h*.58,h*.31,(action.dt-.38)*1.8);
 }
 
+function patrolView(c,w,h,t,p,events,calm,viewWidth){
+  const bg=images.space;
+  c.fillStyle="#130e37";c.fillRect(0,0,w,h);
+  const shift=steering(p,viewWidth);
+  if(bg?.naturalWidth){
+    const scale=1.08*Math.max(w/bg.naturalWidth,h/bg.naturalHeight);
+    const pad=(bg.naturalWidth-w/scale)*.5;
+    c.drawImage(bg,pad*(1+shift*.35),(bg.naturalHeight-h/scale)/2,w/scale,h/scale,0,0,w,h);
+  }
+  const x=w*.5,y=h*.51,unit=Math.min(h,w);
+  if(!calm)for(let i=0;i<55;i++){
+    const z=((t*.48+i*.618)%1)**3;
+    const dx=Math.cos(i*31)*w,dy=Math.sin(i*31)*h;
+    oval(c,x+dx*z,y+dy*z,unit*(.0009+.003*z),unit*(.0009+.003*z),"#b9faff");
+  }
+  const gun=p.gun||{},fired=t-gun.visual;
+  for(const e of events){
+    const z=Math.max(0,(1.12-e.x)/.83)**2;
+    const size=unit*(.095+.47*z);
+    const blast=e.name==="blast",duck=e.name==="squat";
+    const px=x+(blast||duck?0:(e.name.endsWith("left")?1:-1)*w*(.09+.58*e.arc)*z);
+    const py=y-(duck?e.arc*z*h*.74:0);
+    if(e.hit&&blast){
+      if(e.dt<.58){
+        burst(c,px,py,unit*.45,e.dt/.58);
+        if(!calm)for(let i=0;i<10;i++){
+          const r=e.dt*unit*.85;
+          sprite(c,"orbit",e.beat%8?0:1,px+r*Math.cos(i*2.4),py+r*Math.sin(i*2.4),unit*.085*(1-e.dt/.58));
+        }
+      }
+      continue;
+    }
+    c.save();
+    if(!e.hit&&e.dt>0)c.globalAlpha=Math.max(0,1-e.dt*1.8);
+    c.translate(px,py);
+    if(!calm)c.rotate(t*.63);
+    sprite(c,"orbit",e.beat%8?0:1,0,size*.5,size);
+    c.restore();
+    if(duck){
+      quad(c,0,py-6,w,py-6,0,py+6,w,py+6,"#ff306ebb");
+      c.fillStyle="white";c.fillRect(0,py-1,w,2);
+    }
+  }
+  const radius=unit*.103;
+  c.strokeStyle=gun.armed?"#88ffd8":"#ffdc78";c.lineWidth=unit*.005;
+  for(let i=0;i<4;i++){
+    c.beginPath();c.arc(x,y,radius,i*Math.PI/2+.23,i*Math.PI/2+1.34);c.stroke();
+  }
+  const size=Math.min(w*.39,h*.45);
+  for(const side of [-1,1]){
+    const recoil=fired<.24?Math.sin(Math.max(0,fired)*Math.PI/.24)*.05*h:0;
+    const muzzle=w*.5+side*(w*.49-size*.39);
+    const top=h-size*.79+recoil;
+    if(fired>=0&&fired<.2){
+      for(const [color,thick] of [["#46e9ff99",.031],["white",.009]]){
+        c.beginPath();c.strokeStyle=color;c.lineWidth=unit*thick;
+        c.moveTo(muzzle,top);c.lineTo(x,y);c.stroke();
+      }
+    }
+    c.save();c.translate(w*(side>0?1:0),h+recoil);c.scale(side,1);
+    sprite(c,"orbit",3,-size*.47,size*.025,size);c.restore();
+    if(gun.armed)oval(c,muzzle,top,unit*.029,unit*.029,"#9cffffbc");
+  }
+}
+
 export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
   const id=g.world??0,indices=g.activePlayerIndices?.length?g.activePlayerIndices:[0];
   const width=w/indices.length;
@@ -398,7 +463,8 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
     const action=events.find(e=>e.hit&&e.arc>0);
     const horse=Array.isArray(mount)?mount[i]:mount;
     const r=g.players[i].race;
-    if(id===5&&r&&!side)unicornCourse(c,width,h,time,events,action,calm,horse,r);
+    if(id===7)patrolView(c,width,h,time,g.players[i],events,calm,w);
+    else if(id===5&&r&&!side)unicornCourse(c,width,h,time,events,action,calm,horse,r);
     else (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,horse,steering(g.players[i],w),r);
     c.restore();
   });

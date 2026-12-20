@@ -1,3 +1,4 @@
+import {patrolIndex,patrol} from "../engine/patrol.js";
 import {kingdoms,unlocked,powers,powerInfo} from "../engine/race.js";
 import {mounts,stable,riderAt,selectMount} from "../storage/stable.js";
 import {worlds,marathonIndex} from "../engine/adventure";
@@ -74,7 +75,7 @@ export function Home({playMix,settings:s,patch,play,studio,family,change,practic
         <button className="bb-link" onClick={()=>open("style")}>{modes[s.style][0]}　▾</button>
         <button className="go" disabled={!ready} onClick={()=>play({numPlayers:1,team:"team",autoPair:true})}>{ready?"▶　Play now":"Loading motion tracking…"}</button>
         <button className="quest-btn" onClick={()=>open("quest")}>Ride campaign & practice</button>
-        <button className="sky-btn" onClick={()=>open("adventures")}>✈　Adventures · 6 worlds</button>
+        <button className="sky-btn" onClick={()=>open("adventures")}>✈　Adventures · 7 worlds</button>
         <button className="duo" onClick={()=>open("team")}>✦　Play together</button>
         <button onClick={()=>open("music")}>♫　Choose music</button>
         <small>{s.shuffle?"Shuffle · 10 songs":track.title} · {s.duration}s</small>
@@ -114,6 +115,9 @@ export function Home({playMix,settings:s,patch,play,studio,family,change,practic
           <small>{world.hint} · 40s</small>
           {player.remixBest?.[i===5?"unicorn":i+3]>0&&<small>Best {player.remixBest[i===5?"unicorn":i+3]}</small>}
         </button>)}
+        <button className="long-run space-launch" disabled={!ready} style={{backgroundImage:"linear-gradient(90deg,#091233da,#24155955),url(/static/labs/bodybeat/art/space.jpg)"}} onClick={()=>playMix(patrolIndex,builtIn,Math.floor(Math.random()*3))}>
+          Space Patrol<small>Blast meteors · Side steps & squats · 40s</small>
+        </button>
         <button className="long-run" disabled={!ready} onClick={()=>playMix(marathonIndex,builtIn,Math.floor(Math.random()*3))}>
           🏆　Adventure Marathon<small>15 min · All six worlds with breaks</small>
         </button></div>
@@ -196,7 +200,7 @@ export function Results({change,finale,family,results,opts,again,next,home,posit
   const level=opts.remix?.level;
   const riding=opts.remix?.index===8||opts.remix?.marathon;
   const goal=opts.remix?.marathon?24:4;
-  const loot=opts.remix?.marathon?"treasures":worlds[opts.remix?.index-3]?.loot;
+  const loot=opts.remix?.index===patrolIndex?patrol.loot:opts.remix?.marathon?"treasures":worlds[opts.remix?.index-3]?.loot;
   const winner=results[0].score===results[1]?.score ? "Tie!" : (results[0].score>results[1]?.score? "P1":"P2")+" wins!";
   return <div className="bb-end"><section className="bb-sheet">
     {riding&&results.map((r,i)=><div key={i}>

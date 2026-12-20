@@ -16,6 +16,14 @@ export const PoseLandmarker={
         p[15].y=p[16].y=.68;
         for(const k of [0,11,12,15,16,27,28])p[k].y-=.1;
       }else if(cue.includes("Lean left"))p[0].x=.58;
+      if(document.querySelector(".gun-bar")||document.querySelector(".bb-fit strong")?.textContent==="Practice blast"){
+        const fire=document.body.textContent.includes("Spread arms wide!")||
+          (cue.includes("Spread arms to blast")&&!cue.includes("✓")&&document.querySelector(".gun-bar .armed"));
+        p[15].x=fire?.76:.54;p[16].x=fire?.24:.46;
+        p[15].y=p[16].y=.44;
+        if(cue.includes("Step left"))for(const i of [0,11,12])p[i].x+=.08;
+        if(cue.includes("Squat"))for(const i of [0,11,12])p[i].y+=.12;
+      }
       return {landmarks:[p]};
     }};
   }

@@ -1,3 +1,4 @@
+import {patrolIndex,fire,weapon,fitHint,patrolMove} from "./patrol.js";
 import {newRace,advanceRace,raceStatus,raceHit,laneInput,rideEvent} from "./race.js";
 import {steering} from "./encounter.js";
 import {neutralBody,trackFrame,confirmGesture,followRider} from "./tracking.js";
@@ -96,6 +97,8 @@ export function useVolcanoEngine({
 }) {
   const [aiReady, setAiReady] = useState(false);
   const [visionAttempt, setVisionAttempt] = useState(0);
+  const [guidance,guide]=useState("");
+  const [lesson,teach]=useState(false);
   const [fitting, setFitting] = useState(0);
   const [finale,setFinale]=useState(0);
   const [teamEnergy,setEnergy] = useState(0);
@@ -289,13 +292,13 @@ export function useVolcanoEngine({
     const [p0, p1] = gameRef.current.players;
     setHudPlayers([
       {
-        race:raceStatus(p0.race),score: p0.score, rideStars:p0.rideStars,
+        tip:p0.tipUntil>performance.now()?p0.tip:"",armed:p0.gun?.armed,race:raceStatus(p0.race),score: p0.score, rideStars:p0.rideStars,
         combo: Math.min(4, 1 + Math.floor(p0.combo / 5)),
         runEnergy: p0.runEnergy,
         isTurbo: p0.isTurbo
       },
       {
-        race:raceStatus(p1.race),score: p1.score, rideStars:p1.rideStars,
+        tip:p1.tipUntil>performance.now()?p1.tip:"",armed:p1.gun?.armed,race:raceStatus(p1.race),score: p1.score, rideStars:p1.rideStars,
         combo: Math.min(4, 1 + Math.floor(p1.combo / 5)),
         runEnergy: p1.runEnergy,
         isTurbo: p1.isTurbo
@@ -671,8 +674,9 @@ export function useVolcanoEngine({
       if(flight){
         g.world=leg.index;
         g.stageProgress=leg.local/(cueSettings.remix.marathon?300:80);
-        if(cueSettings.adventureVoice && line)playCoachCue(line);
+        if(cueSettings.adventureVoice && cueSettings.remix.index!==patrolIndex && line)playCoachCue(line);
         if(leg.rest){
+          if(leg.local%100===0)g.players.forEach(p=>{p.poseGoal=null;});
           if(leg.local%100===0)for(const p of g.players){
             p.jumpHeld=false;
             p.reinsHeld=false;
@@ -693,7 +697,7 @@ export function useVolcanoEngine({
       }
       const adapt=(move,p)=>{
         const restricted=gameMode==="seated" || gameMode==="hands" || (gameMode==="auto" && p.body?.seated);
-        if(flight)return flightMove(move,restricted);
+        if(flight)return flightMove(move,gameMode==="hands"||gameMode==="seated");
         return moveForMode(move, restricted || (!p.feet && move?.startsWith("step")) ? "hands" : gameMode,difficulty);
       };
       if (mirror && beatNum%8===4) {
@@ -730,14 +734,20 @@ export function useVolcanoEngine({
         const cue=choose?{icon:"↔",text:move.startsWith("steer")?"Reach either side":"Pick a side"}:flight?obstacles[move]:MOVE_CUES[move];
         if(!flight||preview||activeIndices.some(i=>g.players[i].poseGoal))
           setGuidedCue({...cue,move:cue.demo||move,next:!!preview && !flight,part});
-        if(preview && !choose && (flight?cueSettings.adventureVoice:voiceCoach) && !line)playCoachCue(cue.text);
+        if(preview && !choose && cueSettings.remix?.index!==patrolIndex && (flight?cueSettings.adventureVoice:voiceCoach) && !line)playCoachCue(cue.text);
       } else if (passive && !g.activeChallenge && beatNum%2===0) {
         setGuidedCue({...MOVE_CUES.dance,move:"dance"});
-      } else if (!playground && !g.activeChallenge && g.guidedChart[beatNum-2]) setGuidedCue(null);
+      } else if (!flight && !g.activeChallenge && g.guidedChart[beatNum-2]) setGuidedCue(null);
       if (raw) for(const i of activeIndices) {
         const p=g.players[i];
         const level=tune(p,cueSettings);
         const reach=preview;
+        if(flight&&p.poseGoal){
+          const missed=p.poseGoal;
+          if(missed.seen>.3){recordAttempt(p,false);softenCombo(i);g.misses++;}
+          p.tip=missed.name==="leap"?"Lower hands between jumps":missed.name==="reins"?"Hands together at chest":missed.name==="blast"?"Charge with hands together":missed.name==="squat"?"Bend both knees":"Move your shoulders too";
+          p.tipUntil=performance.now()+1350;
+        }
         if(Object.hasOwn(poses,reach) || flight && Object.hasOwn(obstacles,reach)){
           const beat=beatNum+APPROACH_BEATS;
           const due=g.songMap ? timeFor(g.songMap,beat) : clockRef.current.tick().trackNow+APPROACH_BEATS*60/getEffectiveBpm();
@@ -968,7 +978,7 @@ export function useVolcanoEngine({
     const token = lifecycleRef.current.beginCountdown();
     setScreen("countdown");
     const opts=settingsRef.current;
-    if(opts.remix?.flight && opts.adventureVoice && !opts.remix.marathon)
+    if(opts.remix?.flight && opts.remix.index!==patrolIndex && opts.adventureVoice && !opts.remix.marathon)
       playCoachCue(worlds[opts.remix.index-3].intro);
 
     for (const step of [3, 2, 1]) {
@@ -1134,6 +1144,8 @@ export function useVolcanoEngine({
       p.race=(opts.remix?.index===8||opts.remix?.marathon)?newRace(opts.remix,opts.mountIndex?.[i]):null;
       p.poseGoal=null;
       p.encounters=[];
+      p.tip="";
+      p.gun=opts.remix?.index===patrolIndex?weapon():null;
       p.rideStars=0;
       p.jumpHeld=false;
       p.reinsHeld=false;
@@ -1440,7 +1452,7 @@ export function useVolcanoEngine({
     if (lifecycleRef.current.phase !== "lobby" || startingRef.current) return;
     startingRef.current = true;
     if (overrides) settingsRef.current = { ...settingsRef.current, ...overrides };
-    if(overrides?.remix?.flight && settingsRef.current.adventureVoice){
+    if(overrides?.remix?.flight && overrides.remix.index!==patrolIndex && settingsRef.current.adventureVoice){
       const list=overrides.remix.marathon?worlds:[worlds[overrides.remix.index-3]];
       loadHost([...list.flatMap(w=>[w.intro,w.twist,w.finish]),...prompts,
         ...Array.from(new Set(Object.values(overrides.activeRoutine.guidedMoves)),m=>obstacles[m].text),
@@ -1490,6 +1502,7 @@ export function useVolcanoEngine({
       countPlaytestEvent("camera_ready");
 
       const game=gameRef.current;
+      game.demoComplete=null;game.demo=false;game.skipLesson=false;teach(false);guide("");
       game.fitStart=0; game.pairSince=null; game.lastGoodFit=0;
       game.players.forEach(p=>{p.samples=[];p.smoothedLandmarks={};p.body=null;});
       playerTrackerRef.current.reset(settingsRef.current.numPlayers,performance.now());
@@ -1697,7 +1710,7 @@ export function useVolcanoEngine({
             for(const idx of g.activePlayerIndices){
               const rider=g.players[idx],r=rider.race;
               if(!r)continue;
-              const hands=gameMode==="hands"||gameMode==="seated"||gameMode==="auto"&&rider.body?.seated;
+              const hands=gameMode==="hands"||gameMode==="seated";
               const input=laneInput(rider,w,steering(rider,w),hands);
               const coins=advanceRace(r,dtSource,input);
               if(coins){
@@ -1749,7 +1762,14 @@ export function useVolcanoEngine({
           for (let pIdx = 0; pIdx < 2; pIdx++) {
             const p = g.players[pIdx];
             trackFrame(p,assignedPoses[pIdx],allTrackable,w,h,nowMs);
-            if(g.isPlaying&&settingsRef.current.remix?.flight&&!paused)followRider(p,w,h,nowMs);
+            if(g.isPlaying&&settingsRef.current.remix?.flight&&!paused){
+              followRider(p,w,h,nowMs);
+              if(p.gun&&pIdx<numPlayers&&fire(p,w,h,nowMs)){
+                soundRef.current.playBlast?.();
+                p.gun.visual=visualNow;
+                syncHud();
+              }
+            }
           }
 
           const adaptive = playerTrackerRef.current.update({
@@ -1770,7 +1790,17 @@ export function useVolcanoEngine({
             setEffectivePlayersCount(adaptive.effectivePlayers);
           }
 
-          if (g.fit) {
+          if(g.fit&&g.demo){
+            const pilots=g.players.slice(0,numPlayers);
+            for(const p of pilots)if(!p.gun.count&&fire(p,w,h,nowMs))soundRef.current.playBlast?.();
+            guide(pilots.map((p,i)=>(numPlayers>1?"P"+(i+1)+" · ":"")+
+              (p.gun.count?"Blast!":p.gun.armed?"Spread arms wide!":"Bring hands together at chest height")).join("　"));
+            if(pilots.every(p=>p.gun.count))g.demoComplete??=nowMs;
+            if(g.skipLesson||(g.demoComplete!=null&&nowMs-g.demoComplete>650)){
+              g.demo=false;teach(false);g.fit(true);g.fit=null;
+            }
+          }else if (g.fit) {
+            guide(fitHint(g.players,numPlayers,playerTrackerRef.current.identityAmbiguous));
             const bodies=assignedPoses.slice(0,numPlayers).map(lm=>measure(lm,w,h,g.relaxed));
             const valid=bodies.every(Boolean) && !g.pairSince && !playerTrackerRef.current.identityAmbiguous;
             if(valid){
@@ -1790,8 +1820,13 @@ export function useVolcanoEngine({
             setFitting(progress);
             if (progress===100) {
               bodies.forEach((_,i)=>{g.players[i].body=neutralBody(g.players[i].samples);});
-              g.fit(true);
-              g.fit=null;
+              if(settingsRef.current.remix?.index===patrolIndex){
+                g.demo=true;teach(true);
+                g.players.forEach(p=>{p.gun=weapon();});
+              }else{
+                g.fit(true);
+                g.fit=null;
+              }
             }
           }
           if (g.isPlaying && numPlayers===2) {
@@ -1963,15 +1998,16 @@ export function useVolcanoEngine({
                 const choice=goal.open&&/^(bank|steer)_/.test(goal.name);
                 const direction=choice&&p.race?.lane>0?"right":"left";
                 const move=choice?goal.name.replace(/left|right/,direction):goal.name;
-                const match=flying?cleared(move,p,w,h):matchesPose(move,p,w,h);
+                const match=flying&&p.gun?patrolMove(move,p,w,h):flying?cleared(move,p,w,h):matchesPose(move,p,w,h);
                 const assisted=flying&&g.world===5&&p.race?.power>0&&visualNow>=goal.due&&
                   (p.race.mount===3||p.race.mount===2&&goal.name!=="reins");
                 if(assisted&&!match)goal.assist=true;
-                if(flying?confirmGesture(goal,match||assisted,p.lastSample):holdMove(goal,match,dt)){
+                if(goal.name==="blast"?match:flying?confirmGesture(goal,match||assisted,p.lastSample):holdMove(goal,match,dt)){
                   const perfect=Math.abs(visualNow-goal.due)<.24;
                   recordAttempt(p,true);
                   if(perfect) p.perfect++;
                   if(flying){
+                    p.tip="";
                     if(goal.name==="leap")p.jumpHeld=true;
                     if(goal.name==="reins")p.reinsHeld=true;
                     if(choice)goal.name=move;
@@ -2351,7 +2387,7 @@ export function useVolcanoEngine({
   }, [addScore, canvasRef, finishRound, getEffectiveBpm, pauseGame, resumeGame, runCancellableCountdown, softenCombo, syncHud, videoRef]);
 
   return {
-    aiReady, fitting, teamEnergy, finale, setRecoveryError,
+    aiReady, fitting, guidance,lesson,skipLesson:()=>{gameRef.current.skipLesson=true;}, teamEnergy, finale, setRecoveryError,
     relaxFit: () => { gameRef.current.relaxed=true; },
     handPositions: () => {
       const g=gameRef.current;

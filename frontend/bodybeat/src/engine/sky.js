@@ -2,6 +2,10 @@ import {currentBody} from "./tracking.js";
 import {steering} from "./encounter.js";
 // The course uses the same beat clock and calibration as dance rounds.
 export const obstacles={
+  blast:{icon:"✴",text:"Spread arms to blast",demo:"star"},
+  slide_left:{icon:"←",text:"Step left",demo:"step_left"},
+  slide_right:{icon:"→",text:"Step right",demo:"step_right"},
+  squat:{icon:"↓",text:"Squat",demo:"duck"},
   reins:{icon:"♢",text:"Hold the reins",demo:"heart"},
   leap:{icon:"↑",text:"Hands up to jump",demo:"reach_up"},
   pumpA:{icon:"↖",text:"Pump left",demo:"bolt_left"},

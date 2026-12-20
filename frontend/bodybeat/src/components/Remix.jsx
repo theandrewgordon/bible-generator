@@ -1,3 +1,4 @@
+import {patrol,patrolIndex} from "../engine/patrol.js";
 import {kingdoms} from "../engine/race.js";
 import {stable} from "../storage/stable.js";
 import {routes} from "../engine/sky";
@@ -43,9 +44,9 @@ export function RemixPicker({play,ready,player}){
 
 export function createRemix(index,pack,settings,previous=0,route=0) {
   const flight=index>=3,marathon=index===marathonIndex;
-  const mix=marathon?{name:"Adventure Marathon",trackId:worlds[0].trackId}:flight?worlds[index-3]:mixes[index];
+  const mix=index===patrolIndex?patrol:marathon?{name:"Adventure Marathon",trackId:worlds[0].trackId}:flight?worlds[index-3]:mixes[index];
   const remix={bestKey:marathon?"tour6":index===8?"unicorn":index,flight,marathon,route,index,pack,previous,name:mix.name};
-  return {remix,style:"dance",team:"team",daily:false,
+  return {remix,...(flight?{gameMode:"full"}:{}),style:"dance",team:"team",daily:false,
     duration:marathon?900:40,bpm:120,trackId:mix.trackId,audioSource:"synth",firstBeatSeconds:0,
     isRecording:false,youtubeSource:null,activeRoutineId:"remix-"+index,
     activeRoutine:{guidedMoves:flight?adventureChart(remix,settings.predictable):remixChart(pack,index,settings.predictable)}};

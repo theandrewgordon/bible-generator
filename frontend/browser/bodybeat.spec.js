@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({page})=>{
-  test.setTimeout(82000);
+  test.setTimeout(110000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   const bundle=await build({
@@ -72,6 +72,24 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await expect(button(/First person/)).toBeVisible();
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
+  await button(/Adventures/).click();
+  await button(/Space Patrol/).click();
+  await expect(page.getByText("Practice blast")).toBeVisible({timeout:8000});
+  await expect(page.locator(".adventure-meter")).toContainText("Space Patrol",{timeout:14000});
+  await expect(confirmed).toContainText("Spread arms to blast");
+  await expect(confirmed).toContainText("Step left");
+  await expect(confirmed).toContainText("Squat");
+  await expect(confirmed).toContainText("Spread arms to blast");
+  await button(/PAUSE/).click();
+  await button(/BACK TO/).click();
+  await button(/Ride campaign/).click();
+  await expect(button(/Moon Palace/)).toBeDisabled();
+  await button(/Practice riding/).click();
+  await expect(page.locator(".adventure-meter")).toContainText("Riding school",{timeout:12000});
+  await expect(confirmed).toContainText("Hands up to jump");
+  await button(/^Reins$/).click();
+  await expect(confirmed).toContainText("Hold the reins");
+  await button(/^Done$/).click();
   const calls=[];
   await page.route("**/labs/voice/session",r=>r.fulfill({json:{csrf:"test"}}));
   await page.route("**/labs/bodybeat/coach",route=>{

@@ -15,7 +15,7 @@ export function shiftEncounters(p,seconds){
 }
 export function obstacleType(name){
   if(name==="leap"||name==="boost")return "jump";
-  if(name==="tunnel")return "duck";
+  if(name==="tunnel"||name==="squat")return "duck";
   if(name.endsWith("_left")||name.endsWith("_right"))return "dodge";
   return "collect";
 }

@@ -1,3 +1,4 @@
+import {patrol,patrolIndex,patrolChart} from "./patrol.js";
 import {flightChart} from "./sky.js";
 
 export const worlds=[
@@ -33,6 +34,7 @@ export function course(world,route,predictable){
 }
 // 120 BPM. Each leg has three 40-second runs, each with a 10-second warmup or rest.
 export function adventureChart(mix,predictable){
+  if(mix.index===patrolIndex)return patrolChart(predictable?0:mix.route);
   if(!mix.marathon)return course(mix.index-3,mix.route,predictable);
   const chart={};
   worlds.forEach((_,world)=>{
@@ -48,7 +50,7 @@ export function stage(mix,beat){
   const index=mix.marathon?Math.min(worlds.length-1,Math.floor(Math.max(0,beat)/300)):mix.index-3;
   const rest=mix.marathon && local%100<20;
   const final=local>=(mix.marathon?284:64);
-  return {index,world:worlds[index],local,rest,final};
+  return {index,world:mix.index===patrolIndex?patrol:worlds[index],local,rest,final};
 }
 export function hostLine(mix,beat){
   const {world,local}=stage(mix,beat);

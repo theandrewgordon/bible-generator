@@ -196,3 +196,11 @@
 .ride-drills button{font:800 clamp(12px,1.7vw,22px) system-ui;background:#29174b;color:white;padding:.65em;border-radius:14px;border:2px solid white;cursor:pointer}
 .ride-drills button[aria-pressed=true]{color:#151329;background:#ffdf6d}
 @media(max-height:600px){.guided-cue.ride-cue{top:88px}.ride-power{font-size:10px}}
+.bb-home .space-launch{background-size:cover;background-position:center;border:2px solid #88fcff}
+.gun-bar{position:fixed;z-index:16;bottom:6%;left:50%;transform:translateX(-50%);display:flex;gap:10px;width:max-content;max-width:92vw}
+.gun-bar b{font:900 clamp(14px,2vw,26px) system-ui;color:#ffe584;background:#100d32ea;border:2px solid currentColor;border-radius:16px;padding:.35em .75em;text-align:center}
+.gun-bar .armed{color:#74ffcd}
+.move-model{position:fixed;z-index:14;right:3%;top:25%;width:min(13vw,20vh);pointer-events:none;filter:drop-shadow(0 3px 6px #12073b99)}
+.move-model .bb-robot{width:100%;height:auto}
+.motion-tip{position:fixed;z-index:16;left:1vw;top:32%;display:grid;gap:5px;max-width:23vw;pointer-events:none}
+.motion-tip span{font:800 clamp(12px,1.5vw,21px) system-ui;background:#1c163ceb;color:#ffe986;padding:8px;border-radius:12px}

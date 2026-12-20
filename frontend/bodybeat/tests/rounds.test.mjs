@@ -33,16 +33,16 @@ Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>({g
 globalThis.performance={now:()=>seconds*1000};
 globalThis.setTimeout=(fn)=>{queueMicrotask(fn);return 0;};
 
-for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","adventure","unicorn"]) test("synthetic calibrated round • "+style, async()=>{
+for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","adventure","unicorn","patrol"]) test("synthetic calibrated round • "+style, async()=>{
   const two=style==="marathon"||style==="mirror"||style==="praise";
   Object.assign(globalThis,{states:[],effects:[],refs:[],seconds:1,poses:two?[pose(.25,.075),pose(.75,.085)]:[pose()]});
   const video={setAttribute:noop,play:async()=>{},readyState:4,videoWidth:1280,videoHeight:720,currentTime:0};
   const canvas={width:1280,height:720,getContext:()=>context};
   const settings={style,team:style==="mirror"?"mirror":"team",numPlayers:two?2:1,bpm:120,duration:60,themeId:"worship",audioSource:style==="free"?"mp3":"synth",gameMode:"auto",difficulty:"normal",adapt:true};
   if(style==="remix") Object.assign(settings,{duration:40,remix:{index:0},activeRoutine:{guidedMoves:remixChart(builtIn,0)}});
-  if(style==="marathon"||style==="adventure"||style==="unicorn"){
+  if(style==="marathon"||style==="adventure"||style==="unicorn"||style==="patrol"){
     const marathon=style==="marathon";
-    const remix={index:marathon?marathonIndex:style==="unicorn"?8:6,flight:true,marathon,route:0};
+    const remix={index:marathon?marathonIndex:style==="patrol"?10:style==="unicorn"?8:6,flight:true,marathon,route:0};
     Object.assign(settings,{style:"dance",duration:marathon?900:40,remix,activeRoutine:{guidedMoves:adventureChart(remix,false)}});
   }
   const api=useVolcanoEngine({settings,videoRef:{current:video},canvasRef:{current:canvas},latencyMs:0});
@@ -52,12 +52,34 @@ for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","ad
   await new Promise(setImmediate);
   const tick=()=>{seconds+=1/30;video.currentTime=seconds;frame();};
   for(let i=0;i<30;i++) tick();
+  if(style==="patrol"){
+    for(let i=0;i<50;i++){
+      for(const k of [15,16]){
+        poses[0][k].x=.5+(k===15?1:-1)*(i>10?.26:.035);
+        poses[0][k].y=.46;
+      }
+      tick();
+    }
+  }
   await start;
   const game=refs.find(r=>r?.players);
   assert.ok(game.isPlaying && game.players[0].body);
   for(let i=0;i<settings.duration*30+18;i++){
     if(i%15===0 && game.isPlaying) onBeat(i/15);
     for(const [j,lm] of poses.entries()){
+      if(style==="patrol"){
+        const active=game.players[j].poseGoal?.name;
+        const x=active==="slide_left"?.42:active==="slide_right"?.58:.5;
+        const pilot=pose(x);
+        if(active==="squat")for(const k of [0,11,12])pilot[k].y+=.11;
+        const wide=active==="blast"&&game.players[j].gun.armed;
+        for(const k of [15,16]){
+          pilot[k].x=1-x+(k===15?1:-1)*(wide?.26:.035);
+          pilot[k].y=.46;
+        }
+        poses[j]=pilot;
+        continue;
+      }
       for(const index of [15,16]){
         const target=game.targets.find(t=>t.playerIdx===j && t.limbId===(index===15?"left_hand":"right_hand"));
         const goal=game.players[j].poseGoal;

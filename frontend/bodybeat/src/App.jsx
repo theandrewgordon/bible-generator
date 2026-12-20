@@ -1,4 +1,5 @@
 import {worlds,marathonIndex} from "./engine/adventure";
+import {patrol,patrolIndex} from "./engine/patrol.js";
 import {kingdoms,unlocked} from "./engine/race.js";
 import {stable,riderAt} from "./storage/stable.js";
 import {loadCourseArt} from "./engine/scenery.js";
@@ -187,7 +188,7 @@ export default function App() {
 
   const runtime=mix?{...settings,...mix,mountIndex:[0,1].map(i=>stable(riderAt(family,i)).chosen.art)}:settings;
   const {
-    aiReady, finale, fitting, relaxFit, handPositions, teamEnergy, setRecoveryError,
+    aiReady, finale, fitting, guidance,lesson,skipLesson,relaxFit, handPositions, teamEnergy, setRecoveryError,
     cameraPreview,
     framingStatus,
     resolvedBodyMode,
@@ -296,7 +297,7 @@ export default function App() {
     const previous=family.players[family.turn].remixBest?.[index===marathonIndex?"tour6":index===8?"unicorn":index]||0;
     const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
     setPractice(false);
-    if(round.remix.flight)loadCourseArt();
+    if(round.remix.flight)loadCourseArt(index===patrolIndex);
     if(index===8&&mode.playground){
       round.remix.playground=true;
       round.remix.name="Riding school";
@@ -359,14 +360,14 @@ export default function App() {
         }} family={family} change={change}
         practice={startPractice} ready={aiReady} launchDaily={daily}/>}
       {screen==="fit" && <div className="bb-fit">
-        {mix && <small>{mix.remix.name} · {mix.remix.marathon?"Six worlds · March or rest between runs":mix.remix.flight?worlds[mix.remix.index-3].hint+" · Stay in place":"Copy the poses, then grab four gold stars!"}</small>}
+        {mix && <small>{mix.remix.name} · {mix.remix.marathon?"Six worlds · March or rest between runs":mix.remix.flight?(mix.remix.index===patrolIndex?patrol:worlds[mix.remix.index-3]).hint+" · Stay in place":"Copy the poses, then grab four gold stars!"}</small>}
         {!practice && runtime.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
         {mix?.remix.flight&&<small>{riderAt(family).name}{settings.numPlayers===2?"　+　"+riderAt(family,1).name:""}</small>}
-        <strong>{!practice && settings.numPlayers===2?"One on each side · ":""}Raise both hands</strong>
+        <strong>{lesson?"Practice blast":(settings.numPlayers===2&&!practice?"One on each side · ":"")+"Raise both hands"}</strong>
         <progress max="100" value={fitting}/>
         {settings.numPlayers===2 && !practice && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
-        <small>Keep your face and hands in view. Clear space around you.</small>
-        <div className="bb-row"><button onClick={home}>Cancel</button><button onClick={relaxFit}>Use lower reach</button></div>
+        <small role="status">{guidance||"Stand up and clear space around you."}</small>
+        <div className="bb-row"><button onClick={home}>Cancel</button>{lesson?<button onClick={skipLesson}>Start now</button>:<button onClick={relaxFit}>Use lower reach</button>}</div>
       </div>}
       {screen==="playing" && mix && !isPaused && <RemixMeter mix={mix.remix} timer={timerDisplay}
         riders={hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>({...riderAt(family,i),race:p.race,rideStars:mix.startStars[i]+(p.rideStars||0)}))} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
@@ -439,9 +440,9 @@ export default function App() {
             <span key={i}>{effectivePlayersCount===2?"P"+(i+1)+" ":""}{p.score} pts</span>)}
         </div>
         <div className="course-controls">
-          <button onClick={()=>updateSettings({sideView:!settings.sideView})}>
+          {mix.remix.index!==patrolIndex&&<button onClick={()=>updateSettings({sideView:!settings.sideView})}>
             {settings.sideView?"First person":"Side view"}
-          </button>
+          </button>}
           <button onClick={pauseGame}>Ⅱ PAUSE</button>
         </div>
         {mix.remix.playground&&<div className="ride-drills">
@@ -449,6 +450,10 @@ export default function App() {
             <button key={move} aria-pressed={(settings.drill||"leap")===move} onClick={()=>updateSettings({drill:move})}>{label}</button>)}
           <button onClick={home}>Done</button>
         </div>}
+        {hudPlayers.slice(0,effectivePlayersCount).some(p=>p.tip)&&<div className="motion-tip">{hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>p.tip&&<span key={i}>{effectivePlayersCount===2?"P"+(i+1)+" ":""}{p.tip}</span>)}</div>}
+        {mix.remix.index===patrolIndex&&<div className="gun-bar">{hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>
+          <b key={i} className={p.armed?"armed":""}>{effectivePlayersCount>1?"P"+(i+1)+" · ":""}{p.armed?"Blaster ready":"Hands in to charge"}</b>)}</div>}
+        {guidedCue&&!guidedCue.confirmed&&<div className="move-model"><Coach cue={guidedCue.text==="Spread arms to blast"&&!hudPlayers[0].armed?{move:"heart",text:"Hands in"}:guidedCue} skin={settings.skin} calm={settings.calm}/></div>}
         {guidedCue && <div className={"guided-cue ride-cue"+(guidedCue.confirmed?" confirmed":"")}><span aria-hidden="true">{guidedCue.confirmed?"✓":guidedCue.icon}</span>{guidedCue.text}</div>}
         {banner.visible && <div id="action-banner" className="visible" style={{background:banner.gradient}}>{banner.text}</div>}
       </>}

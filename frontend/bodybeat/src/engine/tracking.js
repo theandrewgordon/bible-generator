@@ -106,7 +106,7 @@ export function followRider(p,w,h,ms){
   if(lm.left_hand?.visible&&lm.right_hand?.visible&&
      (Math.abs(lm.left_hand.x-lm.right_hand.x)>Math.abs(a.x-d.x)*.97||
      Math.min(lm.left_hand.y,lm.right_hand.y)/h<cy-.2*b.ry))p.reinsHeld=false;
-  if(!l?.visible||!r?.visible||b.footY==null||b.seated)return;
+  if(!l?.visible||!r?.visible||b.footY==null)return;
   const floor=Math.max(l.y,r.y)/h;
   const old=p.stance;
   if(old&&ms-old.ms<480){
