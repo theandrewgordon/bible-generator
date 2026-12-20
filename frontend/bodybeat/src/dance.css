@@ -186,3 +186,13 @@
 .guided-cue.ride-cue.confirmed{background:#075744;border-color:#78ffbc;color:white}.ride-cue.confirmed span{color:#86ffca}
 .pony-stable progress{width:100%;height:10px;accent-color:#ffe27a}
 .rider-choice{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.rider-choice select{font:inherit;color:white;background:#322865;padding:8px 15px;border:1px solid #ae9bff;border-radius:12px}
+.bb-home .quest-btn{background:linear-gradient(110deg,#903ed5,#4f36cc);border:2px solid #ffb9ed}
+.kingdoms{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bb-home .kingdoms button{padding:0 0 10px;border:2px solid var(--king);overflow:hidden}
+.bb-home .kingdoms button:disabled{cursor:default}
+.kingdoms i{display:block;width:100%;aspect-ratio:2.8;background-size:200% 200%;margin-bottom:8px}
+.ride-power{display:flex;justify-content:space-around;color:#ffeb85;font-size:clamp(11px,1.4vw,16px)}
+.ride-drills{display:flex;position:fixed;bottom:3%;right:2%;gap:.4rem;z-index:16}
+.ride-drills button{font:800 clamp(12px,1.7vw,22px) system-ui;background:#29174b;color:white;padding:.65em;border-radius:14px;border:2px solid white;cursor:pointer}
+.ride-drills button[aria-pressed=true]{color:#151329;background:#ffdf6d}
+@media(max-height:600px){.guided-cue.ride-cue{top:88px}.ride-power{font-size:10px}}

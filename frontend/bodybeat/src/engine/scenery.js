@@ -3,11 +3,11 @@ import {encounterAt,steering} from "./encounter.js";
 const images={};
 export function loadCourseArt(){
   if(typeof Image==="undefined")return;
-  for(const id of ["lands","items","pov","pony","herd","stable"]){
+  for(const id of ["lands","items","pov","pony","herd","stable","kingdoms","magic"]){
     if(images[id])continue;
     const image=images[id]=new Image();
     image.onerror=()=>{delete images[id];};
-    image.src="/static/labs/bodybeat/art/"+id+(id==="lands"?".jpg":".png");
+    image.src="/static/labs/bodybeat/art/"+id+((id==="lands"||id==="kingdoms")?".jpg":".png");
   }
 }
 // Trimmed bounds in the artists' atlas. Bottom anchors keep the hooves planted.
@@ -30,7 +30,7 @@ export function obstacleArt(world,event,type){
 function sprite(c,key,id,x,base,width){
   const img=images[key];
   if(!img?.naturalWidth)return false;
-  const [left,top,w,h]=key==="herd"?[140*(id%3),140*Math.floor(id/3),140,140]:
+  const [left,top,w,h]=key==="magic"?[140*(id%3),[0,134,262][Math.floor(id/3)],140,[134,128,158][Math.floor(id/3)]]:key==="herd"?[140*(id%3),140*Math.floor(id/3),140,140]:
     key==="stable"?[210*(id%2),210*Math.floor(id/2),210,206]:
     key==="pony"?gait[id]:key==="pov"?cockpit[id]:
     [105*(id%4),105*Math.floor(id/4),105,105];
@@ -110,10 +110,11 @@ function drawItem(c,id,x,y,size,miss,gold){
   if(id===9&&!miss)sprite(c,"items",11,x,y-size*.84,size*.33);
   c.restore();
 }
-function sideCourse(c,w,h,id,t,events,action,calm,mount){
+function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
   const base=.81*h,x=.29*w,unit=Math.min(.205*w,.36*h);
   const lift=action?.lift||0;
-  backdrop(c,id,w,h,t,calm,0);
+  if(id===5&&r)paintedSky(c,w,h,r,t,calm,0);
+  else backdrop(c,id,w,h,t,calm,0);
   runway(c,id,w,h,calm?0:t,.81,0,true);
   oval(c,x,base,unit*(.42-.42*lift),unit*.05,"#29134366");
   for(const e of events){
@@ -128,11 +129,16 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount){
     const size=Math.min(w*.15,h*(e.type==="collect"?.15:.195));
     const offset=e.type==="duck"?-.26:e.type==="dodge"?(e.name.endsWith("left")?.075:-.224):e.type==="collect"?-.1:.018;
     if(e.type==="collect"&&e.hit&&e.dt>.46)continue;
+    if(id===5&&e.type==="jump"){magicalJump(c,e,w*e.x,base,size,calm?0:t);continue;}
     drawItem(c,obstacleArt(id,e,e.type),w*e.x,base+h*offset,size,!e.hit&&e.dt>.19,e.gold);
+  }
+  if(id===5&&r){
+    for(const star of r.stars)for(const lane of star.lanes)
+      sprite(c,star.key?"magic":"items",star.key?2:11,w*(1-star.age*.38),base+h*(lane*.115-.1),unit*.38);
   }
   const jump=action?.type==="jump";
   const pose=jump?(action.u<.3?6:action.u<.7?7:8):calm?0:Math.floor(t*12)%6;
-  const y=base-lift*h+(calm||id===5?0:Math.sin(t*9)*h*.012);
+  const y=base-lift*h+(id===5&&r?r.lane*.085*h:0)+(calm||id===5?0:Math.sin(t*9)*h*.012);
   if(!calm)for(let i=0;i<7;i++){
     const f=(i/7+t*1.5)%1;
     oval(c,x-unit*(.32+f*.52),y-unit*(.24+.12*Math.sin(i*5+f*4)),unit*.037*(1-f),unit*.037*(1-f),spectrum[i%6]);
@@ -222,6 +228,166 @@ function ride(c,w,h,id,t,events,action,calm,mount,lean){
   c.restore();
   if(action&&!calm)burst(c,w*.5,h*.58,h*.38,(action.dt-.34)*1.6);
 }
+// Project every road strip, prop and lane through the same camera.
+// z is inverse depth, from the horizon (0) to the rider's hooves (1).
+export function roadPoint(w,h,r,z,lane,lift,calm){
+  const distance=calm?0:r.travel;
+  const far=1-z;
+  const bend=.155*Math.sin(distance*.65+far*2.4)+.065*Math.sin(distance*.94+far*5);
+  const hill=.072*Math.sin(distance*1.3+far*4.8)*far;
+  const width=w*(.053+.63*z);
+  const x=w*(.5+far*bend)-r.lane*w*.35*z;
+  const y=h*(.466+z*(.56+hill)+lift*(.34+.7*z));
+  return {x:x+width*.56*lane,y,width};
+}
+function paintedSky(c,w,h,r,t,calm,lift){
+  const level=r.secret?3:r.level;
+  const img=images.kingdoms;
+  if(level==null||!img?.naturalWidth)return backdrop(c,5,w,h,t,calm,lift);
+  const sw=img.naturalWidth/2,sh=img.naturalHeight/2;
+  const scale=Math.max(w/(sw-10),h/(sh-10))*1.13;
+  const dx=(sw-10-w/scale)*(.5+(calm?0:.22*Math.sin(t*.26)));
+  c.drawImage(img,(level%2)*sw+5+dx,Math.floor(level/2)*sh+5+(sh-10-h/scale)*(.5-lift),
+    w/scale,h/scale,0,0,w,h);
+}
+function rainbowRoad(c,w,h,r,project,calm){
+  const travel=calm?0:r.travel;
+  const colors=r.secret?["#bb73ff","#a662ec","#755aff","#5c90ff","#59c8ef","#49efd8"]:spectrum;
+  let a=project(0);
+  for(let i=1;i<=36;i++){
+    const b=project(i/36);
+    const stripe=(lo,hi,color)=>quad(c,a.x+a.width*lo,a.y-.8,a.x+a.width*hi,a.y-.8,
+      b.x+b.width*lo,b.y,b.x+b.width*hi,b.y,color);
+    stripe(-1.04,1.04,"#fffbee");
+    for(let k=0;k<6;k++)stripe(k/3-1,(k+1)/3-1,colors[k]);
+    stripe(-1,1,i%2?"#ffffff15":"#ffffff0c");
+    a=b;
+  }
+  for(let i=0;i<14;i++){
+    const z=(((i+travel*5)%14)/14)**2;
+    const {x,y,width}=project(z),size=(.002+.011*z)*h;
+    for(const sign of [-1,1]){
+      oval(c,x+sign*width,y,size*2,size*2,"#fff8ac55");
+      oval(c,x+sign*width,y,size,size,"#fffef1");
+    }
+  }
+}
+function herdRace(c,w,h,r,project,t,calm){
+  const clock=calm?0:r.travel;
+  for(let i=0;i<8;i++){
+    const stream=i%2?1:-1;
+    const z=.06+.032*i+.038*Math.sin(clock*1.12+i);
+    const lane=stream*(1+.23*Math.sin(clock*1.33+i*2));
+    const {x,y,width}=project(z,lane);
+    const jump=calm?0:Math.max(0,Math.sin(clock*2.6+i*4))**6;
+    const size=Math.min(width*.48,h*(.042+.31*z));
+    runner(c,t+i*.3,x,y-jump*size*.32,size,i%3,calm);
+  }
+  // A passing pair trades lanes on the far stretch, then overtakes the rider.
+  if(!calm){
+    const phase=(clock%8)/8,sign=Math.floor(clock/8)%2?1:-1;
+    const z=1.17-phase;
+    const {x,y,width}=project(z,sign*1.32*(phase<.7?1:Math.cos((phase-.7)*10)));
+    const size=Math.min(width*.55,h*(.05+z*.35));
+    runner(c,t,x,y,size,Math.floor(clock/8)%3,false);
+  }
+}
+function magicalJump(c,e,x,y,size,t){
+  if(e.hazard==="candy"){
+    c.save();c.translate(x,y-size*.45);c.rotate(Math.sin(t*5)*.85);
+    sprite(c,"magic",0,0,size*.5,size);c.restore();
+  }else if(e.hazard==="cloud")sprite(c,"magic",1,x,y-size*(.08+.12*Math.sin(t*6)),size);
+  else if(e.hazard==="star")sprite(c,"magic",3,x,y-size*Math.max(0,.52-e.dt),size);
+  else drawItem(c,9,x,y,size,!e.hit&&e.dt>.05,e.gold);
+}
+function unicornCourse(c,w,h,t,events,action,calm,mount,r){
+  const flying=r.power>0&&mount===3;
+  const frameTime=calm?0:r.travel;
+  const arc=action?.type==="jump"?action.arc:0;
+  const lift=(flying?.26:0)+arc*(calm?.09:.27);
+  const project=(z,lane=0)=>roadPoint(w,h,r,z,lane,lift,calm);
+  paintedSky(c,w,h,r,t,calm,lift);
+  for(let i=0;i<4;i++){
+    const f=((frameTime*.12+i*.25)%1);
+    const {x,y,width}=project(.05+f*f*.75);
+    const size=Math.min(w,h)*(.1+f*.46);
+    sprite(c,"magic",6,x+(i%2?1:-1)*(width+size*.56),y+size*.48,size);
+  }
+  rainbowRoad(c,w,h,r,project,calm);
+  herdRace(c,w,h,r,project,frameTime,calm);
+  const gate=r.clock%20;
+  if(gate>17.4&&!r.practice){
+    const z=((gate-17.4)/2.6)**2;
+    const {x,y,width}=project(z);
+    sprite(c,"magic",4,x,y,width*2);
+  }
+  if(r.secret>5||r.clock%16>13.5){
+    const age=r.secret>5?8-r.secret:r.clock%16-13.5;
+    const {x,y,width}=project((age/2.5)**2);
+    sprite(c,"magic",r.secret>5?2:5,x,y,width*2.08);
+  }
+  for(const e of [...events].reverse()){
+    if(e.dt>.52||e.hit&&e.type==="collect"&&e.dt>.32)continue;
+    const z=Math.max(0,(1.12-e.x)/.83)**2;
+    const {x,y,width}=project(z);
+    const size=Math.min(width*1.15,h*(.12+.63*z));
+    c.save();
+    if(!e.hit&&e.dt>.04)c.globalAlpha=.43;
+    if(e.type==="dodge"){
+      const lanes=e.open?[0]:herdLanes(e.name);
+      const frozen=r.power>0&&mount===2;
+      const body=Math.min(width*.54,h*(.075+.46*z));
+      for(const lane of lanes){
+        const pos=project(z,lane);
+        runner(c,frozen?0:frameTime,pos.x,pos.y,body,(e.beat+lane+1)%3,calm||frozen);
+        if(frozen)sprite(c,"magic",7,pos.x,pos.y-body*.38,body*.58);
+      }
+      for(const lane of [-1,1])if(!lanes.includes(lane)){
+        const pos=project(z,lane);
+        oval(c,pos.x,pos.y,body*.31,body*.11,"#fff8b4");
+        oval(c,pos.x,pos.y,body*.23,body*.07,"#41efcc");
+      }
+    }else if(e.type==="jump"){
+      const freeze=r.power>0&&mount===2;
+      magicalJump(c,e,x,y,size,freeze?0:frameTime);
+      if(freeze)sprite(c,"magic",7,x,y-size*.2,size*.5);
+    }else sprite(c,"magic",8,x,y-size*.12,size*.75);
+    c.restore();
+  }
+  for(const star of r.stars){
+    for(const lane of star.lanes){
+      const z=(star.age/2.05)**2;
+      const magnet=r.power>0&&mount===1;
+      const {x,y,width}=project(z,magnet?lane+(r.lane-lane)*z:lane);
+      const size=Math.min(width*.45,h*(.055+z*.22));
+      oval(c,x,y-size*.48,size*.55,size*.55,star.key?"#d83aff99":"#fff09a88");
+      sprite(c,star.key?"magic":"items",star.key?2:11,x,y,size);
+    }
+  }
+  const boost=r.power>0&&mount===4;
+  if(!calm)for(let i=0;i<(boost?38:14);i++){
+    const f=((frameTime*(boost?1.7:.75)+i*.291)%1);
+    const x=w*(.5+(i%2?1:-1)*(.17+.36*f));
+    const y=h*(.53+f*(.54*Math.sin(i*12)));
+    oval(c,x,y,h*.004,h*(boost?.027:.005)*f,boost?"#fff473":"#ffffffae");
+  }
+  const bob=calm?0:h*.012*Math.sin(frameTime*13);
+  const landing=action?.type==="jump"&&action.u>.82?Math.sin((action.u-.82)*Math.PI/.18):0;
+  const size=Math.min(w*.69,h*(mount?.38:.72));
+  c.save();c.translate(w*(.5+r.lane*.037),h*(1.045-lift*.24+landing*.023)+bob);
+  if(!calm)c.rotate(r.lane*.088+.018*Math.sin(frameTime*6));
+  if(!mount||!sprite(c,"stable",mount-1,0,0,size))sprite(c,"pov",5,0,0,size);
+  if(!calm){
+    for(let i=0;i<10;i++){
+      const f=(frameTime*1.6+i*.1)%1,sign=i%2?1:-1;
+      const x=sign*h*(.062+.11*f)+Math.sin(frameTime*8+i)*h*.015;
+      oval(c,x,h*(-.135+.14*f),h*.012*(1-f),h*.007*(1-f),spectrum[i%6]);
+    }
+  }
+  c.restore();
+  if(action&&!calm)burst(c,w*.5,h*.58,h*.31,(action.dt-.38)*1.8);
+}
+
 export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
   const id=g.world??0,indices=g.activePlayerIndices?.length?g.activePlayerIndices:[0];
   const width=w/indices.length;
@@ -230,7 +396,10 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
     const events=(g.players[i].encounters||[]).filter(e=>e.world===id)
       .map(e=>({...e,...encounterAt(e,time)})).filter(e=>e.visible);
     const action=events.find(e=>e.hit&&e.arc>0);
-    (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,Array.isArray(mount)?mount[i]:mount,steering(g.players[i],w));
+    const horse=Array.isArray(mount)?mount[i]:mount;
+    const r=g.players[i].race;
+    if(id===5&&r&&!side)unicornCourse(c,width,h,time,events,action,calm,horse,r);
+    else (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,horse,steering(g.players[i],w),r);
     c.restore();
   });
   if(indices.length>1){c.fillStyle="white";c.fillRect(width-2,0,4,h);}

@@ -1,3 +1,4 @@
+import {kingdoms} from "../engine/race.js";
 import {stable} from "../storage/stable.js";
 import {routes} from "../engine/sky";
 import {worlds,marathonIndex,adventureChart,stage} from "../engine/adventure";
@@ -54,18 +55,28 @@ export function RemixMeter({mix,riders,finale,timer,points,cue}){
   const seconds=Number(timer.split(":").at(-1));
   const final=seconds<=9;
   if(mix.flight){
+    if(mix.playground)return <div className="mix-meter adventure-meter" style={{"--mix":"#ffccf2"}}>
+      <strong>Riding school</strong><small>Try any move</small>
+      <small>{cue?.text==="Hold the reins"?"Bring hands together":cue?.text==="Hands up to jump"?"Hop or raise hands, then lower":"Lean left or right"}</small>
+    </div>;
     const elapsed=(mix.marathon?900:40)-timer.split(":").reduce((a,b)=>60*a+Number(b),0);
     const {world,index,local,rest,final:bonus}=stage(mix,Math.min(mix.marathon?1799:79,elapsed*2));
     return <div className={"mix-meter adventure-meter "+(bonus?"gold":"")} style={{"--mix":world.color}}>
-      <strong>{mix.marathon?(index+1)+"/6 · ":""}{world.name}</strong>
+      <strong>{mix.marathon?(index+1)+"/6 · ":""}{kingdoms[mix.level]?.name||world.name}</strong>
       <small>{rest?(local<20?world.intro:"Catch your breath")+" · "+Math.ceil((20-local%100)/2)+"s":
         bonus?world.finish:!mix.marathon && index===0?routes[mix.route]+" · "+world.hint:world.hint}</small>
       <progress aria-label="Course progress" max={mix.marathon?300:80} value={local}/>
       {index===5?<small>{riders.map(p=>{
         const {stars,next}=stable(p);
+        if(mix.level!=null&&p.race){
+          const {leg,legs}=p.race;
+          return p.name+" ⚑ "+(leg+1)+" · "+legs[leg]+"/"+kingdoms[mix.level].goal;
+        }
         return p.name+" ★ "+stars+(next?" / "+next.stars+(riders.length===1?" · "+next.name:""):" ✓");
       }).join("　")}</small>:
         <small>★ {finale}/{mix.marathon?24:4} · {bonus?"Double points":mix.marathon?"Adventure Marathon":world.loot}</small>}
+      {index===5&&<div className="ride-power">{riders.map((p,i)=><span key={i}>
+        {p.race?.message||p.race?.power||(p.race?.secret?"Hidden skyway":"✦ "+(p.race?.meter||0)+"/4")}</span>)}</div>}
     </div>;
   }
   const pose=poses[cue?.move];

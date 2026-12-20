@@ -5,7 +5,7 @@ export function beginEncounter(p,world){
 }
 export function landMove(p,goal,now){
   const event=p.encounters?.find(e=>e.beat===goal.beat);
-  if(event)event.hit=now;
+  if(event){event.hit=now;event.name=goal.name;}
 }
 export function shiftEncounters(p,seconds){
   for(const e of p.encounters||[]){

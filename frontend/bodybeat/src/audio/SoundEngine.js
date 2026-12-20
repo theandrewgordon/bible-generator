@@ -136,6 +136,31 @@ export class SoundEngine {
     }
   }
 
+  playHooves(){
+    if(!this.ctx||!this.music)return;
+    for(const offset of [0,.105,.325,.51]){
+      const time=this.ctx.currentTime+offset;
+      const osc=this.ctx.createOscillator(),volume=this.ctx.createGain();
+      osc.frequency.setValueAtTime(offset===0?240:310,time);
+      osc.frequency.exponentialRampToValueAtTime(70,time+.065);
+      volume.gain.setValueAtTime(.092,time);
+      volume.gain.exponentialRampToValueAtTime(.001,time+.075);
+      osc.connect(volume);volume.connect(this.music);
+      osc.start(time);osc.stop(time+.08);
+    }
+  }
+  playLanding(){
+    if(!this.ctx||!this.music)return;
+    const time=this.ctx.currentTime+1;
+    const osc=this.ctx.createOscillator(),volume=this.ctx.createGain();
+    osc.frequency.setValueAtTime(158,time);
+    osc.frequency.exponentialRampToValueAtTime(47,time+.13);
+    volume.gain.setValueAtTime(.2,time);
+    volume.gain.exponentialRampToValueAtTime(.001,time+.16);
+    osc.connect(volume);volume.connect(this.music);
+    osc.start(time);osc.stop(time+.17);
+  }
+
   playKick(time) {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();

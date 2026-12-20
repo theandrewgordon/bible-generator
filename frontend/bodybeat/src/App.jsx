@@ -1,4 +1,5 @@
 import {worlds,marathonIndex} from "./engine/adventure";
+import {kingdoms,unlocked} from "./engine/race.js";
 import {stable,riderAt} from "./storage/stable.js";
 import {loadCourseArt} from "./engine/scenery.js";
 import {createRemix,RemixMeter} from "./components/Remix";
@@ -291,11 +292,20 @@ export default function App() {
     play({daily:true,team:"team",numPlayers:1,trackId:routine?"joyful-praise":t.id,bpm:routine?118:t.bpm,
       duration:60,style:["dance","match","praise"][day()%3],activeRoutine:routine?draftToRoutine({...routine,duration:60},"daily"):null});
   };
-  const playMix=(index,pack,route=0)=>{
+  const playMix=(index,pack,route=0,mode={})=>{
     const previous=family.players[family.turn].remixBest?.[index===marathonIndex?"tour6":index===8?"unicorn":index]||0;
     const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
     setPractice(false);
     if(round.remix.flight)loadCourseArt();
+    if(index===8&&mode.playground){
+      round.remix.playground=true;
+      round.remix.name="Riding school";
+      round.duration=40;
+    }else if(index===8&&kingdoms[mode.level]&&mode.level<=unlocked(riderAt(family))){
+      round.remix.level=mode.level;
+      round.remix.name=kingdoms[mode.level].name;
+      round.trackId=kingdoms[mode.level].track;
+    }
     round.startStars=[0,1].map(i=>stable(riderAt(family,i)).stars);
     setMix(round);
     updateSettings({numPlayers:1,autoPair:true});
@@ -316,6 +326,10 @@ export default function App() {
   const next=()=>{
     if(mix?.remix.flight){
       const {index,pack,route}=mix.remix;
+      if(mix.remix.level!=null){
+        const level=Math.min(mix.remix.level+1,unlocked(riderAt(family)));
+        return playMix(8,pack,(route+1)%3,{level});
+      }
       const nextWorld=index===marathonIndex?3:3+(index-2)%worlds.length;
       return playMix(nextWorld,pack,(route+1)%3);
     }
@@ -355,7 +369,7 @@ export default function App() {
         <div className="bb-row"><button onClick={home}>Cancel</button><button onClick={relaxFit}>Use lower reach</button></div>
       </div>}
       {screen==="playing" && mix && !isPaused && <RemixMeter mix={mix.remix} timer={timerDisplay}
-        riders={hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>({...riderAt(family,i),rideStars:mix.startStars[i]+(p.rideStars||0)}))} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
+        riders={hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>({...riderAt(family,i),race:p.race,rideStars:mix.startStars[i]+(p.rideStars||0)}))} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
       {screen==="playing" && !runtime.isRecording && !isPaused && !mix?.remix.flight &&
         <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:runtime.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
         {guidedCue?.part&&<small>{guidedCue.part}</small>}</div>}
@@ -420,7 +434,7 @@ export default function App() {
       {screen==="playing" && !mix && library.id && !isPaused && <SongLibrary key={library.id} library={library} live/>}
       {screen==="playing" && mix?.remix.flight && !isPaused && <>
         <div className="course-stats">
-          <strong>{timerDisplay}</strong>
+          <strong>{mix.remix.playground?"Practice":timerDisplay}</strong>
           {hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>
             <span key={i}>{effectivePlayersCount===2?"P"+(i+1)+" ":""}{p.score} pts</span>)}
         </div>
@@ -430,6 +444,11 @@ export default function App() {
           </button>
           <button onClick={pauseGame}>Ⅱ PAUSE</button>
         </div>
+        {mix.remix.playground&&<div className="ride-drills">
+          {[["leap","Jump"],["bank_left","Steer"],["reins","Reins"]].map(([move,label])=>
+            <button key={move} aria-pressed={(settings.drill||"leap")===move} onClick={()=>updateSettings({drill:move})}>{label}</button>)}
+          <button onClick={home}>Done</button>
+        </div>}
         {guidedCue && <div className={"guided-cue ride-cue"+(guidedCue.confirmed?" confirmed":"")}><span aria-hidden="true">{guidedCue.confirmed?"✓":guidedCue.icon}</span>{guidedCue.text}</div>}
         {banner.visible && <div id="action-banner" className="visible" style={{background:banner.gradient}}>{banner.text}</div>}
       </>}
@@ -552,7 +571,7 @@ export default function App() {
         <Results change={change} family={family} opts={runtime} finale={finale} results={podiumResults} practice={practice} home={home}
           tip={practice||mix?null:nextRoundTip} tryTip={()=>launch(nextRoundTip.patch)}
           again={()=>{
-            if(mix) return playMix(mix.remix.index,mix.remix.pack,mix.remix.route);
+            if(mix) return playMix(mix.remix.index,mix.remix.pack,mix.remix.route,mix.remix);
             if(practice) return startPractice();
             if(settings.shuffle && settings.audioSource==="synth" && !settings.activeRoutine)return play({autoPair:settings.autoPair});
             if(settings.audioSource==="youtube") ytPlayerRef.current?.seekTo?.(0,true);

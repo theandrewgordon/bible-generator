@@ -1,3 +1,4 @@
+import {kingdoms,unlocked,powers,powerInfo} from "../engine/race.js";
 import {mounts,stable,riderAt,selectMount} from "../storage/stable.js";
 import {worlds,marathonIndex} from "../engine/adventure";
 import {builtIn} from "../engine/remix";
@@ -16,6 +17,7 @@ function Stable({family,change,start,lane=0}){
   return <div className="pony-stable">
     <strong>{rider.name} · {unlocked.length?"Unlocked "+unlocked.map(m=>m.name).join(" & ")+"!":"Riding "+chosen.name}</strong>
     <small>★ {stars} {next?" · "+(next.stars-stars)+" more for "+next.name:" · All unicorns unlocked!"}</small>
+    <small>{powers[chosen.art]} · {powerInfo[chosen.art]} after 4 moves</small>
     {next&&<progress aria-label={"Stars toward "+next.name} value={stars} max={next.stars}/>}
     <div>{mounts.map(m=><button key={m.name} disabled={!available(m)} aria-pressed={m===chosen}
       style={{"--mane":m.color}} onClick={()=>change(f=>selectMount(f,lane,m.name))}>
@@ -71,6 +73,7 @@ export function Home({playMix,settings:s,patch,play,studio,family,change,practic
         <h1>Body<span>Beat</span></h1>
         <button className="bb-link" onClick={()=>open("style")}>{modes[s.style][0]}　▾</button>
         <button className="go" disabled={!ready} onClick={()=>play({numPlayers:1,team:"team",autoPair:true})}>{ready?"▶　Play now":"Loading motion tracking…"}</button>
+        <button className="quest-btn" onClick={()=>open("quest")}>Ride campaign & practice</button>
         <button className="sky-btn" onClick={()=>open("adventures")}>✈　Adventures · 6 worlds</button>
         <button className="duo" onClick={()=>open("team")}>✦　Play together</button>
         <button onClick={()=>open("music")}>♫　Choose music</button>
@@ -78,11 +81,25 @@ export function Home({playMix,settings:s,patch,play,studio,family,change,practic
       </div>
     </div> : <section className={"bb-sheet "+(tab==="adventures"?"bb-atlas":"")}>
       <button className="bb-link" onClick={()=>open("")}>‹ Back</button>
+      {tab==="quest"&&<>
+        <h2>Rainbow kingdoms</h2>
+        <button className="bb-link" onClick={()=>open("stable")}>{player.name} · {stable(player).chosen.name} · Change rider</button>
+        <button className="go" disabled={!ready} onClick={()=>playMix(8,builtIn,0,{playground:true})}>Practice riding · No timer</button>
+        <p>Race to two flags. Each move or road star earns a point. Beat the target in each half to open the next kingdom.</p>
+        <div className="kingdoms">{kingdoms.map((k,i)=><button key={k.name} disabled={!ready||i>unlocked(player)}
+          onClick={()=>playMix(8,builtIn,i%3,{level:i})} style={{"--king":k.color}}>
+          <i style={{backgroundImage:"url(/static/labs/bodybeat/art/kingdoms.jpg)",backgroundPosition:(i%2)*100+"% "+(i>1?100:0)+"%"}}/>
+          <strong>{k.name}</strong>
+          <small>{i>unlocked(player)?"Locked":k.goal+" per flag · "+[0,1].map(j=>player.flags?.[i]?.[j]?"⚑":"⚐").join(" ")}</small>
+        </button>)}</div>
+        <small>Lean or reach to steer. Hop or lift both hands. Lower hands between jumps. Two purple gates reveal a hidden skyway. Practice stars stay in practice.</small>
+      </>}
       {tab==="stable"&&<>
         <h2>My unicorns</h2>
         <div className="bb-row">{family.players.map((p,i)=><button key={i} aria-pressed={family.turn===i}
           onClick={()=>change({...family,turn:i})}>{p.name} · ★ {p.rideStars||0}</button>)}</div>
         <button className="bb-link" onClick={()=>open("family")}>Add or rename a rider</button>
+        <button onClick={()=>open("quest")}>Kingdoms & riding school</button>
         <Stable family={family} change={change}/>
         <small>{player.rides||0} rides · Best ride ★ {player.bestRide||0}</small>
         <Partner family={family} change={change}/>
@@ -176,6 +193,7 @@ export function Results({change,finale,family,results,opts,again,next,home,posit
     try {setFeedback((await askCoach({action:"feedback",counts})).summary);}
     catch {setFeedback("Coach offline. Try matching the circle as it closes.");}
   };
+  const level=opts.remix?.level;
   const riding=opts.remix?.index===8||opts.remix?.marathon;
   const goal=opts.remix?.marathon?24:4;
   const loot=opts.remix?.marathon?"treasures":worlds[opts.remix?.index-3]?.loot;
@@ -183,6 +201,9 @@ export function Results({change,finale,family,results,opts,again,next,home,posit
   return <div className="bb-end"><section className="bb-sheet">
     {riding&&results.map((r,i)=><div key={i}>
       <h2>{riderAt(family,i).name} · +{r.rideStars||0} ★</h2>
+      {level!=null&&<p>{kingdoms[level].name} · {r.race.legs.map((n,j)=>
+        (riderAt(family,i).flags?.[level]?.[j]?"⚑":"⚐")+" "+n+"/"+kingdoms[level].goal).join("　")}
+        {riderAt(family,i).flags?.[level]?.every(Boolean)?level===3?" · Crown won!":" · Next kingdom unlocked!":" · Keep your flags"}</p>}
       <Stable family={family} change={change} lane={i} start={opts.startStars[i]}/>
     </div>)}
     {!riding&&opts.remix&&<div className="mix-stars">{"★".repeat(finale)}{"☆".repeat(4-finale)}</div>}
@@ -190,7 +211,7 @@ export function Results({change,finale,family,results,opts,again,next,home,posit
     {!riding&&opts.remix&&<p>{results[0].score>opts.remix.previous && opts.remix.previous>0?"New personal best! ":""}{opts.remix.flight?(finale===goal?"Perfect run!":"Next goal · "+(finale+1)+" "+loot) :finale===4?"Try the next mix.":"Rematch goal · "+(finale+1)+" gold stars"}</p>}
     {results.map((r,i)=><p key={i}>{riderAt(family,i).name} · {r.score} points · {r.hits} moves · {r.perfect} perfect {practice||riding?"":"· ★ "+(1+Number(r.maxCombo>=5)+Number(r.perfect>=4))}</p>)}
     {opts.handsFree&&<small>Lower hands, then hold high on the left to replay or right to continue.</small>}
-    <div className="bb-row">{[opts.remix?"Rematch":practice?"Practice again":"Play again",opts.remix?.flight?(opts.remix.marathon?"Sky Rescue":"Next course"):opts.remix?"Next mix":practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
+    <div className="bb-row">{[opts.remix?"Rematch":practice?"Practice again":"Play again",level!=null?(level<unlocked(riderAt(family))?"Next kingdom":"Race again"):opts.remix?.flight?(opts.remix.marathon?"Sky Rescue":"Next course"):opts.remix?"Next mix":practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
       <button key={i} className="go" onClick={()=>actions.current[i]()}>{name}<progress max="100" value={hold.side===i?hold.pct:0}/></button>)}</div>
     <button onClick={home}>Home</button>
     {tip&&<p>{tip.text} {tip.patch&&<button onClick={tryTip}>Try it</button>}</p>}

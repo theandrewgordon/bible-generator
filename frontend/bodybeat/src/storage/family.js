@@ -1,3 +1,4 @@
+import {saveFlags} from "../engine/race.js";
 import {splitStable,riderAt} from "./stable.js";
 const key="bodybeat.family.v1";
 export function day(now=new Date()) {
@@ -16,12 +17,14 @@ export function saveFamily(family){
   try {localStorage.setItem(key,JSON.stringify(family));} catch {}
 }
 export function award(family,results,opts) {
+  if(opts.remix?.playground)return family;
   const players=family.players.map(p=>({...p}));
   results.forEach((r,i)=>{
     const p=riderAt({...family,players},i);
     p.rounds++;
     if(opts.remix?.index===8||opts.remix?.marathon){
       p.rideStars=(p.rideStars||0)+(r.rideStars||0);
+      saveFlags(p,opts.remix.level,r.race?.legs);
       p.rides=(p.rides||0)+1;
       p.bestRide=Math.max(p.bestRide||0,r.rideStars||0);
     }

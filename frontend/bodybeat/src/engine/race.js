@@ -1,0 +1,85 @@
+// Two short legs per kingdom. Each flag is saved separately so a rider can
+// improve just the half they missed, without losing the other checkpoint.
+export const kingdoms=[
+  {name:"Candy Hills",goal:3,color:"#ff97bc",track:"pinball-spring"},
+  {name:"Falls Run",goal:5,color:"#67f7c5",track:"disco-medusae"},
+  {name:"Ice Peaks",goal:7,color:"#87e6ff",track:"kingdom-groove"},
+  {name:"Moon Palace",goal:9,color:"#d7adff",track:"joyful-praise"}
+];
+export const powers=["Prism trail","Candy magnet","Frost","Moon flight","Fire dash"];
+export const powerInfo=["Wider stars","Draws in stars","Freezes hazards","Fly past hazards","Extra race speed"];
+export function unlocked(p){
+  const index=kingdoms.findIndex((_,i)=>!p.flags?.[i]?.every(Boolean));
+  return index<0?kingdoms.length-1:index;
+}
+export function saveFlags(p,level,legs){
+  if(!kingdoms[level]||!legs||level>unlocked(p))return;
+  const old=p.flags?.[level];
+  p.flags={...p.flags,[level]:[0,1].map(i=>!!old?.[i]||legs[i]>=kingdoms[level].goal)};
+}
+export function newRace(mix,mount=0){
+  return {level:mix?.level,route:mix?.route||0,practice:!!mix?.playground,mount,
+    lane:0,clock:0,travel:0,legs:[0,0],meter:0,power:0,loot:0,secret:0,
+    next:0,stars:[],flash:0,secretCount:0,leg:0,marks:0};
+}
+export function raceStatus(r){
+  if(!r)return null;
+  return {meter:r.meter,power:r.power>0?powers[r.mount]:"",legs:[...r.legs],leg:r.leg,
+    message:r.flash>0?r.message:"",secret:r.secret>0,loot:r.loot};
+}
+export function rideEvent(beat,level,route){
+  const n=beat/4;
+  const open=n>3 && (n%3!==0||level>=2);
+  const hazard=level==null?["rainbow","candy","rainbow","cloud","star"][(n+route)%5]:
+    [["rainbow","candy"],["cloud","rainbow"],["cloud","star","candy"],["star","cloud","rainbow","candy"]][level][n%[2,2,3,4][level]];
+  return {open,hazard};
+}
+function cheer(r,message){
+  r.message=message;r.flash=.95;
+}
+export function raceHit(r){
+  r.marks++;
+  r.legs[r.leg]+=r.power>0&&r.mount===4?2:1;
+  if(!r.power && ++r.meter>=4){
+    r.power=5.6;r.meter=0;cheer(r,powers[r.mount]+"!");
+  }
+}
+export function laneInput(p,w,steer,hands){
+  if(!hands)return steer;
+  const b=p.body,l=p.smoothedLandmarks.left_hand,r=p.smoothedLandmarks.right_hand;
+  if(!b)return steer;
+  const reach=pt=>pt?.visible?(pt.x/w-b.x)/b.span:0;
+  return Math.max(-1,Math.min(1,(Math.max(0,reach(r)-.46)+Math.min(0,reach(l)+.46))*2.2));
+}
+export function advanceRace(r,delta,steer){
+  const dt=Math.max(0,delta);
+  r.lane+=(steer-r.lane)*(1-Math.exp(-dt*14));
+  r.clock+=dt;
+  r.leg=r.clock>=20?1:0;
+  r.power=Math.max(0,r.power-dt);
+  r.secret=Math.max(0,r.secret-dt);
+  r.flash=Math.max(0,r.flash-dt);
+  r.travel+=dt*(1+(r.level||0)*.1+(r.power&&r.mount===4?.65:0)+(r.secret?.23:0));
+  // Stagger pickups between cues. A pair lets the player choose either line.
+  const interval=r.practice?3:4;
+  if(r.clock>=r.next*interval+1){
+    const n=r.next++,sign=(n+r.route)%2?1:-1;
+    const candidates=n%3===1?[-.74,.74]:[.74*sign];
+    r.stars.push({lanes:candidates,age:0,key:n%4===1||n%4===3});
+  }
+  let coins=0;
+  for(const star of r.stars){
+    star.age+=dt;
+    if(star.age<1.64||star.done)continue;
+    const radius=r.power&&r.mount===1?2:r.power&&r.mount===0?.74:.42;
+    if(star.lanes.some(x=>Math.abs(x-r.lane)<=radius)){
+      star.done=true;
+      coins++;r.loot++;r.legs[r.leg]++;
+      if(star.key&&++r.secretCount===2){
+        r.secretCount=0;r.secret=8;cheer(r,"Hidden skyway!");
+      }else cheer(r,star.key?"Sky key 1 / 2":"★ +1");
+    }
+  }
+  r.stars=r.stars.filter(s=>!s.done&&s.age<2.05);
+  return coins;
+}
