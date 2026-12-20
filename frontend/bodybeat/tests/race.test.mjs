@@ -78,7 +78,7 @@ test("all rider views draw through takeoff, apex and landing in split screen",()
   const c=new Proxy({drawImage(img,x,y,w,h,...dest){
     assert.ok(x>=0&&y>=0&&x+w<=img.naturalWidth+.01&&y+h<=img.naturalHeight+.01);
     assert.ok(dest.every(Number.isFinite));
-  },save(){depth++},restore(){depth--},createLinearGradient(){return {addColorStop(){}}}},
+  },save(){depth++},restore(){depth--},createRadialGradient(){return {addColorStop(){}}},createLinearGradient(){return {addColorStop(){}}}},
     {get:(obj,k)=>obj[k]??((...args)=>assert.ok(args.every(Number.isFinite)))});
   for(const m of mounts)assert.equal(portrait(c,144,m.art),true);
   for(const m of mounts)for(const view of ["side","chase","saddle"])for(const dt of [0,.17,.52,.9,1.04]){
@@ -138,4 +138,33 @@ test("early and late jumps approach continuously and cross at the apex",()=>{
     }
     assert.ok(Math.abs(at(hit+.52)-.29)<1e-6);
   }
+});
+
+import {course} from "../src/engine/adventure.js";
+import {kingdoms,rideEvent} from "../src/engine/race.js";
+test("all kingdom routes render both legs with distinct track colors and balanced canvas state",()=>{
+  let depth=0;
+  const colors=new Set(),palettes=new Set();
+  const grad=()=>({addColorStop(){}});
+  const c=new Proxy({save(){depth++},restore(){assert.ok(--depth>=0)},
+    createLinearGradient:grad,createRadialGradient:grad,
+    fill(){if(typeof this.fillStyle==="string")colors.add(this.fillStyle)},
+    drawImage(img,...args){assert.ok(args.every(Number.isFinite))}},
+    {get:(obj,k)=>obj[k]??((...args)=>assert.ok(args.every(Number.isFinite)))});
+  for(const [level] of kingdoms.entries()){
+    for(const route of [0,1,2]){
+      const race=newRace({level,route}),p={race},chart=course(5,route,false);
+      for(let n=0;n<160;n++){
+        const time=(n+1)/4,beat=4*Math.ceil(time/2);
+        advanceRace(race,.25,Math.sin(time*2),false);
+        const due=beat/2;
+        p.encounters=chart[beat]?[{world:5,beat,due,name:chart[beat],hit:null,...rideEvent(beat,level,route)}]:[];
+        colors.clear();
+        drawFlight(c,route===2?390:1280,720,time,{world:5,players:[p]},false,null,route===1,0,route===2);
+        assert.equal(depth,0);
+        if(route===0&&n===0)palettes.add([...colors].sort().join());
+      }
+    }
+  }
+  assert.equal(palettes.size,kingdoms.length);
 });

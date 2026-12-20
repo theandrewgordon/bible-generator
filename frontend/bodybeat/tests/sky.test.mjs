@@ -30,7 +30,7 @@ test("calibration and visibility constrain steering, ducking and flying",()=>{
 });
 test("every obstacle renders in both lanes including calm mode and finale",()=>{
   let depth=0;
-  const ctx=new Proxy({save(){depth++},restore(){depth--},createLinearGradient(){return {addColorStop(){}}}},
+  const ctx=new Proxy({save(){depth++},restore(){depth--},createRadialGradient(){return {addColorStop(){}}},createLinearGradient(){return {addColorStop(){}}}},
     {get:(obj,k)=>obj[k]??((...args)=>assert.ok(args.every(Number.isFinite)))});
   for(const name of Object.keys(obstacles))for(const calm of [true,false]){
     const player={encounters:[{name,due:32,beat:64,world:5}]};
