@@ -118,7 +118,7 @@ async function run(name){
     }
     const age=(now-since)/1000;
     waits[status]=(waits[status]||0)+1;
-    if(status==="result"&&find(".bb-vote").textContent.includes("Choose the same side"))splitHint=true;
+    if(status==="result"&&find(".bb-vote").textContent.includes("Pick the same move"))splitHint=true;
     const cue=find(".ride-cue")?.textContent||"";
     const help=find(".bb-fit")?.textContent||"";
     const people=duo?[pose(.26,.075),pose(.74,.075)]:[pose()];
@@ -177,7 +177,7 @@ async function run(name){
         }
         if(gesture==="join"||i===lane&&gesture==="pick")p[15].y=p[16].y=.17;
         else if(gesture==="back"&&i===lane){
-          p[15].x+=.12;p[16].x-=.12;p[15].y=p[16].y=.46;
+          p[15].x+=.12;p[16].x-=.12;p[15].y=p[16].y=name==="menu-cropped"?.51:.46;
         }else if(i===lane&&gesture==="left"||i!==lane)p[15].y=.16;
         else if(i===lane&&gesture==="right")p[16].y=.17;
       }

@@ -32,6 +32,11 @@ export function inFrame(poses,count,ambiguous){
     [11,12].every(k=>lm?.[k]?.visibility>.3 && lm[k].x>0 && lm[k].x<1 && lm[k].y>0 && lm[k].y<1));
 }
 
+// Elbows below the shoulders can confirm rest when hands leave the frame.
+function resting(hand,elbow,y,h,margin){
+  return hand?.visible?hand.y>y+margin*h:!!elbow?.visible&&elbow.y>y+.065*h&&elbow.y<h;
+}
+
 // At results, each person can reach from their own position. A victory pose,
 // crossing arms or conflicting votes don't choose a game.
 export function replaySignal(players,w,h,menu=false){
@@ -43,7 +48,7 @@ export function replaySignal(players,w,h,menu=false){
     const y=(a.y+b.y)/2,x=(a.x+b.x)/2;
     const offset=Math.max(.035*w,Math.abs(a.x-b.x)*.3);
     const hands=[left,right].filter(p=>p?.visible);
-    const down=(hand,elbow)=>hand?.visible?hand.y>y+.025*h:elbow?.visible&&elbow.y>y+.065*h;
+    const down=(hand,elbow)=>resting(hand,elbow,y,h,.025);
     if(down(left,l.left_elbow)&&down(right,l.right_elbow))lowered=true;
     const high=hands.filter(hand=>hand.y<=y-.045*h);
     if(high.length===2){
@@ -52,6 +57,7 @@ export function replaySignal(players,w,h,menu=false){
       continue;
     }
     if(high.length){
+      if(!down(left,l.left_elbow)&&!down(right,l.right_elbow))return -1;
       const dx=high[0].x-x;
       if(Math.abs(dx)<offset)return -1;
       votes.push(Number(dx>0));
@@ -85,10 +91,10 @@ export function resumeProgress(state,players,h,ms){
   let low=true,high=true;
   for(const {smoothedLandmarks:l} of players){
     const {l_shoulder:a,r_shoulder:b,left_hand:left,right_hand:right}=l;
-    if(![a,b,left,right].every(p=>p?.visible))return reset();
+    if(!a?.visible||!b?.visible)return reset();
     const y=(a.y+b.y)/2;
-    low &&= Math.min(left.y,right.y)>y+h*.04;
-    high &&= Math.max(left.y,right.y)<y-h*.08;
+    low &&= resting(left,l.left_elbow,y,h,.04)&&resting(right,l.right_elbow,y,h,.04);
+    high &&= !!left?.visible&&!!right?.visible&&Math.min(left.y,right.y)>0&&Math.max(left.y,right.y)<y-h*.08;
   }
   if(!state.armed){
     state.low=low?(state.low??ms):null;

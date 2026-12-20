@@ -102,3 +102,18 @@ test("overlap cannot start solo mode and a returning partner regains their own l
   for(let t=11300;t<=11800;t+=100)tick(both,t,15);
   assert.deepEqual(tick(both,11900,15).indices,[0,1]);
 });
+test("low elbows can arm pause with cropped wrists, but cannot confirm a vote or resume",()=>{
+  const state={},p=player(50,70,70),l=p.smoothedLandmarks;
+  l.left_hand.visible=l.right_hand.visible=false;
+  l.left_elbow={visible:true,y:58};
+  l.right_elbow={visible:true,y:59};
+  for(let t=0;t<=300;t+=100)resumeProgress(state,[p],100,t);
+  assert.equal(state.armed,true);
+  l.left_hand={visible:true,x:40,y:20};
+  l.right_elbow.y=28;
+  assert.equal(replaySignal([p],100,100,true),-1);
+  for(let t=400;t<=1800;t+=100)assert.ok(resumeProgress(state,[p],100,t)<100);
+  l.right_hand={visible:true,x:60,y:20};
+  for(let t=1900;t<=2900;t+=100)resumeProgress(state,[p],100,t);
+  assert.equal(resumeProgress(state,[p],100,3000),100);
+});

@@ -239,7 +239,7 @@ export function Results({cameraMenu,change,finale,family,results,opts,again,next
   const winner=results[0].score===results[1]?.score ? "Tie!" : (results[0].score>results[1]?.score? "P1":"P2")+" wins!";
   return <div className="bb-end"><section className="bb-sheet">
     <div className="bb-vote">
-    {opts.handsFree&&<strong>{hold.split?"Choose the same side":hold.armed?"Raise one hand and hold":"Lower both hands to choose"}</strong>}
+    {opts.handsFree&&<strong>{hold.split?"Pick the same move":hold.side>=0?"Hold it!":hold.armed?"One hand to play · Both to pick again":"Lower both hands to choose"}</strong>}
     <div className="bb-row">{[opts.remix?"Rematch":practice?"Practice again":"Play again",level!=null?(level<unlocked(riderAt(family))?"Next kingdom":"Race again"):opts.remix?.flight?nextCourse(opts.remix.index).name:opts.remix?"Next mix":practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
       <button key={i} className="go" data-vote={hold.side===i} onClick={()=>actions.current[i]()}>
         {opts.handsFree&&<span aria-hidden="true">{i?"Right ↗":"↖ Left"}</span>}{name}

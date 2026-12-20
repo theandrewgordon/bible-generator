@@ -1,3 +1,4 @@
+import {framingCue} from "./playSignals.js";
 import {measure} from "./movement.js";
 import {pointFor} from "./tracking.js";
 
@@ -11,8 +12,11 @@ export function menuPose(lm){
   // A low elbow can release the latch if a resting hand drops below
   // the frame. It must never stand in for a selecting hand.
   const down=(hand,k)=>visible(hand)?hand.y>y+.025:pointFor(lm,k,.6)?.y>y+.065;
-  if(down(l,13)&&down(r,14))return "down";
   const high=Math.max(.032,span*.28);
+  if(visible(l)&&visible(r)&&Math.max(l.y,r.y)<y-high)return "pick";
+  if(visible(l)&&visible(r)&&Math.abs(l.y-y)<.09&&Math.abs(r.y-y)<.09&&
+    Math.min(l.x,r.x)<cx-.93*span&&Math.max(l.x,r.x)>cx+.93*span)return "back";
+  if(down(l,13)&&down(r,14))return "down";
   for(const [hand,other,k] of [[l,r,14],[r,l,13]]){
     if(visible(hand)&&hand.y<y-high&&down(other,k)){
       const dx=hand.x-cx;
@@ -20,9 +24,6 @@ export function menuPose(lm){
     }
   }
   if(!visible(l)||!visible(r))return "missing";
-  if(Math.max(l.y,r.y)<y-high)return "pick";
-  if(Math.abs(l.y-y)<.09&&Math.abs(r.y-y)<.09&&
-    Math.min(l.x,r.x)<cx-.93*span&&Math.max(l.x,r.x)>cx+.93*span)return "back";
   return "wait";
 }
 
@@ -36,6 +37,8 @@ export function readMenu(frame,anchors,lane){
     if(ready.length)return {move:ready.length===2?"pair":"pick",owner:ready[0].cx,bodies:ready.map(p=>measure(p.lm,w,h))};
     if(people.length&&people.every(p=>menuPose(p.lm)==="down"))return {move:"down"};
     if(people.some(p=>menuPose(p.lm)==="back"))return {move:"back"};
+    if(people.length===1&&!measure(people[0].lm,w,h,true))
+      return {move:"wait",hint:framingCue([people[0].lm],[null],false,false)};
     return {move:people.length?"wait":"missing"};
   }
   const anchor=anchors[lane];
@@ -67,6 +70,6 @@ export function holdMenu(state,input,ms,joining=false){
   const duration=move==="back"?1050:joining?1100:move==="pick"?720:420;
   const pct=state.locked||!active?0:Math.min(100,Math.floor((ms-state.since)*100/duration));
   if(pct===100)state.locked=true;
-  state.view={move,pct,locked:!!state.locked};
+  state.view={move,pct,hint:input.hint,locked:!!state.locked};
   return state.view;
 }

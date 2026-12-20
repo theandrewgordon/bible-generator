@@ -69,3 +69,18 @@ test("returning from results requires a deliberate two-hand hold after lowering"
   for(let t=200;t<1800;t+=100)assert.ok(updateVote(state,signal(),t).pct<100);
   assert.deepEqual(updateVote(state,signal(),1800),{side:2,split:false,pct:100,armed:true});
 });
+test("relaxed outstretched arms go back, raised arms still choose",()=>{
+  const p=pose();
+  p[15].x=.74;p[16].x=.26;
+  for(const y of [.4,.46,.51]){
+    p[15].y=p[16].y=y;
+    assert.equal(menuPose(p),y===.4?"pick":"back");
+  }
+});
+test("joining explains why raised hands cannot calibrate",()=>{
+  const lm=pose(),read=()=>readMenu({people:[{lm,cx:.5}],w:1280,h:720},[],0);
+  lm[15].y=-.04;
+  assert.equal(read().hint,"Step back a little");
+  lm[15].y=.2;lm[0].visibility=0;
+  assert.equal(read().hint,"Face the camera");
+});

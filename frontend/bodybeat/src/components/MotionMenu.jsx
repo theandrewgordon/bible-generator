@@ -91,7 +91,7 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
           gesture.current={locked:true};missingSince=null;
         }else{
           const v=holdMenu(gesture.current,input,frame.ms,a.joining);
-          show(old=>old.pct===v.pct&&old.move===v.move&&old.locked===v.locked?old:v);
+          show(old=>old.hint===v.hint&&old.pct===v.pct&&old.move===v.move&&old.locked===v.locked?old:v);
           if(v.pct===100){lastAction=now;a.choose(v.move,input.bodies);}
         }
       }
@@ -101,7 +101,7 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
     return ()=>cancelAnimationFrame(raf);
   },[]);
   const hint=view.move==="apart"?"Stand farther apart":view.move==="missing"?(anchors.length===2?"One on each side":"Show both hands"):
-    view.locked?"Lower both hands":view.pct>0?(view.move==="back"?(joining?"Camera off":"Go back"):view.move==="pick"?"Hold both hands up":view.move==="left"?"Left hand up":"Right hand up"):joining?"Playing together? Stand side by side":"";
+    view.locked?"Lower both hands":view.hint?view.hint:view.pct>0?(view.move==="back"?(joining?"Camera off":"Go back"):view.move==="pick"?"Hold both hands up":view.move==="left"?"Left hand up":"Right hand up"):joining?"Playing together? Stand side by side":"";
   return <main className="motion-menu" data-stage={joining?"join":profile?"profile":adventure?"adventure":"rider"} data-lane={lane}>
     <header>
       <button onClick={back}><Pose move="back"/>{joining?"Camera off":"Back"}</button>
