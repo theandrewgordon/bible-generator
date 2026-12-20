@@ -41,7 +41,7 @@ test("every obstacle renders in both lanes including calm mode and finale",()=>{
 
 import {beginEncounter,landMove,shiftEncounters,encounterAt} from "../src/engine/encounter.js";
 import {obstacleArt,herdLanes} from "../src/engine/scenery.js";
-import {mounts,stable} from "../src/storage/stable.js";
+import {mounts,stable,riderAt,selectMount,splitStable} from "../src/storage/stable.js";
 import {award,loadFamily,saveFamily} from "../src/storage/family.js";
 
 test("a scored rainbow survives the next prompt through landing and pause",()=>{
@@ -65,25 +65,40 @@ test("herd leaves exactly the signaled lane open including seated play",()=>{
   for(const move of ["bank_left","steer_left"])assert.deepEqual(herdLanes(move),[0,1]);
   for(const move of ["bank_right","steer_right"])assert.deepEqual(herdLanes(move),[-1,0]);
 });
-test("two riders bank stars together, retain unlocks and save their mount",()=>{
+test("riders earn, unlock and select independently across reloads",()=>{
   const previous=globalThis.localStorage;
   let saved;
   globalThis.localStorage={setItem:(_,v)=>saved=v,getItem:()=>saved};
   try{
-    let f=loadFamily();
-    const results=[4,6].map(rideStars=>({score:100,rideStars}));
-    for(const [i,name] of ["Lollipop","Snowflake","Midnight","Flame"].entries()){
-      assert.equal(stable(f).next.name,name);
-      assert.equal(stable({...f,mount:name}).chosen,0);
+    let f={...loadFamily(),turn:2};
+    assert.deepEqual(mounts.map(m=>m.stars),[0,30,70,130,220]);
+    assert.equal(mounts.at(-1).name,"Midnight");
+    for(let n=0;n<12;n++){
+      const results=[19,4].map(rideStars=>({score:100,rideStars}));
       f=award(f,results,{remix:{index:8}});
-      saveFamily({...f,mount:name});
-      f=loadFamily();
-      assert.equal(stable(f).stars,10*(i+1));
-      assert.equal(mounts[stable(f).chosen].name,name);
+      if(n===10)assert.equal(selectMount(f,0,"Midnight"),f);
     }
-    assert.equal(stable(f).next,undefined);
-    assert.equal(stable({...f,mount:"Snowflake"}).chosen,2);
+    f=selectMount(f,0,"Midnight");
+    f=selectMount(f,1,"Lollipop");
+    assert.equal(selectMount(f,1,"Midnight"),f);
+    saveFamily(f);
+    f=loadFamily();
+    assert.deepEqual(f.players.map(p=>p.rideStars||0),[48,0,228]);
+    assert.deepEqual([0,1].map(l=>stable(riderAt(f,l)).chosen.art),[3,1]);
+    assert.equal(stable(f.players[0]).next.name,"Snowflake");
+    assert.equal(f.players[2].bestRide,19);
+    assert.equal(f.players[0].rides,12);
+    assert.equal(stable(f.players[1]).chosen.name,"Rainbow");
   }finally{globalThis.localStorage=previous;}
+});
+test("legacy shared checkpoint survives once and new riders start fresh",()=>{
+  const f=splitStable({turn:0,players:[{},{}],rideStars:32,mount:"Midnight"});
+  assert.equal(stable(f.players[1]).chosen.name,"Midnight");
+  assert.equal(stable(f.players[0]).next.name,"Flame");
+  assert.equal(splitStable(f),f);
+  f.players.push({});
+  assert.equal(stable(f.players[2]).stars,0);
+  assert.equal(stable(f.players[2]).chosen.name,"Rainbow");
 });
 
 import {holdMove,steering} from "../src/engine/encounter.js";
@@ -115,12 +130,17 @@ test("foreground spectator is rejected and a small mirrored lean registers",()=>
   assert.ok(cleared("bank_left",p,1280));
   assert.ok(!cleared("bank_right",p,1280));
 });
-test("quick moves survive a single lost frame, not a sustained loss",()=>{
+test("a dance hold restarts on release",()=>{
   const goal={held:0};
-  assert.ok(!holdMove(goal,true,.055,true));
-  assert.ok(!holdMove(goal,false,.04,true));
-  assert.ok(holdMove(goal,true,.05,true));
-  holdMove(goal,false,.05,true);
-  holdMove(goal,false,.05,true);
+  assert.ok(!holdMove(goal,true,.1));
+  assert.ok(!holdMove(goal,false,.04));
   assert.equal(goal.held,0);
+  assert.ok(!holdMove(goal,true,.1));
+  assert.ok(holdMove(goal,true,.07));
+});
+test("choosing a different partner credits the correct profile",()=>{
+  const f={turn:0,second:2,players:[0,1,2].map(()=>({best:0,stars:0,rounds:0}))};
+  const next=award(f,[8,15].map(rideStars=>({rideStars,score:55})),{remix:{index:8}});
+  assert.deepEqual(next.players.map(p=>p.rideStars||0),[8,0,15]);
+  assert.notEqual(riderAt({...next,turn:2},1),next.players[2]);
 });

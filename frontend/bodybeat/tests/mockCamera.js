@@ -7,6 +7,15 @@ export const PoseLandmarker={
         p[15].x=.72;
         p[15].y=.43;
       }
+      const cue=document.querySelector(".ride-cue")?.textContent||"";
+      if(cue.includes("Hold the reins")){
+        p[15].x=.54;p[16].x=.46;
+        p[15].y=p[16].y=.56;
+      }else if(cue.includes("Hands up to jump")){
+        // A hop with the rider's hands below the shoulders.
+        p[15].y=p[16].y=.68;
+        for(const k of [0,11,12,15,16,27,28])p[k].y-=.1;
+      }else if(cue.includes("Lean left"))p[0].x=.58;
       return {landmarks:[p]};
     }};
   }

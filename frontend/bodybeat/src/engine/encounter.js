@@ -40,19 +40,18 @@ export function encounterAt(event,now){
 // In a mirrored camera the rider leans toward the desired screen edge.
 export function steering(p,w){
   const nose=p.smoothedLandmarks?.nose,b=p.body;
-  if(!b||!nose?.visible)return 0;
-  const offset=nose.x/w-(b.noseX??b.x);
-  return Math.max(-1,Math.min(1,offset/(.46*b.span)));
+  if(!b)return 0;
+  const {l_shoulder:a,r_shoulder:d}=p.smoothedLandmarks||{};
+  const torso=a?.visible&&d?.visible;
+  const shift=torso?(a.x+d.x)/(2*w)-b.x:0;
+  const offset=nose?.visible?nose.x/w-(b.noseX??b.x):shift;
+  const dead=.045*b.span;
+  const travel=Math.max(0,Math.abs(offset)-dead);
+  return Math.sign(offset)*Math.min(1,travel/(.33*b.span));
 }
 
-// Allow a quick gesture made on seeing the cue, even if it ends before the beat.
-export function holdMove(goal,match,dt,flight){
-  if(match){
-    goal.gap=0;
-    goal.held+=dt;
-  }else{
-    goal.gap=(goal.gap||0)+dt;
-    if(!flight||goal.gap>.075)goal.held=0;
-  }
-  return match&&goal.held>=(flight?.095:.16);
+// Dance poses use the beat clock. Adventure gestures use camera samples.
+export function holdMove(goal,match,dt){
+  goal.held=match?goal.held+dt:0;
+  return goal.held>=.16;
 }

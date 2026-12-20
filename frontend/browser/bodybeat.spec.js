@@ -17,6 +17,10 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
     }}]
   });
   await page.route("**/bodybeat-qa",r=>r.fulfill({contentType:"text/html",body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="root"></div>'}));
+  await page.route("**/static/labs/bodybeat/art/*",r=>{
+    const name=new URL(r.request().url()).pathname.split("/").pop();
+    return r.fulfill({path:fileURLToPath(new URL("../bodybeat/public/art/"+name,import.meta.url))});
+  });
   await page.goto("/bodybeat-qa");
   await page.addStyleTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".css")).text});
   await page.addScriptTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".js")).text});
@@ -53,9 +57,19 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await expect(page.locator(".guided-cue")).toContainText("March in place");
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
+  await button(/My unicorns/).click();
+  await expect(button(/Midnight/)).toBeDisabled();
+  await expect(button(/Midnight/)).toContainText("220");
+  await button(/Back/).click();
   await button(/Unicorn Ride/).click();
   await expect(page.locator(".adventure-meter")).toContainText("Unicorn Ride",{timeout:12000});
-  await expect(page.locator(".guided-cue")).toContainText("Hold the reins");
+  const confirmed=page.locator(".ride-cue.confirmed");
+  await expect(confirmed).toContainText("Hold the reins");
+  await expect(confirmed).toContainText("Hands up to jump");
+  await expect(confirmed).toContainText("Lean left");
+  await expect(page.locator(".adventure-meter")).toContainText("★ 3 / 30");
+  await button(/Side view/).click();
+  await expect(button(/First person/)).toBeVisible();
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   const calls=[];

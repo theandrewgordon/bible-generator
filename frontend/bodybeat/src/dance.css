@@ -183,3 +183,6 @@
 :is(.bb-home,.bb-end) .pony-stable button[aria-pressed=true]{background:#463290;box-shadow:inset 0 0 0 2px white}
 .pony-stable i{width:min(90%,10vh);aspect-ratio:1;background-size:200% 200%;background-repeat:no-repeat;border-radius:9px}
 .pony-stable button small{color:var(--mane);font-size:.88em}
+.guided-cue.ride-cue.confirmed{background:#075744;border-color:#78ffbc;color:white}.ride-cue.confirmed span{color:#86ffca}
+.pony-stable progress{width:100%;height:10px;accent-color:#ffe27a}
+.rider-choice{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.rider-choice select{font:inherit;color:white;background:#322865;padding:8px 15px;border:1px solid #ae9bff;border-radius:12px}

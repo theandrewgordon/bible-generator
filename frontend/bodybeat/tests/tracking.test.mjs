@@ -1,0 +1,90 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {trackFrame,neutralBody,confirmGesture} from "../src/engine/tracking.js";
+import {measure} from "../src/engine/movement.js";
+import {cleared} from "../src/engine/sky.js";
+import {ALL_LIMBS,EXTRA_LANDMARKS} from "../src/constants/gameConfig.js";
+import {pose} from "./testPose.js";
+
+const w=1280,h=720,items=[...EXTRA_LANDMARKS,...ALL_LIMBS];
+const frame=(p,lm,ms)=>trackFrame(p,lm,items,w,h,ms);
+test("a bad last calibration frame doesn't offset the rider",()=>{
+  const samples=[.5,.49,.51,.5,.64].map(x=>measure(pose(x),w,h));
+  const b=neutralBody(samples);
+  assert.equal(b.noseX,.5);
+  assert.equal(b.x,.5);
+});
+test("a hidden wrist uses a visible palm, never a stale hand",()=>{
+  const lm=pose(),p={body:measure(lm,w,h),smoothedLandmarks:{}};
+  lm[15].visibility=.1;
+  lm[17]={x:.58,y:.16,visibility:.93};
+  lm[19]={x:.61,y:.15,visibility:.89};
+  frame(p,lm,0);
+  assert.ok(cleared("leap",p,w,h));
+  assert.ok(measure(lm,w,h));
+  lm[19].x=.12;
+  frame(p,lm,33);
+  assert.ok(!cleared("leap",p,w,h));
+  frame(p,null,68);
+  assert.ok(!cleared("bank_left",p,w,h));
+});
+test("fast hands register at different distances, camera speeds and heights",()=>{
+  for(const size of [.046,.08,.15])for(const ms of [17,33,67,100]){
+    const lm=pose(.5,size);
+    const p={body:measure(lm,w,h),smoothedLandmarks:{}};
+    for(const k of [11,12])lm[k].y=.58;
+    for(const k of [15,16])lm[k].y=.73;
+    frame(p,lm,0);
+    assert.ok(!cleared("leap",p,w,h));
+    for(const k of [15,16])lm[k].y=.58-1.75*size;
+    const goal={};
+    let hit=false;
+    for(let t=ms;t<=205;t+=ms){
+      frame(p,lm,t);
+      if(confirmGesture(goal,cleared("leap",p,w,h),t))hit=true;
+    }
+    assert.ok(hit);
+  }
+});
+test("a frozen frame cannot score, short gaps can recover",()=>{
+  const g={};
+  assert.equal(confirmGesture(g,true,10),false);
+  assert.equal(confirmGesture(g,true,10),false);
+  assert.equal(confirmGesture(g,true,240),false);
+  assert.equal(confirmGesture(g,false,275),false);
+  assert.equal(confirmGesture(g,true,314),true);
+});
+test("shoulders can steer when the rider turns away briefly",()=>{
+  const lm=pose(),p={body:measure(lm,w,h),smoothedLandmarks:{}};
+  lm[0].visibility=0;
+  lm[11].x+=.06;lm[12].x+=.06;
+  frame(p,lm,0);
+  assert.ok(cleared("bank_left",p,w,h));
+  assert.ok(!cleared("bank_right",p,w,h));
+});
+
+import {followRider} from "../src/engine/tracking.js";
+test("a hop needs feet and shoulders, raising hands still works with feet cropped",()=>{
+  for(const mode of ["hop","knees","shoulders","cropped","raise"]){
+    const lm=pose(),p={body:measure(lm,w,h),smoothedLandmarks:{}};
+    lm[15].y=lm[16].y=.65;
+    frame(p,lm,0);
+    followRider(p,w,h,0);
+    if(mode!=="knees")for(const i of [0,11,12])lm[i].y-=.12;
+    if(mode!=="shoulders")for(const i of [27,28])lm[i].y-=.12;
+    if(["cropped","raise"].includes(mode))lm[27].visibility=lm[28].visibility=0;
+    if(mode==="raise")lm[15].y=lm[16].y=.13;
+    frame(p,lm,60);
+    followRider(p,w,h,60);
+    assert.equal(Boolean(cleared("leap",p,w,h)),["hop","raise"].includes(mode),mode);
+  }
+});
+test("holding both hands up cannot collect consecutive jumps",()=>{
+  const lm=pose(),p={body:measure(lm,w,h),smoothedLandmarks:{},jumpHeld:true};
+  for(const [ms,y,ok] of [[0,.17,false],[100,.68,false],[200,.18,true]]){
+    lm[15].y=lm[16].y=y;
+    frame(p,lm,ms);
+    followRider(p,w,h,ms);
+    assert.equal(Boolean(cleared("leap",p,w,h)),ok);
+  }
+});

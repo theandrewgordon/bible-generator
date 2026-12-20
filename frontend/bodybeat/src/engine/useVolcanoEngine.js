@@ -1,3 +1,4 @@
+import {neutralBody,trackFrame,confirmGesture,followRider} from "./tracking.js";
 import {beginEncounter,landMove,shiftEncounters,holdMove} from "./encounter.js";
 import {danceLights} from "./stageArt.js";
 import {flightMove,obstacles,cleared,drawFlight} from "./sky.js";
@@ -14,7 +15,6 @@ import {
   ALL_LIMBS,
   EXTRA_LANDMARKS,
   APPROACH_BEATS,
-  SMOOTHING,
   getActiveLimbs,
   formatTime
 } from "../constants/gameConfig";
@@ -671,6 +671,10 @@ export function useVolcanoEngine({
         g.stageProgress=leg.local/(cueSettings.remix.marathon?300:80);
         if(cueSettings.adventureVoice && line)playCoachCue(line);
         if(leg.rest){
+          if(leg.local%100===0)for(const p of g.players){
+            p.jumpHeld=false;
+            p.reinsHeld=false;
+          }
           setGuidedCue({icon:"♫",text:leg.local<20?"March in place":"Take a breather",move:"dance"});
           return;
         }
@@ -717,7 +721,8 @@ export function useVolcanoEngine({
       if (preview || actual) {
         const move=preview||actual;
         const cue=flight?obstacles[move]:MOVE_CUES[move];
-        setGuidedCue({...cue,move:cue.demo||move,next:!!preview && !flight,part});
+        if(!flight||preview||activeIndices.some(i=>g.players[i].poseGoal))
+          setGuidedCue({...cue,move:cue.demo||move,next:!!preview && !flight,part});
         if(preview && (flight?cueSettings.adventureVoice:voiceCoach) && !line)playCoachCue(cue.text);
       } else if (passive && !g.activeChallenge && beatNum%2===0) {
         setGuidedCue({...MOVE_CUES.dance,move:"dance"});
@@ -1117,6 +1122,10 @@ export function useVolcanoEngine({
       p.poseGoal=null;
       p.encounters=[];
       p.rideStars=0;
+      p.jumpHeld=false;
+      p.reinsHeld=false;
+      p.stance=null;
+      p.riderFrame=null;
       p.gold=new Set();
       p.recent=[];
       p.successes=p.attempts=p.perfect=0;
@@ -1468,7 +1477,9 @@ export function useVolcanoEngine({
       countPlaytestEvent("camera_ready");
 
       const game=gameRef.current;
-      game.fitStart=0; game.pairSince=null;
+      game.fitStart=0; game.pairSince=null; game.lastGoodFit=0;
+      game.players.forEach(p=>{p.samples=[];p.smoothedLandmarks={};p.body=null;});
+      playerTrackerRef.current.reset(settingsRef.current.numPlayers,performance.now());
       game.relaxed=false;
       setScreen("fit");
       setFitting(0);
@@ -1708,29 +1719,8 @@ export function useVolcanoEngine({
 
           for (let pIdx = 0; pIdx < 2; pIdx++) {
             const p = g.players[pIdx];
-            const landmarks = assignedPoses[pIdx];
-            if (landmarks) {
-              for (const item of allTrackable) {
-                const pt = landmarks[item.index];
-                if (pt && pt.visibility > 0.45) {
-                  const rawX = (1 - pt.x) * w;
-                  const rawY = pt.y * h;
-                  if (!p.smoothedLandmarks[item.id] || !p.smoothedLandmarks[item.id].visible) {
-                    p.smoothedLandmarks[item.id] = { x: rawX, y: rawY, visible: true, color: item.color };
-                  } else {
-                    p.smoothedLandmarks[item.id].x += (rawX - p.smoothedLandmarks[item.id].x) * SMOOTHING;
-                    p.smoothedLandmarks[item.id].y += (rawY - p.smoothedLandmarks[item.id].y) * SMOOTHING;
-                    p.smoothedLandmarks[item.id].visible = true;
-                  }
-                } else if (p.smoothedLandmarks[item.id]) {
-                  p.smoothedLandmarks[item.id].visible = false;
-                }
-              }
-            } else {
-              for (const k in p.smoothedLandmarks) {
-                p.smoothedLandmarks[k].visible = false;
-              }
-            }
+            trackFrame(p,assignedPoses[pIdx],allTrackable,w,h,nowMs);
+            if(g.isPlaying&&settingsRef.current.remix?.flight&&!paused)followRider(p,w,h,nowMs);
           }
 
           const adaptive = playerTrackerRef.current.update({
@@ -1754,12 +1744,23 @@ export function useVolcanoEngine({
           if (g.fit) {
             const bodies=assignedPoses.slice(0,numPlayers).map(lm=>measure(lm,w,h,g.relaxed));
             const valid=bodies.every(Boolean) && !g.pairSince && !playerTrackerRef.current.identityAmbiguous;
-            if (!valid) g.fitStart=0;
-            else if (!g.fitStart) g.fitStart=nowMs;
-            const progress=valid ? Math.min(100,Math.floor((nowMs-g.fitStart)/8)) : 0;
+            if(valid){
+              if(!g.fitStart)g.fitStart=nowMs;
+              g.lastGoodFit=nowMs;
+              bodies.forEach((body,i)=>{
+                const samples=g.players[i].samples;
+                samples.push(body);
+                if(samples.length>30)samples.shift();
+              });
+            }else if(g.pairSince||nowMs-g.lastGoodFit>125){
+              g.fitStart=0;
+              g.players.forEach(p=>{p.samples=[];});
+            }
+            const progress=g.fitStart?Math.min(valid&&g.players[0].samples.length>=4?100:95,
+              Math.floor(((valid?nowMs:g.lastGoodFit)-g.fitStart)/8)):0;
             setFitting(progress);
             if (progress===100) {
-              bodies.forEach((body,i)=>{g.players[i].body=body;});
+              bodies.forEach((_,i)=>{g.players[i].body=neutralBody(g.players[i].samples);});
               g.fit(true);
               g.fit=null;
             }
@@ -1920,7 +1921,7 @@ export function useVolcanoEngine({
             const p = g.players[pIdx];
 
             const goal=p.poseGoal;
-            if(goal && visualNow>=goal.due-(inCourse?1.32:.34)){
+            if(goal && visualNow>=goal.due-(inCourse?1.44:.34)){
               const lm=p.smoothedLandmarks;
               const visible=lm.left_hand?.visible && lm.right_hand?.visible;
               if(visualNow>goal.due+.58){
@@ -1931,11 +1932,17 @@ export function useVolcanoEngine({
                 if(visible) goal.seen+=dt;
                 const flying=settingsRef.current.remix?.flight;
                 const match=flying?cleared(goal.name,p,w,h):matchesPose(goal.name,p,w,h);
-                if(holdMove(goal,match,dt,flying)){
+                if(flying?confirmGesture(goal,match,p.lastSample):holdMove(goal,match,dt)){
                   const perfect=Math.abs(visualNow-goal.due)<.24;
                   recordAttempt(p,true);
                   if(perfect) p.perfect++;
-                  if(flying)landMove(p,goal,visualNow);
+                  if(flying){
+                    if(goal.name==="leap")p.jumpHeld=true;
+                    if(goal.name==="reins")p.reinsHeld=true;
+                    landMove(p,goal,visualNow);
+                    if(g.activePlayerIndices.every(i=>i===pIdx||!g.players[i].poseGoal))
+                      setGuidedCue(cue=>cue&&{...cue,confirmed:true});
+                  }
                   const star=flying && g.world===5;
                   if(star)p.rideStars++;
                   addScore(pIdx,perfect?45:30,p.body.x*w,h*.38,star?"★ +1":flying?"CLEAR!":perfect?"PERFECT POSE!":"GOT IT!", "#fff373",goal.beat);

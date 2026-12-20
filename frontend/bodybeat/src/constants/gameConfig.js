@@ -1,5 +1,4 @@
 export const APPROACH_BEATS = 3;
-export const SMOOTHING = 0.42;
 
 export const BASS_NOTES = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
 

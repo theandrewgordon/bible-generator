@@ -1,6 +1,7 @@
+import {pointFor} from "./tracking.js";
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 export function measure(lm, width, height, relaxed = false) {
-  const [nose, a, b, left, right] = [0,11,12,15,16].map(i=>lm?.[i]);
+  const [nose, a, b, left, right] = [0,11,12,15,16].map(i=>pointFor(lm,i,.55));
   if (![nose,a,b,left,right].every(p=>p?.visibility > .55 && p.y > .01 && p.y < .97 && p.x > .01 && p.x < .99)) return null;
   const y = (a.y+b.y)/2, x = 1-(a.x+b.x)/2;
   const span = Math.abs(a.x-b.x);

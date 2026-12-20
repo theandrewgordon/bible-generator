@@ -1,4 +1,4 @@
-import {rideTotal} from "./stable.js";
+import {splitStable,riderAt} from "./stable.js";
 const key="bodybeat.family.v1";
 export function day(now=new Date()) {
   return Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
@@ -8,7 +8,7 @@ export const dailyTheme=()=>["Ocean waves","Space parade","Animal dance","Joyful
 export function loadFamily(){
   try {
     const stored=JSON.parse(localStorage.getItem(key));
-    if(stored?.players?.length>=2) return stored;
+    if(stored?.players?.length>=2) return splitStable(stored);
   } catch {}
   return {players:["Sky","Sunny","River"].map(name=>({name,stars:0,best:0,rounds:0})),turn:0,week:week(),weekly:0};
 }
@@ -18,8 +18,13 @@ export function saveFamily(family){
 export function award(family,results,opts) {
   const players=family.players.map(p=>({...p}));
   results.forEach((r,i)=>{
-    const p=players[(family.turn+i)%players.length];
+    const p=riderAt({...family,players},i);
     p.rounds++;
+    if(opts.remix?.index===8||opts.remix?.marathon){
+      p.rideStars=(p.rideStars||0)+(r.rideStars||0);
+      p.rides=(p.rides||0)+1;
+      p.bestRide=Math.max(p.bestRide||0,r.rideStars||0);
+    }
     if(opts.remix){
       const i=opts.remix.bestKey??opts.remix.index;
       p.remixBest={...p.remixBest,[i]:Math.max(r.score,p.remixBest?.[i]||0)};
@@ -32,6 +37,5 @@ export function award(family,results,opts) {
     if(opts.daily) p.daily=day();
   });
   const weekly=(family.week===week()?family.weekly:0)+1;
-  const rideStars=(family.rideStars||0)+rideTotal(results);
-  return {...family,players,rideStars,week:week(),weekly};
+  return {...family,players,week:week(),weekly};
 }

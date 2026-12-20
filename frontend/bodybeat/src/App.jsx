@@ -1,5 +1,5 @@
 import {worlds,marathonIndex} from "./engine/adventure";
-import {stable,rideTotal} from "./storage/stable.js";
+import {stable,riderAt} from "./storage/stable.js";
 import {loadCourseArt} from "./engine/scenery.js";
 import {createRemix,RemixMeter} from "./components/Remix";
 import {SongLibrary,useSongLibrary} from "./components/SongLibrary";
@@ -35,7 +35,8 @@ function loadSavedPrefs() {
 
 export default function App() {
   const [family,change]=useState(loadFamily);
-  useEffect(()=>saveFamily(family),[family]);
+  const initialFamily=useRef(family);
+  useEffect(()=>{if(family!==initialFamily.current)saveFamily(family);},[family]);
   const [panel,setPanel]=useState("");
   const [mix,setMix]=useState(null);
   const [practice, setPractice] = useState(false);
@@ -183,7 +184,7 @@ export default function App() {
     }));
   }, []);
 
-  const runtime=mix?{...settings,...mix,mountIndex:stable(family).chosen}:settings;
+  const runtime=mix?{...settings,...mix,mountIndex:[0,1].map(i=>stable(riderAt(family,i)).chosen.art)}:settings;
   const {
     aiReady, finale, fitting, relaxFit, handPositions, teamEnergy, setRecoveryError,
     cameraPreview,
@@ -295,7 +296,7 @@ export default function App() {
     const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
     setPractice(false);
     if(round.remix.flight)loadCourseArt();
-    round.startStars=stable(family).stars;
+    round.startStars=[0,1].map(i=>stable(riderAt(family,i)).stars);
     setMix(round);
     updateSettings({numPlayers:1,autoPair:true});
     startGame({...round,numPlayers:1,autoPair:true,practice:false});
@@ -346,6 +347,7 @@ export default function App() {
       {screen==="fit" && <div className="bb-fit">
         {mix && <small>{mix.remix.name} · {mix.remix.marathon?"Six worlds · March or rest between runs":mix.remix.flight?worlds[mix.remix.index-3].hint+" · Stay in place":"Copy the poses, then grab four gold stars!"}</small>}
         {!practice && runtime.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
+        {mix?.remix.flight&&<small>{riderAt(family).name}{settings.numPlayers===2?"　+　"+riderAt(family,1).name:""}</small>}
         <strong>{!practice && settings.numPlayers===2?"One on each side · ":""}Raise both hands</strong>
         <progress max="100" value={fitting}/>
         {settings.numPlayers===2 && !practice && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
@@ -353,7 +355,7 @@ export default function App() {
         <div className="bb-row"><button onClick={home}>Cancel</button><button onClick={relaxFit}>Use lower reach</button></div>
       </div>}
       {screen==="playing" && mix && !isPaused && <RemixMeter mix={mix.remix} timer={timerDisplay}
-        stars={mix.startStars+rideTotal(hudPlayers)} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
+        riders={hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>({...riderAt(family,i),rideStars:mix.startStars[i]+(p.rideStars||0)}))} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
       {screen==="playing" && !runtime.isRecording && !isPaused && !mix?.remix.flight &&
         <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:runtime.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
         {guidedCue?.part&&<small>{guidedCue.part}</small>}</div>}
@@ -428,7 +430,7 @@ export default function App() {
           </button>
           <button onClick={pauseGame}>Ⅱ PAUSE</button>
         </div>
-        {guidedCue && <div className="guided-cue ride-cue"><span aria-hidden="true">{guidedCue.icon}</span>{guidedCue.text}</div>}
+        {guidedCue && <div className={"guided-cue ride-cue"+(guidedCue.confirmed?" confirmed":"")}><span aria-hidden="true">{guidedCue.confirmed?"✓":guidedCue.icon}</span>{guidedCue.text}</div>}
         {banner.visible && <div id="action-banner" className="visible" style={{background:banner.gradient}}>{banner.text}</div>}
       </>}
       {screen==="playing" && mix?.remix.flight && isPaused && (

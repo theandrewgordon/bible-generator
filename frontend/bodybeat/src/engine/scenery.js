@@ -230,7 +230,7 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
     const events=(g.players[i].encounters||[]).filter(e=>e.world===id)
       .map(e=>({...e,...encounterAt(e,time)})).filter(e=>e.visible);
     const action=events.find(e=>e.hit&&e.arc>0);
-    (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,mount,steering(g.players[i],w));
+    (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,Array.isArray(mount)?mount[i]:mount,steering(g.players[i],w));
     c.restore();
   });
   if(indices.length>1){c.fillStyle="white";c.fillRect(width-2,0,4,h);}

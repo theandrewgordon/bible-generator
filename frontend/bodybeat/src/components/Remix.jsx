@@ -1,4 +1,4 @@
-import {mounts} from "../storage/stable.js";
+import {stable} from "../storage/stable.js";
 import {routes} from "../engine/sky";
 import {worlds,marathonIndex,adventureChart,stage} from "../engine/adventure";
 import {useEffect,useState} from "react";
@@ -50,19 +50,21 @@ export function createRemix(index,pack,settings,previous=0,route=0) {
     activeRoutine:{guidedMoves:flight?adventureChart(remix,settings.predictable):remixChart(pack,index,settings.predictable)}};
 }
 
-export function RemixMeter({mix,stars,finale,timer,points,cue}){
+export function RemixMeter({mix,riders,finale,timer,points,cue}){
   const seconds=Number(timer.split(":").at(-1));
   const final=seconds<=9;
   if(mix.flight){
     const elapsed=(mix.marathon?900:40)-timer.split(":").reduce((a,b)=>60*a+Number(b),0);
     const {world,index,local,rest,final:bonus}=stage(mix,Math.min(mix.marathon?1799:79,elapsed*2));
-    const next=mounts.find(m=>m.stars>stars);
     return <div className={"mix-meter adventure-meter "+(bonus?"gold":"")} style={{"--mix":world.color}}>
       <strong>{mix.marathon?(index+1)+"/6 · ":""}{world.name}</strong>
       <small>{rest?(local<20?world.intro:"Catch your breath")+" · "+Math.ceil((20-local%100)/2)+"s":
         bonus?world.finish:!mix.marathon && index===0?routes[mix.route]+" · "+world.hint:world.hint}</small>
       <progress aria-label="Course progress" max={mix.marathon?300:80} value={local}/>
-      {index===5?<small>★ {stars}{next?" / "+next.stars+" · "+next.name:" · All unlocked!"}</small>:
+      {index===5?<small>{riders.map(p=>{
+        const {stars,next}=stable(p);
+        return p.name+" ★ "+stars+(next?" / "+next.stars+(riders.length===1?" · "+next.name:""):" ✓");
+      }).join("　")}</small>:
         <small>★ {finale}/{mix.marathon?24:4} · {bonus?"Double points":mix.marathon?"Adventure Marathon":world.loot}</small>}
     </div>;
   }

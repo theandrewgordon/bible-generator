@@ -1,15 +1,34 @@
+// Art positions stay fixed even when the unlock order changes.
 export const mounts=[
-  {name:"Rainbow",stars:0,color:"#ffbdff"},
-  {name:"Lollipop",stars:10,color:"#ff85cd"},
-  {name:"Snowflake",stars:20,color:"#78e8ff"},
-  {name:"Midnight",stars:30,color:"#c397ff"},
-  {name:"Flame",stars:40,color:"#ff785e"}
+  {name:"Rainbow",stars:0,art:0,color:"#ffbdff"},
+  {name:"Lollipop",stars:30,art:1,color:"#ff85cd"},
+  {name:"Snowflake",stars:70,art:2,color:"#78e8ff"},
+  {name:"Flame",stars:130,art:4,color:"#ff785e"},
+  {name:"Midnight",stars:220,art:3,color:"#c397ff"}
 ];
-export function stable(family){
-  const stars=family.rideStars||0;
-  const selected=mounts.findIndex(m=>m.name===family.mount&&m.stars<=stars);
-  return {stars,chosen:Math.max(0,selected),next:mounts.find(m=>m.stars>stars)};
+export function stable(player){
+  const stars=player.rideStars||0;
+  const available=m=>m.stars<=stars||player.legacyMounts?.includes(m.name);
+  const selected=mounts.find(m=>m.name===player.mount&&available(m));
+  return {stars,chosen:selected||mounts[0],next:mounts.find(m=>!available(m)),available};
 }
-export function rideTotal(results){
-  return results.reduce((sum,p)=>sum+(p.rideStars||0),0);
+
+export function riderAt(family,lane=0){
+  if(lane===1&&family.second!==family.turn&&family.players[family.second])
+    return family.players[family.second];
+  return family.players[(family.turn+lane)%family.players.length];
+}
+export function selectMount(family,lane,name){
+  const player=riderAt(family,lane);
+  if(!mounts.some(m=>m.name===name&&stable(player).available(m)))return family;
+  return {...family,players:family.players.map(p=>p===player?{...p,mount:name}:p)};
+}
+
+// Old shared totals cannot be attributed to individual siblings. Preserve
+// the last shared checkpoint once for existing profiles only.
+export function splitStable(family){
+  if(!Object.hasOwn(family,"rideStars")&&!Object.hasOwn(family,"mount"))return family;
+  const {rideStars=0,mount,players,...rest}=family;
+  const legacyMounts=["Lollipop","Snowflake","Midnight","Flame"].filter((_,i)=>rideStars>=(i+1)*10);
+  return {...rest,players:players.map(p=>({rideStars,mount,legacyMounts,...p}))};
 }
