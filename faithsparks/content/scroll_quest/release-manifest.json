@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-20T11:32:48.120Z",
-  "sourceSha256": "f8b6a9ac067b11190cd0d07f8382fe762b6066770e4ffabe51c9cfa61261b629",
-  "engineSha256": "356c2d7e6fb9d700c7d3adca76a8b53165aa021253022c44b55a837d39ee072f",
+  "builtAt": "2026-12-20T13:27:35.777Z",
+  "sourceSha256": "a200b4fe9afcece16cb04c1ddf51549eb45f49b0df7518e5f555805ea31b982f",
+  "engineSha256": "44e8939ddd99b447121315d00b507e051502b19ef52906a994139d25c0e72350",
   "edition": "full",
   "version": "0.2.1",
   "levels": 61,
@@ -19,12 +19,12 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "27e26e5682bb1906f5f3aeaedc10d67507127d6dadd8dcb92a79ebed569f40b8"
+      "sha256": "e665ee321825b3f49fc00885f442f806e427311118167f3a395061f0b06d2c06"
     },
     {
       "file": "engine.js",
-      "bytes": 879855,
-      "sha256": "356c2d7e6fb9d700c7d3adca76a8b53165aa021253022c44b55a837d39ee072f"
+      "bytes": 883345,
+      "sha256": "44e8939ddd99b447121315d00b507e051502b19ef52906a994139d25c0e72350"
     },
     {
       "file": "files.js",
@@ -38,8 +38,8 @@
     },
     {
       "file": "level-1-1-eden.js",
-      "bytes": 43946,
-      "sha256": "9b7d0e71933dc7e5b5f5d296bce4a81bd55465f85d477cec000f3a7a11a39040"
+      "bytes": 46076,
+      "sha256": "a105adc28967960a5ad90d1baef53a5168f5f865dd6252fdce5b2b8999def621"
     },
     {
       "file": "level-1-2-orchard.js",
@@ -53,8 +53,8 @@
     },
     {
       "file": "level-1-4-rainbow.js",
-      "bytes": 36879,
-      "sha256": "132b2da3e50a543447fe05cfe903ca61ae0582ad1e8d2bbaf0298a0941b3a5b9"
+      "bytes": 39545,
+      "sha256": "cab95c8f3f490af4e8ccbcc864ff37dd71bb1985d92cb3878d692bc12545ca85"
     },
     {
       "file": "level-1-5-babel.js",
@@ -63,8 +63,8 @@
     },
     {
       "file": "level-2-1-stars.js",
-      "bytes": 35071,
-      "sha256": "cd5afc8d7aa1baec301baad92a498144a4255ce141c1af25dc2041e344ac2e8d"
+      "bytes": 36266,
+      "sha256": "bd441ba4faa1ea3d3441795272721d6ebb578f132336599a4db33af17139366f"
     },
     {
       "file": "level-2-2-well.js",
@@ -78,13 +78,13 @@
     },
     {
       "file": "level-2-4-moriah.js",
-      "bytes": 31058,
-      "sha256": "053c3e386bc6230b97dffe2316e512f231471db187fdd3a502ed52f16faf799a"
+      "bytes": 32381,
+      "sha256": "c3544c2a3c9b7682ca627b21abed8aaebc7859e848f4a62a90fcaac7c33ea002"
     },
     {
       "file": "level-2-5-storehouses.js",
-      "bytes": 22792,
-      "sha256": "2d48db64cbe2e7741ea8756c2cf0c06baaed738eaa02eac151d0e018c2727c01"
+      "bytes": 25642,
+      "sha256": "76b53f9a9d3b5778d28ddc26b81e25f043d27f6a729f3d2b2495fd1f0e2237b8"
     },
     {
       "file": "level-2-6-forgiveness.js",
@@ -108,8 +108,8 @@
     },
     {
       "file": "level-3-4-sea.js",
-      "bytes": 44696,
-      "sha256": "9e345143ef87d4e7c77dcc695602efef29dbe051562d5b87e3060f7545db4212"
+      "bytes": 46157,
+      "sha256": "fccb515c88764071f679e800f11544f61d72a54734f12fdfd17567939e578310"
     },
     {
       "file": "level-3-5-manna.js",
@@ -148,8 +148,8 @@
     },
     {
       "file": "level-4-3-hills.js",
-      "bytes": 51661,
-      "sha256": "e49d47418d5645a853bc4a4c548ae0c0244137fba7e3b17eabbf9215fbbc74c2"
+      "bytes": 58125,
+      "sha256": "6e3b4ec7d1584a04a5e18f0ca4d9cff130c2ef858679b1463ebecc47e470757e"
     },
     {
       "file": "level-4-4-cave.js",
@@ -208,8 +208,8 @@
     },
     {
       "file": "level-6-1-shepherds.js",
-      "bytes": 19017,
-      "sha256": "c279efcca62d6bbc5c3080fa207a0d3aa11b09d4456b8aeff51cc018ed2356c0"
+      "bytes": 21383,
+      "sha256": "ad645be82b7a08b2ee1a2bad0352ad54165fb04f48ba4ddde65ca3f0120373db"
     },
     {
       "file": "level-6-2-egypt.js",
@@ -243,8 +243,8 @@
     },
     {
       "file": "level-7-1-neighbour.js",
-      "bytes": 23563,
-      "sha256": "343056a73e60b1f74a5a6de65d893317ca31f029be3f56c43384a86e658522e0"
+      "bytes": 26602,
+      "sha256": "74ae61297f81365880a07de4384564e3739702b77578992b806b64208b678516"
     },
     {
       "file": "level-7-2-zacchaeus.js",
@@ -253,8 +253,8 @@
     },
     {
       "file": "level-7-3-upper-room.js",
-      "bytes": 17858,
-      "sha256": "a3fbb76301758676c3a5a2aafcceee902fac7b44d73875aee19d5ab8481f27fc"
+      "bytes": 18181,
+      "sha256": "3f0929e50a137e2c960baa5397af7900f4fd9a1d3924348c72d95dbe1b457950"
     },
     {
       "file": "level-7-4-cross.js",
@@ -273,13 +273,13 @@
     },
     {
       "file": "level-8-1-pentecost.js",
-      "bytes": 14418,
-      "sha256": "664728231ba41a56831b52ce9f04dd1c40e9681c22267e538ef37cf4a968dc5a"
+      "bytes": 16305,
+      "sha256": "9a855fc4fc2abbedf56dd415fcd2f37f04628a6db14fd9d86f452c6b3919d5cb"
     },
     {
       "file": "level-8-10-patmos.js",
-      "bytes": 7912,
-      "sha256": "3266572fa67fb0ff15feb8db45508233809284b08540c6f5de008e198db1fb17"
+      "bytes": 8305,
+      "sha256": "8aca8b0b176a18b3ce6d7acfab9a29e3fab5b398cd8861f7a4d465e4292f7828"
     },
     {
       "file": "level-8-11-lamb.js",
@@ -328,13 +328,13 @@
     },
     {
       "file": "level-8-7-ephesus.js",
-      "bytes": 19160,
-      "sha256": "054ef47ad35ce63670118c096305edaa7fba4a6ba89bbbcf6abd3934cd24fb05"
+      "bytes": 20710,
+      "sha256": "d6d19e95c62769204f8a9f5d4bf462442081dc7fe13002b58513d1d93ded1a9b"
     },
     {
       "file": "level-8-8-storm.js",
-      "bytes": 22651,
-      "sha256": "c83903450bc026a137ce77726cf304aa488d44940463abccd28c87963eecfed6"
+      "bytes": 24757,
+      "sha256": "5961218aa382e5aa124ebe0f713c7d5def68463fd153d4cc9ec8f2250307a8b7"
     },
     {
       "file": "level-8-9-tree-of-life.js",
@@ -2038,8 +2038,8 @@
     },
     {
       "file": "story-journey.js",
-      "bytes": 370105,
-      "sha256": "68ef72d127917cace0cbcc5700eea0ad9a9426ddfb89aaa698bdc08f7ce7b875"
+      "bytes": 399710,
+      "sha256": "a862c72130feec8060854bf73d9115c7dc24658529a0054723b4ca53062e7ac9"
     },
     {
       "file": "three.min.js",

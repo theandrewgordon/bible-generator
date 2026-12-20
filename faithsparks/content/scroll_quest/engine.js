@@ -370,6 +370,16 @@
         case 'pop': this.tone(900, 0.08, 'sine', 0.15, 300); break;
         case 'hit': this.noise(0.15, 0.25); this.tone(150, 0.15, 'sawtooth', 0.1, 60); break;
         case 'block': this.tone(1500, 0.1, 'triangle', 0.08); this.tone(1100, 0.15, 'triangle', 0.08, null, 0.06); break;
+        case 'coo':
+          for(const delay of [0,.24])this.tone(430,.23,'sine',.085,345,delay);
+          break;
+        case 'hoof':
+          for(const delay of [0,.11,.32,.43])this.tone(170,.055,'triangle',.09,76,delay);
+          break;
+        case 'thump':
+          for(const delay of [0,.18])this.tone(130,.08,'sine',.15,65,delay);
+          break;
+        case 'moo': this.tone(155,.62,'triangle',.12,91);break;
         case 'bleat': this.tone(520, 0.25, 'sawtooth', 0.06, 480); break;
         case 'roar': this.tone(110, 0.4, 'sawtooth', 0.12, 70); break;
         case 'call': this.tone(660, 0.12, 'sine', 0.12); this.tone(880, 0.2, 'sine', 0.12, null, 0.12); break;
@@ -1104,6 +1114,7 @@
       '<button class="sq-big" data-act="timer"></button><br>' +
       '<button class="sq-big" data-act="records"></button><br>' +
       '<button class="sq-big" data-act="speak"></button><br>' +
+      (S.level?.memoryVerse?.text ? '<button class="sq-big" data-act="verse" aria-expanded="false">Hear the Bible verse</button><aside class="sq-help" data-verse-copy hidden></aside><br>' : '') +
       ['music','effects','voice'].map(k=>'<button class="sq-big" data-act="volume-'+k+'"></button><br>').join('') +
       (isTouchDevice()?'<button class="sq-big" data-act="touch-size"></button><br><button class="sq-big" data-act="touch-opacity"></button><br>':'') +
       '<button class="sq-big" data-act="restart">Restart level</button><br>' +
@@ -1117,7 +1128,25 @@
       if (b) pauseAct(b.getAttribute('data-act'));
     });
   }
+  // FaithSparks can match this exact text to a reviewed narration cue.
+  // Never request audio on focus, preload it or send player input for speech.
+  function pauseVerse(open) {
+    const b=UI.pause.querySelector('[data-act="verse"]');
+    if(!b)return;
+    const copy=UI.pause.querySelector('[data-verse-copy]');
+    const verse=S.level.memoryVerse;
+    if(!open&&!copy.hidden)Speech.stop();
+    copy.hidden=!open;
+    b.setAttribute('aria-expanded',String(open));
+    b.textContent=open?'Close verse':'Hear the Bible verse';
+    if(open){
+      copy.textContent=verse.text+' — '+verse.ref;
+      if(channelVolume('voice'))Speech.say(verse.text);
+      copy.scrollIntoView?.({block:'nearest'});
+    }
+  }
   function pauseAct(a) {
+    if(a==='verse'){pauseVerse(UI.pause.querySelector('[data-verse-copy]').hidden);return;}
     if(S.homeInterior&&a==='respawn'){togglePause();exitHomeInterior();return;}
     if(S.homeInterior&&a==='reread'){togglePause();toast('Explore the loft ledger, share bread at the table, and return outside together.',3500);return;}
     if(a&&a.indexOf('volume-')===0){const key=a.slice(7);if(!['music','effects','voice'].includes(key))return;const old=String(Math.round(channelVolume(key)*100)),next=VOLUME_STEPS[(VOLUME_STEPS.indexOf(old)+1)%VOLUME_STEPS.length];setSetting(key+'Volume',next);if(key==='voice')Speech.stop();renderPause();return;}
@@ -1160,7 +1189,7 @@
   }
   function togglePause() {
     if (S.phase === 'play' || S.phase === 'story') { S.pauseFrom = S.phase; S.phase = 'paused'; Audio.hush();S.pauseSel = 0; renderPause(); UI.pause.classList.remove('hidden'); }
-    else if (S.phase === 'paused') { S.phase = S.pauseFrom || 'play'; UI.pause.classList.add('hidden'); if (S.story && S.phase === 'story') renderStory(); }
+    else if (S.phase === 'paused') { pauseVerse(false); S.phase = S.pauseFrom || 'play'; UI.pause.classList.add('hidden'); if (S.story && S.phase === 'story') renderStory(); }
   }
   // reopen the last story cards (for anyone who missed them)
   function reread() {
@@ -5960,11 +5989,16 @@
         const mesh=model||api.storyPerson(robe,scarf,1,{beard:true,...look,register:false});
         if(!mesh.parent)api.add(mesh);
         mesh.visible=false;
-        return {name,mesh,player:null};
+        const rig=mesh.userData.storyActor?.rig;
+        return {name,mesh,player:null,baseScale:rig?.scale.clone(),basePitch:rig?.rotation.x};
       });
       function release(a){
         const p=a.player;
         if(p){p.storyName=null;p.mesh.visible=p.joined&&!p.bubble?.crew;seatMark(p);}
+        if(a.baseScale){
+          const rig=a.mesh.userData.storyActor.rig;
+          rig.scale.copy(a.baseScale);rig.rotation.x=a.basePitch;
+        }
         a.mesh.visible=false;a.player=null;
       }
       const cast={actors,allowSwap:!!options.allowSwap,end(){
@@ -5985,7 +6019,29 @@
             p.mesh.visible=false;
             m.position.copy(p.pos);m.position.y+=p.riding?.seat||0;
             m.rotation.y=p.facing;
-            api.posePerson(m,{dt,...options.pose?.(i,p),stride:p.riding?0:Math.min(1,Math.hypot(p.vel.x,p.vel.z)/7),cheer:p.happyT>0});
+            const pose=options.pose?.(i,p)||{};
+            const free=!p.riding&&!p.holding&&!p.carriedBy&&!p.carrying&&!p.seat&&!p.ropeSwing&&!pose.grip;
+            const airborne=free&&!p.onGround;
+            api.posePerson(m,{dt,...pose,stride:p.riding||airborne?0:Math.min(1,Math.hypot(p.vel.x,p.vel.z)/7),cheer:p.happyT>0});
+            // Let the story model show the same takeoff, impact and roll as its player.
+            // Keep grip poses, model sizing and collision geometry intact.
+            if(a.baseScale){
+              const {rig,arms,feet}=m.userData.storyActor;
+              const amount=S.gentleMotion?.22:1;
+              const stretch=1+(free?Math.max(-.19,Math.min(.15,(p.squash-1)*.72))*amount:0);
+              const width=1/Math.sqrt(stretch);
+              rig.scale.copy(a.baseScale);
+              rig.scale.y*=stretch;rig.scale.x*=width;rig.scale.z*=width;
+              const tilt=!free?0:p.rollT?.62*Math.sin(Math.PI*p.rollT*2):p.slam?.48:airborne?.12:0;
+              rig.rotation.x=a.basePitch+tilt*amount;
+              if(airborne){
+                const rise=Math.min(1,Math.max(0,p.vel.y/10));
+                for(let j=0;j<2;j++){
+                  feet[j].position.y+=amount*(j?.05:.15)*rise;
+                  arms[j].rotation.z=(j?1:-1)*(.22+amount*(p.slam?.1:p.boundStep>1?1:.64));
+                }
+              }
+            }
           }else if(lead&&options.companion){
             const to=options.companion(i,lead,party);
             if(!to){m.visible=false;return;}
@@ -8113,7 +8169,7 @@
       Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 1.6 && Math.abs(q.pos.y - p.pos.y) < 1);
   }
   function canLead(p,f){
-    return p.role.id==='shepherd'||!Object.hasOwn(ANIMALS,f.kind);
+    return p.role.id==='shepherd'||!Object.hasOwn(ANIMALS,f.kind)||!!S.level.storyShepherd?.(p,f);
   }
   function shepherdHelp(p){
     const guide=api.players().find(q=>q.role.id==='shepherd');
@@ -8809,7 +8865,7 @@
       const base = new THREE.Mesh(new THREE.BoxGeometry(1.3,.7,.9), texMat(0x997044,'wood')); base.position.y=.35; g.add(base);
       q.lid = new THREE.Group(); q.lid.position.set(0,.7,-.45); g.add(q.lid);
       const top = new THREE.Mesh(new THREE.BoxGeometry(1.4,.17,1),texMat(0xe4c895,'wood'));top.position.z=.45;q.lid.add(top);
-      const sign = worldSign(['Supply cache', 'Read clue · ACTION'], 4.1); if(sign){sign.layers.set(GUIDE_LAYER);sign.position.set(0,1.9,0);g.add(sign);}
+      const sign = q.sign = worldSign(['Supply cache', 'Read clue · ACTION'], 3.35); if(sign){sign.layers.set(GUIDE_LAYER);sign.position.set(0,1.9,0);g.add(sign);}
       q.inspect = api.interact({x:q.x,z:q.z,y:q.y,r:1.25,vRange:.8,priority:0,label:'Read supply clue',use(){inspectSupply(q);}});
       // Search only along a safe walk from this cache; no new platforms, holiness-boundary rewards, or pit crossings.
       const spots=[];
@@ -8844,6 +8900,8 @@
   }
   function updateSupplies(dt, act) {
     for (const q of S.supplyQuests || []) {
+      if(q.sign)q.sign.visible=!q.open&&!q.inspected&&!(S.camZoneW>.5&&S.camZoneCur?.height<6)&&act.some(p=>
+        Math.hypot(p.pos.x-q.x,p.pos.z-q.z)<5.5&&Math.abs(p.pos.y-q.y)<2&&Math.hypot(p.vel.x,p.vel.z)<2);
       if (!q.open && q.inspected && q.kind==='relay' && q.progress) {
         q.left-=dt;
         if(q.left<=0){q.progress=0;q.left=0;q.stations.forEach(st=>st.light.material.color.setHex(0xc7a06a));toast('The lantern relay went out. Read the clue and try again.',2400);}
@@ -13156,13 +13214,16 @@
     if(cache&&!cache.done){
       const near=team.some(p=>Math.hypot(p.pos.x-cache.x,p.pos.z-cache.z)<3.5&&Math.abs(p.pos.y-cache.y)<2);
       if(near&&cache.hint===undefined){
-        cache.hint=worldSign(['Loose stone','Roll into it or pound it'],4.3);
+        cache.hint=worldSign(['Loose stone','Roll or pound'],3.2);
         if(cache.hint){
           cache.hint.position.set(cache.x,cache.y+4,cache.z-.55);
           S.scene.add(cache.hint);
         }
       }
-      if(cache.hint)cache.hint.visible=near;
+      // The HUD already gives each player's roll and pound controls. Keep the
+      // route visible when running, especially with a low camera in a chase.
+      if(cache.hint)cache.hint.visible=near&&!(S.camZoneW>.5&&S.camZoneCur?.height<6)&&team.some(p=>
+        Math.hypot(p.pos.x-cache.x,p.pos.z-cache.z)<3.5&&Math.hypot(p.vel.x,p.vel.z)<2);
       const lines=near?team.filter(p=>Math.hypot(p.pos.x-cache.x,p.pos.z-cache.z)<3.5).map(p=>{
         const key=touchPrompt(p)?'Trick':p.device==='kb1'?'V':p.device==='kb2'?'Comma':'X twice quickly';
         return (team.length>1?'P'+(p.slot+1)+' · ':'')+'Move + '+key+' to roll. Jump, then '+key+' to pound.';

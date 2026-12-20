@@ -8,7 +8,7 @@
  *   The house   (z -32..-44) outside stairs up to the large upper room
  * Tasks: follow the man to the house, picking up 5 things on the way (they go on the table when you
  *   reach the upper room); light 4 lamps.
- * Jesus is never shown. The story cards tell the foot washing, the bread and the cup.
+ * The campaign plays the supper. Standalone play uses the original cards.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
 
@@ -221,6 +221,13 @@ const LEVEL = {
       [8.8, 40.4, 5.8], [-10, -16.5], [-12, -11], [12, -16], [-7, -38, 2.2]]);
   },
 
+  onPlay(api) {
+    if (!window.SQJourney || LEVEL.excursion) return;
+    ROOM.cast = api.storyCast(['Peter','John','Game helper 1','Game helper 2'].map((name,i) => ({
+      name, robe:[0x1e3a8a,0x984736,0x587248,0x694b88][i], scarf:0xeee1ca, look:{beard:i===0}
+    })), {allowSwap:true});
+  },
+  afterEpisode() { ROOM.cast?.end(); },
   update(api, dt) {
     // the man walks ahead along the street, waits for the group, then goes into the house
     ROOM.items.forEach((it) => { if (it.got && !it.slot.visible && api.activePlayers().some(inUpperRoom)) { it.slot.visible = true; api.puff(it.slot.position.x, it.slot.position.y, it.slot.position.z, 0xfde68a, 6); } });

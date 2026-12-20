@@ -30,7 +30,7 @@ const LEVEL = {
   build(api){
     const {gold,disk,step,sign,star}=api.visionCourt(0xdac6a2,0x457e90,1);
     const john=api.person(0x426992,0xffefda,1,{age:'elder',beard:true});
-    john.position.set(-3,0,45);api.add(john);
+    john.position.set(-3,0,45);api.add(john);LEVEL.john=john;
     const trail=[];
     LEVEL.stops=[
       ['Ephesus','2:4–5','They had left their first love. Jesus told them to repent and do what they did at first.'],
@@ -105,6 +105,14 @@ const LEVEL = {
     });
     api.leaves(trail);
   },
+  onPlay(api){
+    if(!window.SQJourney||LEVEL.excursion)return;
+    LEVEL.john.visible=false;
+    LEVEL.cast=api.storyCast(['John','Reader 1','Reader 2','Reader 3'].map((name,i)=>({
+      name,robe:[0x426992,0x874e42,0x418175,0x74408b][i],scarf:0xffefda,
+      look:i?{beard:false}:{age:'elder',beard:true}
+    })),{allowSwap:true});
+  },
   update(api){for(const {flame,z,emblem} of LEVEL.stops)if(flame.visible){flame.scale.y=1.3+.22*Math.sin(6*api.time+z);if(emblem.visible)emblem.rotation.y=.24*Math.sin(api.time+z);}},
   objective(){const s=LEVEL.stops.find(s=>!s.flame.visible);return s?[s.x,2,s.z]:null;},
 
@@ -112,6 +120,7 @@ const LEVEL = {
     beacon:[0,2,-38],
     message:'Gather at the Bible. Jump onto the green stand for the reading.',
     inZone(p){return Math.hypot(p.pos.x,p.pos.z+38)<5.8;},
+    onStart(){ LEVEL.cast?.end(); },
     onUpdate(api,t){
       if(t>.4&&!this.read){
         this.read=true;

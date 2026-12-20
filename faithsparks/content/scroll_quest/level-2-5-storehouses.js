@@ -111,6 +111,8 @@ const LEVEL = {
       return g;
     };
     STORE.emblem = emblem;
+    STORE.live=!!window.SQJourney&&!LEVEL.excursion;
+    STORE.doors=[];
     STORE.houseBoxes = [];
     STORE.HOUSES.forEach(([x, z, col, cname, shape]) => {
       STORE.houseBoxes.push(api.box({ x, z, w: 6, d: 6, h: 4, color: 0xe8d8b0 }));
@@ -118,7 +120,7 @@ const LEVEL = {
       const roof = new T.Mesh(new T.SphereGeometry(3, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), api.texMat(0xd9c49a, 'clay')); roof.scale.y = 1.25; roof.position.set(x, 4, z); api.add(roof);
       const band = new T.Mesh(new T.CylinderGeometry(2.95, 3.05, 0.9, 20, 1, true), api.texMat(col, 'clay')); band.material = band.material.clone(); band.material.side = T.DoubleSide; band.position.set(x, 4.45, z); api.add(band);
       const hatch = new T.Mesh(new T.CylinderGeometry(0.45, 0.5, 0.35, 12), api.texMat(0x8a6a44, 'wood')); hatch.position.set(x, 7.75, z); api.add(hatch);   // the loading hole at the top
-      const door = new T.Mesh(new T.BoxGeometry(1.6, 2.4, 0.1), api.texMat(0x5b3a1a, 'wood')); door.position.set(x, 1.2, z + 3.05); api.add(door);
+      const door = new T.Mesh(new T.BoxGeometry(1.6, 2.4, 0.1), api.texMat(0x5b3a1a, 'wood')); door.position.set(x, 1.2, z + 3.05); api.add(door); STORE.doors.push(door);
       [-1, 1].forEach((sd) => { const post = new T.Mesh(new T.BoxGeometry(0.22, 2.7, 0.16), api.texMat(col, 'clay')); post.position.set(x + sd * 0.92, 1.35, z + 3.08); api.add(post); });
       const lintel = new T.Mesh(new T.BoxGeometry(2.1, 0.22, 0.18), api.texMat(col, 'clay')); lintel.position.set(x, 2.68, z + 3.08); api.add(lintel);
       const flag = new T.Mesh(new T.BoxGeometry(1.2, 0.8, 0.08), api.texMat(col, 'cloth')); flag.position.set(x + 1.8, 3.2, z + 3.1); api.add(flag);
@@ -139,6 +141,8 @@ const LEVEL = {
     };
     // one sack for each storehouse, each from a different corner of the fields: three crossings, not six errands
     [[-12, 34, 0, false], [4, 36, 1, true], [12, 24, 2, false]].forEach(([x, z, h, heavy]) => {
+      if(STORE.live&&h!==1)return;
+      if(STORE.live)heavy=false;
       const [hx, hz, col, name, shape] = STORE.HOUSES[h];
       STORE.sacks.push(api.carryable({
         x, z, mesh: sackMesh(col, heavy, shape), heavy, house: name, name: name + ' ' + shape + ' sack', to: 'the ' + name + ' ' + shape + ' storehouse',
@@ -182,7 +186,31 @@ const LEVEL = {
       t.position.set(x, api.terrain(x, z), z); t.rotation.y = Math.atan2(-x, -28 - z); t.visible = false; api.add(t); STORE.travellers.push(t);
     });
     // bread baskets at the storehouse doors, for the famine
-    STORE.TRAVELLERS.forEach(([tx, tz], i) => {
+    if(STORE.live){
+      const ring=new T.Mesh(new T.TorusGeometry(.118,.045,8,18),api.mat(0xffbf20));
+      joseph.userData.storyActor.hands[1].add(ring);
+      const grain=STORE.grain=sackMesh(0x1d4ed8,false,'triangle');
+      grain.position.set(.35,.9,.46);grain.visible=false;STORE.travellers[0].add(grain);
+      api.interact({x:0,z:-23.5,r:3,priority:10,label:'Use the seal to open the stores',
+        available:()=>STORE.ready&&!STORE.open,
+        use(p){
+          STORE.lead=p;STORE.cast.tick(0);
+          STORE.open=true;STORE.openAt=api.time;api.sfx('door');
+          api.toast('People came to buy grain. Meet the traveler in purple.',3300);
+        }});
+      const [x,z]=STORE.TRAVELLERS[0];
+      api.interact({x,z,r:2.8,priority:10,label:'Sell grain to the traveler',
+        available:()=>STORE.open&&!STORE.sold,
+        use(p){
+          STORE.lead=p;STORE.cast.tick(0);
+          const finish=()=>{
+            STORE.sold=api.time;grain.visible=true;
+            STORE.cast.end();STORE.cast=null;
+            api.task('share');api.servant(p,6);
+          };
+          if(!api.storyPart('sale',finish))finish();
+        }});
+    }else STORE.TRAVELLERS.forEach(([tx, tz], i) => {
       const [hx, hz] = STORE.HOUSES[i % 3];
       const g = new T.Group();
       const b = new T.Mesh(new T.CylinderGeometry(0.42, 0.32, 0.32, 12), api.mat(0x92400e)); g.add(b);
@@ -243,10 +271,42 @@ const LEVEL = {
     LEVEL._dress(api);
   },
 
+  onPlay(api){
+    if(!STORE.live)return;
+    STORE.cast=api.storyCast([{name:'Joseph',model:STORE.joseph}],{
+      allowSwap:true,assign(i,party){
+        if(!party.includes(STORE.lead))STORE.lead=party[0];
+        return STORE.lead;
+      },pose:(i,p)=>p.holding?{grip:[[-.32,.83,.55],[.32,.83,.55]]}:{}
+    });
+  },
+  playHint(){
+    if(!STORE.cast)return '';
+    if(STORE.open)return 'Meet the buyer in purple. Use Action.';
+    return STORE.famine?'Use Action at the blue door.':'Bring one sack to the blue triangle.';
+  },
   update(api, dt) {
+    if(STORE.open){
+      const lift=Math.min(1,(api.time-STORE.openAt)*1.3);
+      STORE.doors.forEach(d=>{d.scale.y=1-.95*lift;d.position.y=1.2+1.14*lift;});
+    }
+    if(STORE.sold){
+      const m=STORE.travellers[0],t=Math.min(1,(api.time-STORE.sold)/4);
+      m.rotation.y=0;m.position.z=STORE.TRAVELLERS[0][1]+4*t;
+      m.position.y=api.terrain(m.position.x,m.position.z);
+    }
     LEVEL._poses(api, dt);
     if (!STORE.famine && api.taskDone('store')) {
       STORE.famine = true;
+      if(STORE.live){
+        const arrive=()=>{
+          STORE.ready=true;STORE.wheat.visible=false;
+          STORE.travellers.forEach(t=>t.visible=true);
+          api.toast('In our game, use Joseph’s seal at the blue door.',3500);
+        };
+        if(!api.storyPart('seasons',arrive))arrive();
+        return;
+      }
       STORE.wheat.visible = false;
       STORE.travellers.forEach((t) => { t.visible = true; });
       STORE.breads.forEach((b) => { b.mesh.visible = true; });
@@ -289,6 +349,7 @@ const LEVEL = {
       person: overseer, speaker: 'Overseer', label: 'Talk with the overseer',
       clue(api) {
         if (!api.taskDone('store')) { const sk = STORE.sacks.find((x) => !x.delivered && !x.holder); return { text: 'Each sack has a colour and a sign. Carry it to the storehouse with the same colour and sign. Cross by a bridge or the barge.', at: sk ? [sk.x, sk.y + 1, sk.z] : undefined }; }
+        if(STORE.live)return {text:'Joseph opened the stores and sold grain. Find the buyer in purple.',at:[-7,1,-16]};
         if (!api.taskDone('share')) { const b = STORE.breads.find((x) => !x.delivered && !x.holder); return { text: 'The famine has come. People from far away are hungry. Carry bread from the storehouse doors to them.', at: b ? [b.x, b.y + 1, b.z] : undefined }; }
         return { text: 'There was bread in Egypt for everyone who came.' };
       }
@@ -297,10 +358,10 @@ const LEVEL = {
 
   _poses(api, dt) {
     const t = api.time;
-    if (STORE.joseph) api.posePerson(STORE.joseph, { dt, expression: 'calm', talking: STORE.famine && t % 5 < 2 });
+    if (STORE.joseph&&!STORE.live) api.posePerson(STORE.joseph, { dt, expression: 'calm', talking: STORE.famine && t % 5 < 2 });
     if (STORE.scribe) { const a = STORE.scribe.userData.storyActor; api.posePerson(STORE.scribe, { dt, expression: 'listen', headPitch: 0.35 }); a.arms[1].rotation.x = -0.9 + Math.sin(t * 4) * 0.08; }   // writing
     if (STORE.overseer) api.posePerson(STORE.overseer, { dt, expression: 'calm' });
-    STORE.travellers.forEach((m, i) => { if (m.visible) { const fed = STORE.breads[i] && STORE.breads[i].delivered; api.posePerson(m, { dt, expression: fed ? 'wonder' : 'worry', cheer: fed && t % 6 < 1.8 }); } });
+    STORE.travellers.forEach((m, i) => { if (m.visible) { const fed=STORE.live?i===0&&STORE.sold:STORE.breads[i]?.delivered; api.posePerson(m, { dt, expression: fed ? 'wonder' : 'worry', stride:fed&&STORE.live&&t-STORE.sold<4?.6:0, cheer: !STORE.live&&fed&&t%6<1.8 }); } });
   },
 
   objective(api) {
@@ -308,6 +369,7 @@ const LEVEL = {
     if (!ps.length) return null;
     const held = ps.map((p) => p.holding).find((h) => h && (STORE.sacks.indexOf(h) >= 0 || STORE.breads.indexOf(h) >= 0));
     if (held) return [held.deliverTo.x, 2.5, held.deliverTo.z];
+    if(STORE.live&&STORE.famine)return STORE.sold?[0,1,-20]:STORE.open?[-7,1,-16]:[0,1,-23.5];
     const list = STORE.famine ? STORE.breads : STORE.sacks;
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const it = list.filter((i) => !i.delivered && !i.holder).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];

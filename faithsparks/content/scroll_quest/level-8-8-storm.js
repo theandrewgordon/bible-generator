@@ -178,14 +178,39 @@ const LEVEL = {
     flames.position.set(fx, api.terrain(fx, fz) + 0.2, fz); flames.scale.setScalar(0.4); api.add(flames); STORM.flames = flames;
     const fireLight = new T.PointLight(0xff9a3c, 0.6, 14, 2); fireLight.position.set(fx, 2, fz); api.add(fireLight); STORM.fireLight = fireLight;
     [[-3, -21], [3, -21.5], [-2.5, -27], [2.6, -26.8]].forEach(([dx, dz], i) => { const m = api.crowdPerson(i + 3, [0x7c2d12, 0x166534, 0xa16207, 0x6b21a8][i], 0xe7e5e4); m.position.set(dx, api.terrain(dx, dz), dz); m.rotation.y = Math.atan2(fx - dx, fz - dz); api.add(m); });
+    STORM.live=!!window.SQJourney&&!LEVEL.excursion;
     [[-10, -10], [11, -14], [-12, -30], [10, -36], [0, -40]].forEach(([x, z]) => {
       const g = new T.Group();
       for (let k = 0; k < 4; k++) { const st = new T.Mesh(new T.CylinderGeometry(0.06, 0.07, 1.1, 6), api.mat(0x6b4f2a)); st.rotation.z = Math.PI / 2; st.position.set(0, k * 0.08, (k - 1.5) * 0.12); g.add(st); }
+      if(STORM.live){
+        if(STORM.sticks.length>=2)return;
+        g.position.set(x,api.terrain(x,z)+.35,z);g.visible=false;api.add(g);
+        STORM.sticks.push({mesh:g,x,z});
+        api.interact({x,z,r:2.7,priority:9,label:'Gather Paul’s bundle',
+          available:()=>!!STORM.cast&&!STORM.bundle,
+          use(p){
+            STORM.lead=p;STORM.bundle=g;STORM.cast.tick(0);
+            STORM.sticks.forEach(s=>s.mesh.visible=s.mesh===g);
+            api.toast('Bring the bundle to the islanders’ fire.',3000);
+          }});
+        return;
+      }
       // a bundle of sticks (Acts 28:3): picked up on a loop round the beach, laid on the fire when you get there
       const it = api.gatherable({ x, z, mesh: g, task: 'sticks', onGet(p) { api.servant(p, 4, 'for helping make a fire!'); } });
       it.hidden = true; g.visible = false;                              // on the island, after the shore
       STORM.sticks.push(it);
     });
+    if(STORM.live)api.interact({x:fx,z:fz,r:3.6,priority:12,label:'Put the sticks on the fire',
+      available:()=>!!STORM.bundle&&!STORM.fireDone,
+      use(p){
+        STORM.lead=p;STORM.cast.tick(0);
+        STORM.fireDone=true;STORM.bundle.visible=false;
+        STORM.flames.scale.setScalar(1.4);STORM.fireLight.intensity=2.1;
+        const safe=()=>{
+          STORM.cast.end();STORM.cast=null;api.task('sticks');api.servant(p,4);
+        };
+        if(!api.storyPart('malta',safe))safe();
+      }});
     const viper = new T.Group();
     for (let k = 0; k < 6; k++) { const seg = new T.Mesh(new T.SphereGeometry(0.12 - k * 0.012, 8, 6), api.mat(k ? 0x3f6212 : 0x365314)); seg.position.set(k * 0.16, 0, Math.sin(k) * 0.08); viper.add(seg); }
     viper.visible = false; api.add(viper); STORM.viper = viper;
@@ -243,7 +268,30 @@ const LEVEL = {
     STORM.passengers.forEach((f, k) => { f.toShore = { t: -k * 0.5, from: f.pos.clone(), to: new api.THREE.Vector3(-5 + k * 2, api.terrain(-5 + k * 2, -5), -5) }; });
   },
 
+  playHint(){
+    if(!STORM.cast)return '';
+    return STORM.bundle?'Action by the fire.':'Use Action by either bundle on the beach.';
+  },
   _ashore(api) {
+    if(STORM.live){
+      STORM.paul.visible=false;
+      STORM.sticks.forEach(s=>s.mesh.visible=true);
+      STORM.cast=api.storyCast([{name:'Paul',robe:0x715196,scarf:0xe2bc80,look:{skin:0x925d42}}],{
+        allowSwap:true,assign(i,party){
+          if(!party.includes(STORM.lead))STORM.lead=party[0];
+          return STORM.lead;
+        },
+        pose:()=>STORM.bundle?{grip:[[-.38,.85,.54],[.38,.85,.54]]}:{},
+        afterPose(m){
+          if(!STORM.bundle||STORM.fireDone)return;
+          STORM.bundle.position.copy(m.position);
+          STORM.bundle.position.x+=.58*Math.sin(m.rotation.y);
+          STORM.bundle.position.z+=.58*Math.cos(m.rotation.y);
+          STORM.bundle.position.y+=.82;
+          STORM.bundle.rotation.y=m.rotation.y;
+        }
+      });
+    }
     if (STORM.cd && !STORM.cd.over) { STORM.cd.stop(); api.activePlayers().forEach((p) => api.servant(p, 3, 'for reaching the beach in time!')); }
     api.story([
       { art: '🏝️', title:'All 276 reached land!', text: 'And the rest, some on boards, and some on broken pieces of the ship. And so it came to pass, that they escaped all safe to land.', ref: 'Acts 27:44' }
@@ -343,6 +391,7 @@ const LEVEL = {
       return list.length ? near(list) : [STORM.MAST[0], STORM.DECK + 2, STORM.MAST[1]];
     }
     if (!api.taskDone('shore')) return [STORM.BEACH[0], 1.5, STORM.BEACH[1]];
+    if(STORM.bundle)return [STORM.FIRE[0],2,STORM.FIRE[1]];
     const st = STORM.sticks.filter((s) => !s.got).map((s) => [s.x, s.y + 1, s.z]);
     return st.length ? near(st) : [STORM.FIRE[0], 2, STORM.FIRE[1]];
   },

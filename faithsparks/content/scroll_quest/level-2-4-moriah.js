@@ -38,7 +38,10 @@ const LEVEL = {
   title: 'The LORD Will Provide',
   time: 'day',
   artDirection:{checkpointSigns:false},
-  playHint(){return MORIAH.hint;},
+  playHint(){
+    if(MORIAH.cast&&MORIAH.ram.visible)return 'Use Action at the ram caught in the thicket.';
+    return MORIAH.hint;
+  },
   leafIcon: '🌿',
   leafColor: 0x84cc16,
   spawn: [0, 36],
@@ -160,7 +163,8 @@ const LEVEL = {
       x: ax, z: az, r: 2, time: 3, color: 0xfacc15, hidden: true,
       onDone(helpers) {
         MORIAH.built = true; altar.visible = true;pile.visible=false;
-        api.task('altar'); api.sfx('build');
+        if(!MORIAH.cast)api.task('altar');
+        api.sfx('build');
         helpers.forEach((p) => api.servant(p, 4, 'for helping build the altar!'));
         LEVEL._provide(api);
       }
@@ -205,6 +209,16 @@ const LEVEL = {
     }
     [[0.4, 1.05, 0.55, 0.8], [-0.35, 1.0, 0.6, -0.7]].forEach(([x, y, z, r]) => { const tw = new T.Mesh(new T.CylinderGeometry(0.025, 0.035, 1.0, 4), api.texMat(0x5b4630, 'bark')); tw.position.set(x, y, z); tw.rotation.set(0.3, 0, r); ram.add(tw); });   // branches round his horns
     ram.position.set(MORIAH.THICKET[0] - 0.4, H[3], MORIAH.THICKET[1] + 1.2); ram.rotation.y = -1.23; ram.visible = false; api.add(ram); MORIAH.ram = ram;
+
+    if(window.SQJourney&&!LEVEL.excursion){
+      api.interact({x:ram.position.x,z:ram.position.z,r:3,priority:14,
+        label:'Look at the ram’s horns',available:()=>ram.visible&&!MORIAH.spotted&&!!MORIAH.cast,
+        use(p){
+          MORIAH.spotted=true;
+          MORIAH.spotter=p.slot;
+          api.task('altar');
+        }});
+    }
 
     // --- fragment 1: a rock pillar at the foot (only the Scribe jumps that high) ---
     api.box({ x: -14, z: 28.6, w: 1.8, d: 1.8, h: 0.8 - api.terrain(-14, 28.6) + 0.2, y: api.terrain(-14, 28.6) - 0.2, color: 0x8a8f98 });
@@ -287,48 +301,64 @@ const LEVEL = {
   // God provides: told gently on story cards
   _provide(api) {
     api.music(false);
-    api.story([
+    const pages=[
       { art: '✋', bridge:{title:'God stopped Abraham',passage:'Genesis 22:9–11',
         text:'Abraham bound Isaac and laid him on the altar. He took the knife to kill his son. The angel of the LORD called to him from heaven.'},
         text: 'And he said, Lay not thine hand upon the lad, neither do thou any thing unto him: for now I know that thou fearest God, seeing thou hast not withheld thy son, thine only son from me.', ref: 'Genesis 22:12' },
       { art: '🐏', text: 'And Abraham lifted up his eyes, and looked, and behold behind him a ram caught in a thicket by his horns: and Abraham went and took the ram, and offered him up for a burnt offering in the stead of his son.', ref: 'Genesis 22:13' }
-    ], () => {
+    ];
+    // The angel stops Abraham before the family can explore the thicket.
+    api.story(MORIAH.cast?pages.slice(0,1):pages, () => {
       MORIAH.ram.visible=true;
+      if(MORIAH.cast)api.toast('Abraham looked up. What is caught in the thicket?',3700);
       if(!SQ.state.gentleMotion)Object.assign(MORIAH.summit,{height:4.4,back:10.5,yaw:-.18,focus:[1.7,10.85,-32],pull:.68});
       api.music(true);
     });
   },
 
+  onPlay(api){
+    if(!window.SQJourney||LEVEL.excursion)return;
+    const w=MORIAH.walkers;
+    MORIAH.cast=api.storyCast([{name:'Isaac',model:w.isaac},{name:'Abraham',model:w.abraham}],{
+      allowSwap:true,companion:(i,p)=>i===1?[p.pos.x+1.15,p.pos.z+.8]:null
+    });
+  },
+  afterEpisode(){
+    MORIAH.cast?.end();MORIAH.cast=null;
+    MORIAH.ram.visible=false;
+  },
   update(api, dt) {
     // Abraham and Isaac walk slowly up the path, waiting when nobody is near
     const W = MORIAH.walkers, P = MORIAH.PATH;
     const ps=api.activePlayers();
     moriahPasses(api,ps);
-    P.forEach(([px, pz], k) => { if (k > (MORIAH.reached || 0) && api.near(px, pz, 4).length) MORIAH.reached = k; });   // how far up anyone has walked
-    if (W.i < P.length - 1) {
-      const ahead = (MORIAH.reached || 0) > W.i;
-      if (ahead || api.near(W.x, W.z, 11).length > 0) {
-        const [tx, tz] = P[W.i + 1], dx = tx - W.x, dz = tz - W.z, d = Math.hypot(dx, dz);
-        // Catch up along the path when the family runs ahead. Stay at
-        // walking pace for a child exploring alongside the two travellers.
-        const lead=(MORIAH.reached||0)-W.i;
-        const sp=(lead>=2?12:lead===1?8:2.4)*dt;
-        if (d <= sp) { W.x = tx; W.z = tz; W.i++; } else { W.x += dx / d * sp; W.z += dz / d * sp; }
-        W.face = Math.atan2(dx, dz);
+    if(!MORIAH.cast&&!MORIAH.spotted){
+      P.forEach(([px, pz], k) => { if (k > (MORIAH.reached || 0) && api.near(px, pz, 4).length) MORIAH.reached = k; });   // how far up anyone has walked
+      if (W.i < P.length - 1) {
+        const ahead = (MORIAH.reached || 0) > W.i;
+        if (ahead || api.near(W.x, W.z, 11).length > 0) {
+          const [tx, tz] = P[W.i + 1], dx = tx - W.x, dz = tz - W.z, d = Math.hypot(dx, dz);
+          // Catch up along the path when the family runs ahead. Stay at
+          // walking pace for a child exploring alongside the two travellers.
+          const lead=(MORIAH.reached||0)-W.i;
+          const sp=(lead>=2?12:lead===1?8:2.4)*dt;
+          if (d <= sp) { W.x = tx; W.z = tz; W.i++; } else { W.x += dx / d * sp; W.z += dz / d * sp; }
+          W.face = Math.atan2(dx, dz);
+        }
       }
+      const fx = Math.sin(W.face ?? Math.PI), fz = Math.cos(W.face ?? Math.PI);
+      const moved = W.lastX === undefined ? 0 : Math.hypot(W.x - W.lastX, W.z - W.lastZ) / Math.max(dt, 1e-3); W.lastX = W.x; W.lastZ = W.z;
+      const top=W.i>=P.length-2;
+      const settle=top?Math.min(1,Math.max(0,(6-W.x)/7.5)):0;
+      const bx=W.x-settle, bz=W.z-2.7*settle;
+      W.abraham.position.set(bx,api.terrain(bx,bz),bz);
+      W.abraham.rotation.y=(W.face||0)*(1-settle)+settle*(MORIAH.ram.visible?1.7:.9);
+      const ix = W.x - fx * 1.2 + fz * 0.6, iz = W.z - fz * 1.2 - fx * 0.6;
+      const sx=ix+(2.35-ix)*settle,sz=iz+(-32.05-iz)*settle;
+      W.isaac.position.set(sx,api.terrain(sx,sz),sz);
+      W.isaac.rotation.y=(W.face||0)*(1-settle)+settle*(MORIAH.ram.visible?2.12:-.9);
+      LEVEL._poses(api, dt, moved);
     }
-    const fx = Math.sin(W.face ?? Math.PI), fz = Math.cos(W.face ?? Math.PI);
-    const moved = W.lastX === undefined ? 0 : Math.hypot(W.x - W.lastX, W.z - W.lastZ) / Math.max(dt, 1e-3); W.lastX = W.x; W.lastZ = W.z;
-    const top=W.i>=P.length-2;
-    const settle=top?Math.min(1,Math.max(0,(6-W.x)/7.5)):0;
-    const bx=W.x-settle, bz=W.z-2.7*settle;
-    W.abraham.position.set(bx,api.terrain(bx,bz),bz);
-    W.abraham.rotation.y=(W.face||0)*(1-settle)+settle*(MORIAH.ram.visible?1.7:.9);
-    const ix = W.x - fx * 1.2 + fz * 0.6, iz = W.z - fz * 1.2 - fx * 0.6;
-    const sx=ix+(2.35-ix)*settle,sz=iz+(-32.05-iz)*settle;
-    W.isaac.position.set(sx,api.terrain(sx,sz),sz);
-    W.isaac.rotation.y=(W.face||0)*(1-settle)+settle*(MORIAH.ram.visible?2.12:-.9);
-    LEVEL._poses(api, dt, moved);
     // Set each course of stones in place as the shared ring fills.
     const m=MORIAH,z=m.altarZone;
     if(z.progress>0){
@@ -340,6 +370,7 @@ const LEVEL = {
     // on the first terrace: Isaac's question
     if (!MORIAH.climbed && api.activePlayers().some((p) => p.pos.y > MORIAH.H[1] - 0.3 && p.pos.z < 12)) {
       MORIAH.climbed = true;
+      if(MORIAH.cast&&api.storyPart('ascent',()=>{}))return;
       api.story([
         { art: '❓', text: 'And Isaac spake unto Abraham his father, and said, My father: and he said, Here am I, my son. And he said, Behold the fire and the wood: but where is the lamb for a burnt offering?', ref: 'Genesis 22:7' },
         { art: '🐑', text: 'And Abraham said, My son, God will provide himself a lamb for a burnt offering: so they went both of them together.', ref: 'Genesis 22:8' }
@@ -354,6 +385,7 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(MORIAH.cast&&MORIAH.ram.visible)return [MORIAH.ram.position.x,MORIAH.H[3]+1.5,MORIAH.ram.position.z];
     if(!api.taskDone('altar'))return moriahGoal(api,ps[0]);
     return null;
   },

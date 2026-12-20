@@ -8,7 +8,7 @@
  *   valley the giant Goliath (scenery only).
  * Tasks: sheep into the fold; carry the food Jesse sends to the brothers; choose five smooth stones.
  * A lion (pasture) and a bear (road down) charge at anyone nearby: dodge at the red sign or climb a rock (1 Samuel 17:34).
- * David and Goliath is told on story cards, never played: "the battle is the LORD's".
+ * The campaign plays the sling encounter. The original excursion uses story cards.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
 
@@ -150,6 +150,11 @@ function hillsAnimate(api,dt) {
     const arrived=g===HILLS.david&&HILLS.endT!==undefined;
     let stride=0;
     if(walking){a.walkClock=(a.walkClock||0)+dt;const u=Math.sin(a.walkClock*.65);g.position.z=a.home.z+u*.75;stride=Math.cos(a.walkClock*.65)*.48;}
+    if(a.brother&&HILLS.shoutAt!==undefined){
+      const u=Math.min(1,(t-HILLS.shoutAt)/.9);
+      g.position.z=a.home.z+1.55*u;
+      stride=u<1?-.72:0;
+    }
     if(arrived){const u=Math.min(1,(t-HILLS.endT)/2.4);g.position.x=a.home.x+u*2;g.position.z=a.home.z-u*1.5;stride=u<1?1.04:0;}
     g.position.y=api.terrain(g.position.x,g.position.z)+Math.abs(Math.sin(t*7))*Math.abs(stride)*.035;
     const target=talk?a.listener:near;
@@ -336,7 +341,9 @@ const LEVEL = {
       const st = { m, x, z, got: false };
       st.inter = api.interact({ x, z, r: 1.8, label: 'Choose a smooth stone',
         can: () => (api.taskDone('food') ? true : 'A smooth stone in the brook.'),
-        use(p) { this.remove(); m.visible = false; st.got = true; st.taken=api.time;
+        use(p) {
+          if(st.got)return;
+          this.remove(); m.visible = false; st.got = true; st.taken=api.time;
           api.task('stones'); api.servant(p, 2);
           api.bell([0,1,2,1,2][api.taskCount('stones')-1]);
         } });
@@ -398,9 +405,9 @@ const LEVEL = {
     HILLS.challenge=true;
     if(window.SQJourney){
       const ready=()=>{
-        HILLS.errand?.end();HILLS.errand=null;
+        HILLS.atBrook=true;
         HILLS.stones.forEach(s=>{s.m.visible=true;s.inter.alive=true;});
-        api.toast('Choose five smooth stones from the brook.',3500);
+        api.toast('Use Action or jump onto stones. Land on all five for a team secret!',4800,'brook');
       };
       const before=()=>{if(!api.storyPart('armor',ready))ready();};
       if(challenged)before();
@@ -413,6 +420,49 @@ const LEVEL = {
     ], () => { HILLS.stones.forEach((s) => { s.m.visible = true; s.inter.alive = true; }); api.toast('🪨 Go down to the brook and choose five smooth stones.', 3500); });
   },
 
+  storyShepherd(p,f) {
+    return f.kind==='sheep'&&HILLS.errand?.actors[0].player===p;
+  },
+  onPlay(api) {
+    if(!window.SQJourney||LEVEL.excursion)return;
+    LEVEL.finale.message='Jump on the Bible to finish, or try the gold music note in the brook!';
+    HILLS.runner=api.players().find(p=>p.role.id==='shepherd')||api.players()[0];
+    HILLS.shepherdDavid.visible=false;
+    HILLS.jumps=new Set();
+    HILLS.airborne=new Set();
+    HILLS.errand=api.storyCast([{name:'David',robe:0xa66d45,scarf:0xc9b78b,look:{beard:false,hair:0x4d3022}}],{
+      allowSwap:true,
+      assign(i,ps){
+        if(!ps.includes(HILLS.runner))HILLS.runner=ps[0];
+        return HILLS.runner;
+      },
+      pose:(i,p)=>p.holding?{grip:[[-.37,1,.7],[.37,1,.7]]}:{expression:'listen'}
+    });
+  },
+  _brookLeap(api) {
+    if(!HILLS.errand||!HILLS.atBrook||api.taskDone('stones'))return;
+    for(const p of api.players()){
+      if(p.bubble||p.carriedBy||p.riding||p.seat||!p.joined){
+        HILLS.airborne.delete(p);continue;
+      }
+      if(!p.onGround){
+        if(p.vel.y>1)HILLS.airborne.add(p);
+        continue;
+      }
+      if(!HILLS.airborne.delete(p))continue;
+      const st=HILLS.stones.find(s=>!s.got&&s.inter.alive&&Math.hypot(p.pos.x-s.x,p.pos.z-s.z)<1.32&&Math.abs(p.pos.y-s.m.position.y)<.65);
+      if(!st)continue;
+      HILLS.jumps.add(st);
+      st.inter.use(p);
+      api.puff(st.x,st.m.position.y,st.z,0xffdc72,8);
+      if(HILLS.jumps.size===5){
+        SQ.state.fieldPlay.collect.push({id:'hills-skip',name:'Five skipping stones'});
+        HILLS.skipSong=true;
+      }else if(HILLS.jumps.size===api.taskCount('stones')){
+        api.toast('Team jumps · '+HILLS.jumps.size+' of 5',1200,'brook');
+      }
+    }
+  },
   update(api,dt) {
     // Keep the distant challenge grounded rather than using a friendly passerby’s greeting hop.
     HILLS.giant.position.y=api.terrain(1,-31);
@@ -420,18 +470,8 @@ const LEVEL = {
     const champion=HILLS.giant.userData.champion.actor;
     champion.body.position.y=Math.sin(api.time*1.4)*.008;
     champion.head.rotation.y=Math.sin(api.time*.35)*.035;
-    if(window.SQJourney&&api.taskDone('sheep')&&!api.taskDone('food')){
+    if(HILLS.errand&&api.taskDone('sheep')&&!api.taskDone('food')){
       const carrier=HILLS.food[0].holder;
-      if(!HILLS.errand){
-        HILLS.errand=api.storyCast([{name:'David',robe:0xa66d45,scarf:0xc9b78b,look:{beard:false,hair:0x4d3022}}],{
-          allowSwap:true,
-          assign(i,ps){
-            if(!ps.includes(HILLS.runner))HILLS.runner=ps[0];
-            return HILLS.runner;
-          },
-          pose:(i,p)=>p.holding?{grip:[[-.37,1,.7],[.37,1,.7]]}:{expression:'listen'}
-        });
-      }
       if(carrier)HILLS.runner=carrier;
       if(!HILLS.sent&&(carrier||api.near(...HILLS.HOUSE,5).length)){
         HILLS.sent=true;
@@ -441,15 +481,27 @@ const LEVEL = {
       }
       if(carrier&&!HILLS.challenge&&api.near(...HILLS.CAMP,14).includes(carrier)){
         HILLS.challenge=true;api.sfx('roar');
-        api.story([{scene:'champion',title:'A voice across the valley',text:'For forty days Goliath had challenged Israel. Choose one man to fight him! The soldiers shrank back in fear. (1 Samuel 17:8–16)'}]);
+        HILLS.shoutAt=api.time;
+        const challenge='Choose a man to come down and fight me!';
+        api.toast('Goliath · '+challenge+' (1 Samuel 17:8 retold)',4000);
+        if(SQ.Speech.on())SQ.Speech.say(challenge,'Goliath');
       }
     }
     HILLS.david.visible=!HILLS.errand&&(api.taskDone('food')||!!HILLS.done);
-    HILLS.shepherdDavid.visible=!api.taskDone('sheep');
+    HILLS.shepherdDavid.visible=!HILLS.errand&&!api.taskDone('sheep');
+    if(HILLS.shoutAt!==undefined&&HILLS.giant.visible){
+      const time=api.time-HILLS.shoutAt,advance=Math.min(1,time/1.6);
+      HILLS.giant.position.z=-31+advance*1.55;
+      HILLS.giant.position.y=api.terrain(1,HILLS.giant.position.z);
+      champion.mouthOpen.visible=time<2.5;
+      champion.arms[1].rotation.x=-.05-.78*Math.sin(Math.min(1,time/2.5)*Math.PI);
+    }
+    LEVEL._brookLeap(api);
     hillsAnimate(api,dt);
     HILLS.run.update(dt);
     HILLS.flockUpdate();
     HILLS.brook.update();
+    HILLS.music?.update();
   },
 
   // Story views use the existing reading layout; no player moves or extra page/task is added.
@@ -539,7 +591,15 @@ const LEVEL = {
         :{yaw:.15,height:10,back:17,focus:[0,1,-25],pull:.18});
   },
 
-  afterEpisode(){HILLS.giant.visible=false;},
+  afterEpisode(api){
+    HILLS.giant.visible=false;
+    HILLS.errand?.end();HILLS.errand=null;
+    if(HILLS.atBrook&&!HILLS.music)HILLS.music=brookMusic(api);
+    if(HILLS.skipSong){
+      [0,1,2,1,2].forEach((tone,i)=>api.bell(tone,i*.15));
+      api.toast('Team secret · Five skipping stones! Try the gold note in the brook.',4200,'brook');
+    }
+  },
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
@@ -573,6 +633,92 @@ const LEVEL = {
     }
   }
 };
+
+// A game-only encore after the account. It never changes the Bible finish or the five stones.
+function brookMusic(api){
+  const T=api.THREE,S=SQ.state,stones=HILLS.stones;
+  const rounds=[[1,0,2,3,4],[3,1,0,2,4,2],[0,4,1,3,2,4,0]];
+  const names=['First steps','Cross the brook','Echoes'];
+  const run={round:0,index:0,playing:false,best:[],air:new Set()};
+  api.camZone({minX:-12,maxX:12,minZ:-15.95,maxZ:-11,height:14,back:13,focus:[0,-1,-14],pull:.76});
+  const notes=stones.map(st=>{
+    const group=new T.Group();group.position.set(st.x,st.m.position.y-.15,st.z);api.add(group);
+    const mat=new T.MeshBasicMaterial({color:0xffd24a});
+    const rim=new T.Mesh(new T.TorusGeometry(1.24,.07,6,32),mat);
+    // Drape each landing ring above the rippled water, including the banks.
+    rim.geometry.rotateX(Math.PI/2);
+    const v=rim.geometry.attributes.position;
+    for(let i=0;i<v.count;i++){
+      const y=api.terrain(st.x+v.getX(i),st.z+v.getZ(i))+.21;
+      v.setY(i,v.getY(i)+y-group.position.y);
+    }
+    group.add(rim);
+    const note=new T.Group();group.add(note);
+    const head=new T.Mesh(new T.SphereGeometry(.25,10,8),mat);
+    head.scale.y=.72;note.add(head);
+    const stem=new T.Mesh(new T.CylinderGeometry(.045,.045,.82,6),mat);
+    stem.position.set(.19,.42,0);note.add(stem);
+    const flag=new T.Mesh(new T.BoxGeometry(.36,.14,.09),mat);
+    flag.position.set(.33,.74,0);flag.rotation.z=-.34;note.add(flag);
+    group.visible=false;
+    return {group,note,mat};
+  });
+  const finished=()=>S.finaleT||S.finaleDone||api.players().some(p=>p.finishPage);
+  const tune=()=>rounds[run.round];
+  function display(){
+    const now=run.playing?tune()[run.index]:2,next=run.playing?tune()[run.index+1]:-1;
+    notes.forEach(({group,mat,note},i)=>{
+      group.visible=i===now||i===next;
+      mat.color.setHex(i===now?0xffbb00:0x009de8);
+      note.visible=i===now;
+    });
+    if(run.playing)run.clock.label='Jump on gold · '+(run.index+1)+'/'+tune().length;
+  }
+  const center=stones[2];
+  run.start=api.interact({x:center.x,y:center.m.position.y,z:center.z,r:2.4,priority:5,
+    label:()=> 'Brook song '+(run.round+1)+' · '+names[run.round]+(run.best[run.round]?' · '+run.best[run.round].toFixed(1)+'s':''),
+    available:()=>!finished()&&!run.playing&&(!S.countdown||S.countdown.over),
+    use(){
+      if(run.playing||finished())return;
+      run.playing=true;run.index=0;run.air.clear();run.started=api.time;
+      run.clock=api.countdown({seconds:[24,23,22][run.round],label:'Brook song',onEnd(){
+        run.playing=false;display();api.toast('Try the gold note again, or jump on the Bible.',2700);
+      }});
+      display();api.toast('Jump onto gold. Blue is next. Take turns or play solo!',3300,'brook');
+    }
+  });
+  display();
+  run.update=()=>{
+    if(finished()){
+      if(run.playing)run.clock.stop();
+      run.playing=false;notes.forEach(n=>n.group.visible=false);return;
+    }
+    const target=run.playing?tune()[run.index]:2;
+    notes[target].note.position.y=1.05+(S.gentleMotion?0:.12*Math.sin(api.time*4));
+    if(!run.playing)return;
+    const st=stones[target];
+    let hit=false;
+    for(const p of api.players()){
+      if(p.bubble||p.carriedBy||p.seat||p.riding){run.air.delete(p);continue;}
+      if(!p.onGround){if(p.vel.y>1)run.air.add(p);continue;}
+      if(!run.air.delete(p)||hit||Math.hypot(p.pos.x-st.x,p.pos.z-st.z)>1.32||Math.abs(p.pos.y-st.m.position.y)>.65)continue;
+      hit=true;api.bell([0,1,2,1,0][target]);api.puff(st.x,st.m.position.y,st.z,0xffcf52,7);
+    }
+    if(!hit)return;
+    if(++run.index===tune().length){
+      const r=run.round,elapsed=api.time-run.started;
+      run.best[r]=Math.min(run.best[r]??Infinity,elapsed);
+      run.playing=false;run.clock.stop();
+      run.round=(r+1)%rounds.length;
+      const award=r===2&&!S.fieldPlay.collect.some(c=>c.id==='brook-song');
+      if(award)S.fieldPlay.collect.push({id:'brook-song',name:'Brook musicians'});
+      api.toast('Team '+elapsed.toFixed(1)+'s · Best '+run.best[r].toFixed(1)+'s · '+(award?'Brook musicians!':'Next: '+names[run.round]),3900);
+      api.bell(1,.12);api.bell(2,.24);
+    }
+    display();
+  };
+  return run;
+}
 
 // Optional Fish Run. These are the six existing stepping stones at the deep
 // crossing, separate from David's five smooth stones in the valley.

@@ -267,6 +267,7 @@ const LEVEL = {
       }));
     });
 
+    EDEN.live=!!window.SQJourney&&!LEVEL.excursion;
     // ---- the animals: God brings them. Each pair waits off the path, then comes to meet you. ----
     // Leave casting room on the bank so a passing cow cannot steal the net prompt.
     // required: rabbits, deer, doves, lambs. Bonus: cows and lions (a shower of apples).
@@ -276,12 +277,33 @@ const LEVEL = {
       const mark = new T.Mesh(new T.OctahedronGeometry(0.28), api.mat(need ? 0xfde047 : 0xc4b5fd, { emissive: need ? 0x8a6d00 : 0x4c1d95 }));
       mark.scale.y = 1.6; api.add(mark);                                 // bobbing "!" over the pair until named
       const pr = { kind, need, a, b, mark, named: false, coming: false, meet: [path(z) + (x > 0 ? 2.6 : -2.6), z] };
+      if(EDEN.live){
+        pr.sound={rabbit:'thump',deer:'hoof',dove:'coo',lamb:'bleat',cow:'moo',lion:'roar'}[kind];
+        // A scout can point out a pair from the path. They also approach on
+        // their own so neither a second controller nor a second tap is required.
+        pr.spot=api.interact({x:pr.meet[0],z,r:5.6,priority:-4,
+          available:()=>!pr.named&&pr.scout==null&&Math.hypot(pr.a.pos.x-pr.meet[0],pr.a.pos.z-z)>3,
+          label:'Point out the '+(kind==='deer'?'deer':kind+'s'),
+          use(p){
+            pr.scout=p.slot;pr.spot.remove();pr.coming=true;
+            api.sfx(pr.sound);api.toast('Here they come! Use Action beside them to play Adam.',2700);
+          }});
+      }
       pr.inter = api.interact({
-        x, z, r: 2.6, vRange: 4, label: 'Name the ' + kind + 's',
+        x, z, r: 2.6, vRange: 4, label: 'Name the ' + (kind==='deer'?'deer':kind+'s'),
         use(p) {
+          if(EDEN.live){
+            pr.spot.remove();
+            if(EDEN.firstCast){
+              EDEN.lead=p;EDEN.firstCast.tick(0);
+            }
+            pr.depart=api.time+.55;
+            pr.a.home.set(pr.a.pos.x,pr.a.pos.y,pr.a.pos.z);
+            pr.b.home.set(pr.b.pos.x,pr.b.pos.y,pr.b.pos.z);
+          }
           pr.named = true; this.remove(); pr.mark.visible = false;
           api.servant(p, 3);
-          api.sfx(kind === 'lion' ? 'roar' : 'bleat');
+          api.sfx(pr.sound||(kind === 'lion' ? 'roar' : 'bleat'));
           [a, b].forEach((f) => { f.joyT = api.time; api.puff(f.pos.x, f.pos.y + 1, f.pos.z, 0xfde047, 8); });
           if (need) {
             api.task('name');
@@ -379,7 +401,23 @@ const LEVEL = {
 
   },
 
+  onPlay(api){
+    if(!EDEN.live)return;
+    EDEN.adam.visible=false;
+    EDEN.conversation.remove();
+    EDEN.firstCast=api.storyCast([{name:'Adam',robe:0x2873b6,scarf:0xffe6b4,look:{skin:0xb5794e}}],{
+      allowSwap:true,assign(i,party){
+        if(!party.includes(EDEN.lead))EDEN.lead=party[0];
+        return EDEN.lead;
+      }
+    });
+  },
+  playHint(){
+    if(!EDEN.firstCast)return '';
+    return EDEN.nameHint?'Action near a pair to name them as Adam.':'Follow the path. Look for animals coming to meet you.';
+  },
   onMeet(api){
+    EDEN.firstCast=null;
     EDEN.adam.visible=false;
     EDEN.conversation.remove();
     window.SQJourney.gardenCast(api);
@@ -406,8 +444,15 @@ const LEVEL = {
         [[pr.a, -0.7], [pr.b, 0.7]].forEach(([f, side]) => {
           const tx = pr.meet[0], tz = pr.meet[1] + side, dx = tx - f.pos.x, dz = tz - f.pos.z, d = Math.hypot(dx, dz);
           f.home.set(tx, f.home.y, tz);
-          if (d > 0.6) { const sp = Math.min(d, 2.6 * dt); f.pos.x += dx / d * sp; f.pos.z += dz / d * sp; }
+          if (d > 0.6) { const sp = Math.min(d, (pr.scout==null?2.6:5.2) * dt); f.pos.x += dx / d * sp; f.pos.z += dz / d * sp; }
         });
+      }
+      if(pr.named&&pr.depart&&api.time>pr.depart){
+        for(const [f,side] of [[pr.a,-1],[pr.b,1]]){
+          f.home.set(pr.meet[0]+(pr.meet[0]<0?-3.5:3.5),f.home.y,pr.meet[1]+side);
+          f.wanderT=2.4;f.wanderA=Math.atan2(f.home.x-f.pos.x,f.home.z-f.pos.z);
+        }
+        pr.depart=0;
       }
       if (pr.named) return;
       const mx = (pr.a.pos.x + pr.b.pos.x) / 2, mz = (pr.a.pos.z + pr.b.pos.z) / 2, my = Math.max(pr.a.pos.y, pr.b.pos.y);
@@ -422,7 +467,7 @@ const LEVEL = {
     }
     if (!EDEN.nameHint && EDEN.pairs.some((pr) => !pr.named && ps.some((p) => Math.hypot(p.pos.x - pr.inter.x, p.pos.z - pr.inter.z) < 3.5))) {
       EDEN.nameHint = true;
-      api.toast('❗ Press Y on a controller (E on the keyboard) to name them!', 2600);
+      api.toast(EDEN.live?'Use Action by the animals. Whoever names them plays Adam.':'❗ Press Y on a controller (E on the keyboard) to name them!', 2600);
     }
   },
 
@@ -461,6 +506,7 @@ const LEVEL = {
       headPitch:.3-.44*Math.sin(Math.PI*watch)+.08*land,lean:.16*land,grip:[[ -.58,.84,.28],[.58,.84,.28]]});
   },
   storyScene(api,page) {
+    if(EDEN.live)EDEN.adam.visible=page?.ref==='Genesis 2:19';
     if(EDEN.meeting)EDEN.meeting.root.visible=false;
     if(!EDEN.finalView)return;
     const good=page&&page.ref==='Genesis 1:31';EDEN.readingScene=good?'good-garden':null;

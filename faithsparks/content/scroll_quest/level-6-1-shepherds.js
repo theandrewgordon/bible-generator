@@ -5,7 +5,7 @@
  *   The hills     (z 42..10)  bring the scattered sheep into the fold (the Shepherd calls from far away)
  *   The fold      (0, 7)      the angel of the Lord and the heavenly host (told on cards; shown only as light)
  *   The way down  (z 4..-20)  "with haste": stepping stones over the stream, a slow log ferry over the gully
- *   Bethlehem     (z -22..-40) the stable: Mary and Joseph; the babe in the manger is told, never shown
+ *   Bethlehem     (z -22..-40) the stable: Mary and Joseph; the shepherds come to the manger
  * God sends the news; nobody earns it. The shepherds go, see, and tell. Thread: 6-2 the night road to Egypt.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
@@ -165,8 +165,13 @@ const LEVEL = {
 
     // --- Bethlehem: houses, the inn, the stable ---
     [[-10, -27, 6, 6, 3.4], [10, -27, 6, 6, 3.2], [-11, -37, 5, 5, 3], [11, -37, 5, 6, 3.4], [-12, 40, 5, 5, 3]].forEach(([x, z, w, d, h]) => api.box({ x, z, w, d, h, color: 0xd1bb92 }));
+    SHEP.live=!!window.SQJourney&&!LEVEL.excursion;
     SHEP.gateZone = api.zone({ x: SHEP.GATE[0], z: SHEP.GATE[1], r: 3, time: 0.3, color: 0xfde68a, hidden: true,
-      onDone(helpers) { api.task('town'); helpers.forEach((p) => api.servant(p, 3)); } });
+      onDone(helpers) {
+        if(SHEP.live){
+          SHEP.entered=true;
+          api.toast('Go to Mary and Joseph by the warm doorway. Use Action.',3600);
+        }else api.task('town'); helpers.forEach((p) => api.servant(p, 3)); } });
     const [sx, sz] = SHEP.STABLE;
     const shelter=api.box({ x: sx, z: sz - 4, w: 8, d: 6, h: 3.2, color: 0x8a7a66, tex: 'stone', house: false });
     SHEP.shelter=shelter;
@@ -191,6 +196,26 @@ const LEVEL = {
     const joseph = api.person(0x78350f, 0xe7e5e4, 1, { beard: true }); joseph.position.set(sx + 1.9, 0, sz + 0.2); api.add(joseph);
     [[-2.2, 1.8], [2.4, 1.6]].forEach(([dx, dz]) => { const d = api.animalMesh('donkey'); d.position.set(sx + dx * 2.2, 0, sz + dz - 3); api.add(d); });
 
+    if(SHEP.live){
+      SHEP.parents=[mary,joseph];
+      const crib=new T.Group();crib.position.set(sx,0,sz+.42);api.add(crib);
+      const piece=(w,h,d,x,y,color)=>{
+        const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.mat(color));m.position.set(x,y,0);crib.add(m);return m;
+      };
+      for(const side of [-1,1])piece(.14,.62,.55,side*.47,.28,0x795137).rotation.z=side*.33;
+      piece(1.6,.34,.78,0,.65,0x92643b);
+      piece(1.47,.09,.71,0,.85,0xe1b154);
+      const wrap=new T.Mesh(new T.SphereGeometry(.26,14,10),api.mat(0xfff6e2));
+      wrap.scale.set(1.8,.88,.96);wrap.position.set(.15,1.07,0);crib.add(wrap);
+      const head=new T.Mesh(new T.SphereGeometry(.2,14,10),api.mat(0xb4784f));head.position.set(-.37,1.13,0);crib.add(head);
+      SHEP.crib=crib;
+      api.interact({x:sx,z:sz+1.35,r:3.3,priority:14,label:'Recognize the sign',
+        available:()=>SHEP.entered&&!SHEP.found,
+        use(p){
+          SHEP.found=true;SHEP.lead=p;SHEP.cast.tick(0);api.task('town');
+
+        }});
+    }
     // --- fragments ---
     // 2: a rock on the hills (only the Scribe jumps that high)
     api.box({ x: 12.5, z: 26, w: 3, d: 3, h: 5 + shepHill(26), color: 0x8a8178, house: false });
@@ -222,20 +247,38 @@ const LEVEL = {
   },
 
   // the sheep are safe: the angel of the Lord, then the heavenly host
+  onPlay(api){
+    if(!SHEP.live)return;
+    SHEP.cast=api.storyCast([0x497359,0x803e60,0x2b6b99,0x94542d].map((robe,i)=>({
+      name:'Shepherd '+(i+1),robe,scarf:0xf6ddad,look:{beard:i%2===0}
+    })),{allowSwap:true,assign(i,party){
+      if(!party.includes(SHEP.lead))SHEP.lead=party[0];
+      return i===0?SHEP.lead:party.filter(p=>p!==SHEP.lead)[i-1];
+    }});
+  },
+  afterEpisode(){SHEP.cast?.end();SHEP.cast=null;},
+  storyShepherd(p,f){return f.kind==='sheep'&&SHEP.cast?.actors.some(a=>a.player===p);},
+  playHint(){
+    if(!SHEP.cast)return '';
+    if(!SHEP.heard)return 'Each shepherd can call sheep. Lead two to the fold.';
+    return SHEP.entered?'Use Action beside the manger.':'Cross the stream and enter Bethlehem.';
+  },
   _angel(api) {
     if (SHEP.heard) return; SHEP.heard = true;
     SHEP.angel.visible = true; SHEP.angelLight.intensity = 2.4;
     api.sfx('fanfare');
-    api.story([
-      { art: '✨', title: 'The glory of the Lord', text: 'And, lo, the angel of the Lord came upon them, and the glory of the Lord shone round about them: and they were sore afraid.', ref: 'Luke 2:9' },
-      { art: '📣', title: 'Good tidings of great joy', text: 'And the angel said unto them, Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people. For unto you is born this day in the city of David a Saviour, which is Christ the Lord.', ref: 'Luke 2:10–11' },
-      { art: '🎶', title: 'Glory to God', text: 'And suddenly there was with the angel a multitude of the heavenly host praising God, and saying, Glory to God in the highest, and on earth peace, good will toward men.', ref: 'Luke 2:13–14' }
-    ], () => {
+    const depart=()=>{
       SHEP.host.forEach((h) => { h.visible = true; });
       SHEP.hostT = api.time;
       SHEP.gateZone.show(true);
       api.toast('🏃 "Let us now go even unto Bethlehem" (Luke 2:15)! Hurry down the hill to the town.', 4500);
-    });
+    };
+    if(SHEP.live&&api.storyPart('hillside',depart))return;
+    api.story([
+      { art: '✨', title: 'The glory of the Lord', text: 'And, lo, the angel of the Lord came upon them, and the glory of the Lord shone round about them: and they were sore afraid.', ref: 'Luke 2:9' },
+      { art: '📣', title: 'Good tidings of great joy', text: 'And the angel said unto them, Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people. For unto you is born this day in the city of David a Saviour, which is Christ the Lord.', ref: 'Luke 2:10–11' },
+      { art: '🎶', title: 'Glory to God', text: 'And suddenly there was with the angel a multitude of the heavenly host praising God, and saying, Glory to God in the highest, and on earth peace, good will toward men.', ref: 'Luke 2:13–14' }
+    ],depart);
   },
 
   update(api, dt) {
@@ -261,7 +304,7 @@ const LEVEL = {
       const s = SHEP.sheep.filter((f) => f.state === 'idle').sort((a, b) => Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(b.pos.x - cx, b.pos.z - cz))[0];
       return s ? [s.pos.x, s.pos.y + 1.5, s.pos.z] : [fx, 1.5, fz];
     }
-    if (!api.taskDone('town')) return [SHEP.GATE[0], 1.5, SHEP.GATE[1]];
+    if (!SHEP.entered&&!api.taskDone('town')) return [SHEP.GATE[0], 1.5, SHEP.GATE[1]];
     return [SHEP.STABLE[0], 1.5, SHEP.STABLE[1] + 1];
   },
 
@@ -272,6 +315,11 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !SHEP.told) {
         SHEP.told = true;
+        if(SHEP.live){
+          api.story([{art:'🎶',title:'Back to the hills',text:'And the shepherds returned, glorifying and praising God for all the things that they had heard and seen, as it was told unto them.',ref:'Luke 2:20'}],
+            ()=>{SHEP.endT=api.time;api.sfx('win');});
+          return false;
+        }
         api.story([
           { art: '🌾', title: 'Lying in a manger', text: 'And they came with haste, and found Mary, and Joseph, and the babe lying in a manger.', ref: 'Luke 2:16' },
           { art: '💛', title: 'The promised Saviour', text: 'God\'s own Son was born as a little baby. He is the Saviour God promised long ago, in the garden and through Isaiah. We don\'t show Him in our game, but the shepherds saw Him with their own eyes.' },

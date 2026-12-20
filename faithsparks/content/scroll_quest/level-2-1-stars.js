@@ -253,7 +253,7 @@ const LEVEL = {
     STARS.conversation=api.conversation({person:helper,speaker:'Camp helper',label:'Ask about the journey',clue(){
       if(!api.taskDone('pack')){const held=api.players().some(p=>STARS.bundles.includes(p.holding)),b=STARS.bundles.find(b=>!b.delivered&&!b.holder);return {text:'God called Abram to leave Haran. These bundles are for the journey.',at:held?[0,2,31]:b?[b.x,b.y+1,b.z]:[0,2,31]};}
       if(!api.taskDone('flock'))return {text:'Cross between the glowing posts. Ring the bell there for any animals left behind.',at:[STARS.FORD,1,0]};
-      return {text:'Abram trusted God. Meet him at the new camp.',at:[STARS.ALTAR[0],1,STARS.ALTAR[1]]};
+      return {text:STARS.cast?'Raise the first tent together in a gold ring.':'Abram trusted God. Meet him at the new camp.',at:[STARS.ALTAR[0],1,STARS.ALTAR[1]]};
     }});
     const travelAbram=person(0x7c2d12,0xf5f5f4,1,{age:'elder',beard:true,cane:true});travelAbram.position.set(-4.8,api.terrain(-4.8,32.8),32.8);api.add(travelAbram);STARS.travelAbram=travelAbram;
     STARS.travelConversation=api.conversation({person:travelAbram,speaker:'Abram',label:'Ask Abram about God’s call',clue(){
@@ -278,9 +278,26 @@ const LEVEL = {
 
   },
 
+  onPlay(api){
+    if(!window.SQJourney||LEVEL.excursion)return;
+    STARS.travelAbram.visible=false;
+    STARS.travelConversation.remove();
+    STARS.cast=api.storyCast([
+      {name:'Abram',robe:0x7c2d12,scarf:0xf5f5f4,look:{age:'elder',beard:true}},
+      {name:'Sarai',robe:0x1e40af,scarf:0xfde68a,look:{beard:false}},
+      {name:'Lot',robe:0x4b703b,scarf:0xf7c767},
+      {name:'Traveler',robe:0x795397,scarf:0xf3d39c}
+    ],{allowSwap:true,
+      companion:(i,p)=>i===1?[p.pos.x+1.15,p.pos.z+.85]:null,
+      pose:(i,p)=>p.holding?{grip:[[-.32,.82,.53],[.32,.82,.53]]}:{}
+    });
+  },
+  afterEpisode(){
+    STARS.cast?.end();STARS.cast=null;
+  },
   update(api, dt) {
-    STARS.travelAbram.visible=!api.taskDone('pack');
-    STARS.abram.visible=STARS.sarai.visible=api.taskDone('flock');
+    STARS.travelAbram.visible=!STARS.cast&&!api.taskDone('pack');
+    STARS.abram.visible=STARS.sarai.visible=!STARS.cast&&api.taskDone('flock');
     starsPeople(api,dt);
     if(STARS.entry&&!STARS.entry.done&&api.players().some(p=>p.pos.z<41)){STARS.entry.done=true;api.checkpoint({x:0,z:39,label:'Haran camp'});}
     if (!STARS.packed && api.taskDone('pack')) {
@@ -293,8 +310,13 @@ const LEVEL = {
       api.toast('🐑 Cross between the glowing posts. Ring for the animals left behind.', 4000);
     }
     if(window.SQJourney&&STARS.packed&&!STARS.crossed){
-      const leader=api.activePlayers().find(p=>p.pos.z<24);
-      if(leader)for(const f of STARS.flock)if(f.state==='idle'){f.state='follow';f.leader=leader;f.joyT=api.time;}
+      // When siblings split up, the one crossing the ford can bring stragglers.
+      const leader=api.activePlayers().filter(p=>!p.bubble&&p.pos.z<24).sort((a,b)=>a.pos.z-b.pos.z)[0];
+      if(leader)for(const f of STARS.flock){
+        const behind=f.state==='follow'&&(!f.leader?.joined||f.leader.bubble||
+          (leader.pos.z<-3&&f.leader.pos.z>3)||(leader.pos.z<-29&&f.leader.pos.z>-22));
+        if(f.state==='idle'||behind){f.state='follow';f.leader=leader;f.joyT=api.time;}
+      }
       if(leader&&leader.pos.z<1&&!STARS.entered){
         STARS.entered=true;api.toast('Abram and Sarai came into Canaan with Lot and their household. Cross the ford!',3600);
       }
@@ -596,10 +618,11 @@ function starsWork(api){
   if(s.packed&&!s.crossed){
     const idle=s.flock.filter(f=>f.state==='idle').length;
     if(s.bell.ready()&&ps.some(p=>p.pos.z<15))hint='Bell by the ford · '+idle+' waiting';
-    else if(idle)hint='Call the flock · '+idle+' waiting';
+    else if(idle)hint=s.cast?'Walk toward the glowing posts. The flock follows.':'Call the flock · '+idle+' waiting';
     else if(ps.some(p=>p.pos.z<-17&&p.pos.z>-30))hint='Go around the stone to the pen';
     else hint='Lead the flock to the pen';
   }else if(s.crossed&&!api.taskDone('camp')){
+    if(s.cast)hint='Use Action in one tent ring. Stay while the tent rises.';
     const paused=s.tentZones.some(z=>!z.done&&z.progress>0&&!Object.keys(z.workers).length);
     if(paused)hint='Return to the ring to keep building';
   }

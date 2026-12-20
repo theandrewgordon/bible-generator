@@ -53,7 +53,7 @@ const LEVEL = {
 
   introStory: [
     { art: '🕊️', text: 'And the dove came in to him in the evening; and, lo, in her mouth was an olive leaf pluckt off: so Noah knew that the waters were abated from off the earth.', ref: 'Genesis 8:11' },
-    { art: '⛰️', title: 'Out of the Ark!', text: 'The flood is over! Climb down the windy mountain, light the seven rainbow crystals, and build an altar to thank God.' }
+    { art: '⛰️', title: 'Out of the Ark!', text: window.SQJourney ? 'The flood is over! Come down the mountain with Noah’s family. The crystals are optional.' : 'The flood is over! Climb down the windy mountain, light the seven rainbow crystals, and build an altar to thank God.' }
   ],
 
   tasks: [
@@ -190,7 +190,24 @@ const LEVEL = {
       s.rotation.y=i*.67;s.visible=false;s.castShadow=s.receiveShadow=true;api.add(s);
       pile.push(s);
     }
-    [[-6, -12, false], [2, -8, false], [7, -30, true]].forEach(([x, z, heavy]) => {
+    RAIN.chapter = !!window.SQJourney && !LEVEL.excursion;
+    if (RAIN.chapter) {
+      RAIN.buildZone = api.zone({
+        x: ax, z: az, r: 3.4, time: 1.8, hidden: true,
+        action: 'Build the altar', working: 'Stacking stones',
+        onDone(helpers) {
+          pile.forEach(m => m.visible = true);
+          helpers.forEach(p => api.servant(p, 4, 'for helping at the altar!'));
+          api.sfx('build');
+          api.task('altar');
+          api.story([{ art: '🪨', title: 'Noah gives thanks · Genesis 8:20',
+            text: 'Noah built an altar to the LORD. He offered burnt offerings from every kind of clean animal and clean bird.' }], () => {});
+        }
+      });
+      RAIN.pile = pile;
+    }
+    const stones = RAIN.chapter ? [[-6, -12, false]] : [[-6, -12, false], [2, -8, false], [7, -30, true]];
+    stones.forEach(([x, z, heavy]) => {
       const rock = new T.Mesh(new T.DodecahedronGeometry(heavy ? 0.75 : 0.5, 0), api.mat(heavy ? 0x6b7280 : 0x9ca3af));
       rock.castShadow = true;
       const g = new T.Group(); g.add(rock);
@@ -198,6 +215,13 @@ const LEVEL = {
         x, z, mesh: g, heavy, name: 'altar stone', to: 'the altar',
         deliverTo: { x: ax, z: az, r: 3.2 },
         onDeliver(p) {
+          if (RAIN.chapter) {
+            pile[0].visible = true;
+            RAIN.buildZone.show(true);
+            api.sfx('build');
+            api.toast('Use Action in the ring to build the altar together.', 3300);
+            return;
+          }
           api.task('altar');
           pile[api.taskCount('altar') - 1].visible = true;
           api.servant(p, 8, 'for building the altar!');
@@ -296,11 +320,22 @@ const LEVEL = {
     const [ax, az] = RAIN.ALTAR, spots = [[-1.4, -43], [1.6, -43.2], [-5.6, -42.6], [5.2, -42.6], [-6.2, -36.4], [6.2, -36.6], [-7.4, -39.6], [7.4, -39.8]];
     RAIN.family = look.map(([robe, scarf, o], i) => { const [x, z] = spots[i], m = api.storyPerson(robe, scarf, 1, o); m.position.set(ax + x, api.terrain(ax + x, az + z - az), z); m.rotation.y = Math.atan2(ax - (ax + x), az - z); api.add(m); return m; });
     RAIN.noah = RAIN.family[0];
+    RAIN.seats = [0, 1, 2, 6];
+    RAIN.parts = ['Noah', 'Noah’s wife', 'Shem', 'Japheth'].map((name, i) => {
+      const [robe, scarf, style] = look[RAIN.seats[i]];
+      return { name, robe, scarf, look: { beard: false, ...style, staff: false } };
+    });
     // one of Noah's sons on the mountaintop knows the way down (optional; just for our game)
     const son = api.storyPerson(0x4b6b8a, 0xe7dcc4, 1, { beard: true }); son.position.set(1.8, RAIN.TOP, 43.4); son.rotation.y = -2.6; api.add(son); RAIN.son = son;
     RAIN.sonTalk = api.conversation({
       person: son, speaker: 'Shem, Noah\'s son', label: 'Talk with Shem',
       clue(api) {
+        if (RAIN.chapter) {
+          const stone = RAIN.stones[0];
+          return stone.delivered || stone.holder
+            ? { text: 'Join my family at the altar. Use Action in the ring.', at: [ax, 1, az] }
+            : { text: 'Follow the ridge down. Bring one stone to the altar. The crystals are for fun!', at: [stone.x, stone.y + 1, stone.z] };
+        }
         const c = RAIN.crystals.find((x) => !x.lit);
         if (c) return { text: 'Down the windy ridge to the valley! Stand by each crystal to light it. Hold steady when the wind blows.', at: [c.x, c.y + 1, c.z] };
         const st = RAIN.stones.find((x) => !x.delivered && !x.holder);
@@ -310,7 +345,23 @@ const LEVEL = {
     });
   },
 
+  onPlay(api) {
+    if (!RAIN.chapter) return;
+    RAIN.cast = api.storyCast(RAIN.parts, {
+      allowSwap: true,
+      pose: (i,p) => p.holding ? { grip: [[-.32,.83,.55],[.32,.83,.55]] } : {}
+    });
+  },
+
   _poses(api, dt) {
+    if (RAIN.cast) {
+      const onPeak = api.activePlayers().some(p => p.pos.z > 20);
+      RAIN.son.visible = onPeak && !RAIN.cast.actors[2].player;
+      RAIN.seats.forEach((index, i) => {
+        RAIN.family[index].visible = !RAIN.cast.actors[i].player && !(index === 2 && RAIN.son.visible);
+      });
+      if (RAIN.buildZone.progress > .45) RAIN.pile[1].visible = true;
+    }
     const t = api.time, built = api.taskDone('altar'), bow = RAIN.rainbowShown;
     (RAIN.family || []).forEach((m, i) => {
       api.posePerson(m, { dt, expression: bow ? 'wonder' : 'calm', cheer: bow && i > 1 && t % 6 < 2, headPitch: bow ? -0.35 : 0 });
@@ -376,7 +427,7 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
-    if (ps.some((p) => p.holding)) return [RAIN.ALTAR[0], api.terrain(RAIN.ALTAR[0], RAIN.ALTAR[1]) + 1, RAIN.ALTAR[1]];
+    if (RAIN.buildZone?.visible || ps.some((p) => p.holding)) return [RAIN.ALTAR[0], api.terrain(RAIN.ALTAR[0], RAIN.ALTAR[1]) + 1, RAIN.ALTAR[1]];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length;
     const cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const todo = [];
@@ -396,13 +447,21 @@ const LEVEL = {
     message: '🌈 Everyone gather at the altar to thank God!',
     beacon: [0, 3, -38],
     inZone(p) { return Math.hypot(p.pos.x - RAIN.ALTAR[0], p.pos.z - RAIN.ALTAR[1]) < 6; },
+    onStart() {
+      if (!RAIN.cast) return;
+      RAIN.cast.end();
+      RAIN.cast = null;
+      RAIN.son.visible = false;
+      RAIN.family.forEach(m => m.visible = true);
+    },
     onUpdate(api, t) {
       if(!RAIN.gathered){
         RAIN.gathered=true;
         api.finishCaption(false,false);
         Object.assign(RAIN.altarView,{back:17.2,height:6.3,pull:.5});
       }
-      if (t > 0.5 && !RAIN.rainbowShown) { RAIN.rainbowShown = true; api.sfx('fanfare'); }   // God sets His bow in the cloud
+      if (t > 0.5 && !RAIN.rainbowShown) { RAIN.rainbowShown = true; api.sfx('fanfare');
+        RAIN.family.forEach(m => m.rotation.y = Math.atan2(-m.position.x, -55 - m.position.z)); }   // God sets His bow in the cloud
       if (t > 2.5 && !RAIN.saidPromise) {
         RAIN.saidPromise = true;
         api.sfx('win');

@@ -38,10 +38,9 @@ episode('2-1','camp','Genesis 15:1–6',
 scripts['2-1'].opening={passage:'Genesis 12:1–5',steps:[
  {place:'town',role:'Abram',kind:'walk',object:'house',action:'Leave the family home',text:'The LORD told Abram to leave his country. He would show Abram where to go and bless all families through him.'}
 ]};
-episode('2-4','altar','Genesis 22:5–14',
- 'hill|Isaac|carry|wood|Carry the wood up the hill|The servants stayed behind. Isaac asked his father where the lamb was. Abraham said God would provide.',
- 'hill|Abraham|walk|altar|Stand beside Isaac|Abraham bound Isaac and raised the knife. The angel of the LORD stopped him.',
- 'hill|Abraham|seek|ram|Look for the ram in the thicket|Abraham offered the ram in place of his son. Isaac lived.');
+episode('2-4','altar','Genesis 22:13–14',
+ 'hill|Isaac|ramInstead|ram|Look beside the thicket|Abraham looked up. A ram was caught by its horns in the thicket.',
+ 'hill|Abraham|nameMountain|altar|Name this place|Abraham named the place to remember what the LORD had done.');
 episode('2-2','start','Genesis 24:1–16',
  'desert|Abraham’s servant|wellPrayer|well|Stop outside the city|Abraham sent his servant to his relatives to find a wife for Isaac. If she would not come, the servant was free of his oath. (Retold)');
 episode('2-3','whole',"Genesis 28:10–22",
@@ -51,10 +50,10 @@ episode('2-3','whole',"Genesis 28:10–22",
  "night|Jacob|hush|star|Listen to the promise|The LORD promised Jacob land and descendants. All families would be blessed through them. God would stay with him and bring him back.",
  "dawn|Jacob|raise|rock|Stand up the same stone|Jacob woke in awe. He set up the stone as a pillar, poured oil on it and named the place Bethel, the house of God.",
  "garden|Family|pages|scroll|Jump onto the open Bible|Land on the highest page to finish together. You can explore the original landscape after this story.");
-episode('2-5','start','Genesis 41:14–36',
+episode('2-5','start','Genesis 41:14–44',
  'palace|Joseph|signal|grain|Pair the two dream patterns|Pharaoh saw seven thin cows devour seven healthy ones. Then seven thin ears swallowed seven good ears.',
  'palace|Joseph|walk|king|Explain both dreams to Pharaoh|Joseph said God gave the answer. Seven years of plenty would be followed by seven years of famine.',
- 'desert|Joseph|build|store|Open the storehouses for grain|Pharaoh put Joseph in charge of preparing Egypt for the famine.');
+ 'palace|Joseph|signet|store|Receive Pharaoh’s ring|Pharaoh put Joseph in charge of Egypt. He gave Joseph his signet ring, fine linen and a gold chain.');
 episode('2-6','brothers','Genesis 44–45',
  'desert|Judah|seek|cup|Look in Benjamin’s sack|Joseph’s steward found the silver cup. Would the brothers abandon Benjamin as they once abandoned Joseph?',
  'palace|Judah|walk|king|Offer to stay in his place|Judah begged to be the servant instead. He could not bear to bring his father more grief.',
@@ -87,7 +86,7 @@ episode('3-6','route','Exodus 19:16–20',
  'night|Moses|thirdDay|tent|Lead the people out of camp|On the third morning there was thunder and lightning. A thick cloud covered Sinai. The people trembled.');
 episode('3-7','gifts','Exodus 36:1–7; 40:34–38',
  'desert|Bezalel|build|cloth|Weave the curtain|God gave the workers skill. The people brought more than enough material.',
- 'desert|Aholiab|walk|tent|Tell Moses there is enough|Moses told the people to stop bringing gifts. The workers could finish the tabernacle.');
+ 'desert|Aholiab|campCall|tent|Tell Moses there is enough|The skilled workers left their work to speak to Moses. In our game, carry his reply across camp.');
 episode('3-8','start','Joshua 2:15–21; 6:22–25',
  'town|Rahab|lift|window|Lower the spies by a rope|Rahab helped the two spies escape from her house on the wall.',
  'town|Rahab|mark|window|Tie the scarlet cord|The spies hid in the hills for three days. Rahab tied the cord in the window. After Israel crossed the Jordan, her family needed to stay inside.');
@@ -397,7 +396,8 @@ scripts['5-6'].steps[4].roles=['Darius','Daniel'];
 scripts['5-6'].steps[3].text='Darius could not eat or sleep. All night the entrance was sealed. What was happening below?';
 scripts['5-6'].steps[4].text='At dawn Darius hurried to the den. In anguish he called down. Had the living God been able to rescue Daniel?';
 scripts['5-6'].steps[5].roles=['Daniel','Royal attendant 1','Royal attendant 2','Royal attendant 3'];
-scripts['5-6'].steps[5].text='Daniel was lifted out without a wound. He trusted God. Darius had the accusers and their families thrown to the lions. They died. He commanded reverence for Daniel’s God.';
+scripts['5-6'].steps[5].closing='Darius had the accusers and their families thrown to the lions. They died. He commanded reverence for Daniel’s God.';
+scripts['5-6'].steps[5].text='Daniel was lifted out without a wound. He trusted God. '+scripts['5-6'].steps[5].closing;
 scripts['3-3'].intro='The LORD warned Moses. At midnight Egypt’s firstborn would die. He told Israel how to keep the Passover. (Exodus 11–12)';
 scripts['3-3'].steps=[
  sceneLine('night',familyNight,'hyssop','Mark the doorway','Each household killed a Passover lamb. Moses told the elders to dip hyssop in the blood. No one was to go outside until morning.'),
@@ -416,7 +416,7 @@ supper[5].text='Jesus commanded them to love each other as He loved them. After 
 // A second child can take the receiving end of a pass, or set up the next stop.
 const restKinds=['echo','third','toEli','call','listenFor','hush'];
 for(const step of scripts['4-2'].steps)if(restKinds.includes(step.kind))step.roles=['Samuel','Eli'];
-for(const step of scripts['7-3'].steps)step.roles=tableFriends;
+for(const step of scripts['7-3'].steps)step.roles=step.kind==='betrayal'?['Peter','Beloved disciple','Disciple 1','Disciple 2']:tableFriends;
 scripts['4-2'].steps[1]=sceneLine('night',['Samuel','Eli'],'answerEli','Run across to Eli','Samuel thought Eli needed him. He ran to the old priest.');
 scripts['4-2'].steps[3]=sceneLine('night',['Samuel','Eli'],'understand','Listen for the third call','Again Samuel heard his name. This time Eli understood who was calling.');
 scripts['4-2'].steps[4].text='The LORD called Samuel twice by name. Samuel listened. God would judge Eli’s house. Eli knew his sons were doing evil and had not stopped them.';
@@ -489,7 +489,8 @@ scripts['8-1'].steps.splice(1,1,
 scripts['8-1'].passage='Acts 1–2';
 insertPart('8-1','sermon','Acts 2:14–47',
  sceneLine('town',['Peter','John','James','Andrew'],'sermon','Stand with the eleven','Some mocked the speakers. Peter stood with the eleven. This was what the prophet Joel had foretold.'),
- sceneLine('river',four('Listener'),'hearts','Answer the good news','The people were cut to the heart. They asked the apostles what to do.'));
+ sceneLine('town',['Listener','Peter','Listener from Crete','Listener from Arabia'],'askPeter','Go up to Peter','The people were cut to the heart. They turned to Peter and the other apostles.'),
+ sceneLine('river',four('Listener'),'hearts','Answer the good news','Those who accepted the message were baptized. What had Peter told them?'));
 scripts['5-4'].steps=[
  sceneLine('palace',vision,'threshold','Hear the voices','In the year King Uzziah died, Isaiah saw the Lord on a high throne. The train of his robe filled the temple.'),
  sceneLine('palace',vision,'coal','Listen to the call','Isaiah feared he would die. His lips were unclean and so were the lips of his people.')];
@@ -529,7 +530,9 @@ insertPart('3-6','renewal','Exodus 20:18–21 • 24:12–18 • 32–34',
  sceneLine('hill',['Moses','Joshua'],'broken','Come down the mountain','God gave Moses two tablets. While Moses was away the people demanded gods. Aaron made a gold calf. The LORD told Moses. Moses pleaded for the people.'),
  sceneLine('hill',['Moses'],'tablets','Return with two new stones','Moses destroyed the idol. About three thousand men died by the swords of the Levites. Moses begged for forgiveness. The LORD also sent a plague.'));
 insertPart('8-7','silver','Acts 19:23–32',
- sceneLine('town',['Witness 1','Witness 2','Witness 3','Witness 4'],'silver','Find the source of the uproar','Demetrius made silver shrines of Diana. He gathered the craftsmen whose living depended on that trade.'));
+ sceneLine('town',['Witness 1','Witness 2','Witness 3','Witness 4'],'silver','Find the source of the uproar','Later, Demetrius gathered the craftsmen. They earned their living making silver shrines of Diana.'));
+insertPart('8-7','keepOut','Acts 19:29–31',
+ sceneLine('town',['Disciple','Paul','Disciple 2','Disciple 3'],'warnPaul','Meet Paul outside','Gaius and Aristarchus had been dragged into the theater. Paul wanted to go in to the crowd.'));
 scripts['8-7'].steps=[
  sceneLine('town',['Gaius','Aristarchus'],'uproar','Stay together in the theater','The crowd seized Gaius and Aristarchus. The disciples would not let Paul enter. Most of the crowd did not know why they had gathered.'),
  sceneLine('town',['Town clerk','Gaius','Aristarchus'],'hearing','Quiet the assembly','For about two hours the crowd shouted praise to Diana. The town clerk finally got their attention.')];
@@ -567,6 +570,8 @@ link('6-1','A child promised','Luke 1:26–38 • Matthew 1:18–25 • Luke 2:1
  sceneLine('hill',household,'bethlehemRoad','Follow the road to Bethlehem','Caesar Augustus ordered a registration. Joseph belonged to David’s family. He went from Nazareth to David’s town with Mary.'),
  sceneLine('town',household,'guestRoom','Find the manger','Bethlehem was busy. While they were there, the time came for Mary to give birth.'));
 scripts['6-1'].intro='Nearby, shepherds were watching their sheep at night. They did not yet know who had been born.';
+insertPart('6-1','hillside','Luke 2:8–15',
+ sceneLine('night',four('Shepherd'),'bethlehemWatch','Stand watch','An angel of the Lord appeared. The glory of the Lord shone around the shepherds. They were terrified.'));
 scripts['6-1'].steps[0]=sceneLine('night',four('Shepherd'),'seeChild','Find the sign','The angel had given the shepherds a sign. Could they find the baby wrapped in cloths and lying in a manger?');
 const passion=scripts['7-4'];
 passion.steps.splice(2,0,
@@ -586,7 +591,9 @@ insertPart('3-9','fields','Exodus 8:16–9:12',
  sceneLine('palace',four('Witness'),'boils','Listen in the court','Moses scattered ashes into the air before Pharaoh. Painful boils broke out on people and animals.'));
 insertPart('3-9','locusts','Exodus 9:33–10:29',
  sceneLine('field',four('Witness'),'locustWind','Cross the ruined fields','As soon as the hail stopped, Pharaoh broke his promise. An east wind blew all day and all night.'),
- sceneLine('dark',four('Israelite'),'darkDays','Look toward the houses','Pharaoh still refused. Moses stretched his hand toward heaven. A darkness people could feel covered Egypt.'));
+ sceneLine('palace',['Moses','Aaron','Egyptian 1','Egyptian 2'],'locustPlea','Run to Pharaoh','Pharaoh hurriedly called for Moses and Aaron. In our game, jump the low swarms together on the way out.'),
+ sceneLine('dark',four('Israelite'),'darkDays','Look toward the houses','Pharaoh still refused. Moses stretched his hand toward heaven. A darkness people could feel covered Egypt.'),
+ sceneLine('palace',['Moses','Israelite 1','Israelite 2','Israelite 3'],'lastAudience','Face Pharaoh','Pharaoh called for Moses. The gate and the animals show his offer in our game.'));
 chapter('8-14','start','Acts 6:8–7:50','Stephen was one of the seven. He did great signs among the people. Some opposed him but could not answer the wisdom the Spirit gave him.',
  sceneLine('town',telling('Stephen'),'council','Stand before the council','Men stirred up the people and seized Stephen. False witnesses accused him of speaking against the temple and the law.'),
  sceneLine('night',telling('Abraham'),'memoryStars','Leave your country','Stephen began with Abraham. God called him before there was a temple in Jerusalem.'),
@@ -616,6 +623,8 @@ const stars=scripts['2-1'];
 stars.passage='Genesis 15, 17–18, 21:1–7';
 stars.steps.push(sceneLine('camp',['Sarah','Abraham','Reader 1','Reader 2'],'tentDoor','Listen by the tent','God gave Abram and Sarai new names, Abraham and Sarah. Three visitors came in the heat of the day. Abraham hurried to offer them food.'),
  sceneLine('dawn',['Sarah','Abraham','Reader 1','Reader 2'],'isaacBorn','Hear Sarah’s laughter','At the very time God had promised, Sarah gave birth. Abraham was a hundred years old.'));
+insertPart('2-4','ascent','Genesis 22:5–8',
+ sceneLine('hill',['Isaac','Abraham'],'whereLamb','Walk with your father','The servants waited with the donkey. Isaac carried the wood. Abraham took the fire and a knife. They went on together. (Retold)'));
 insertPart('2-2','drink','Genesis 24:15–21',
  sceneLine('desert',['Rebekah','Abraham’s servant','Young woman 1','Young woman 2'],'lowerPitcher','Draw water from the well','Before the servant finished praying, Rebekah came with her jar. He ran to meet her as she came up. (Retold)'));
 insertPart('2-2','family','Genesis 24:22–33',
@@ -701,7 +710,9 @@ scripts['1-5'].steps.splice(1,1,
 insertPart('1-5','scatterRoads','Genesis 11:8–9',scene('roadsApart','hill',four('Traveler'),'See the roads divide','The LORD scattered them across the earth. The place was called Babel because he confused their language there.'));
 const shipCrew=['Paul','Sailor','Soldier','Passenger'];
 scripts['8-8'].steps[1]=scene('driftingBoat','sea',shipCrew,'Watch the ropes','Some sailors lowered the little boat, pretending to put out anchors from the bow. They meant to escape. Paul warned the centurion and soldiers that the sailors must stay aboard.');
-scripts['8-8'].steps[2].roles=shipCrew;
+scripts['8-8'].steps[2]=scene('breadAtSea','sea',shipCrew,'Break bread','Fourteen days had passed. Paul urged the 276 aboard to eat. He told them none would lose a hair from their head.');
+insertPart('8-8','malta','Acts 28:1–6',
+ scene('islandFire','desert',['Paul','Islander 1','Islander 2','Islander 3'],'Warm up on Malta','The islanders welcomed everyone with a fire in the cold rain. A viper came out of the hot sticks and fastened on Paul’s hand.'));
 scripts['8-8'].steps.splice(2,0,scene('crewWatch','sea',shipCrew,'Choose a lantern','Just for our game, take different posts to steady the crew. Stay by any lantern or tap Action. One player can finish.'));
 insertPart('8-8','breakers','Acts 27:39–44',
  scene('centurion','sea',shipCrew,'Listen above the surf','The stern broke apart. The soldiers planned to kill the prisoners so none would swim away. The centurion wanted to save Paul.'),
@@ -766,6 +777,10 @@ scripts['1-5'].steps.push(passageRun('scaffold','town',four('Traveler'),'Descend
 insertPart('5-4','servant','Isaiah 53:5–8',
  scene('straying','hill',four('Scribe'),'Follow the line about the sheep','Isaiah described us as sheep going our own way. The LORD laid our sins on His servant. Our pictures illustrate the words.'),
  scene('silentLamb','dawn',four('Scribe'),'Read the next line','Isaiah pictured the suffering servant as a lamb led to slaughter. Though oppressed, he did not open his mouth.'));
+insertPart('7-1','payment','Luke 10:34–35 • A parable',
+ scene('twoDenarii','town',['Samaritan','Innkeeper','Helper 1','Helper 2'],'Meet the innkeeper','The Samaritan cared for the man at the inn. The next day he took out two denarii.'));
+insertPart('7-1','mercyAnswer','Luke 10:36–37',
+ scene('whichNeighbor','town',['Lawyer','Listener 1','Listener 2','Listener 3'],'Answer Jesus','Jesus asked which of the three was a neighbor to the man the robbers attacked.'));
 scripts['8-3'].steps.splice(1,0,scene('whichScroll','desert',['Ethiopian official','Philip','Reader 1','Reader 2'],'Find the words from Isaiah','The official read aloud. He was led like a sheep to the slaughter. Like a lamb before its shearer, he was silent.'));
 insertPart('8-3','water','Acts 8:36–40',
  scene('haltCart','river',['Ethiopian official','Philip','Reader 1','Reader 2'],'Stop the chariot','The official asked to be baptized. Philip answered that he could if he believed with all his heart.'),
@@ -781,6 +796,8 @@ scripts['7-4'].steps.find(s=>s.action==='Hear Pilate’s decision').text='Jesus 
 const letterPrompts=['Return to your first love','Be faithful through suffering','Hold to the truth','Hold fast until I come','Wake up and repent','Hold on to what you have','Listen for the knock'];
 letterPrompts.forEach((t,i)=>acts['8-10']['letter'+i].steps[0].action=t);
 const portraits={
+  'Isaac':[0x1d4ed8,0xfde68a,0xb47950],'Abraham':[0x7c2d12,0xf5f5f4,0xa5623b],
+  'Abram':[0x7c2d12,0xf5f5f4,0xa5623b],'Sarai':[0x1e40af,0xfde68a,0xa26442],
   'Ethiopian official':[0x6d28d9,0xfacc15,0x6b3f22],
   'Aaron':[0x436581,0xfed891,0xaa693d],
   'Elijah':[0x79452c,0x8a7250,0xa36540],'Widow':[0x6b3d7b,0xe7e5d3,0xb5794e],
@@ -809,11 +826,14 @@ function resurrectionMemory(name){
 }
 // A short epilogue or a change in the action, never a collectible prerequisite.
 const addBeat=(id,kind,place,roles,action,text)=>scripts[id].steps.push(scene(kind,place,roles,action,text));
-addBeat('1-4','openArk','hill',['Noah','Son','Daughter-in-law','Wife'],'Wait for the command to leave','The land dried. God told Noah to come out with his family and bring out all the living creatures.');
+addBeat('1-4','openArk','hill',ark,'Wait for the command to leave','The land dried. God told Noah to come out with his family and bring out all the living creatures.');
 acts['1-3'].before.steps.push(scene('generations','hill',onlookers,'Follow the generations','Many generations passed from Adam to Noah. The earth filled with violence. Noah walked with God.'));
 acts['2-5'].before.steps.push(scene('cupRemember','palace',['Cupbearer','Attendant 1','Attendant 2','Attendant 3'],'Remember the prisoner','Two years later Pharaoh dreamed. The cupbearer finally remembered the young Hebrew who had explained his dream.'));
 scripts['2-5'].intro='Joseph was brought from prison. He told Pharaoh that God would give the answer.';
-addBeat('2-5','twoSeasons','desert',four('Steward'),'See seven years pass','In the good years Joseph stored grain. Then the seven years of famine began. See what changed in the same storehouse.');
+insertPart('2-5','seasons','Genesis 41:46–55',
+ scene('twoSeasons','desert',['Joseph','Grain keeper','Helper 1','Helper 2'],'See seven years pass','Joseph stored so much grain that he stopped counting. Watch the fields when the good years end.'));
+insertPart('2-5','sale','Genesis 41:56–57',
+ scene('buyGrain','town',['Joseph','Buyer','Traveler 1','Traveler 2'],'Meet the buyer','The famine spread. People from many lands came to Egypt to buy grain from Joseph.'));
 scripts['3-2'].steps.splice(-2,0,scene('slowSpeech','hill',telling('Moses'),'Listen to the answer','Moses said he was slow of speech. The LORD asked who made the mouth and promised to teach him what to say.'));
 acts['4-1'].before.steps[2].heading='Ruth and Naomi · Ruth 1';
 acts['4-1'].before.steps[2].text='Another family in the days of the judges. Naomi lost her husband and both sons in Moab. She urged her daughters-in-law to go home. Ruth had a decision to make.';
@@ -827,6 +847,7 @@ for(const beat of scripts['6-2'].steps)beat.roles=beat.kind==='egyptStay'?['Mary
 scripts['6-2'].opening=part('Matthew 2:13–14',
  scene('nightWarning','night',['Joseph'],'Hear the warning','After the wise men left, an angel of the Lord appeared to Joseph in a dream. (Retold)'));
 scripts['6-2'].steps.unshift(passageRun('olive','night',['Joseph','Mary','Reader 1','Reader 2'],'Leave under cover of night','Joseph took the child and His mother in the night. Our path through the trees imagines their escape from Herod.','tent'));
+scripts['6-1'].steps.splice(1,1);
 addBeat('6-1','newsDoor','town',four('Shepherd'),'Tell a listener','The shepherds spread the message about the child. In our game, tell a household what sign you found.');
 scripts['7-1'].steps[0].text='A man asked Jesus who his neighbor was. Jesus told about a traveler beaten and left half dead. A priest and a Levite each passed by on the other side.';
 addBeat('8-2','missingName','town',four('Helper'),'Compare two lists','In our game one door is missing from the list. The Greek-speaking widows had been overlooked in the daily distribution.');
@@ -861,12 +882,16 @@ function costume(name,i){
  const female=/^Eve$|^Rhoda$|Rebekah|Widow|Abigail|Esther|sister|daughter|mother|Mary|Joanna|Woman|Rahab|Miriam|wife|Daughter|Mother|Ruth|Attendant|Martha|Naomi|Orpah|Leah|Rachel|Sarah|Sarai|Nurse|Young woman/.test(name);
  const child=['Boy','Son','Daughter'].includes(name);
  const signature=portraits[name==='Simon Peter'?'Peter':name];
- if(signature)return {name,robe:signature[0],scarf:signature[1],look:{skin:signature[2],beard:!female,age:name==='Moses'||name==='Elijah'||name==='Eli'?'elder':undefined}};
+ if(signature)return {name,robe:signature[0],scarf:signature[1],look:{skin:signature[2],beard:!female,age:name==='Abram'||name==='Abraham'||name==='Moses'||name==='Elijah'||name==='Eli'?'elder':undefined}};
  return {name,robe:[0x2873b6,0x9e3a46,0x476a32,0x7e478f][i],scarf:[0xffe6b4,0xf4b868,0xa3dfd4,0xd8b9ef][i],
    look:{beard:!female&&!child,skin:[0xb5794e,0x9f6442,0xc18d61,0x854831][i],age:child?'child':undefined}};
 }
 function gardenCast(api){
- return api.storyCast(garden.map(costume),{allowSwap:true,companion:(i,p)=>i===1?[p.pos.x+1.4,p.pos.z+.7]:null});
+ const lead=api.players().find(p=>p.storyName==='Adam');
+ return api.storyCast(garden.map(costume),{allowSwap:true,assign(i,party){
+   if(!party.includes(lead))return party[i];
+   return i===0?lead:party.find(p=>p!==lead);
+ },companion:(i,p)=>i===1?[p.pos.x+1.4,p.pos.z+.7]:null});
 }
 
 // A separate small stage keeps the world, checkpoint, timers and hero equipment intact.
@@ -1036,18 +1061,13 @@ function compose(q){
      const m=oval(-8+i%9*2,2.6+(i%5)*.54,-2,.1,.1,.1,white);m.visible=false;return m;
    });
  }
- if(tag==='2-4/1'){
-   const knife=box(3.6,2.32,-.4,.087,.83,.14,white);
-   q.motion.push(t=>knife.rotation.z=Math.min(1.5,t*.6));
-   direct('stop',2);lineUp(2,'wood');lineAt(2,gold);
- }
- if(tag==='2-4/2'||tag==='5-1/0'){
+ if(tag==='5-1/0'){
    focus.visible=false;
-   q.covers=lineUp(3,id==='2-4'?'reeds':'bowl');
-   q.hidden=id==='5-1'?0:1;
-   direct("find",(q.hidden-1)*3.5);
+   q.covers=lineUp(3,'bowl');
+   q.hidden=0;
+   direct('find',-3.5);
    q.covers.forEach((m,i)=>{m.position.z=.6;if(i===q.hidden)m.scale.setScalar(1.23);});
-   prop.visible=false;prop.position.set((q.hidden-1)*3.5,.83,-.1);
+   prop.visible=false;prop.position.set(-3.5,.83,-.1);
  }
  if(tag==='2-5/0'){
    for(let i=0;i<7;i++){
@@ -1466,6 +1486,12 @@ function stageEncounter(q){
    choir(11);start(pair(-2,'Stand before the crowd','Peter told them that Jesus had been crucified and killed.'),
      pulse(5,'Tell what the witnesses saw','God raised Jesus from the dead. The apostles were witnesses. God made this Jesus both Lord and Christ.'));
  }
+ if(k==='askPeter'){
+   if(!people[1])actor('Peter',2,0x1e3a8a);
+   start(point(.35,'Ask Peter','Men and brethren, what shall we do?'),
+     point(.35,'Hear Peter’s answer','Peter: Repent and be baptized, every one of you, in the name of Jesus Christ for the forgiveness of sins. You will receive the gift of the Holy Spirit.'),
+     pair(-5,'Tell the others','The promise is for you, your children, and all who are far off, as many as the Lord our God calls.'));
+ }
  if(k==='hearts'){
    water();choir(9,white);
    start(choice(5,['Buy a place','Repent and be baptized','Win a race'],'What did Peter tell them','Peter called them to repent and be baptized in Jesus Christ’s name for the forgiveness of sins. He promised the gift of the Holy Spirit.'),
@@ -1682,6 +1708,27 @@ function stageEncounter(q){
        point(2,'Tell him about Jesus','Philip began with this very passage and told him the good news about Jesus. Jesus died for our sins and rose again.'));
    }
  }
+ if(k==='twoDenarii'){
+   const desk=group(3,0,-1.3);
+   box(0,.77,0,3.8,.25,1.2,wood,desk);
+   for(const x of [-1.6,1.6])box(x,.38,0,.18,.76,.75,wood,desk);
+   if(people[1])people[1].x=3.6;
+   else actor('Innkeeper',3.6,0x166534);
+   const coins=[0,1].map(i=>post(0,.9,.4,.21,.08,gold));
+   coins.forEach(m=>m.rotation.x=Math.PI/2);
+   q.motion.push(()=>{
+     coins.forEach((m,i)=>{
+       const target=q.turn?2.62+i*.48:people[0].x+.28+i*.46;
+       m.position.x=q.turn?Math.min(target,m.position.x+q.delta*3):target;
+     });
+   });
+   start(point(1.65,'Give the two coins','Samaritan: Take care of him.'),
+     point(1.65,'Promise to return','Samaritan: When I return, I will repay you for anything extra you spend.'));
+ }
+ if(k==='whichNeighbor'){
+   actor('Jesus',-7,0xe7dfcd);
+   start(choice(0,['The priest','The Levite','The one who showed mercy'],'Who was his neighbor','Jesus told him to go and do the same.'));
+ }
  if(k==='haltCart'){
    water();
    const cart=group(-6,0,-1.5);
@@ -1808,12 +1855,28 @@ function stageEncounter(q){
    start(point(-5,'Remember the two dreams','The cupbearer told Pharaoh that both dreams in prison came true.'),
      point(5,'Tell Pharaoh where Joseph is','Pharaoh sent for Joseph. They hurried him out of the prison.'));
  }
+ if(k==='signet'){
+   actor('Pharaoh',4,0x7c3aed);
+   const seal=post(3.25,1,.4,.22,.1,gold);seal.rotation.x=Math.PI/2;
+   q.motion.push(()=>{if(q.turn)seal.position.x=people[0].x+.48;});
+   start(point(2.6,'Receive the ring','Only Pharaoh would have higher authority than Joseph.'),
+     point(-4,'Go out through Egypt','Joseph was thirty years old when he entered Pharaoh’s service.'));
+ }
+ if(k==='buyGrain'){
+   if(people[1])people[1].x=3.4;
+   else actor('Buyer',3.4,0x7c3aed);
+   const sack=draw('grain',-4,.7,.4);
+   sack.scale.setScalar(.55);
+   q.motion.push(()=>{if(q.turn)sack.position.x=q.turn>1?3:people[0].x+.57;});
+   start(point(-4,'Measure out grain','A traveler has come to buy food.'),
+     point(1.9,'Sell the grain','Joseph sold grain to the Egyptians and to people from other countries.'));
+ }
  if(k==='twoSeasons'){
    arch(0,wood);
    const rows=Array.from({length:14},(_,i)=>draw('grain',i%7*1.86-5.6,.3+Math.floor(i/7)*1.2,-2));
    q.motion.push(()=>rows.forEach((m,i)=>m.visible=q.turn===0||i<5));
    start(pair(-5,'Store grain in the good years','The seven years of plenty ended. People cried out for bread.',()=>scene.background.setHex(0xd5a16c)),
-     pair(5,'Open the stores in the famine','Joseph opened the storehouses. People came to buy food from many lands.'));
+     pair(5,'Hear Pharaoh’s answer','Pharaoh told the Egyptians to go to Joseph and do what he told them.'));
  }
  if(k==='slowSpeech'){
    draw('staff',-3,0,-1);
@@ -1894,6 +1957,24 @@ function stageEncounter(q){
    });
    start(point(3,'Cast the mantle over Elisha','Elisha left the oxen and ran after Elijah. He asked to kiss his father and mother goodbye.'),
      point(-3,'Walk on with Elisha','Elisha sacrificed his pair of oxen, cooked the meat with the plowing equipment and fed the people. Then he followed and served Elijah.',()=>{if(plowman)drift(plowman,-1);}));
+ }
+ if(k==='bethlehemWatch'){
+   for(const x of [-5,-3,4])animal(group(x,0,-2),'sheep');
+   angel(2);
+   const host=[-8,-6,-4,-2,0,4,6,8].map(x=>{
+     const messenger=angel(x);
+     messenger.scale.setScalar(.63);
+     messenger.position.z=-2.6;
+     return messenger;
+   });
+   q.motion.push(t=>host.forEach((m,i)=>{
+     m.visible=q.turn>=2;
+     m.position.y=3.1+.42*(i%2)+(S.gentleMotion?0:.09*Math.sin(t*2+i));
+   }));
+   start(point(-2,'Listen to the angel','Angel: Do not be afraid! Today in David’s city a Savior has been born for you. He is Christ the Lord.'),
+     point(1,'Listen for the sign','Angel: You will find a baby wrapped in cloths and lying in a manger.'),
+     point(1,'Hear the heavenly host','A multitude praised God. Glory to God in the highest, and on earth peace, good will toward men.'),
+     pair(5,'Go together to Bethlehem','The shepherds hurried to see what the Lord had told them.'));
  }
  if(k==='newsDoor'){
    draw('house',4,0,-2);const m=person('listener',5,0,-1,0x7f4365,true);
@@ -2180,9 +2261,42 @@ function stageEncounter(q){
    q.motion.push(t=>{boat.rotation.z=.23*Math.sin(t*2)*(1-q.meter);});
    start(station(-6,'Choose a post','Together you have traced what happened aboard the ship. Paul told them to take courage. No life would be lost.',null,'crew'));
  }
+ if(k==='breadAtSea'){
+   water();clouds(0x435069,4);
+   const loaf=draw('bread',-3,.85,.4);
+   const gathering=[1,3,5].map((x,i)=>person('sailor'+i,x,0,-1.4,[0x4c6643,0x864262,0x70502f][i]));
+   const pieces=gathering.map((m,i)=>draw('bread',1+2*i,.67,-.6));
+   pieces.forEach(m=>m.scale.setScalar(.52));
+   q.motion.push(()=>{
+     loaf.visible=q.turn<2;
+     if(q.turn===1)loaf.position.x=people[0].x+.5;
+     pieces.forEach(m=>m.visible=q.turn>=2);
+   });
+   start(point(-3,'Give thanks to God','Paul thanked God for the bread in front of them all.'),
+     point(.25,'Break the bread and eat','The others took courage and ate too. Then they threw the wheat into the sea to lighten the ship.'));
+ }
+ if(k==='islandFire'){
+   water(-4);clouds(0x555c70,4);
+   fire(2.3);
+   if(!people[1])actor('Islander',4,0x39694a);
+   const snake=group(0,0,.65);
+   for(let i=0;i<11;i++)oval(i*.095,Math.sin(i*.7)*.115,0,i?.081:.14,i?.08:.12,.08,0x44572c,snake);
+   oval(0,.03,.08,.024,.024,.016,black,snake);
+   let release=0;
+   q.motion.push(()=>{
+     const t=release?Math.min(1,(age-release)/.6):0;
+     snake.position.x=(people[0].x+.47)*(1-t)+2.3*t;
+     snake.position.y=.93-.8*t+(S.gentleMotion?0:Math.sin(t*Math.PI)*.66);
+     snake.visible=t<1;
+   });
+   start(point(1,'Shake the viper into the fire','Paul shook it off into the fire. He suffered no harm.',()=>{release=age;}),
+     point(-3,'Stand with the islanders','They had expected Paul to die. After a long wait they saw he was unharmed and wrongly thought he was a god.'));
+ }
  if(k==='driftingBoat'){
    water();clouds(0x373950,4);const boat=sailboat(0,.43);
    const ties=[-3,3].map(x=>box(x,1.8,-2,.09,3.5,.12,white));
+   const officer=actor('Centurion',-1.35,0x9d3932);
+   q.motion.push(()=>{if(q.turn)officer.position.x=Math.min(1.55,officer.position.x+q.delta*2.2);});
    start(pair(-3,'Warn the soldiers','Paul said they could not be saved unless the sailors stayed on the ship.'),
     effort(3,'Let the small boat go','The soldiers cut the ropes and let the boat fall away. The sailors stayed.',()=>{ties.forEach(m=>m.visible=false);drift(boat,-14,.52);}));
  }
@@ -2374,14 +2488,23 @@ function stageEncounter(q){
  }
  // Seven different pictures for the letters. These are illustrations, not new visions.
  if(k==='firstLove'){
-   tree(-5,-2);draw('house',5,0,-2);const heart=band(-5,2,gold);
-   start(point(5,'Remember where you began','The church was called to return to its first love.'),
-    pair(-5,'Return to the first works','Jesus promised the one who overcomes fruit from the tree of life.',()=>heart.scale.setScalar(1.6)));
+   tree(-5,-2);draw('house',5,0,-2);
+   const neighbor=actor('neighbor',-6.3,0x916143),bread=draw('bread',5,1,.3);
+   bread.scale.setScalar(.48);pitch(neighbor,.48);
+   const fruit=[-1,0,1].map((dx,i)=>oval(-5+dx,3+i%2,-.6,.2,.23,.2,0xcb4130));
+   fruit.forEach(f=>f.visible=false);
+   q.motion.push(()=>{if(q.turn===1)bread.position.x=people[0].x+.52;});
+   start(point(5,'Take bread from the house','A picture for our game. Remember, repent and do the works you did at first.'),
+    pair(-5,'Share with your neighbor','Jesus promised the one who overcomes fruit from the tree of life.',()=>{
+      bread.position.set(-6,1,-.68);pitch(neighbor,0);fruit.forEach(f=>f.visible=true);
+    }));
  }
  if(k==='faithful'){
-   for(let i=-4;i<=4;i++)post(i*1.9,2,-2,.1,4,wood);
-   const crown=post(0,3,-1,.63,.34,gold);crown.visible=false;
-   start(station(0,'Stand firm in the darkness','Jesus promised the crown of life to those faithful to death.',()=>crown.visible=true,'hold'));
+   for(let i=-4;i<=4;i++)post(i*1.9,2,-1,.1,4,wood);
+   const prisoner=actor('prisoner',4.75,0x97744f);prisoner.position.z=-1.48;
+   const crown=post(5,3,-1,.63,.34,gold);crown.visible=false;
+   start(point(-4,'Listen in the darkness','Jesus told them not to fear what they were about to suffer.'),
+     harmony(4,'Stand beside the prisoner','Be faithful even to death. Jesus promised the crown of life.',()=>{crown.visible=true;prisoner.rotation.y=-1;}));
  }
  if(k==='whiteStone'){
    for(const x of [-5,0,5])oval(x,.43,-1,.71,.48,.42,x===0?white:0x787069);
@@ -2401,9 +2524,12 @@ function stageEncounter(q){
    start(street([-3,0,3],6,'Reach the open door','Jesus told them to hold on to what they had so no one would take their crown.'));
  }
  if(k==='knock'){
-   draw('house',0,0,-2);const door=box(0,1.32,-.82,1.83,2.64,.16,wood);
-   start(pulse(0,'Listen at the door','Jesus corrects those he loves. He stands at the door and knocks.',()=>drift(door,2)),
-    point(0,'Look inside','He promised to come in and share a meal with the person who hears and opens.',()=>feast(0)));
+   draw('house',4,0,-2);const door=box(4,1.32,-.82,1.83,2.64,.16,wood);
+   const coins=Array.from({length:6},(_,i)=>post(-5,.11+i*.14,-1,.49,.12,gold));
+   clayJar(-3,-1);
+   start(point(-4,'Examine the riches','They were neither cold nor hot. Jesus said he would spit them out because they were lukewarm.',()=>coins.forEach(m=>m.visible=false)),
+    pulse(4,'Listen for the knock','Jesus corrects those he loves. Be earnest and repent. He stands at the door and knocks.'),
+    point(4,'Open the door','He promised to come in and share a meal with the person who hears and opens.',()=>{drift(door,6);feast(2);}));
  }
  if(k==='gabriel'){
    angel(2);draw('table',-4,0,-2);
@@ -2493,14 +2619,14 @@ function stageEncounter(q){
    start(crossing(7,q.ride?'Ride toward the field':'Cross the hills together',q.ride?'Rebekah and her young women traveled by camel. In the evening Isaac went out to meditate in the field.':'Joseph and Mary reached Bethlehem. The hills and jumps are part of our game.'));
  }
  if(k==='guestRoom'||k==='seeChild'){
-   const baby=childInManger();starPath();
+   const baby=childInManger();
    if(k==='guestRoom'){
      const show=reveal(baby);choir(8);
      start(point(-4,'Look for space','There was no room for them in the lodging place. Mary gave birth to her firstborn son.'),
       point(1,'Look in the manger','Mary wrapped him in swaddling cloths and laid him in a manger. Joseph gave him the name Jesus.',show));
    }else{
-     person('mother',-.77,0,-1.26,0x446599,true);actor('father',2.76,wood);
-     start(pair(1,'Gather at the manger','The shepherds told them what the angel had said about this child. Mary kept all these things in her heart.'));
+     actor('Mary',-.55,0x446599);actor('Joseph of Nazareth',2.76,wood);
+     start(pair(-2.5,'Gather at the manger','The shepherds told them what the angel had said about this child. Mary kept all these things in her heart.'));
    }
  }
  if(k==='charcoal'||k==='cockcrow'){
@@ -2573,8 +2699,45 @@ function stageEncounter(q){
      const crops=Array.from({length:12},(_,i)=>draw('grain',i*1.24-7,0,-1));
      q.motion.push(t=>crops.forEach((m,i)=>m.scale.y=Math.max(.08,1-Math.max(0,t*1.8-i))));
      obstacles([-4,0,3]);
-     start(crossing(6,'Cross the bare field','Locusts ate what the hail had spared. Pharaoh admitted sin. Moses prayed and a west wind swept the locusts into the Red Sea.'));
+     start(crossing(6,'Cross the bare field','Locusts ate what the hail had spared. Nothing green remained on the trees or in the fields.'));
    }
+ }
+ if(k==='locustPlea'){
+   prop.visible=false;goal=4;focus.position.set(goal,0,0);
+   q.turn=0;q.leaps=0;
+   q.pharaoh=actor('Pharaoh',6,0x245f77,1.14);
+   post(6,1.84,-1.15,.45,.19,gold);
+   for(const d of [-1,1]){
+     for(let i=0;i<5;i++)box(6+d*.4,1.76-i*.115,-1.15,.16,.115,.44,i%2?0x245f77:gold);
+     post(5+d*3.2,2,-2,.37,4,0xcda65c);
+   }
+   box(5,4,-2,7.6,.35,.8,gold);
+   q.brother=guest('Aaron',-8,0x1e3a8a);
+   // The optional clean jumps are a shared game score. The wind always comes.
+   q.waves=[1,-2,-5].map((x,i)=>{
+     const flock=group(x,0,0);
+     for(let j=0;j<9;j++){
+       const insect=group(.26*(j%3-1),.16+.16*Math.floor(j/3),.38*(j%2),flock);
+       oval(0,0,0,.15,.064,.055,black,insect);
+       oval(-.05,.07,0,.14,.05,.04,0xe4af55,insect).rotation.z=-.52;
+       q.motion.push(t=>insect.position.y=.16+.16*Math.floor(j/3)+.068*Math.sin(t*9+j));
+     }
+     flock.visible=false;
+     const pip=oval(4.25+i*.75,3.39,-1,.18,.18,.18,0x80503a);
+     return {x,flock,pip};
+   });
+   for(let i=0;i<32;i++){
+     const bug=group(0,0,-1.65);
+     oval(0,0,0,.15,.06,.06,black,bug);
+     oval(0,.08,0,.13,.05,.04,0xe8b85d,bug).rotation.z=.55;
+     q.motion.push(t=>{
+       const off=q.turn>=3?Math.min(1,(age-q.cue)/1.55):0;
+       bug.position.x=(i*3.78+t*.62)%18-9+(S.gentleMotion?0:off*21);
+       bug.position.y=2.5+Math.sin(i*5+t*3)*.67;
+       bug.visible=off<1;
+     });
+   }
+   return;
  }
  if(k==='herds'){
    for(let i=0;i<3;i++)animal(group(i*1.6+2,0,-1),'sheep');
@@ -2586,11 +2749,62 @@ function stageEncounter(q){
    start(point(3,'See who is missing','The magicians could not stand before Moses because of the boils. The LORD hardened Pharaoh’s heart.',()=>drift(m,12)),
     point(-3,'Hear the warning','Hail was coming. Those who feared the LORD brought their servants and livestock under shelter.'));
  }
+ if(k==='campCall'){
+   q.turn=0;goal=4.3;focus.position.set(goal,0,0);prop.visible=false;
+   q.moses=actor('Moses',6,0x88402a,1.08);
+   post(5.42,1,-.87,.045,2,wood);
+   q.camp=[2,-2,-6].map((x,i)=>{
+     draw('tent',x,0,-3.1).scale.setScalar(.9);
+     const color=[0x34798c,0x963163,0x6c478f][i];
+     const giver=actor('giver'+i,x,color);
+     const bundle=group(x,.65,-.6);
+     for(let j=0;j<3;j++)box(0,.11*j,0,.88,.1,.49,j===1?white:color,bundle);
+     const flag=group(x,2.5,-2.8);
+     post(0,.4,0,.04,1.15,wood,flag);
+     box(.48,.74,0,.9,.46,.08,color,flag);
+     box(.48,.74,.05,.7,.1,.03,white,flag);
+     flag.visible=false;
+     return {x,giver,bundle,flag};
+   });
+   q.calls=Array.from({length:4},()=>{
+     const ring=mesh('callRing',()=>new T.TorusGeometry(1,.045,6,30),gold,0,1,0);
+     ring.visible=false;return ring;
+   });
+   return;
+ }
  if(k==='darkDays'){
    scene.background.setHex(0x0c1325);sun.intensity=.15;
-   for(const x of [-5,0,5]){draw('house',x,0,-2);box(x,1,-1,.72,1.1,.1,0xffdd75);}
-   start(...[-5,0,5].map((x,i)=>pulse(x,'Count the days · '+(i+1)+' of 3',[
-    'The Egyptians could not see one another.','For three days they did not rise from their places.','But Israel had light in their homes. Pharaoh would not let the families take their flocks. One plague remained.'][i])));
+   prop.visible=focus.visible=false;goal=7;q.turn=0;q.echoes=0;
+   // Light is already present in every Israelite home. A jump plays a note,
+   // never switches it on. The entire street is accessible at ground level.
+   q.homes=[-4,0,4].map((x,i)=>{
+     draw('house',x,0,-2);
+     // Backlight the doorway in front of the dark door slab.
+     box(x,1.38,-1.77,1.54,2.52,.18,0xffe694);
+     for(const d of [-1,1])box(x+d*.92,1.38,-1.76,.09,2.52,.18,wood);
+     const face=actor('home'+i,x,[0x45799a,0x98472a,0x406447][i],.83);
+     face.position.z=-1.28;
+     const lamp=group(x,2.47,-.55);
+     oval(0,0,0,.33,.14,.25,0xca7b2f,lamp);
+     oval(.16,.24,0,.11,.21,.1,gold,lamp);
+     return {x,face,lamp};
+   });
+   return;
+ }
+ if(k==='lastAudience'){
+   prop.visible=false;q.turn=0;goal=3.5;focus.position.set(goal,0,0);
+   q.ruler=actor('Pharaoh',5.6,0x245f77,1.14);
+   post(5.6,1.84,-1.15,.45,.19,gold);
+   for(const d of [-1,1])for(let i=0;i<5;i++)box(5.6+d*.4,1.76-i*.115,-1.15,.16,.115,.44,i%2?0x245f77:gold);
+   const flock=group(-4,0,-1.45);
+   for(let i=0;i<3;i++){
+     const m=group((i-1)*1.44,0,-Math.abs(i-1)*.6,flock);
+     animal(m,i?'sheep':'ram');m.scale.setScalar(.78);m.rotation.y=2.74;
+   }
+   for(const d of [-1,1])box(d*1.28,1.4,-1.3,.54,2.8,1.7,0xc5976d);
+   box(0,2.8,-1.3,3.2,.45,1.95,wood);
+   q.doors=[-1,1].map(d=>box(d*1.54,1.29,-1.63,1,2.58,.3,wood));
+   return;
  }
  if(k==='council'){
    court();choir(9);
@@ -2637,11 +2851,30 @@ function stageEncounter(q){
      });
    }));
  }
+ if(k==='whereLamb'){
+   if(!people[1])actor('Abraham',2,0x7c2d12);
+   const logs=draw('wood',-5,.9,.25);
+   logs.scale.setScalar(.54);
+   q.motion.push(()=>{logs.position.x=people[0].x-.55;});
+   start(point(.35,'Ask your father','Isaac: Father, we have the fire and the wood. Where is the lamb for the burnt offering?'),
+     point(.35,'Hear Abraham’s answer','Abraham: My son, God will provide himself a lamb for the burnt offering.'),
+     pair(5,'Climb together','The two of them went on together.'));
+ }
+ if(k==='ramInstead'){
+   const ram=draw('ram',4,0,-1);
+   for(const x of [3,4.9])draw('reeds',x,0,-.5).scale.setScalar(.76);
+   if(!people[1])actor('Abraham',1,0x7c2d12);
+   start(pair(.65,'Look where Abraham looked','Abraham offered the ram as a burnt offering instead of his son. Isaac lived.',()=>{ram.visible=false;}));
+ }
+ if(k==='nameMountain'){
+   draw('altar',-2,0,-2);
+   start(choice(5,['The king provides','The LORD provides','The mountain provides'],'What does Jehovah-jireh mean','The LORD will provide. The angel of the LORD called to Abraham again and confirmed God’s promise.'));
+ }
  if(k==='tentDoor'){
    draw('tent',-5,0,-2);feast(3);
    for(let j=0;j<3;j++)actor('visitor'+j,2+j*1.6,[white,0xc3a055,0x598491][j]);
-   start(point(3,'Hear the promise','One visitor said he would return next year. Sarah would have a son. Sarah was listening at the tent door.'),
-    point(-5,'Listen from inside','Sarah laughed to herself. They were both so old! The LORD asked why she laughed. Was anything too hard for the LORD?'),
+   start(point(-5,'Listen at the tent door','One visitor said he would return next year. Sarah would have a son. Sarah was listening at the tent door.'),
+    point(-5,'Hear the question','Sarah laughed to herself. They were both so old! The LORD asked why she laughed. Was anything too hard for the LORD?'),
     point(-5,'Hear Sarah answer','Afraid, Sarah denied laughing. The LORD said she had laughed.'));
  }
  if(k==='isaacBorn'){
@@ -2909,6 +3142,13 @@ function stageEncounter(q){
    start(point(3,'Hear the silversmith’s complaint','Paul taught that gods made by hands are no gods. Demetrius feared for their trade and the reputation of Diana’s temple.'),
     pair(-6,'Follow the noise into town','The craftsmen were furious. The city filled with confusion and people rushed into the theater.'));
  }
+ if(k==='warnPaul'){
+   if(!people[1])actor('Paul',2,0x7c2d12);
+   draw('gate',6,0,-2);
+   start(point(.35,'Stand in Paul’s way','The disciples would not let Paul enter the crowd.'),
+    point(.35,'Turn back as Paul','Even some officials of Asia who were friends of Paul sent word begging him not to go into the theater.'),
+    pair(-5,'Turn away from the gate','Paul stayed outside. Now see what happened to Gaius and Aristarchus inside.'));
+ }
  if(k==='uproar'||k==='hearing'){
    choir(13);for(let i=0;i<3;i++)box(0,.18+i*.37,-3-i,21,.36,.96,0xba885c);
    if(k==='uproar')start(pair(-4,'Find one another in the crowd','Alexander tried to speak. When the crowd recognized him as a Jew, they shouted him down.'),
@@ -3035,17 +3275,20 @@ function stageEncounter(q){
    const m=teacher(3);draw('bowl',2.51,.01,-.08).scale.set(1,.36,1);
    const waterDrops=Array.from({length:5},(_,j)=>oval(2.45,.4,.04,.038,.072,.038,0x9adcec));
    q.motion.push(t=>waterDrops.forEach((drop,j)=>{
-     drop.visible=q.turn===1;
+     drop.visible=q.turn===3;
      drop.position.set(2.32+j*.068,.43+Math.abs(Math.sin(t*4+j*4))*.25,.18);
    }));
    const towel=box(2.45,.81,-.48,.32,.66,.16,white);
-   start(point(2,'Listen to Jesus','Unless Jesus washed him, Peter could have no part with Him. Peter wanted even his hands and head washed!',()=>{pitch(m,.72);towel.position.y=.52;}),
-    station(2,'Stay by the basin','Jesus washed their feet. If their Lord served them, they should serve each other too.',()=>pitch(m,0),'hold'));
+   start(point(1.3,'Ask Jesus as Peter','Peter: Lord, are you going to wash my feet? Jesus said Peter would understand later.'),
+    point(-2,'Step back as Peter','Peter: You will never wash my feet! Jesus answered that unless He washed Peter, Peter could have no part with Him.'),
+    point(1.3,'Return to Jesus','Peter: Lord, then wash my hands and my head too! Jesus said someone who had bathed needed only his feet washed.',()=>{pitch(m,.72);towel.position.y=.52;}),
+    point(1.3,'Listen to your Teacher','Jesus washed their feet. If their Lord served them, they should serve one another too.',()=>{pitch(m,0);towel.position.y=.81;}));
  }else if(k==='betrayal'){
    teacher(0);feast(0);draw('gate',7,0,-2);
    const judas=actor('Judas',2,0x743b39),bread=draw('bread',0,1,.1);bread.scale.setScalar(.35);
-   q.motion.push(t=>{if(q.turn===2){judas.position.x=Math.min(8,2+7*(age-q.departed));judas.visible=judas.position.x<7.5;}});
-   start(point(0,'Listen beside Jesus','Jesus would give the dipped piece of bread to the betrayer. He gave it to Judas Iscariot.',()=>bread.position.x=2),
+   q.motion.push(t=>{if(q.turn===3){judas.position.x=Math.min(8,2+7*(age-q.departed));judas.visible=judas.position.x<7.5;}});
+   start(point(-3,'Signal to the disciple beside Jesus','Peter motioned for the disciple Jesus loved to ask who it was.'),
+    point(-3,'Ask who it is','Jesus would give the dipped piece of bread to the betrayer. He gave it to Judas Iscariot.',()=>bread.position.x=2),
     point(3,'Watch the door','Judas went out at once. It was night. The others had not understood why he left.',()=>{q.departed=age;bread.visible=false;scene.background.setHex(0x232743);sun.intensity=.5;}));
  }else if(k==='answerEli'||k==='understand'){
    const first=k==='answerEli';
@@ -3569,6 +3812,7 @@ function stageEncounter(q){
  }
 }
 function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
+ const replyScene=kind==='betrayal'||kind==='askPeter'||kind==='whereLamb'||kind==='warnPaul';
  if(q.wait){
    q.wait+=dt;
    people.forEach(a=>{
@@ -3620,6 +3864,11 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      q.wait=0;focus.visible=true;q.ready.visible=false;
      if(next[0]!==q.actions[q.turn-1][0])return;
    }else{
+     if((kind==='twoDenarii'||kind==='buyGrain')&&q.turn===1&&people[1]&&available(people[1].p)&&q.wait<2.5){
+       const other=people[1].p,pad=inputs[other.slot];
+       setHint(kind==='buyGrain'?'Buyer · '+actionName(other.device)+' to ask for grain':'Innkeeper · '+actionName(other.device)+' to receive the coins');
+       if(!pressJump&&!pad?.act&&!pad?.jumpP)return;
+     }
      if(kind==='runAlongside'&&q.turn===1&&people[1]&&available(people[1].p)&&q.wait<2.5){
        const other=people[1].p,pad=inputs[other.slot];
        setHint('Official · '+actionName(other.device)+' to reply');
@@ -3673,9 +3922,9 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        setHint('Elijah · '+actionName(prophet.device)+' to answer');
        if(!pressJump&&!pad?.act&&!pad?.jumpP)return;
      }
-     if(kind==='passoverQuestion'&&q.turn===1&&people[1]&&available(people[1].p)&&q.wait<2.5){
-       const mom=people[1].p,answer=inputs[mom.slot];
-       setHint('Mother · '+actionName(mom.device)+' to answer');
+     if((kind==='passoverQuestion'||replyScene)&&q.turn===1&&people[1]&&available(people[1].p)&&q.wait<2.5){
+       const partner=people[1].p,answer=inputs[partner.slot];
+       setHint(people[1].role+' · '+actionName(partner.device)+(kind==='warnPaul'?' to turn back':kind==='betrayal'?' to ask':' to answer'));
        if(!pressJump&&!answer?.act&&!answer?.jumpP)return;
      }
      if(kind==='intercept'&&q.turn===q.actions.length&&people[1]&&available(people[1].p)){
@@ -3687,9 +3936,9 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        }
        if(q.wait<2.5&&!pressJump)return;
      }
-     if(q.wait<(kind==='midnightSong'&&q.turn===3?2.65:quietKinds.has(kind)?1.6:kind==='fallFruit'&&!S.gentleMotion?2:kind==='betrayal'&&q.turn===2?2:.65)||!(pressJump||inputs.some(i=>i?.act||i?.jumpP)))return;
+     if(q.wait<(kind==='midnightSong'&&q.turn===3?2.65:quietKinds.has(kind)?1.6:kind==='fallFruit'&&!S.gentleMotion?2:kind==='betrayal'&&q.turn===3?2:.65)||!(pressJump||inputs.some(i=>i?.act||i?.jumpP)))return;
      if(q.turn===q.actions.length){end();return;}
-     q.wait=0;focus.visible=true;q.ready.visible=false;if(kind!=='passoverQuestion'&&kind!=='homecoming'&&kind!=='eagleWings'&&!(kind==='straight'&&q.turn===4))return;
+     q.wait=0;focus.visible=true;q.ready.visible=false;if(!replyScene&&kind!=='passoverQuestion'&&kind!=='homecoming'&&kind!=='eagleWings'&&!(kind==='straight'&&q.turn===4))return;
    }
  }
  const [x,label,result,act,mode]=q.actions[q.turn];
@@ -3704,7 +3953,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
  if(mode==='relay')q.ready.visible=false;
  if(q.deck)focus.position.y=.77;
  let winner=null;
- const dialogue=kind==='runAlongside'||kind==='tellGoodNews'||kind==='riverJoy'||kind==='wellPrayer'||kind==='lowerPitcher'||kind==='whoseDaughter'||kind==='damascusLight'||kind==='straight'||kind==='synagogue'||kind==='vouch'||kind==='voiceAtGate'||kind==='quietHand'||kind==='egyptStay'||kind==='galileeTurn'||kind==='egyptReturn'||kind==='eagleWings'||kind==='thirdDay'||kind==='standFar'||kind==='broken'||kind==='underTree'||kind==='jezebelThreat'||kind==='caveVoice'||kind==='callElisha'||q.stairs||kind==='lastHandful'||kind==='passoverQuestion'||kind==='eldersAtDusk'||kind==='intercept'||kind==='mercy'||kind==='nabalHome'||kind==='spareSaul'||kind==='robeProof'||kind==='familyOath'||q.master||q.elderBrother||kind==='holyGround'||kind==='slowSpeech'||kind==='eldersOfIsrael'||kind==='maryReports'||(kind==='weep'&&!q.turn);
+ const dialogue=kind==='wash'||replyScene||kind==='tentDoor'||kind==='islandFire'||kind==='breadAtSea'||kind==='buyGrain'||kind==='twoDenarii'||kind==='runAlongside'||kind==='tellGoodNews'||kind==='riverJoy'||kind==='wellPrayer'||kind==='lowerPitcher'||kind==='whoseDaughter'||kind==='damascusLight'||kind==='straight'||kind==='synagogue'||kind==='vouch'||kind==='voiceAtGate'||kind==='quietHand'||kind==='egyptStay'||kind==='galileeTurn'||kind==='egyptReturn'||kind==='eagleWings'||kind==='thirdDay'||kind==='standFar'||kind==='broken'||kind==='underTree'||kind==='jezebelThreat'||kind==='caveVoice'||kind==='callElisha'||q.stairs||kind==='lastHandful'||kind==='passoverQuestion'||kind==='eldersAtDusk'||kind==='intercept'||kind==='mercy'||kind==='nabalHome'||kind==='spareSaul'||kind==='robeProof'||kind==='familyOath'||q.master||q.elderBrother||kind==='holyGround'||kind==='slowSpeech'||kind==='eldersOfIsrael'||kind==='maryReports'||(kind==='weep'&&!q.turn);
  // A sibling standing at the meeting place can call an idle speaker over.
  // Their own stick always takes priority. A separate tap still delivers the line.
  const speaker=people[0];
@@ -3727,6 +3976,9 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    if(kind==='vouch'&&q.turn&&a===people[1]&&!dx&&Math.abs(a.x-speaker.x)>1.75){
      a.x+=Math.sign(speaker.x-a.x)*dt*5;
    }
+   if(replyScene&&a===people[1]&&q.turn<2){a.x=kind==='betrayal'?-1.35:2;}
+   if(kind==='buyGrain'&&a===people[1])a.x=3.4;
+   if(kind==='twoDenarii'&&a===people[1])a.x=3.6;
    if((kind==='runAlongside'||kind==='tellGoodNews'||kind==='lowerPitcher'||kind==='whoseDaughter')&&a===people[1])a.x=3.4;
    if(kind==='straight'&&a===people[1])a.x=4;
    if(kind==='voiceAtGate')a.x=a===people[1]?Math.max(5.22,Math.min(6.6,a.x)):Math.min(3,a.x);
@@ -3787,7 +4039,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    if(kind==='standFar'&&!dx&&a===speaker&&!q.turn)a.m.rotation.y=-1.25;
    if(kind==='quietHand'&&a===speaker&&!dx&&q.turn<2)a.m.rotation.y=-1.25;
    if(kind==='voiceAtGate'&&a===speaker&&!dx&&q.turn>=2&&q.turn<=4)a.m.rotation.y=-1.25;
-   if((kind==='runAlongside'||kind==='tellGoodNews'||kind==='lowerPitcher'||kind==='whoseDaughter'||kind==='willGo'||kind==='straight'||kind==='voiceAtGate'||kind==='eagleWings'||kind==='broken'||kind==='callElisha'||kind==='lastHandful'||kind==='passoverQuestion'||kind==='intercept'||kind==='mercy')&&a===people[1]&&!dx)a.m.rotation.y=-1.25;
+   if((replyScene&&q.turn<2||kind==='buyGrain'||kind==='twoDenarii'||kind==='runAlongside'||kind==='tellGoodNews'||kind==='lowerPitcher'||kind==='whoseDaughter'||kind==='willGo'||kind==='straight'||kind==='voiceAtGate'||kind==='eagleWings'||kind==='broken'||kind==='callElisha'||kind==='lastHandful'||kind==='passoverQuestion'||kind==='intercept'||kind==='mercy')&&a===people[1]&&!dx)a.m.rotation.y=-1.25;
    if(kind==='prayer'&&a===speaker&&age<q.until){
      const lean=age<4?(S.gentleMotion?.24:.13+.66*Math.sin(age*Math.PI*.75)**2):0;
      a.m.userData.storyActor.body.rotation.x=lean;
@@ -4104,7 +4356,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    if(kind==='damascusLight'||kind==='straight')q.speaker=/^(Saul|Ananias):/.test(result)?people[0]:null;
    if(kind==='voiceAtGate')q.speaker=q.turn===0?people[1]:q.turn===2?people[0]:q.turn===3?people[3]:null;
    if(kind==='homecoming')q.speaker=people[q.turn]||null;
-   if(kind==='passoverQuestion')q.speaker=people[q.turn]||null;
+   if(replyScene||kind==='passoverQuestion')q.speaker=people[q.turn]||null;
    if(kind==='intercept'||kind==='mercy')q.speaker=/^(Abigail|David):/.test(result)?people[0]:null;
    if(kind==='spareSaul'||kind==='robeProof')q.speaker=result.startsWith('David:')?people[0]:null;
    if(q.elderBrother)q.speaker=result.startsWith('David:')?people[0]:null;
@@ -4119,7 +4371,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    else setHint((quietKinds.has(kind)||S.level.solemn?'':'P'+(winner.p.slot+1)+' ✓ · ')+
      (q.walkOn?'Move '+(next[0]>x?'→':'←')+' or tap '+tap:tap+' to continue'));
    if(Speech.on()){
-     const voice=result.match(/^(Philip|Official|Family|Servant|Rebekah|Saul|Ananias|Peter|Rhoda|Believers|Angel|Joshua|Israelites|Widow|Elijah|Abigail|Eliab|David|Jesus|Mary|Paul and Silas|Pharaoh|Moses|Joseph|Martha|Mary Magdalene|Angels|Aaron|Mockers|Nehemiah): /);
+     const voice=result.match(/^(Bezalel|Aholiab|Weaver|Craft worker|Darius|Daniel|Isaac|Abraham|Samaritan|Philip|Official|Family|Servant|Rebekah|Saul|Ananias|Peter|Rhoda|Believers|Angel|Joshua|Israelites|Widow|Elijah|Abigail|Eliab|David|Jesus|Mary|Paul and Silas|Pharaoh|Moses|Joseph|Martha|Mary Magdalene|Angels|Aaron|Mockers|Nehemiah): /);
      Speech.say(voice?result.slice(voice[0].length):result,kind==='passoverQuestion'&&q.turn===2?'Mother':voice?.[1]||line.role);
    }
    if(q.turn<q.actions.length){goal=q.actions[q.turn][0];focus.position.x=goal;}
@@ -4340,18 +4592,22 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        const key='denLion'+d;
        if(!cast.has(key))cast.set(key,api.animalMesh('lion'));
        const m=cast.get(key);stage.add(m);m.position.set(d*4.7,0,.15);m.rotation.y=-d*.88;
-       q.motion.push(t=>{m.rotation.y=-d*(.88+.18*Math.sin(t*1.2));m.scale.set(1.12,1.1+.02*Math.sin(t*2+d),1.12);});
+       q.motion.push(t=>{
+         const near=k==='vigil'&&!q.turn&&t?Math.min(1,t/2)*Math.min(1,Math.max(0,1-(t-2.6))) : 0;
+         m.position.x=d*(4.7-Math.min(1,near)*.76);
+         m.rotation.y=-d*(.88+.18*Math.sin(t*1.2));m.scale.set(1.12,1.1+.02*Math.sin(t*2+d),1.12);});
      }
-     if(k!=='rescue'&&!people.some(a=>a.role==='Daniel'))person('Daniel',-.86,0,.08,0x2b6484);
+     if(k!=='rescue'&&!people.some(a=>a.role==='Daniel'))q.waitingDaniel=person('Daniel',-.86,0,.08,0x2b6484);
      if(k==='vigil'||k==='call'){
        const mark=post(0,.02,0,.74,.045,0x64c7e4);
        q.motion.push(t=>mark.scale.x=mark.scale.z=.74+.08*Math.sin(t*3));
        const angel=person('messenger',1.05,0,0,white);
-       q.motion.push(()=>{angel.visible=k==='call'||age>2.6;});
-       q.den=true;
+       q.motion.push(()=>{angel.visible=k==='call'||q.turn===1||age>2.6;});
+       q.den=true;q.turn=0;
+       if(k==='vigil')q.dawnLight=oval(-4,4,-2,.7,.7,.22,gold);
        for(const a of people)if(a.role==='Daniel')a.x=-2;
      }
-     for(let j=0;j<12;j++)box(-9.15+j*1.66,2.62,-.4,1.63,.48,3.3,j%2?0xb99878:0xc8a473);
+     for(let j=0;j<12;j++)if(k!=='rescue'||j!==7)box(-9.15+j*1.66,2.62,-.4,1.63,.48,3.3,j%2?0xb99878:0xc8a473);
      if(k==='vigil'){prop.position.set(4,2.86,-1);goal=0;}
      if(k==='call')prop.visible=false;
      if(k==='slide'||k==='call'||k==='vigil'){
@@ -4361,7 +4617,15 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        q.crown=crown;
      }
      if(k!=='rescue'){q.floor=2.86;goal=0;prop.position.y=q.floor;focus.position.set(goal,q.floor,0);}
-     if(k==='rescue'){goal=2;focus.position.x=goal;for(const d of [-1,1])post(2+d*.56,2.2,0,.055,4.4,wood);}
+     if(k==='vigil'){goal=4;focus.position.x=goal;}
+     if(k==='rescue'){
+       q.den=true;q.turn=0;goal=2.47;focus.position.x=goal;prop.visible=false;
+       q.lift=box(goal,.03,0,1.55,.16,2,wood);
+       q.ropes=[-1,1].map(d=>post(goal+d*.7,2.4,-.33,.046,4.8,gold));
+       box(goal,4.84,-.33,2,.16,.2,wood);
+       q.hauler=person('liftHelper',-.5,2.86,0,0x297772);
+       for(const [i,a] of people.entries())a.x=i?-i*1.7:-2.5;
+     }
    }
    if(k==='dream'){
      for(let i=0;i<15;i++)box(-3+i*.68,i*.42,-2,1.02,.22,2,0xffdf87);
@@ -4504,29 +4768,288 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      if(Speech.on())Speech.say(turn[1],turn[0]);
      return true;
    }
-   if(q.den){
-     let help=0;
+   if(k==='campCall'){
+     const say=(text,voice)=>{
+       q.cue=age;$('div').textContent=voice?voice+': '+text:text;
+       if(Speech.on())Speech.say(text,voice);
+     };
+     const radius=2.55;
+     let report;
      for(const a of people){
-       const pad=inputs[a.p.slot],dx=pointer||pad?.mx||0,below=a.role==='Daniel';
-       const limit=below?2.8:8;
-       a.x=Math.max(-limit,Math.min(limit,a.x+dx*dt*5.8));
-       pose(a,a.x,below?0:2.86,dx<0?-1:1,Math.abs(dx));
-       if(Math.abs(a.x)<1.6)help++;
+       const input=inputs[a.p.slot],dx=(a===people[0]&&pointer)||input?.mx||0;
+       a.x=Math.max(-8,Math.min(4.7,a.x+dx*dt*6));
+       pose(a,a.x,0,dx<0?-1.1:1.1,Math.abs(dx));
+       if(!available(a.p))continue;
+       const ring=q.calls[a.p.slot],pressed=input?.act||input?.jumpP||pressJump&&a===people[0];
+       if(!q.turn&&pressed&&a.x>=3.24)report=a;
+       if(q.turn===2&&pressed&&age-q.cue>.4){
+         ring.position.x=a.x;ring.visible=true;ring.callAt=age;
+         q.camp.forEach((home,i)=>{
+           if(home.heard||Math.abs(a.x-home.x)>radius)return;
+           home.heard=age;home.flag.visible=true;api.bell?.(i);
+         });
+       }
      }
-     if(q.answered){
-       setHint(tap+' · Continue');if(age-q.answered>.85&&any)end();return true;
+     for(const ring of q.calls){
+       if(ring.visible){
+         const t=Math.min(1,(age-ring.callAt)/.42);
+         ring.scale.setScalar(S.gentleMotion?radius:.4+(radius-.4)*t);
+         ring.visible=t<1;
+       }
      }
-     if(!help){setHint('Move to the center · Listen together');return true;}
+     for(const h of q.camp){
+       if(!h.heard)continue;
+       const t=S.gentleMotion?1:Math.min(1,(age-h.heard)*2);
+       h.bundle.position.set(h.x+t*.91,.65-.56*t,-.6);
+       api.posePerson(h.giver,{dt,cheer:t===1});
+     }
+     if(!q.turn){
+       setHint('→ Meet Moses · '+tap+' to tell him');
+       if(report){
+         q.turn=1;focus.visible=false;setHint('Listen to Moses');
+         say('The people are bringing much more than we need for the work!',report.role);
+       }
+     }else if(q.turn===1){
+       if(age-q.cue>1.65){
+         q.turn=2;focus.visible=true;
+         say('Tell everyone in the camp to stop making gifts for the sanctuary.','Moses');
+       }
+     }else if(q.turn===2){
+       api.posePerson(q.moses,{dt,talking:age-q.cue<1.8});
+       const pending=q.camp.filter(h=>!h.heard);
+       if(pending.length){
+         goal=pending[0].x;focus.position.x=goal;
+         setHint(tap+' · Call near tents · '+(3-pending.length)+'/3 · Try two at once!');
+       }else{
+         focus.visible=false;setHint('All three tents heard!');
+         if(age-q.cue>2.2){
+           q.turn=3;say('The people stopped bringing gifts. There was enough for all the work, with some left over.');
+         }
+       }
+     }else{
+       setHint(tap+' · Back to the building site');
+       if(age-q.cue>1.4&&any)end();
+     }
+     return true;
+   }
+   if(k==='darkDays'){
+     for(const a of people){
+       const input=inputs[a.p.slot],dx=(a===people[0]&&pointer)||input?.mx||0;
+       a.x=Math.max(-9,Math.min(8,a.x+dt*5*dx));
+       if(!a.h&&(input?.act||input?.jumpP||a===people[0]&&pressJump))a.v=7;
+       a.v-=dt*20;a.h=Math.max(0,a.h+a.v*dt);
+       pose(a,a.x,a.h,dx<0?-1:1,Math.abs(dx));
+     }
+     const front=Math.max(...people.filter(a=>available(a.p)).map(a=>a.x));
+     q.homes.forEach((h,i)=>{
+       if(front>=h.x-.5)q.turn=Math.max(q.turn,i+1);
+       api.posePerson(h.face,{dt,cheer:h.hit,headPitch:h.hit?-.18:0});
+       if(!h.hit&&people.some(a=>available(a.p)&&Math.abs(a.x-h.x)<.86&&a.h>.66)){
+         h.hit=true;q.echoes++;api.bell?.(i);h.lamp.scale.setScalar(1.4);
+       }
+     });
+     setHint('→ Home · '+hop+' near lamps for music · '+q.echoes+'/3');
+     if(q.home||front>6.4){
+       if(!q.home){
+         q.home=age;
+         $('div').textContent='For three days the Egyptians could not see each other or get up. All the Israelites had light in their homes.';
+         if(Speech.on())Speech.say($('div').textContent);
+       }
+       setHint(tap+' · Hear Pharaoh’s offer');
+       if(any&&age-q.home>1.5)end();
+     }
+     return true;
+   }
+   if(k==='lastAudience'){
+     const lead=people[0],cue=(name,text)=>{
+       $('div').textContent=name?name+': '+text:text;
+       if(Speech.on())Speech.say(text,name);
+       q.cue=age;
+     };
+     for(const a of people){
+       const input=inputs[a.p.slot],dx=(a===lead&&pointer)||input?.mx||0;
+       const moving=q.turn===0||q.turn===1||a!==lead;
+       if(moving)a.x=Math.max(-8,Math.min(4,a.x+dx*dt*5.8));
+       pose(a,a.x,0,q.turn===1&&dx<0?-1.2:1.2,moving?Math.abs(dx):0);
+     }
+     if(!q.turn){
+       setHint('Moses · → Meet Pharaoh');
+       if(lead.x>2.9){
+         q.turn=1;goal=-3;focus.position.x=goal;
+         cue('Pharaoh','Go worship the LORD. Take your children, but leave your flocks and herds behind.');
+       }
+     }else if(q.turn===1){
+       api.posePerson(q.ruler,{dt,talking:age-q.cue<2});
+       const byFlock=lead.x<-2.35;
+       setHint(byFlock?('Moses · '+actionName(lead.p.device)+' · Answer Pharaoh'):'← Go back for the animals');
+       if(byFlock&&age-q.cue>1.6&&(pressJump||inputs[lead.p.slot]?.act||inputs[lead.p.slot]?.jumpP)){
+         q.turn=2;focus.visible=false;
+         cue('Moses','Our livestock must go too. Not a hoof can stay behind! We need them to worship the LORD.');
+       }
+     }else if(q.turn===2){
+       const helper=people.slice(1).find(a=>available(a.p)&&a.x>1);
+       const partner=helper&&age-q.cue<3;
+       const input=partner&&inputs[helper.p.slot];
+       setHint((partner?'P'+(helper.p.slot+1)+' · '+actionName(helper.p.device):tap)+' · Hear his reply');
+       if(age-q.cue>1.5&&(pressJump||(partner?input?.act||input?.jumpP:any))){
+         q.turn=3;cue('Pharaoh','Get away from me! If you see my face again, you will die.');
+       }
+     }else{
+       const t=S.gentleMotion?1:Math.min(1,(age-q.cue)*1.6);
+       q.doors.forEach((m,i)=>m.position.x=(i?1:-1)*(1.54-t));
+       if(q.turn===3&&age-q.cue>2.25){
+         q.turn=4;cue('Moses','As you say. I will never see your face again.');
+       }
+       setHint(q.turn===3?'Pharaoh refused again':tap+' · Return to Goshen');
+       if(q.turn===4&&age-q.cue>1.4&&any)end();
+     }
+     return true;
+   }
+   if(k==='locustPlea'){
+     const moses=people[0],returning=q.turn===2;
+     const cue=(text,voice)=>{
+       q.cue=age;$('div').textContent=voice?voice+': '+text:text;
+       if(Speech.on())Speech.say(text,voice);
+     };
+     if(q.brother){
+       q.brother.visible=!people.some(a=>a.role==='Aaron');
+       q.brother.position.x=moses.x+(q.turn>=2?1.4:-1.4);
+       q.brother.rotation.y=q.turn>=2?-1:1;
+     }
+     for(const a of people){
+       const input=inputs[a.p.slot],dx=(a===moses&&pointer)||input?.mx||0;
+       const move=!q.turn||returning;
+       if(returning&&!a.h&&(input?.jumpP||input?.act||pressJump&&a===moses))a.v=6.6;
+       a.v-=dt*26;a.h=Math.max(0,a.h+a.v*dt);
+       if(!a.h)a.v=0;
+       if(move)a.x=Math.max(-8,Math.min(a===moses?4.3:3,a.x+dx*dt*(a.slow>age?2.4:6)));
+       pose(a,a.x,a.h,q.turn>=2?-1.25:1.25,move?Math.abs(dx):0);
+     }
+     if(q.turn===0){
+       setHint('Moses · → Hurry to Pharaoh');
+       if(moses.x>=3.42){
+         q.turn=1;focus.visible=false;
+         cue('I have sinned against the LORD your God and against you. Pray to him to take this death away from me!','Pharaoh');
+       }
+     }else if(q.turn===1){
+       api.posePerson(q.pharaoh,{dt,talking:age-q.cue<2,expression:'worry'});
+       const aaron=people.find(a=>a.role==='Aaron'&&available(a.p));
+       const partner=aaron&&age-q.cue<3;
+       const input=aaron&&inputs[aaron.p.slot];
+       setHint((partner?'Aaron · '+actionName(aaron.p.device):tap)+' · Leave the palace');
+       if(age-q.cue>1.25&&(pressJump||(partner?input?.act||input?.jumpP:any))){
+         q.turn=2;goal=-7;focus.visible=true;focus.position.x=goal;
+         for(const wave of q.waves)wave.flock.visible=true;
+         cue('Moses went out from Pharaoh. In our game, anyone can jump each swarm for the team.');
+       }
+     }else if(returning){
+       for(const wave of q.waves){
+         if(wave.done)continue;
+         const near=people.filter(a=>available(a.p)&&Math.abs(a.x-wave.x)<.42);
+         if(near.some(a=>a.h>.54)){
+           wave.done=true;wave.flock.visible=false;
+           wave.pip.material=paints.get(gold);api.bell?.(q.leaps++);
+         }else if(moses.x<wave.x-.42){
+           wave.done=true;wave.flock.visible=false;moses.slow=age+.42;
+         }
+       }
+       setHint('← Run · '+hop+' jump · Team '+q.leaps+'/3');
+       if(moses.x<-6.43){
+         q.turn=3;focus.visible=false;
+         cue('Moses prayed. The LORD sent a powerful west wind that swept every locust into the Red Sea.');
+       }
+     }else if(q.turn===3){
+       api.posePerson(moses.m,{dt,headPitch:.44});
+       setHint('Team jumps '+q.leaps+'/3 · Watch the wind');
+       if(age-q.cue>2.6){
+         q.turn=4;q.pharaoh.rotation.y=1.65;
+         cue('But the LORD hardened Pharaoh’s heart. He would not let Israel go.');
+       }
+     }else{
+       setHint(tap+' · Continue');if(age-q.cue>1&&any)end();
+     }
+     return true;
+   }
+   if(q.den){
+     const lead=people[0],second=people.find(a=>a.role==='Daniel'&&available(a.p));
+     const say=(name,text)=>{
+       $('div').textContent=name+': '+text;
+       if(Speech.on())Speech.say(text,name);
+     };
+     const pressed=a=>inputs[a.p.slot]?.act||inputs[a.p.slot]?.jumpP;
+     const label=a=>'P'+(a.p.slot+1)+' · '+actionName(a.p.device);
+     if(q.waitingDaniel)q.waitingDaniel.visible=!people.some(a=>a.role==='Daniel');
+     if(q.hauler)q.hauler.visible=!people.slice(1).some(a=>available(a.p));
+     for(const a of people){
+       const below=a.role==='Daniel',dx=(a===lead&&pointer)||inputs[a.p.slot]?.mx||0;
+       const low=below?-2.9:-8,high=below?(q.lift?goal:0):q.lift?1:8;
+       a.x=Math.max(low,Math.min(high,a.x+dx*dt*5.8));
+       if(q.lift&&below&&q.turn)a.x=goal;
+       pose(a,a.x,below?(q.lift?q.lift.position.y+.08:0):2.86,dx<0?-1:1,Math.abs(dx));
+     }
+     if(q.lift){
+       if(!q.turn){
+         if(lead.x<goal-.55){setHint('Daniel · → Step onto the wooden lift');return true;}
+         setHint(label(lead)+' · Signal the king’s men');
+         if(pressed(lead)||pressJump){q.turn=1;q.cue=age;focus.visible=false;}
+         return true;
+       }
+       // One continuous haul. Extra hands speed it up, never gate it.
+       const crew=people.slice(1).filter(a=>available(a.p));
+       const pulling=crew.filter(a=>inputs[a.p.slot]?.mx<-.3||pressed(a));
+       if(pulling.length)q.pullUntil=age+.55;
+       const assisted=q.pullUntil>age;
+       q.meter=Math.min(1,q.meter+dt*(assisted?.8:crew.length?.31:.48));
+       const y=.03+2.75*q.meter;
+       q.lift.position.y=y;
+       for(const r of q.ropes){r.position.y=(4.8+y)/2;r.scale.y=4.8-y;}
+       pose(lead,goal,y+.08,-1);
+       setHint(crew.length?'Attendants · Hold ← to pull together · '+pct():'The king’s men lift Daniel · '+pct());
+       if(q.meter===1){
+         if(!q.raised){q.raised=age;say('Daniel 6:23','The king was overjoyed! They found no wound on Daniel, because he trusted his God.');}
+         if(q.turn===1){
+           setHint(tap+' · What did Darius order?');
+           if(any&&age-q.raised>1.4){
+             q.turn=2;q.cue=age;
+             $('div').textContent=line.closing;
+             if(Speech.on())Speech.say($('div').textContent);
+           }
+         }else{
+           setHint(tap+' · Continue');if(any&&age-q.cue>2)end();
+         }
+       }
+       return true;
+     }
      if(k==='vigil'){
-       q.meter=Math.min(1,q.meter+dt*(help>1?.24:.18));
-       setHint('Keep watch · '+pct());
-       if(q.meter<1)return true;
+       q.dawnLight.visible=q.turn===1;
+       if(Math.abs(lead.x-goal)>1.1){setHint(q.turn?'Darius · ← Hurry to the first light':'Darius · → Try to sleep');return true;}
+       setHint(label(lead)+(q.turn?' · Run to the den':' · Try to rest'));
+       if(pressed(lead)||pressJump){
+         if(q.turn)end();
+         else{
+           q.turn=1;goal=-4;focus.position.x=goal;
+           say('That night','Sleep would not come. In the den, God sent his angel and shut the lions’ mouths.');
+         }
+       }
+       return true;
      }
-     setHint(tap+(k==='call'?' · Call down or answer':' · Look below'));
-     if(any){
-       q.answered=age;
-       const news=k==='call'?'Daniel answered the king! God had sent His angel and shut the lions’ mouths. Daniel was innocent before God.':'In the den God sent His angel. The lions could not hurt Daniel. Above, the king waited for first light.';
-       $('div').textContent=news;if(Speech.on())Speech.say(news);
+     if(!q.turn){
+       if(Math.abs(lead.x)>1.25){setHint('Darius · Move to the center above Daniel');return true;}
+       setHint(label(lead)+' · Call down to Daniel');
+       if(pressed(lead)||pressJump){
+         q.turn=1;q.cue=age;focus.position.set(-.85,0,0);
+         say('Darius','Daniel, servant of the living God! Has your God been able to save you from the lions?');
+       }
+     }else if(q.turn===1){
+       const free=!second||age-q.cue>3;
+       setHint((free?tap:label(second))+' · Answer as Daniel');
+       if(age-q.cue>1.2&&(pressJump||(free?any:pressed(second)))){
+         q.turn=2;q.cue=age;focus.visible=false;
+         say('Daniel','O king, live forever! My God sent his angel and shut the lions’ mouths. I was innocent before him. I did you no wrong.');
+       }
+     }else{
+       setHint(tap+' · See Daniel lifted out');
+       if(age-q.cue>2&&any)end();
      }
      return true;
    }
@@ -4781,13 +5304,13 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    else b.onclick=()=>{if(i===2)press=true;else read();};
  });
  function read(){
-   const speaker=$('div').textContent.match(/^(Philip|Official|Family|Servant|Rebekah|Saul|Ananias|Peter|Rhoda|Believers|Angel|Joshua|Israelites|Eliab|David|Jesus|Simon Peter|Paul|Jailer|Mary|Paul and Silas|Pharaoh|Moses|Joseph|Martha|Mary Magdalene|Angels|Aaron|Mockers|Nehemiah): /);
+   const speaker=$('div').textContent.match(/^(Bezalel|Aholiab|Weaver|Craft worker|Darius|Daniel|Isaac|Abraham|Samaritan|Philip|Official|Family|Servant|Rebekah|Saul|Ananias|Peter|Rhoda|Believers|Angel|Joshua|Israelites|Eliab|David|Jesus|Simon Peter|Paul|Jailer|Mary|Paul and Silas|Pharaoh|Moses|Joseph|Martha|Mary Magdalene|Angels|Aaron|Mockers|Nehemiah): /);
    if(speaker){Speech.say($('div').textContent.slice(speaker[0].length)+' '+$('b').textContent,speaker[1]);return;}
    const voice=set.dawn&&set.turn?set.words[set.turn-1][0]:set.exchange?(set.exchange.replied?set.exchange.replyVoice:set.exchange.openVoice):line.role;
    Speech.say((set.exchange?'':voice+'. ')+$('div').textContent+' '+$('b').textContent,voice);
  }
  function setHint(str){if(answer!==str){answer=str;$('b').textContent=str;}}
- const hostSlot=(S.level.id==='8-3'||S.level.id==='2-2'||S.level.id==='5-2'||S.level.id==='5-1'||S.level.id==='4-5'||S.level.id==='4-4'||S.level.id==='3-2'&&script===scripts['3-2']||S.level.id==='7-2'&&script===scripts['7-2']||S.level.id==='4-3'&&script===acts['4-3'].armor)?S.storyCast?.actors[0]?.player?.slot??null:null;
+ const hostSlot=(S.level.id==='8-8'||S.level.id==='6-1'||S.level.id==='2-5'||S.level.id==='1-1'||S.level.id==='7-1'||S.level.id==='8-3'||S.level.id==='2-2'||S.level.id==='5-2'||S.level.id==='5-1'||S.level.id==='4-5'||S.level.id==='4-4'||S.level.id==='3-2'&&script===scripts['3-2']||S.level.id==='7-2'&&script===scripts['7-2']||S.level.id==='4-3'&&(script===acts['4-3'].armor||script===scripts['4-3']))?S.storyCast?.actors[0]?.player?.slot??null:null;
  let leadSlot=hostSlot,prophetSlot=null,motherSlot=null,returningMoses=null,returningAbigail=null,maryRun=null,roster=[],helpers=[],tapKey='Action',hopKey='Tap';
  const available=p=>p.joined&&!p.lostSaid;
  const actionName=d=>d==='kb1'?'E':d==='kb2'?'Right Shift':d?.startsWith('gp')?'Y':'Action';
@@ -4806,12 +5329,13 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    }
    if(!active.some(p=>p.slot===leadSlot))leadSlot=null;
    if(!active.some(p=>p.slot===prophetSlot))prophetSlot=null;
-   const live=['sisters','stretcher','forgiveRoof','weep','midnightSong','timbrels','path','ford','pages'].includes(kind);
+   const live=set.den||['campCall','locustPlea','darkDays','lastAudience'].includes(kind)||['sisters','stretcher','forgiveRoof','weep','midnightSong','timbrels','path','ford','pages'].includes(kind);
    if(live&&!set.deadline&&!success){
      for(const p of active){
        if(people.some(a=>a.p===p))continue;
        const i=people.length;
-       const role=rolesFor(S.level.id,line,line.originalIndex??index,i+1)[i];
+       const roles=rolesFor(S.level.id,line,line.originalIndex??index,i+1);
+       const role=kind==='campCall'?roles.find(r=>!people.some(a=>a.role===r)):roles[i];
        if(kind==='sisters'&&!role)continue;
        const a=makeActor(p,i,role,active.length);
        if(set.pads.length){
@@ -4838,7 +5362,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    roster=S.players.map(deviceState);
    hud.classList.toggle('solo',people.length===1&&!helpers.length);
    const seats=people.map(a=>(available(a.p)?'P'+(a.p.slot+1)+' ':'')+(a.role||a.p.role.name)).join(' · ');
-   const note=kind==='gateMessage'&&people.length>1?'Hathach carried the message. Helpers are for our game.':people.some(a=>a.role?.startsWith('Reader'))?'Readers help tell the story.':['emptyField','scripture','rain'].includes(kind)?'We watch as readers in this game.':kind==='pages'?'':kind==='cross'?'Simon carried it. Helpers are just for our game.':
+   const note=kind==='lastAudience'&&people.length>1?'Israelite helpers are just for our game.':kind==='locustPlea'&&people.length>2?'Egyptian helpers are just for our game.':kind==='gateMessage'&&people.length>1?'Hathach carried the message. Helpers are for our game.':people.some(a=>a.role?.startsWith('Reader'))?'Readers help tell the story.':['emptyField','scripture','rain'].includes(kind)?'We watch as readers in this game.':kind==='pages'?'':kind==='cross'?'Simon carried it. Helpers are just for our game.':
      people.some(a=>!a.role)?'Extra helpers are just for our game.':'';
    const driver=people[0].p,device=driver.device;
    const controls=people.filter(a=>available(a.p)).map(a=>a.p.device);
@@ -4886,8 +5410,8 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,34,60);
    sun.intensity=dark?.47:1.05;
    const judgment=S.level.id==='8-13',holyCity=S.level.id==='8-9'||judgment;
-   if(!holyCity&&kind!=='soundingsFish')oval(-7,5,-12,1.1,1.1,1,0xffebbc);
-   if(dark&&!judgment)for(let i=0;i<48;i++)oval((i*13.8%31)-15,3+(i*1.78%8),-14,.055,.055,.055,white);
+   if(!holyCity&&kind!=='darkDays'&&kind!=='soundingsFish')oval(-7,5,-12,1.1,1.1,1,0xffebbc);
+   if(dark&&!judgment&&kind!=='darkDays')for(let i=0;i<48;i++)oval((i*13.8%31)-15,3+(i*1.78%8),-14,.055,.055,.055,white);
    if(!judgment)for(let i=-4;i<=4;i++)oval(i*5,-2,-10,6,4+Math.sin(8*i)*1.4,4,kind==='soundingsFish'?0x0e5369:dark?0x433e53:green?0x6f945d:0xc2956c);
    ground=kind==='soundingsFish'?0x12516b:dark?0x685664:green?0x87a855:0xd6a36d;
    box(0,-2,0,36,3.95,14,sea?0x3587ae:ground);
@@ -5014,7 +5538,9 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
         const nazareth=S.level.id[0]==='6'&&(role==='Joseph'||role==='Mary');
         const {robe,scarf,look}=costume(nazareth?role+' of Nazareth':role==='Saul'&&S.level.id==='8-4'?'Saul of Tarsus':role,i);
         if(role==='Samuel'&&S.level.id==='4-2'||role==='Boy'&&S.level.id==='6-5'){look.age='child';look.beard=false;}
-        const actor=api.storyPerson(robe,scarf,role==='Zacchaeus'?.8:.97,{...look,register:false});
+        const youngIsaac=role==='Isaac'&&S.level.id==='2-4';
+        if(youngIsaac)look.beard=false;
+        const actor=api.storyPerson(robe,scarf,role==='Zacchaeus'?.8:youngIsaac?.78:.97,{...look,register:false});
         actor.name=role;cast.set(id,actor);
       }
       m=cast.get(id);stage.add(m);m.position.set(-7-i,0,i%2?-.59:.59);
@@ -5242,8 +5768,8 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
   }
   line=script.steps[index];kind=line.kind;age=success=work=phase=step=progress=shift=runner=0;special=carried=null;
   layout();stageBeat();stageEncounter(set);directCast(set);if(!set.actions&&kind!=="pages"&&(script===scripts[S.level.id]||line.originalIndex!=null))compose(set);
-  $('strong').textContent=line.heading||(script.title?script.title+' · ':'')+line.role+'   ·   '+(index+1)+' / '+script.steps.length+'   ·   '+script.passage;
-  $('div').textContent=set.exchange?set.exchange.opening:line.text;
+  $('strong').textContent=line.heading||(script.title?script.title+' · ':'')+(kind==='campCall'?'The workers':line.role)+'   ·   '+(index+1)+' / '+script.steps.length+'   ·   '+script.passage;
+  $('div').textContent=set.den&&set.lift?'Darius ordered Daniel lifted out. In our game, his attendants use a wooden lift.':set.exchange?set.exchange.opening:line.text;
   if(!S.level.solemn&&!quietKinds.has(kind)&&kind!=='pages'&&kind!=='midnightSong'&&index===0){
     const motif=melodies[S.level.id[0]];
     motif?.forEach((note,i)=>api.bell?.(set.opponent?2-note:note,i*.16));
@@ -5471,14 +5997,19 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    camera.position.set(x+tremor,8+y,25);camera.lookAt(x,2.45+y,0);renderer.render(scene,camera);
  }
  next();
- return {tick,render,get roles(){return people.map(a=>a.role||null);},get line(){return line;},get index(){return index;},get progress(){return {harmonies:set.hymn?.echoes,ropeEnds:set.ends?.slice(),splashes:set.splashes,notes:set.notes,arrived:people.filter(a=>a.landed).length,meter:set.meter,roleCount:people.length,lead:people[0].p.slot,turn:set.turn,goal,phase,shift,step,x:people[0].x,success};}};
+ return {tick,render,get roles(){return people.map(a=>a.role||null);},get line(){return line;},get index(){return index;},get progress(){return {heard:set.camp?.filter(h=>h.heard).length,lampNotes:set.echoes,teamLeaps:set.leaps,harmonies:set.hymn?.echoes,ropeEnds:set.ends?.slice(),splashes:set.splashes,notes:set.notes,arrived:people.filter(a=>a.landed).length,meter:set.meter,roleCount:people.length,lead:people[0].p.slot,turn:set.turn,goal,phase,shift,step,x:people[0].x,success};}};
 }
 // A bonus can still be collected and counted, but it never holds the Bible closed.
 const required={
+ '2-4':{altar:[1,'Build the altar, then look for the ram']},
+ '8-1':{visitors:[1,'Listen to a disciple in any lane'],porch:[1,'Go up the steps to Peter']},
+ '8-8':{sticks:[1,'As Paul, put a bundle on the fire']},
+ '2-5':{store:[1,'Take grain to the blue triangle'],share:[1,'Open the stores and sell grain']},
+ '7-1':{care:[3,'Tend the man’s wounds'],inn:[1,'Take him to the inn and pay for his care']},
  '2-2':{water:[2,'Take two jars to the trough'],camels:[1,'Ride or lead a camel to the house']},
  '8-5':{pray:[1,'Join the prayer at Mary’s house'],knock:[1,'Knock at the gate as Peter'],open:[1,'Answer the knock as Rhoda']},
  '1-2':{fruit:[1,'Listen at the tree'],lamps:null},
- '1-4':{crystals:null},
+ '1-4':{crystals:null,altar:[1,'Bring a stone and build with Noah’s family']},
  '2-1':{pack:[1,'Load the caravan'],camp:[1,'Raise the first tent together']},
  '8-6':{listen:[1,'Sing in the prison'],gather:[1,'Stay with the prisoners by the ring'],light:null,care:[2,'Wash Paul’s and Silas’s wounds']},
  '2-6':{gifts:null},
@@ -5491,18 +6022,30 @@ const required={
  '5-4':{lamps:null},
  '6-2':{pack:[1,'Use Action at the house to leave'],road:[1,'Slip past the lanterns to the road']},
  '6-5':{gather:[12,'Return to the hill as the baskets fill']},
- '6-1':{sheep:[2,'Watch over two sheep']},
- '7-3':{prepare:[1,'Take the basin and towel upstairs'],lamps:[1,'Join the disciples at supper']},
+ '6-1':{sheep:[2,'Watch over two sheep'],town:[1,'Find the manger in Bethlehem']},
+ '7-3':{prepare:[1,'Take the towel by the table'],lamps:[1,'Join the disciples at supper']},
  '7-5':{spices:[1,'Reach the open tomb with your spices']},
  '7-2':{prepare:[1,'Welcome Jesus at the house'],restore:[1,'Show what fourfold means']},
- '8-7':{friends:[2,'Stand with Gaius and Aristarchus in the theater']},
+ '8-7':{books:[1,'Bring your own books to the fire'],friends:[1,'Meet the two men in the theater'],paul:[1,'Warn Paul outside the theater']},
  '8-9':{marks:null},
  '8-10':{lamps:[7,'Write to the seven churches']},
  '8-12':{water:[3,'Listen to the witnesses among the palms']},
  '8-13':{look:[3,'Witness the rider, rebellion and judgment']}
 };
 function prepare(L,tasks){
+ if(L.id==='2-1'&&!L.excursion)L.startMessage='Travel as Abram and Sarai. Use Action in the ring to roll up the screen. The helpers are for our game.';
+ if(L.id==='2-4'&&!L.excursion)L.startMessage='Play Isaac and Abraham. Follow the striped banners. The bundles and extra helpers are for our game.';
+ if(L.id==='2-5'&&!L.excursion)L.startMessage='Play Joseph. Take one sack across the canals to the blue triangle.';
  if(L.id==='2-2'&&!L.excursion)L.startMessage='Play Rebekah. Go down the ramp on the left. Use Action by the well.';
+ if(L.id==='4-3'&&!L.excursion)L.startMessage='Play David. Call the sheep and lead them home. Try both fish crossings for a secret.';
+ if(L.id==='8-10'&&!L.excursion){
+   L.startMessage='Play John on Patmos. Use Action at each lamp. Other players are readers in our game.';
+   L.introStory=[{title:'Seven churches',text:'John wrote what Jesus told him. In our game, step inside pictures of the messages and see what they meant.'}];
+ }
+ if(L.id==='7-3'&&!L.excursion)L.startMessage='Peter and John, follow the man with the water jar. He waits for you. Extra helpers are just for our game.';
+ if(L.id==='8-7'&&!L.excursion)L.startMessage='Play believers who chose to give up magic. Take your own bundle to the fire.';
+ if(L.id==='8-1'&&!L.excursion)L.startMessage='You’re visitors in Jerusalem. Pick any street. Use Action beside a disciple to listen.';
+ if(L.id==='1-4'&&!L.excursion)L.startMessage='Lead Noah’s family down the ridge. Bring one stone to the altar. Crystals are optional.';
  if(L.id==='8-4'&&!L.excursion)L.startMessage='As Saul’s companion, use Action by him. Lead him through the gate to Straight Street.';
  if(L.id==='8-5'&&!L.excursion)L.startMessage='Play Rhoda. Press Action inside the ring to join the church in prayer.';
  if(L.id==='3-9'&&!L.excursion)L.startMessage='Play as Moses and Aaron. Dodge the frogs and press Action in the gold ring at the palace.';

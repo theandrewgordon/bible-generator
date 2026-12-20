@@ -240,6 +240,10 @@ const LEVEL = {
       .forEach(([kind, x, z]) => SEA.travellers.push(api.follower({ x, z, kind, deliverTo: deliver, parkAt: park, onDeliver: arrive })));
 
     if(window.SQJourney&&!LEVEL.excursion){
+      // Only the ordinary campaign gets the low chase camera and the optional shortcut.
+      SEA.entrance = api.camZone({minX:-8,maxX:8,minZ:10,maxZ:41,height:4.6,back:9.5,yaw:0});
+      SEA.shortcut = [-12.9,-14.95,-17,-19.05].map((z,i) =>
+        api.box({x:-4.7,z,w:3.1,d:2.08,y:SEA.BED-.41,h:.69,hidden:true,tex:'wood',color:i%2?0xc28f51:0xe0b473}));
       // Two members of an existing household. The optional search is a game detail.
       const parent=SEA.travellers[2],child=SEA.travellers[3];
       child.home.x=child.pos.x=-5;child.mesh.position.copy(child.pos);
@@ -258,7 +262,7 @@ const LEVEL = {
             f.listenAt=[i?-1:1,-4,0,-4];
             if(SEA.search.every(s=>s.found)){
               SEA.reunited=true;
-              api.toast('Together again! The family will cross with you.',3100);
+              // Show the shared route on the next update.
               for(const s of SEA.search){
                 api.puff(s.f.pos.x,s.f.pos.y+1,s.f.pos.z,0xffdc6b,5);
                 s.f.joyT=api.time;
@@ -470,7 +474,18 @@ const LEVEL = {
     if (SEA.elder) api.posePerson(SEA.elder, { dt, expression: SEA.opened ? 'wonder' : 'worry' });
   },
 
+  _call(api,text,voice) {
+    api.toast(text,3200);
+    if(SQ.Speech.on()&&!SQ.Speech.active)SQ.Speech.say(text,voice);
+  },
+
   update(api, dt) {
+    if(SEA.entrance){
+      const team=api.activePlayers();
+      const low=!SQ.state.gentleMotion && team.every(p=>p.pos.y<4&&Math.abs(p.pos.x)<8);
+      SEA.entrance.height=low?4.6:10;
+      SEA.entrance.back=low?9.5:13;
+    }
     if(window.SQJourney&&SEA.opened){
       // Whole households join on the way past. No one has to backtrack for livestock.
       const players=api.activePlayers();
@@ -480,6 +495,14 @@ const LEVEL = {
         // Calling a traveler normally also counts, even if a sibling used the other ring.
         for(const s of SEA.search)if(s.f.state==='follow')s.found=true;
         if(!SEA.joined?.has(1)&&SEA.search.every(s=>s.found))SEA.reunited=true;
+        if(SEA.reunited&&!SEA.bridgeReady){
+          SEA.bridgeReady=true;
+          for(const board of SEA.shortcut){
+            board.show(true);
+            api.puff(board.mesh.position.x,SEA.BED+.5,board.mesh.position.z,0xffdc6b,4);
+          }
+          LEVEL._call(api,'Together again! Try the wooden shortcut on the left.','Miriam');
+        }
         const visible=z<=5&&z>-10&&!SEA.joined?.has(1)&&!SEA.reunited;
         if(visible&&!SEA.spotted){
           SEA.spotted=true;api.toast('Just for our game · Help a family find each other. Press Action at both gold rings, or keep crossing.',4700);
@@ -500,12 +523,11 @@ const LEVEL = {
         SEA.joined??=new Set();
         if(!SEA.joined.has(i)){
           SEA.joined.add(i);api.bell(i%3);
-          // Freeze input and hazards for the reverse shot. Restore the forward camera on dismiss.
           if(i===1&&!SEA.lookedBack){
             SEA.lookedBack=true;
-            api.story([{scene:'behind',title:'Look behind you',text:'Pharaoh’s horses and chariots followed Israel into the sea. The LORD threw the army into confusion and troubled their wheels. (Exodus 14:23–25)'}]);
+            if(!SEA.search)api.story([{scene:'behind',title:'Look behind you',text:'Pharaoh’s horses and chariots followed Israel into the sea. The LORD threw the army into confusion and troubled their wheels. (Exodus 14:23–25)'}]);
           }
-          if(i!==1||!SEA.reunited)api.toast(['A family is crossing with you!','The chariots are following! Keep moving.','The pillar came between the two camps.','The last family is with you. Reach the shore!'][i],2700);
+          if(i!==1||!SEA.reunited)LEVEL._call(api,['A family is crossing with you!','Chariots behind us! Take the rock bridge on the right.','Jump the gap or ride the stone on the left!','The last family is with you. Reach the shore!'][i],'Miriam');
         }
       }
     }
@@ -522,11 +544,14 @@ const LEVEL = {
         SEA.barrier.show(false);
         SEA.fish.forEach((f) => { f.mesh.visible = true; });
         api.sfx('door');
-        api.story([
-          { art: '🌊', title: 'God parted the sea', text: 'And Moses stretched out his hand over the sea; and the LORD caused the sea to go back by a strong east wind all that night, and made the sea dry land, and the waters were divided.', ref: 'Exodus 14:21' },
-          { art: '🚶', text: 'And the children of Israel went into the midst of the sea upon the dry ground: and the waters were a wall unto them on their right hand, and on their left.', ref: 'Exodus 14:22' }
-        ], () => {
-          if(!SEA.search){api.toast('🤝 Help the tired families and pick up the bundles they dropped on the way. Keep moving: the pillar of cloud stands between you and the army.',4500);return;}
+        if(!SEA.search){
+          api.story([
+            { art: '🌊', title: 'God parted the sea', text: 'And Moses stretched out his hand over the sea; and the LORD caused the sea to go back by a strong east wind all that night, and made the sea dry land, and the waters were divided.', ref: 'Exodus 14:21' },
+            { art: '🚶', text: 'And the children of Israel went into the midst of the sea upon the dry ground: and the waters were a wall unto them on their right hand, and on their left.', ref: 'Exodus 14:22' }
+          ], () => {
+            api.toast('Help the families and carry the dropped bundles across.',4500);
+          });
+        }else{
           SEA.moses.visible=false;
           SEA.cast=api.storyCast([
             {name:'Moses',robe:0x7c5a3a,scarf:0xe7dcc2,look:{age:'elder',staff:true}},
@@ -534,8 +559,8 @@ const LEVEL = {
             {name:'Aaron',robe:0x315781,scarf:0xefe5da,look:{age:'elder'}},
             {name:'Israelite',robe:0x237855,scarf:0xeed9ba}
           ],{allowSwap:true});
-          api.toast('Lead the families as Moses and Miriam! Stay on the dry path. They’ll join you as you pass.',4200);
-        });
+          LEVEL._call(api,'The LORD opened the sea! Run down the dry path.','Miriam');
+        }
       }
     }
     // --- the chase: the army follows into the sea; the pillar of cloud stays between ---
@@ -546,7 +571,10 @@ const LEVEL = {
       // starts the crossing, the normal chase and catch-up rules apply.
       const hunt=SQ.state.fieldPlay?.hunt;
       const exploring=hunt?.near&&!hunt.entered&&api.activePlayers().every(p=>p.pos.z>=29);
-      const speed = exploring ? 0 : SEA.wheels ? 0.22 : 0.42;
+      // Keep the pursuit in view without forcing a slower sibling off a ledge.
+      const rear = Math.max(-65,...api.activePlayers().map(p=>p.pos.z));
+      const pursuit = SEA.search ? Math.min(8,Math.max(.42,(SEA.armyZ-rear-7)*1.45)) : .42;
+      const speed = exploring ? 0 : SEA.wheels ? 0.22 : pursuit;
       SEA.armyZ = Math.max(-58, SEA.armyZ - speed * dt);
       const front = SEA.armyZ;
       SEA.army.forEach((c) => {
@@ -563,6 +591,11 @@ const LEVEL = {
           if (p.holding) { /* carrying something: keep it, just move forward */ }
           p.pos.z = front - 3; p.pos.y = api.groundAt(p.pos.x, p.pos.z) + 0.2; p.vel.set(0, 0, 0);
           if (lead) { p.pos.x = lead.pos.x + 1; p.pos.z = Math.min(front - 3, lead.pos.z + 1.5); p.pos.y = api.groundAt(p.pos.x, p.pos.z) + 0.2; }
+          // Never deposit a child on the floor of either trench.
+          if(p.pos.y<SEA.BED-1){
+            p.pos.x=0;p.pos.z=p.pos.z<-29?-46:-20;
+            p.pos.y=api.groundAt(0,p.pos.z)+.2;
+          }
           api.puff(p.pos.x, p.pos.y + 1, p.pos.z, 0xe5e7eb, 10);
           if (!SEA.toldCaught) { SEA.toldCaught = true; api.toast('☁️ The pillar of cloud carried you forward! Keep going: the army is behind you.', 3800); }
         }
@@ -586,7 +619,8 @@ const LEVEL = {
       // God troubles the chariots (Exodus 14:24-25)
       if (!SEA.wheels && front < -16) {
         SEA.wheels = true;
-        api.toast('🛞 God took off their chariot wheels, so they drove heavily (Exodus 14:25)!', 4000);
+        if(SEA.search)LEVEL._call(api,'The LORD troubled their wheels! Keep going!','Miriam');
+        else api.toast('🛞 God took off their chariot wheels, so they drove heavily (Exodus 14:25)!', 4000);
       }
     }
     LEVEL._poses(api, dt, k);

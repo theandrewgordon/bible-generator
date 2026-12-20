@@ -109,11 +109,21 @@ const LEVEL = {
     ring.rotation.x = -Math.PI / 2; ring.position.set(hx, 0.06, hz); api.add(ring);
     api.armor('breastplate', -4, 28); api.armor('sandals', -1, 26); api.armor('shield', -3, 24);
     const paul = person(0x7c2d12, 0xe7e5e4, 1, { beard: true });
+    EPH.chapter = !!window.SQJourney && !LEVEL.excursion;
     EPH.paul = api.follower({ x: hx + 2, z: hz - 1, kind: 'Paul', mesh: paul });
     EPH.paul.state = 'parked';
     EPH.paulI = api.interact({ x: 0, z: 0, r: 2.4, label: 'Stop Paul: "Please don\'t go in!"', priority: 3,
       use(p) {
         this.alive = false; EPH.paulStopped = true; api.task('paul'); api.servant(p, 5, 'for looking after Paul!');
+        if (EPH.chapter) {
+          const pa = EPH.paul;
+          pa.mesh.rotation.y = Math.atan2(p.pos.x - pa.pos.x, p.pos.z - pa.pos.z);
+          p.facing = pa.mesh.rotation.y + Math.PI;
+          if (api.storyPart('keepOut', () => {
+            EPH.returning = true;
+            api.toast('Paul is safe outside. Reach either friend on the stage and use Action.', 4300);
+          })) return;
+        }
         api.story([
           { art: '✋', text: 'And when Paul would have entered in unto the people, the disciples suffered him not.', ref: 'Acts 19:30' }
         ], () => {
@@ -127,7 +137,7 @@ const LEVEL = {
     const pit = new T.Mesh(new T.CylinderGeometry(1.3, 1.4, 0.35, 16), api.mat(0x57534e)); pit.position.set(fx, 0.17, fz); api.add(pit);
     const flame = new T.Mesh(new T.ConeGeometry(0.8, 1.6, 10), new T.MeshBasicMaterial({ color: 0xf97316 })); flame.position.set(fx, 1, fz); flame.scale.setScalar(0.4); api.add(flame); EPH.flame = flame;
     const fl = new T.PointLight(0xff9a3c, 1.2, 10, 2); fl.position.set(fx, 2, fz); api.add(fl);
-    [[-2, 14], [14, 13], [16, 28], [2, 32]].forEach(([x, z]) => {
+    (EPH.chapter ? [[2, 32]] : [[-2, 14], [14, 13], [16, 28], [2, 32]]).forEach(([x, z]) => {
       const g = new T.Group();
       for (let k = 0; k < 3; k++) { const b = new T.Mesh(new T.BoxGeometry(0.6, 0.16, 0.45), api.mat([0x7c2d12, 0x4c1d95, 0x14532d][k])); b.position.y = k * 0.17; b.rotation.y = k * 0.5; g.add(b); }
       EPH.books.push(api.carryable({ x, z, mesh: g, name: 'old magic books', to: 'the fire',
@@ -154,12 +164,15 @@ const LEVEL = {
         deliverTo: { x: hx, z: hz, r: 2.8 },
         parkAt: (fo) => [hx - 1.2 + EPH.friends.indexOf(fo) * 2.4, 0, hz - 1],
         onDeliver(p) { api.task('friends'); api.servant(p, 6, 'for bringing ' + name + ' to safety!'); } });
-      if(window.SQJourney){
-        api.interact({x:tx+dx,z:tz,r:2.2,priority:4,label:'Stand with '+name,available:()=>EPH.rioting&&EPH.paulStopped&&!f.safe,
-          use(p){if(f.safe)return;f.safe=true;api.task('friends');api.servant(p,4);api.bell(2);
-            if(api.taskDone('friends'))api.toast('Stay together. The town clerk is speaking.',3000);}});
+      if (EPH.chapter) {
+        api.interact({x:tx+dx,z:tz,r:2.2,priority:4,label:'Join '+name+' in the crowd',
+          available:()=>EPH.paulStopped&&!api.taskDone('friends'),
+          use(p){
+            if(api.taskDone('friends'))return;
+            api.task('friends');api.servant(p,4);api.bell(2);
+          }});
       }
-      f.callable = () => (window.SQJourney?'Keep Paul outside. Stand with us in the theatre.':EPH.rioting ? true : name + ' is listening in the theatre.');
+      f.callable = () => (EPH.chapter ? 'Keep Paul outside. Meet us in the theater.' : EPH.rioting ? true : name + ' is listening in the theatre.');
       EPH.friends.push(f);
     });
 
@@ -236,6 +249,18 @@ const LEVEL = {
     // END PALACE THEATER ART
   },
 
+  onPlay(api) {
+    if (!EPH.chapter) return;
+    EPH.cast = api.storyCast([0x83579c,0x407c67,0x4b63a5,0xb46536].map((robe,i) => ({
+      name: 'Believer '+(i+1), robe, scarf: 0xeed9aa, look: {beard:i===1}
+    })), {allowSwap:true,pose:(i,p)=>p.holding?{grip:[[-.32,.83,.55],[.32,.83,.55]]}:{}});
+  },
+  afterEpisode() {
+    if (!EPH.chapter) return;
+    EPH.dismissed = true;
+    EPH.cast?.end();
+    EPH.friends.forEach(f => f.safe = true);
+  },
   _uproar(api) {
     if(api.storyPart?.('silver',()=>LEVEL._riot(api)))return;
     api.story([
@@ -244,7 +269,7 @@ const LEVEL = {
     ], () => LEVEL._riot(api));
   },
   _riot(api) {
-      api.toast(window.SQJourney?'Keep Paul outside. Then stand with his friends in the theatre.':'🛡️ (Our game\'s idea) Bring Paul\'s friends out of the theatre to the disciples\' house. Watch out for the crowds (the Breastplate helps you stand firm). And Paul wants to go in... stop him!', 5000);
+      api.toast(EPH.chapter?'Find Paul on the road! Use Action beside him to warn him.':'🛡️ (Our game\'s idea) Bring Paul\'s friends out of the theatre to the disciples\' house. Watch out for the crowds (the Breastplate helps you stand firm). And Paul wants to go in... stop him!', 5000);
       EPH.rioting = true;
       EPH.crowds.forEach((c) => { c.g.visible = true; });
       const pa = EPH.paul; pa.state = 'parked'; EPH.paulWalk = true;
@@ -256,7 +281,23 @@ const LEVEL = {
     if (!EPH.rioting) return;
     const ps = api.activePlayers();
     // the crowds surge back and forth across the street
-    const calm = api.taskDone('friends') && api.taskDone('paul');
+    const calm = EPH.chapter ? EPH.dismissed : api.taskDone('friends') && api.taskDone('paul');
+    if (EPH.returning) {
+      const pa = EPH.paul;
+      const dx = EPH.HOUSE[0]+1.5-pa.pos.x, dz = EPH.HOUSE[1]-.5-pa.pos.z;
+      const distance = Math.hypot(dx,dz);
+      if(distance<.15) EPH.returning=false;
+      else {
+        const step = Math.min(1,dt*3/distance);
+        pa.pos.x+=dx*step;pa.pos.z+=dz*step;
+        pa.pos.y=api.terrain(pa.pos.x,pa.pos.z);
+        pa.mesh.position.copy(pa.pos);pa.mesh.rotation.y=Math.atan2(dx,dz);
+      }
+    }
+    if (calm && EPH.chapter) EPH.seated.forEach((m,i) => {
+      m.position.x += (i<9?1:-1)*dt*3;
+      if(Math.abs(m.position.x)>15)m.visible=false;
+    });
     EPH.crowds.forEach((c) => {
       if (calm) { c.g.visible = false; return; }
       c.t += dt;
@@ -268,7 +309,7 @@ const LEVEL = {
         if (Math.abs(p.pos.x - x) < 2.6 && Math.abs(p.pos.z - c.z) < 1.8) api.push(p, Math.sign(c.v || 1) * 6, (p.pos.z > c.z ? 1 : -1) * 1.5, dt);
       });
     });
-    if (!EPH.toldShout && ps.some((p) => EPH.crowds.some((c) => Math.abs(p.pos.x - c.x) < 3 && Math.abs(p.pos.z - c.z) < 2))) {
+    if (!EPH.chapter && !EPH.toldShout && ps.some((p) => EPH.crowds.some((c) => Math.abs(p.pos.x - c.x) < 3 && Math.abs(p.pos.z - c.z) < 2))) {
       EPH.toldShout = true;
       api.story([{ art: '📣', text: 'But when they knew that he was a Jew, all with one voice about the space of two hours cried out, Great is Diana of the Ephesians.', ref: 'Acts 19:34' }]);
     }

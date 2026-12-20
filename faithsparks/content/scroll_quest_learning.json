@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "356c2d7e6fb9d700c7d3adca76a8b53165aa021253022c44b55a837d39ee072f",
+  "engineSha256": "44e8939ddd99b447121315d00b507e051502b19ef52906a994139d25c0e72350",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -714,8 +714,8 @@
         {
           "id": "altar",
           "icon": "🪨",
-          "label": "Build the altar of thanks",
-          "total": 3
+          "label": "Bring a stone and build with Noah’s family",
+          "total": 1
         }
       ],
       "quiz": [
@@ -750,7 +750,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "Come down the mountain and build Noah’s altar. The rainbow crystals are optional.",
+      "startMessage": "Lead Noah’s family down the ridge. Bring one stone to the altar. Crystals are optional.",
       "cues": {
         "af2a59d87721fe0b": {
           "title": "Open the window",
@@ -847,6 +847,24 @@
           "ref": "",
           "passage": "Genesis 8:13–20",
           "kind": "narration"
+        },
+        "877e7118da690a60": {
+          "title": "Game dialogue",
+          "text": "Noah built an altar to the LORD. He offered burnt offerings from every kind of clean animal and clean bird.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "ea160eb0605bb5ae": {
+          "title": "Game dialogue",
+          "text": "Join my family at the altar. Use Action in the ring.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "647e552a7639109a": {
+          "title": "Game dialogue",
+          "text": "Follow the ridge down. Bring one stone to the altar. The crystals are for fun!",
+          "ref": "",
+          "kind": "dialogue"
         },
         "219dc5da59d53987": {
           "title": "Game dialogue",
@@ -1156,7 +1174,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "Cross the camp boardwalk. Use the marked ring to roll up the screen, then pack the camel.",
+      "startMessage": "Travel as Abram and Sarai. Use Action in the ring to roll up the screen. The helpers are for our game.",
       "cues": {
         "cd10a85f6d171442": {
           "title": "Leave the family home",
@@ -1250,12 +1268,6 @@
         "c456a8bce9509bb0": {
           "title": "Game dialogue",
           "text": "Cross between the glowing posts. Ring the bell there for any animals left behind.",
-          "ref": "",
-          "kind": "dialogue"
-        },
-        "efd38c13cadfa22c": {
-          "title": "Game dialogue",
-          "text": "Abram trusted God. Meet him at the new camp.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -1379,7 +1391,7 @@
         {
           "id": "altar",
           "icon": "🪨",
-          "label": "Help build the altar",
+          "label": "Build the altar, then look for the ram",
           "total": 1,
           "lockedUntil": "wood"
         }
@@ -1416,27 +1428,20 @@
           "answer": 2
         }
       ],
-      "startMessage": "Walk over the bundles. Follow the striped banners uphill.",
+      "startMessage": "Play Isaac and Abraham. Follow the striped banners. The bundles and extra helpers are for our game.",
       "cues": {
-        "1cadc7824a5d2d50": {
-          "title": "Carry the wood up the hill",
-          "text": "The servants stayed behind. Isaac asked his father where the lamb was. Abraham said God would provide.",
+        "4090eae1f46a2293": {
+          "title": "Look beside the thicket",
+          "text": "Abraham looked up. A ram was caught by its horns in the thicket.",
           "ref": "",
-          "passage": "Genesis 22:5–14",
+          "passage": "Genesis 22:13–14",
           "kind": "narration"
         },
-        "b7fb7864820d9955": {
-          "title": "Stand beside Isaac",
-          "text": "Abraham bound Isaac and raised the knife. The angel of the LORD stopped him.",
+        "8eb21bf82f12e7c2": {
+          "title": "Name this place",
+          "text": "Abraham named the place to remember what the LORD had done.",
           "ref": "",
-          "passage": "Genesis 22:5–14",
-          "kind": "narration"
-        },
-        "7e6f9cdda3bc747d": {
-          "title": "Look for the ram in the thicket",
-          "text": "Abraham offered the ram in place of his son. Isaac lived.",
-          "ref": "",
-          "passage": "Genesis 22:5–14",
+          "passage": "Genesis 22:13–14",
           "kind": "narration"
         },
         "28c1c38673cba044": {
@@ -2057,14 +2062,14 @@
         {
           "id": "store",
           "icon": "🌾",
-          "label": "Store the grain",
-          "total": 3
+          "label": "Take grain to the blue triangle",
+          "total": 1
         },
         {
           "id": "share",
           "icon": "🍞",
-          "label": "Share bread in the famine",
-          "total": 3,
+          "label": "Open the stores and sell grain",
+          "total": 1,
           "lockedUntil": "store"
         }
       ],
@@ -2100,34 +2105,27 @@
           "answer": 2
         }
       ],
-      "startMessage": "Seven good years! Carry each grain sack to the storehouse with the same colour and shape.",
+      "startMessage": "Play Joseph. Take one sack across the canals to the blue triangle.",
       "cues": {
         "57a851658e06edd6": {
           "title": "Pair the two dream patterns",
           "text": "Pharaoh saw seven thin cows devour seven healthy ones. Then seven thin ears swallowed seven good ears.",
           "ref": "",
-          "passage": "Genesis 41:14–36",
+          "passage": "Genesis 41:14–44",
           "kind": "narration"
         },
         "fa2acb875b06bef9": {
           "title": "Explain both dreams to Pharaoh",
           "text": "Joseph said God gave the answer. Seven years of plenty would be followed by seven years of famine.",
           "ref": "",
-          "passage": "Genesis 41:14–36",
+          "passage": "Genesis 41:14–44",
           "kind": "narration"
         },
-        "3045f33ec746bedc": {
-          "title": "Open the storehouses for grain",
-          "text": "Pharaoh put Joseph in charge of preparing Egypt for the famine.",
+        "aade18138d4d2fea": {
+          "title": "Receive Pharaoh’s ring",
+          "text": "Pharaoh put Joseph in charge of Egypt. He gave Joseph his signet ring, fine linen and a gold chain.",
           "ref": "",
-          "passage": "Genesis 41:14–36",
-          "kind": "narration"
-        },
-        "c662b9f46a165122": {
-          "title": "See seven years pass",
-          "text": "In the good years Joseph stored grain. Then the seven years of famine began. See what changed in the same storehouse.",
-          "ref": "",
-          "passage": "Genesis 41:14–36",
+          "passage": "Genesis 41:14–44",
           "kind": "narration"
         },
         "fc4899c60d408803": {
@@ -2231,6 +2229,12 @@
         "b1b8bf3eba5b31b8": {
           "title": "Game dialogue",
           "text": "Each sack has a colour and a sign. Carry it to the storehouse with the same colour and sign. Cross by a bridge or the barge.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "ec77e27ac3556435": {
+          "title": "Game dialogue",
+          "text": "Joseph opened the stores and sold grain. Find the buyer in purple.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -4039,9 +4043,9 @@
           "passage": "Exodus 36:1–7; 40:34–38",
           "kind": "narration"
         },
-        "f7714e33e7f191fc": {
+        "7d9b278190d362bb": {
           "title": "Tell Moses there is enough",
-          "text": "Moses told the people to stop bringing gifts. The workers could finish the tabernacle.",
+          "text": "The skilled workers left their work to speak to Moses. In our game, carry his reply across camp.",
           "ref": "",
           "passage": "Exodus 36:1–7; 40:34–38",
           "kind": "narration"
@@ -4918,7 +4922,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "Bring the sheep safely into the fold. Jesse and David can help you find the way.",
+      "startMessage": "Play David. Call the sheep and lead them home. Try both fish crossings for a secret.",
       "cues": {
         "4c057a332a7fe8f4": {
           "title": "Release one stone at the giant",
@@ -5068,12 +5072,6 @@
           "text": "David said moreover, The LORD that delivered me out of the paw of the lion, and out of the paw of the bear, he will deliver me out of the hand of this Philistine. And Saul said unto David, Go, and the LORD be with thee.",
           "ref": "1 Samuel 17:37",
           "kind": "scripture"
-        },
-        "f449b9a671ef4301": {
-          "title": "Game dialogue",
-          "text": "For forty days Goliath had challenged Israel. Choose one man to fight him! The soldiers shrank back in fear. (1 Samuel 17:8–16)",
-          "ref": "",
-          "kind": "dialogue"
         },
         "0d622444cbbf1cf0": {
           "title": "Bible passage",
@@ -7546,7 +7544,7 @@
         {
           "id": "town",
           "icon": "🏘️",
-          "label": "Hurry to Bethlehem",
+          "label": "Find the manger in Bethlehem",
           "total": 1,
           "lockedUntil": "sheep"
         }
@@ -7588,13 +7586,6 @@
         "04f399728b9a8a3c": {
           "title": "Find the sign",
           "text": "The angel had given the shepherds a sign. Could they find the baby wrapped in cloths and lying in a manger?",
-          "ref": "",
-          "passage": "Luke 2:15–20",
-          "kind": "narration"
-        },
-        "0d5ba7d7773e3d7e": {
-          "title": "Tell what you heard",
-          "text": "The people marveled. Mary kept these things in her heart. The shepherds returned praising God.",
           "ref": "",
           "passage": "Luke 2:15–20",
           "kind": "narration"
@@ -7686,6 +7677,12 @@
           "ref": "Luke 2:13–14",
           "kind": "scripture"
         },
+        "d862033ae381db0a": {
+          "title": "Bible passage",
+          "text": "And the shepherds returned, glorifying and praising God for all the things that they had heard and seen, as it was told unto them.",
+          "ref": "Luke 2:20",
+          "kind": "scripture"
+        },
         "d7ddaa2763909bd3": {
           "title": "Bible passage",
           "text": "And they came with haste, and found Mary, and Joseph, and the babe lying in a manger.",
@@ -7697,12 +7694,6 @@
           "text": "God's own Son was born as a little baby. He is the Saviour God promised long ago, in the garden and through Isaiah. We don't show Him in our game, but the shepherds saw Him with their own eyes.",
           "ref": "",
           "kind": "dialogue"
-        },
-        "d862033ae381db0a": {
-          "title": "Bible passage",
-          "text": "And the shepherds returned, glorifying and praising God for all the things that they had heard and seen, as it was told unto them.",
-          "ref": "Luke 2:20",
-          "kind": "scripture"
         }
       }
     },
@@ -9107,13 +9098,13 @@
         {
           "id": "care",
           "icon": "🩹",
-          "label": "Bring oil, wine and bandages",
+          "label": "Tend the man’s wounds",
           "total": 3
         },
         {
           "id": "inn",
           "icon": "🫏",
-          "label": "Take him to the inn",
+          "label": "Take him to the inn and pay for his care",
           "total": 1,
           "lockedUntil": "care"
         }
@@ -9245,6 +9236,12 @@
           "text": "But a certain Samaritan, as he journeyed, came where he was: and when he saw him, he had compassion on him,",
           "ref": "Luke 10:33",
           "kind": "scripture"
+        },
+        "ee535a4d6087b4d0": {
+          "title": "Game dialogue",
+          "text": "On the other side of the road a man lies hurt. Stop beside him and use Action.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "0803fa3099a420f0": {
           "title": "Game dialogue",
@@ -9728,7 +9725,7 @@
         {
           "id": "prepare",
           "icon": "🧺",
-          "label": "Take the basin and towel upstairs",
+          "label": "Take the towel by the table",
           "total": 1
         },
         {
@@ -9770,7 +9767,7 @@
           "answer": 0
         }
       ],
-      "startMessage": "Follow the man carrying the water pitcher. He will lead you to the house!",
+      "startMessage": "Peter and John, follow the man with the water jar. He waits for you. Extra helpers are just for our game.",
       "cues": {
         "5c996a647be9891c": {
           "title": "Bring the basin to the table",
@@ -10543,7 +10540,7 @@
       },
       "page": "world-8-1-pentecost.html",
       "passage": "Acts 2",
-      "connection": "God poured out His Holy Spirit, people heard in their own languages, and Peter proclaimed the risen Jesus. Our visitor routes explore that gathering. Directing visitors does not cause Pentecost or give players miraculous speech.",
+      "connection": "God poured out His Holy Spirit, people heard in their own languages, and Peter proclaimed the risen Jesus. The streets and the temple porch are our game’s setting. The Spirit gave the disciples their words.",
       "memoryVerse": {
         "text": "And it shall come to pass, that whosoever shall call on the name of the Lord shall be saved.",
         "ref": "Acts 2:21"
@@ -10565,13 +10562,13 @@
         {
           "id": "visitors",
           "icon": "🌍",
-          "label": "Help the visitors find the way",
-          "total": 6
+          "label": "Listen to a disciple in any lane",
+          "total": 1
         },
         {
           "id": "porch",
           "icon": "🏛️",
-          "label": "Climb the temple steps",
+          "label": "Go up the steps to Peter",
           "total": 1
         }
       ],
@@ -10607,7 +10604,7 @@
           "answer": 1
         }
       ],
-      "startMessage": "Visitors from every nation are in Jerusalem (Acts 2:5). Our game's idea: help them find the way to hear the good news!",
+      "startMessage": "You’re visitors in Jerusalem. Pick any street. Use Action beside a disciple to listen.",
       "cues": {
         "4ffe3296b1b45176": {
           "title": "Look up as Jesus ascends",
@@ -10654,9 +10651,9 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "2b10b4ec0f3e6564": {
+        "4274780624cad720": {
           "title": "Bible connection",
-          "text": "God poured out His Holy Spirit, people heard in their own languages, and Peter proclaimed the risen Jesus. Our visitor routes explore that gathering. Directing visitors does not cause Pentecost or give players miraculous speech.",
+          "text": "God poured out His Holy Spirit, people heard in their own languages, and Peter proclaimed the risen Jesus. The streets and the temple porch are our game’s setting. The Spirit gave the disciples their words.",
           "ref": "",
           "passage": "Acts 2",
           "kind": "explanation"
@@ -10703,6 +10700,18 @@
           "text": "And there appeared unto them cloven tongues like as of fire, and it sat upon each of them. And they were all filled with the Holy Ghost, and began to speak with other tongues, as the Spirit gave them utterance.",
           "ref": "Acts 2:3–4",
           "kind": "scripture"
+        },
+        "badbf4ee432c77e2": {
+          "title": "Game dialogue",
+          "text": "A Galilean! Yet I hear him telling of God’s wonderful works in the language of my home!",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "0f12ca730a3ef4a8": {
+          "title": "Game dialogue",
+          "text": "Some in the crowd laughed and said the disciples were drunk. Peter stood up with the eleven. Go up the steps to hear his answer.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "7a1651ea642ff337": {
           "title": "Bible passage",
@@ -11960,20 +11969,20 @@
         {
           "id": "books",
           "icon": "🔥",
-          "label": "Carry the old magic books to the fire",
-          "total": 4
+          "label": "Bring your own books to the fire",
+          "total": 1
         },
         {
           "id": "friends",
           "icon": "👥",
-          "label": "Stand with Gaius and Aristarchus in the theater",
-          "total": 2,
+          "label": "Meet the two men in the theater",
+          "total": 1,
           "lockedUntil": "books"
         },
         {
           "id": "paul",
           "icon": "✋",
-          "label": "Stop Paul from going into the uproar",
+          "label": "Warn Paul outside the theater",
           "total": 1,
           "lockedUntil": "books"
         }
@@ -12010,7 +12019,7 @@
           "answer": 1
         }
       ],
-      "startMessage": "Many believed in Jesus! Help carry their old magic books to the fire.",
+      "startMessage": "Play believers who chose to give up magic. Take your own bundle to the fire.",
       "cues": {
         "ceffae5caee0f967": {
           "title": "Stay together in the theater",
@@ -12169,8 +12178,8 @@
         {
           "id": "sticks",
           "icon": "🔥",
-          "label": "Gather sticks for the fire",
-          "total": 5,
+          "label": "As Paul, put a bundle on the fire",
+          "total": 1,
           "lockedUntil": "shore"
         }
       ],
@@ -12229,9 +12238,9 @@
           "passage": "Acts 27:27–38",
           "kind": "narration"
         },
-        "c26f735a327f4cad": {
-          "title": "Give thanks and share bread",
-          "text": "Paul urged everyone to eat. All 276 would survive, even though the ship would break apart.",
+        "12de2fcc2f2d5949": {
+          "title": "Break bread",
+          "text": "Fourteen days had passed. Paul urged the 276 aboard to eat. He told them none would lose a hair from their head.",
           "ref": "",
           "passage": "Acts 27:27–38",
           "kind": "narration"
@@ -12349,8 +12358,8 @@
       },
       "intro": [
         {
-          "title": "In our game",
-          "text": "Walk the island trail. Light seven model lamps to read a message at each stop."
+          "title": "Seven churches",
+          "text": "John wrote what Jesus told him. In our game, step inside pictures of the messages and see what they meant."
         }
       ],
       "ending": {
@@ -12403,7 +12412,7 @@
           "explain": "The risen Jesus told John not to be afraid."
         }
       ],
-      "startMessage": "Stand beside each lampstand and write the message for its church.",
+      "startMessage": "Play John on Patmos. Use Action at each lamp. Other players are readers in our game.",
       "cues": {
         "995a221589de6ee0": {
           "title": "Turn toward the trumpet-like voice",
@@ -12432,9 +12441,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "e39c18c8b846ce3c": {
-          "title": "In our game",
-          "text": "Walk the island trail. Light seven model lamps to read a message at each stop.",
+        "704419e983aff1be": {
+          "title": "Seven churches",
+          "text": "John wrote what Jesus told him. In our game, step inside pictures of the messages and see what they meant.",
           "ref": "",
           "kind": "narration"
         },
@@ -12481,6 +12490,12 @@
           "ref": "",
           "passage": "Acts 28:30–31 and Revelation 1:9–11",
           "kind": "narration"
+        },
+        "e39c18c8b846ce3c": {
+          "title": "Game dialogue",
+          "text": "Walk the island trail. Light seven model lamps to read a message at each stop.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "28b2bebc9c751ffc": {
           "title": "Game dialogue",

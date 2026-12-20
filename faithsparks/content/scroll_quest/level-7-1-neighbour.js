@@ -119,7 +119,8 @@ const LEVEL = {
       else { const j = new T.Mesh(new T.CylinderGeometry(0.25, 0.35, 0.65, 12), api.mat(kind === 'oil' ? 0xca8a04 : 0x7f1d1d)); g.add(j); }
       return g;
     };
-    if(window.SQJourney){
+    ROAD.live=!!window.SQJourney&&!LEVEL.excursion;
+    if(ROAD.live){
       const kit=['oil','wine','bandage'];
       const pieces=kit.map((kind,i)=>{
         const obj=supply(kind);obj.position.set(mx-1+i,api.terrain(mx,mz)+.32,mz+1.1);api.add(obj);return obj;
@@ -128,8 +129,12 @@ const LEVEL = {
         label:()=>['Pour on oil','Clean the wounds with wine','Bind the wounds'][api.taskCount('care')],
         use(p){
           const i=api.taskCount('care');if(i>=3)return;
+          ROAD.lead=p;ROAD.bend=api.time+.8;ROAD.cast.tick(0);
           pieces[i].visible=false;api.task('care');api.servant(p,4);api.sfx('build');
-          if(i===2)api.toast('Now take him to the inn. The Samaritan will pay for his care.',3200);
+          if(i===2){
+            LEVEL._bandage(api,man);
+            api.toast('Use Action by the donkey to help him up. Anyone can lead.',3400);
+          }
         }});
     }else [['oil', 33, 2.4], ['wine', 21, -2.6], ['bandage', 9, 2.6]].forEach(([kind, z, off]) => {
       const x = roadX(z) + off;
@@ -169,6 +174,11 @@ const LEVEL = {
       deliverTo: { x: ROAD.INN[0], z: ROAD.INN[1] + 3, r: 3 },
       parkAt: [ROAD.INN[0] + 2.5, api.terrain(ROAD.INN[0] + 2.5, ROAD.INN[1] + 3), ROAD.INN[1] + 3],
       onDeliver(p) {
+        if(ROAD.live){
+          ROAD.arrived=true;
+          api.toast('You cared for him overnight. Now go to the innkeeper.',3600);
+          return;
+        }
         api.task('inn');
         api.servant(p, 10, 'for bringing him to safety!');
         api.toast('🏠 At the inn, the Samaritan paid the host and said, "Take care of him" (Luke 10:35).', 4500);
@@ -231,9 +241,60 @@ const LEVEL = {
     api.leaves([[roadX(36), 36], [roadX(28), 28], [roadX(20), 20], [roadX(14), 14], [roadX(6), 6], [roadX(-6), -6], [roadX(-12), -12],
       [roadX(-20), -20], [roadX(-28), -28], [roadX(-34), -34], [roadX(11), 11, api.terrain(roadX(11), 11) + 3.2]]);
     LEVEL._dress(api);
+    if(ROAD.live){
+      api.interact({x:mx-2,z:mz-3,r:3.2,priority:12,label:'Help him onto the donkey',
+        available:()=>ROAD.cared&&!ROAD.rider.visible,
+        use(p){
+          ROAD.manMesh.visible=false;ROAD.rider.visible=true;
+          ROAD.donkey.state='follow';ROAD.donkey.leader=p;
+          api.toast('Walk down the road to the inn. He will follow you.',3400);
+        }});
+      api.interact({x:ix-2,z:iz-1,r:3.4,priority:12,label:'Pay the innkeeper',
+        available:()=>ROAD.arrived&&!ROAD.paid,
+        use(p){
+          ROAD.lead=p;ROAD.cast.tick(0);
+          const paid=()=>{
+            ROAD.paid=true;ROAD.cast.end();ROAD.cast=null;
+            api.task('inn');api.servant(p,10,'for bringing him to safety!');
+          };
+          if(!api.storyPart('payment',paid))paid();
+        }});
+    }
   },
 
+  onPlay(api){
+    if(!ROAD.live)return;
+    ROAD.cast=api.storyCast([{name:'Samaritan',model:ROAD.samaritan}],{
+      allowSwap:true,assign(i,party){
+        if(!party.includes(ROAD.lead))ROAD.lead=party[0];
+        return ROAD.lead;
+      },
+      afterPose(m){
+        const a=m.userData.storyActor;
+        const kneel=api.time<ROAD.bend&&Math.hypot(m.position.x-ROAD.MAN[0],m.position.z-ROAD.MAN[1])<3;
+        a.feet.forEach(f=>f.visible=!kneel);
+        if(kneel){
+          m.rotation.y=Math.atan2(ROAD.MAN[0]-m.position.x,ROAD.MAN[1]-m.position.z);
+          m.position.y-=.28;a.arms.forEach(arm=>arm.rotation.x=-1.02);
+        }
+      }
+    });
+  },
+  playHint(){
+    if(!ROAD.cast)return '';
+    if(ROAD.arrived)return 'Action by the innkeeper to pay for his care.';
+    if(ROAD.rider.visible)return 'Lead the donkey to the inn.';
+    if(ROAD.cared)return 'Action by the donkey to lift him up.';
+    return ROAD.sawMan?'Use Action beside the wounded man.':'Find the wounded man on the road.';
+  },
   update(api, dt) {
+    if(ROAD.live&&ROAD.rider.visible&&!ROAD.arrived){
+      const f=ROAD.donkey;
+      if(f.state==='idle'||!f.leader?.joined||f.leader.bubble){
+        const p=api.activePlayers().find(p=>!p.bubble);
+        if(p){f.state='follow';f.leader=p;}
+      }
+    }
     LEVEL._poses(api, dt);
     // rolling boulders cross the road again and again
     ROAD.boulders.forEach((b) => {
@@ -252,12 +313,15 @@ const LEVEL = {
     const near = api.near(ROAD.MAN[0], ROAD.MAN[1], 9).length > 0;
     if (near && !ROAD.sawMan) {
       ROAD.sawMan = true;
+      if(ROAD.live)api.toast('You stopped. Use Action to tend his wounds.',2600);
+      else {
       ROAD.walkers.forEach((w) => { w.t = 0; w.mesh.visible = true; });
       api.story([
         { art: '🚶', text: 'And by chance there came down a certain priest that way: and when he saw him, he passed by on the other side.', ref: 'Luke 10:31' },
         { art: '🚶', text: 'And likewise a Levite, when he was at the place, came and looked on him, and passed by on the other side.', ref: 'Luke 10:32' },
         { art: '💛', text: 'But a certain Samaritan, as he journeyed, came where he was: and when he saw him, he had compassion on him,', ref: 'Luke 10:33' }
       ], () => api.toast('🤝 Jews and Samaritans did not get along. But the Samaritan stopped to help. Help him: bring oil, wine and bandages!', 5000));
+      }
     }
     ROAD.walkers.forEach((w) => {
       if (w.t < 0) return;
@@ -273,6 +337,7 @@ const LEVEL = {
     // cared for: he is set on the donkey
     if (!ROAD.cared && api.taskDone('care')) {
       ROAD.cared = true;
+      if(ROAD.live)return;
       ROAD.manMesh.visible = false; ROAD.rider.visible = true; if (ROAD.samaritan) ROAD.samaritanAt = 'walking';
       ROAD.donkey.state = 'idle';
       api.toast('🫏 He bound up his wounds and set him on his own beast (Luke 10:34). Lead the donkey gently down to the inn in Jericho. Watch out for the rolling rocks!', 5000);
@@ -308,6 +373,7 @@ const LEVEL = {
     ROAD.travellerTalk = api.conversation({
       person: trav, speaker: 'A traveller', label: 'Talk with the traveller',
       clue(api) {
+        if(ROAD.live&&!ROAD.cared)return {text:'On the other side of the road a man lies hurt. Stop beside him and use Action.',at:[ROAD.MAN[0],api.terrain(...ROAD.MAN)+1,ROAD.MAN[1]]};
         const s = ROAD.supplies.find((it) => !it.delivered && !it.holder);
         if (!ROAD.sawMan) return { text: 'Be careful on this road: rocks roll across it. Pick up the oil, wine and bandages on your way down.', at: s ? [s.x, s.y + 1, s.z] : undefined };
         if (s) return { text: 'A man is hurt down the road. Bring him oil, wine and bandages.', at: [s.x, s.y + 1, s.z] };
@@ -319,7 +385,7 @@ const LEVEL = {
 
   _poses(api, dt) {
     const S = ROAD.samaritan, [mx, mz] = ROAD.MAN;
-    if (S) {
+    if (S && !ROAD.live) {
       if (ROAD.samaritanAt === 'away' && ROAD.sawMan && ROAD.walkers.every((w) => w.t > w.delay + 2)) {   // after the other two have passed
         ROAD.samaritanAt = 'kneeling'; S.visible = true; S.position.set(mx - 1.2, api.terrain(mx - 1.2, mz) , mz + 0.4); S.rotation.y = Math.PI / 2;
       }
@@ -348,6 +414,8 @@ const LEVEL = {
     const s = ROAD.supplies.filter((it) => !it.delivered && !it.holder).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     if (s) return [s.x, s.y + 1, s.z];
     const d = ROAD.donkey;
+    if(ROAD.live&&ROAD.cared&&!ROAD.rider.visible)return [d.pos.x,d.pos.y+2,d.pos.z];
+    if(ROAD.arrived&&!ROAD.paid)return [ROAD.keeper.position.x,ROAD.keeper.position.y+2,ROAD.keeper.position.z];
     if (d.state === 'idle') return [d.pos.x, d.pos.y + 2, d.pos.z];
     return [ROAD.INN[0], api.terrain(ROAD.INN[0], ROAD.INN[1]) + 1.5, ROAD.INN[1] + 2];
   },
@@ -359,6 +427,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !ROAD.told) {
         ROAD.told = true;
+        if(ROAD.live&&api.storyPart('mercyAnswer',()=>{ROAD.endT=api.time;}))return false;
         api.story([
           { art: '💛', title: 'Who was the neighbour?', text: 'And he said, He that shewed mercy on him. Then said Jesus unto him, Go, and do thou likewise.', ref: 'Luke 10:37' },
           { art: '✝️', title: 'The best Neighbour', text: 'We were like that hurt man: we could not save ourselves from sin. Jesus came all the way to us, paid what it cost, and made us whole. He is the best Neighbour of all.' }

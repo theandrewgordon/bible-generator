@@ -23,7 +23,7 @@ const PENT = {
 
 const LEVEL = {
   id: '8-1',
-  bibleConnection: {"passage": "Acts 2", "text": "God poured out His Holy Spirit, people heard in their own languages, and Peter proclaimed the risen Jesus. Our visitor routes explore that gathering. Directing visitors does not cause Pentecost or give players miraculous speech."},
+  bibleConnection: {"passage": "Acts 2", "text": "God poured out His Holy Spirit, people heard in their own languages, and Peter proclaimed the risen Jesus. The streets and the temple porch are our game’s setting. The Spirit gave the disciples their words."},
   world: 'World 8-1',
   title: 'Good News for Many Nations',
   town: true,
@@ -96,13 +96,36 @@ const LEVEL = {
     // --- the house rows between the three lanes (alleys let you cross) ---
     [[-5, 30], [-5, 21.5], [-5, 13], [5, 30], [5, 21.5], [5, 13]].forEach(([x, z]) => house(x, z, 3, 6, 3.2));
 
-    // a visitor: stands in the lane; runs off to the temple when someone passes
+    PENT.chapter = !!window.SQJourney && !LEVEL.excursion;
+    // In the chapter the party plays the visitors. Each street has a disciple to listen to.
+    // In the original excursion a visitor stands in the lane; runs off to the temple when someone passes
     const visitor = (x, z, i) => {
       const y = api.groundAt(x, z);
-      const m = api.crowdPerson(i + 60, [0xbe123c, 0x0e7490, 0x4d7c0f, 0x7c3aed, 0xb45309, 0x1d4ed8][i], [0xfde68a, 0xf5f5f4, 0xfca5a5, 0xbae6fd, 0xd9f99d, 0xfbcfe8][i]);
+      const witness = PENT.chapter && i % 2 === 0;
+      const m = witness ? api.storyPerson(0x206695, 0xf4d17b, 1, { beard: true }) : api.crowdPerson(i + 60, [0xbe123c, 0x0e7490, 0x4d7c0f, 0x7c3aed, 0xb45309, 0x1d4ed8][i], [0xfde68a, 0xf5f5f4, 0xfca5a5, 0xbae6fd, 0xd9f99d, 0xfbcfe8][i]);
       m.position.set(x, y, z); api.add(m);
       const v = { m, x, z, y, heard: false, slot: [-4.5 + i * 1.8, -16.4] };
       PENT.visitors.push(v);
+      if (witness) {
+        v.witness = true;
+        v.listen = api.interact({ x, y, z, r: 2.6, vRange: 1.8, priority: 12,
+          label: 'Listen to the disciple', available: () => !PENT.listener,
+          use(p) {
+            if (PENT.listener) return;
+            PENT.listener = p;
+            v.heard = true;
+            m.rotation.y = Math.atan2(p.pos.x - x, p.pos.z - z);
+            p.facing = m.rotation.y + Math.PI;
+            api.sfx('page');
+            api.task('visitors');
+            PENT.porchZone.show(true);
+            api.story([
+              { art: '👂', title: (p.storyName || 'Visitor') + ' · Acts 2:7–11 retold', text: 'A Galilean! Yet I hear him telling of God’s wonderful works in the language of my home!' },
+              { art: '🏛️', title: 'What does this mean?', text: 'Some in the crowd laughed and said the disciples were drunk. Peter stood up with the eleven. Go up the steps to hear his answer.' }
+            ], () => { PENT.gather = true; });
+          }
+        });
+      }
     };
 
     // --- left lane: rooftops and two planks ---
@@ -141,7 +164,7 @@ const LEVEL = {
     for (let i = 0; i < 6; i++) { const c = new T.Mesh(new T.CylinderGeometry(0.35, 0.35, 3.6, 12), api.mat(0xf5f0e6)); c.position.set(-6 + i * 2.4, 3 + 1.8, -19); api.add(c); }
     const roof = new T.Mesh(new T.BoxGeometry(15, 0.4, 2.4), api.mat(0xe7e0cf)); roof.position.set(0, 6.8, -19); api.add(roof);
     const peter = api.person(0x1e3a8a, 0xe7e5e4, 1.05, { beard: true }); peter.position.set(0, 3, -17.6); api.add(peter);
-    PENT.porchZone = api.zone({ x: PENT.PORCH[0], z: PENT.PORCH[1], y: 3, r: 2.2, time: 0.6, color: 0xfde68a,
+    PENT.porchZone = api.zone({ hidden: PENT.chapter, x: PENT.PORCH[0], z: PENT.PORCH[1], y: 3, r: 2.2, time: 0.6, color: 0xfde68a,
       onDone(helpers) { api.task('porch'); helpers.forEach((p) => api.servant(p, 3)); } });
 
     // --- fragments ---
@@ -180,13 +203,32 @@ const LEVEL = {
       [8, 29.6, 1.1], [11, 24, 2.2], [8.4, 16.6, 1], [0, 4], [0, -2], [0, -7.6, 1], [0, -10, 2]]);
   },
 
+  onPlay(api) {
+    if (!PENT.chapter) return;
+    PENT.cast = api.storyCast(['Egypt','Rome','Crete','Arabia'].map((home,i) => ({
+      name: 'Visitor from ' + home, robe: [0x9d4635,0x468644,0x8047a9,0xb46920][i],
+      scarf: [0xfef1da,0xe2c987,0xc5edf5,0xf2cead][i], look: { beard: i===1 }
+    })), { allowSwap: true });
+  },
+
   update(api, dt) {
     PENT.flames.forEach((f, i) => { f.scale.y = 1 + Math.sin(api.time * 9 + i) * 0.15; });
     PENT.visitors.forEach((v) => {
+      if (PENT.chapter) {
+        if (v.witness) {
+          api.posePerson(v.m, { dt, expression: v.heard ? 'joy' : 'calm', cheer: v.heard });
+          return;
+        }
+        if (!PENT.gather) return;
+        if (!v.heard) { v.heard = true; v.walkT = api.time; }
+      }
       if (v.heard) {
         if (v.walkT !== undefined) {                     // walk (quickly) to the temple porch
           const k = Math.min(1, (api.time - v.walkT) / 4);
-          v.m.position.set(v.x + (v.slot[0] - v.x) * k, k < 1 ? v.y + Math.sin(k * Math.PI) * 6 : 3, v.z + (v.slot[1] - v.z) * k);
+          const x = v.x + (v.slot[0] - v.x) * k, z = v.z + (v.slot[1] - v.z) * k;
+          const y = api.groundAt(x,z);
+          v.m.position.set(x, Math.max(y, v.m.position.y - dt*9), z);
+          v.m.rotation.y = k < 1 ? Math.atan2(v.slot[0]-v.x, v.slot[1]-v.z) : Math.PI;
           if (k >= 1) v.walkT = undefined;
         }
         return;
@@ -194,10 +236,6 @@ const LEVEL = {
       const p = api.near(v.x, v.z, 2.2).find((q) => Math.abs(q.pos.y - v.y) < 2);
       if (!p) return;
       v.heard = true; v.walkT = api.time;
-      if(window.SQJourney&&api.taskCount('visitors')>0){
-        const regions=['Judea','Egypt','Rome','Crete','Asia','Arabia'];
-        api.toast('Visitor from '+regions[api.taskCount('visitors')]+' · I hear them telling of God’s works in my own language!',3000);
-      }
       api.task('visitors'); api.servant(p, 4, 'for helping a visitor find the way!'); api.sfx('coin');
       api.puff(v.x, v.y + 1.4, v.z, 0xfde68a, 10);
       if (api.taskCount('visitors') === 1) api.toast('🌍 "Every man heard them speak in his own language" (Acts 2:6)! Off they go to the temple.', 4000);
@@ -208,7 +246,7 @@ const LEVEL = {
     const ps = api.activePlayers();
     if (!ps.length) return null;
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
-    const v = PENT.visitors.filter((q) => !q.heard).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
+    const v = PENT.visitors.filter((q) => PENT.chapter ? q.witness && !PENT.listener : !q.heard).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     if (v) return [v.x, v.y + 2, v.z];
     return [PENT.PORCH[0], 4.5, PENT.PORCH[1]];
   },
@@ -217,6 +255,7 @@ const LEVEL = {
     message: '🏛️ Everyone up the temple steps to hear Peter! (Where he preached is our game\'s guess.)',
     beacon: [0, 5, -14],
     inZone(p) { return Math.hypot(p.pos.x - PENT.PORCH[0], p.pos.z - PENT.PORCH[1]) < 5.5 && p.pos.y > 2.5; },
+    onStart() { PENT.cast?.end(); },
     onUpdate(api, t) {
       if (t > 0.5 && !PENT.told) {
         PENT.told = true;
