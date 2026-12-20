@@ -48,7 +48,7 @@ const LEVEL = {
   tasks: [
     { id: 'gather', icon: '🙏', label: 'Gather the Jews to Mordecai to fast', total: 5 },
     { id: 'court', icon: '👑', label: 'Play Esther and approach the king', total: 1, lockedUntil: 'gather' },
-    { id: 'banquet', icon: '👑', label: 'Speak up at the banquets', total: 1, lockedUntil: 'court' },
+    { id: 'banquet', icon: '👑', label: 'Speak up and seal the letters', total: 1, lockedUntil: 'court' },
     { id: 'letters', icon: '📜', label: 'Run the king\'s letter to every gate', total: 5, lockedUntil: 'banquet' }
   ],
 
@@ -76,6 +76,10 @@ const LEVEL = {
   playHint(){
     const b=ESTHER.feast,c=ESTHER.court;
     if(c?.lead&&!b?.line)return 'P'+(c.lead.slot+1)+' plays Esther · '+c.hint;
+    if(b?.order?.visible){
+      const who=b.writer();
+      return (who?'P'+(who.slot+1)+' · '+who.storyName+' · ':'')+b.line;
+    }
     return b?.line ? (b.lead?'P'+(b.lead.slot+1)+' plays Esther · ':'')+b.ref+' — '+b.line : ESTHER.courierTip;
   },
 
@@ -396,7 +400,7 @@ const LEVEL = {
     for(let i=0;i<4;i++)box(ledger,0,1.46,i*.2-.3,1.02,.02,.046,0x673d28);
     label(ledger,'Royal records',2.25);
     const mord=actor('Mordecai',0x214789,0xffdb6e);
-    mord.position.set(-2.2,0,-27.9);label(mord,'Mordecai',2.54);
+    mord.position.set(-2.2,0,-27.9);const mordLabel=label(mord,'Mordecai',2.54);
     const horse=new T.Group();hall.add(horse);
     box(horse,0,.82,0,1.65,.72,.65,0x99552f);
     box(horse,.76,1.42,0,.49,.92,.54,0x874627).rotation.z=-.3;
@@ -408,6 +412,37 @@ const LEVEL = {
     }
     box(horse,0,1.17,0,.88,.22,.81,gold);
     box(horse,0,1.22,0,.76,.21,.84,0x692988);
+    // Esther 8:8–14. Only the second decree can be written and sealed.
+    const order=b.order=new T.Group();order.visible=false;hall.add(order);
+    order.position.set(0,0,-27.45);
+    box(order,-1.7,.47,-1.7,1.65,.94,1.15,0x754025);
+    box(order,-1.7,.96,-1.7,1.75,.08,1.22,gold);
+    box(order,0,.62,0,9.4,1.24,1.3,0x754025);
+    box(order,0,1.27,0,9.6,.12,1.44,gold);
+    const paper=new T.Group();order.add(paper);
+    paper.position.y=1.63;paper.rotation.x=.37;
+    const sheet=box(paper,0,0,0,1,.06,1.24,cream);
+    const roll=x=>{const r=disc(paper,x,.04,0,.135,1.53,0xf4ce83);r.rotation.x=Math.PI/2;return r;};
+    roll(-4.22);const edge=roll(-3.8);
+    const ink=Array.from({length:3},(_,i)=>box(paper,0,.05,(i-1)*.24,1,.025,.06,0x42212b));
+    const wax=b.wax=disc(paper,0,.12,0,.42,.16,0xaf1834);
+    const sealMark=box(paper,0,.22,0,.35,.04,.35,gold);sealMark.rotation.y=Math.PI/4;
+    const ring=new T.Group();order.add(ring);
+    const band=part(ring,new T.TorusGeometry(.33,.085,8,20),gold,0,.42,0);
+    band.rotation.y=.2;
+    disc(ring,0,.11,0,.32,.16,gold);disc(ring,0,.02,0,.23,.1,0x19a690);
+    const letters=[-1,0,1].map(i=>{
+      const letter=new T.Group();order.add(letter);
+      letter.position.set(3.65+i*.26,1.62,i*.27);
+      disc(letter,0,0,0,.15,1.32,cream).rotation.z=Math.PI/2;
+      disc(letter,0,0,0,.16,.17,red).rotation.z=Math.PI/2;
+      return letter;
+    });
+    const duties={seal:'Royal scribe',stamp:'Mordecai',dispatch:'Courier'};
+    b.writer=()=>{
+      const party=cast();
+      return party.find(p=>p.storyName===duties[b.phase])||party.find(p=>p.storyName==='Mordecai')||b.lead;
+    };
     const marker=new T.Mesh(new T.RingGeometry(.77,.9,32),new T.MeshBasicMaterial({color:0xffdc55,side:T.DoubleSide}));
     marker.rotation.x=-Math.PI/2;hall.add(marker);
     const cast=()=>api.walkingParty().filter(p=>SQ.outing.present(p)&&!p.bubble);
@@ -425,9 +460,13 @@ const LEVEL = {
       b.phase=phase;b.line=line;b.ref=ref;b.age=0;
       SQ.state.objectiveTimer=0;
       const night=phase==='record'||phase==='honor';
-      ledger.visible=phase==='record';table.visible=!night;
-      horse.visible=mord.visible=phase==='honor';
-      haman.visible=!['prepare','record','seal'].includes(phase);
+      order.visible=!!duties[phase];
+      king.position.set(order.visible?-1.7:0,order.visible?1:.18,-29.15);
+      if(mordLabel)mordLabel.visible=!order.visible;
+      ledger.visible=phase==='record';table.visible=!night&&!order.visible;
+      horse.visible=phase==='honor';
+      if(!order.visible)mord.visible=horse.visible;
+      haman.visible=!order.visible&&!['prepare','record'].includes(phase);
       if(phase==='record')role(null);
       if(phase==='plead'){
         const ps=cast();role(ps.find(q=>q!==b.first)||ps[0]);
@@ -436,6 +475,7 @@ const LEVEL = {
       if(phase==='accuse')king.rotation.y=-.25;
       if(phase==='verdict'){king.rotation.y=1.04;api.sfx('hit');}
       if(phase==='seal'){
+        b.written=0;
         role(null);
         const party=cast();b.lead=party.find(q=>q!==b.first)||party[0];
         b.cast=api.storyCast([{name:'Esther',model:queen},{name:'Mordecai',model:mord},
@@ -495,9 +535,20 @@ const LEVEL = {
       act('verdict','Esther · Our enemy is this wicked Haman! Haman was terrified.','Esther 7:6');
     });
     station('verdict',0,-25.45,'Hear what happened to Haman',()=>{
-      act('seal','Haman was hanged on the gallows he made for Mordecai. But the first order still stood. Esther begged the king again.','Esther 7:9–8:6');
+      act('seal','Haman was hanged on his own gallows. The order still stood. Esther pleaded again.','Esther 7:9–8:6');
     });
-    station('seal',-3.85,-24.8,'Send Mordecai’s new decree',()=>{
+    station('seal',-3.85,-24.8,'Unroll the new decree',p=>{
+      b.pen=p;api.sfx('page');
+      act('stamp','The king allowed a new order. The Jews could defend their lives. Jump on the ring or use Action.','Esther 8:8–11');
+    });
+    function stamp(){
+      if(b.phase!=='stamp'||b.age<.4)return;
+      b.written=1;
+      api.sfx('hit');api.puff(0,1.62,-27.45,gold,9);
+      act('dispatch','Sealed with the king’s ring! Take the letters on the right to the riders.','Esther 8:10–14');
+    }
+    station('stamp',0,-24.8,'Press the king’s ring',stamp);
+    station('dispatch',3.85,-24.8,'Send Mordecai’s new decree',()=>{
       if(!api.enterSection(null,[0,.1,-24.4],'The king’s letters'))return api.toast('Put down what you’re carrying first.',2000);
       role(null);SQ.state.level.sceneActionsOnly=false;hall.visible=false;b.phase='sent';b.line=null;
       E.view.height=9;E.view.back=11;E.view.pull=.4;E.view.focus=[0,1,-29];
@@ -516,9 +567,39 @@ const LEVEL = {
     b.tick=dt=>{
       b.age+=dt;
       if(!hall.visible)return;
-      if(b.lead&&!cast().includes(b.lead))role(cast()[0]);
+      if(b.lead&&!cast().includes(b.lead)){
+        if(order.visible)b.lead=cast()[0];else role(cast()[0]);
+      }
+      if(order.visible){
+        const writing=b.phase==='stamp',sent=b.phase==='dispatch';
+        if(writing){
+          // The pen follows the player's crossing. A waiting sibling can finish it.
+          const progress=cast().includes(b.pen)?(b.pen.pos.x+3.85)/3.85:0;
+          b.written=Math.max(b.written,Math.min(1,Math.max(progress,b.age/3)));
+        }
+        const right=sent?4.2:-3.55+4.15*b.written;
+        sheet.scale.x=right+4.22;sheet.position.x=(right-4.22)/2;edge.position.x=right;
+        ink.forEach((stroke,i)=>{
+          stroke.visible=b.written>.02;
+          stroke.scale.x=(3.16-i*.26)*b.written;stroke.position.x=-3.85+stroke.scale.x/2;
+        });
+        ring.visible=writing||sent;
+        ring.position.y=sent?1.82+(SQ.state.gentleMotion?1:Math.min(1,b.age*3)):2.26;
+        wax.visible=sealMark.visible=sent;
+        letters.forEach(letter=>letter.visible=sent);
+      }
       const target=b.target();
       if(target)marker.position.set(target.x,.23,target.z);
+      if(b.phase==='stamp'){
+        // A deliberate landing is an alternative to Action, never a walk-through.
+        const airborne=new Set();
+        for(const p of cast()){
+          if(Math.hypot(p.pos.x-target.x,p.pos.z-target.z)>1.4)continue;
+          if(!p.onGround&&(p.pos.y>.65||b.above?.has(p)))airborne.add(p);
+          if(p.onGround&&b.above?.has(p)&&b.age>=.4){stamp();break;}
+        }
+        b.above=airborne;
+      }
       plates.forEach((dish,j)=>{
         const side=j?1:-1,served=b.served.has(side);
         dish.position.set(side*(served?1.11:4.7),1.22,served?-27.42:-25.35);

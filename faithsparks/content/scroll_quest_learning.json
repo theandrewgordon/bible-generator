@@ -7129,7 +7129,7 @@
         {
           "id": "banquet",
           "icon": "👑",
-          "label": "Speak up at the banquets",
+          "label": "Speak up and seal the letters",
           "total": 1,
           "lockedUntil": "court"
         },

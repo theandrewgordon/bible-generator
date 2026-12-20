@@ -3270,9 +3270,31 @@ function stageEncounter(q){
     'The oldest opened his sack. No cup.','The search continued. No cup here either.','Only the youngest remained.','The silver cup! The brothers tore their clothes in grief. Every one of them went back with Benjamin.'
    ][i],()=>{bag.rotation.z=-1.38;if(i===3)cup.visible=true;})));
  }else if(k==='substitute'){
-   const governor=actor('Joseph',5,0x754578);guest('Benjamin',-3);
-   start(point(-3,'Stand with Benjamin','Judah explained how much their father loved his youngest son. Losing him would break his heart.'),
-    station(4,'Step forward for Benjamin','Judah offered to be Joseph’s slave so Benjamin could go home. He had kept his promise to his father.',()=>pitch(governor,.44),'hold'));
+   // Genesis 44:18–34. Judah offers himself. No exchange takes place.
+   const governor=actor('Joseph',5.9,0x754578,1.12);
+   governor.rotation.y=-1.26;
+   q.younger=people[1]?.m||actor('Benjamin',1.6,0xad6755);
+   if(people[1])people[1].x=1.6;
+   for(let i=2;i<4;i++){
+     const x=-4-(i-2)*1.65;
+     if(people[i])people[i].x=x;
+     else actor(i===2?'Reuben':'Simeon',x,0x396555).rotation.y=1.15;
+   }
+   box(2.35,.018,0,8,.035,2.4,0x9b3941);
+   for(const z of [-1.1,1.1])box(2.35,.041,z,8,.035,.08,gold);
+   const pedestal=group(7.4,0,-1.2);
+   post(0,.52,0,.43,1.04,0xd6a35f,pedestal);
+   post(0,1.1,0,.58,.14,gold,pedestal);
+   post(0,1.36,0,.1,.38,0xb5d6db,pedestal);
+   post(0,1.68,0,.37,.34,0xe7f6ff,pedestal);
+   post(0,1.86,0,.31,.04,0x445562,pedestal);
+   start(point(-.1,'Ask to speak to Joseph','Judah explained that their father loved Benjamin. Losing him would break his heart.',()=>{
+       governor.rotation.y=-1.52;
+       if(!people[1])drift(q.younger,-2.5,1.45);
+     }),
+     point(3.85,'Offer to stay in his place','Judah offered to be Joseph’s slave so Benjamin could go home. He had kept his promise to his father.',()=>{
+       pitch(governor,.44);pitch(people[0].m,.28);
+     }));
  }else if(k==='eliab'){
    draw('tent',-6,0,-3);
    const brother=q.elderBrother=actor('Eliab',-2,0x934e37,1.16);
@@ -3602,27 +3624,42 @@ function stageEncounter(q){
    if(!people[2])person('Mary at the gate',-6,0,-1.15,0x405677,true);
    if(!people[3])actor('Believer',-2,0x4e735f);
    if(outside){
-     const peter=people[1]?null:actor('Peter',5.6,0x37657f);
+     const peter=people[1]?.m||actor('Peter',5.6,0x37657f);
+     q.speed=()=>q.turn===2||q.turn===5?8:6;
+     q.knock=()=>{q.knockAt=age;Audio.sfx('knock');};
      if(people[1])people[1].x=5.6;
      if(people[2])people[2].x=-6;
      if(people[3])people[3].x=-2;
      people[0].x=-4;
      const marks=[-1,0,1].map(i=>box(4.8,2.2+.23*i,0,.34,.07,.08,gold));
      q.motion.push(()=>{
-       const flashing=q.turn<6&&age>(q.knockAt||0)&&age-(q.knockAt||0)<.55;
+       const elapsed=age-(q.knockAt??0),flashing=q.turn<6&&elapsed<.55;
        marks.forEach(m=>m.visible=flashing);
-       if(!S.gentleMotion)door.rotation.z=flashing?.038*Math.sin(age*34):0;
-       if(peter)peter.rotation.y=-1.24;
+       peter.rotation.y=-1.24;
+       if(q.turn===6){
+         // Pivot around the right post, then let Peter through.
+         const open=S.gentleMotion?1:Math.min(1,q.wait/.44);
+         door.rotation.z=0;
+         door.rotation.y=-open*1.52;
+         door.position.x=4.6-.6*Math.cos(door.rotation.y);
+         door.position.z=-.55+.6*Math.sin(door.rotation.y);
+         const walk=S.gentleMotion?1:Math.max(0,Math.min(1,(q.wait-.33)/.74));
+         peter.position.x=q.fromGate+(3.66-q.fromGate)*walk;
+         const player=people[1];
+         if(player)player.x=player.shadow.position.x=player.band.position.x=peter.position.x;
+         api.posePerson(peter,{dt:q.delta,stride:walk>0&&walk<1?1:0,expression:'calm'});
+       }else if(!S.gentleMotion){
+         door.rotation.z=flashing?.038*Math.sin(elapsed*34):0;
+       }
      });
-     const knock=()=>{q.knockAt=age;Audio.sfx('knock');};
+     const knock=q.knock;
      start(point(2.65,'Listen through the gate','Peter: It’s Peter! (Words imagined for our game.)',knock),
        point(2.65,'Recognize his voice','Rhoda recognized Peter’s voice! She was so glad she ran inside without opening the gate.'),
        point(-4,'Run back and tell them','Rhoda: Peter is standing at the gate!'),
        point(-4,'Hear their answer','Believers: You’re out of your mind!'),
        point(-4,'Insist it really is Peter','Rhoda kept saying it was true. They thought it was his angel. Peter kept knocking.',knock),
        point(2.65,'Open the gate together','They opened the gate. There stood Peter!',()=>{
-         door.visible=false;Audio.sfx('door');
-         if(peter)drift(peter,3.8);
+         q.fromGate=peter.position.x;Audio.sfx('door');
        }));
    }else{
      door.visible=false;
@@ -3841,7 +3878,10 @@ function stageEncounter(q){
        brothers.forEach(m=>pitch(m,.23));
      }),
      point(1,'Call your frightened brothers closer','Joseph: Come closer. I am your brother Joseph, the one you sold into Egypt. God sent me ahead to save lives. Five years of famine remain.',()=>{
-       brothers.forEach(m=>pitch(m,0));
+       brothers.forEach((m,i)=>{
+         pitch(m,0);
+         if(!people.some(a=>a.m===m))drift(m,3.45+i*1.04,1.65);
+       });
      }),
      station(3,'Meet Benjamin','Joseph and Benjamin wept in each other’s arms. Joseph kissed all his brothers. At last they talked with him.',()=>{
        q.hug=[joseph.m,brothers[0]];
@@ -4059,9 +4099,21 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      }
      if(kind==='voiceAtGate'&&(q.turn===1||q.turn===5)&&people[1]&&available(people[1].p)&&q.wait<2.5){
        const peter=people[1].p,pad=inputs[peter.slot];
-       setHint('Peter · '+actionName(peter.device)+' to knock again');
+       setHint('P'+(peter.slot+1)+' Peter · '+actionName(peter.device)+' to knock again');
        if(!pressJump&&!pad?.act&&!pad?.jumpP)return;
-       if(q.wait>=.65){q.knockAt=age;Audio.sfx('knock');}
+       if(q.wait>=.65)q.knock();
+     }
+     if(kind==='voiceAtGate'&&((q.turn===3&&q.wait>=1.9)||((q.turn===1||q.turn===5)&&q.wait>=2.5)))setHint(tap+' · Anyone can continue');
+     if(kind==='voiceAtGate'&&q.turn===6&&!S.gentleMotion&&q.wait<1.1)return;
+     if(kind==='voiceAtGate'&&q.turn===3&&q.wait>=.65){
+       const listeners=people.slice(2).filter(a=>available(a.p));
+       const reply=listeners.find(a=>inputs[a.p.slot]?.act||inputs[a.p.slot]?.jumpP);
+       if(reply){
+         q.responder=reply;
+       }else if(listeners.length&&q.wait<1.9&&!pressJump){
+         setHint(listeners.map(a=>'P'+(a.p.slot+1)+' '+actionName(a.p.device)).join(' or ')+' · Answer Rhoda');
+         return;
+       }
      }
      if(['eagleWings','standFar','broken'].includes(kind)&&q.turn===1&&people[1]&&available(people[1].p)&&q.wait<2.5){
        const partner=people[1].p,pad=inputs[partner.slot];
@@ -4108,7 +4160,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      }
      if(q.wait<(kind==='midnightSong'&&q.turn===3?2.65:quietKinds.has(kind)?1.6:kind==='fallFruit'&&!S.gentleMotion?2:kind==='betrayal'&&q.turn===3?2:.65)||!(pressJump||inputs.some(i=>i?.act||i?.jumpP)))return;
      if(q.turn===q.actions.length){end();return;}
-     q.wait=0;focus.visible=true;q.ready.visible=false;if(!replyScene&&kind!=='passoverQuestion'&&kind!=='homecoming'&&kind!=='eagleWings'&&!(kind==='straight'&&q.turn===4))return;
+     q.wait=0;focus.visible=true;q.ready.visible=false;if(!q.responder&&!replyScene&&kind!=='passoverQuestion'&&kind!=='homecoming'&&kind!=='eagleWings'&&!(kind==='straight'&&q.turn===4))return;
    }
  }
  const [x,label,result,act,mode]=q.actions[q.turn];
@@ -4123,7 +4175,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
  if(mode==='relay')q.ready.visible=false;
  if(q.deck)focus.position.y=.77;
  let winner=null;
- const dialogue=kind==='wash'||replyScene||kind==='tentDoor'||kind==='islandFire'||kind==='breadAtSea'||kind==='buyGrain'||kind==='twoDenarii'||kind==='runAlongside'||kind==='tellGoodNews'||kind==='riverJoy'||kind==='wellPrayer'||kind==='lowerPitcher'||kind==='whoseDaughter'||kind==='damascusLight'||kind==='straight'||kind==='synagogue'||kind==='vouch'||kind==='voiceAtGate'||kind==='quietHand'||kind==='egyptStay'||kind==='galileeTurn'||kind==='egyptReturn'||kind==='eagleWings'||kind==='thirdDay'||kind==='standFar'||kind==='broken'||kind==='underTree'||kind==='jezebelThreat'||kind==='caveVoice'||kind==='callElisha'||q.stairs||kind==='lastHandful'||kind==='passoverQuestion'||kind==='eldersAtDusk'||kind==='intercept'||kind==='mercy'||kind==='nabalHome'||kind==='spareSaul'||kind==='robeProof'||kind==='familyOath'||q.master||q.elderBrother||kind==='holyGround'||kind==='slowSpeech'||kind==='eldersOfIsrael'||kind==='maryReports'||(kind==='weep'&&!q.turn);
+ const dialogue=kind==='substitute'||kind==='embrace'&&mode!=='reunion'||kind==='wash'||replyScene||kind==='tentDoor'||kind==='islandFire'||kind==='breadAtSea'||kind==='buyGrain'||kind==='twoDenarii'||kind==='runAlongside'||kind==='tellGoodNews'||kind==='riverJoy'||kind==='wellPrayer'||kind==='lowerPitcher'||kind==='whoseDaughter'||kind==='damascusLight'||kind==='straight'||kind==='synagogue'||kind==='vouch'||kind==='voiceAtGate'||kind==='quietHand'||kind==='egyptStay'||kind==='galileeTurn'||kind==='egyptReturn'||kind==='eagleWings'||kind==='thirdDay'||kind==='standFar'||kind==='broken'||kind==='underTree'||kind==='jezebelThreat'||kind==='caveVoice'||kind==='callElisha'||q.stairs||kind==='lastHandful'||kind==='passoverQuestion'||kind==='eldersAtDusk'||kind==='intercept'||kind==='mercy'||kind==='nabalHome'||kind==='spareSaul'||kind==='robeProof'||kind==='familyOath'||q.master||q.elderBrother||kind==='holyGround'||kind==='slowSpeech'||kind==='eldersOfIsrael'||kind==='maryReports'||(kind==='weep'&&!q.turn);
  // A sibling standing at the meeting place can call an idle speaker over.
  // Their own stick always takes priority. A separate tap still delivers the line.
  const speaker=people[0];
@@ -4131,16 +4183,34 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    if(pointer||Math.abs(inputs[speaker.p.slot]?.mx||0)>.18){
      q.moved=age;q.guiding=false;
    }
-   const waiting=people.slice(1).find(a=>available(a.p)&&Math.abs(a.x-x)<1.4);
+   // Peter cannot cross the locked gate to help an idle Rhoda.
+   const waiting=people.slice(1).find(a=>available(a.p)&&(kind==='voiceAtGate'||Math.abs(a.x-x)<1.4));
    // In Egypt the family shelters together. If Joseph gets to shelter
    // first he can call Mary before walking past the doorway.
+   q.guidePlayer=waiting?.p;
    q.canGuide=waiting&&age-(q.moved||0)>(kind==='egyptStay'?.55:2)&&Math.abs(speaker.x-x)>1.5;
    if(q.canGuide&&(!q.elderBrother||q.turn!==3||q.reported)&&(inputs[waiting.p.slot]?.act||inputs[waiting.p.slot]?.jumpP))q.guiding=true;
    if(Math.abs(speaker.x-x)<.35)q.guiding=false;
  }
  for(const a of people){
-   const pad=inputs[a.p.slot],dx=(kind==='riverJoy'||kind==='prayer')&&a===speaker&&age<q.until?0:dialogue&&a===speaker&&q.guiding?Math.sign(x-a.x):(mode==='divide'&&a!==people[0]?0:pointer)||pad?.mx||0;
+   const pad=inputs[a.p.slot];
+   let dx=(kind==='riverJoy'||kind==='prayer')&&a===speaker&&age<q.until?0:dialogue&&a===speaker&&q.guiding?Math.sign(x-a.x):(mode==='divide'&&a!==people[0]?0:pointer)||pad?.mx||0;
+   if(q.comeCloser===a){
+     if(Math.abs(dx)>.18||Math.abs(x-a.x)<.55)q.comeCloser=null;
+     else dx=Math.sign(x-a.x);
+   }
+   if(kind==='substitute'&&a===people[1]&&q.turn){
+     if(pad?.act||pad?.jumpP)q.stepBack=true;
+     if(Math.abs(dx)>.18)q.stepBack=false;
+     if(q.stepBack&&a.x>-2.5)dx=-1;
+   }
    a.x=Math.max(-9,Math.min(9,a.x+dt*(q.speed?.()||6)*dx));
+   if(kind==='embrace'&&a!==speaker&&q.turn<3)a.x=Math.max(3,a.x);
+   if(kind==='substitute'){
+     if(a===people[1])a.x=Math.max(q.turn?-3:1,Math.min(1.6,a.x));
+     else if(a!==speaker)a.x=Math.min(-3.6,a.x);
+     else a.x=Math.min(4.5,a.x);
+   }
    if((kind==='intercept'||kind==='mercy')&&a===people[1])a.x=Math.max(kind==='mercy'?2.6:1.6,a.x);
    if(kind==='damascusLight'&&q.turn>=2&&q.turn<q.actions.length&&a===speaker)a.x=0;
    if(kind==='vouch'&&q.turn&&a===people[1]&&!dx&&Math.abs(a.x-speaker.x)>1.75){
@@ -4280,7 +4350,25 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    }
    prompt+=q.reported?' · Saul heard the news':messenger?' · '+actionName(messenger.p.device)+' to tell Saul':' · Soldier → Tell Saul';
  }
- if(dialogue&&q.canGuide&&(!q.elderBrother||q.turn!==3||q.reported))prompt=q.guiding?'Coming over…':tap+' · Call '+speaker.role+' over';
+ if(dialogue&&q.canGuide&&(!q.elderBrother||q.turn!==3||q.reported))prompt=q.guiding?'Coming over…':kind==='voiceAtGate'?
+   'P'+(q.guidePlayer.slot+1)+' · '+actionName(q.guidePlayer.device)+' to help Rhoda':tap+' · Call '+speaker.role+' over';
+ if(kind==='substitute'&&q.turn===1){
+   const ben=people[1],judah=people[0];
+   if(ben){
+     if(ben.x<=-1.8&&!q.beside){
+       q.beside=true;api.bell?.(1);
+     }
+     q.ready.position.x=-2.5;q.ready.visible=!q.beside;
+     if(!q.beside&&judah.x<2.3)prompt+=' · Benjamin ← or '+actionName(ben.p.device);
+     // A tap to move Benjamin must not also speak for Judah.
+     const lead=inputs[judah.p.slot];
+     if(!q.beside&&!pressJump&&!lead?.act&&!lead?.jumpP)winner=null;
+   }
+   if(judah.x>q.younger.position.x){
+     api.posePerson(judah.m,{dt,grip:[[-.48,.97,.44],[.48,.97,.44]],expression:'worry'});
+     q.younger.rotation.y=1.23;
+   }
+ }
  if(q.surf&&Math.abs(near.x-x)>1.55)prompt='→ Swim or tap '+tap+' to leap between planks';
  if(q.current&&!S.gentleMotion)q.speed=()=>4.9+1.8*Math.cos(age*3);
  if(mode==='watchGuard'&&Math.abs(near.x)<1&&Math.abs(q.guard.position.x)<=1.8)prompt='Stay hidden · Move when the guard passes';
@@ -4304,11 +4392,22 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    q.waitingForBrother=brother?(q.waitingForBrother||age):0;
    // A sibling can walk in from the other side or invite an idle brother over.
    const invite=brother&&age-q.waitingForBrother>=2;
+   if(kind==='embrace'&&second&&!together&&invite){
+     // Walk an idle sibling in. A drifting stick cannot stall the family forever.
+     if(!q.calledAt&&(winner||pressJump||inputs.some(i=>i?.act||i?.jumpP))){
+       q.comeCloser=brother===first?second:first;
+       q.calledAt=age;
+     }
+     if(q.calledAt&&age-q.calledAt<2.25){
+       setHint('Coming closer…');
+       return;
+     }
+   }
    if(!together&&!invite){
      setHint(second?first.role+' and '+name+' · Meet on the gold ring':'→ Walk over to '+name);
      return;
    }
-   setHint(tap+(together?' · Embrace '+name:' · Call your brother over'));
+   setHint(tap+(together||q.calledAt?' · Embrace '+name:' · Call your brother over'));
    if(!winner&&inputs.some(i=>i?.act||i?.jumpP))winner=brother;
    if(kind==='brother'&&second&&together&&winner===second&&leadSlot===hostSlot){
      const reply=inputs[second.p.slot],other=inputs[first.p.slot];
@@ -4524,7 +4623,8 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    if(kind==='runAlongside'||kind==='tellGoodNews')q.speaker=people[result.startsWith('Official:')?1:0]||null;
    if(kind==='lowerPitcher'||kind==='whoseDaughter'||kind==='willGo')q.speaker=people[result.startsWith('Rebekah:')?0:1]||null;
    if(kind==='damascusLight'||kind==='straight')q.speaker=/^(Saul|Ananias):/.test(result)?people[0]:null;
-   if(kind==='voiceAtGate')q.speaker=q.turn===0?people[1]:q.turn===2?people[0]:q.turn===3?people[3]:null;
+   if(kind==='voiceAtGate')q.speaker=q.turn===0?people[1]:q.turn===2?people[0]:q.turn===3?(q.responder||people[3]):null;
+   if(kind==='voiceAtGate')q.responder=null;
    if(kind==='homecoming')q.speaker=people[q.turn]||null;
    if(replyScene||kind==='passoverQuestion')q.speaker=people[q.turn]||null;
    if(kind==='intercept'||kind==='mercy')q.speaker=/^(Abigail|David):/.test(result)?people[0]:null;
@@ -5557,6 +5657,12 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    if(!team.length)team.push(S.players.find(p=>p.joined));
    const seat=team.findIndex(p=>p.slot===leadSlot);
    if(seat>0&&kind!=='pages')team.push(...team.splice(0,seat));
+   // In the live chapter the child who walked out of prison stays Peter.
+   // A deliberate pass still wins, and solo alternates between both roles.
+   if((kind==='voiceAtGate'||kind==='quietHand')&&leadSlot==null&&team.length>1){
+     const peter=team.findIndex(p=>p.storyName==='Peter');
+     if(peter>=0)team.splice(kind==='voiceAtGate'?1:0,0,team.splice(peter,1)[0]);
+   }
    if(kind==='whichScroll'&&team.length>1)[team[0],team[1]]=[team[1],team[0]];
    if(kind==='egyptStay'&&leadSlot==null&&team.length>1)[team[0],team[1]]=[team[1],team[0]];
    if((kind==='upstairs'||kind==='homecoming')&&motherSlot!=null){
@@ -5867,10 +5973,6 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    }
    if(id==='2-3'&&['slide','raise'].includes(kind)){
      for(const d of [-1,1])tree(d*7,-3);
-   }
-   if(kind==='substitute'){
-     const pit=oval(4,.04,-2,1.22,.17,.85,0x422c2b);
-     q.motion.push(()=>pit.visible=!q.turn);
    }
    if(id==='3-1'&&kind==='lookout'){
      const reed=box(9,3,-1,.15,6,.13,leaf);

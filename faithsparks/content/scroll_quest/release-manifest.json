@@ -1,6 +1,6 @@
 {
-  "builtAt": "2026-12-20T15:57:43.124Z",
-  "sourceSha256": "de0ee0fde065c1732777bf67e04a10b771329a2c9839f537e288cbfd8dc6755e",
+  "builtAt": "2026-12-20T16:25:02.939Z",
+  "sourceSha256": "c849eee33e15e1b90fbe06a4961b80441d5c90b8ee20a4b3683a29733f317240",
   "engineSha256": "cd793ff767e5c0c9082b1758786ef7766cf0e613be7cf0901851205b31ccb281",
   "edition": "full",
   "version": "0.2.1",
@@ -19,7 +19,7 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "581edf5905f159a89f4a4c71a664e9771c187ac78f57a9aade0732aa4244e20b"
+      "sha256": "d81a129923e4a0208f9639ac2959e76ed278193afd4e45dd4d2bbdeddb52d588"
     },
     {
       "file": "engine.js",
@@ -198,8 +198,8 @@
     },
     {
       "file": "level-5-7-esther.js",
-      "bytes": 36315,
-      "sha256": "96dadab2e8ea576df56a74788e4ec752a79f6ba75990d198f24951cc66b0cd24"
+      "bytes": 40292,
+      "sha256": "7b1132d78cc15174728c3483e5fe3c15d5bf36ac63c1f6f8aea40e854df22755"
     },
     {
       "file": "level-5-8-walls.js",
@@ -2038,8 +2038,8 @@
     },
     {
       "file": "story-journey.js",
-      "bytes": 409278,
-      "sha256": "19bf1b802f1af136b1650c1299eb0afaac7a8ee03a558733de2f8372d1b4df10"
+      "bytes": 413836,
+      "sha256": "b492689211494801182d0cc15842466b293dc1c9b6cf0084b4123b8eb84e3635"
     },
     {
       "file": "three.min.js",
