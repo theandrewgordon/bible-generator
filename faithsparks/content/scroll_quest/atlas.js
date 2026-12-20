@@ -202,6 +202,7 @@
       case '6-5':table(0,-1.08,1.25);for(let i=-2;i<=2;i++)o(wheat,i*.55,1.42,-1.07,.28,.19,.49);for(const i of [-1,1])o(blue,i*.51,.37,.12,.58,.23,.22);break;
       case '6-6':boatWater();boat(0,-.91,1.1);for(const d of [-1,1])o(blue,2*d,.37,-.22,.8,.57,.47);break;
       case '7-1':tree(1.84,-1,1.11);animal(-.92,-.55,1.18,stone,bark);bottle(.31,.11);break;
+      case '7-6':cave();tree(-2,-1.4,.9);house(1.7,-1.5,.72);break;
       case '7-2':tree(.14,-1.72,1.49);house(-2,-1.23,.72);break;
       case '7-3':house(0,-1.9,1.42);table(0,.11,.86);bottle(.62,.11,.84,.49);o(wheat,-.43,1,.11,.41,.15,.29);break;
       case '7-4':hill(0,-1.08,2.54,.92,slate);cross(0,.85,-1,1.03);for(const d of [-1,1])cross(1.43*d,.61,-1,.69);break;

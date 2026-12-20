@@ -578,7 +578,10 @@ const LEVEL = {
         api.story([
           { scene:'safe-shore', art: '✝️', title: 'God makes a way', text: 'The LORD saved Israel. When the sea returned, Pharaoh\'s pursuing army drowned; none of that army survived (Exodus 14:28–30). God judged Egypt and rescued His people. Through Jesus, God makes the way for us back to Him.' },
           { art: '📜', text: 'Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me.', ref: 'John 14:6' }
-        ], () => { SEA.endT = api.time; });
+        ], () => {
+          const finish=()=>{SEA.endT=api.time;};
+          if(!api.storyPart?.('shoreSong',finish))finish();
+        });
       }
       return SEA.endT !== undefined && api.time - SEA.endT > 2;
     }

@@ -149,10 +149,14 @@ const LEVEL = {
     return [z.x,z.y+1,z.z];
   },
   finale:{message:'Gather outside the unfinished city.',beacon:[0,1,-36],inZone:p=>Math.hypot(p.pos.x,p.pos.z+36)<5,
-    onUpdate(api,t){if(t>.4&&!BABEL.told){BABEL.told=true;api.story([
+    onUpdate(api,t){if(t>.4&&!BABEL.told){BABEL.told=true;
+      const finish=()=>{BABEL.end=api.time;};
+      const reflect=()=>api.story([
       ...(api.shownRef('Genesis 11:8')?[]:[{art:'🌍',title:'Scattered over the earth',text:'So the LORD scattered them abroad from thence upon the face of all the earth: and they left off to build the city.',ref:'Genesis 11:8'}]),
       {art:'❤️',title:'A name God gives',text:'Pride cannot bring us to God. Later God promised to bless all families through Abraham (Genesis 12:3). Jesus saves people from every nation by grace, not by achievements or points (Ephesians 2:8–9).'}
-    ],()=>{BABEL.end=api.time;});}return BABEL.end!==undefined&&api.time-BABEL.end>1.5;}}
+    ],finish);
+      if(!api.storyPart?.('scatterRoads',reflect))reflect();
+    }return BABEL.end!==undefined&&api.time-BABEL.end>1.5;}}
 };
 
 // Each cleared landing releases a return lift on its outer edge. An empty

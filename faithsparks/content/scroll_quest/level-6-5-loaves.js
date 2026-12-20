@@ -313,13 +313,17 @@ const LEVEL = {
       });
     }
     if (!LOAF.gatherOpen) return;
-    if(window.SQJourney)LOAF.returnTime+=dt;
+    if(window.SQJourney){
+      // A continuous return. The helpers gather behind the lead and catch missed rows.
+      const team=api.activePlayers();
+      if(team.some(p=>Math.hypot(p.pos.x-LOAF.HILL[0],p.pos.z-LOAF.HILL[1])<8))LOAF.returnTime+=dt;
+    }
     LOAF.crumbs.forEach((c, i) => {
       if (c.got) return;
       c.g.rotation.y += dt * 2;
       c.g.position.y = api.terrain(c.x, c.z) + 0.3 + Math.sin(api.time * 3 + i) * 0.08;
-      const p=api.near(c.x,c.z,window.SQJourney?3:1.3)[0]||
-        (window.SQJourney&&LOAF.returnTime>=(i+1)*.6?api.activePlayers()[0]:null);
+      const p=api.near(c.x,c.z,window.SQJourney?5:1.3)[0]||
+        (window.SQJourney&&LOAF.returnTime>=(i+1)*.25?api.activePlayers()[0]:null);
       if (!p) return;
       c.got = true; c.g.visible = false;
       api.task('gather');

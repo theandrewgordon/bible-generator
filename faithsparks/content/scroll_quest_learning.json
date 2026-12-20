@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "1fc5398f27ab85c5649d701becfacd8883086eb6dae1dfa338937d6c512c5459",
+  "engineSha256": "2d137da5b731386b96ae75573e983adb6d44ab24f4392b80bb89ff2fd6a7209e",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -769,6 +769,13 @@
         "02701d60f858185e": {
           "title": "Let the dove fly once more",
           "text": "Seven more days passed. This time she stayed away. Noah waited for God to tell him to leave.",
+          "ref": "",
+          "passage": "Genesis 8:6–19",
+          "kind": "narration"
+        },
+        "d38243630d03d15f": {
+          "title": "Wait for the command to leave",
+          "text": "The land dried. God told Noah to come out with his family and bring out all the living creatures.",
           "ref": "",
           "passage": "Genesis 8:6–19",
           "kind": "narration"
@@ -2031,7 +2038,7 @@
       "intro": [
         {
           "title": "Joseph's Storehouses",
-          "text": "Two years passed. Pharaoh woke from two troubling dreams. At last the cupbearer remembered Joseph in prison."
+          "text": "Joseph was brought from prison. He told Pharaoh that God would give the answer."
         }
       ],
       "ending": {
@@ -2111,6 +2118,13 @@
           "passage": "Genesis 41:14–36",
           "kind": "narration"
         },
+        "c662b9f46a165122": {
+          "title": "See seven years pass",
+          "text": "In the good years Joseph stored grain. Then the seven years of famine began. See what changed in the same storehouse.",
+          "ref": "",
+          "passage": "Genesis 41:14–36",
+          "kind": "narration"
+        },
         "fc4899c60d408803": {
           "title": "",
           "text": "And let them gather all the food of those good years that come, and lay up corn under the hand of Pharaoh, and let them keep food in the cities.",
@@ -2123,9 +2137,9 @@
           "ref": "John 6:35",
           "kind": "scripture"
         },
-        "786d14cc33051cf6": {
+        "018349e822e49d69": {
           "title": "Joseph's Storehouses",
-          "text": "Two years passed. Pharaoh woke from two troubling dreams. At last the cupbearer remembered Joseph in prison.",
+          "text": "Joseph was brought from prison. He told Pharaoh that God would give the answer.",
           "ref": "",
           "kind": "narration"
         },
@@ -2770,6 +2784,13 @@
         "3592f67fc4f32889": {
           "title": "Face the serpent",
           "text": "Moses asked who he was to go. God promised to be with him. But what if Israel did not believe him?",
+          "ref": "",
+          "passage": "Exodus 3–4",
+          "kind": "narration"
+        },
+        "e56dd25658a0494b": {
+          "title": "Listen to the answer",
+          "text": "Moses said he was slow of speech. The LORD asked who made the mouth and promised to teach him what to say.",
           "ref": "",
           "passage": "Exodus 3–4",
           "kind": "narration"
@@ -5337,6 +5358,13 @@
       ],
       "startMessage": "Abigail makes haste! Load the food onto the donkeys as you pass through the house.",
       "cues": {
+        "54ab20ef0e67eba4": {
+          "title": "Descend the ridge",
+          "text": "The servants went ahead. David and his men were coming from the other side. Our hillside jumps picture Abigail’s haste.",
+          "ref": "",
+          "passage": "1 Samuel 25:23–39",
+          "kind": "narration"
+        },
         "3b9783e2c5097b28": {
           "title": "Meet David below the ridge",
           "text": "As Abigail rode down under cover of the hill, David and his armed men were coming toward her.",
@@ -5939,6 +5967,13 @@
         "67d02f589d6c0639": {
           "title": "Flee into the wilderness",
           "text": "Elijah was afraid and exhausted. He asked to die. God sent him rest, food and water.",
+          "ref": "",
+          "passage": "1 Kings 18:36–40; 19:1–8",
+          "kind": "narration"
+        },
+        "23320ca30054ca0f": {
+          "title": "Rest beneath the tree",
+          "text": "Elijah lay down and slept. An angel touched him. Look beside his head.",
           "ref": "",
           "passage": "1 Kings 18:36–40; 19:1–8",
           "kind": "narration"
@@ -7519,6 +7554,13 @@
           "passage": "Luke 2:15–20",
           "kind": "narration"
         },
+        "84d46e152960afd1": {
+          "title": "Tell a listener",
+          "text": "The shepherds spread the message about the child. In our game, tell a household what sign you found.",
+          "ref": "",
+          "passage": "Luke 2:15–20",
+          "kind": "narration"
+        },
         "943e8b757f546560": {
           "title": "",
           "text": "And there were in the same country shepherds abiding in the field, keeping watch over their flock by night.",
@@ -7927,6 +7969,13 @@
       ],
       "startMessage": "Quick and quiet! Carry the bundles to the donkey by the door.",
       "cues": {
+        "5d14817f45517953": {
+          "title": "Leave under cover of night",
+          "text": "Joseph took the child and His mother in the night. Our path through the trees imagines their escape from Herod.",
+          "ref": "",
+          "passage": "Matthew 2:13–23",
+          "kind": "narration"
+        },
         "e7610756148797ee": {
           "title": "Stay in Egypt",
           "text": "Herod ordered the boys two years old and younger in Bethlehem and the surrounding area killed. Families grieved.",
@@ -9051,9 +9100,9 @@
       ],
       "startMessage": "Jesus told a story about a traveller on this road. Follow the road down toward Jericho.",
       "cues": {
-        "abd09571848744ee": {
+        "9bbcf200cb0e2dc4": {
           "title": "Look down the road",
-          "text": "Jesus told of a traveler robbed, beaten and left half dead. A priest and a Levite passed him by.",
+          "text": "A man asked Jesus who his neighbor was. Jesus told about a traveler beaten and left half dead. A priest and a Levite each passed by on the other side.",
           "ref": "",
           "passage": "Luke 10:25–37 • A parable",
           "kind": "narration"
@@ -9183,6 +9232,180 @@
         }
       }
     },
+    "7-6": {
+      "id": "7-6",
+      "displayNumber": "7-1B",
+      "title": "Come Out, Lazarus",
+      "bounds": {
+        "minX": -20,
+        "maxX": 20,
+        "minZ": -45,
+        "maxZ": 53
+      },
+      "page": "world-7-6-lazarus.html",
+      "passage": "John 11:1–53",
+      "connection": "Jesus loved Martha, Mary and Lazarus. Lazarus died. Jesus wept, then called him out of the tomb alive. In our game we carry the news to the village. Jesus alone gave him life.",
+      "memoryVerse": {
+        "text": "Jesus wept.",
+        "ref": "John 11:35"
+      },
+      "intro": [
+        {
+          "title": "The road to Bethany",
+          "text": "Jesus told the disciples plainly that Lazarus had died. Thomas urged them to go with Jesus despite the danger. Follow the road to the sisters."
+        }
+      ],
+      "ending": {
+        "message": "Many believed in Jesus. Others went to the Pharisees. The council began to plan His death.",
+        "verse": {
+          "text": "Then many of the Jews which came to Mary, and had seen the things which Jesus did, believed on him.",
+          "ref": "John 11:45"
+        }
+      },
+      "tasks": [
+        {
+          "id": "village",
+          "icon": "🫒",
+          "label": "Follow the road to Bethany",
+          "total": 2
+        },
+        {
+          "id": "home",
+          "icon": "🏠",
+          "label": "Walk back with the family",
+          "total": 1,
+          "lockedUntil": "village"
+        }
+      ],
+      "quiz": [
+        {
+          "q": "How long had Lazarus been in the tomb?",
+          "options": [
+            "Two hours",
+            "Four days",
+            "A year"
+          ],
+          "answer": 1,
+          "ref": "John 11:17",
+          "explain": "He had already been in the tomb four days."
+        },
+        {
+          "q": "What did Jesus do when He saw the mourners?",
+          "options": [
+            "He wept",
+            "He laughed",
+            "He hid"
+          ],
+          "answer": 0,
+          "ref": "John 11:33–35",
+          "explain": "Jesus loved this family and shared their sorrow."
+        },
+        {
+          "q": "Who gave Lazarus life?",
+          "options": [
+            "The helpers",
+            "The neighbors",
+            "Jesus"
+          ],
+          "answer": 2,
+          "ref": "John 11:43–44",
+          "explain": "Jesus called him out. The people helped remove the grave clothes."
+        }
+      ],
+      "startMessage": "Follow the blue road markers to Bethany. Jump onto the low stone steps.",
+      "cues": {
+        "5cd25ca049de6160": {
+          "title": "Meet Jesus outside Bethany",
+          "text": "Mary and Martha sent word that Lazarus was ill. Jesus stayed two more days. When He arrived, Lazarus had been in the tomb four days.",
+          "ref": "",
+          "passage": "John 11:17–53",
+          "kind": "narration"
+        },
+        "474c4d8af8c3b884": {
+          "title": "Hurry out to meet Jesus",
+          "text": "Mary got up quickly. The mourners thought she was going to the tomb and followed her. In our game, cross the olive terraces.",
+          "ref": "",
+          "passage": "John 11:17–53",
+          "kind": "narration"
+        },
+        "452be0b6fe50f570": {
+          "title": "Take Jesus to the tomb",
+          "text": "Mary fell at His feet. She and the others were weeping. Jesus was deeply moved. He asked where they had laid Lazarus.",
+          "ref": "",
+          "passage": "John 11:17–53",
+          "kind": "narration"
+        },
+        "d06fed173117014b": {
+          "title": "Watch the doorway",
+          "text": "Jesus thanked His Father so the crowd might believe the Father had sent Him. Then He called loudly for Lazarus to come out.",
+          "ref": "",
+          "passage": "John 11:17–53",
+          "kind": "narration"
+        },
+        "37c0a7cae6955a79": {
+          "text": "Jesus wept.",
+          "ref": "John 11:35",
+          "title": "Memory verse",
+          "kind": "scripture"
+        },
+        "a847ec5b62e5ec80": {
+          "title": "The road to Bethany",
+          "text": "Jesus told the disciples plainly that Lazarus had died. Thomas urged them to go with Jesus despite the danger. Follow the road to the sisters.",
+          "ref": "",
+          "kind": "narration"
+        },
+        "cfe4a94bb2274e08": {
+          "text": "Then many of the Jews which came to Mary, and had seen the things which Jesus did, believed on him.",
+          "ref": "John 11:45",
+          "title": "Closing verse",
+          "kind": "scripture"
+        },
+        "1c75234aeed4b722": {
+          "title": "Bible connection",
+          "text": "Jesus loved Martha, Mary and Lazarus. Lazarus died. Jesus wept, then called him out of the tomb alive. In our game we carry the news to the village. Jesus alone gave him life.",
+          "ref": "",
+          "passage": "John 11:1–53",
+          "kind": "explanation"
+        },
+        "2d3f46cb4a684d60": {
+          "title": "Sandals of Peace",
+          "text": "And your feet shod with the preparation of the gospel of peace;",
+          "ref": "Ephesians 6:15",
+          "kind": "scripture"
+        },
+        "2d228dc2f3fa0054": {
+          "title": "Shield of Faith",
+          "text": "Above all, taking the shield of faith, wherewith ye shall be able to quench all the fiery darts of the wicked.",
+          "ref": "Ephesians 6:16",
+          "kind": "scripture"
+        },
+        "d3d7529cacc1c588": {
+          "title": "Sword of the Spirit",
+          "text": "And take the helmet of salvation, and the sword of the Spirit, which is the word of God:",
+          "ref": "Ephesians 6:17",
+          "kind": "scripture"
+        },
+        "c88ccc4116ef9e64": {
+          "title": "Breastplate of Righteousness",
+          "text": "Stand therefore, having your loins girt about with truth, and having on the breastplate of righteousness;",
+          "ref": "Ephesians 6:14",
+          "kind": "scripture"
+        },
+        "d60cd2162b0e0639": {
+          "title": "The story so far",
+          "text": "Mary and Martha sent word to Jesus that their brother Lazarus was ill. Jesus loved this family. He waited two days before returning to Judea.",
+          "ref": "",
+          "passage": "John 11:1–16",
+          "kind": "narration"
+        },
+        "a00cd27eae432210": {
+          "title": "Game dialogue",
+          "text": "Jesus wept. They moved the stone. Jesus called Lazarus out and the dead man came out alive. Jesus told the people to free him from the cloths.",
+          "ref": "",
+          "kind": "dialogue"
+        }
+      }
+    },
     "7-2": {
       "id": "7-2",
       "displayNumber": "7-2",
@@ -9276,9 +9499,9 @@
           "passage": "Luke 19:1–10",
           "kind": "narration"
         },
-        "80c97f2d8ec64bdd": {
-          "title": "Show fourfold repayment",
-          "text": "Zacchaeus pledged four times what he had taken by fraud. Jesus came to seek and save the lost.",
+        "77e83320397735e5": {
+          "title": "Show what four times means",
+          "text": "Zacchaeus promised to repay four times what he had taken by fraud. Our game uses one neighbor and one coin as an example.",
           "ref": "",
           "passage": "Luke 19:1–10",
           "kind": "narration"
@@ -9791,9 +10014,9 @@
           "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
         },
-        "b01565122d05b207": {
+        "1cbe5be48d2aedd8": {
           "title": "Hear Pilate’s decision",
-          "text": "Pilate handed Jesus over to be crucified. Soldiers beat him and mocked him.",
+          "text": "Jesus gave Pilate no answer to the accusations. Remember Isaiah’s silent lamb. Pilate handed Jesus over to be crucified. Soldiers mocked Him and beat Him.",
           "ref": "",
           "passage": "Matthew 26–27 • Luke 22–23 • John 18–19",
           "kind": "narration"
@@ -10550,6 +10773,13 @@
           "passage": "Acts 6:1–7",
           "kind": "narration"
         },
+        "a3f3b45c36d621e2": {
+          "title": "Compare two lists",
+          "text": "In our game one door is missing from the list. The Greek-speaking widows had been overlooked in the daily distribution.",
+          "ref": "",
+          "passage": "Acts 6:1–7",
+          "kind": "narration"
+        },
         "1f3859d46d2501d0": {
           "text": "But we will give ourselves continually to prayer, and to the ministry of the word.",
           "ref": "Acts 6:4",
@@ -10934,6 +11164,13 @@
         "f49103975fd74cfc": {
           "title": "Listen to the official reading",
           "text": "The Ethiopian official was reading about a sheep led to slaughter. Who was Isaiah describing?",
+          "ref": "",
+          "passage": "Acts 8:26–40",
+          "kind": "narration"
+        },
+        "43107f8685cd3dd2": {
+          "title": "Find the words from Isaiah",
+          "text": "The official was reading about a sheep led to slaughter. He asked Philip whether the prophet meant himself or someone else.",
           "ref": "",
           "passage": "Acts 8:26–40",
           "kind": "narration"
@@ -12303,6 +12540,13 @@
           "passage": "Revelation 4–5 • John’s vision",
           "kind": "narration"
         },
+        "314ecfd61cd3871e": {
+          "title": "Wait with John",
+          "text": "John wept because no one could open the scroll. One of the elders told him not to weep. The Lion of Judah had overcome.",
+          "ref": "",
+          "passage": "Revelation 4–5 • John’s vision",
+          "kind": "narration"
+        },
         "967772e99c6ffc0a": {
           "title": "Turn to see the Lamb",
           "text": "An elder announced the Lion of Judah. John saw a Lamb standing as though slain. He took the book. Heaven worshiped him.",
@@ -12572,7 +12816,7 @@
       "intro": [
         {
           "title": "The King and the Books",
-          "text": "John saw heaven open. A rider came into view. Climb to each lookout to see what happened next."
+          "text": "John saw many more visions, including judgments and the fall of Babylon. We now turn to Revelation 19. Watch the rider, the battle and the last rebellion."
         }
       ],
       "ending": {
@@ -12627,9 +12871,9 @@
       ],
       "startMessage": "Follow John’s vision from one lookout to the next. Watch what changes beyond the steps.",
       "cues": {
-        "2d72f9e44feea417": {
-          "title": "See the books opened",
-          "text": "The dead stood before the great white throne and were judged. The book of life was opened.",
+        "421f5677d74b73dd": {
+          "title": "Witness the great white throne",
+          "text": "Earth and sky fled from the presence of the One on the throne. The dead stood before Him, great and small.",
           "ref": "",
           "passage": "Revelation 20:11–15 • John’s vision",
           "kind": "narration"
@@ -12647,9 +12891,9 @@
           "title": "Memory verse",
           "kind": "scripture"
         },
-        "4e3aff0ad04e8374": {
+        "9172c38c37ffa4f9": {
           "title": "The King and the Books",
-          "text": "John saw heaven open. A rider came into view. Climb to each lookout to see what happened next.",
+          "text": "John saw many more visions, including judgments and the fall of Babylon. We now turn to Revelation 19. Watch the rider, the battle and the last rebellion.",
           "ref": "",
           "kind": "narration"
         },

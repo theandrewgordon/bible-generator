@@ -94,6 +94,13 @@ const LEVEL={
         }
       }
     }
+    // The same crown marks the wrong road after the dream.
+    for(const x of [-4.5,4.5]){
+      box(x,2.25,5,.12,4.5,.12,gold);
+      box(x,3.15,5,1.65,2.1,.14,0x75213b);
+      box(x,2.94,5.12,1.05,.39,.1,gold);
+      for(const n of [-1,0,1])box(x+n*.42,3.23,5.12,.2,n?.47:.72,.12,gold);
+    }
     // Palace faces the arriving caravan. The route continues around the dais.
     box(0,.08,6,8,.14,5,clay);box(0,.17,6,4,.04,5,0x95264b);
     box(0,1.58,4.5,2.1,3,.5,gold);box(0,1.58,4.8,1.8,2.7,.28,0x75213b);

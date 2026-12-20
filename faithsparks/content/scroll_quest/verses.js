@@ -230,6 +230,11 @@ window.SQ_VERSES = {
   "text": "Jesus said unto her, I am the resurrection, and the life: he that believeth in me, though he were dead, yet shall he live:",
   "ref": "John 11:25"
  },
+ "7-6": {
+  "title": "Come Out, Lazarus",
+  "text": "Jesus wept.",
+  "ref": "John 11:35"
+ },
  "8-1": {
   "title": "Good News for Many Nations",
   "text": "And it shall come to pass, that whosoever shall call on the name of the Lord shall be saved.",

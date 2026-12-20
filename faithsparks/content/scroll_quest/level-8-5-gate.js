@@ -192,12 +192,16 @@ const LEVEL = {
   },
 
   _rhoda(api) {
+    api.sfx('knock');GATE.nextKnock=api.time+2.8;
     api.story([
       { art: '🏃‍♀️', title: 'Peter knocked, and Rhoda ran to tell', text: 'And when she knew Peter’s voice, she opened not the gate for gladness, but ran in, and told how Peter stood before the gate.', ref: 'Acts 12:14' }
     ], () => { api.toast('😄 Everyone inside said, "You must be dreaming!" Meanwhile Peter is still knocking outside. Somebody open the gate!', 4500); GATE.rhoda.position.set(0, 0, GATE.HOUSE[1] + 3); GATE.openI.alive = true; });
   },
 
   update(api, dt) {
+    if(GATE.nextKnock && !api.taskDone('open') && api.time>=GATE.nextKnock){
+      api.sfx('knock');GATE.nextKnock=api.time+4.5;
+    }
     if (!GATE.lit || GATE.free) return;
     const ps = api.activePlayers();
     const g = GATE.glowPos, next = GATE.PATH[GATE.seg + 1];

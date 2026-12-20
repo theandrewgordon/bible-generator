@@ -115,6 +115,14 @@ const LEVEL = {
       sec.box.mesh.material = new T.MeshLambertMaterial({ color: fresh });     // its own material (it changes colour when set)
       const wet = new T.Mesh(new T.RingGeometry(1.9, 2.3, 24), new T.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.7, side: T.DoubleSide }));
       wet.rotation.x = -Math.PI / 2; wet.position.set(gx, 0.07, Z + 1.6); wet.visible = false; api.add(wet); sec.ring = wet;
+      if(window.SQJourney){
+        const j=WALL.sections.length;
+        sec.neighbors=Array.from({length:j===0?2:1},(_,i)=>{
+          const m=person([0x715197,0x99643a,0x356d88][j],0xffdf8e,i?.72:.93,{beard:j===1});
+          m.position.set(gx-1.8+i*3.6,0,Z+5);api.add(m);
+          return m;
+        });
+      }
       WALL.sections.push(sec);
     });
 
@@ -219,12 +227,20 @@ const LEVEL = {
     const ps = api.activePlayers();
     // new stones set after a while
     WALL.sections.forEach((sec) => {
+      sec.neighbors?.forEach((m,i)=>{
+        const safe=sec.state==='set';
+        const x=safe?sec.x-.6+i*1.2:sec.x-1.8+i*3.6;
+        const walking=Math.abs(m.position.x-x)>.04;
+        if(walking)m.position.x+=Math.sign(x-m.position.x)*Math.min(dt*2,Math.abs(x-m.position.x));
+        api.posePerson(m,{dt,stride:walking?.65:0,expression:safe?'calm':'worry'});
+      });
       if (sec.state !== 'fresh') return;
       sec.t += dt;
       sec.ring.material.opacity = 0.4 + Math.sin(api.time * 6) * 0.3;
       if (sec.t >= WALL.SET_TIME) {
         sec.state = 'set'; sec.ring.visible = false; sec.box.mesh.material.color.setHex(0xcdb98f);
         api.task('repair'); api.sfx('coin');
+        if(sec.neighbors)api.toast(['The family can meet by the wall again.','The builders have cover to work here.','The watchman can return to his post.'][WALL.sections.indexOf(sec)],2600);
         ps.forEach((p) => api.servant(p, 2));
       }
     });

@@ -219,6 +219,8 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !DESERT.told) {
         DESERT.told = true;
+        const finish=()=>{ DESERT.endT=api.time; };
+        if(api.storyPart?.('water',finish))return false;
         api.story([
           { art: '💧', title: 'See, here is water', text: 'And as they went on their way, they came unto a certain water: and the eunuch said, See, here is water; what doth hinder me to be baptized? And Philip said, If thou believest with all thine heart, thou mayest. And he answered and said, I believe that Jesus Christ is the Son of God.', ref: 'Acts 8:36–37' },
           { art: '🙌', title: 'He believed', text: 'He believed first, then Philip baptized him in the water (Acts 8:38). Baptism is not a prize to earn: it follows trusting Jesus, the Lamb Isaiah wrote about.' },

@@ -245,8 +245,12 @@ const LEVEL = {
     beacon: [0, 3, 8],
     inZone(p) { return Math.hypot(p.pos.x - TAB.GATE[0], p.pos.z - TAB.GATE[1]) < 4.5; },
     onUpdate(api, t) {
-      if (t > 0.3 && TAB.cloudT < 0) { TAB.cloudT = api.time; TAB.cloud.visible = true; api.sfx('fanfare'); }
-      if (t > 4.8 && !TAB.told) {
+      if (t > .3 && TAB.cloudT < 0 && !TAB.presenting) {
+        TAB.presenting=true;
+        const cover=()=>{TAB.cloudT=api.time;TAB.cloud.visible=true;};
+        if(!api.storyPart?.('curtain',cover))cover();
+      }
+      if (TAB.cloudT>=0 && api.time-TAB.cloudT>4.5 && !TAB.told) {
         TAB.told = true;
         api.story([
           { art: '☁️', title: 'The glory of the LORD', text: 'Then a cloud covered the tent of the congregation, and the glory of the LORD filled the tabernacle.', ref: 'Exodus 40:34' },

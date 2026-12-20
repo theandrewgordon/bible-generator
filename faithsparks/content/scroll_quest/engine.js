@@ -225,7 +225,7 @@
     '4-1':[62,100,'major'],'4-2':[64,68,'dorian'],'4-3':[60,92,'major'],'4-4':[62,96,'major'],'4-5':[64,100,'major'],'4-6':[60,92,'major'],
     '5-1':[59,86,'dorian'],'5-2':[61,90,'dorian'],'5-3':[57,82,'dorian'],'5-4':[59,86,'dorian'],'5-5':[61,90,'dorian'],'5-6':[57,68,'dorian'],'5-7':[59,86,'dorian'],'5-8':[61,90,'dorian'],
     '6-7':[65,86,'dorian'],'6-1':[65,86,'dorian'],'6-2':[67,90,'dorian'],'6-3':[63,96,'major'],'6-4':[65,96,'major'],'6-5':[67,104,'major'],'6-6':[63,96,'major'],
-    '7-1':[60,80,'minor'],'7-2':[62,84,'minor'],'7-3':[58,76,'minor'],'7-5':[62,76,'minor'],'7-5-joy':[62,108,'major'],
+    '7-1':[60,80,'minor'],'7-6':[62,84,'minor'],'7-2':[62,84,'minor'],'7-3':[58,76,'minor'],'7-5':[62,76,'minor'],'7-5-joy':[62,108,'major'],
     '8-1':[62,104,'major'],'8-14':[64,108,'major'],'8-2':[64,108,'major'],'8-3':[60,100,'major'],'8-4':[62,104,'major'],'8-5':[64,94,'dorian'],'8-6':[60,86,'dorian'],'8-7':[62,104,'major'],'8-8':[64,108,'major'],'8-9':[60,100,'major'],
     '8-10':[62,84,'dorian'],'8-11':[65,88,'major'],'8-12':[60,108,'major'],'8-13':[62,76,'minor'],
   };
@@ -375,6 +375,9 @@
         case 'call': this.tone(660, 0.12, 'sine', 0.12); this.tone(880, 0.2, 'sine', 0.12, null, 0.12); break;
         case 'error': this.tone(180, 0.18, 'triangle', 0.09); break;
         case 'thunder': this.noise(1.2, .045); this.tone(58, 1.5, 'sine', .055, 38); break;
+        case 'knock':
+          for(const delay of [0,.19,.46])this.tone(174,.105,'triangle',.18,82,delay);
+          break;
         case 'door': this.noise(0.5, 0.3); this.tone(70, 0.6, 'sine', 0.3, 40); break;
         case 'win': [523, 659, 784, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.13, null, i * 0.14)); break;
         case 'build': [300, 360, 420].forEach((f, i) => this.tone(f, 0.08, 'triangle', 0.1, null, i * 0.09)); break;
@@ -9464,7 +9467,7 @@
     '5-7':['PAPTAWA','TPAAWPA'], '5-8':['ORMWWTT','RWTWTWW'],
     '6-1':['OFOGTTC','FOGOTWT'], '6-2':['RTODMPP','CODMPDP'], '6-4':['HIPHHIT','IPHHIHP'],
     '6-7':['PTDORPT','DPRTOTP'], '6-3':['HPTTTAH','PHTWTTT'], '6-5':['IHFOGFO','OFGFIHH'], '6-6':['HI-I--I','I--I-IH'],
-    '7-1':['TDMRROT','WMRMDPT'], '7-2':['PGTGGTP','GTPGOTT'], '7-3':['OCWATTA','TWCTTAT'],
+    '7-1':['TDMRROT','WMRMDPT'], '7-6':['TGTMRGT','GMTRMTG'],'7-2':['PGTGGTP','GTPGOTT'], '7-3':['OCWATTA','TWCTTAT'],
     '7-4':['OOCR---','OOC----'], '7-5':['OGCROTT','CGORCTT'],
     '8-1':['WTTATTC','ACTTAWT'], '8-14':['TATCATT','TTFCTAT'], '8-2':['TAFTCOT','TFOATTT'], '8-3':['TDMIPPD','MDDPIRD'],
     '8-4':['ATWWTWW','WTTAWWW'], '8-5':['WCTATWT','CWTATAC'], '8-6':['TAAWRWT','OWTAWTA'],
@@ -9613,7 +9616,7 @@
       '6-7':'town -21 28 .8 | cliff 21 18 .7',
       '6-6':'cliff -21 24 .78 | town 19 26 .55',
       '7-1':'cliff -16 19 1.12 | town 15 20 .75 | palm 21 16 .88',
-      '7-2':'grove -13 17 1.05 | town 17 19 .94 | gate 24 23 .69',
+      '7-6':'grove -17 16 1 | town 18 15 .8', '7-2':'grove -13 17 1.05 | town 17 19 .94 | gate 24 23 .69',
       '7-3':'gate -18 23 .82 | town -10 17 .82 | portico 17 26 .85',
       '7-4':'cliff -21 25 .65 | town 22 29 .6',
       '7-5':'grove -16 21 1 | cliff 20 23 .78 | pine 11 15 .84',
@@ -10435,6 +10438,7 @@
     '6-3': {"title": "A crowded house", "passage": "Luke 5:15–20", "text": "Crowds came to hear Jesus and be healed. Some friends could see no way through the door."},
     '6-5': {"title": "A hungry crowd", "passage": "Mark 6:30–36", "text": "The apostles returned to Jesus. They went away to rest, but a great crowd followed."},
     '6-6': {"title": "After the meal", "passage": "Matthew 14:22–24", "text": "Jesus fed the crowd and sent His disciples ahead by boat. He went up the mountain alone to pray."},
+    '7-6': {title:'A message from Bethany',passage:'John 11:1–16',text:'Mary and Martha sent word to Jesus that their brother Lazarus was ill. Jesus loved this family. He waited two days before returning to Judea.'},
     '7-2': {"title": "On the way to Jerusalem", "passage": "Luke 18:31 and 19:1–5", "text": "Jesus told the twelve that He would die and rise again. On His way to Jerusalem, He passed through Jericho."},
     '7-3': {"title": "The last supper", "passage": "Luke 22:7–15", "text": "Jesus reached Jerusalem. He wanted to eat the Passover with His disciples before He suffered."},
     '7-4': {"title": "From supper to the garden", "passage": "Matthew 26:30–46", "text": "Jesus went out with His disciples to pray. This quiet chapter tells how He was crucified, died and was buried."},
@@ -11455,7 +11459,7 @@
   function persistProgress(all){return window.SQSave?SQSave.write(all):localStorage.setItem(SAVE_KEY,JSON.stringify(all));}
   // >>> ORDER
   // CAMPAIGN_ORDER: written by tools/gen-order (from the menu in index.html): [save id, page, menu label]
-  const CAMPAIGN_ORDER = [["1-1", "world-1-1-eden.html", "1-1 · In the Beginning"], ["1-2", "world-1-2-orchard.html", "1-2 · The First Choice"], ["1-3", "world-1-3-ark.html", "1-3 · Two by Two"], ["1-4", "world-1-4-rainbow.html", "1-4 · The Rainbow Promise"], ["1-5", "world-1-5-babel.html", "1-5 · The Tower of Babel"], ["2-1", "world-2-1-stars.html", "2-1 · Beneath a Thousand Stars"], ["2-4", "world-2-4-moriah.html", "2-2 · The LORD Will Provide"], ["2-2", "world-2-2-well.html", "2-3 · Water at the Well"], ["2-3", "world-2-3-bethel.html", "2-4 · The Dream at Bethel"], ["2-5", "world-2-5-storehouses.html", "2-5 · Joseph's Storehouses"], ["2-6", "world-2-6-forgiveness.html", "2-6 · The Road to Forgiveness"], ["3-1", "world-3-1-reeds.html", "3-1 · Among the Reeds"], ["3-2", "world-3-2-bush.html", "3-2 · The Burning Bush"], ["3-9", "world-3-9-plagues.html", "3-3 · Let My People Go"], ["3-3", "world-3-3-passover.html", "3-4 · The Passover"], ["3-4", "world-3-4-sea.html", "3-5 · Through the Sea"], ["3-5", "world-3-5-manna.html", "3-6 · Bread in the Wilderness"], ["3-6", "world-3-6-sinai.html", "3-7 · At Mount Sinai"], ["3-7", "world-3-7-tabernacle.html", "3-8 · A Place to Meet God"], ["3-8", "world-3-8-jericho.html", "3-9 · The Walls Fall Down"], ["4-1", "world-4-1-ruth.html", "4-1 · Ruth's Harvest"], ["4-2", "world-4-2-samuel.html", "4-2 · Speak, LORD"], ["4-3", "world-4-3-hills.html", "4-3 · The Shepherd's Hills"], ["4-4", "world-4-4-cave.html", "4-4 · Mercy in the Cave"], ["4-5", "world-4-5-abigail.html", "4-5 · Abigail's Peace Mission"], ["4-6", "world-4-6-temple.html", "4-6 · A House for Worship"], ["5-1", "world-5-1-last-meal.html", "5-1 · The Last Little Meal"], ["5-2", "world-5-2-still-voice.html", "5-2 · The Still Small Voice"], ["5-3", "world-5-3-jonah.html", "5-3 · Jonah's Second Chance"], ["5-4", "world-5-4-isaiah.html", "5-4 · Wounded for Us"], ["5-5", "world-5-5-furnace.html", "5-5 · The Fiery Furnace"], ["5-6", "world-5-6-lions.html", "5-6 · The Lions' Den"], ["5-7", "world-5-7-esther.html", "5-7 · For Such a Time"], ["5-8", "world-5-8-walls.html", "5-8 · Rebuild the Walls"], ["6-1", "world-6-1-shepherds.html", "6-1 · Shepherds in the Night"], ["6-7", "world-6-7-magi.html", "6-2 · By Another Road"], ["6-2", "world-6-2-egypt.html", "6-3 · The Night Road to Egypt"], ["6-4", "world-6-4-nets.html", "6-4 · Leave Your Nets"], ["6-3", "world-6-3-roof.html", "6-5 · Through the Roof"], ["6-5", "world-6-5-loaves.html", "6-6 · Enough for Everyone"], ["6-6", "world-6-6-sea-walk.html", "6-7 · Be Not Afraid"], ["7-1", "world-7-1-neighbour.html", "7-1 · A Neighbour on the Road"], ["7-2", "world-7-2-zacchaeus.html", "7-2 · Zacchaeus"], ["7-3", "world-7-3-upper-room.html", "7-3 · The Upper Room"], ["7-4", "world-7-4-cross.html", "7-4 · The Crucifixion of Jesus"], ["7-5", "world-7-5-risen.html", "7-5 · The Resurrection of Jesus"], ["8-1", "world-8-1-pentecost.html", "8-1 · Good News for Many Nations"], ["8-2", "world-8-2-no-one-forgotten.html", "8-2 · No One Forgotten"], ["8-14", "world-8-14-stephen.html", "8-2B · Stephen’s Witness"], ["8-3", "world-8-3-desert-road.html", "8-3 · The Desert Road"], ["8-4", "world-8-4-basket.html", "8-4 · Over the Wall"], ["8-5", "world-8-5-gate.html", "8-5 · Knocking at the Gate"], ["8-6", "world-8-6-midnight.html", "8-6 · Songs at Midnight"], ["8-7", "world-8-7-ephesus.html", "8-7 · The Uproar in Ephesus"], ["8-8", "world-8-8-storm.html", "8-8 · Through the Storm"], ["8-10", "world-8-10-patmos.html", "8-9 · The Seven Lampstands"], ["8-11", "world-8-11-lamb.html", "8-10 · Worthy Is the Lamb"], ["8-12", "world-8-12-multitude.html", "8-11 · From Every Nation"], ["8-13", "world-8-13-king.html", "8-12 · The King and the Books"], ["8-9", "world-8-9-tree-of-life.html", "8-13 · The Tree of Life"]];
+  const CAMPAIGN_ORDER = [["1-1", "world-1-1-eden.html", "1-1 · In the Beginning"], ["1-2", "world-1-2-orchard.html", "1-2 · The First Choice"], ["1-3", "world-1-3-ark.html", "1-3 · Two by Two"], ["1-4", "world-1-4-rainbow.html", "1-4 · The Rainbow Promise"], ["1-5", "world-1-5-babel.html", "1-5 · The Tower of Babel"], ["2-1", "world-2-1-stars.html", "2-1 · Beneath a Thousand Stars"], ["2-4", "world-2-4-moriah.html", "2-2 · The LORD Will Provide"], ["2-2", "world-2-2-well.html", "2-3 · Water at the Well"], ["2-3", "world-2-3-bethel.html", "2-4 · The Dream at Bethel"], ["2-5", "world-2-5-storehouses.html", "2-5 · Joseph's Storehouses"], ["2-6", "world-2-6-forgiveness.html", "2-6 · The Road to Forgiveness"], ["3-1", "world-3-1-reeds.html", "3-1 · Among the Reeds"], ["3-2", "world-3-2-bush.html", "3-2 · The Burning Bush"], ["3-9", "world-3-9-plagues.html", "3-3 · Let My People Go"], ["3-3", "world-3-3-passover.html", "3-4 · The Passover"], ["3-4", "world-3-4-sea.html", "3-5 · Through the Sea"], ["3-5", "world-3-5-manna.html", "3-6 · Bread in the Wilderness"], ["3-6", "world-3-6-sinai.html", "3-7 · At Mount Sinai"], ["3-7", "world-3-7-tabernacle.html", "3-8 · A Place to Meet God"], ["3-8", "world-3-8-jericho.html", "3-9 · The Walls Fall Down"], ["4-1", "world-4-1-ruth.html", "4-1 · Ruth's Harvest"], ["4-2", "world-4-2-samuel.html", "4-2 · Speak, LORD"], ["4-3", "world-4-3-hills.html", "4-3 · The Shepherd's Hills"], ["4-4", "world-4-4-cave.html", "4-4 · Mercy in the Cave"], ["4-5", "world-4-5-abigail.html", "4-5 · Abigail's Peace Mission"], ["4-6", "world-4-6-temple.html", "4-6 · A House for Worship"], ["5-1", "world-5-1-last-meal.html", "5-1 · The Last Little Meal"], ["5-2", "world-5-2-still-voice.html", "5-2 · The Still Small Voice"], ["5-3", "world-5-3-jonah.html", "5-3 · Jonah's Second Chance"], ["5-4", "world-5-4-isaiah.html", "5-4 · Wounded for Us"], ["5-5", "world-5-5-furnace.html", "5-5 · The Fiery Furnace"], ["5-6", "world-5-6-lions.html", "5-6 · The Lions' Den"], ["5-7", "world-5-7-esther.html", "5-7 · For Such a Time"], ["5-8", "world-5-8-walls.html", "5-8 · Rebuild the Walls"], ["6-1", "world-6-1-shepherds.html", "6-1 · Shepherds in the Night"], ["6-7", "world-6-7-magi.html", "6-2 · By Another Road"], ["6-2", "world-6-2-egypt.html", "6-3 · The Night Road to Egypt"], ["6-4", "world-6-4-nets.html", "6-4 · Leave Your Nets"], ["6-3", "world-6-3-roof.html", "6-5 · Through the Roof"], ["6-5", "world-6-5-loaves.html", "6-6 · Enough for Everyone"], ["6-6", "world-6-6-sea-walk.html", "6-7 · Be Not Afraid"], ["7-1", "world-7-1-neighbour.html", "7-1 · A Neighbour on the Road"], ["7-6", "world-7-6-lazarus.html", "7-1B · Come Out, Lazarus"], ["7-2", "world-7-2-zacchaeus.html", "7-2 · Zacchaeus"], ["7-3", "world-7-3-upper-room.html", "7-3 · The Upper Room"], ["7-4", "world-7-4-cross.html", "7-4 · The Crucifixion of Jesus"], ["7-5", "world-7-5-risen.html", "7-5 · The Resurrection of Jesus"], ["8-1", "world-8-1-pentecost.html", "8-1 · Good News for Many Nations"], ["8-2", "world-8-2-no-one-forgotten.html", "8-2 · No One Forgotten"], ["8-14", "world-8-14-stephen.html", "8-2B · Stephen’s Witness"], ["8-3", "world-8-3-desert-road.html", "8-3 · The Desert Road"], ["8-4", "world-8-4-basket.html", "8-4 · Over the Wall"], ["8-5", "world-8-5-gate.html", "8-5 · Knocking at the Gate"], ["8-6", "world-8-6-midnight.html", "8-6 · Songs at Midnight"], ["8-7", "world-8-7-ephesus.html", "8-7 · The Uproar in Ephesus"], ["8-8", "world-8-8-storm.html", "8-8 · Through the Storm"], ["8-10", "world-8-10-patmos.html", "8-9 · The Seven Lampstands"], ["8-11", "world-8-11-lamb.html", "8-10 · Worthy Is the Lamb"], ["8-12", "world-8-12-multitude.html", "8-11 · From Every Nation"], ["8-13", "world-8-13-king.html", "8-12 · The King and the Books"], ["8-9", "world-8-9-tree-of-life.html", "8-13 · The Tree of Life"]];
   // <<< ORDER
   // The story is played in chronological order: a level opens when the one before it in the menu is finished.
   // Family settings can open them all ('scrollquest.order' = 'all'). Checked here too, not only in the menu.
@@ -11843,7 +11847,7 @@
     '6-1':['33201346','Moonlit Pasture','night'],'6-2':['35653101','Oasis Springs','falls'],
     '6-3':['35423531','Awning Alley','roof'],'6-4':['31245643','Fishermen’s Wharf','wharf'],
     '6-5':['32453113','Picnic Hill','grove'],'6-6':['33564642','Whitecaps','reef'],
-    '7-1':['35313432','Innkeeper’s Road','arch'],'7-2':['33134532','Sycamore Branches','grove'],
+    '7-1':['35313432','Innkeeper’s Road','arch'],'7-6':['33123543','Bethany Road','grove'],'7-2':['33134532','Sycamore Branches','grove'],
     '7-3':['34532310','Lamplit Rooftops','roof'],'7-4':['32345644','Olive Grove','grove'],
     '7-5':['32102464','Morning Garden','falls'],
     '8-1':['33531356','Sunrise Stairs','roof'],'8-14':['34251354','Witness Walk','roof'],'8-2':['31235321','Bread Market','roof'],
@@ -12593,6 +12597,18 @@
     Audio.startMusic(S.level.music);
     const enter = () => { if(S.level.onPlay)S.level.onPlay(api);if (S.level.startMessage) toast(S.level.startMessage, 4500); };
     const go=()=>{
+      // Journal replays cannot award completion or alter campaign results.
+      const memory=new URLSearchParams(location.search).get('memory');
+      if(memory&&S.level.id==='7-5'&&loadProgress().levels?.['7-5']?.done){
+        const replay=window.SQJourney?.resurrectionMemory?.(memory);
+        if(replay){
+          S.phase='play';
+          S.episode=SQJourney.begin(S,api,Speech,Audio,()=>{
+            S.phase='leaving';Audio.hush();leave('index.html?journal=7#shelf');
+          },replay);
+          return;
+        }
+      }
       if(playEpisode('whole',()=>{Audio.hush();showResults();}))return;
       const plan=window.SQJourney?.scripts[S.level.id];
       if(plan?.opening&&!S.level.excursion){

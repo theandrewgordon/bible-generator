@@ -31,7 +31,10 @@ const NIGHT = {
   calmed: false
 };
 
-function nightUnderShelter(x, z) { return NIGHT.shelters.some(([sx, sz]) => Math.abs(x - sx) < 1.9 && Math.abs(z - sz) < 1.6); }
+function nightUnderShelter(x, z) {
+  // The prompt asks players to stay with the prisoners. Keep that circle safe.
+  if(window.SQJourney && Math.hypot(x-NIGHT.GATHER[0],z-NIGHT.GATHER[1])<=3.5)return true;
+  return NIGHT.shelters.some(([sx, sz]) => Math.abs(x - sx) < 1.9 && Math.abs(z - sz) < 1.6); }
 
 const LEVEL = {
   id: '8-6',

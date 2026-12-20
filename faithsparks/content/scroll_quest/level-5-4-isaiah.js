@@ -213,7 +213,7 @@ const LEVEL = {
     api.story([
       { art: '📜', title: 'Written for the time to come', text: 'But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.', ref: 'Isaiah 53:5' },
       { art: '🐑', title: 'Like sheep', text: 'All we like sheep have gone astray; we have turned every one to his own way; and the LORD hath laid on him the iniquity of us all.', ref: 'Isaiah 53:6' }
-    ]);
+    ],()=>api.storyPart?.('servant',()=>api.toast('Remember the lamb. Carry the message to the finish.',3200)));
   },
 
   update(api, dt) {},

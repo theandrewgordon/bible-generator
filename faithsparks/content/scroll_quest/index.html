@@ -416,7 +416,8 @@
   <div class="world" data-world="7" data-icon="✝️" data-color="#b91c1c">
     <h2>World 7 · The Way to Jerusalem</h2>
     <a class="level" data-id="7-1" href="world-7-1-neighbour.html">7-1 · A Neighbour on the Road <small>Help the hurt traveller to the inn (Luke 10, a parable)</small></a>
-    <a class="level" data-id="7-2" href="world-7-2-zacchaeus.html">7-2 · Zacchaeus <small>Lazarus comes out · Climb with Zacchaeus (John 11, Luke 19)</small></a>
+    <a class="level" data-id="7-6" href="world-7-6-lazarus.html">7-1B · Come Out, Lazarus <small>Meet Jesus with Martha and Mary at Bethany (John 11)</small></a>
+    <a class="level" data-id="7-2" href="world-7-2-zacchaeus.html">7-2 · Zacchaeus <small>Climb the tree and welcome Jesus in Jericho (Luke 19)</small></a>
     <a class="level" data-id="7-3" href="world-7-3-upper-room.html">7-3 · The Upper Room <small>Palm Sunday · Join the disciples at supper (Luke 19, 22 and John 13)</small></a>
     <a class="level" data-id="7-4" href="world-7-4-cross.html">7-4 · The Crucifixion of Jesus <small>Jesus died on the cross and was buried (Matthew 26–27; John 19)</small></a>
     <a class="level" data-id="7-5" href="world-7-5-risen.html">7-5 · The Resurrection of Jesus <small>Jesus rose bodily on the third day. Tell the disciples (Luke 24)</small></a>
@@ -576,7 +577,7 @@
       ];
       function say(t) { try { if (window.speechSynthesis && window.SpeechSynthesisUtterance) { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.rate = 0.9;var volume=Number(get('voiceVolume'));u.volume=Number.isFinite(volume)?Math.max(0,Math.min(1,volume/100)):1;if(u.volume>0)speechSynthesis.speak(u); } } catch (e) {} window.SQMenuLastSaid = t; }
       function spokenRef(r) { return r.replace(/(\d+):(\d+)[–-](\d+)/, '$1, verses $2 to $3').replace(/(\d+):(\d+)/, '$1, verse $2'); }
-      let section=0,pageWorld=Number((last||next||levels[0]).dataset.id.split('-')[0]);
+      let section=0,pageWorld=new URLSearchParams(location.search).get('journal')==='7'?7:Number((last||next||levels[0]).dataset.id.split('-')[0]);
       const sections=['Gameplay','Controllers','Sound and music','Graphics','Bible and learning','Accessibility','Family saves'];
       const groups=['timer records order challenge','split touchSize touchOpacity','sound musicVolume effectsVolume voiceVolume','tilt outfit','reader speak','gentle bigtext','backup'];
       function tabs(host,labels,active,select){
@@ -768,6 +769,11 @@
           mk('Practise', function () { practise(d, v); });
           mk('Show big', function () { showBig(v); });
           addStoryPrint(d,id,mk);
+          if(id==='7-5'){
+            for(const [part,label] of [['tomb','At the tomb'],['emmaus','Emmaus'],['shore','Breakfast by the sea']]){
+              mk('Replay · '+label,()=>{location.href=a.getAttribute('href')+'?memory='+part;});
+            }
+          }
           box.appendChild(d);
         });
         if(window.SQ)journal(box);
