@@ -1,8 +1,9 @@
+import { poses } from "./remix.js";
 import { phraseChart } from "./phrases.js";
 export const GUIDED_TRACK = "joyful-praise";
 export const GUIDED_BPM = 118;
 export const PRACTICE_SETTINGS = {
-  practice: true, autoPair:false,numPlayers:1, team:"team",style:"dance",
+  remix:null,practice: true, autoPair:false,numPlayers:1, team:"team",style:"dance",
   audioSource: "synth",
   trackId: GUIDED_TRACK,
   bpm: GUIDED_BPM,
@@ -15,6 +16,7 @@ export const PRACTICE_SETTINGS = {
 };
 
 export const MOVE_CUES = {
+  ...poses,
   step_left: { text:"Left step", icon:"↙" },
   step_right: { text:"Right step", icon:"↘" },
   lava: { text:"Hands high", icon:"♨" },

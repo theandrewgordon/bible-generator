@@ -1,3 +1,4 @@
+import {RemixPicker} from "./Remix";
 import {useState,useEffect,useRef} from "react";
 import {Coach,characters} from "./Coach";
 import {modes,teams} from "../engine/phrases";
@@ -5,7 +6,7 @@ import {day,week,dailyTheme} from "../storage/family";
 import {askCoach} from "./ParentTools";
 import {SAMPLE_TRACKS} from "../constants/sampleTracks";
 
-export function Home({settings:s,patch,play,studio,family,change,practice,ready,launchDaily}) {
+export function Home({playMix,settings:s,patch,play,studio,family,change,practice,ready,launchDaily}) {
   const [tab,open]=useState("");
   const [busy,setBusy]=useState(false);
   const [notice,note]=useState("");
@@ -44,6 +45,7 @@ export function Home({settings:s,patch,play,studio,family,change,practice,ready,
       </div>
     </div> : <section className="bb-sheet">
       <button className="bb-link" onClick={()=>open("")}>‹ Back</button>
+      {tab==="mix"&&<RemixPicker play={playMix} ready={ready} player={player}/>}
       {tab==="style" && <><h2>Pick a game</h2>{Object.entries(modes).map(([id,[name,detail]])=>
         <button key={id} aria-pressed={s.style===id} onClick={()=>{patch({style:id});open("");}}>{name} <small>{detail}</small></button>)}</>}
       {tab==="music" && <><h2>Choose music</h2>{SAMPLE_TRACKS.map(t=><button aria-pressed={s.trackId===t.id} key={t.id} onClick={()=>{patch({trackId:t.id,bpm:t.bpm});open("");}}>{t.title} <small>{t.bpm} BPM</small></button>)}
@@ -64,7 +66,7 @@ export function Home({settings:s,patch,play,studio,family,change,practice,ready,
         <small>On this device · choose the first dancer, then the next name joins for duets.</small>
         {family.players.map((p,i)=><div className="bb-row" key={i}>
           <input aria-label={"Dancer "+(i+1)} maxLength={16} value={p.name} onChange={e=>change({...family,players:family.players.map((v,j)=>j===i?{...v,name:e.target.value}:v)})}/>
-          <button aria-pressed={family.turn===i} onClick={()=>change({...family,turn:i})}>★ {p.stars} · Best {p.best} {p.combo?"🔥":""}{p.partner?"🤝":""}{p.daily===day()?"☀":""}</button></div>)}
+          <button aria-pressed={family.turn===i} onClick={()=>change({...family,turn:i})}>★ {p.stars} · Best {p.best} {p.combo?"🔥":""}{p.partner?"🤝":""}{p.remixCrown?"👑":""}{p.daily===day()?"☀":""}</button></div>)}
         {family.players.length<8 && <button onClick={()=>change({...family,players:[...family.players,{name:"Dancer "+(family.players.length+1),stars:0,best:0,rounds:0}]})}>+ Add dancer</button>}
         <h3>Coach & outfit</h3><div className="bb-row">{characters.map(([name,,,cost],skin)=><button key={name} disabled={total<cost} aria-pressed={s.skin===skin} onClick={()=>patch({skin})}>{name} {cost>total?cost+"★":""}</button>)}</div>
         <div className="bb-row">{["Twilight","Lagoon","Sunset"].map((name,stage)=><button key={name} disabled={total<stage*3} aria-pressed={s.stage===stage} onClick={()=>patch({stage})}>{name} {total<stage*3?stage*3+"★":""}</button>)}</div></>}
@@ -74,11 +76,11 @@ export function Home({settings:s,patch,play,studio,family,change,practice,ready,
         <small>Parents can generate one routine for today with AI. Only the theme and game instructions are sent.</small>
         <button disabled={busy||family.dailyDay===day()} onClick={daily}>{busy?"Creating…":"Create with AI"}</button><p role="status">{notice}</p></>}
     </section>}
-    {!tab&&<footer><button onClick={()=>open("daily")}>☀ Daily dance</button><button disabled={!ready} onClick={practice}>Practice · 20s</button></footer>}
+    {!tab&&<footer><button className="mix-btn" onClick={()=>open("mix")}>ϟ Remix Rush · 40s</button><button onClick={()=>open("daily")}>☀ Daily dance</button><button disabled={!ready} onClick={practice}>Practice · 20s</button></footer>}
   </main>;
 }
 
-export function Results({family,results,opts,again,next,home,positions,canvas,practice,energy,tip,tryTip}) {
+export function Results({finale,family,results,opts,again,next,home,positions,canvas,practice,energy,tip,tryTip}) {
   const [feedback,setFeedback]=useState("");
   const [hold,setHold]=useState({side:-1,pct:0});
   useEffect(()=>{
@@ -114,10 +116,12 @@ export function Results({family,results,opts,again,next,home,positions,canvas,pr
   };
   const winner=results[0].score===results[1]?.score ? "Tie!" : (results[0].score>results[1]?.score? "P1":"P2")+" wins!";
   return <div className="bb-end"><section className="bb-sheet">
-    <h2>{practice?"Practice complete":opts.team==="versus"&&results.length===2?winner:results.length===2?"Team energy "+energy+"%":"Great dancing!"}</h2>
+    {opts.remix&&<div className="mix-stars">{"★".repeat(finale)}{"☆".repeat(4-finale)}</div>}
+    <h2>{opts.remix?(finale===4?"You stole the beat!":opts.remix.name+" · "+finale+"/4"):practice?"Practice complete":opts.team==="versus"&&results.length===2?winner:results.length===2?"Team energy "+energy+"%":"Great dancing!"}</h2>
+    {opts.remix&&<p>{results[0].score>opts.remix.previous && opts.remix.previous>0?"New personal best! ":""}{finale===4?"Try the next mix.":"Rematch goal · "+(finale+1)+" gold stars"}</p>}
     {results.map((r,i)=><p key={i}>{family.players[(family.turn+i)%family.players.length].name} · {r.score} points · {r.hits} moves · {r.perfect} perfect {practice?"":"· ★ "+(1+Number(r.maxCombo>=5)+Number(r.perfect>=4))}</p>)}
     {opts.handsFree&&<small>Lower hands, then hold high on the left to replay or right to continue.</small>}
-    <div className="bb-row">{[practice?"Practice again":"Play again",practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
+    <div className="bb-row">{[opts.remix?"Rematch":practice?"Practice again":"Play again",opts.remix?"Next mix":practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
       <button key={i} className="go" onClick={()=>actions.current[i]()}>{name}<progress max="100" value={hold.side===i?hold.pct:0}/></button>)}</div>
     <button onClick={home}>Home</button>
     {tip&&<p>{tip.text} {tip.patch&&<button onClick={tryTip}>Try it</button>}</p>}

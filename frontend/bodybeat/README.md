@@ -82,3 +82,14 @@ display names. Only these picks appear in public browsing. A map can also
 be retrieved by anyone signed in with its exact ID. Local nicknames,
 favorites and worship tags stay on the device. A play counts after 15
 seconds of active playback, with per-account throttling.
+
+## Remix Rush
+
+Three 40-second rounds use one shared pack per UTC day. The first opening
+of Remix Rush can reserve one generation from the same monthly cap as the
+song library. No dancer inputs are sent to the model. Only allowlisted
+movement tokens reach the game. Built-in patterns work immediately, including
+when the daily pack is unavailable. A failed pack reservation is held through
+the rest of the day. Four unique beat slots award the four finale stars.
+Scores and crowns stay on the device. In two-player play the meter combines
+slots hit by either player, and each individual crown requires all four.

@@ -115,3 +115,25 @@ def test_matching_file_sections_and_drift():
                                   energy=[25, 95, 40, 60]))
     assert sample["sections"] == ["intro","chorus","bridge","finale"]
     assert sample["beats"][-1] == 15596
+
+
+def test_daily_pack_reused_without_player_input(plus_visitor, library, monkeypatch):
+    store, ai = library
+    generate = MagicMock(return_value=["star", "heart", "reach_left", "bolt_left"]*3)
+    monkeypatch.setattr(lib, "party_mix", generate)
+    with app.test_client() as a, app.test_client() as b:
+        first = send(a, "partyPack").json
+        second = send(b, "partyPack").json
+        assert first == second and len(first["moves"]) == 12
+    assert generate.call_count == 1
+    assert generate.call_args.args[1] == first["date"]
+    assert not ai.called
+
+
+def test_bad_pack_does_not_repeat_paid_request(plus_visitor, library, monkeypatch):
+    generate = MagicMock(side_effect=ValueError("invalid output"))
+    monkeypatch.setattr(lib, "party_mix", generate)
+    with app.test_client() as a:
+        assert send(a, "partyPack").status_code == 400
+        assert send(a, "partyPack").json["moves"] is None
+    assert generate.call_count == 1

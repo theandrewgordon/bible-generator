@@ -40,7 +40,7 @@ export class SoundEngine {
     this.customBuffer = null;
   }
 
-  startLoop({ phase=0, total=180, silence=[], bpm, trackId = "volcano-dash", muteSynthDrums = false, latencyOffsetSec, onVisualBeat, firstBeat = 0, useCustomAudio = true }) {
+  startLoop({ remix=false,phase=0, total=180, silence=[], bpm, trackId = "volcano-dash", muteSynthDrums = false, latencyOffsetSec, onVisualBeat, firstBeat = 0, useCustomAudio = true }) {
     this.stopLoop();
     const beatSec = 60 / bpm;
     const startOffset = this.ctx.currentTime + 0.25;
@@ -69,7 +69,12 @@ export class SoundEngine {
         if (!customBuffer && !muteSynthDrums && !silence.some(b=>beatNum>=b && beatNum<b+6)) {
           const ratio=transposeFor(beatNum,total);
           const accent=["Chorus","Finale"].includes(section(beatNum,total));
-          this.playKick(time);
+          if(remix && beatNum>=64){
+            this.playHiHat(time+beatSec*.25);
+            this.playHiHat(time+beatSec*.75);
+            if(beatNum%4===0) this.playLead(time,1046.5,beatSec*.4,"sine");
+          }
+          if(!remix || beatNum<60 || beatNum>=64) this.playKick(time);
           if (beatNum % 2 === 1) this.playSnare(time);
           this.playHiHat(time + beatSec * 0.5);
 

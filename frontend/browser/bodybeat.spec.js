@@ -3,6 +3,7 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({page})=>{
+  test.setTimeout(50000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   const bundle=await build({
@@ -36,12 +37,26 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await page.route("**/labs/bodybeat/coach",route=>{
     const data=route.request().postDataJSON();
     calls.push(data.action);
+    if(data.action==="partyPack") return route.fulfill({json:{
+      date:new Date().toISOString().slice(0,10),moves:["star","heart","reach_left","bolt_right",
+      "reach_up","bolt_left","heart","star","star","reach_left","heart","bolt_left"]
+    }});
     const map={version:1,revision:1,bpm:120,firstBeatSeconds:0,confidence:95,verified:true,
       beats:[0,500,1000],plays:4,moves:["reach_up","freeze","reach_left","reach_right"]};
     return route.fulfill({json:data.action==="mapLibrary"?{songs:[]}:{map}});
   });
   await page.route("**/iframe_api",r=>r.fulfill({contentType:"application/javascript",
     body:"window.YT={Player: class {destroy(){}}};window.onYouTubeIframeAPIReady()"}));
+  await button(/Remix Rush/).click();
+  await expect(page.getByText(/Today's AI choreography/)).toBeVisible();
+  await button(/Neon Pop/).click();
+  await expect(page.locator(".mix-meter")).toContainText("Neon Pop",{timeout:12000});
+  await button(/PAUSE/).click();
+  await button(/BACK TO/).click();
+  await button(/Remix Rush/).click();
+  await expect(page.getByText(/Today's AI choreography/)).toBeVisible();
+  expect(calls.filter(a=>a==="partyPack")).toHaveLength(1);
+  await button(/Back/).click();
   await button(/Choose music/i).click();
   await button(/YouTube, files/).click();
   await page.locator(".yt-url-input").fill("https://youtu.be/a1234567890");

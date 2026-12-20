@@ -84,3 +84,20 @@
 .song-tools {min-width:0;text-align:left}
 .yt-setup-box {width:100%;min-width:0}
 .fullscreen-overlay:has(.yt-setup-box) .setup-card {flex-shrink:0}
+.bb-home .mix-btn{background:linear-gradient(112deg,#fc5c97,#922ae0);font-weight:900;border-color:#ffb2d7;box-shadow:0 4px 18px #ff548e38}
+.mix-list{display:grid;gap:12px}
+.bb-home .mix-list button{display:grid;grid-template-columns:48px 1fr auto;align-items:center;text-align:left;border-left:5px solid var(--mix);background:linear-gradient(95deg,#42377599,#272248);font-weight:900;font-size:1.15em}
+.mix-list b{font-size:1.9em;color:var(--mix);text-align:center;margin-right:12px}
+.mix-list span small{color:var(--mix);font-size:.95em;line-height:1.35}
+.mix-meter{display:grid;gap:4px;text-align:center;position:fixed;z-index:15;top:20%;left:50%;transform:translateX(-50%);border:2px solid var(--mix);background:#171538ec;padding:8px 18px;color:white;border-radius:18px;pointer-events:none}
+.mix-meter strong{color:var(--mix);font-weight:900}
+.mix-meter.gold{border-color:#ffd658;box-shadow:0 0 24px #ffcc5577}
+.mix-meter.gold strong,.mix-meter.gold span,.mix-stars{color:#ffe15a;font-size:clamp(20px,3vw,35px);font-weight:950;letter-spacing:.04em}
+.mix-meter.gold span,.mix-stars{font-size:clamp(28px,4vw,48px);line-height:1.1}
+.mix-meter .mix-pose{position:absolute;top:10%;right:-52px;color:var(--mix);font-size:2em;text-shadow:0 0 6px #130f3e}
+@media(max-width:650px){
+ .mix-meter{top:16%;width:70%;padding:5px;font-size:.86rem}
+ .mix-meter .mix-pose{right:-32px}
+ .bb-home .mix-list button{padding:12px;font-size:16px;grid-template-columns:38px 1fr auto}
+ .bb-home footer button {font-size:13px;padding:7px}
+}

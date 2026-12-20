@@ -32,11 +32,14 @@ export function Coach({cue,skin=0,points=0,bpm=118,paused=false,calm=false}) {
       })}
       <g style={{transform:duck?"translateY(28px)":"none",transition:"transform .25s"}}>
         {[-1,1].map(side=>{
-          const reach=move===(side<0?"reach_left":"reach_right");
-          const x=120+side*(high?74:reach?102:60), y=high?25:reach?111:still?117:156;
-          return <g key={side}><path d={`M${120+side*27} 116 Q${120+side*63} ${high?82:130} ${x} ${y}`} stroke="#241b4a" strokeWidth="17" fill="none" strokeLinecap="round"/>
+          const reach=move==="star" || move===(side<0?"reach_left":"reach_right");
+          const bolt=move.startsWith("bolt_");
+          const up=high || move===(side<0?"bolt_left":"bolt_right");
+          const x=120+side*(up?74:reach?102:bolt?85:60), y=up?25:reach?111:bolt?178:still?117:156;
+          if(move==="heart")return null;
+          return <g key={side}><path d={`M${120+side*27} 116 Q${120+side*63} ${up?82:130} ${x} ${y}`} stroke="#241b4a" strokeWidth="17" fill="none" strokeLinecap="round"/>
             <circle cx={x} cy={y} r="15" stroke="#241b4a" strokeWidth="4" fill={side<0?"#00f0ff":"#ff4389"}/>
-            {(reach||high)&&<circle cx={x} cy={y} r="18" stroke="#fff" fill="none" strokeWidth="3"/>}</g>;
+            {(reach||up||bolt)&&<circle cx={x} cy={y} r="18" stroke="#fff" fill="none" strokeWidth="3"/>}</g>;
         })}
         <rect x="85" y="97" width="70" height="77" rx="28" fill={paint} stroke="#241b4a" strokeWidth="6"/>
         <path d="M120 125l6 12 13 2-10 9 3 13-12-6-12 6 3-13-10-9 13-2z" fill="#241b4a"/>
@@ -48,6 +51,11 @@ export function Coach({cue,skin=0,points=0,bpm=118,paused=false,calm=false}) {
         {happy?<path d="M88 76q8-16 16 0m32 0q8-16 16 0" fill="none" stroke={paint} strokeWidth="5" strokeLinecap="round"/>:
           [96,144].map(x=><rect key={x} x={x-5} y="62" width="10" height={still?5:17} rx="5" fill={paint}/>)}
         <path d="M109 85q11 12 22 0" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round"/>
+        {move==="heart"&&<g>
+          <path d="M87 120 Q45 165 108 143 M153 120 Q195 165 132 143" fill="none" strokeWidth="16" stroke="#241b4a"/>
+          <circle cx="106" cy="141" r="15" fill="#00f0ff" stroke="white" strokeWidth="3"/>
+          <circle cx="134" cy="141" r="15" fill="#ff4389" stroke="white" strokeWidth="3"/>
+        </g>}
         {skin===1&&<path d="M78 46L50 21v34zM78 46l20-23v31z" fill={paint}/>}
         {skin===2&&<path d="M57 46Q104-8 174 41l22 9H57Z" fill={paint} stroke="#241b4a" strokeWidth="4"/>}
       </g>

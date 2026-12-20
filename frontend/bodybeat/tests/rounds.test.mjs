@@ -1,3 +1,4 @@
+import {remixChart,builtIn} from "../src/engine/remix.js";
 // Exercise the real engine callbacks with a virtual audio clock and synthetic camera frames.
 import {test} from "node:test";
 import {registerHooks} from "node:module";
@@ -31,12 +32,13 @@ Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>({g
 globalThis.performance={now:()=>seconds*1000};
 globalThis.setTimeout=(fn)=>{queueMicrotask(fn);return 0;};
 
-for(const style of [...Object.keys(modes),"mirror","free"]) test("synthetic calibrated round • "+style, async()=>{
+for(const style of [...Object.keys(modes),"mirror","free","remix"]) test("synthetic calibrated round • "+style, async()=>{
   const two=style==="mirror"||style==="praise";
   Object.assign(globalThis,{states:[],effects:[],refs:[],seconds:1,poses:two?[pose(.25,.075),pose(.75,.085)]:[pose()]});
   const video={setAttribute:noop,play:async()=>{},readyState:4,videoWidth:1280,videoHeight:720,currentTime:0};
   const canvas={width:1280,height:720,getContext:()=>context};
   const settings={style,team:style==="mirror"?"mirror":"team",numPlayers:two?2:1,bpm:120,duration:60,themeId:"worship",audioSource:style==="free"?"mp3":"synth",gameMode:"auto",difficulty:"normal",adapt:true};
+  if(style==="remix") Object.assign(settings,{duration:40,remix:{index:0},activeRoutine:{guidedMoves:remixChart(builtIn,0)}});
   const api=useVolcanoEngine({settings,videoRef:{current:video},canvasRef:{current:canvas},latencyMs:0});
   effects.forEach(f=>f());
   await new Promise(setImmediate);
@@ -47,12 +49,18 @@ for(const style of [...Object.keys(modes),"mirror","free"]) test("synthetic cali
   await start;
   const game=refs.find(r=>r?.players);
   assert.ok(game.isPlaying && game.players[0].body);
-  for(let i=0;i<60*30+18;i++){
+  for(let i=0;i<settings.duration*30+18;i++){
     if(i%15===0 && game.isPlaying) onBeat(i/15);
     for(const [j,lm] of poses.entries()){
       for(const index of [15,16]){
         const target=game.targets.find(t=>t.playerIdx===j && t.limbId===(index===15?"left_hand":"right_hand"));
-        if(target && seconds>target.hitTime-.16){
+        const goal=game.players[j].poseGoal;
+        if(goal && seconds>goal.due-.3){
+          const sign=index===15?-1:1;
+          lm[index].x=lm[0].x-sign*(goal.name==="heart"?.018:.19);
+          lm[index].y=goal.name==="star"?.46:goal.name==="heart"?.5:
+            (sign<0)===(goal.name==="bolt_left")?.27:.66;
+        } else if(target && seconds>target.hitTime-.16){
           lm[index].x=1-target.x;lm[index].y=target.y;
         } else {lm[index].x=lm[0].x;lm[index].y=game.activeChallenge?.type==="GATE"||(style==="mirror" && i%120>12 && i%120<80) ? .18 : .68;}
       }
@@ -63,4 +71,5 @@ for(const style of [...Object.keys(modes),"mirror","free"]) test("synthetic cali
   assert.ok(states.includes("podium"));
   assert.ok(game.players[0].hits>0);
   if(two) assert.ok(game.players[1].hits>0);
+  if(style==="remix")assert.equal(game.gold.size,4);
 });

@@ -17,7 +17,7 @@ from openai import OpenAI
 from faithsparks.services.ai_budget import ai_budget_ok
 from faithsparks.services.firestore import db
 from faithsparks.services.rate_limit import check_rate_limit
-from faithsparks.services.bodybeat_coach import _make_draft
+from faithsparks.services.bodybeat_coach import _make_draft, ROUTINE_MODEL
 
 VERSION = 1
 COLLECTION = "bodybeat_maps_v1"
@@ -115,7 +115,39 @@ def atomic(fn):
     return firestore.transactional(fn)(db.transaction())
 
 
-def generate(ref, voter):
+POSES = ("heart", "star", "bolt_left", "bolt_right")
+HOOKS = ("reach_left", "reach_right", "reach_up", *POSES)
+
+
+def party_mix(client, date):
+    # Model chooses movement sequences only. No child data or free-text output.
+    fields = {k: {"type": "array", "items": {"type": "string", "enum": list(HOOKS)}}
+              for k in ("neon", "orbit", "lightning")}
+    reply = client.responses.create(
+        model=ROUTINE_MODEL, store=False, max_output_tokens=350,
+        instructions=(
+            "Create three distinct four-move dance hooks for a tween rhythm game at 120 BPM. "
+            "Each hook has exactly four different moves, including at least two poses. "
+            "Poses are star (wide arms), heart (hands together), and bolts (one arm high, one low). "
+            "Neon is playful and symmetrical, orbit sweeps left to right, lightning uses both bolts. "
+            "Make the sequence fun to copy and repeat. All moves work seated."
+        ),
+        input="Daily set "+date,
+        text={"format":{"type":"json_schema","name":"bodybeat_party","strict":True,
+                        "schema":{"type":"object","properties":fields,"required":list(fields),
+                                  "additionalProperties":False}}})
+    parsed = json.loads(reply.output_text)
+    moves = []
+    for key in fields:
+        row = parsed[key]
+        if (not isinstance(row, list) or len(row)!=4 or not all(m in HOOKS for m in row)
+                or len(set(row))<3 or sum(m in POSES for m in row)<2):
+            raise ValueError("Invalid mix")
+        moves.extend(row)
+    return moves
+
+
+def generate(ref, voter, party_day=None):
     # External requests must never run inside a retryable Firestore transaction.
     token = secrets.token_hex(12)
     now = int(time.time())
@@ -125,17 +157,18 @@ def generate(ref, voter):
 
     def claim(tx):
         doc = ref.get(transaction=tx).to_dict() or {}
-        if not doc or doc.get("moves") or doc.get("retryAfter", 0) > now:
+        if (not doc and not party_day) or doc.get("moves") or doc.get("retryAfter", 0) > now:
             return None
         used = (budget.get(transaction=tx).to_dict() or {}).get("reserved", 0)
         if used >= limit:
             return None
         tx.set(budget, {"reserved": used+1})
-        tx.update(ref, {"lease": token, "retryAfter": now+300})
+        doc.update(lease=token, retryAfter=now+(86400 if party_day else 300))
+        tx.set(ref, doc)
         return doc
 
     cached = ref.get().to_dict() or {}
-    if (not cached or cached.get("moves") or cached.get("retryAfter", 0)>now
+    if ((not cached and not party_day) or cached.get("moves") or cached.get("retryAfter", 0)>now
             or not os.getenv("OPENAI_API_KEY") or not limit):
         return cached
     if not check_rate_limit("bodybeat_maps_ai", voter, limit=8, window_seconds=86400, fail_closed=True).allowed:
@@ -146,7 +179,7 @@ def generate(ref, voter):
     if not ai_budget_ok("bodybeat_map", 1):
         return doc
     with OpenAI(api_key=os.environ["OPENAI_API_KEY"], timeout=12, max_retries=0) as client:
-        draft = _make_draft(client, "Compose an accessible dance phrase with alternating arms and a repeated hook. "
+        draft = {"moves": party_mix(client, party_day)} if party_day else _make_draft(client, "Compose an accessible dance phrase with alternating arms and a repeated hook. "
                             "Use this actual tempo and eight-beat energy contour: " +
                             json.dumps({"bpm":doc["bpm"], "energy":doc["energy"][:64]}))
 
@@ -165,12 +198,16 @@ def library_request(data):
         return jsonify(error="Sign in to use the dance library."), 403
     vid = data.get("videoId", "")
     action = data["action"]
-    if action != "mapLibrary" and (not isinstance(vid, str) or not VIDEO.fullmatch(vid)):
+    if action not in ("partyPack","mapLibrary") and (not isinstance(vid, str) or not VIDEO.fullmatch(vid)):
         return jsonify(error="Choose a YouTube video."), 400
     key = hmac.new(str(current_app.secret_key).encode(), email.casefold().encode(), hashlib.sha256).hexdigest()
     if not check_rate_limit("bodybeat_maps", key, limit=120, window_seconds=600, fail_closed=True).allowed:
         return jsonify(error="Try again later."), 429
     try:
+        if action == "partyPack":
+            date = datetime.now(timezone.utc).date().isoformat()
+            doc = generate(db.collection("bodybeat_party_v1").document(date), key, date)
+            return jsonify(date=date, moves=doc.get("moves"))
         if action == "mapLibrary":
             # Never enumerate submitted unlisted videos. Only editorial picks may be discovered.
             picks = json.loads(os.getenv("BODYBEAT_PUBLIC_SONGS", "{}"))

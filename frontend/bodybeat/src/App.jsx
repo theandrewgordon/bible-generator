@@ -1,3 +1,4 @@
+import {createRemix,RemixMeter} from "./components/Remix";
 import {SongLibrary,useSongLibrary} from "./components/SongLibrary";
 import { useRef, useState, useCallback, useEffect } from "react";
 import { useVolcanoEngine } from "./engine/useVolcanoEngine";
@@ -33,6 +34,7 @@ export default function App() {
   const [family,change]=useState(loadFamily);
   useEffect(()=>saveFamily(family),[family]);
   const [panel,setPanel]=useState("");
+  const [mix,setMix]=useState(null);
   const [practice, setPractice] = useState(false);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -178,8 +180,9 @@ export default function App() {
     }));
   }, []);
 
+  const runtime=mix?{...settings,...mix}:settings;
   const {
-    aiReady, fitting, relaxFit, handPositions, teamEnergy, setRecoveryError,
+    aiReady, finale, fitting, relaxFit, handPositions, teamEnergy, setRecoveryError,
     cameraPreview,
     framingStatus,
     resolvedBodyMode,
@@ -226,7 +229,7 @@ export default function App() {
     canvasRef,
     ytPlayerRef,
     ytReadyRef,
-    settings: practice ? { ...settings, ...PRACTICE_SETTINGS } : settings,
+    settings: practice ? { ...settings, ...PRACTICE_SETTINGS } : runtime,
     latencyMs,
     onBpmDetected: handleBpmDetected,
     onRoutineSaved: handleRoutineSaved,
@@ -234,20 +237,20 @@ export default function App() {
     onFallbackToBuiltinMusic: handleFallbackToBuiltinMusic
   });
 
-  const source=settings.youtubeSource;
+  const source=runtime.youtubeSource;
   const [track,setTrack]=useState(null);
   const videoId=source?.type==="playlist" ?
     (track?.source===source ? track.videoId : source.requestedVideoId) : source?.videoId;
   const library=useSongLibrary({
     videoId,player:ytPlayerRef,screen,
-    active:!practice && settings.audioSource==="youtube" && (screen!=="lobby"||!!panel),
+    active:!practice && !mix && settings.audioSource==="youtube" && (screen!=="lobby"||!!panel),
     apply:(id,map)=>{
       applySongMap(id,map);
       updateSettings({bpm:map.bpm,firstBeatSeconds:map.firstBeatSeconds,syncConfidence:map.confidence,
         hasPhaseLock:map.confidence>=80,hasTempoEstimate:true});
     }
   });
-  const isContinuousDance = !practice && settings.youtubeSource?.type === "playlist";
+  const isContinuousDance = !practice && runtime.youtubeSource?.type === "playlist";
   useEffect(()=>{
     const hide=()=>{
       if(document.hidden && screen==="playing" && !isPaused) pauseGame();
@@ -257,14 +260,16 @@ export default function App() {
     return ()=>document.removeEventListener("visibilitychange",hide);
   },[screen,isPaused,pauseGame,quitToLobby]);
 
+  useEffect(()=>{if(screen==="lobby") setMix(null);},[screen]);
   const credited=useRef(null);
   useEffect(()=>{
     if(screen!=="podium" || practice || credited.current===podiumResults) return;
     credited.current=podiumResults;
-    change(f=>award(f,podiumResults,settings));
-  },[screen,podiumResults,settings,practice]);
+    change(f=>award(f,podiumResults,runtime));
+  },[screen,podiumResults,settings,practice,mix]);
 
   const launch=(opts)=>{
+    setMix(null);
     setPractice(false);
     updateSettings(opts);
     startGame({...settings,...opts,practice:false});
@@ -281,17 +286,28 @@ export default function App() {
     play({daily:true,team:"team",numPlayers:1,trackId:routine?"joyful-praise":t.id,bpm:routine?118:t.bpm,
       duration:60,style:["dance","match","praise"][day()%3],activeRoutine:routine?draftToRoutine({...routine,duration:60},"daily"):null});
   };
+  const playMix=(index,pack)=>{
+    const previous=family.players[family.turn].remixBest?.[index]||0;
+    const round=createRemix(index,pack,settings,previous);
+    setPractice(false);
+    setMix(round);
+    updateSettings({numPlayers:1,autoPair:true});
+    startGame({...round,numPlayers:1,autoPair:true,practice:false});
+  };
   const startPractice = () => {
+    setMix(null);
     setPractice(true);
     startGame({...PRACTICE_SETTINGS,numPlayers:1});
   };
   const home=()=>{
     quitToLobby();
+    setMix(null);
     setPanel("");
     setPractice(false);
     if(settings.daily) updateSettings({daily:false,activeRoutine:null});
   };
   const next=()=>{
+    if(mix)return playMix((mix.remix.index+1)%3,mix.remix.pack);
     if(!practice && settings.team==="relay"){
       change(f=>({...f,turn:(f.turn+1)%f.players.length}));
       if(settings.activeRoutine?.guidedMoves) return startGame();
@@ -308,27 +324,31 @@ export default function App() {
   };
   return (
     <div id="game-container" className={settings.calm?"quiet":""}>
-      {screen==="lobby" && !panel && <Home settings={settings} patch={updateSettings} play={play}
+      {screen==="lobby" && mix && !recoveryError && <div className="bb-fit"><strong>Starting {mix.remix.name}…</strong><small>Allow camera access to begin.</small></div>}
+      {screen==="lobby" && !mix && !panel && <Home playMix={playMix} settings={settings} patch={updateSettings} play={play}
         studio={parents=>{
           if(!parents) updateSettings({audioSource:"youtube",activeRoutine:null,activeRoutineId:null,isRecording:false});
           setPanel(parents?"parents":"music");
         }} family={family} change={change}
         practice={startPractice} ready={aiReady} launchDaily={daily}/>}
       {screen==="fit" && <div className="bb-fit">
-        {!practice && settings.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
+        {mix && <small>{mix.remix.name} · Copy the poses, then grab four gold stars!</small>}
+        {!practice && runtime.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
         <strong>{!practice && settings.numPlayers===2?"One on each side · ":""}Raise both hands</strong>
         <progress max="100" value={fitting}/>
         {settings.numPlayers===2 && !practice && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
         <small>Keep your face and hands in view. Clear space around you.</small>
         <div className="bb-row"><button onClick={home}>Cancel</button><button onClick={relaxFit}>Use lower reach</button></div>
       </div>}
-      {screen==="playing" && !settings.isRecording && !isPaused &&
-        <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:settings.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
+      {screen==="playing" && mix && !isPaused && <RemixMeter mix={mix.remix} timer={timerDisplay}
+        points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
+      {screen==="playing" && !runtime.isRecording && !isPaused &&
+        <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:runtime.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
         {guidedCue?.part&&<small>{guidedCue.part}</small>}</div>}
       <video ref={videoRef} autoPlay muted playsInline />
       <canvas ref={canvasRef} />
 
-      {!practice && (screen!=="lobby" || panel) && settings.audioSource === "youtube" && settings.youtubeSource && (
+      {!practice && !mix && (screen!=="lobby" || panel) && settings.audioSource === "youtube" && settings.youtubeSource && (
         <YouTubePlayer
           youtubeSource={settings.youtubeSource}
           isPlayingScreen={screen === "playing"}
@@ -390,8 +410,8 @@ export default function App() {
           numPlayers={effectivePlayersCount}
           hudPlayers={hudPlayers}
           timerDisplay={timerDisplay}
-          missionProgress={effectivePlayersCount===2 && settings.team!=="versus"?teamEnergy:missionProgress}
-          teamMode={effectivePlayersCount===2 && settings.team!=="versus"}
+          missionProgress={effectivePlayersCount===2 && runtime.team!=="versus"?teamEnergy:missionProgress}
+          teamMode={effectivePlayersCount===2 && runtime.team!=="versus"}
           isUrgentTime={isUrgentTime}
           isContinuousDance={isContinuousDance}
           currentTrackInfo={currentTrackInfo}
@@ -399,7 +419,7 @@ export default function App() {
           onLatencyChange={handleLatencyChange}
           isPlayingScreen={screen === "playing"}
           isPaused={isPaused}
-          isRecording={settings.isRecording}
+          isRecording={runtime.isRecording}
           recordedCount={recordedCount}
           onRecordSpecialCue={recordSpecialCue}
           onSkipSong={skipPlaylistSong}
@@ -456,7 +476,7 @@ export default function App() {
       {screen === "countdown" && countdownNumber !== null && (
         <div className="countdown-overlay">
           <div className="countdown-num">{countdownNumber}</div>
-          <div className="countdown-sub">GET READY TO DANCE!</div>
+          <div className="countdown-sub">{mix?"Copy the coach!":"GET READY TO DANCE!"}</div>
         </div>
       )}
 
@@ -490,9 +510,10 @@ export default function App() {
       )}
 
       {screen === "podium" && (
-        <Results family={family} opts={settings} results={podiumResults} practice={practice} home={home}
-          tip={practice?null:nextRoundTip} tryTip={()=>launch(nextRoundTip.patch)}
+        <Results family={family} opts={runtime} finale={finale} results={podiumResults} practice={practice} home={home}
+          tip={practice||mix?null:nextRoundTip} tryTip={()=>launch(nextRoundTip.patch)}
           again={()=>{
+            if(mix) return playMix(mix.remix.index,mix.remix.pack);
             if(practice) return startPractice();
             if(settings.audioSource==="youtube") ytPlayerRef.current?.seekTo?.(0,true);
             startGame();
@@ -514,6 +535,7 @@ export default function App() {
                   className="toggle-btn active"
                   onClick={recoveryError.kind === "vision" ? retryVision : () => {
                     setPractice(false);
+                    setMix(null);
                     clearRecoveryError();
                   }}
                 >

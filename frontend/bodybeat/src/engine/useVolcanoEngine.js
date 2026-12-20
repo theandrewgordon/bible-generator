@@ -1,3 +1,4 @@
+import {poses,matchesPose,act} from "./remix.js";
 import {timeFor, beatAt, choreography} from "../audio/songMap.js";
 import {loadSavedYouTubeBeatmap} from "../audio/BeatSyncEngine.js";
 import {measure, tune, targetFor, judge, recordAttempt, gateCharge, duckLine, mirrorPose, challengeSeen, survived} from "./movement";
@@ -90,6 +91,7 @@ export function useVolcanoEngine({
   const [aiReady, setAiReady] = useState(false);
   const [visionAttempt, setVisionAttempt] = useState(0);
   const [fitting, setFitting] = useState(0);
+  const [finale,setFinale]=useState(0);
   const [teamEnergy,setEnergy] = useState(0);
   const [cameraPreview, setCameraPreview] = useState(false);
   const [framingStatus, setFramingStatus] = useState("OFF");
@@ -295,7 +297,7 @@ export function useVolcanoEngine({
     ]);
   }, []);
 
-  const addScore = useCallback((playerIdx, points, x, y, text, color) => {
+  const addScore = useCallback((playerIdx, points, x, y, text, color, beat=null) => {
     const g = gameRef.current;
     const p = g.players[playerIdx];
     const opts=settingsRef.current;
@@ -312,14 +314,20 @@ export function useVolcanoEngine({
     if (p.combo > p.maxCombo) p.maxCombo = p.combo;
 
     const streakMult = Math.min(4, 1 + Math.floor(p.combo / 5));
-    const total = points * streakMult;
+    const gold=opts.remix && beat>=64;
+    if(gold){
+      p.gold.add(beat);
+      g.gold.add(beat);
+      setFinale(g.gold.size);
+    }
+    const total = points * streakMult * (gold?2:1);
     p.score += total;
 
     const prefix = g.effectivePlayers === 2 ? `P${playerIdx + 1} ` : "";
     g.floatingTexts.push({
       x,
       y,
-      text: `${prefix}${text} +${total}`,
+      text: `${prefix}${gold?"★ ×2 ":""}${text} +${total}`,
       color,
       alpha: 1,
       vy: -2.2
@@ -367,6 +375,7 @@ export function useVolcanoEngine({
     gameRef.current.targets.push({
       playerIdx, limbId:limb.id, label:limb.label, color:limb.color,
       ...point, window:windowSec,
+      beat:g.currentBeatNum+APPROACH_BEATS,
       spawnTime: now,
       hitTime,
       expireTime: hitTime + windowSec
@@ -650,7 +659,7 @@ export function useVolcanoEngine({
     if (g.guidedChart) {
       const cueSettings = settingsRef.current;
       const {style,team,duration,bpm,voiceCoach,gameMode,difficulty}=cueSettings;
-      const part=g.songMap ? (g.songMap.sections?.[Math.floor(beatNum/8)] || "On beat") : section(beatNum,Math.floor(duration*bpm/60));
+      const part=cueSettings.remix ? act(beatNum) : g.songMap ? (g.songMap.sections?.[Math.floor(beatNum/8)] || "On beat") : section(beatNum,Math.floor(duration*bpm/60));
       if (!g.songMap && voiceCoach && !cueSettings.practice && !activeRoutine && [44,140].includes(beatNum) && style==="dance")
         playCoachCue(beatNum===44 ? "Here comes the chorus!" : "One more time together!");
       const mirror=team==="mirror" && isSplit && !cueSettings.practice;
@@ -698,12 +707,17 @@ export function useVolcanoEngine({
         const p=g.players[i];
         const level=tune(p,cueSettings);
         const reach=preview;
+        if(Object.hasOwn(poses,reach)){
+          const beat=beatNum+APPROACH_BEATS;
+          const due=g.songMap ? timeFor(g.songMap,beat) : clockRef.current.tick().trackNow+APPROACH_BEATS*60/getEffectiveBpm();
+          p.poseGoal={name:reach,beat,due,held:0,seen:0};
+        }
         if (level<=-2 && beatNum%8===1 && !cueSettings.practice && !activeRoutine && moveTargets(reach).length) {
           g.floatingTexts.push({x:canvas.width*(i?.75:.25),y:canvas.height*.34,text:"REST",color:"#fff",alpha:1,vy:-.25});
           continue;
         }
         for(const [id,x,y] of moveTargets(reach)) spawnTarget(i,id,isSplit ? (i ? .54 : .06)+x*.4 : x,y);
-        if(level===2 && !cueSettings.predictable && (reach==="reach_left" || reach==="reach_right")){
+        if(level===2 && !cueSettings.remix && !cueSettings.predictable && (reach==="reach_left" || reach==="reach_right")){
           const side=reach==="reach_left" ? .72 : .28;
           spawnTarget(i,side>.5?"right_hand":"left_hand",isSplit?(i?.54:.06)+side*.4:side,.3);
           g.targets.at(-1).bonus=true;
@@ -803,6 +817,7 @@ export function useVolcanoEngine({
     const bpm = getEffectiveBpm();
     const muteSynthDrums = audioSource === "youtube" || audioSource === "mic";
     soundRef.current.startLoop({
+      remix:!!settingsRef.current.remix,
       phase:Math.max(0,settingsRef.current.firstBeatSeconds||0),
       total:Math.floor(settingsRef.current.duration*bpm/60),
       silence:settingsRef.current.style==="freeze" ? Object.entries(gameRef.current.guidedChart||{}).filter(([,m])=>m==="freeze").map(([b])=>+b) : [],
@@ -889,6 +904,7 @@ export function useVolcanoEngine({
     const now = tick.trackNow;
 
     if (settingsRef.current.audioSource !== "youtube") {
+      g.players.forEach(p=>{if(p.poseGoal)p.poseGoal.due+=pausedDuration;});
       g.targets.forEach((t) => {
         t.spawnTime += pausedDuration;
         t.hitTime += pausedDuration;
@@ -960,6 +976,7 @@ export function useVolcanoEngine({
     if (g.isPlaying && !opts.activeRoutine && !opts.isRecording) {
       g.guidedChart=choreography(map,opts);
       if(timingChanged){
+        g.players.forEach(p=>{p.poseGoal=null;});
         g.targets=[];g.traces=[];g.activeChallenge=null;g.lastYtBeatIndex=-1;
         setGuidedCue(null);setBanner(b=>({...b,visible:false}));
       }
@@ -979,6 +996,7 @@ export function useVolcanoEngine({
     setCurrentTrackInfo(trackMeta);
 
     if (g.isPlaying) {
+      g.players.forEach(p=>{p.poseGoal=null;});
       g.songsCompleted++;
       g.targets = [];
       g.traces = [];
@@ -1029,6 +1047,8 @@ export function useVolcanoEngine({
     g.activePlayerIndices=numPlayers===2 ? [0,1] : [0];
     setEffectivePlayersCount(numPlayers);
     g.restBeat=null;
+    g.gold=new Set();
+    setFinale(0);
     g.shared=0;
     g.lastHit=null;
     setEnergy(0);
@@ -1067,6 +1087,8 @@ export function useVolcanoEngine({
     g.lastTickNow = null;
 
     g.players.forEach((p) => {
+      p.poseGoal=null;
+      p.gold=new Set();
       p.recent=[];
       p.successes=p.attempts=p.perfect=0;
       p.score = 0;
@@ -1307,7 +1329,7 @@ export function useVolcanoEngine({
     const activePlayers = g.players
       .slice(0, g.effectivePlayers)
       .map((p) => ({
-        attempts:p.attempts, successes:p.successes, perfect:p.perfect,
+        gold:p.gold.size,attempts:p.attempts, successes:p.successes, perfect:p.perfect,
         id: p.id,
         name: p.name,
         accentColor: p.accentColor,
@@ -1552,6 +1574,7 @@ export function useVolcanoEngine({
             : settingsRef.current.firstBeatSeconds || 0;
 
         if (tick.seekDetected && g.isPlaying) {
+          g.players.forEach(p=>{p.poseGoal=null;});
           g.targets = [];
           g.traces = [];
           g.roundEndTime += tick.seekDelta;
@@ -1849,6 +1872,27 @@ export function useVolcanoEngine({
           for (const pIdx of g.activePlayerIndices) {
             const p = g.players[pIdx];
 
+            const goal=p.poseGoal;
+            if(goal && visualNow>=goal.due-.34){
+              const lm=p.smoothedLandmarks;
+              const visible=lm.left_hand?.visible && lm.right_hand?.visible;
+              if(visualNow>goal.due+.58){
+                if(goal.seen>.3){recordAttempt(p,false);softenCombo(pIdx);g.misses++;}
+                p.poseGoal=null;
+              } else {
+                const dt=Math.min(.075,dtSource);
+                if(visible) goal.seen+=dt;
+                goal.held=matchesPose(goal.name,p,w,h)?goal.held+dt:0;
+                if(goal.held>=.16){
+                  const perfect=Math.abs(visualNow-goal.due)<.24;
+                  recordAttempt(p,true);
+                  if(perfect) p.perfect++;
+                  addScore(pIdx,perfect?45:30,p.body.x*w,h*.38,perfect?"PERFECT POSE!":"GOT IT!", "#fff373",goal.beat);
+                  soundRef.current.playHitChime(perfect,1.3);
+                  p.poseGoal=null;
+                }
+              }
+            }
             if (g.activeChallenge && now > g.activeChallenge.graceUntil) {
               const ids=g.activeChallenge.type==="DUCK" ? ["nose"] :
                 g.activeChallenge.type==="LAVA" && !g.guidedChart && g.activeBodyMode==="full" ? ["left_foot","right_foot"] : ["left_hand","right_hand"];
@@ -2060,7 +2104,7 @@ export function useVolcanoEngine({
                 tx,
                 ty,
                 timingLabel,
-                isPerfect ? "#fde047" : "#38bdf8"
+                isPerfect ? "#fde047" : "#38bdf8", t.beat
               );
               soundRef.current.playHitChime(isPerfect, t.playerIdx === 0 ? 1.0 : 1.12);
               for (let j = 0; !settingsRef.current.calm && j < 12; j++) {
@@ -2208,7 +2252,7 @@ export function useVolcanoEngine({
   }, [addScore, canvasRef, finishRound, getEffectiveBpm, pauseGame, resumeGame, runCancellableCountdown, softenCombo, syncHud, videoRef]);
 
   return {
-    aiReady, fitting, teamEnergy, setRecoveryError,
+    aiReady, fitting, teamEnergy, finale, setRecoveryError,
     relaxFit: () => { gameRef.current.relaxed=true; },
     handPositions: () => {
       const g=gameRef.current;
