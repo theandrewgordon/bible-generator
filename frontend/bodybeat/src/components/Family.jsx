@@ -27,7 +27,7 @@ function Stable({family,change,start,lane=0,picking=false}){
     <small>★ {stars} {next?" · "+(next.stars-stars)+" more for "+next.name:" · All riders unlocked!"}</small>
     {!picking&&<small>{chosen.season&&chosen.season+" · "}{powers[chosen.art]} · {powerInfo[chosen.art]} after 4 moves</small>}
     {next&&<progress aria-label={"Stars toward "+next.name} value={stars} max={next.stars}/>}
-    {picking?list:<details><summary>Change rider</summary>{list}</details>}
+    {start==null?list:<details><summary>Change rider</summary>{list}</details>}
   </div>;
 }
 
