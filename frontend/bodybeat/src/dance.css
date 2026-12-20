@@ -173,7 +173,7 @@
 }
 .pony-stable{display:grid;gap:6px;width:min(630px,100%);margin:auto;color:white}
 .pony-stable strong{color:#ffe27a;font-size:1.3em}
-.pony-stable>div{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.pony-stable>div,.pony-stable>details>div{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 :is(.bb-home,.bb-end) .pony-stable button{
   display:grid;justify-items:center;gap:4px;background:linear-gradient(#261b56,#100e30);
   padding:6px 1px;font-size:clamp(10px,2.7vw,16px);border-radius:12px;
@@ -183,7 +183,7 @@
 :is(.bb-home,.bb-end) .pony-stable button[aria-pressed=true]{background:#463290;box-shadow:inset 0 0 0 2px white}
 .pony-stable i{width:min(90%,10vh);aspect-ratio:1;background-size:200% 200%;background-repeat:no-repeat;border-radius:9px}
 .pony-stable i.mystery-ride{display:grid;place-items:center;font:bold 2.2em system-ui;background:radial-gradient(#705abe,#281158);color:#fcdb71}
-@media(max-width:560px){.pony-stable>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.pony-stable>div,.pony-stable>details>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pony-stable button small{color:var(--mane);font-size:.88em}
 .guided-cue.ride-cue.confirmed{background:#075744;border-color:#78ffbc;color:white}.ride-cue.confirmed span{color:#86ffca}
 .pony-stable progress{width:100%;height:10px;accent-color:#ffe27a}
@@ -346,3 +346,13 @@ canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height
   .bb-home .bb-atlas .cover{aspect-ratio:2.05}
   .bb-atlas .bb-courses button{font-size:18px}
 }
+
+.bb-fit strong[role=status]{font-size:clamp(21px,4vw,40px);text-wrap:balance}
+.bb-fit.bb-return{border:2px solid #beff68}
+.bb-end .pony-stable summary{cursor:pointer;padding:10px;color:#c7fcff}
+.bb-vote{display:grid;gap:12px}
+.bb-vote .bb-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.bb-end .bb-vote .go{font-size:clamp(16px,2.6vw,24px);padding:.55em .35em;overflow-wrap:anywhere}
+.bb-vote .go span{display:block;font-size:.76em;margin-bottom:.25em}
+.bb-end .bb-vote .go[data-vote=true]{background:#ffdf75;box-shadow:0 0 22px #ffdf7577}
+.bb-end .bb-vote progress{accent-color:#4835bc}

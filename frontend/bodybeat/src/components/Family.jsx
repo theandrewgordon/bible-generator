@@ -1,3 +1,4 @@
+import {updateVote} from "../engine/playSignals.js";
 import {Preview} from "./Preview";
 import {patrolIndex,patrol} from "../engine/patrol.js";
 import {kingdoms,unlocked,powers,powerInfo} from "../engine/race.js";
@@ -16,16 +17,17 @@ function Stable({family,change,start,lane=0,picking=false}){
   const rider=riderAt(family,lane);
   const {stars,chosen,next,available}=stable(rider);
   const unlocked=mounts.filter(m=>m.stars>start&&m.stars<=stars&&!rider.legacyMounts?.includes(m.name));
+  const list=<div className={picking?"pick-grid":""}>{mounts.filter(m=>!picking||available(m)).map(m=><button key={m.name} disabled={!available(m)} aria-pressed={m===chosen}
+      style={{"--mane":m.color}} onClick={()=>change(f=>selectMount(f,lane,m.name))}>
+      {m.secret&&!available(m)?<i className="mystery-ride" aria-hidden="true">?</i>:<Preview icon mount={m.art}/>}
+      {m.secret&&!available(m)?"Mystery":m.name}<small>{!available(m)?"★ "+m.stars:m===chosen?"✓ Riding":"Ride"}</small>
+    </button>)}</div>;
   return <div className="pony-stable">
     {!picking&&<strong>{rider.name} · {unlocked.length?"Unlocked "+unlocked.map(m=>m.name).join(" & ")+"!":"Riding "+chosen.name}</strong>}
     <small>★ {stars} {next?" · "+(next.stars-stars)+" more for "+next.name:" · All riders unlocked!"}</small>
     {!picking&&<small>{chosen.season&&chosen.season+" · "}{powers[chosen.art]} · {powerInfo[chosen.art]} after 4 moves</small>}
     {next&&<progress aria-label={"Stars toward "+next.name} value={stars} max={next.stars}/>}
-    <div className={picking?"pick-grid":""}>{mounts.filter(m=>!picking||available(m)).map(m=><button key={m.name} disabled={!available(m)} aria-pressed={m===chosen}
-      style={{"--mane":m.color}} onClick={()=>change(f=>selectMount(f,lane,m.name))}>
-      {m.secret&&!available(m)?<i className="mystery-ride" aria-hidden="true">?</i>:<Preview icon mount={m.art}/>}
-      {m.secret&&!available(m)?"Mystery":m.name}<small>{!available(m)?"★ "+m.stars:m===chosen?"✓ Riding":"Ride"}</small>
-    </button>)}</div>
+    {picking?list:<details><summary>Change rider</summary>{list}</details>}
   </div>;
 }
 
@@ -198,7 +200,7 @@ export function Home({playMix:startMix,settings:s,patch,play,studio,family,chang
   </main>;
 }
 
-export function Results({change,finale,family,results,opts,again,next,home,positions,canvas,practice,energy,tip,tryTip}) {
+export function Results({change,finale,family,results,opts,again,next,home,signal,practice,energy,tip,tryTip}) {
   const [feedback,setFeedback]=useState("");
   const [hold,setHold]=useState({side:-1,pct:0});
   useEffect(()=>{
@@ -210,17 +212,11 @@ export function Results({change,finale,family,results,opts,again,next,home,posit
   actions.current=[again,next];
   useEffect(()=>{
     if(!opts.handsFree) return;
-    let since=0,prev=-1,armed=false;
+    const state={};
     const timer=setInterval(()=>{
-      const hands=positions();
-      const w=canvas.current.width,h=canvas.current.height;
-      const hand=hands.find(l=>l.y/h<.6 && (l.x/w<.32||l.x/w>.68));
-      if(hands.length && !hand) armed=true;
-      const side=hand && armed ? Number(hand.x>w/2) : -1;
-      if(side!==prev){since=Date.now();prev=side;}
-      const pct=side<0?0:Math.min(100,(Date.now()-since)/15);
-      setHold({side,pct});
-      if(pct===100){clearInterval(timer);actions.current[side]();}
+      const vote=updateVote(state,signal(),performance.now());
+      setHold(old=>old.side===vote.side&&old.pct===vote.pct&&old.armed===vote.armed?old:vote);
+      if(vote.pct===100){clearInterval(timer);actions.current[vote.side]();}
     },80);
     return ()=>clearInterval(timer);
   },[]);
@@ -249,10 +245,13 @@ export function Results({change,finale,family,results,opts,again,next,home,posit
     {opts.remix?.index!==8&&<h2>{opts.remix?.flight?(opts.remix.marathon?"Six worlds complete!":opts.remix.name+" · "+finale+"/4 "+loot):opts.remix?(finale===4?"You stole the beat!":opts.remix.name+" · "+finale+"/4"):practice?"Practice complete":opts.team==="versus"&&results.length===2?winner:results.length===2?"Team energy "+energy+"%":"Great dancing!"}</h2>}
     {!riding&&opts.remix&&<p>{results[0].score>opts.remix.previous && opts.remix.previous>0?"New personal best! ":""}{opts.remix.flight?(finale===goal?"Perfect run!":"Next goal · "+(finale+1)+" "+loot) :finale===4?"Try the next mix.":"Rematch goal · "+(finale+1)+" gold stars"}</p>}
     {results.map((r,i)=><p key={i}>{riderAt(family,i).name} · {r.score} points · {r.hits} moves · {r.perfect} perfect {practice||riding?"":"· ★ "+(1+Number(r.maxCombo>=5)+Number(r.perfect>=4))}</p>)}
-    {opts.handsFree&&<small>Lower hands, then hold high on the left to replay or right to continue.</small>}
+    <div className="bb-vote">
+    {opts.handsFree&&<strong>{hold.armed?"Raise one hand and hold":"Lower both hands to choose"}</strong>}
     <div className="bb-row">{[opts.remix?"Rematch":practice?"Practice again":"Play again",level!=null?(level<unlocked(riderAt(family))?"Next kingdom":"Race again"):opts.remix?.flight?(opts.remix.marathon?"Sky Rescue":"Next course"):opts.remix?"Next mix":practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
-      <button key={i} className="go" onClick={()=>actions.current[i]()}>{name}<progress max="100" value={hold.side===i?hold.pct:0}/></button>)}</div>
-    <button onClick={home}>Home</button>
+      <button key={i} className="go" data-vote={hold.side===i} onClick={()=>actions.current[i]()}>
+        {opts.handsFree&&<span aria-hidden="true">{i?"Right ↗":"↖ Left"}</span>}{name}
+        {opts.handsFree&&<progress max="100" value={hold.side===i?hold.pct:0}/>}</button>)}</div>
+    <button onClick={home}>Home</button></div>
     {tip&&<p>{tip.text} {tip.patch&&<button onClick={tryTip}>Try it</button>}</p>}
     {!practice && <><button disabled={feedback==="Thinking…"} onClick={ask}>Ask AI coach</button><small>Shares only move counts, timing results and longest combo.</small><p role="status">{feedback}</p></>}
   </section></div>;

@@ -53,13 +53,13 @@ export function createRemix(index,pack,settings,previous=0,route=0) {
     activeRoutine:{guidedMoves:flight?adventureChart(remix,settings.predictable):remixChart(pack,index,settings.predictable)}};
 }
 
-export function RemixMeter({mix,riders,finale,timer,points,cue}){
+export function RemixMeter({drill="leap",mix,riders,finale,timer,points,cue}){
   const seconds=Number(timer.split(":").at(-1));
   const final=seconds<=9;
   if(mix.flight){
     if(mix.playground)return <div className="mix-meter adventure-meter" style={{"--mix":"#ffccf2"}}>
       <strong>Riding school</strong><small>Try any move</small>
-      <small>{cue?.text==="Hold the reins"?"Bring hands together":cue?.text==="Hands up to jump"?"Hop or raise hands, then lower":"Lean left or right"}</small>
+      <small>{drill==="reins"?"Bring hands together":drill==="leap"?"Hop or raise hands, then lower":"Lean left or right"}</small>
     </div>;
     const elapsed=(mix.marathon?900:40)-timer.split(":").reduce((a,b)=>60*a+Number(b),0);
     const {world,index,local,rest,final:bonus}=stage(mix,Math.min(mix.marathon?1799:79,elapsed*2));

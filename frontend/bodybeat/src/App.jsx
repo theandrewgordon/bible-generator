@@ -189,7 +189,7 @@ export default function App() {
   const racing=mix?.remix.index===8||mix?.remix.marathon;
   const runtime=mix?{...settings,...mix,mountIndex:[0,1].map(i=>stable(riderAt(family,i)).chosen.art)}:settings;
   const {
-    aiReady, finale, fitting, guidance,lesson,skipLesson,relaxFit, handPositions, teamEnergy, setRecoveryError,
+    aiReady, finale, fitting, guidance,lesson,skipLesson,relaxFit, finding, voteSignal, teamEnergy, setRecoveryError,
     cameraPreview,
     framingStatus,
     resolvedBodyMode,
@@ -362,16 +362,13 @@ export default function App() {
         }} family={family} change={change}
         practice={startPractice} ready={aiReady} launchDaily={daily}/>}
       {screen==="fit" && <div className="bb-fit">
-        {mix && <small>{mix.remix.name} · {mix.remix.marathon?"Six worlds · March or rest between runs":mix.remix.flight?(mix.remix.index===patrolIndex?patrol:worlds[mix.remix.index-3]).hint+" · Stay in place":"Copy the poses, then grab four gold stars!"}</small>}
-        {!practice && runtime.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
-        {mix?.remix.flight&&<small>{riderAt(family).name}{settings.numPlayers===2?"　+　"+riderAt(family,1).name:""}</small>}
-        <strong>{lesson?"Practice blast":(settings.numPlayers===2&&!practice?"One on each side · ":"")+"Raise both hands"}</strong>
-        <progress max="100" value={fitting}/>
-        {settings.numPlayers===2 && !practice && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
-        <small role="status">{guidance||"Stand up and clear space around you."}</small>
+        <small>{mix?.remix.name||(!practice&&runtime.team==="relay"?family.players[family.turn].name+"’s turn":practice?"Practice":"BodyBeat")} · {settings.numPlayers===2&&!practice?"One on each side":"Stand with space to move"}</small>
+        <strong role="status">{lesson?"Practice blast":guidance||"Raise both hands"}</strong>
+        {lesson?<small>{guidance}</small>:<progress aria-label="Ready" max="100" value={fitting}/>}
+        {settings.numPlayers===2 && !practice && !lesson && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
         <div className="bb-row"><button onClick={home}>Cancel</button>{lesson?<button onClick={skipLesson}>Start now</button>:<button onClick={relaxFit}>Use lower reach</button>}</div>
       </div>}
-      {screen==="playing" && mix && !isPaused && <RemixMeter mix={mix.remix} timer={timerDisplay}
+      {screen==="playing" && mix && !isPaused && <RemixMeter drill={settings.drill} mix={mix.remix} timer={timerDisplay}
         riders={hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>({...riderAt(family,i),race:p.race,rideStars:mix.startStars[i]+(p.rideStars||0)}))} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
       {screen==="playing" && !runtime.isRecording && !isPaused && !mix?.remix.flight &&
         <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:runtime.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
@@ -465,7 +462,12 @@ export default function App() {
         </div>}
         {banner.visible && <div id="action-banner" className="visible" style={{background:banner.gradient}}>{banner.text}</div>}
       </>}
-      {screen==="playing" && mix?.remix.flight && isPaused && (
+      {screen==="playing" && finding && <div className="bb-fit bb-return">
+        <strong role="status">{finding==="camera"?"Waiting for camera":effectivePlayersCount===2?"One on each side":"Step back into view"}</strong>
+        <small>Game paused · We’ll count you back in</small>
+        <button onClick={home}>Back home</button>
+      </div>}
+      {screen==="playing" && !finding && mix?.remix.flight && isPaused && (
         <div className="pause-modal-backdrop" style={{zIndex:28}}>
           <div className="setup-card pause-modal-card">
             <h3>{banner.text||"Paused"}</h3>
@@ -475,7 +477,7 @@ export default function App() {
           </div>
         </div>
       )}
-      {screen === "playing" && !mix?.remix.flight && (
+      {screen === "playing" && !finding && !mix?.remix.flight && (
         <HudOverlay
           themeId={settings.themeId}
           numPlayers={effectivePlayersCount}
@@ -547,7 +549,7 @@ export default function App() {
       {screen === "countdown" && countdownNumber !== null && (
         <div className="countdown-overlay">
           <div className="countdown-num">{countdownNumber}</div>
-          <div className="countdown-sub">{mix?.remix.flight?mix.remix.name:mix?"Copy the coach!":"GET READY TO DANCE!"}</div>
+          <div className="countdown-sub">{finding?"Back in the game!":mix?.remix.flight?mix.remix.name:mix?"Copy the coach!":"GET READY TO DANCE!"}</div>
         </div>
       )}
 
@@ -589,8 +591,7 @@ export default function App() {
             if(settings.shuffle && settings.audioSource==="synth" && !settings.activeRoutine)return play({autoPair:settings.autoPair});
             if(settings.audioSource==="youtube") ytPlayerRef.current?.seekTo?.(0,true);
             startGame();
-          }} next={next} positions={handPositions}
-          canvas={canvasRef} energy={teamEnergy}/>
+          }} next={next} signal={voteSignal} energy={teamEnergy}/>
       )}
 
       {recoveryError && (

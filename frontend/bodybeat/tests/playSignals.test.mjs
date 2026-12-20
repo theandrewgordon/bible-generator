@@ -1,0 +1,61 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readyPlayers,framingCue,inFrame,replaySignal,updateVote} from "../src/engine/playSignals.js";
+import {pose} from "./testPose.js";
+import {measure} from "../src/engine/movement.js";
+
+test("the ready child wins setup over a centered bystander",()=>{
+  const child={cx:.23,lm:pose(.23,.07)},bystander={cx:.5,lm:pose()};
+  bystander.lm[15].y=.72;
+  assert.deepEqual(readyPlayers([bystander,child],1280,720,false),{pair:false,candidates:[child]});
+});
+test("auto pairing requires a left and right player even with lower reach",()=>{
+  const at=cx=>({cx,lm:pose(cx,.06)});
+  const a=at(.15),b=at(.45),c=at(.72);
+  assert.equal(readyPlayers([a,b],640,360,false).pair,false);
+  c.lm[16].y=.6;
+  assert.equal(readyPlayers([a,c],640,360,false).pair,false);
+  assert.equal(readyPlayers([c,a],640,360,true).pair,true);
+});
+test("setup asks for the missing action without blocking a player with cropped feet",()=>{
+  const p=pose();p[27].visibility=0;
+  const b=measure(p,1280,720);
+  assert.equal(framingCue([p],[b],false,false),"Hold it!");
+  assert.match(framingCue([p,null],[b,null],false,false),/Right player/);
+  p[15].y=.7;
+  assert.match(framingCue([p],[null],false,false),/above/);
+  p[15].y=0;
+  assert.match(framingCue([p],[null],false,false),/back/);
+});
+test("lost shoulders, missing partner and overlap block automatic resume",()=>{
+  const p=pose();
+  assert.ok(inFrame([p,null],1,false));
+  assert.ok(!inFrame([p,null],2,false));
+  assert.ok(!inFrame([p,p],2,true));
+  p[12].visibility=.1;
+  assert.ok(!inFrame([p],1,false));
+});
+function player(x,l,r){
+  const pt=(dx,y)=>({x:x+dx,y,visible:true});
+  return {smoothedLandmarks:{l_shoulder:pt(-6,40),r_shoulder:pt(6,40),left_hand:pt(-7,l),right_hand:pt(7,r)}};
+}
+test("each player can vote from their own lane and victory poses do not choose",()=>{
+  const vote=(...players)=>replaySignal(players,100,100);
+  assert.equal(vote(player(78,16,60)),0);
+  assert.equal(vote(player(19,60,15)),1);
+  assert.equal(vote(player(78,16,16)),-1);
+  assert.equal(vote(player(20,16,60),player(76,60,16)),-1);
+  assert.equal(vote(player(20,60,60)),"ready");
+});
+test("results need lowered hands and an uninterrupted hold",()=>{
+  const state={};
+  const hold=(s,t)=>updateVote(state,s,t).pct;
+  for(let i=0;i<2000;i+=100)assert.equal(hold(0,i),0);
+  hold("ready",2000);
+  hold(1,2100);
+  assert.equal(hold(1,3500),0);
+  assert.equal(hold(0,3600),0);
+  for(let i=3700;i<4800;i+=100)assert.ok(hold(0,i)<100);
+  assert.equal(hold(0,4800),100);
+  assert.equal(hold(-1,4900),0);
+});

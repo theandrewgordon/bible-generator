@@ -1,4 +1,5 @@
-import {patrolIndex,fire,weapon,fitHint,patrolMove} from "./patrol.js";
+import {readyPlayers,framingCue,inFrame,replaySignal} from "./playSignals.js";
+import {patrolIndex,fire,weapon,patrolMove} from "./patrol.js";
 import {newRace,advanceRace,rideMotion,raceStatus,raceHit,laneInput,rideEvent} from "./race.js";
 import {steering} from "./encounter.js";
 import {neutralBody,trackFrame,confirmGesture,followRider} from "./tracking.js";
@@ -111,6 +112,7 @@ export function useVolcanoEngine({
   const [guidedCue, setGuidedCue] = useState(null);
   const [nextRoundTip, setNextRoundTip] = useState(null);
   const [countdownNumber, setCountdownNumber] = useState(null);
+  const [finding,setFinding]=useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [banner, setBanner] = useState({ visible: false, text: "", gradient: "" });
   const [timerDisplay, setTimerDisplay] = useState(() => formatTime(settings.duration));
@@ -907,6 +909,7 @@ export function useVolcanoEngine({
       }
     }
 
+    setFinding(reason==="tracking"?"player":false);
     setIsPaused(true);
     setScreen("playing");
     setBanner({
@@ -925,6 +928,7 @@ export function useVolcanoEngine({
     const g = gameRef.current;
     if (!g.isPlaying || !clockRef.current.isPaused) return;
 
+    setFinding(false);
     if (source==="tracking") lifecycleRef.current.startPlaying();
     if (settingsRef.current.audioSource === "youtube" && (source === "user" || source==="tracking")) {
       lifecycleRef.current.pauseReason = "media";
@@ -966,6 +970,7 @@ export function useVolcanoEngine({
     }
 
     g.roundEndTime = now + g.remainingAtPause;
+    setFinding(false);
     setIsPaused(false);
     setBanner((b) => ({ ...b, visible: false }));
     if (settingsRef.current.audioSource !== "youtube") {
@@ -977,7 +982,7 @@ export function useVolcanoEngine({
     const token = lifecycleRef.current.beginCountdown();
     setScreen("countdown");
     const opts=settingsRef.current;
-    if(opts.remix?.flight && opts.remix.index!==patrolIndex && opts.adventureVoice && !opts.remix.marathon)
+    if(!gameRef.current.isPlaying && opts.remix?.flight && opts.remix.index!==patrolIndex && opts.adventureVoice && !opts.remix.marathon)
       playCoachCue(worlds[opts.remix.index-3].intro);
 
     for (const step of [3, 2, 1]) {
@@ -1091,6 +1096,7 @@ export function useVolcanoEngine({
     lifecycleRef.current.startPlaying();
     clockRef.current.reset(audioSource === "youtube" ? "youtube" : "audio");
     playerTrackerRef.current.reset(numPlayers, performance.now());
+    playerTrackerRef.current.lastSingleCenterX=g.players[0].body?.x??.5;
     playerTrackerRef.current.effectivePlayers=numPlayers;
     g.effectivePlayers=numPlayers;
     g.activePlayerIndices=numPlayers===2 ? [0,1] : [0];
@@ -1169,6 +1175,7 @@ export function useVolcanoEngine({
     syncHud();
     setRecordedCount(0);
     setMissionProgress(0);
+    setFinding(false);
     setIsPaused(false);
     setBanner(
       isRecording
@@ -1351,6 +1358,7 @@ export function useVolcanoEngine({
       }
     }
 
+    setFinding(false);
     setIsPaused(false);
     setBanner((b) => ({ ...b, visible: false }));
     setIsUrgentTime(false);
@@ -1581,6 +1589,7 @@ export function useVolcanoEngine({
         // Ignore
       }
     }
+    setFinding(false);
     setIsPaused(false);
     setCountdownNumber(null);
     setBanner((b) => ({ ...b, visible: false }));
@@ -1598,7 +1607,17 @@ export function useVolcanoEngine({
       const g = gameRef.current;
 
       if (g.cameraReady && video && video.readyState>=2 && video.currentTime!==g.lastVideoTime) g.fresh=performance.now();
-      if (g.cameraReady && performance.now()-g.fresh>2800) {
+      if(g.cameraReady && performance.now()-g.fresh>550 && g.isPlaying && !settingsRef.current.isRecording){
+        const life=lifecycleRef.current;
+        g.playerReturnedSinceMs=null;
+        if(life.pauseReason==="tracking" && life.phase==="countdown"){
+          life.cancelCountdown("playing");
+          setScreen("playing");
+          setCountdownNumber(null);
+        }else if(!clockRef.current.isPaused)pauseGame("tracking");
+        if(life.pauseReason==="tracking")setFinding("camera");
+      }
+      if (g.cameraReady && performance.now()-g.fresh>2800 && (g.fit || settingsRef.current.isRecording || (g.isPlaying && video?.srcObject?.active===false))) {
         quitToLobby();
         setRecoveryError({kind:"camera", title:"Camera stopped",message:"Reconnect your camera, then tap Play again."});
       }
@@ -1704,7 +1723,7 @@ export function useVolcanoEngine({
         const visualNow = now - latencySecRef.current;
 
         if (!paused) g.beatPulse *= 0.88;
-        if(g.isPlaying && settingsRef.current.remix?.flight){
+        if(g.isPlaying && settingsRef.current.remix?.flight && lifecycleRef.current.pauseReason!=="tracking"){
           if(g.world===5&&!paused&&!isOverlapFrozen&&g.currentBeatNum>=0){
             for(const idx of g.activePlayerIndices){
               const rider=g.players[idx],r=rider.race;
@@ -1747,22 +1766,21 @@ export function useVolcanoEngine({
             rafId=requestAnimationFrame(renderLoop);
             return;
           }
+          if(lifecycleRef.current.pauseReason==="tracking")setFinding("player");
           const detected = results.landmarks || [];
 
           const detectedItems = detected.map((lm) => ({
             lm,
             ...getMirroredTorsoCentroid(lm)
           }));
-          if (g.fit && settingsRef.current.autoPair && numPlayers===1 && detected.length===2 &&
-              detected.every(lm=>measure(lm,w,h)) && Math.abs(detectedItems[0].cx-detectedItems[1].cx)>.22) {
+          const setup=g.fit&&!g.demo&&numPlayers===1
+            ?readyPlayers(detectedItems,w,h,g.relaxed):null;
+          if(setup?.pair && settingsRef.current.autoPair){
             g.pairSince ??= nowMs;
-            if (nowMs-g.pairSince>350) {
-              g.fitStart=0;
-              onAutoPair?.();
-            }
-          } else g.pairSince=null;
+            if(nowMs-g.pairSince>350)onAutoPair?.();
+          }else g.pairSince=null;
           const candidates=g.isPlaying && settingsRef.current.remix?.flight && numPlayers===1
-            ?riderCandidates(detectedItems,g.players[0].body):detectedItems;
+            ?riderCandidates(detectedItems,g.players[0].body):(setup?.candidates??detectedItems);
           const assignedPoses = playerTrackerRef.current.assignPoses(candidates, numPlayers, nowMs);
 
           for (let pIdx = 0; pIdx < 2; pIdx++) {
@@ -1806,8 +1824,14 @@ export function useVolcanoEngine({
               g.demo=false;teach(false);g.fit(true);g.fit=null;
             }
           }else if (g.fit) {
-            guide(fitHint(g.players,numPlayers,playerTrackerRef.current.identityAmbiguous));
             const bodies=assignedPoses.slice(0,numPlayers).map(lm=>measure(lm,w,h,g.relaxed));
+            guide(g.pairSince?"Two players!":framingCue(assignedPoses.slice(0,numPlayers),bodies,playerTrackerRef.current.identityAmbiguous,g.relaxed));
+            if(nowMs-g.lastGoodFit>250 || g.fitCount!==numPlayers ||
+              bodies.some((body,i)=>body&&Math.abs(body.x-(g.players[i].samples.at(-1)?.x??body.x))>.13)){
+              g.fitCount=numPlayers;
+              g.fitStart=0;
+              g.players.forEach(p=>{p.samples=[];});
+            }
             const valid=bodies.every(Boolean) && !g.pairSince && !playerTrackerRef.current.identityAmbiguous;
             if(valid){
               if(!g.fitStart)g.fitStart=nowMs;
@@ -1873,18 +1897,16 @@ export function useVolcanoEngine({
 
           // Camera tracking-loss pause & cancellable return countdown
           if (g.isPlaying && !isRecording) {
-            if (candidates.length === 0 || g.identityAmbiguous) {
+            if (!inFrame(assignedPoses,numPlayers,g.identityAmbiguous)) {
               g.playerReturnedSinceMs = null;
               if (lifecycleRef.current.phase === "countdown") {
                 lifecycleRef.current.cancelCountdown("playing");
                 setScreen("playing");
                 setCountdownNumber(null);
               }
-              if (lifecycleRef.current.pauseReason !== "tracking") {
+              if (!clockRef.current.isPaused) {
                 if (!g.noPlayerSinceMs) g.noPlayerSinceMs = nowMs;
                 if (nowMs - g.noPlayerSinceMs >= 550) {
-                  g.targets = [];
-                  g.traces = [];
                   pauseGame("tracking");
                 }
               }
@@ -2274,10 +2296,10 @@ export function useVolcanoEngine({
           drawCoachSilhouette(ctx, w, h, g.targets, g.activeChallenge, g.beatPulse);
         }
 
-        if (!g.isPlaying && gameRef.current.cameraReady) {
+        if (g.fit && gameRef.current.cameraReady) {
           ctx.save();
-          ctx.setLineDash([12, 10]);
-          ctx.strokeStyle = "rgba(253, 224, 71, 0.65)";
+          ctx.setLineDash(g.fitStart?[]:[12,10]);
+          ctx.strokeStyle = g.fitStart?"#beff68":"rgba(255,255,255,.65)";
           ctx.lineWidth = 3;
           ctx.strokeRect(w * 0.08, h * 0.08, w * 0.84, h * 0.84);
           ctx.restore();
@@ -2395,10 +2417,11 @@ export function useVolcanoEngine({
   return {
     aiReady, fitting, guidance,lesson,skipLesson:()=>{gameRef.current.skipLesson=true;}, teamEnergy, finale, setRecoveryError,
     relaxFit: () => { gameRef.current.relaxed=true; },
-    handPositions: () => {
+    finding,
+    voteSignal: () => {
       const g=gameRef.current;
-      if (performance.now()-g.fresh>300) return [];
-      return g.players.flatMap(p=>["left_hand","right_hand"].map(k=>p.smoothedLandmarks[k]).filter(l=>l?.visible));
+      if(!g.cameraReady||performance.now()-g.fresh>200||g.identityAmbiguous)return -1;
+      return replaySignal(g.players,canvasRef.current.width,canvasRef.current.height);
     },
     cameraPreview,
     framingStatus,

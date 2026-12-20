@@ -2,6 +2,7 @@ import {pose} from "./testPose.js";
 export const PoseLandmarker={
   async createFromOptions(){
     return {close(){},detectForVideo(){
+      if(window.noPlayers)return {landmarks:[]};
       const p=pose();
       if(document.querySelector("#hud")){
         p[15].x=.72;

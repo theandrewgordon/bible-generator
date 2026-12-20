@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({page})=>{
-  test.setTimeout(110000);
+  test.setTimeout(125000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   const bundle=await build({
@@ -93,6 +93,16 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await expect(confirmed).toContainText("Hop or lift hands");
   await expect(confirmed).toContainText("Lean left");
   await expect(page.locator(".adventure-meter")).toContainText("★ 3 / 30");
+  // A stopped camera and a player leaving mid-countdown must both keep
+  // the round paused. A stable return needs no tap or replay of setup.
+  await page.locator("video").first().evaluate(video=>video.pause());
+  await expect(page.getByText("Waiting for camera")).toBeVisible();
+  await page.locator("video").first().evaluate(video=>video.play());
+  await expect(page.locator(".countdown-num")).toBeVisible();
+  await page.evaluate(()=>{window.noPlayers=true;});
+  await expect(page.getByText("Step back into view")).toBeVisible();
+  await page.evaluate(()=>{window.noPlayers=false;});
+  await expect(page.locator(".adventure-meter")).toContainText("Unicorn Ride",{timeout:9000});
   await button(/Side view/).click();
   await button(/First person/).click();
   await button(/Chase view/).click();

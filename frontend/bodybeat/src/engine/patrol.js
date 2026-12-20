@@ -8,18 +8,6 @@ export function patrolChart(route=0){
   const moves={B:"blast",S:"squat",L:"slide_left",R:"slide_right"};
   return Object.fromEntries([...sequence].map((m,i)=>[4*(i+1),moves[m]]));
 }
-export function fitHint(players,count,ambiguous){
-  if(ambiguous)return "Stand on opposite sides";
-  for(let i=0;i<count;i++){
-    const l=players[i].smoothedLandmarks;
-    const who=count===2?(i?"Right player · ":"Left player · "):"";
-    if(!l.nose?.visible)return who+"Face the camera in good light";
-    if(!l.l_shoulder?.visible||!l.r_shoulder?.visible)return who+"Step back until both shoulders show";
-    if(!l.left_hand?.visible||!l.right_hand?.visible)return who+"Show both hands inside the picture";
-    if(!l.left_foot?.visible||!l.right_foot?.visible)return who+"Step back to show feet for jumps";
-  }
-  return "In view · keep the space around you clear";
-}
 export function weapon(){
   return {armed:false,since:null,shot:-Infinity,count:0};
 }

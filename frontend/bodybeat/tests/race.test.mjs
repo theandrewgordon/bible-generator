@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {saveFlags,unlocked,newRace,raceHit,advanceRace} from "../src/engine/race.js";
-import {fire,weapon,fitHint} from "../src/engine/patrol.js";
+import {fire,weapon} from "../src/engine/patrol.js";
 
 test("flags persist across retries but cannot skip kingdoms",()=>{
   const rider={};
@@ -45,7 +45,6 @@ test("held arms and gaps in camera input cannot repeat a blast",()=>{
   assert.equal(frame(730,25),false);
   assert.equal(frame(800,25),false);
   assert.equal(p.gun.count,1);
-  assert.match(fitHint([p],1,false),/feet/);
 });
 
 import {mounts,stable,selectMount} from "../src/storage/stable.js";
