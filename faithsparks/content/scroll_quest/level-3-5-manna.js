@@ -97,7 +97,7 @@ const LEVEL = {
       look:{beard:i===0,age:i>=2?'child':undefined}
     })),{allowSwap:true});
   },
-  afterEpisode(){MANNA.cast?.end();},
+  afterEpisode(){MANNA.cast?.end();MANNA.sunsetSeen=true;},
   update(api,dt){
     MANNA.windTime+=dt;
     for(const s of MANNA.windbreaks){
@@ -128,6 +128,7 @@ const LEVEL = {
     const m=MANNA.portions.find(x=>!x.got);if(m)return [m.x,m.y+1,m.z];const h=MANNA.households.find(x=>!x.served);return h?[h.x,1,h.z]:[0,1,41];},
   finale:{message:'The loop brings us home. Gather by the camp entrance.',beacon:[0,1,41],inZone:p=>Math.hypot(p.pos.x,p.pos.z-41)<5,
     onUpdate(api,t){if(t>.4&&!MANNA.told){MANNA.told=true;api.story([
+      MANNA.sunsetSeen?{art:'🌄',title:'Remember what the LORD did',text:'God gave Israel bread and water. At sunset, Aaron and Hur were still holding up Moses’ hands. The LORD told Moses to write down what happened and tell Joshua.',retelling:'Exodus 17:12–15'}:
       {art:'💧',title:'Later, water at Rephidim',text:'Later the people quarreled with Moses because they had no water. At God\'s command Moses struck the rock at Horeb, and God provided water. This was God\'s provision, not a reward for our serving bowls (Exodus 17:1–7).'},
       {art:'🍞',title:'The bread of life',text:'I am the bread of life: he that cometh to me shall never hunger; and he that believeth on me shall never thirst.',ref:'John 6:35'}
     ],()=>{MANNA.end=api.time;});}return MANNA.end!==undefined&&api.time-MANNA.end>1.5;}}

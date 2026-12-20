@@ -46,7 +46,7 @@ const LEVEL = {
   leafIcon: '🐟',
   leafColor: 0x60a5fa,
   leafShape: 'round',
-  spawn: [0, -36],
+  spawn: [0, -33.75],          // Keep all four starting places clear of the lookout spring.
   startsAboard: true,          // (the level begins on a ship and goes north)
   bounds: { minX: -22, maxX: 22, minZ: -44, maxZ: 46 },
   startMessage: 'A great storm! Throw the cargo over the side to lighten the ship.',

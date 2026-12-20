@@ -752,23 +752,23 @@
       ],
       "startMessage": "Lead Noah’s family down the ridge. Bring one stone to the altar. Crystals are optional.",
       "cues": {
-        "af2a59d87721fe0b": {
+        "ffea7d6521cbad54": {
           "title": "Open the window",
-          "text": "Noah sent out a raven. Later he sent a dove, but she found nowhere to rest.",
+          "text": "Noah opened the window he had made in the ark. First he sent out a raven.",
           "ref": "",
           "passage": "Genesis 8:6–19",
           "kind": "narration"
         },
-        "5742aeef4295a443": {
+        "1e372cb0f6e3e3f2": {
           "title": "Send the dove a second time",
-          "text": "After seven more days Noah let her fly again. That evening she brought back a fresh olive leaf.",
+          "text": "Noah waited seven more days. What would the dove find this time?",
           "ref": "",
           "passage": "Genesis 8:6–19",
           "kind": "narration"
         },
-        "02701d60f858185e": {
+        "a82c7b10420c3c4e": {
           "title": "Let the dove fly once more",
-          "text": "Seven more days passed. This time she stayed away. Noah waited for God to tell him to leave.",
+          "text": "Seven more days passed. Noah sent out the dove again.",
           "ref": "",
           "passage": "Genesis 8:6–19",
           "kind": "narration"
@@ -3766,6 +3766,12 @@
           "ref": "",
           "kind": "dialogue"
         },
+        "476e861121afdea9": {
+          "title": "Game dialogue",
+          "text": "God gave Israel bread and water. At sunset, Aaron and Hur were still holding up Moses’ hands. The LORD told Moses to write down what happened and tell Joshua.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "9a5021d0b04d1299": {
           "title": "Game dialogue",
           "text": "Later the people quarreled with Moses because they had no water. At God's command Moses struck the rock at Horeb, and God provided water. This was God's provision, not a reward for our serving bowls (Exodus 17:1–7).",
@@ -4457,18 +4463,18 @@
       ],
       "startMessage": "Ruth gleans to feed Naomi. Our game adds field crossings and a harvest bridge: collect the grain along the route!",
       "cues": {
-        "05cdb6c09549a384": {
-          "title": "Offer Ruth protection and water",
-          "text": "Ruth had left her country to care for Naomi. Boaz told his workers to keep her safe.",
+        "015a377659e76b37": {
+          "title": "Meet Ruth among the reapers",
+          "text": "Earlier that day, Ruth asked to glean behind the reapers. Boaz arrived from Bethlehem and asked who she was. The foreman told him how hard she had worked.",
           "ref": "",
-          "passage": "Ruth 2:8–18",
+          "passage": "Ruth 2:3–18",
           "kind": "narration"
         },
-        "1998e5afd58dfd3e": {
-          "title": "Leave extra handfuls for Ruth",
-          "text": "Boaz told the reapers to leave grain on purpose. Ruth would bring home enough to share.",
+        "5fe33c3b399098eb": {
+          "title": "Follow the reapers",
+          "text": "After the meal Boaz told the young men to let Ruth glean even among the sheaves. They were to leave extra grain on purpose and never scold her.",
           "ref": "",
-          "passage": "Ruth 2:8–18",
+          "passage": "Ruth 2:3–18",
           "kind": "narration"
         },
         "e54fda56c8a764a9": {
@@ -6910,9 +6916,9 @@
           "passage": "Daniel 6",
           "kind": "narration"
         },
-        "50be485c99f75384": {
+        "2850f804f1229521": {
           "title": "Pray as usual",
-          "text": "Daniel knew the decree. He still knelt three times a day, giving thanks. The men saw him and told the king.",
+          "text": "Daniel knew the law. He still knelt by his open windows three times a day and gave thanks to God.",
           "ref": "",
           "passage": "Daniel 6",
           "kind": "narration"
@@ -8871,7 +8877,7 @@
         {
           "id": "scene3",
           "total": 1,
-          "label": "Watch from the boat"
+          "label": "Speak as Peter"
         },
         {
           "id": "scene4",
@@ -8935,23 +8941,23 @@
           "passage": "Matthew 14:22–33",
           "kind": "narration"
         },
-        "cab7d4c51fdb51b2": {
+        "ad26e83a471fd8fc": {
           "title": "Look between the waves",
-          "text": "Before dawn Jesus came walking on the water. They thought he was a ghost. He told them to take courage and not be afraid.",
+          "text": "Before dawn the disciples saw someone walking on the lake. Terrified, they thought it was a ghost.",
           "ref": "",
           "passage": "Matthew 14:22–33",
           "kind": "narration"
         },
-        "ae73d2f5457fefce": {
-          "title": "Watch from the boat",
-          "text": "Peter asked to come to Jesus. He stepped onto the water, saw the wind and began to sink. He cried for help. Jesus immediately caught him.",
+        "5f20c17990c7c06a": {
+          "title": "Speak as Peter",
+          "text": "Peter answered Jesus from the boat.",
           "ref": "",
           "passage": "Matthew 14:22–33",
           "kind": "narration"
         },
-        "12a298e9adbab187": {
+        "8bfc8de2e818146a": {
           "title": "Listen as the wind stops",
-          "text": "Jesus asked Peter why he doubted. They climbed aboard, the wind stopped, and the disciples worshiped Jesus as the Son of God.",
+          "text": "When Jesus and Peter climbed into the boat, the wind stopped.",
           "ref": "",
           "passage": "Matthew 14:22–33",
           "kind": "narration"
@@ -9548,9 +9554,16 @@
       ],
       "startMessage": "The streets of Jericho are packed! Find a way to see who is coming.",
       "cues": {
-        "f8280b9e36e70406": {
+        "b2d396897565ea0b": {
+          "title": "Welcome Jesus with joy",
+          "text": "Jesus had called him by name! Zacchaeus hurried down and welcomed Him joyfully. In our game, open the house for your guest.",
+          "ref": "",
+          "passage": "Luke 19:1–10",
+          "kind": "narration"
+        },
+        "63fdbe3547bad2f6": {
           "title": "Set aside half for the poor",
-          "text": "People grumbled that Jesus was visiting a sinner. Zacchaeus stood and promised half his goods to the poor. Try it with eight sacks.",
+          "text": "Zacchaeus stood up and promised half his goods to the poor. Try it with eight sacks from our game.",
           "ref": "",
           "passage": "Luke 19:1–10",
           "kind": "narration"

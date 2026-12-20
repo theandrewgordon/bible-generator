@@ -255,11 +255,13 @@ const LEVEL = {
       }
       if(!v.called){
         z.hint='P'+(z.lead.slot+1) +(v.seen?' · There’s Jesus! Reach the green circle above.':' plays Zacchaeus · Climb the pale branches or try the crumbling shortcut.');
-        api.posePerson(guest,{dt,headPitch:-.4});return;
+        guest.rotation.y=v.seen?Math.atan2(z.TREE[0]-guest.position.x,z.TREE[1]-guest.position.z):1.95;
+        api.posePerson(guest,{dt,headPitch:v.seen?-.52:0});return;
       }
       circle.visible=true;
       // Stay on the clear center street. No one has to escort or wait for the guest.
-      const front=Math.min(...party.map(p=>p.pos.z));
+      // A neighbor racing to the door must not pull Jesus away from the tree.
+      const front=z.lead?.bubble?guest.position.z:party.includes(z.lead)?z.lead.pos.z:party[0].pos.z;
       const dest=Math.max(-29.6,Math.min(guest.position.z,front+2.5));
       const distance=guest.position.z-dest;
       const speed=distance>8?12:6;

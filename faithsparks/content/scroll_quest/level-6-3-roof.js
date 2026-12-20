@@ -387,7 +387,7 @@ const LEVEL = {
     ROOF.mat={mesh:mat,man:patient};
     ROOF.friends = api.follower({
       x: 2, z: 33, kind: 'friends', mesh: group,
-      deliverTo: { x: ROOF.FRONT[0], z: ROOF.FRONT[1], r: 2.0 },
+      deliverTo: { x: ROOF.FRONT[0], z: ROOF.FRONT[1], r: 2.55 }, // The mat trails its leader by just over two metres.
       parkAt: (f) => [f.pos.x, f.pos.y, f.pos.z],                 // the level walks them up (update)
       onDeliver(p) {
         api.task('friends');

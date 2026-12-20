@@ -144,7 +144,7 @@ const LEVEL = {
       if (Math.abs(x) < 3) continue;
       const m = api.crowdPerson(i, robes[i % robes.length], 0xf5f5f4); m.position.set(x, api.terrain(x, z), z); m.rotation.y = Math.PI; api.add(m); FURN.crowd.push(m);
     }
-    FURN.standZone = api.zone({ x: FURN.STAND[0], z: FURN.STAND[1] + 2.2, r: 2.4, time: 3, color: 0x93c5fd, hidden: true,
+    FURN.standZone = api.zone({ x: FURN.STAND[0], z: FURN.STAND[1] + 2.2, r: 2.4, time: window.SQJourney&&!LEVEL.excursion?1.2:3, color: 0x93c5fd, hidden: true,
       onDone(helpers) { api.task('stand'); helpers.forEach((p) => api.servant(p, 5, 'for standing with them!')); LEVEL._stood(api); } });
 
     // --- daily work: bricks to the builders ---
@@ -442,11 +442,14 @@ const LEVEL = {
   // they stood firm; the furnace; four in the fire
   _stood(api) {
     FURN.standZone.show(false);
-    api.story([
+    const pages=[
       { art:'👑',title:'The king demanded they bow. The friends answered', text: 'If it be so, our God whom we serve is able to deliver us from the burning fiery furnace, and he will deliver us out of thine hand, O king.', ref: 'Daniel 3:17' },
       { art: '✋', text: 'But if not, be it known unto thee, O king, that we will not serve thy gods, nor worship the golden image which thou hast set up.', ref: 'Daniel 3:18' },
       { art: '🔥', title: 'Seven times hotter! The heat killed the soldiers who threw them in. Then the king looked inside.', text: 'He answered and said, Lo, I see four men loose, walking in the midst of the fire, and they have no hurt; and the form of the fourth is like the Son of God.', ref: 'Daniel 3:25' }
-    ], () => LEVEL._enter(api));
+    ];
+    const enter=()=>LEVEL._enter(api);
+    if(api.storyPart('answer',()=>api.story([{...pages[2],title:'The king looked inside'}],enter)))return;
+    api.story(pages,enter);
   },
 
   update(api, dt) {

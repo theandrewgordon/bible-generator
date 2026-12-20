@@ -286,6 +286,15 @@ const LEVEL = {
     };
   },
 
+  afterEpisode(api){
+    // The same bowl travels home even if the party bypassed the canal meeting.
+    const R=RUTH;
+    if(api.taskDone('home'))return;
+    R.metBoaz=R.savedMeal=true;
+    R.ruth.userData.storyActor.hands[1].add(R.meal);
+    R.say('Ruth saved food for Naomi. Pick up the barley and take it home with her.');
+  },
+
   update(api, dt) {
     if(api.time>RUTH.until)RUTH.reply='';
     if(api.time>=RUTH.answerAt){
