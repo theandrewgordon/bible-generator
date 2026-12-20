@@ -24,7 +24,7 @@ from faithsparks.services import family_trails as trails
 from faithsparks.services import family_adventure as adventure
 from faithsparks.services import family_journey as journey
 from faithsparks.services import family_party as party
-from faithsparks.services import family_stage as stage
+from faithsparks.services import family_stage as stage, family_live, family_writers
 from faithsparks.services import game_show as show
 from faithsparks.services.firestore import db
 from faithsparks.services.controller_capability import (
@@ -1404,7 +1404,12 @@ def family_pad_state(code):
         def cast(r):
             if data.get("album") != r["album"] or data.get("round") != r["round_index"]:
                 raise ValueError
-            stage.vote(r, seat_for(r), data["vote"])
+            if r.get("live"):
+                if data.get("tick") != r["live"].get("tick"):
+                    raise ValueError
+                family_live.submit(r["live"], seat_for(r), data["vote"])
+            else:
+                stage.vote(r, seat_for(r), data["vote"])
 
         try:
             result = _mutate_room(code, cast)
@@ -1421,6 +1426,7 @@ def family_pad_state(code):
         album=room["album"],
         round=room["round_index"],
         board=stage.board(room, current, seat) if current else None,
+        live=family_live.view(room,seat=seat) if room.get("live") else None,
     )
     response.headers["Cache-Control"] = "private, no-store"
     return response
@@ -1631,6 +1637,9 @@ def create_family_game_night_room():
             room.update(single=request.form.get("device")=="single",trail=trail,adaptive=request.form.get("adaptive")!="off",avatars=avatars,auto_next=request.form.get("advance")!="manual",levels=levels, laps=int(laps), target=target, normal_time=room["timer_seconds"])
             if request.form.get("edition")=="stage":
                 stage.configure(room,request.form)
+                if request.form.get("playlist") in family_live.MODES:
+                    room["live_mode"] = request.form["playlist"]
+                    room["live_pack"] = family_writers.weekly(db)
             try:
                 party.deal(room, set(read_recent_history(session.get("family_game_night_recent_prompt_ids"))), session.get("family_game_night_hidden_prompt_ids", []))
             except ValueError as exc:
@@ -2090,6 +2099,10 @@ def game_night_show(code):
         role = _controller_role(code, room)
         remote = _show_remote(room, code)
         phase = room["phase"]
+        if room.get("live"):
+            if role != "couch" or action != "live":
+                raise PermissionError
+            return family_live.command(room,value)
         if room.get("stage") and action in ("tempo","respond","together","scene"):
             if role!="couch":raise PermissionError
             return stage.command(room,action,value)
@@ -2263,7 +2276,9 @@ def game_night_show(code):
         return jsonify(error=str(exc)), 409
     if not result:
         abort(404)
-    if action == "duel-next" and result[1]["phase"] == "finished":
+    if action == "live" and value.get("op") == "again":
+        _record_family_funnel_event("game_started", result[1], code)
+    if (action == "duel-next" or (action == "live" and value.get("op")=="next")) and result[1]["phase"] == "finished":
         _record_family_funnel_event("game_finished", result[1], code)
     return jsonify(ok=True)
 
@@ -2766,6 +2781,11 @@ def room_state(code: str):
             }
     if room.get("game_type") == "family_game_night":
         state["show"] = _show_data(room,code)
+        if room.get("live_mode"):
+            state["liveMode"] = room["live_mode"]
+        if room.get("live") and (_is_host(code, room) or controller_role == "couch"):
+            controller = controller_role == "couch" and request.headers.get("X-Family-Display") != "1"
+            state["live"] = family_live.view(room,host=controller)
     if request.headers.get("X-Family-Display") == "1":
         viewer.pop("secret_prompt", None)
         viewer.pop("pairing_tokens", None)
@@ -2814,6 +2834,8 @@ def start_game(code: str):
         if show.competition(current):
             show.balance(current["rounds"])
         _start_round(current)
+        if current.get("live_mode"):
+            family_live.start(current)
 
     try:
         result = _mutate_room(code, start)
@@ -2841,6 +2863,8 @@ def _host_action(code: str, action: str):
     payload = request.get_json(silent=True)
     expected_key = payload.get("key") if isinstance(payload, dict) and room.get("marks") else None
     def mutate(current):
+        if current.get("live"):
+            raise ValueError("Use the game show controller.")
         if expected_key and expected_key!=_show_key(current):
             raise ValueError("This card has already changed.")
         if current["phase"] in {"finished","paused","duel"} and (action != "end" or current["phase"] == "finished"):

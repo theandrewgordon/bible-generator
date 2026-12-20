@@ -17,7 +17,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='family_voyage.css', v=static_v) }}">
     <link rel="stylesheet" href="{{ url_for('static',filename='family_stage.css',v=static_v) }}">
     <script defer src="{{ url_for('static',filename='family_club.js',v=static_v) }}"></script>
-  </head>
+  <link rel="stylesheet" href="{{ url_for('static',filename='family_live.css',v=static_v) }}">
+</head>
   <body class="bee-body">
     <header class="bee-header">
       <a class="bee-brand" href="{{ url_for('act_it_out.family_game_night') }}">{% if g.site_kind == 'learning' %}<img src="{{ url_for('static', filename='learning-book-192.png', v=static_v|default(1)) }}" width="28" height="28" alt="" style="vertical-align:middle">{% endif %}<span class="faithsparks-wordmark">Faith<span>Sparks</span></span><span class="brand-divider"></span><strong>Family Game Night</strong></a>
@@ -37,25 +38,29 @@
             <div class="camp-crew" aria-hidden="true">{% for animal in ['lion','fox','owl','penguin'] %}<img alt="" src="/static/adventure/{{animal}}.svg">{% endfor %}</div>
             <span class="section-kicker">4–6 people · One device or phone + TV</span>
             <h2 id="together-title">Play as one family</h2>
-            <p>Act, draw, describe and solve clues together. Choose a crew, take equal turns and win Bronze, Silver or Gold together. Solve the finale to unlock Gold.</p>
+            <p>Pick a show, choose your screen and bring four to six players. Everyone gets to lead.</p>
           </div>
           <form id="circle-form" method="post" action="{{ url_for('act_it_out.create_family_game_night_room') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="edition" value="stage">
             <input type="hidden" name="club_recent">
-            <div id="clubhouse"></div>
+            <div class="live-picks">
+              {% for key,icon,label,desc in [('quicklive','⚡','Quick & silly','One lap of chaos'),('live','🎤','Family game show','Surprises and secret missions'),('inklive','🎨','Drawing party','Ten drawing twists'),('questlive','🗺️','Bible adventure','Play through a story'),('rivals','🏆','Parents vs kids','Power-ups and comebacks')] %}
+              <button type="button" data-show-mode="{{key}}"><span>{{icon}}</span><strong>{{label}}</strong><small>{{desc}}</small></button>
+              {% endfor %}
+            </div><div id="clubhouse"></div>
             <label>How shall we celebrate?
               <select name="scoring"><option value="points">Medals and points</option><option value="fun">Just for fun · no points</option></select>
             </label>
             <input type="hidden" name="quick_start" value="1">
-            <label>What shall we play?
-              <select name="playlist"><option value="mix">Surprise us · Mixed games</option><option value="adventure">Bible adventure</option><option value="silly">Silly family night</option><option value="arcade">Challenge arcade</option><option value="versus">Parents vs kids</option><option value="shuffle">Rotating teams</option><option value="studio">Drawing studio · sketches + family finale</option></select>
+            <label>All formats · including classic games
+              <select name="playlist"><option value="live">Family game show</option><option value="quicklive">Quick &amp; silly</option><option value="inklive">Drawing party</option><option value="questlive">Bible adventure show</option><option value="rivals">Parents vs kids championship</option><option value="mix">Surprise us · Mixed games</option><option value="adventure">Bible adventure</option><option value="silly">Silly family night</option><option value="arcade">Challenge arcade</option><option value="versus">Parents vs kids</option><option value="shuffle">Rotating teams</option><option value="studio">Drawing studio · sketches + family finale</option></select>
             </label>
             <input type="hidden" name="control_mode" value="couch">
             <label>Where will you play?
               <select name="device">
                 <option value="tv">Phone + shared screen</option>
-                <option value="single">Just this device · pass it around</option><option value="each">TV + individual voting phones</option>
+                <option value="single">Just this device · pass it around</option><option value="each">TV + individual player phones</option>
               </select>
             </label>
             <fieldset><legend>How many are playing?</legend>
@@ -110,7 +115,7 @@
               {% endfor %}
               </div>
               <label>Goal <select name="target"><option value="gentle">Gentle</option><option value="classic" selected>Classic</option><option value="stretch">Stretch</option></select></label>
-              <label>After each answer<select name="advance"><option value="auto">Next card in 5 seconds</option><option value="manual">Wait for a tap</option></select></label>
+              <label>After each answer<select name="advance"><option value="auto">Automatic next card</option><option value="manual">Wait for a tap</option></select></label>
               <label>Timer <select name="pace"><option value="standard">45 seconds</option><option value="relaxed">75s · Tap for clues</option><option value="fast">30 seconds</option></select></label>
             </details>
             <div class="remember-crew">
@@ -123,6 +128,13 @@
         </section>
         <script>
           const circleForm = document.getElementById("circle-form");
+          const livePicks = [...circleForm.querySelectorAll("[data-show-mode]")];
+          livePicks.forEach(b=>b.onclick=()=>{
+            circleForm.elements.playlist.value=b.dataset.showMode;
+            if (b.dataset.showMode==="quicklive") circleForm.elements.laps.value="1";
+            if (b.dataset.showMode==="rivals") circleForm.elements.scoring.value="points";
+            circleForm.dispatchEvent(new Event("change"));
+          });
           function syncSeats() {
             const fields = circleForm.elements;
             const turns = Number(fields.family_size.value) * Number(fields.laps.value);
@@ -133,6 +145,13 @@
             for(const field of [fields.pace,fields.adaptive])field.closest("label").hidden=fields.clock.value==="off";
             document.getElementById("party-preview").textContent = turns + " turns + family finale · Silver at " + goal + " points";
             if(fields.scoring.value==="fun")document.getElementById("party-preview").textContent=turns+" turns + family finale · Just for fun";
+            const show = livePicks.some(b=>b.dataset.showMode===fields.playlist.value);
+            livePicks.forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.showMode===fields.playlist.value)));
+            if(fields.playlist.value==="quicklive")fields.laps.value="1";
+            fields.laps.closest("label").hidden=fields.playlist.value==="quicklive";
+            fields.trail.closest("label").hidden=show&&fields.playlist.value!=="questlive";
+            if(show)document.getElementById("party-preview").textContent=(fields.playlist.value==="quicklive"?count:turns)+" challenges + mystery finale · "+(fields.playlist.value==="rivals"?"First two seats are parents unless changed below":"Secret missions included");
+            for(const k of ["arcade","adaptive","target","pace"]) fields[k].closest("label").hidden=show||(["adaptive","pace"].includes(k)&&fields.clock.value==="off");
             circleForm.querySelectorAll(".party-seat").forEach((field, index) => {
               field.hidden = index >= Number(circleForm.elements.family_size.value);
             });

@@ -143,6 +143,7 @@ def test_pass_and_play(monkeypatch, tmp_path, size, studio):
             )
             pad.goto(url + "/family-game-night/play")
             pad.select_option("#circle-form [name=device]", "single")
+            pad.select_option("#circle-form [name=playlist]", "mix")
             pad.select_option("#circle-form [name=trail]", "david")
             pad.check(f"#circle-form [name=family_size][value='{size}']")
             pad.click("#circle-form > details:not(.club-profile) > summary")

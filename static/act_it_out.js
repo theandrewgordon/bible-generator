@@ -989,6 +989,7 @@ function render(state) {
   }
   if (!canEditDrawing(state)) stopDrawingAutosave();
   latestState = state;
+  if (state.live) return FamilyLive.render(app,state.live,role==="player",state.show.key);
   if (state.phase !== "round" || !state.round_deadline) document.querySelector(".stage-count")?.remove();
   if (state.show && ["paused","duel"].includes(state.phase)) NightShow.special(state);
   else if (state.family && state.phase === "prepare") familyPrepare(state);
@@ -1014,6 +1015,23 @@ function render(state) {
   FamilyFinale.render(state);
   Everybody.render(state);
   if(state.party?.journey?.stage)FamilyStage.render(state);
+  if (state.liveMode && state.phase==="lobby") {
+    const start = document.querySelector("#start-game");
+    if (start) start.textContent="Start the show";
+    app.querySelector("#practice-turn")?.remove();
+    const lobby=app.querySelector(".lobby-stage");
+    if (lobby && (state.party.single || state.controller_status?.couch)) {
+      const title=lobby.querySelector("h1");
+      if (title) title.textContent=({live:"Family game show",quicklive:"Quick & silly",rivals:"Parents vs kids",inklive:"Drawing party",questlive:"Bible adventure"})[state.liveMode];
+      const meta=lobby.querySelector(".round-meta");
+      if(meta)meta.textContent=state.family.order.length+" players · Mystery finale";
+      lobby.querySelectorAll(".trail-ribbon,.room-ready-checklist>span:last-child").forEach(x=>x.remove());
+      for(const node of lobby.querySelectorAll(":scope>p:not(.round-meta)")){
+        if(/Gold|Silver|points/i.test(node.textContent))node.remove();
+        else node.textContent="Everyone plays. Check your secret mission when the show starts.";
+      }
+    }
+  }
   if (playing && state.phase==="round") {
     app.querySelector(".judge-controls")?.classList.add("party-dock");
     app.querySelector(".judge-controls p")?.classList.add("party-check");

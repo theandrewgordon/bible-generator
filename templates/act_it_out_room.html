@@ -26,7 +26,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='family_journey.css', v=static_v) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='family_voyage.css', v=static_v) }}">
     <link rel="stylesheet" href="{{ url_for('static',filename='family_stage.css',v=static_v) }}">
-  </head>
+  <link rel="stylesheet" href="{{ url_for('static',filename='family_live.css',v=static_v) }}">
+<script defer src="{{ url_for('static',filename='family_live.js',v=static_v) }}"></script>
+</head>
   <body class="bee-body room-body act-room-body" data-room-code="{{ code }}" data-role="{{ role }}" data-game-slug="{{ game_slug|default('act-it-out') }}" data-game-title="{{ game_title|default('Act It Out') }}" data-game-home="{% if game_title == 'Family Game Night' %}{{ url_for('act_it_out.family_game_night_setup') }}{% elif game_slug|default('act-it-out') == 'draw-it' %}{{ url_for('act_it_out.draw_it_home') }}{% else %}{{ url_for('act_it_out.home') }}{% endif %}">
     <header class="bee-header room-header">
       <a class="bee-brand" href="{% if game_title == 'Family Game Night' %}{{ url_for('act_it_out.family_game_night_setup') }}{% elif game_slug|default('act-it-out') == 'draw-it' %}{{ url_for('act_it_out.draw_it_home') }}{% else %}{{ url_for('act_it_out.home') }}{% endif %}">

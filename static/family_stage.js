@@ -119,7 +119,7 @@ const FamilyStage = (() => {
         const r = await fetch("/api/family-game-night/pad/" + code, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-CSRF-Token": $('meta[name="csrf-token"]').content },
-          body: JSON.stringify({ token, vote, round: data?.round, album: data?.album }),
+          body: JSON.stringify({ token, vote, tick: data?.live?.tick, round: data?.round, album: data?.album }),
         });
         if ([403, 404, 410].includes(r.status)) {
           main.textContent = "Ask the host for a fresh player QR.";
@@ -131,6 +131,7 @@ const FamilyStage = (() => {
         const next = JSON.stringify(data);
         if (next === version) return;
         version = next;
+        if (data.live) return FamilyLive.render(main,data.live,false,null,refreshPad);
         main.innerHTML = "<header>" + image(data.avatar) + safe(data.name) + "</header><section></section>";
         const panel = main.querySelector("section"),
           b = data.board;
@@ -194,7 +195,7 @@ const FamilyStage = (() => {
     const details = document.createElement("details");
     details.className = "stage-invite";
     details.innerHTML =
-      "<summary>Pair voting phones</summary><p>Choose your name, then scan privately. Keep the main controller for leading turns.</p><select aria-label='Voting phone seat'>" +
+      "<summary>Pair voting phones · player QR</summary><p>Choose your name, then scan privately. Keep the main controller for leading turns.</p><select aria-label='Voting phone seat'>" +
       s.family.order.map((x, i) => '<option value="' + i + '">' + safe(x) + "</option>").join("") +
       "</select><img alt='Private player QR'>";
     const sel = details.querySelector("select");

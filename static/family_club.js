@@ -23,36 +23,11 @@
   form.prepend(panel);
   const nameBar = create("div", "", panel);
   nameBar.className = "stage-welcome";
-  const choices = create("div", "", panel);
-  choices.className = "night-presets";
-  for (const [text, playlist, laps] of [
-    ["⚡ Quick play", "mix", "1"],
-    ["🎨 Draw", "studio", "2"],
-    ["🎭 Silly", "silly", "2"],
-    ["🧭 Adventure", "adventure", "2"],
-    ["🏆 Teams", "versus", "2"],
-    ["🎲 Arcade", "arcade", "2"],
-  ]) {
-    const b = button(
-      text,
-      () => {
-        e.playlist.value = playlist;
-        e.laps.value = laps;
-        form.dispatchEvent(new Event("change"));
-      },
-      choices,
-    );
-    b.dataset.play = playlist;
-    b.dataset.laps = laps;
-  }
+  panel.append(form.querySelector(".live-picks"));
   function update() {
-    for (const b of choices.children)
-      b.setAttribute(
-        "aria-pressed",
-        String(b.dataset.play === e.playlist.value && b.dataset.laps === e.laps.value),
-      );
-    form.classList.toggle("team-setup", e.playlist.value === "versus");
-    for (const label of form.querySelectorAll(".parent-choice")) label.hidden = e.playlist.value !== "versus";
+    const versus = ["versus","rivals"].includes(e.playlist.value);
+    form.classList.toggle("team-setup",versus);
+    for (const label of form.querySelectorAll(".parent-choice")) label.hidden = !versus;
     nameBar.textContent =
       {
         each: "Scan your private codes in the lobby",
@@ -73,9 +48,9 @@
   for (const field of [e.scoring, e.ages]) options.append(field.closest("label"));
   const head = form.querySelector("input[name=quick_start]");
   for (const field of [
+    panel,
     e.device.closest("label"),
     form.querySelector("fieldset"),
-    panel,
     e.playlist.closest("label"),
   ])
     form.insertBefore(field, head);
@@ -128,6 +103,8 @@
       nights.filter((n) => n.medal === 3).length +
       " Gold nights";
     gallery.replaceChildren();
+    const series=nights.filter(n=>n.title==="Parents vs kids");
+    if (series.length)create("p","Saved championships · Parents "+series.filter(n=>n.favorite==="Parents win").length+" – "+series.filter(n=>n.favorite==="Kids win").length+" Kids",gallery);
     if (nights.length) {
       const wins = nights.filter((n) => n.medal === 3).length;
       const badges = stories.size >= 3 ? ["Twilight", "Ocean", "Forest"] : ["Twilight"];
