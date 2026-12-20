@@ -78,6 +78,7 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await expect(button(/Midnight/)).toContainText("220");
   await button(/Back/).click();
   await button(/Unicorn Ride/).click();
+  await page.evaluate(()=>{window.cropSetupFeet=true;});
   await button(/^Start Unicorn Ride/).click();
   await expect(page.locator(".adventure-meter")).toContainText("Unicorn Ride",{timeout:12000});
   async function checkHud(){
@@ -91,6 +92,7 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await expect(confirmed).toContainText("Hold the reins");
   await checkHud();
   await expect(confirmed).toContainText("Hop or lift hands");
+  await page.evaluate(()=>{window.cropSetupFeet=false;});
   await expect(confirmed).toContainText("Lean left");
   await expect(page.locator(".adventure-meter")).toContainText("★ 3 / 30");
   // A stopped camera and a player leaving mid-countdown must both keep
@@ -108,6 +110,13 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/First person/).click();
   await button(/Chase view/).click();
   await expect(button(/Side view/)).toBeVisible();
+  await button(/PAUSE/).click();
+  await expect(page.getByText("Lower both hands",{exact:true})).toBeVisible();
+  await page.evaluate(()=>{window.resumePose="down";});
+  await expect(page.getByText("Hold both hands up to play")).toBeVisible();
+  await page.evaluate(()=>{window.resumePose="up";});
+  await expect(page.locator(".adventure-meter")).toContainText("Unicorn Ride",{timeout:6000});
+  await page.evaluate(()=>{window.resumePose=null;});
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   await button(/Adventures/).click();

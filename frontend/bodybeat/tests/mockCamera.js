@@ -25,6 +25,10 @@ export const PoseLandmarker={
         if(cue.includes("Step left"))for(const i of [0,11,12])p[i].x+=.08;
         if(cue.includes("Squat"))for(const i of [0,11,12])p[i].y+=.12;
       }
+      if(window.cropSetupFeet&&document.querySelector(".bb-fit")){
+        p[27].visibility=p[28].visibility=0;
+      }
+      if(window.resumePose)p[15].y=p[16].y=window.resumePose==="down"?.65:.17;
       return {landmarks:[p]};
     }};
   }

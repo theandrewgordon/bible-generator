@@ -88,3 +88,30 @@ test("holding both hands up cannot collect consecutive jumps",()=>{
     assert.equal(Boolean(cleared("leap",p,w,h)),ok);
   }
 });
+
+test("a child stepping back after calibration can hop at different camera rates",()=>{
+  for(const fps of [10,15,24,30,60,120]){
+    const lm=pose();
+    lm[27].visibility=lm[28].visibility=0;
+    const p={body:measure(lm,w,h),smoothedLandmarks:{}},goal={};
+    lm[15].y=lm[16].y=.65;
+    const sample=(t,up)=>{
+      for(const k of [11,12])lm[k].y=.46-up;
+      for(const k of [27,28])lm[k].y=.9-up;
+      frame(p,lm,t);
+      followRider(p,w,h,t);
+      return confirmGesture(goal,cleared("leap",p,w,h),t);
+    };
+    sample(0,0);
+    lm[27].visibility=lm[28].visibility=.95;
+    let hit=false;
+    for(let i=0;i<=fps*.8;i++){
+      const t=i*1000/fps;
+      const u=Math.max(0,Math.min(1,(t-300)/340));
+      if(sample(t+200,.075*4*u*(1-u)))hit=true;
+    }
+    assert.ok(hit,"hop at "+fps+" fps");
+    sample(1400,.12);
+    assert.equal(p.hopping,false);
+  }
+});

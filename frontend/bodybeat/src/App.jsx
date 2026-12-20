@@ -1,4 +1,4 @@
-import {worlds,marathonIndex} from "./engine/adventure";
+import {nextCourse,marathonIndex} from "./engine/adventure";
 import {patrol,patrolIndex} from "./engine/patrol.js";
 import {kingdoms,unlocked} from "./engine/race.js";
 import {stable,riderAt} from "./storage/stable.js";
@@ -189,7 +189,7 @@ export default function App() {
   const racing=mix?.remix.index===8||mix?.remix.marathon;
   const runtime=mix?{...settings,...mix,mountIndex:[0,1].map(i=>stable(riderAt(family,i)).chosen.art)}:settings;
   const {
-    aiReady, finale, fitting, guidance,lesson,skipLesson,relaxFit, finding, voteSignal, teamEnergy, setRecoveryError,
+    aiReady, finale, fitting, guidance,lesson,skipLesson,relaxFit, finding, resumeHold, voteSignal, teamEnergy, setRecoveryError,
     cameraPreview,
     framingStatus,
     resolvedBodyMode,
@@ -333,7 +333,7 @@ export default function App() {
         const level=Math.min(mix.remix.level+1,unlocked(riderAt(family)));
         return playMix(8,pack,(route+1)%3,{level});
       }
-      const nextWorld=index===marathonIndex?3:3+(index-2)%worlds.length;
+      const nextWorld=nextCourse(index).id;
       return playMix(nextWorld,pack,(route+1)%3);
     }
     if(mix)return playMix((mix.remix.index+1)%3,mix.remix.pack);
@@ -352,6 +352,10 @@ export default function App() {
     const t=SAMPLE_TRACKS[(SAMPLE_TRACKS.findIndex(t=>t.id===settings.trackId)+1)%SAMPLE_TRACKS.length];
     play(practice?{numPlayers:1,team:"team"}:{trackId:t.id,bpm:t.bpm});
   };
+  const resumePrompt=resumeHold!=null&&<div className="bb-resume">
+    <strong>{resumeHold<0?"Lower both hands":effectivePlayersCount===2?"Both players, hands up!":"Hold both hands up to play"}</strong>
+    <progress aria-label="Resume" value={Math.max(0,resumeHold)} max="100"/>
+  </div>;
   return (
     <div id="game-container" className={settings.calm?"quiet":""}>
       {screen==="lobby" && mix && !recoveryError && <div className="bb-fit"><strong>Starting {mix.remix.name}…</strong><small>Allow camera access to begin.</small></div>}
@@ -471,14 +475,14 @@ export default function App() {
         <div className="pause-modal-backdrop" style={{zIndex:28}}>
           <div className="setup-card pause-modal-card">
             <h3>{banner.text||"Paused"}</h3>
-            <p>Keep your face and hands in the camera preview.</p>
+            {resumePrompt}
             <button className="toggle-btn active" onClick={()=>resumeGame()}>▶ RESUME</button>
             <button className="secondary-btn" onClick={home}>BACK TO ADVENTURES</button>
           </div>
         </div>
       )}
       {screen === "playing" && !finding && !mix?.remix.flight && (
-        <HudOverlay
+        <HudOverlay resumePrompt={resumePrompt}
           themeId={settings.themeId}
           numPlayers={effectivePlayersCount}
           hudPlayers={hudPlayers}

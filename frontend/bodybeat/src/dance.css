@@ -356,3 +356,7 @@ canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height
 .bb-vote .go span{display:block;font-size:.76em;margin-bottom:.25em}
 .bb-end .bb-vote .go[data-vote=true]{background:#ffdf75;box-shadow:0 0 22px #ffdf7577}
 .bb-end .bb-vote progress{accent-color:#4835bc}
+.bb-resume{display:grid;gap:8px;text-align:center;font-size:clamp(18px,2.7vw,28px);color:#d6ff90}
+.bb-resume progress{width:100%;height:12px;accent-color:#bfff64}
+.bb-timing summary{cursor:pointer;text-align:center;padding:10px;color:#cedcf6}
+.bb-timing .interactive-badge{margin-top:10px;flex-wrap:wrap}

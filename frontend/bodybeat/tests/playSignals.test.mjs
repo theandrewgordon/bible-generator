@@ -59,3 +59,22 @@ test("results need lowered hands and an uninterrupted hold",()=>{
   assert.equal(hold(0,4800),100);
   assert.equal(hold(-1,4900),0);
 });
+
+import {resumeProgress} from "../src/engine/playSignals.js";
+test("pause ignores a held victory pose and waits for both players to opt in",()=>{
+  const state={},down=player(25,70,70),up=player(25,18,18);
+  for(let t=0;t<1500;t+=100)assert.equal(resumeProgress(state,[up,up],100,t),-1);
+  for(let t=1500;t<=1800;t+=100)resumeProgress(state,[down,down],100,t);
+  for(let t=1900;t<=3000;t+=100)assert.equal(resumeProgress(state,[up,down],100,t),0);
+  for(let t=3100;t<4100;t+=100)assert.ok(resumeProgress(state,[up,up],100,t)<100);
+  assert.equal(resumeProgress(state,[up,up],100,4100),100);
+});
+test("a missing partner or camera freeze cancels resume",()=>{
+  for(const lost of [true,false]){
+    const state={},down=player(25,70,70),up=player(25,18,18);
+    for(let t=0;t<=300;t+=100)resumeProgress(state,[down],100,t);
+    for(let t=400;t<=1300;t+=100)resumeProgress(state,[up],100,t);
+    if(lost)resumeProgress(state,[],100,1350);
+    assert.equal(resumeProgress(state,[up],100,lost?1400:1800),-1);
+  }
+});

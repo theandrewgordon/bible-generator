@@ -31,3 +31,27 @@ test("a full marathon gives 180 seconds of breaks and 24 chances to score gold",
   assert.equal(rest,360);
   assert.equal(gold,24);
 });
+
+import {nextCourse,moveHelp} from "../src/engine/adventure.js";
+test("next visits all seven short adventures and never starts a marathon",()=>{
+  let id=3;
+  const seen=[];
+  for(let i=0;i<7;i++){
+    const next=nextCourse(id);
+    seen.push(next.name);
+    id=next.id;
+  }
+  assert.deepEqual(seen,[...worlds.slice(1).map(w=>w.name),"Space Patrol","Sky Rescue"]);
+  assert.equal(id,3);
+  assert.equal(nextCourse(marathonIndex).id,3);
+});
+test("jump help reflects what the camera sees",()=>{
+  const p={poseGoal:{name:"leap"},feet:true};
+  assert.equal(moveHelp(p),"");
+  p.feet=false;
+  assert.match(moveHelp(p),/Lift/);
+  p.jumpHeld=true;
+  assert.match(moveHelp(p),/Lower/);
+  p.poseGoal=null;
+  assert.equal(moveHelp(p),"");
+});

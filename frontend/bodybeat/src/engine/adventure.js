@@ -63,3 +63,26 @@ export function hostLine(mix,beat){
   if(local===281)return world.finish;
   return null;
 }
+
+// Continue through every short course. The 15-minute tour is opt-in.
+const rotation=[...worlds.map((_,i)=>i+3),patrolIndex];
+export function nextCourse(index){
+  const id=rotation[(rotation.indexOf(index)+1)%rotation.length];
+  return {id,name:id===patrolIndex?patrol.name:worlds[id-3].name};
+}
+
+// Give help for the current obstacle only, while there is still time to act.
+export function moveHelp(p){
+  const goal=p.poseGoal;
+  if(!goal)return "";
+  switch(goal.name){
+    case "leap":return p.jumpHeld?"Lower hands, then lift":p.feet?"":"Lift both hands";
+    case "reins":return p.reinsHeld?"Open, then squeeze":"Hands together at chest";
+    case "tunnel":return "Bend your knees";
+    case "bank_left":case "bank_right":return "Move your shoulders too";
+    case "pull":return "Hands together";
+    case "row":return "Stretch both arms out";
+    case "dig":return "Both hands down";
+    default:return "";
+  }
+}

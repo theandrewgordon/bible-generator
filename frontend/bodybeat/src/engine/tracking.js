@@ -91,7 +91,7 @@ export function followRider(p,w,h,ms){
   const elapsed=Math.min(.1,(ms-(p.riderFrame??ms))/1000);
   p.riderFrame=ms;
   p.hopping=false;
-  if(!a?.visible||!d?.visible)return;
+  if(!a?.visible||!d?.visible){p.stance=null;return;}
   const cx=(a.x+d.x)/(2*w),cy=(a.y+d.y)/(2*h);
   const goal=p.poseGoal?.name;
   // Follow a change of standing position between dodges. Freeze the center
@@ -106,14 +106,22 @@ export function followRider(p,w,h,ms){
   if(lm.left_hand?.visible&&lm.right_hand?.visible&&
      (Math.abs(lm.left_hand.x-lm.right_hand.x)>Math.abs(a.x-d.x)*.97||
      Math.min(lm.left_hand.y,lm.right_hand.y)/h<cy-.2*b.ry))p.reinsHeld=false;
-  if(!l?.visible||!r?.visible||b.footY==null)return;
+  // Feet can enter the picture after setup. Rebuild the standing reference
+  // from live frames, never from the first frame after a tracking gap.
+  if(!l?.visible||!r?.visible||Math.max(l.y,r.y)>h){p.stance=null;return;}
   const floor=Math.max(l.y,r.y)/h;
   const old=p.stance;
-  if(old&&ms-old.ms<480){
-    const up=old.y-cy,feet=old.floor-floor;
-    p.hopping=up>Math.max(.027,b.ry*.14)&&feet>Math.max(.023,b.ry*.13);
+  const sample={y:cy,floor,ms,last:ms};
+  if(!old||ms-old.last>190||ms-old.ms>480){
+    p.stance=sample;
+    return;
   }
-  if(!old||ms-old.ms>=480||floor>old.floor-.018&&cy>old.y-.018){
-    p.stance={y:cy,floor,ms};
+  old.last=ms;
+  const up=old.y-cy,feet=old.floor-floor;
+  p.hopping=up>Math.max(.023,b.ry*.12)&&feet>Math.max(.02,b.ry*.11);
+  // Keep a short takeoff history. Replacing the floor on every small
+  // upward step erased gradual hops on high-frame-rate cameras.
+  if(feet<.006&&up<.01 || ms-old.ms>=240&&feet<.015&&!p.hopping){
+    p.stance=sample;
   }
 }

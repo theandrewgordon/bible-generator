@@ -1,7 +1,7 @@
 import { THEMES } from "../constants/themes";
 
 export function HudOverlay({
-  themeId, teamMode,
+  themeId, teamMode, resumePrompt,
   numPlayers,
   hudPlayers,
   timerDisplay,
@@ -138,6 +138,7 @@ export function HudOverlay({
         <div className="pause-modal-backdrop">
           <div className="setup-card pause-modal-card">
             <h2 style={{ margin: 0, color: "#fde047", letterSpacing: "1px" }}>PAUSED</h2>
+            {resumePrompt}
 
             <div className="selector-row">
               <button
@@ -158,7 +159,11 @@ export function HudOverlay({
                 >
                   ⏭ SKIP SONG
                 </button>
-              ) : (
+              ) : null}
+            </div>
+            <details className="bb-timing">
+              <summary>Music timing</summary>
+              {!isContinuousDance&&(
                 <button
                   type="button"
                   className="toggle-btn"
@@ -170,8 +175,6 @@ export function HudOverlay({
                   🎯 SYNC BEAT 1
                 </button>
               )}
-            </div>
-
             <div className="badge interactive-badge" style={{ justifyContent: "space-between" }}>
               <span>AIRPLAY DELAY</span>
               <input
@@ -186,6 +189,7 @@ export function HudOverlay({
               <span id="latency-val">{latencyMs} ms</span>
             </div>
 
+            </details>
             <button
               type="button"
               className="secondary-btn"

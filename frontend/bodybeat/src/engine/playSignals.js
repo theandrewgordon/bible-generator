@@ -61,3 +61,32 @@ export function updateVote(state,signal,now){
   state.side=side;
   return {side,pct:side<0?0:Math.min(100,(now-state.since)/12),armed:!!state.armed};
 }
+
+// Only a deliberate down-then-up sequence can release a manual pause.
+// Require every lane to be ready and discard progress across camera gaps.
+export function resumeProgress(state,players,h,ms){
+  const reset=()=>{
+    state.low=null;
+    state.high=null;
+    state.armed=false;
+    return -1;
+  };
+  if(ms-state.last>220)reset();
+  state.last=ms;
+  if(!players.length)return reset();
+  let low=true,high=true;
+  for(const {smoothedLandmarks:l} of players){
+    const {l_shoulder:a,r_shoulder:b,left_hand:left,right_hand:right}=l;
+    if(![a,b,left,right].every(p=>p?.visible))return reset();
+    const y=(a.y+b.y)/2;
+    low &&= Math.min(left.y,right.y)>y+h*.04;
+    high &&= Math.max(left.y,right.y)<y-h*.08;
+  }
+  if(!state.armed){
+    state.low=low?(state.low??ms):null;
+    state.armed=low&&ms-state.low>=250;
+    if(!state.armed)return -1;
+  }
+  state.high=high?(state.high??ms):null;
+  return high?Math.min(100,Math.floor((ms-state.high)/10)):0;
+}

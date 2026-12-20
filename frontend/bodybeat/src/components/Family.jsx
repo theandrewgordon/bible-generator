@@ -3,7 +3,7 @@ import {Preview} from "./Preview";
 import {patrolIndex,patrol} from "../engine/patrol.js";
 import {kingdoms,unlocked,powers,powerInfo} from "../engine/race.js";
 import {mounts,stable,riderAt,selectMount} from "../storage/stable.js";
-import {worlds,marathonIndex} from "../engine/adventure";
+import {worlds,marathonIndex,nextCourse} from "../engine/adventure";
 import {builtIn} from "../engine/remix";
 import {RemixPicker} from "./Remix";
 import {useState,useEffect,useRef} from "react";
@@ -174,7 +174,7 @@ export function Home({playMix:startMix,settings:s,patch,play,studio,family,chang
         <button onClick={()=>open("family")}>{player.name} + {riderAt(family,1).name} · Change dancers</button>
         <button className="go" disabled={!ready} onClick={()=>play({numPlayers:s.team==="relay"?1:2,style:s.team==="mirror"?"dance":s.style})}>▶　{ s.team==="relay"?player.name+" starts":"Start"}</button></>}
       {tab==="settings" && <><h2>Dance settings</h2>
-        <div className="bb-row">{Object.entries({adapt:"Adaptive difficulty",calm:"Calm visuals",noFail:"No-fail",predictable:"Predictable moves",gentle:"Gentle reach",voiceCoach:"Voice coach",handsFree:"Hands-free replay"}).map(([key,name])=>
+        <div className="bb-row">{Object.entries({adapt:"Adaptive difficulty",calm:"Calm visuals",noFail:"No-fail",predictable:"Predictable moves",gentle:"Gentle reach",voiceCoach:"Voice coach",handsFree:"Hands-free replay & resume"}).map(([key,name])=>
           <button key={key} aria-pressed={!!s[key]} onClick={()=>patch({[key]:!s[key]})}>{name} {s[key]?"✓":"○"}</button>)}</div>
         <small>Voice uses AI-generated clips when available. Camera tracking stays on this device.</small>
         <div className="bb-row">{["auto","hands","seated","full"].map(gameMode=><button key={gameMode} aria-pressed={s.gameMode===gameMode} onClick={()=>patch({gameMode})}>{gameMode}</button>)}</div>
@@ -247,7 +247,7 @@ export function Results({change,finale,family,results,opts,again,next,home,signa
     {results.map((r,i)=><p key={i}>{riderAt(family,i).name} · {r.score} points · {r.hits} moves · {r.perfect} perfect {practice||riding?"":"· ★ "+(1+Number(r.maxCombo>=5)+Number(r.perfect>=4))}</p>)}
     <div className="bb-vote">
     {opts.handsFree&&<strong>{hold.armed?"Raise one hand and hold":"Lower both hands to choose"}</strong>}
-    <div className="bb-row">{[opts.remix?"Rematch":practice?"Practice again":"Play again",level!=null?(level<unlocked(riderAt(family))?"Next kingdom":"Race again"):opts.remix?.flight?(opts.remix.marathon?"Sky Rescue":"Next course"):opts.remix?"Next mix":practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
+    <div className="bb-row">{[opts.remix?"Rematch":practice?"Practice again":"Play again",level!=null?(level<unlocked(riderAt(family))?"Next kingdom":"Race again"):opts.remix?.flight?nextCourse(opts.remix.index).name:opts.remix?"Next mix":practice?"Start dancing":opts.team==="relay"?"Next • "+family.players[(family.turn+1)%family.players.length].name:"Next song"].map((name,i)=>
       <button key={i} className="go" data-vote={hold.side===i} onClick={()=>actions.current[i]()}>
         {opts.handsFree&&<span aria-hidden="true">{i?"Right ↗":"↖ Left"}</span>}{name}
         {opts.handsFree&&<progress max="100" value={hold.side===i?hold.pct:0}/>}</button>)}</div>
