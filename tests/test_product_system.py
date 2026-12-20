@@ -114,7 +114,7 @@ def test_reading_quest_is_paused_and_unreachable(monkeypatch, plus_visitor):
     assert next(p for p in PRODUCTS if p['id'] == 'reading-quest')['hidden'] is True
     app.config.update(TESTING=True)
     with app.test_client() as client:
-        for path in ('/labs', '/', '/prepare', '/play', '/families', '/churches', '/start-here'):
+        for path in ('/labs', '/', '/prepare', '/families', '/churches', '/start-here'):
             response = client.get(path)
             assert response.status_code == 200
             assert b'Reading Quest' not in response.data
@@ -134,7 +134,6 @@ def test_task_landing_pages_and_parent_brand_render(plus_visitor):
     with app.test_client() as client:
         for path, expected in (
             ("/prepare", b"Gathering Builder"),
-            ("/play", b"Family Game Night"),
             ("/labs", b"Learning Adventure"),
             ("/families", b"Families &amp; Homeschool"),
             ("/churches", b"Churches &amp; Small Groups"),
@@ -159,7 +158,7 @@ def test_labs_are_noindex_and_sitemap_only_lists_public_core_routes(plus_visitor
         assert sitemap.mimetype == "application/xml"
         assert b"/prepare</loc>" in sitemap.data
         learning = client.get("/sitemap.xml", base_url="https://faithsparkslearning.com")
-        assert b"/play</loc>" in learning.data
+        assert b"/play</loc>" not in learning.data
         assert b"/family-game-night</loc>" in learning.data
         assert b"/labs" not in learning.data
         assert b"/families</loc>" in sitemap.data
@@ -322,3 +321,42 @@ def test_member_cannot_open_preview_files(plus_visitor, monkeypatch):
         for path in ("/static/labs/grammar-grove.html", "/static/labs/grammar-grove.js",
                      "/static/labs/geo-detectives.html", "/labs/admin?preview=quill"):
             assert client.get(path).status_code == 404
+
+
+def test_learning_navigation_and_retired_play_page():
+    origin = "https://faithsparkslearning.com"
+    with app.test_client() as client:
+        home = client.get("/", base_url=origin)
+        assert home.status_code == 200
+        assert b'nav-link--play' not in home.data
+        assert b'nav-link--library' not in home.data
+        assert b'nav-link--printables' not in home.data
+        assert b'href="https://faithsparksprintables.com"' not in home.data
+        assert b'id="bible-games"' in home.data
+        for path in ("/family-game-night", "/family-bible-bee", "/labs/scroll-quest"):
+            assert f'href="{path}"'.encode() in home.data
+        for path in ("/play", "/play/"):
+            old = client.get(path, base_url=origin)
+            assert old.status_code == 301
+            assert old.location.endswith("/#bible-games")
+        for path in ("/prints", "/history", "/library"):
+            assert client.get(path, base_url=origin).status_code == 404
+
+
+def test_learning_library_requires_authenticated_admin(monkeypatch):
+    from types import SimpleNamespace
+    from flask import g, session
+    from app import _can_access_library
+    monkeypatch.setenv("ADMIN_EMAILS", "admin@example.org")
+    auth = SimpleNamespace(authorized=True)
+    monkeypatch.setattr("app.google", auth)
+    with app.test_request_context("/prints"):
+        g.site_kind = "learning"
+        session["user_email"] = "member@example.org"
+        assert not _can_access_library()
+        session["user_email"] = "admin@example.org"
+        assert _can_access_library()
+        auth.authorized = False
+        assert not _can_access_library()
+        g.site_kind = "printables"
+        assert _can_access_library()

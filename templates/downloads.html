@@ -23,6 +23,7 @@ endblock %} {% block content %}
       >
         Download bundle
       </a>
+      {% if can_access_library %}
       {% if user_email %}
       <form
         id="claimPackForm"
@@ -47,6 +48,7 @@ endblock %} {% block content %}
         >
         to save it to My Library.
       </p>
+      {% endif %}
       {% endif %}
     </div>
   </div>

@@ -15,6 +15,6 @@
     <label for="confirm_email">Type <strong>{{ email }}</strong> to confirm</label>
     <input id="confirm_email" name="confirm_email" type="email" autocomplete="off" required>
     <p><button type="submit" class="button danger">Delete my account</button>
-    <a class="button ghost" href="{{ url_for('prints') }}">Cancel</a></p>
+    <a class="button ghost" href="{{ url_for('prints') if can_access_library else url_for('public.settings') }}">Cancel</a></p>
   </form>
 {% endblock %}

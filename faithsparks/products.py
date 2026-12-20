@@ -30,7 +30,6 @@ PRINTABLES_NAVIGATION = (
 
 LEARNING_NAVIGATION = (
     {"id": "learning", "label": "Learning Games", "path": "/labs/learningadventure", "prefixes": ("/labs/learningadventure",)},
-    {"id": "play", "label": "Bible Games", "path": "/play", "prefixes": ("/play", "/family-game-night", "/family-bible-bee")},
     {"id": "library", "label": "My Library", "path": "/prints", "prefixes": ("/prints",)},
     {"id": "printables", "label": "Printables", "path": "https://faithsparksprintables.com", "prefixes": ()},
 )

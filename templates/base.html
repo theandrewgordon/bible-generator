@@ -633,7 +633,7 @@
         <a href="/families">Families &amp; Homeschool</a>
         <a href="/churches">Churches &amp; Small Groups</a>
         <a href="/prepare">Prepare</a>
-        <a href="/play">Play</a>
+        {% if g.site_kind != 'learning' %}<a href="/play">Play</a>{% endif %}
         <a href="/labs">Labs · Plus</a>
         <a href="/settings">Settings</a>
         <a href="/verse-of-the-week">Verse of the Week</a>

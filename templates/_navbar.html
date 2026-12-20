@@ -38,7 +38,7 @@
     </button>
     <nav id="mainNav" class="nav-links" aria-label="Primary">
       {% set p=request.path or '' %}
-      {% for item in product_navigation %}
+      {% for item in product_navigation if item.id not in ('library', 'printables') or can_access_library %}
         {% set active=namespace(value=false) %}
         {% for prefix in item.prefixes %}
           {% if p==prefix or p.startswith(prefix ~ '/') %}{% set active.value=true %}{% endif %}

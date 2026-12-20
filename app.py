@@ -527,7 +527,7 @@ def sitemap_xml():
     # Only pages a signed-out visitor (and a crawler) can actually open.
     site_kind = _site_kind_for_host(request.host)
     if site_kind == "learning":
-        paths = ["/", "/play", "/family-game-night", "/family-bible-bee"]
+        paths = ["/", "/family-game-night", "/family-bible-bee"]
     else:
         paths = [
             "/", "/about", "/start-here", "/families", "/churches", "/prepare", "/lesson-pack",
@@ -787,11 +787,22 @@ def cleanup_old_outputs():
         return
     _cleanup_output_dirs()
 
+def _can_access_library():
+    """Keep personal libraries on Printables, restrict Learning to authenticated admins."""
+    return getattr(g, "site_kind", None) != "learning" or (
+        is_admin_email(session.get("user_email")) and google.authorized
+    )
+
+
 @app.before_request
 def force_primary_domain():
     host = request.host.split(":", 1)[0].strip().lower()
     site_kind = _site_kind_for_host(host)
     g.site_kind = site_kind
+
+    # Check before the production redirect to the Printables domain.
+    if _matches_path_prefix(request.path, ("/prints", "/library", "/history")) and not _can_access_library():
+        abort(404)
 
     if APP_ENV not in {"prod", "production"}:
         return
@@ -11170,6 +11181,7 @@ def inject_helpers():
             'fb_purchase': fb_purchase,
             'fb_user_match': fb_user_match,
             'is_admin': is_admin_email(email),
+            'can_access_library': _can_access_library(),
             'is_signed_in': bool(email),
             'is_pro': is_pro,
             'support_email': os.getenv('SUPPORT_EMAIL', 'support@faithsparksprintables.com'),
@@ -11198,6 +11210,7 @@ def inject_helpers():
             'fb_purchase': fb_purchase,
             'fb_user_match': fb_user_match,
             'is_admin': False,
+            'can_access_library': getattr(g, 'site_kind', None) != 'learning',
             'is_signed_in': False,
             'is_pro': False,
             'support_email': os.getenv('SUPPORT_EMAIL', 'support@faithsparksprintables.com'),

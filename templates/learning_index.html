@@ -151,8 +151,9 @@
     <nav aria-label="Learning footer">
       <a href="/family-mode">Family Mode</a>
       <a href="/labs/family">Family &amp; Learners</a>
-      <a href="/play">Bible games</a>
+      {% if is_learning_admin %}
       <a href="https://faithsparksprintables.com">Printables &amp; worship</a>
+      {% endif %}
     </nav>
   </footer>
 </div>

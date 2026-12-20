@@ -29,7 +29,6 @@ def test_public_pages_show_free_try_and_nineteen_dollar_complete():
             "/": client.get("/", base_url="https://faithsparkslearning.com"),
             "/families": client.get("/families"),
             "/churches": client.get("/churches"),
-            "/play": client.get("/play"),
         }
 
     for path, response in pages.items():

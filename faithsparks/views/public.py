@@ -258,9 +258,9 @@ def prepare():
     return render_template('prepare.html', products=products_for('prepare'))
 
 
-@bp.get('/play')
+@bp.get('/play', strict_slashes=False)
 def play():
-    return render_template('play.html', products=products_for('play'))
+    return redirect(url_for('public.index', _anchor='bible-games'), code=301)
 
 
 def _serve_account_scoped_labs_html(game_file: Path):
