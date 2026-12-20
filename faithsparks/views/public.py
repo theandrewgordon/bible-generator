@@ -1882,7 +1882,9 @@ def history_everett():
 def light_lab_art(scene):
     _light_lab_admin_email()
     if scene not in {"opening", "welcome", "complete", "guides",
-                     "thea", "mateo", "everett", "bonnie", "rowdy", "millie", "workshop"}:
+                     "thea", "mateo", "everett", "bonnie", "rowdy", "millie", "workshop",
+                     "gospel-eden", "gospel-fall", "gospel-cup", "gospel-cross",
+                     "gospel-risen", "gospel-gift", "gospel-embrace"}:
         abort(404)
     artwork = Path(__file__).resolve().parents[1] / "content" / "light_lab" / f"{scene}.webp"
     return _light_lab_response(send_file(artwork, mimetype="image/webp"))

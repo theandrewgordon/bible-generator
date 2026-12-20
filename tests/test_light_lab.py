@@ -74,7 +74,7 @@ def test_admin_can_see_private_game_with_noindex_and_inline_assets(client):
     response = client.get("/labs/light-lab")
     assert response.status_code == 200
     assert b"Light Lab" in response.data
-    assert b"Choose your adventure" in response.data
+    assert b"Know the Word" in response.data
     assert b"Choose learner or team" in response.data
     assert b"Fourteen" in response.data
     assert b"noindex" in response.data
@@ -162,7 +162,9 @@ def test_private_learning_cards_and_artwork(client, monkeypatch, email, authoriz
                 assert b"Perseverance" not in response.data
 
     for scene in ("opening", "welcome", "guides", "complete",
-                  "thea", "mateo", "everett", "bonnie", "rowdy", "millie", "workshop"):
+                  "thea", "mateo", "everett", "bonnie", "rowdy", "millie", "workshop",
+                  "gospel-eden", "gospel-fall", "gospel-cup", "gospel-cross",
+                  "gospel-risen", "gospel-gift", "gospel-embrace"):
         with client.get(f"/labs/light-lab/{scene}.webp") as image:
             assert image.status_code == (200 if visible else 404)
             if visible:
@@ -286,26 +288,46 @@ def test_guided_practice_and_optional_songs(client):
 
         initial_state = client.get(path + "/state").json["state"]
         page.evaluate("() => { window.speechSynthesis.speak = voice => { window.gospelReading = voice.text } }")
-        assert [label.strip() for label in page.locator(".launch button").all_inner_texts()[:2]] == ["The Gospel", "Choose your adventure"]
+        assert [label.strip() for label in page.locator(".launch button").all_inner_texts()] == ["Know the Gospel", "Know the Word", "Family Focus"]
+        page.click(".launch [data-view=family]")
+        assert "Psalm 119:105" in page.inner_text("#family-reading")
+        page.select_option("#family-ref", "Galatians 6:9")
+        assert "Galatians 6:9" in page.inner_text("#family-reading")
+        assert page.locator("#family-reading li").count() >= 2
+        page.click(".focus [data-view=home]")
         page.click(".launch [data-view=gospel]")
-        assert "John 3:16" in page.inner_text(".gospel cite")
+        assert "Genesis 1:31" in page.text_content(".gospel cite")
         page.click(".gospel [data-view=home]")
+        page.click(".launch [data-view=family]")
         page.click("header [data-view=gospel]")
         click("gospel-next")
         click("gospel-back")
-        for index, ref in enumerate(("John 3:16", "Romans 3:23", "Romans 5:8",
+        for index, ref in enumerate(("Genesis 1:31", "Romans 5:12", "Romans 3:23", "Romans 5:8",
                                      "1 Corinthians 15:4", "Ephesians 2:8", "Mark 1:15")):
             if index:
                 click("gospel-next")
-            assert page.inner_text(".gospel cite") == ref + " · NLT"
+            assert page.locator(".gospel .steps button").count() == 7
+            assert page.locator(".gospel [aria-current=step]").get_attribute("data-value") == str(index)
+            assert page.inner_text(".gospel cite").casefold() == (ref + " · NLT").casefold()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             click("gospel-listen")
-            assert page.inner_text(".gospel .scripture-sheet p") in page.evaluate("window.gospelReading")
+            assert page.inner_text(".gospel blockquote") in page.evaluate("window.gospelReading")
             assert "Computer-generated" in page.inner_text("#gospel-status")
-            click("gospel-listen")
+            click("gospel-family")
+            assert page.inner_text("[data-action=gospel-listen]") == "Listen"
+            assert page.locator("dialog[open]").is_visible()
+            assert page.inner_text("#gospel-title") == page.inner_text("dialog h3")
+            assert "/gospel-" in page.locator(".gospel img").get_attribute("src")
+            assert page.locator("dialog input, dialog textarea").count() == 0
+            page.click("dialog button")
+            assert not page.locator("dialog").is_visible()
         assert "trusted grown-up" in page.inner_text(".gospel-family")
+        page.locator(".steps button").nth(2).click()
+        assert "My brother did it!" in page.inner_text(".gospel article")
+        page.locator(".steps button").last.click()
+        assert "I broke it. I’m sorry I blamed my brother." in page.inner_text(".gospel article")
         page.get_by_role("button", name="Read again").click()
-        assert "John 3:16" in page.inner_text(".gospel cite")
+        assert "Genesis 1:31" in page.text_content(".gospel cite")
         page.click(".gospel [data-view=home]")
         assert client.get(path + "/state").json["state"] == initial_state
 
@@ -354,10 +376,13 @@ def test_guided_practice_and_optional_songs(client):
         with page.expect_response(lambda r: r.request.method == "POST" and '"step":1' in r.request.post_data):
             page.click("#advance")
         page.reload()
-        page.wait_for_selector(".launch .resume")
+        page.wait_for_selector(".resume")
+        page.click(".launch [data-view=family]")
+        assert verse in page.inner_text("#family-reading")
+        page.click(".focus [data-view=home]")
         for width, height in [(1280, 720), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
-            assert page.locator(".launch button").evaluate_all(
+            assert page.locator(".launch button, .resume").evaluate_all(
                 "buttons => buttons.every(b => b.getBoundingClientRect().bottom <= innerHeight && b.getBoundingClientRect().right <= innerWidth)"
             )
         click("resume")

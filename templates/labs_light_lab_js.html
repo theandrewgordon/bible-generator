@@ -163,7 +163,7 @@
     return '<span class="portrait '+name+'"><img src="/labs/light-lab/'+name+'.webp" alt=""></span>';
   }
   function guidePicker(){
-    return '<section class="panel topic-intro"><div class="panel-inner"><h2>Choose your adventure</h2>'+
+    return '<section class="panel topic-intro"><div class="panel-inner"><h2>Know the Word</h2>'+
       '<p class="lead">Pick a topic to explore God’s Word with a guide.</p>'+
       '<button class="btn secondary smallbtn" data-action="choose-mode">Choose learner or team</button></div></section>'+
       '<div class="partners">'+guides.map(({name,topics},i)=>
@@ -178,57 +178,132 @@
   function landing(){
     const count=allMasteredIds().length, fraction=Math.min(1,count/Math.max(1,state.goal));
     const saved=savedAdventure();
-    const resume=saved ? '<button class="resume" data-action="resume">Continue practicing →</button>' : '';
     const caption=saved ? h(playerName(saved.pid))+' · '+h(findVerse(saved.vid).reference) : 'Choose a guide, memorize Scripture, and watch the lab grow brighter.';
     const lights=[ [49,76],[40,79],[58,79],[17.5,27],[82,27],[11.5,27],[88,27],[97,80],[8,18],[92,18],[4,45],[96,45] ];
     const glow=lights.map(([x,y],i)=>'<i style="left:'+x+'%;top:'+y+'%;opacity:'+Math.min(1,Math.max(0,fraction*lights.length-i))+'"></i>').join('');
     return '<section class="welcome"><h1 class="visually-hidden">Light Lab · Discovering the Light of God’s Word</h1>'+
       '<div class="scene-frame"><div role="img" aria-label="Six guides gather around the open Bible in the laboratory" class="scene '+(fraction===1?'complete':'')+'" style="--brightness:'+(.88+fraction*.12)+'">'+(fraction===1?'':glow)+'</div></div>'+
       '<div class="paper"><blockquote>'+h(psalm)+'</blockquote><cite>Psalm 119:105 · NLT</cite>'+
-      '<div class="launch"><button data-view="gospel">The Gospel</button>'+
-      '<button data-action="begin"><span aria-hidden="true"></span> Choose your adventure</button>'+resume+'</div>'+
-      '<p>'+caption+'</p></div></section>';
+      `<div class="launch">
+        <button data-view="gospel"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.5 2h5v5H20v5h-5.5v10h-5V12H4V7h5.5z"/></svg>Know the Gospel</button>
+        <button data-action="begin"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>Know the Word</button>
+        <button data-view="family"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="7" r="3"/><circle cx="18" cy="7" r="3"/><circle cx="12" cy="13" r="2.5"/><path d="M1 19v-3a5 5 0 0 1 6-5M23 19v-3a5 5 0 0 0-6-5M8 21a4 4 0 0 1 8 0"/></svg>Family Focus</button>
+      </div>
+      ${saved?`<button class="resume" data-action="resume">Continue practicing → <small>${caption}</small></button>`:`<p>${caption}</p>`}</div></section>`;
   }
   // Reading the Gospel is independent of saved lessons, scores and mastery.
   const gospel=[
-    {guide:5,title:'God loves you',ref:'John 3:16',
-      text:'“For this is how God loved the world: He gave his one and only Son, so that everyone who believes in him will not perish but have eternal life.',
-      message:'Gospel means “good news.” The good news begins with God’s love for you. He sent his Son, Jesus, so we can live with him forever.'},
-    {guide:0,title:'We all need forgiveness',ref:'Romans 3:23',
+    {scene:'gospel-eden',alt:'Deer beside a river in the Garden of Eden.',
+      title:'God Made a Good World',ref:'Genesis 1:31',
+      text:'Then God looked over all he had made, and he saw that it was very good! And evening passed and morning came, marking the sixth day.',
+      message:'God made the world, and everything in it was perfect. He made a man named Adam and his wife, Eve, and gave them a home in the Garden of Eden. They walked and talked with God and didn’t know wrong. God gave them complete freedom except for one rule: Do not eat from one tree.',
+      question:'What would you have loved to see in the Garden of Eden?',
+      discussion:'Read Genesis 2:8–9 and 2:16–17 together. What did God give Adam to enjoy? What did he tell Adam about one tree?',
+      icon:'M12 22V9M7 16C0 16 1 7 6 7C7 0 17 0 18 7C23 7 24 16 17 16ZM8 22H16M12 15L8 11M12 13L16 9'},
+    {scene:'gospel-fall',alt:'A serpent coils around an apple in the garden.',
+      title:'The World Broke',ref:'Romans 5:12',
+      text:'When Adam sinned, sin entered the world. Adam’s sin brought death, so death spread to everyone, for everyone sinned.',
+      message:'One day, while enjoying the perfect world God had made for them, Eve met a serpent who was an enemy of God. The serpent told Eve she would not die if she ate the fruit. Eve believed the lie. She and Adam ate the fruit God had told them not to eat. That one act of disobedience broke God’s perfect world. Sin entered the world, and we are all guilty of sin.',
+      question:'What did God say about the fruit? What did the serpent say?',
+      discussion:'Read Genesis 2:16–17 and 3:1–6 together. The apple in the picture is a symbol. Genesis doesn’t tell us what kind of fruit it was.',
+      icon:'M12 8C0 2 1 17 7 21Q9 23 12 21Q15 23 17 21C23 17 24 2 12 8ZM12 8Q12 1 19 2Q18 7 12 6M12 8L9 3'},
+    {scene:'gospel-cup',alt:'One mouse blames his brother for a broken cup.',
+      title:'We all need forgiveness',ref:'Romans 3:23',
       text:'For everyone has sinned; we all fall short of God’s glorious standard.',
-      message:'Sin means going our own way instead of God’s way. When we lie or hurt someone, we sin. Sin separates us from God. Every one of us needs his forgiveness.'},
-    {guide:4,title:'Jesus died for us',ref:'Romans 5:8',
+      message:'Imagine you knock over a cup by accident. It breaks. Then you say, “My brother did it!” Breaking the cup was an accident. Choosing to lie was a sin. We all disobey God, and sin separates us from him.',
+      question:'Which part was an accident? Which part was a choice?',
+      discussion:'Help your child name the harm done to the brother. Remind them that when someone else hurts them, that person’s choice is never their fault.',
+      icon:'M3 4H18V15Q18 20 13 20H8Q3 20 3 15ZM18 6H20Q24 6 22 11L18 14M10 4 8 9 13 11 10 16'},
+    {scene:'gospel-cross',alt:'Jesus with a cross on a distant hill.',
+      title:'Jesus died for us',ref:'Romans 5:8',
       text:'But God showed his great love for us by sending Christ to die for us while we were still sinners.',
-      message:'Jesus never sinned. He loved us so much that he gave his life on the cross for our sins. He took our place so we could be forgiven and brought back to God.'},
-    {guide:1,title:'Jesus is alive',ref:'1 Corinthians 15:4',
+      message:'Sin leads to death. We can’t take away our own sin. Jesus never sinned, yet he willingly took our place. He died on the cross for our sins so we could be forgiven and close to God again.',
+      question:'Did Jesus wait until we were good enough to love us?',
+      discussion:'Read Romans 5:8 again. Let your child point to the words that tell us when Jesus died for us.',
+      icon:'M9 2H15V8H21V13H15V22H9V13H3V8H9Z'},
+    {scene:'gospel-risen',alt:'The risen Jesus shows his disciples the scars on both hands.',
+      title:'Jesus is alive!',ref:'1 Corinthians 15:4',
       text:'He was buried, and he was raised from the dead on the third day, just as the Scriptures said.',
-      message:'After Jesus died, his friends laid him in a tomb. On the third day, God raised him from the dead. This is called the resurrection. Jesus defeated death and is alive today!'},
-    {guide:2,title:'God gives us a gift',ref:'Ephesians 2:8',
+      message:'Jesus’ friends laid his body in a tomb. On the third day, God raised Jesus from the dead. His friends saw him and talked with him! Coming back to life is called resurrection. Jesus lives forever!',
+      question:'What would you want to ask a friend who saw Jesus alive?',
+      discussion:'Read Luke 24:36–43 together. Notice what Jesus showed his friends and what he ate.',
+      icon:'M2 17H22M5 21H19M6 17A6 6 0 0 1 18 17M12 3V7M3 7 6 10M21 7 18 10M1 13 3 14M23 13 21 14'},
+    {scene:'gospel-gift',alt:'Jesus offers two wrapped gifts in a sunny courtyard.',
+      title:'God gives us a gift',ref:'Ephesians 2:8',
       text:'God saved you by his grace when you believed. And you can’t take credit for this; it is a gift from God.',
-      message:'Grace is God’s kindness that we haven’t earned. We can’t earn salvation by doing good things or memorizing Bible verses. We receive God’s gift by trusting Jesus.'},
-    {guide:3,title:'Turn to Jesus and believe',ref:'Mark 1:15',
+      message:'Can you earn a gift? God offers us forgiveness and life with him forever. We can’t earn it by being good or memorizing verses. God gives it freely because he loves us. That’s grace. We receive his gift by trusting Jesus.',
+      question:'Could you earn more of God’s love by winning a game?',
+      discussion:'Wrap a small object and offer it as a gift. Talk about the difference between receiving a present and being paid for a chore. Read Ephesians 2:8–9.',
+      icon:'M2 8H22V12H2ZM4 12V21H20V12M12 8V21M12 8C1 9 4 -4 12 8C20 -4 23 9 12 8'},
+    {scene:'gospel-embrace',alt:'Jesus hugs the gray mouse who brought him the broken cup.',
+      title:'Turn and trust Jesus',ref:'Mark 1:15',
       text:'“The time promised by God has come at last!” he announced. “The Kingdom of God is near! Repent of your sins and believe the Good News!”',
-      message:'Repent means to turn away from sin and turn to God. You can tell God what you’ve done wrong, ask him to forgive you, and trust Jesus, who died for you and rose again. Ask him to help you follow him each day.'}
+      message:'To repent means to turn away from sin and turn to God. You can trust Jesus to forgive you and lead you. Remember the cup? You can tell Jesus, “I broke it. I’m sorry I blamed my brother. Will you forgive me?”',
+      question:'What would you like to talk to God about?',
+      discussion:'If your child wants to pray, give them time to use their own words. If they already trust Jesus, talk about how the Holy Spirit helps us follow him each day. Read John 14:26.',
+      icon:'M19 21V12A6 6 0 0 0 13 6H3M8 1 3 6 8 11'}
   ];
   let gospelPage=0;
   function gospelHtml(){
-    const part=gospel[gospelPage],last=gospelPage===gospel.length-1;
-    return `<section class="panel lesson gospel" aria-labelledby="gospel-title"><div class="panel-inner">
-      <div class="gospel-heading">${portrait(part.guide)}<div>
-        <div>THE GOSPEL · ${gospelPage+1} of ${gospel.length} · ${guides[part.guide].name}</div>
-        <h2 id="gospel-title" tabindex="-1">${h(part.title)}</h2>
-      </div></div>
-      <div class="scripture-sheet"><p>${h(part.text)}</p><cite>${h(part.ref)} · NLT</cite></div>
-      <p class="gospel-message">${h(part.message)}</p>
-      ${last?'<p class="gospel-family">You can pray in your own words. If you have questions, ask a parent, a trusted grown-up, or a pastor to read the Gospel of John with you.</p>':''}
-      <div class="actions center">
-        ${gospelPage?'<button class="btn secondary" data-action="gospel-back">← Back</button>':''}
-        ${window.speechSynthesis&&window.SpeechSynthesisUtterance?'<button class="btn secondary" data-action="gospel-listen">Listen</button>':''}
-        ${last?'<button class="btn" data-view="home">Return home</button>':'<button class="btn" data-action="gospel-next">Next →</button>'}
+    const part=gospel[gospelPage], last=gospelPage===gospel.length-1;
+    const steps=gospel.map((page,i)=>`
+      <button data-action="gospel-page" data-value="${i}" aria-label="${h(page.title)}" title="${h(page.title)}" aria-current="${i===gospelPage?'step':'false'}">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${page.icon}"/></svg>
+      </button>`).join('');
+    return `<section class="gospel" aria-labelledby="gospel-heading">
+      <div class="eyebrow">The Gospel</div>
+      <h1 id="gospel-heading">The Good News About Jesus</h1>
+      <article>
+        <figure><img src="/labs/light-lab/${part.scene}.webp" alt="${h(part.alt)}"></figure>
+        <section>
+          <div class="row">
+            <small>Part ${gospelPage+1} of ${gospel.length}</small>
+            ${window.speechSynthesis&&window.SpeechSynthesisUtterance?'<button data-action="gospel-listen">Listen</button>':''}
+          </div>
+          <div role="status" id="gospel-status"></div>
+          <h2 id="gospel-title" tabindex="-1">${h(part.title)}</h2>
+          <p>${h(part.message)}</p>
+          <aside>
+            <div class="ref">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>
+              <cite>${h(part.ref)} · NLT</cite>
+            </div>
+            <blockquote>${h(part.text)}</blockquote>
+          </aside>
+          ${last?'<p class="gospel-family">You can pray in your own words. Ask a trusted grown-up to read the Bible and pray with you.</p>':''}
+        </section>
+      </article>
+      <nav aria-label="Story pages">
+        ${gospelPage?'<button class="back" data-action="gospel-back">← Back</button>':'<button class="back" data-view="home">← Home</button>'}
+        <div class="steps">${steps}</div>
+        ${last?'<button class="next" data-action="gospel-family">Talk together</button>':'<button class="next" data-action="gospel-next">Next →</button>'}
+      </nav>
+      <div class="story-links">
+        ${last?'<button data-view="gospel">Read again</button>':'<button data-action="gospel-family">For families</button>'}
+        ${gospelPage?'<button data-view="home">Return home</button>':''}
       </div>
-      <div class="lesson-progress" role="status" id="gospel-status"></div>
-      <div class="lesson-links"><button class="btn" data-view="${last?'gospel':'home'}">${last?'Read again':'Return home'}</button></div>
-    </div></section>`;
+      <dialog aria-labelledby="family-title">
+        <h2 id="family-title">Talk about it together</h2>
+        <p>Let your child tell the story in their own words. Give them time to wonder. It’s okay to stop and come back another day.</p>
+        <h3>${h(part.title)}</h3>
+        <p><strong>${h(part.question)}</strong></p>
+        <p>${h(part.discussion)}</p>
+        <h3>Try it at home</h3>
+        <p>Draw a tree, a piece of fruit, a cracked cup, a cross, a sunrise, a gift and a turning arrow. Point to each one and tell the story together. Open your Bible and read Romans 6:23. What is the gift, and who gives it?</p>
+        <details><summary>For grown-ups</summary>
+          <p>Let your child ask questions without asking them to prove what they believe. A prayer can express trust in Jesus. Saying certain words doesn’t earn salvation. This story collects no answers and awards no points.</p>
+          <p>Read the Romans Road together in Romans 3:23, 6:23, 5:8, 10:9 and 5:1.</p>
+          <p>More ideas for grown-ups on other sites</p>
+          <ul>
+            <li><a href="https://www.gotquestions.org/Romans-road-salvation.html" target="_blank" rel="noopener noreferrer">Romans Road</a></li>
+            <li><a href="https://www.namb.net/evangelism/3circles/" target="_blank" rel="noopener noreferrer">Three Circles</a></li>
+            <li><a href="https://www.cefonline.com/ministries/wordless-book/" target="_blank" rel="noopener noreferrer">The Wordless Book</a></li>
+            <li><a href="https://www.navigators.org/resource/one-verse-evangelism/" target="_blank" rel="noopener noreferrer">One-Verse Evangelism</a></li>
+          </ul>
+        </details>
+        <form method="dialog"><button class="next">Back to the story</button></form>
+      </dialog>
+    </section>`;
   }
   function listenToGospel(){
     const button=screenEl.querySelector('[data-action=gospel-listen]');
@@ -249,7 +324,7 @@
       button.textContent='Listen';status.textContent=message;
     }
     const spokenRef=part.ref.replace(/^1 /,'First ').replace(/(\d+):(\d+)/,'chapter $1, verse $2');
-    readVerse([part.title+'.',spokenRef+'.',part.text,guides[part.guide].name+' says,',part.message,screenEl.querySelector('.gospel-family')?.textContent].filter(Boolean).join(' '),
+    readVerse([part.title.replace(/([^!?.])$/,'$1.'),part.message,spokenRef+'.',part.text,screenEl.querySelector('.gospel-family')?.textContent].filter(Boolean).join(' '),
       ()=>finish(''),()=>finish('The voice couldn’t play. You can still read together.'));
   }
   function beginAdventure(){
@@ -411,18 +486,42 @@
       <a href="${h(song.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open ${song.service} in a new tab ↗</a>
     </details>`;
   }
-  function discussionHtml(){
-    const v=findVerse(discussionId);
-    if(!v)return versesHtml();
+  function familyFocusHtml(){
+    const saved=savedAdventure();
+    const current=saved?findVerse(saved.vid):null;
+    const options=guides.flatMap(({name,topics})=>topics.map(([topic,,refs])=>
+      `<optgroup label="${h(topic)} · ${name}">${refs.map(ref=>
+        `<option value="${h(ref)}">${h(topic)} · ${h(ref)}</option>`).join('')}</optgroup>`)).join('');
+    return `<section class="panel family focus"><div class="panel-inner">
+      <h2>Family Focus</h2>
+      <p>Read God’s Word together. Take turns sharing what you notice.</p>
+      <label for="family-ref">Choose a verse</label>
+      <select id="family-ref">
+        ${current?`<option value="">Currently practicing · ${h(current.reference)}</option>`:''}
+        ${options}
+      </select>
+      <div id="family-reading" aria-live="polite">${familyReading(current||familyPassage('Psalm 119:105'))}</div>
+      <button class="btn" data-view="home">Return home</button>
+    </div></section>`;
+  }
+  function familyPassage(ref){
+    return ref?{reference:nltLabel(ref),text:catalog.passages[ref]}:findVerse(savedAdventure()?.vid);
+  }
+  function familyReading(v){
     const key=starterKey(v);
     const questions=catalog.discussion[key] || [
       'Which words in this passage stand out to you? Why?',
       'What does this passage help us understand about God or how we live?',
       'How could our family put what we learned into practice this week?'
     ];
-    return '<section class="panel family"><div class="panel-inner"><span class="badge gold">Family discussion</span>'+
-      '<h2>'+h(v.reference)+'</h2><div class="verse-card"><p>'+h(v.text)+'</p></div>'+
-      '<h3>Talk together</h3><ol>'+questions.map(q=>'<li>'+h(q)+'</li>').join('')+'</ol>'+familySong(v)+
+    return '<div class="verse-card"><h3>'+h(v.reference)+'</h3><p>'+h(v.text)+'</p></div>'+
+      '<h3>Talk together</h3><ol>'+questions.map(q=>'<li>'+h(q)+'</li>').join('')+'</ol>'+familySong(v);
+  }
+  function discussionHtml(){
+    const v=findVerse(discussionId);
+    if(!v)return versesHtml();
+    return '<section class="panel family"><div class="panel-inner"><h2>Family discussion</h2>'+
+      familyReading(v)+
       '<button class="btn" data-view="'+discussionReturn+'">'+(discussionReturn==='verses'?'Back to library':'Back to verse')+'</button></div></section>';
   }
   function versesHtml(){
@@ -495,7 +594,7 @@
   }
   function helpHtml(){
     return header('Field Guide: How to Play','The path from first look to lasting recall. It is easy enough to begin right away and challenging enough to keep learning.')+
-    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Choose your adventure</h3><p>Each guide leads three Bible topics. Pick one to see suggested verses, or explore other passages. Each learner keeps a separate progress record.</p><h3>2 · Choose your learner or team</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Listen to the verse and repeat it aloud, fill in missing words, rebuild the verse, then write it from memory. Choose Mixed Practice for fourteen rotating activities.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
+    '<div class="grid two"><div class="panel"><div class="panel-inner"><h3>1 · Know the Word</h3><p>Each guide leads three Bible topics. Pick one to see suggested verses, or explore other passages. Each learner keeps a separate progress record.</p><h3>2 · Choose your learner or team</h3><p>Go solo or compete with another explorer. Take turns in Team Play at your own memory level.</p><h3>3 · Build Your Memory</h3><p>Listen to the verse and repeat it aloud, fill in missing words, rebuild the verse, then write it from memory. Choose Mixed Practice for fourteen rotating activities.</p></div></div><div class="panel"><div class="panel-inner"><h3>4 · Break the Challenge</h3><p>After six correct practices across at least four different activities, unlock forty-five-second challenges. Two successful challenges complete the verse.</p><h3>5 · Grow the Light</h3><p>Every newly mastered verse brightens the lab. The first verse never ends the quest. Add more passages to keep discovering.</p><h3>6 · Keep It Bright</h3><p>Mastered verses return at spaced review intervals. The memory log tracks your journey.</p></div></div></div><div class="actions"><button class="btn" data-action="choose-mode">▶ Begin a Mission</button><button class="btn ghost" data-view="home">Back to Lab</button></div>';
   }
   function verseChoose(){
     const pid=mode==='team'?teams[turn%2]:playerId;
@@ -935,7 +1034,7 @@
     const subject=view==='choose'||(activeVerse&&guide.refs.includes(starterKey(activeVerse)))?guide.topic:'Verse practice';
     document.getElementById('partner').innerHTML=['briefing','result','choose','warm'].includes(view)
       ? portrait(guide.index)+'<strong>'+guide.name+' · '+h(subject)+'</strong><span class="sky-motif" aria-hidden="true">✧　✦　✧</span>' : '';
-    const pages={gospel:gospelHtml,discussion:discussionHtml,home:landing,workshop,guides:guidePicker,mode:modeHtml,players:playersHtml,verses:versesHtml,form:verseForm,log:logHtml,history:historyHtml,help:helpHtml,choose:verseChoose,briefing:briefing,round:roundHtml,result:resultHtml};
+    const pages={family:familyFocusHtml,gospel:gospelHtml,discussion:discussionHtml,home:landing,workshop,guides:guidePicker,mode:modeHtml,players:playersHtml,verses:versesHtml,form:verseForm,log:logHtml,history:historyHtml,help:helpHtml,choose:verseChoose,briefing:briefing,round:roundHtml,result:resultHtml};
     if(view==='warm')warmHtml();
     else screenEl.innerHTML=(pages[view]||landing)();
     if(view==='warm' && screenEl.getBoundingClientRect().bottom>innerHeight)screenEl.scrollIntoView({block:'start'});
@@ -968,6 +1067,13 @@
     }
     if(action==='nlt'){openStarter(Number(value));return;}
     if(action==='gospel-listen'){listenToGospel();return;}
+    if(action==='gospel-family'){
+      if(screenEl.querySelector('[data-action=gospel-listen][data-playing]'))listenToGospel();
+      screenEl.querySelector('dialog').showModal();return;
+    }
+    if(action==='gospel-page'){
+      gospelPage=Number(value);setView('gospel');return;
+    }
     if(action==='gospel-next'||action==='gospel-back'){
       gospelPage=Math.max(0,Math.min(gospel.length-1,gospelPage+(action==='gospel-next'?1:-1)));
       setView('gospel');return;
@@ -1056,6 +1162,10 @@
     handle(el.dataset.action,el.dataset.value);
   });
   document.addEventListener('change',function(e){
+    if(e.target.id==='family-ref'){
+      document.getElementById('family-reading').innerHTML=familyReading(familyPassage(e.target.value));
+      return;
+    }
     if(['library-player','log-player'].includes(e.target.id)){playerId=e.target.value;render();}
   });
   document.addEventListener('submit',function(e){

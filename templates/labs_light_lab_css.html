@@ -37,9 +37,20 @@ body:before{display:none}
 .paper cite:before,.paper cite:after{content:'✦';color:#a36c17;margin:0 14px}
 .paper p{margin:14px auto 0;font:italic clamp(1rem,1.55vw,1.4rem) Georgia,serif;text-wrap:balance}
 .launch{display:flex;justify-content:center;flex-wrap:wrap;gap:14px}
-.launch button{font:bold clamp(1.22rem,2.6vw,2.1rem) Georgia,serif;border-radius:50px;padding:.43em 1.45em;color:#111d32;border:4px double #92500b;background:linear-gradient(#ffda68,#fff09a 38%,#ffbd25);box-shadow:inset 0 0 0 2px #fff2a5,0 4px 0 #9b5b17,0 6px 10px #77470460}
+.launch button{display:flex;align-items:center;justify-content:center;gap:.38em;font:bold clamp(1.1rem,2.2vw,2rem) Georgia,serif;border-radius:50px;padding:.48em .95em;color:#111d32;border:4px double #92500b;background:linear-gradient(#ffda68,#fff09a 38%,#ffbd25);box-shadow:inset 0 0 0 2px #fff2a5,0 4px 0 #9b5b17,0 6px 10px #77470460}
 .launch [data-view=gospel]{background:linear-gradient(#b9e7ff,#e2f6ff 38%,#80caf6)}
-.launch .resume{background:linear-gradient(#037476,#003d43);color:#fff3d4}
+.launch [data-view=family]{background:linear-gradient(#a9edce,#dbffea 38%,#76d1ac)}
+.launch svg{width:1.06em;height:1.06em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.paper .resume{margin:10px auto 0;background:#075352;color:#fff5d5;font:bold 1.05rem Georgia,serif;min-height:44px;padding:5px 16px;border:2px solid #a96b16;border-radius:26px}
+.resume small{font:normal .95rem system-ui,sans-serif}
+.paper .resume:hover{text-decoration:underline}
+[data-page=family] .workshop-room .main-wrap{padding-top:24px}
+[data-page=family] .save-status:not(.error){display:none}
+.focus label{display:block;font-weight:bold;margin:16px 0 6px}
+.focus select{width:100%;font-size:1.1rem;min-height:48px}
+.family .verse-card{margin-top:18px;padding:16px}
+.family .verse-card h3{margin:0 0 8px}
+.family .verse-card p{margin:0;font:bold clamp(1.25rem,2vw,1.65rem)/1.4 Georgia,serif}
 .launch button:hover,.partners button:hover{filter:brightness(1.08);transform:translateY(-2px)}
 button:focus-visible{outline:4px solid #459ee7;outline-offset:3px}
 .partners{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
@@ -54,7 +65,8 @@ button:focus-visible{outline:4px solid #459ee7;outline-offset:3px}
   .topbar{justify-content:center;padding:7px 10px}
   .top-actions{justify-content:center;width:100%;margin:0;gap:0}
   .toplink{font-size:.91rem;padding:5px 8px}
-  .launch{flex-direction:column;align-items:center}
+  .launch{flex-direction:column;align-items:center;gap:10px}
+  .resume small{display:block}
   .launch button{width:min(100%,360px);font-size:clamp(1rem,5vw,1.4rem);padding-inline:.5em;min-height:44px}
   .paper{padding:24px 12px}
   .paper blockquote{font-size:1.45rem}
@@ -79,24 +91,29 @@ button:focus-visible{outline:4px solid #459ee7;outline-offset:3px}
   .paper{padding:10px 12px}
   .paper blockquote{font-size:clamp(1.15rem,min(2.35vw,3.6svh),1.9rem)}
   .paper cite{margin:5px auto 10px;font-size:clamp(1rem,2.4svh,1.25rem)}
-  .launch button{font-size:clamp(1.1rem,3svh,1.5rem);min-height:44px}
+  .launch button{font-size:clamp(1rem,min(2.2vw,3svh),1.5rem);min-height:44px}
   .paper p{margin-top:10px;font-size:1rem}
 }
 @media(max-aspect-ratio:3/4){
   .scene-frame{flex:none;height:min(56.28vw,788px)}
   [data-page=home] .paper{flex:auto}
 }
+@media(max-width:700px) and (max-height:710px){
+  [data-page=home] .scene-frame{height:min(56.28vw,27svh)}
+  [data-page=home] .paper{padding:7px 10px}
+  .paper .resume{font-size:.95rem}
+  .resume small{font-size:.82rem}
+}
 @media(max-height:500px) and (orientation:landscape){
   [data-page=home] .welcome{flex-direction:row}
   .scene-frame{flex:1}
   [data-page=home] .paper{flex:0 0 44%;min-width:290px}
   .launch{gap:8px;flex-direction:row}
-  .launch button{width:auto;min-width:0;font-size:1rem;padding:6px}
+  .launch button{width:100%;min-width:0;font-size:1rem;padding:4px}
   .paper p{font-size:.9rem}
   .paper blockquote{font-size:1rem}
   .paper{padding:6px}
 }
-[data-page=home] .launch span{display:inline-block;border:.34em solid transparent;border-left:.57em solid currentColor;border-right:0;margin-right:.2em}
 [data-page=round] .answer-options .choice{background:linear-gradient(#fff3bf,#ffcf5c);color:#142d41;font-weight:bold;border:2px solid #b57820}
 [data-page=round] .answer-options .choice:hover{background:#ffef9a;box-shadow:0 0 10px #f7b32a}
 @media(max-width:700px){
@@ -300,19 +317,70 @@ button:focus-visible{outline:4px solid #459ee7;outline-offset:3px}
   .partners .card{padding:12px;gap:7px}
 }
 
-[data-page=gospel] .workshop-room .main-wrap{padding-top:clamp(16px,6vh,84px)}
+
+/* Gospel story and family reading guide */
+@font-face{font-family:GospelSerif;src:url('/static/learning-home/paint/fraunces.woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:GospelSans;src:url('/static/learning-home/paint/nunito.woff2');font-weight:100 900;font-display:swap}
+[data-page=gospel] .workshop-room .main-wrap{padding:24px 3% 32px;max-width:1190px;width:100%}
 [data-page=gospel] .save-status:not(.error){display:none}
-.gospel{max-width:840px;margin:auto}
-.gospel-heading{display:flex;align-items:center;justify-content:center;gap:1rem;padding:8px 0 18px;color:#ffdc86;font:700 .9rem/1.4 system-ui,sans-serif}
-.gospel-heading .portrait{width:clamp(64px,8vw,94px);margin:0}
-.gospel-heading h2{margin:4px 0 0;color:#fff5d2;line-height:1.1;font-size:clamp(1.48rem,3vw,2.25rem)}
-.gospel .scripture-sheet p{font-size:clamp(1.24rem,2vw,1.78rem)}
-.gospel cite{display:block;margin-top:12px;color:#155451;font:bold 1.1rem Georgia,serif}
-.gospel-message,.gospel-family{max-width:58ch;margin:16px auto 0;padding:0 8px;font:1.2rem/1.45 Georgia,serif;color:#fff8e7}
-.gospel-family{font:1rem/1.45 system-ui,sans-serif;color:#ffdf91}
-@media(max-width:560px){
-  .gospel-heading{font-size:.76rem;gap:12px}
-  .gospel-message{font-size:1.08rem}
-  .gospel .actions{gap:8px}
-  .gospel .actions button{font-size:1rem;padding:10px}
-}
+.gospel{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;font:600 17px GospelSans,sans-serif;color:#102f43}
+.gospel .story-links{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px;color:#fff3d7;background:#072639f0;border-radius:20px}
+.gospel .gospel-family{color:#085951;font-size:17px;font-weight:800}
+.gospel cite{font-style:normal}
+.gospel #gospel-status:empty{display:none}
+.gospel #gospel-status:not(:empty){color:#075954;font-size:15px}
+.gospel dialog{margin:auto;font-family:GospelSans,sans-serif}
+
+.gospel nav, .gospel .steps, .gospel .row, .gospel button{display:flex;align-items:center;justify-content:center}
+.gospel button{font:800 16px GospelSans,sans-serif;cursor:pointer;border:0;color:inherit;background:none;gap:8px;border-radius:32px;min-height:44px;padding:7px 16px}
+.gospel button:hover{filter:brightness(1.1);text-decoration:underline}
+.gospel button:focus-visible, .gospel a:focus-visible{outline:4px solid #2c9def;outline-offset:3px}
+.gospel .back{border:1px solid #ffeeaf80}
+.gospel h1, .gospel h2, .gospel h3, .gospel p, .gospel figure, .gospel blockquote{margin:0}
+.gospel h1{font:750 clamp(32px,4vw,56px)/1.1 GospelSerif,Georgia,serif;text-align:center;color:#fff1cd;text-shadow:0 3px 12px #001224;margin:7px 0 22px}
+.gospel .eyebrow, .gospel .ref, .gospel small{font:900 13px GospelSans,sans-serif;letter-spacing:2px;text-transform:uppercase}
+.gospel .eyebrow{color:#ffdf87;display:flex;align-items:center;gap:15px}
+.gospel .eyebrow:before, .gospel .eyebrow:after{content:'';width:60px;height:1px;background:#efbf62}
+.gospel article, .gospel dialog{background:linear-gradient(#fff9ecca,#fff9ecca),url(/static/learning-home/paint/paper.webp) center/cover;border:5px double #b47c25;border-radius:24px;box-shadow:0 8px 0 #754217,0 20px 48px #02091599;overflow:hidden}
+.gospel article{width:min(1080px,100%);display:grid;grid-template-columns:39% 61%}
+.gospel figure{position:relative;align-self:center;aspect-ratio:4/5;width:100%;border-right:4px double #be8732}
+.gospel img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.gospel section{padding:30px 6%;display:flex;flex-direction:column;justify-content:center;gap:15px}
+.gospel .row, .gospel nav{justify-content:space-between}
+.gospel .row{color:#075954}
+.gospel .row button{background:#d6effa;border:1px solid #7db5cd;color:#103d58}
+.gospel svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+.gospel h2{font:750 clamp(29px,3vw,41px)/1.08 GospelSerif,Georgia,serif;letter-spacing:-.8px;outline:none}
+.gospel p{font-size:clamp(18px,1.5vw,21px);line-height:1.45}
+.gospel aside{padding:17px 21px;background:linear-gradient(115deg,#fffefa,#fff2c9);border-radius:14px;border:1px solid #d9ac50;box-shadow:inset 0 0 12px #dfac5022}
+.gospel .ref{display:flex;align-items:center;gap:9px;letter-spacing:.7px;color:#795014;margin-bottom:8px;font-size:14px}
+.gospel blockquote{font:550 clamp(18px,1.55vw,22px)/1.4 GospelSerif,Georgia,serif;color:#12394c}
+.gospel nav{width:min(1080px,100%);margin-top:32px;color:#fff3d7;gap:12px;background:#042339ec;padding:12px 16px;border-radius:44px;border:1px solid #c99e5c}
+.gospel .next{color:#122e3d;background:linear-gradient(#fff2a2,#ffc54c);border:3px double #915813;min-width:128px;font-size:18px}
+.gospel .steps{gap:clamp(6px,1.5vw,28px);position:relative}
+.gospel .steps:before{content:'';position:absolute;left:20px;right:20px;height:2px;background:#b59154}
+.gospel .steps button{position:relative;padding:0;width:46px;height:46px;border:1px solid #dfbf76;background:#103653;color:#ffdf92}
+.gospel .steps svg{width:26px;height:26px}
+.gospel .steps [aria-current=step]{background:#ffdf82;color:#06283d;box-shadow:0 0 17px #ffcb59aa;border:3px double #9a5a0b}
+.gospel dialog{color:inherit;width:min(600px,93vw);overflow:auto;padding:28px}
+.gospel dialog::backdrop{background:#001327ce}
+.gospel dialog p, .gospel dialog li{font-size:17px;line-height:1.5;margin:12px 0}
+.gospel dialog button{margin:18px auto 0}
+.gospel dialog a{color:#075954}
+.gospel summary{cursor:pointer;font-weight:900}
+.gospel h3{font:750 23px GospelSerif,Georgia,serif;margin-top:20px}
+@media(max-width:820px){
+.gospel article{grid-template-columns:1fr;max-width:580px}
+.gospel figure{width:min(100%,32svh);justify-self:center;border:2px solid #ac792b;border-radius:12px;overflow:hidden;margin-top:14px}
+.gospel section{padding:17px;gap:12px}
+.gospel nav{flex-wrap:wrap;max-width:580px;border-radius:22px;padding:13px;margin-top:24px}
+.gospel .steps{order:-1;width:100%;justify-content:space-between;gap:2px}
+.gospel .steps button{width:min(10vw,40px);height:min(10vw,40px);min-height:32px}
+.gospel .steps svg{width:22px}
+.gospel small{font-size:11px}
+.gospel button{font-size:15px;padding:6px 12px}
+.gospel h1{font-size:clamp(22px,6.1vw,36px);margin-bottom:16px}
+.gospel .eyebrow{font-size:11px}
+.gospel aside{padding:14px}
+.gospel .ref{font-size:12px}
+.gospel .next{min-width:108px;font-size:16px}}
