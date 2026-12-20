@@ -522,3 +522,17 @@ body.live-body {
     display: none;
   }
 }
+
+/* Keep a six-person artist reveal in two balanced rows on a living-room display. */
+@media (min-width: 900px) {
+  .live-body .live-shell .tv .live-grid:has(> :nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .live-body .live-shell .tv .live-grid:has(> :nth-child(5)) canvas {
+    width: min(100%, 19vh);
+    margin: 4px auto;
+  }
+  .live-body .tv .live-card:has(.live-grid) h2 {
+    font-size: 3.5vh;
+  }
+}
