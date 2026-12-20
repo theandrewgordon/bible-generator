@@ -1426,7 +1426,7 @@ export function useVolcanoEngine({
     setScreen("podium");
   }, [onRoutineSaved, ytPlayerRef]);
 
-  const enableCameraPreview = useCallback(async () => {
+  const enableCameraPreview = useCallback(async (menuId) => {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setRecoveryError({
@@ -1441,6 +1441,10 @@ export function useVolcanoEngine({
           video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false
         });
+        if(!videoRef.current||(typeof menuId==="number"&&menuId!==gameRef.current.menuId)){
+          stream.getTracks().forEach(t=>t.stop());
+          return false;
+        }
         const video = videoRef.current;
         video.setAttribute("playsinline", "true");
         video.muted = true;
@@ -1449,6 +1453,7 @@ export function useVolcanoEngine({
         if (video.readyState < 2) {
           await new Promise((res) => video.addEventListener("loadeddata", res, { once: true }));
         }
+        if(typeof menuId==="number"&&menuId!==gameRef.current.menuId)return false;
         gameRef.current.cameraReady = true;
         gameRef.current.fresh=performance.now();
       }
@@ -1456,6 +1461,11 @@ export function useVolcanoEngine({
       setRecoveryError(null);
       return true;
     } catch (err) {
+      if(typeof menuId==="number"&&menuId!==gameRef.current.menuId)return false;
+      if(videoRef.current?.srcObject){
+        videoRef.current.srcObject.getTracks().forEach(t=>t.stop());
+        videoRef.current.srcObject=null;
+      }
       setRecoveryError({
         kind: "camera",
         title: "Camera Permission Needed",
@@ -1465,10 +1475,28 @@ export function useVolcanoEngine({
     }
   }, [videoRef]);
 
+  const openMenu=useCallback(async()=>{
+    const g=gameRef.current;
+    if(g.inMenu||g.isPlaying)return;
+    g.inMenu=true;
+    g.menuId=(g.menuId||0)+1;
+    const id=g.menuId;
+    g.menuFrame=null;
+    setScreen("picker");
+    // Unlock sound on the initial tap, before browser permission or gestures.
+    void Promise.resolve(soundRef.current.ensureContext()).catch(()=>{});
+    if(!await enableCameraPreview(id)&&id===g.menuId){
+      g.inMenu=false;
+      setScreen("lobby");
+    }
+  },[enableCameraPreview]);
+
   const startingRef = useRef(false);
-  const startGame = useCallback(async (overrides,lanes=[]) => {
+  const startGame = useCallback(async (overrides,lanes=[],calibration) => {
     if (lifecycleRef.current.phase !== "lobby" || startingRef.current) return;
     startingRef.current = true;
+    gameRef.current.inMenu=false;
+    gameRef.current.menuFrame=null;
     if (overrides) settingsRef.current = { ...settingsRef.current, ...overrides };
     if(overrides?.remix?.flight && overrides.remix.index!==patrolIndex && settingsRef.current.adventureVoice){
       const list=overrides.remix.marathon?worlds:[worlds[overrides.remix.index-3]];
@@ -1522,7 +1550,7 @@ export function useVolcanoEngine({
       const game=gameRef.current;
       game.practiceMs=0;game.practiceFrame=null;game.demoComplete=null;game.demo=false;game.skipLesson=false;teach(false);guide("");
       game.fitStart=0; game.pairSince=null; game.lastGoodFit=0;
-      const returning=lanes.map(i=>game.players[i].body);
+      const returning=calibration??lanes.map(i=>game.players[i].body);
       game.players.forEach((p,i)=>{p.samples=[];p.smoothedLandmarks={};p.body=returning[i]||null;});
       game.returning=[];
       playerTrackerRef.current.reset(settingsRef.current.numPlayers,performance.now());
@@ -1588,6 +1616,9 @@ export function useVolcanoEngine({
     const g = gameRef.current;
     g.fit?.(false);
     g.fit=null;
+    g.inMenu=false;
+    g.menuFrame=null;
+    g.menuId=(g.menuId||0)+1;
     g.blastLearned=false;
     g.cameraReady=false;
     videoRef.current?.srcObject?.getTracks().forEach(t=>t.stop());
@@ -1637,7 +1668,7 @@ export function useVolcanoEngine({
         }else if(!clockRef.current.isPaused)pauseGame("tracking");
         if(life.pauseReason==="tracking")setFinding("camera");
       }
-      if (g.cameraReady && performance.now()-g.fresh>2800 && (g.fit || settingsRef.current.isRecording || (g.isPlaying && video?.srcObject?.active===false))) {
+      if (g.cameraReady && performance.now()-g.fresh>2800 && (g.inMenu || g.fit || settingsRef.current.isRecording || (g.isPlaying && video?.srcObject?.active===false))) {
         quitToLobby();
         setRecoveryError({kind:"camera", title:"Camera stopped",message:"Reconnect your camera, then tap Play again."});
       }
@@ -1773,6 +1804,10 @@ export function useVolcanoEngine({
 
         const allTrackable = [...EXTRA_LANDMARKS, ...ALL_LIMBS];
 
+        if(g.inMenu&&video.currentTime===g.lastVideoTime){
+          rafId=requestAnimationFrame(renderLoop);
+          return;
+        }
         if (g.poseLandmarker && video.currentTime !== g.lastVideoTime) {
           g.lastVideoTime = video.currentTime;
           const nowMs = performance.now();
@@ -1793,6 +1828,11 @@ export function useVolcanoEngine({
             lm,
             ...getMirroredTorsoCentroid(lm)
           }));
+          if(g.inMenu){
+            g.menuFrame={ms:nowMs,w,h,people:detectedItems.slice().sort((a,b)=>a.cx-b.cx)};
+            rafId=requestAnimationFrame(renderLoop);
+            return;
+          }
           const setup=g.fit&&!g.demo&&numPlayers===1
             ?readyPlayers(detectedItems,w,h,g.relaxed):null;
           if(setup?.pair && settingsRef.current.autoPair){
@@ -2469,6 +2509,12 @@ export function useVolcanoEngine({
     aiReady, fitting, guidance,lesson,skipLesson:()=>{gameRef.current.skipLesson=true;}, teamEnergy, finale, setRecoveryError,
     relaxFit: () => { gameRef.current.relaxed=true; },
     finding, resumeHold,soloHold,
+    openMenu,
+    readMenuFrame:()=>{
+      const g=gameRef.current;
+      return g.inMenu&&g.cameraReady&&performance.now()-g.menuFrame?.ms<220?g.menuFrame:null;
+    },
+    menuChime:move=>soundRef.current.playHitChime(move==="pick"||move==="pair",move==="back"?.8:1.1),
     returningPlayers:()=>{
       const g=gameRef.current;
       return g.cameraReady&&performance.now()-g.fresh<200&&performance.now()-g.lanesSince>=450?g.returning||[]:[];
@@ -2476,7 +2522,7 @@ export function useVolcanoEngine({
     voteSignal: () => {
       const g=gameRef.current;
       if(!g.cameraReady||performance.now()-g.fresh>200||g.identityAmbiguous)return -1;
-      return replaySignal(g.players,canvasRef.current.width,canvasRef.current.height);
+      return replaySignal(g.players,canvasRef.current.width,canvasRef.current.height,true);
     },
     cameraPreview,
     framingStatus,

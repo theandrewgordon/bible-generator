@@ -34,7 +34,7 @@ export function inFrame(poses,count,ambiguous){
 
 // At results, each person can reach from their own position. A victory pose,
 // crossing arms or conflicting votes don't choose a game.
-export function replaySignal(players,w,h){
+export function replaySignal(players,w,h,menu=false){
   const votes=[];
   let lowered=false;
   for(const {smoothedLandmarks:l} of players){
@@ -43,9 +43,14 @@ export function replaySignal(players,w,h){
     const y=(a.y+b.y)/2,x=(a.x+b.x)/2;
     const offset=Math.max(.035*w,Math.abs(a.x-b.x)*.3);
     const hands=[left,right].filter(p=>p?.visible);
-    if(hands.length===2&&hands.every(p=>p.y>y+.025*h))lowered=true;
+    const down=(hand,elbow)=>hand?.visible?hand.y>y+.025*h:elbow?.visible&&elbow.y>y+.065*h;
+    if(down(left,l.left_elbow)&&down(right,l.right_elbow))lowered=true;
     const high=hands.filter(hand=>hand.y<=y-.045*h);
-    if(high.length===2)return -1;
+    if(high.length===2){
+      if(!menu)return -1;
+      votes.push(2);
+      continue;
+    }
     if(high.length){
       const dx=high[0].x-x;
       if(Math.abs(dx)<offset)return -1;
@@ -58,11 +63,11 @@ export function replaySignal(players,w,h){
 
 export function updateVote(state,signal,now){
   if(signal==="ready")state.armed=true;
-  const side=state.armed&&(signal===0||signal===1)?signal:-1;
+  const side=state.armed&&(signal===0||signal===1||signal===2)?signal:-1;
   if(side!==state.side||now-state.last>250)state.since=now;
   state.last=now;
   state.side=side;
-  return {side,split:signal==="split",pct:side<0?0:Math.min(100,(now-state.since)/12),armed:!!state.armed};
+  return {side,split:signal==="split",pct:side<0?0:Math.min(100,(now-state.since)/(side===2?16:12)),armed:!!state.armed};
 }
 
 // Only a deliberate down-then-up sequence can release a manual pause.

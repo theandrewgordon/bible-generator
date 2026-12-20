@@ -6,7 +6,8 @@ const {build}=require("esbuild");
 const assert=require("node:assert/strict");
 const path=require("node:path");
 async function run(name){
-  const duo=["duo","left","right","split"].includes(name);
+  const duo=["duo","left","right","split","menu-duo"].includes(name);
+  const menu=name.startsWith("menu");
   const dance=name==="dance";
   const {pose}=await import("./testPose.js");
   const bundle=await build({
@@ -17,7 +18,7 @@ async function run(name){
       b.onLoad({filter:/.*/,namespace:"fake"},({path})=>({contents:path.endsWith("?url")?"export default ''":
         path.endsWith("SoundEngine")?`export class SoundEngine {
           constructor(){return new Proxy(this,{get:(s,k)=>k==="currentTime"?performance.now()/1000:
-            k==="startLoop"?window.playLoop:k==="stopLoop"?window.stopLoop:()=>{}})}
+            k==="ensureContext"?async()=>{}:k==="startLoop"?window.playLoop:k==="stopLoop"?window.stopLoop:()=>{}})}
         }`:`export const PoseLandmarker={createFromOptions:async()=>({
           close(){},detectForVideo(){return {landmarks:window.people}}
         })}`}));
@@ -44,6 +45,9 @@ async function run(name){
   w.stopLoop=()=>{loop=null};
   const errors=[];
   w.addEventListener("error",e=>errors.push(e.error));
+  if(name==="menu-unlocked")w.localStorage.setItem("bodybeat.family.v1",JSON.stringify({
+    players:["Sky","Sunny","River"].map((name,i)=>({name,stars:0,best:0,rounds:0,rideStars:i===1?220:0})),turn:0
+  }));
   w.eval(bundle.outputFiles.find(f=>f.path.endsWith(".js")).text);
   async function tick(){
     now+=1000/15;
@@ -62,7 +66,8 @@ async function run(name){
   }
   const flush=async()=>{for(let i=0;i<8;i++)await tick()};
   await flush();
-  if(dance)find(".bb-start .go").click();
+  if(menu)find(".camera-start").click();
+  else if(dance)find(".bb-start .go").click();
   else{
     find(".featured-ride").click();
     await flush();
@@ -71,11 +76,37 @@ async function run(name){
   const start=now,courseLog=[],waits={};
   let last="",since=now,round=0,returning=false,splitHint=false;
   d.addEventListener("click",()=>assert.fail("unexpected click"));
+  // Script poses in camera frames, then read the UI like a child would.
+  // Include long holds, a wrong choice, Back, and the other player waving.
+  let queue=[],menus=0;
+  function sequence(){
+    menus++;
+    const moves=[];
+    const add=(pose,n,lane=0)=>{for(let i=0;i<n;i++)moves.push([pose,lane]);};
+    const act=(pose,lane=0)=>{add("down",6,lane);add(pose,pose==="back"?21:16,lane);};
+    if(name==="menu-break"&&menus===1){
+      add("pair",33);add("alone",82);
+    }
+    add("join",33);
+    if(menus===1){
+      act("right");act("pick");act("back");act("pick");act("left");
+    }
+    if(menus>1)act("pick");
+    act("pick");
+    if(duo){
+      if(menus===1)act("right",1);
+      act("pick",1);act("pick",1);
+    }
+    if(menus===1)act("right");
+    act("pick");
+    return moves;
+  }
   for(let frame=0;frame<15*900;frame++){
     const time=(now-start)/1000;
-    const status=find(".bb-end")?"result":find(".bb-return")?"return":find(".bb-fit")?"setup":
+    const status=find(".motion-menu")?"menu":find(".bb-end")?"result":find(".bb-return")?"return":find(".bb-fit")?"setup":
       find(".countdown-overlay")?"countdown":find(".adventure-meter,#hud")?"playing":find(".bb-home")?"home":"loading";
     if(last!==status){
+      if(status==="menu")queue=sequence();
       if(last==="result")round++;
       if(status==="return")returning=true;
       since=now;last=status;
@@ -103,7 +134,8 @@ async function run(name){
       }else if(status==="result"&&age>1){
         const split=name==="split"&&p===people[0]&&age<2;
         const replay=round===4;
-        p[split!==replay?15:16].y=.19;
+        if(menu&&round===0)hands(.55,.17);
+        else p[split!==replay?15:16].y=.19;
       }else if(status==="playing"){
         if(dance){
           const beat=Math.floor(time*2)%4;
@@ -123,7 +155,35 @@ async function run(name){
     if(["left","right"].includes(name)&&time>65&&time<120){
       if(name==="right")people.shift();else people.pop();
     }
-    w.people=time>17&&time<19?[]:people;
+    if(status==="menu"){
+      assert.ok(queue.length,"stuck in "+find(".motion-menu").textContent);
+      const [gesture,lane]=queue.shift();
+
+      if(gesture==="pair"||gesture==="alone"){
+        people[0]=pose(.26,.075);
+        if(gesture==="pair")people.push(pose(.74,.075));
+        for(const p of people){
+          p[15].y=p[16].y=gesture==="pair"?.17:.66;
+        }
+      }
+      if(name!=="menu-unlocked"&&find("[data-stage=rider]")){
+        assert.doesNotMatch(find(".motion-deck").textContent,/Lollipop|Midnight|Fawn/);
+      }
+      for(const [i,p] of people.entries()){
+        if(gesture==="pair"||gesture==="alone")continue;
+        if(name==="menu-cropped"&&gesture==="down"){
+          for(const k of [15,16])p[k].visibility=0;
+          for(const k of [13,14])p[k]={x:p[k+2].x,y:.6,visibility:.88};
+        }
+        if(gesture==="join"||i===lane&&gesture==="pick")p[15].y=p[16].y=.17;
+        else if(gesture==="back"&&i===lane){
+          p[15].x+=.12;p[16].x-=.12;p[15].y=p[16].y=.46;
+        }else if(i===lane&&gesture==="left"||i!==lane)p[15].y=.16;
+        else if(i===lane&&gesture==="right")p[16].y=.17;
+      }
+    }
+    if(name==="menu-jitter"&&status==="menu"&&frame%9===0)people[0][15].visibility=0;
+    w.people=time>32&&time<34?[]:people;
     await tick();
   }
   const family=JSON.parse(w.localStorage.getItem("bodybeat.family.v1"));
@@ -133,6 +193,22 @@ async function run(name){
   w.close();
   assert.equal(streams,1);
   assert.ok(seconds.playing>750);
+  if(menu){
+    assert.equal(last,"playing");
+    assert.equal(menus,2);
+    assert.equal(family.turn,1);
+    assert.equal(family.players[1].mount,name==="menu-unlocked"?"Midnight":"Blossom");
+    assert.equal(courseLog[0][1],"Space Patrol");
+    assert.equal(courseLog[1][1],"Unicorn Ride");
+    assert.equal(rounds[2],0);
+    assert.ok(rounds[1]>=18);
+    if(duo){
+      assert.equal(family.second,0);
+      assert.ok(rounds[0]>=18);
+      assert.equal(family.players[0].mount,"Rainbow");
+    }
+    return;
+  }
   assert.equal(family.turn,0,"original profile order");
   assert.equal(rounds[2],0);
   if(dance)assert.ok(rounds[0]>=9);
@@ -150,7 +226,7 @@ async function run(name){
   assert.ok(family.players[0].best>0);
 }
 async function main(){
-  const cases=["solo","duo","left","right","newbie","split","dance"];
+  const cases=["solo","duo","left","right","newbie","split","dance","menu","menu-duo","menu-cropped","menu-break","menu-unlocked","menu-jitter"];
   for(const name of process.argv.length>2?process.argv.slice(2):cases){
     assert.ok(cases.includes(name));
     await run(name);

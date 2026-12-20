@@ -39,7 +39,7 @@ function Partner({family,change}){
   </label>;
 }
 
-export function Home({playMix:startMix,settings:s,patch,play,studio,family,change,practice,ready,launchDaily}) {
+export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,family,change,practice,ready,launchDaily}) {
   const [tab,open]=useState("");
   const [pending,pick]=useState(null);
   const [lane,setLane]=useState(0);
@@ -110,6 +110,10 @@ export function Home({playMix:startMix,settings:s,patch,play,studio,family,chang
       <div className="bb-start">
         <h1>Body<span>Beat</span></h1>
         <button className="bb-link" onClick={()=>open("style")}>{modes[s.style][0]}　▾</button>
+        <button className="camera-start" disabled={!ready} onClick={cameraMenu}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-4v12l-6-4Z"/></svg>
+          Hands-free play
+        </button>
         <button className="go" disabled={!ready} onClick={()=>play({numPlayers:1,team:"team",autoPair:true})}>{ready?"▶　Play now":"Loading motion tracking…"}</button>
         <button className="quest-btn" onClick={()=>open("quest")}>Ride campaign & practice</button>
         <button className="sky-btn" onClick={()=>open("adventures")}>✈　Adventures · 7 worlds</button>
@@ -200,7 +204,7 @@ export function Home({playMix:startMix,settings:s,patch,play,studio,family,chang
   </main>;
 }
 
-export function Results({change,finale,family,results,opts,again,next,home,signal,practice,energy,tip,tryTip}) {
+export function Results({cameraMenu,change,finale,family,results,opts,again,next,home,signal,practice,energy,tip,tryTip}) {
   const [feedback,setFeedback]=useState("");
   const [hold,setHold]=useState({side:-1,pct:0});
   useEffect(()=>{
@@ -209,7 +213,7 @@ export function Results({change,finale,family,results,opts,again,next,home,signa
     return ()=>clearTimeout(idle);
   },[]);
   const actions=useRef([]);
-  actions.current=[again,next];
+  actions.current=[again,next,cameraMenu];
   useEffect(()=>{
     if(!opts.handsFree) return;
     const state={};
@@ -240,7 +244,11 @@ export function Results({change,finale,family,results,opts,again,next,home,signa
       <button key={i} className="go" data-vote={hold.side===i} onClick={()=>actions.current[i]()}>
         {opts.handsFree&&<span aria-hidden="true">{i?"Right ↗":"↖ Left"}</span>}{name}
         {opts.handsFree&&<progress max="100" value={hold.side===i?hold.pct:0}/>}</button>)}</div>
-    <button onClick={home}>Home</button></div>
+    <div className="bb-row">
+      <button onClick={cameraMenu}>{opts.handsFree?"Both hands · ":""}Pick again
+        {hold.side===2&&<progress max="100" value={hold.pct}/>}</button>
+      <button onClick={home}>Home</button>
+    </div></div>
     {riding&&results.map((r,i)=><div key={i}>
       <h2>{riderAt(family,i).name} · +{r.rideStars||0} ★</h2>
       {level!=null&&<p>{kingdoms[level].name} · {r.race.legs.map((n,j)=>

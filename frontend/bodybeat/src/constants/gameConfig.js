@@ -12,6 +12,8 @@ export const ALL_LIMBS = [
 ];
 
 export const EXTRA_LANDMARKS = [
+  { id: "left_elbow", index: 13 },
+  { id: "right_elbow", index: 14 },
   { id: "nose", index: 0 },
   { id: "l_shoulder", index: 12 },
   { id: "r_shoulder", index: 11 },

@@ -4,6 +4,10 @@ export const PoseLandmarker={
     return {close(){},detectForVideo(){
       if(window.noPlayers)return {landmarks:[]};
       const p=pose();
+      if(document.querySelector(".motion-deck")){
+        p[15].y=window.menuMove==="pick"||window.menuMove==="left"?.18:.66;
+        p[16].y=window.menuMove==="pick"||window.menuMove==="right"?.18:.66;
+      }
       if(document.querySelector("#hud")){
         p[15].x=.72;
         p[15].y=.43;

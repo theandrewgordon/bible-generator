@@ -1,0 +1,71 @@
+.bb-home .bb-start .camera-start{
+  background:linear-gradient(120deg,#5026ac,#225ea7);border:2px solid #74eaff;
+  box-shadow:0 4px #193075;display:flex;align-items:center;justify-content:center;gap:.5em;
+}
+.camera-start svg{width:1.25em}
+.motion-menu{
+  position:fixed;inset:0;z-index:27;display:flex;flex-direction:column;justify-content:space-between;
+  color:white;text-align:center;isolation:isolate;font:800 clamp(15px,2.6vmin,28px)/1.15 system-ui,sans-serif;
+  background:linear-gradient(#100938c9,transparent 25%,transparent 43%,#0e0929e6 88%,#0c0929);
+  padding:clamp(6px,1.8vmin,24px);box-sizing:border-box;
+}
+.motion-menu button{font:inherit;cursor:pointer;color:inherit;min-width:0;border:1px solid #fff6;border-radius:1em;background:#171034ee;padding:.45em .8em}
+.motion-menu header{display:grid;grid-template-columns:1fr 3fr 1fr;align-items:start;gap:.5em}
+.motion-menu header button{display:flex;align-items:center;justify-content:center;justify-self:start;gap:.25em}
+.motion-menu header button:last-child{justify-self:end}
+.motion-menu header>div,.motion-status{
+  background:#171034ef;border-radius:1em;border:1px solid #ffffff56;box-shadow:0 .2em .8em #0c09294a;
+  width:fit-content;margin:auto;padding:.42em 1em
+}
+.motion-menu header small{font-size:.96em;color:#81f6ff}
+.motion-menu header h1{background:none;-webkit-text-fill-color:currentColor;color:white;margin:0;letter-spacing:-.035em;font:950 1.6em/1.1 system-ui}
+.motion-menu svg{width:1.55em;height:1.55em;vertical-align:middle}
+.motion-bottom{width:min(100%,1060px,138vh);margin-inline:auto}
+.motion-status{position:relative;overflow:hidden;margin-bottom:.72em;padding-bottom:.65em;font-size:1.1em}
+.motion-status progress{position:absolute;inset:auto 0 0;width:100%;height:.42em;appearance:none;border:none;border-radius:0;background:#ffffff36;accent-color:#c4ff74}
+.motion-status progress::-webkit-progress-bar{background:#ffffff36}
+.motion-status progress::-webkit-progress-value{background:#c4ff74}
+.motion-menu[data-stage=join] .motion-status{margin-bottom:7vh;font-size:1.42em}
+.motion-menu[data-stage=join] .motion-status svg{color:#c4ff74;margin-right:.3em}
+.motion-deck{display:grid;grid-template-columns:1fr 1.27fr 1fr;align-items:end;gap:clamp(6px,2vw,26px)}
+.motion-deck button{
+  display:grid;align-content:end;justify-items:center;gap:.14em;padding:.35em;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 0%,#5f4eac,#1b1644 72%);box-shadow:0 .3em .8em #08042477;
+}
+.motion-deck button[data-move=pick]{border:.17em solid #c4ff74;background:radial-gradient(ellipse at 50% 10%,#9968ff,#27185b 72%);font-size:1.16em}
+.motion-deck button[data-active=true]{outline:.16em solid #ffdf6d;outline-offset:.08em}
+.motion-deck canvas.game-preview,.motion-deck canvas.rider-icon{display:block;position:static;width:100%;height:14vh;object-fit:cover;border-radius:.75em}
+.motion-deck canvas.rider-icon{object-fit:contain;filter:drop-shadow(0 .18em .35em #0d072f88)}
+.motion-deck button[data-move=pick] canvas{height:18vh}
+.motion-deck button strong{font-size:1.22em;overflow-wrap:anywhere;color:white;letter-spacing:-.025em;line-height:1.05}
+.motion-deck small{color:var(--glint);font-size:.75em}
+.motion-deck b{display:flex;align-items:center;justify-content:center;gap:.25em;background:#fff2;width:100%;border-radius:.66em;padding:.18em 0}
+.motion-deck [data-move=pick] b{color:#141833;background:#c4ff74}
+.motion-help{margin:.6em 0 .1em;font-size:.86em;color:#e6e2ff}
+@media(max-width:620px){
+  .motion-menu header{grid-template-columns:1fr 2.5fr 1fr;gap:4px}
+  .motion-menu header h1{font-size:1.25em}
+  .motion-menu header button,.motion-menu header>div{padding:.45em .3em}
+  .motion-menu header button{font-size:.86em;flex-direction:column}
+  .motion-deck{font-size:.88em}
+  .motion-deck button strong{font-size:1.08em}
+  .motion-deck b{flex-direction:column;font-size:.92em}
+  .motion-deck button[data-move=pick] canvas{height:15vh}
+  .motion-deck canvas.game-preview{height:11vh}
+}
+@media(max-height:510px){
+  .motion-menu{font-size:13px}
+  .motion-menu header h1{font-size:1.28em}
+  .motion-status{margin-bottom:.36em}
+  .motion-deck small,.motion-help{display:none}
+  .motion-deck b{flex-direction:row}
+  .motion-deck button[data-move=pick] canvas{height:15vh}
+}
+
+.motion-deck button{position:relative}
+.player-letter{position:absolute;top:.5em;left:.5em;border:2px solid white;border-radius:50%;width:1.9em;height:1.9em;display:grid;place-items:center;box-shadow:0 3px 7px #0a082888}
+@media(min-width:651px) and (max-height:800px){
+  .bb-home .bb-start{gap:clamp(6px,1.2vh,10px)}
+  .bb-home .bb-start button:not(.bb-link){font-size:clamp(16px,2.85vh,22px);padding:.47em .65em}
+  .bb-home .bb-start h1{font-size:clamp(42px,8vh,64px)}
+}

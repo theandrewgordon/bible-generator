@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({page})=>{
-  test.setTimeout(125000);
+  test.setTimeout(150000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   const bundle=await build({
@@ -26,6 +26,32 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await page.addScriptTag({content:bundle.outputFiles.find(f=>f.path.endsWith(".js")).text});
   const button=name=>page.getByRole("button",{name});
   await expect(page.getByText(/Shuffle · 10 songs/)).toBeVisible();
+  await button(/Hands-free play/).click();
+  const focus=page.locator(".motion-deck [data-move=pick] strong");
+  const poseMenu=async(move,expected)=>{
+    await page.evaluate(()=>{window.menuMove="down";});
+    await expect(page.locator(".motion-status")).toContainText("Raise one hand");
+    await page.evaluate(m=>{window.menuMove=m;},move);
+    await expect(focus).toHaveText(expected);
+  };
+  await expect(focus).toHaveText("Sky",{timeout:10000});
+  await poseMenu("right","Sunny");
+  await poseMenu("pick","Rainbow");
+  await poseMenu("right","Blossom");
+  await poseMenu("pick","Unicorn Ride");
+  const pickerFits=await page.locator(".motion-menu button").evaluateAll(nodes=>nodes.every(node=>{
+    const b=node.getBoundingClientRect();
+    return b.left>=-1&&b.top>=-1&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1;
+  }));
+  expect(pickerFits).toBe(true);
+  await page.evaluate(()=>{window.menuMove="down";});
+  await expect(page.locator(".motion-status")).toContainText("Raise one hand");
+  await page.evaluate(()=>{window.menuMove="pick";});
+  await expect(page.locator(".adventure-meter")).toContainText("Sunny",{timeout:12000});
+  await button(/PAUSE/).click();
+  await button(/BACK TO/).click();
+  await expect(page.locator(".rider-tag")).toContainText("Sunny");
+  await page.evaluate(()=>{window.menuMove=null;});
   await button(/Choose music/).click();
   await button(/Moonwalk/).click();
   await expect(page.getByText(/Moonwalk ·/)).toBeVisible();

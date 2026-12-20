@@ -1,3 +1,5 @@
+import {MotionMenu} from "./components/MotionMenu";
+import {builtIn} from "./engine/remix";
 import {nextCourse,marathonIndex} from "./engine/adventure";
 import {patrol,patrolIndex} from "./engine/patrol.js";
 import {kingdoms,unlocked} from "./engine/race.js";
@@ -210,7 +212,7 @@ export default function App() {
     clearRecoveryError,
     retryVision,
     recoverWithBuiltinMusic,
-    enableCameraPreview,
+    enableCameraPreview,openMenu,readMenuFrame,menuChime,
     screen,
     guidedCue,
     nextRoundTip,
@@ -272,7 +274,7 @@ export default function App() {
   useEffect(()=>{
     const hide=()=>{
       if(document.hidden && screen==="playing" && !isPaused) pauseGame();
-      if(document.hidden && ["podium","fit","countdown","preparing_media"].includes(screen)) quitToLobby();
+      if(document.hidden && ["picker","podium","fit","countdown","preparing_media"].includes(screen)) quitToLobby();
     };
     document.addEventListener("visibilitychange",hide);
     return ()=>document.removeEventListener("visibilitychange",hide);
@@ -305,9 +307,9 @@ export default function App() {
     play({daily:true,team:"team",numPlayers:1,trackId:routine?"joyful-praise":t.id,bpm:routine?118:t.bpm,
       duration:60,style:["dance","match","praise"][day()%3],activeRoutine:routine?draftToRoutine({...routine,duration:60},"daily"):null});
   };
-  const playMix=(index,pack,route=0,mode={},lanes=[])=>{
+  const playMix=(index,pack,route=0,mode={},lanes=[],selection)=>{
     const rightOnly=lanes.length===1&&(lanes[0]===1||!!mix?.rightOnly);
-    const group=lineup(family,rightOnly);
+    const group=selection?.draft??lineup(family,rightOnly);
     const previous=group.players[group.turn].remixBest?.[index===marathonIndex?"tour6":index===8?"unicorn":index]||0;
     const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
     setPractice(false);
@@ -321,13 +323,23 @@ export default function App() {
       round.trackId=kingdoms[mode.level].track;
     }
     round.rightOnly=rightOnly;
+    if(selection||mix?.cameraMenu){
+      round.cameraMenu=true;
+      round.handsFree=true;
+    }
     round.mountIndex=[0,1].map(i=>stable(riderAt(group,i)).chosen.art);
     if(round.remix.flight)loadCourseArt(index===marathonIndex?"tour":index-3,round.mountIndex);
     round.startStars=[0,1].map(i=>stable(riderAt(group,i)).stars);
     setMix(round);
-    const players={numPlayers:lanes.length||1,autoPair:!lanes.length};
+    const players={numPlayers:selection?.anchors.length||lanes.length||1,autoPair:!selection&&!lanes.length};
     updateSettings(players);
-    startGame({...round,...players,practice:false},lanes);
+    startGame({...round,...players,practice:false},lanes,selection?.anchors);
+  };
+  const pickByCamera=()=>{
+    setMix(null);
+    setPractice(false);
+    setPanel("");
+    openMenu();
   };
   const startPractice = () => {
     setMix(null);
@@ -374,8 +386,13 @@ export default function App() {
   </div>;
   return (
     <div id="game-container" className={settings.calm?"quiet":""}>
+      {screen==="picker"&&<MotionMenu family={family} read={readMenuFrame} chime={menuChime} exit={home}
+        calm={settings.calm} launch={(card,draft,anchors)=>{
+          change(draft);
+          playMix(card.id,builtIn,Math.floor(Math.random()*3),card,[],{draft,anchors});
+        }}/>}
       {screen==="lobby" && mix && !recoveryError && <div className="bb-fit"><strong>Starting {mix.remix.name}…</strong><small>Allow camera access to begin.</small></div>}
-      {screen==="lobby" && !mix && !panel && <Home playMix={playMix} settings={settings} patch={updateSettings} play={play}
+      {screen==="lobby" && !mix && !panel && <Home cameraMenu={pickByCamera} playMix={playMix} settings={settings} patch={updateSettings} play={play}
         studio={parents=>{
           if(!parents) updateSettings({audioSource:"youtube",activeRoutine:null,activeRoutineId:null,isRecording:false});
           setPanel(parents?"parents":"music");
@@ -607,7 +624,7 @@ export default function App() {
       )}
 
       {screen === "podium" && (
-        <Results change={updateGroup} family={group} opts={runtime} finale={finale} results={podiumResults} practice={practice} home={home}
+        <Results cameraMenu={pickByCamera} change={updateGroup} family={group} opts={runtime} finale={finale} results={podiumResults} practice={practice} home={home}
           tip={practice||mix?null:nextRoundTip} tryTip={()=>launch(nextRoundTip.patch)}
           again={gesture=>{
             if(mix) return playMix(mix.remix.index,mix.remix.pack,mix.remix.route,mix.remix,gesture&&mix.remix.flight?returningPlayers():[]);
