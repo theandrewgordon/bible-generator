@@ -70,12 +70,15 @@ const root=path.resolve(__dirname,'..');
   await page.setViewportSize({width:390,height:844});
   assert((await page.locator('iframe').boundingBox()).height>600);
   const oldFrame=frame;
+  const accountReload=page.waitForEvent('framenavigated',f=>f===page.mainFrame());
   await context.addCookies([{name:'sq_test_account',value:'second@example.test',url:base}]);
   // A request establishes the new account owner cookie while the old game remains open.
   assert.equal((await context.request.get(base+'/labs/scroll-quest')).status(),200);
   let stale=null;try{stale=await oldFrame.evaluate(()=>({progress:SQSave.read(),stored:localStorage.getItem('scrollquest.progress.v1')}));}catch(error){if(!/detached|destroyed|navigation|closed/i.test(error.message))throw error;}
   if(stale){assert.equal(stale.stored,null);assert(!stale.progress.levels['1-1']);}
-  await page.goto(base+'/labs/scroll-quest/play');await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.SQSave);
+  // Observe the actual owner-change reload instead of racing it with goto.
+  await accountReload;
+  await page.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.SQSave);
   frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));await frame.waitForFunction(()=>window.SQSave);
   assert.equal(await frame.evaluate(()=>Object.keys(SQSave.read().levels).length),0);
   // The live account-change case was exercised above. Leave the second account's
@@ -88,7 +91,9 @@ const root=path.resolve(__dirname,'..');
   await frame.waitForSelector('#files-open:not([hidden])');
   assert.equal(await frame.evaluate(()=>SQFiles.active),false);
   await frame.click('#files-open');await pickFile(2);
-  assert.equal(await frame.locator('a.level.locked').count(),58);
+  const {levels}=require('../faithsparks/content/scroll_quest/release-manifest.json');
+  assert.equal(await frame.locator('a.level').count(),levels);
+  assert.equal(await frame.locator('a.level.locked').count(),levels-1);
   assert.equal(await frame.locator('a.level[data-mystery]').count(),0);
   assert.equal(await frame.evaluate(()=>{sessionStorage.setItem('sq.arcadeTest','1');return SQ.arcade.testing();}),false);
   assert.equal(await frame.evaluate(()=>SQ.setting('challenge')),'adventure');
