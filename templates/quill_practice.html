@@ -406,7 +406,7 @@ function practice() {
   screen(`<section class="showdown gameChoice"><h2>Play &amp; Practice</h2>
     <div class="gameIcons">
       ${btn('<span class="practiceIcon" aria-hidden="true"></span>Word Bank Building<small>Learn definitions and earn cards</small>', wordBank)}
-      ${btn('<span class="practiceIcon trophy" aria-hidden="true"></span>Sentence Showdown<small>Choose the word that fits</small>', () => setup())}
+      ${btn('<span class="practiceIcon trophy" aria-hidden="true"></span>Sentence Showdown<small>Vote for the sentence that grabs you</small>', () => setup())}
     </div></section>`);
 }
 const learningGroups = new Map(bankGroups(deck.map((_, i) => i)));
@@ -452,7 +452,7 @@ const cleanWords = (s) =>
     .replace(/[^a-z0-9’']+/g, " ")
     .trim();
 function lesson(id) {
-  const category = questions[id][0];
+  const category = deck[id][3];
   reset();
   const p = me(),
     [word, meaning] = deck[id],
@@ -635,7 +635,7 @@ function lesson(id) {
     }
     // Allow paraphrases without letting an unchecked self-report award the card.
     const alternatives = shuffle(deck.map((_, i) => i).filter(i =>
-      i !== id && questions[i][0] !== questions[id][0] && deck[i][1] !== meaning
+      i !== id && deck[i][3] !== deck[id][3] && deck[i][1] !== meaning
     )).slice(0, 2);
     review.innerHTML = `<p>You used different words. Which definition matches <b>${word}</b>?</p>
       <div class="row"></div><p role="status"></p>`;

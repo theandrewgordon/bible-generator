@@ -169,18 +169,18 @@ function menu() {
   ${btn("Switch Writer", start)} ${btn("Edit Profile", () => editWriter(true))} ${go("My Word Bank · " + me().words.length, () => collection())}</section>`);
 }
 const deck = [
-  ["tiptoed", "Walked quietly on the tips of your toes.", "The fox tiptoed into the den."],
-  ["bounded", "Leaped forward with a spring.", "The hare bounded over the log."],
-  ["sauntered", "Walked at a slow, relaxed pace.", "The cat sauntered down the lane."],
-  ["misty", "Filled with light fog.", "The misty valley hid the trail."],
-  ["crackled", "Made small, sharp pops.", "The fire crackled in the grate."],
-  ["however", "Shows a contrast between two things.", "The trail looked easy. However, it was steep."],
-  ["slipped", "Moved quietly without being seen.", "The fox slipped into the shadows."],
-  ["darted", "Moved suddenly and fast.", "The hare darted away."],
-  ["prowled", "Moved quietly while hunting prey.", "The cat prowled around the shed."],
-  ["hazy", "Hard to see through.", "The hills looked hazy."],
-  ["hissed", "Made a long S sound.", "Steam hissed from the kettle."],
-  ["therefore", "Points to a result.", "It rained. Therefore, we stayed inside."],
+  ["tiptoed", "Walked quietly on the tips of your toes.", "The fox tiptoed into the den.", "Strong Verbs"],
+  ["bounded", "Leaped forward with a spring.", "The hare bounded over the log.", "Strong Verbs"],
+  ["sauntered", "Walked at a slow, relaxed pace.", "The cat sauntered down the lane.", "Strong Verbs"],
+  ["misty", "Filled with light fog.", "The misty valley hid the trail.", "Setting"],
+  ["crackled", "Made small, sharp pops.", "The fire crackled in the grate.", "Sound"],
+  ["however", "Shows a contrast between two things.", "The trail looked easy. However, it was steep.", "Transitions"],
+  ["slipped", "Moved quietly without being seen.", "The fox slipped into the shadows.", "Strong Verbs"],
+  ["darted", "Moved suddenly and fast.", "The hare darted away.", "Strong Verbs"],
+  ["prowled", "Moved quietly while hunting prey.", "The cat prowled around the shed.", "Strong Verbs"],
+  ["hazy", "Hard to see through.", "The hills looked hazy.", "Setting"],
+  ["hissed", "Made a long S sound.", "Steam hissed from the kettle.", "Sound"],
+  ["therefore", "Points to a result.", "It rained. Therefore, we stayed inside.", "Transitions"],
   // Movement
   ["galloped","Ran in long, strong strides.","The mare galloped along the shore.","Movement"],
   ["waddled","Walked with short steps, swaying side to side.","A duckling waddled down the path.","Movement"],
@@ -299,11 +299,11 @@ function card(i, mini = false) {
     "Strong Verbs": "#11594e", Setting: "#354c83", Sound: "#903e26", Transitions: "#674080",
     Movement: "#136052", Dialogue: "#773258", Texture: "#8d491b", Feelings: "#98324b",
     Thinking: "#344574", Time: "#205d79", Connections: "#644485", Nonfiction: "#495a24",
-  }[questions[i][0]];
+  }[deck[i][3]];
   const sentence = example.replace(new RegExp(word, "i"), "<strong>$&</strong>");
   return `<span class="wordCard${mini ? " mini" : ""}" style="--ink:${ink}">
     ${picture(i)}
-    <span class="ribbon">${questions[i][0]}</span>
+    <span class="ribbon">${deck[i][3]}</span>
     <b class="headword">${word}</b>
     ${mini ? "" : `<span class="meaning">${meaning}</span>
       <span class="flourish" aria-hidden="true">✦</span>
@@ -311,137 +311,109 @@ function card(i, mini = false) {
     <span class="edition">№ ${String(i + 1).padStart(2, "0")} / ${deck.length}</span>
   </span>`;
 }
-const questions = [
-  [
-    "Strong Verbs",
-    "Which action sounds quiet?",
-    "The fox ___ into the den.",
-    "Which word shows careful, quiet steps?",
-    "The fox ___ past the sleeping cubs.",
-    "stepped",
-    "sauntered bounded stumbled",
-  ],
-  [
-    "Strong Verbs",
-    "Which word shows a jump?",
-    "The hare ___ over a log.",
-    "Which word suggests an energetic leap?",
-    "The hound ___ over the garden wall.",
-    "looked",
-    "scrambled peered crept",
-  ],
-  [
-    "Strong Verbs",
-    "Which word shows a slow, easy walk?",
-    "The cat ___ down the path.",
-    "Which verb gives a relaxed impression?",
-    "With an hour to spare, Ava ___ toward the station.",
-    "raced",
-    "strode shuffled hurried",
-  ],
-  [
-    "Setting",
-    "Which word means foggy?",
-    "The woods were ___.",
-    "Which word suggests water in the air hides the view?",
-    "The ___ harbor faded into a pale blur.",
-    "sunny",
-    "shaded windswept moonlit",
-  ],
-  [
-    "Sound",
-    "Which word sounds like little pops?",
-    "The campfire ___.",
-    "Which verb suggests a series of sharp snaps?",
-    "Dry leaves ___ beneath my boots.",
-    "glowed",
-    "rustled whispered swished",
-  ],
-  [
-    "Transitions",
-    "Which word shows a change?",
-    "It was sunny. ___, I felt cold.",
-    "Which transition signals a contrast?",
-    "The map showed a bridge. ___, only two posts remained.",
-    "Later",
-    "Therefore Similarly Meanwhile",
-  ],
-  [
-    "Strong Verbs",
-    "Which action sounds quiet?",
-    "The fox ___ away.",
-    "Which verb suggests the fox wants to escape notice?",
-    "At the snap of a twig, the fox ___ into the shadows.",
-    "stomped",
-    "sauntered bounded stumbled",
-  ],
-  [
-    "Strong Verbs",
-    "Which word shows speed?",
-    "The hare ___ away.",
-    "Which verb suggests a sudden burst of speed?",
-    "Startled by a hawk, the hare ___ into the grass.",
-    "walked",
-    "wandered drifted ambled",
-  ],
-  [
-    "Strong Verbs",
-    "Which word shows hunting?",
-    "The cat ___ in the grass.",
-    "Which verb suggests the cat is hunting?",
-    "The cat ___ around the bird feeder.",
-    "slept",
-    "sauntered lounged dozed",
-  ],
-  [
-    "Setting",
-    "Which word means hard to see clearly?",
-    "The hills looked ___.",
-    "Which word suggests an unclear view?",
-    "Smoke made the horizon look ___.",
-    "clear",
-    "bright distant sharp",
-  ],
-  [
-    "Sound",
-    "Which word sounds like a snake?",
-    "The steam ___.",
-    "Which verb mimics the sound of escaping steam?",
-    "The kettle ___ on the stove.",
-    "rose",
-    "rattled clanged thumped",
-  ],
-  [
-    "Transitions",
-    "Which word shows a result?",
-    "It rained. ___, we got wet.",
-    "Which transition signals a consequence?",
-    "The bridge collapsed. ___, the road was closed.",
-    "Yesterday",
-    "However Similarly Meanwhile",
-  ],
-];
-// Keep close synonyms out of the same choice set.
-const alternatives = {
-  first: "finally meanwhile suddenly", next: "meanwhile first instead",
-  then: "first however meanwhile", finally: "first suddenly meanwhile",
-  meanwhile: "finally next first", suddenly: "finally meanwhile first",
-  until: "during despite beneath", during: "before until beneath",
-  before: "after during despite", because: "although until so",
-  instead: "together first also", together: "instead suddenly finally",
-  although: "because until so", also: "instead suddenly first",
-  beneath: "beside above behind", including: "except despite beneath",
-  so: "because although until", despite: "during beneath before",
-  observe: "count plant water", research: "draw visit imagine",
+// Each entry holds the plain version, the effect to spot and, optionally, a custom revision.
+const comparisons = {
+  "tiptoed": ["The fox went into the den.", "the fox stepped quietly"],
+  "bounded": ["The hare went over the log.", "the hare sprang across in a leap"],
+  "sauntered": ["The cat walked down the lane.", "the cat walked without a hurry"],
+  "misty": ["The valley hid the trail.", "tiny drops of water hung in the air"],
+  "crackled": ["The fire made a lot of little noises in the grate.", "the fire made sharp popping sounds"],
+  "however": ["The trail looked easy and it was steep.", "the steep climb was a surprise", "The trail looked easy. However, it was steep."],
+  "slipped": ["The fox went into the shadows.", "the fox moved without being noticed"],
+  "darted": ["The hare moved away from us at a very fast speed.", "the hare moved in a quick burst"],
+  "prowled": ["The cat walked around the shed.", "the cat moved like a hunter"],
+  "hazy": ["The hills looked different.", "the hills were hard to see clearly"],
+  "hissed": ["Steam came out of the kettle.", "the steam made a long, sharp sound"],
+  "therefore": ["It rained. We stayed inside.", "staying inside was a result of the rain"],
+  "galloped": ["The mare ran along the shore.", "the mare ran in long, powerful strides"],
+  "waddled": ["A duckling walked down the path.", "the duckling swayed from side to side"],
+  "crept": ["The snail moved across a leaf.", "the snail moved very slowly"],
+  "soared": ["An eagle flew above the cliffs.", "the eagle rode the air with ease"],
+  "fluttered": ["The yellow bird flew among the blossoms.", "the bird made quick, light wingbeats"],
+  "dived": ["The turtle went beneath the waves.", "the turtle plunged in headfirst"],
+  "scrambled": ["The squirrel went up the trunk.", "the squirrel climbed in a hurry"],
+  "trudged": ["The bear walked through deep snow.", "each step took effort"],
+  "glided": ["The otter went across the river.", "the otter moved smoothly"],
+  "whispered": ["Thea told Bonnie a secret.", "Thea used a very quiet voice"],
+  "shouted": ["“Hello!” Rowdy said across the canyon.", "Rowdy used a loud voice"],
+  "gasped": ["Bonnie made a sound as a butterfly flew close.", "Bonnie took a sudden breath"],
+  "giggled": ["Millie and Thea laughed in their blanket tent.", "the friends gave little bursts of laughter"],
+  "replied": ["“I can show you,” Mateo said.", "Mateo was answering someone"],
+  "asked": ["Bonnie talked to Everett about sailing.", "Bonnie wanted an answer about his plans"],
+  "warned": ["“The ice is thin!” Thea said to the otter.", "Thea wanted to keep the otter safe"],
+  "cheered": ["Everett made a sound as Millie crossed the finish line.", "Everett called out to celebrate"],
+  "explained": ["Mateo talked about Earth and the sun.", "Mateo helped someone understand an idea"],
+  "bubbled": ["The brook went over smooth stones.", "the water made little popping sounds"],
+  "rustled": ["Dry leaves moved around Mateo.", "the leaves made a soft brushing sound"],
+  "roared": ["The waves made a very loud noise against the cliffs.", "the waves sounded like a wild animal"],
+  "jingled": ["The sleigh bells made noises as we rode.", "the bells made light ringing sounds"],
+  "pattered": ["Rain fell on Bonnie’s umbrella.", "the raindrops made quick, soft taps"],
+  "cawed": ["A crow made a sound from the fence.", "the crow made a harsh call"],
+  "creaked": ["The gate moved as Millie nudged it.", "the gate made a squeaky sound"],
+  "boomed": ["Rowdy’s drum made a noise at the parade.", "the drum sounded deep and loud"],
+  "buzzed": ["A bee flew around the lavender.", "the bee made a steady hum"],
+  "velvety": ["I touched a nice rose petal.", "the petal felt soft and smooth"],
+  "rough": ["The bark felt strange against my palm.", "the bark felt bumpy"],
+  "sleek": ["Sunlight gleamed on the horse’s nice coat.", "the coat was smooth and shiny"],
+  "fragile": ["One touch popped the little bubble.", "the bubble could break easily"],
+  "sticky": ["The honey left my fingers a mess.", "things would cling to my fingers"],
+  "fluffy": ["The lamb had a nice white coat.", "the coat was soft and airy"],
+  "icy": ["We slid across the pond.", "the surface was frozen"],
+  "tangled": ["My kitten got into the yarn.", "the kitten was caught in twists of yarn"],
+  "muddy": ["I left my dirty boots outside.", "wet dirt covered the boots"],
+  "gloomy": ["A tower stood against the storm clouds.", "the tower looked dark and sad"],
+  "brilliant": ["A nice sunrise lit up the waves.", "the sunrise was dazzling"],
+  "narrow": ["A cart went down the lane.", "the lane had little room from side to side"],
+  "vast": ["The desert was big.", "the desert seemed to stretch on forever"],
+  "ancient": ["Vines covered the old temple.", "the temple was very, very old"],
+  "peaceful": ["Our canoe drifted across the lake.", "the lake felt calm and quiet"],
+  "bustling": ["The market had animal shoppers.", "the market was full of busy movement"],
+  "abandoned": ["Wildflowers grew inside the cottage.", "no one lived in the cottage anymore"],
+  "towering": ["We looked up at the big redwoods.", "the trees rose high above us"],
+  "curious": ["Mateo looked at the basket.", "Mateo wanted to know what was inside"],
+  "nervous": ["Bonnie felt bad before the show.", "Bonnie was worried about performing", "Bonnie felt nervous and twisted her ribbon before the show."],
+  "proud": ["Thea liked her handmade vase.", "Thea felt good about what she had made"],
+  "relieved": ["Bonnie found Millie safe.", "Bonnie’s worry went away"],
+  "lonely": ["The penguin wanted a friend.", "the penguin felt sad about being alone"],
+  "furious": ["Everett was upset when the storm ruined his nest.", "Everett was extremely angry"],
+  "delighted": ["Thea liked seeing the seeds fly.", "the flying seeds gave Thea great joy"],
+  "brave": ["Rowdy took a step into the cave.", "Rowdy faced his fear"],
+  "eager": ["Millie wanted to go for a walk.", "Millie could hardly wait to go"],
+  "peeked": ["Mateo looked out from behind the curtain.", "Mateo took a quick look"],
+  "gazed": ["Millie looked at the moon through the window.", "Millie looked for a long time"],
+  "examined": ["Thea looked at a beetle through a lens.", "Thea looked closely for details"],
+  "spotted": ["Everett looked at the waves.", "Everett noticed a dolphin"],
+  "searched": ["Bonnie looked under the bed.", "Bonnie was trying to find something"],
+  "imagined": ["Rowdy thought about sailing.", "Rowdy made a pretend scene in his mind"],
+  "remembered": ["Millie thought about the beach.", "Millie thought back to a past visit"],
+  "compared": ["Bonnie looked at two leaves.", "Bonnie checked how the shapes were alike or different"],
+  "chose": ["Thea had chocolate.", "Thea picked one flavor over another"],
+  "first": ["A green shoot poked through the soil.", "the shoot was the beginning of a sequence"],
+  "next": ["The egg hatched. The caterpillar ate a leaf.", "eating the leaf came right after hatching"],
+  "then": ["The caterpillar hung still. It formed a chrysalis.", "one event followed the other"],
+  "finally": ["After many days, the butterfly emerged.", "a long wait came to an end"],
+  "meanwhile": ["Rowdy raced downhill. Millie ran along the trail.", "the friends ran at the same time", "Rowdy raced downhill. Meanwhile, Millie ran along the trail."],
+  "suddenly": ["Lightning flashed above the barn.", "the flash came without warning"],
+  "until": ["Millie waited. Her friends came home.", "the wait ended when her friends arrived"],
+  "during": ["The lighthouse began to glow. The sun set.", "the light came on while the sun was setting"],
+  "before": ["The stars faded. The sun rose.", "the stars faded earlier than sunrise"],
+  "because": ["Thea stopped. A tree blocked the path.", "the tree was the reason Thea stopped"],
+  "instead": ["The bridge was out. Bonnie hopped on stones.", "Bonnie found another way across"],
+  "together": ["Thea walked to school. Bonnie walked to school.", "the friends shared their walk", "Thea and Bonnie walked to school together."],
+  "although": ["The socks didn’t match. Millie wore them both.", "Millie wore the socks even though they didn’t match"],
+  "also": ["Thea packed a pencil. She tucked in a book.", "the book was an extra item"],
+  "beneath": ["Millie found a bone near the soil.", "the bone was under the surface"],
+  "including": ["I picked six apples. One was green.", "the green apple was part of the six"],
+  "so": ["The flowers drooped. Bonnie watered them.", "Bonnie watered the flowers in response to the drooping"],
+  "despite": ["It rained. Mateo sang a song.", "Mateo kept singing even in bad weather"],
+  "evidence": ["Thea found something in the mud.", "the marks were clues that someone had visited", "Thea found tiny tracks in the mud, evidence of a visitor."],
+  "observe": ["We look at the seeds each morning.", "we watch carefully for changes"],
+  "research": ["Everett reads books about ancient cities.", "Everett is looking for information on purpose"],
+  "reason": ["We worked as a team. We won.", "working together helped cause the win"],
+  "opinion": ["Our class should vote.", "the writer is sharing a personal view"],
+  "plan": ["Thea drew a bridge.", "Thea was working out how to build a bridge"],
+  "conclusion": ["Mateo wrote about a bridge.", "Mateo gave his final judgment about the bridge"]
 };
-deck.slice(12).forEach(([word, meaning, example, skill]) => {
-  const line = example.replace(new RegExp(word, "i"), "___");
-  const choices = alternatives[word] || shuffle(deck
-    .filter(([other, , , group]) => group === skill && other !== word && !alternatives[other])
-    .map(([other]) => other)).slice(0, 3).join(" ");
-  const clue = "Which word fits this clue? " + meaning;
-  questions.push([skill, clue, line, clue, line, choices.split(" ")[0], choices]);
-});
 {% include 'quill_practice.html' %}
 let order, turn, scores, team, practicedMatch, rounds;
 function shuffle(a) {
@@ -454,7 +426,8 @@ function shuffle(a) {
 function setup(opponent = user === 0 ? 1 : 0) {
   const pair = players.length > 1 ? [user, opponent] : [user];
   reset();
-  screen(`<section class="showdown"><h2>Sentence Showdown</h2><p>Play up to five rounds with words you’ve learned. Score 10 points for each correct answer.</p>
+  screen(`<section class="showdown"><h2>Sentence Showdown</h2><p>Two sentences want your vote! Pick the one that catches your attention. Then spot a writing trick for 10 points.</p>
+  <p class="small">A strong word helps you see, hear or understand more. Even a short sentence can win!</p><p class="small">Up to five rounds with words you’ve learned.</p>
   <div class="split">${pair
     .map(i => `<section class="contestant">${avatar(players[i])}<div>${i === user
       ? `<strong>${esc(me().name)}</strong>`
@@ -462,7 +435,7 @@ function setup(opponent = user === 0 ? 1 : 0) {
   ${players[i].studied?.length
     ? `<p class="small">${players[i].studied.length} learned</p>`
     : `<p class="small">Learn a word to start playing.</p>${go("Word Bank Building · " + esc(players[i].name), () => { user = i; wordBank(); })}`}
-  <label>Level <select id="level${i}"><option>Starter · 2 choices</option><option>Advanced · 4 choices</option></select></label>
+  <label>Level <select id="level${i}"><option>Starter · Pick a sentence</option><option>Advanced · Find the word</option></select></label>
   <label>Buddy <select id="buddy${i}">${buddies.map((b) => "<option>" + b + "</option>").join("")}</select></label></div></section>`,
     )
     .join("")}
@@ -504,7 +477,7 @@ function play(ids, practiced = false) {
     const word = first.pop();
     order.push(word);
     if (second) {
-      let match = second.findIndex(i => i !== word && questions[i][0] === questions[word][0]);
+      let match = second.findIndex(i => i !== word && deck[i][3] === deck[word][3]);
       if (match < 0) match = second.findIndex(i => i !== word);
       order.push(second.splice(Math.max(0, match), 1)[0]);
     }
@@ -522,12 +495,21 @@ function round() {
     p = players[id],
     n = Math.floor(turn / team.length);
   const i = order[turn];
-  const q = questions[i],
-    word = deck[i][0];
-  const prompt = p.level ? q[3] : q[1],
-    line = p.level ? q[4] : q[2];
-  const options = shuffle([word, ...(p.level ? q[6] : q[5]).split(" ")]);
-  const label = (w) => (/(^|[.!?] )___/.test(line) ? w[0].toUpperCase() + w.slice(1) : w);
+  const [word, , example, skill] = deck[i];
+  const [plain, effect, vivid = example] = comparisons[word];
+  const versions = shuffle([plain, vivid]);
+  const letters = ["A", "B"];
+  const advanced = Boolean(p.level);
+  const pair = versions.map((line, j) => `<span class="duelLetter">${letters[j]}</span>${line}`);
+  const words = [...new Set((vivid + " " + plain).toLowerCase().match(/[a-z]+(?:’[a-z]+)?/g))];
+  const choices = shuffle([word, ...shuffle(words.filter(w => w !== word && w.length > 1))
+    .sort((a,b) => Math.min(b.length, 4) - Math.min(a.length, 4)).slice(0, 3)]);
+  const technique = {
+    "Strong Verbs": "Strong verb", Movement: "Action verb", Dialogue: "Voice and expression",
+    Sound: "Sound word", Texture: "Descriptive adjective", Setting: "Descriptive adjective",
+    Feelings: "Feeling word", Thinking: "Precise verb", Time: "Timing",
+    Connections: "Connecting ideas", Transitions: "Transition", Nonfiction: "Precise language"
+  }[skill];
   const score = j => `<div class="score ${id === j ? "active" : ""}">
     ${avatar(players[j])}<div><strong>${esc(players[j].name)}</strong>
     <span>${scores[j]} pts</span></div></div>`;
@@ -537,50 +519,58 @@ function round() {
       <div class="roundCount">Round ${n + 1} of ${rounds}</div>
       <div class="steps" aria-hidden="true">${Array.from({length:rounds}, (_, k) => `<i class="${k <= n ? "filled" : ""}"></i>`).join("")}</div>
     </div>
-    ${team.length > 1 ? score(team[1]) : '<div class="soloSkill">' + q[0] + '</div>'}
+    ${team.length > 1 ? score(team[1]) : '<div class="soloSkill">' + skill + '</div>'}
   </div>`;
-  function answer(w) {
-    window.speechSynthesis?.cancel();
+  const turnLabel = team.length > 1 ? `<div class="turn">${esc(p.name)}’s turn · ${skill}</div>` : "";
+  const read = text => window.speechSynthesis ? btn("Listen", () => {
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  }, "listen") : "";
+  const reading = versions.map((line, j) => "Sentence " + letters[j] + ". " + line).join(" ");
+  const vote = "Which sentence catches your attention?";
+  screen(`<section class="showdown">${board()}
+    <div class="challenge">${turnLabel}<h3>${vote}</h3><p>Pick your favorite. Either can win your vote!</p></div>
+    <div class="split answers">${pair.map((line, j) => btn(line, () => spot(j), "tile duel")).join("")}</div>
+    ${read(vote + " " + reading)}</section>`);
+
+  function spot(pick) {
     reset();
-    const correct = w === word;
+    const prompt = `Which ${advanced ? "word" : "sentence"} makes it clearest that ${effect}?`;
+
+    screen(`<section class="showdown">${board()}
+      <div class="challenge">${turnLabel}<p class="hint">You voted for ${letters[pick]}! · Spot the detail for 10 points</p>
+      <h3>${prompt}</h3></div>
+      <div class="split answers">${pair.map((line, j) => advanced
+        ? `<div class="duel">${line}</div>`
+        : btn(line, () => answer(versions[j] === vivid), "tile duel")).join("")}</div>
+      ${advanced ? `<div class="split answers">${choices.map(w => btn(w, () => answer(w === word), "tile")).join("")}</div>` : ""}
+      ${read(prompt + " " + reading + (advanced ? " " + choices.join(". ") : ""))}</section>`);
+  }
+  function answer(correct) {
+    reset();
     if (correct) scores[id] += 10;
     const next = turn + 1;
-    screen(`<section class="showdown">${board()}<div class="split feedback"><div><h2>${correct ? "Correct! +10 points" : "Good try, " + esc(p.name)}</h2>
-      <p>${line.replace("___", "<mark>" + label(word) + "</mark>")}</p>
-      <p>${correct ? "You used “" + word + "” correctly!" : "The best fit is " + word + ". Try again next time!"}</p>
-      ${go(
-        next === order.length
-          ? "See results"
-          : team.length === 1
-            ? "Next round →"
-            : "Pass to " + esc(players[team[next % 2]].name) + " →",
-        () => {
-          turn++;
-          turn === order.length ? finish() : round();
-        },
-      )}</div>${card(i)}</div></section>`);
+    const highlight = vivid.replace(new RegExp("\\b" + word + "\\b", "i"), "<mark>$&</mark>");
+    const tip = {
+      vast: "The comparison to the sky helps you picture the size. That’s a simile.",
+      nervous: "Twisting the ribbon shows us how Bonnie feels. Try showing a feeling with an action.",
+      evidence: "The tiny tracks give us a real clue. Name the clue so your reader can judge it.",
+      whispered: "Try saying the line in a whisper. A dialogue verb can change the volume in your head.",
+      warned: "Sometimes “said” is enough. Here the new verb tells us why Thea spoke."
+    }[word] || (vivid.split(" ").length < plain.split(" ").length
+      ? "The shorter version packs more into fewer words. Try cutting extra words in your own writing."
+      : "");
+    screen(`<section class="showdown">${board()}<div class="split feedback"><div>
+      <h2>${correct ? "You spotted it! +10 points" : "Look at the difference"}</h2>
+      <p>${plain}</p><p><b>${highlight}</b></p>
+      <p><b>${technique}</b> · “${word}” tells us that ${effect}.</p>
+      ${tip ? `<p class="small">${tip}</p>` : ""}
+      ${go(next === order.length ? "See results" : team.length === 1 ? "Next round →"
+        : "Pass to " + esc(players[team[next % 2]].name) + " →", () => {
+        turn++;
+        turn === order.length ? finish() : round();
+      })}</div>${card(i)}</div></section>`);
   }
-  const clue = prompt.replace(/^Which word fits this clue\? /, "");
-  screen(`<section class="showdown">${board()}
-    <div class="challenge">
-      ${team.length > 1 ? `<div class="turn">${esc(p.name)}’s turn · ${q[0]}</div>` : ""}
-      <p class="hint">${clue === prompt ? prompt : "Which word fits this clue?"}</p>
-      ${clue === prompt ? "" : `<h3>${clue}</h3>`}
-      <p class="sentence">${line.replace("___", '<span class="blank" aria-label="blank">___</span>')}</p>
-    </div>
-    <div class="split answers">${options.map((w) => btn(p.level ? label(w) : line.replace("___", "<strong>" + label(w) + "</strong>"), () => answer(w), "tile")).join("")}</div>
-    ${
-      window.speechSynthesis
-        ? btn('<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg> Listen', () => {
-            speechSynthesis.cancel();
-            speechSynthesis.speak(
-              new SpeechSynthesisUtterance(
-                prompt + " " + options.map((w) => line.replace("___", w)).join(" "),
-              ),
-            );
-          }, "listen")
-        : ""
-    }</section>`);
 }
 function finish() {
   me().matches = (me().matches || 0) + 1;
@@ -604,7 +594,7 @@ const used = (body, i) => new RegExp("\\b" + deck[i][0] + "\\b", "i").test(body)
 function bankGroups(cards = me().words) {
   const groups = new Map();
   for (const id of cards) {
-    const category = questions[id][0];
+    const category = deck[id][3];
     if (!groups.has(category)) groups.set(category, []);
     groups.get(category).push(id);
   }

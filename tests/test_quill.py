@@ -56,3 +56,17 @@ def test_word_bank_rhymes_include_card_meanings():
         rhyme = " ".join(verses[word]).casefold()
         assert re.search(rf"\b{re.escape(word)}\b", rhyme), word
         assert meaning.rstrip(".").casefold() in rhyme, word
+
+
+def test_showdown_has_a_sentence_pair_for_every_card():
+    game = (Path(__file__).resolve().parents[1] / "templates" / "quill_js.html").read_text(encoding="utf-8")
+    deck = game.split("const deck = [", 1)[1].split("];", 1)[0]
+    cards = [json.loads(row.strip().rstrip(",")) for row in deck.splitlines() if row.strip().startswith("[")]
+    pairs, _ = json.JSONDecoder().raw_decode(game.split("const comparisons = ", 1)[1])
+    assert set(pairs) == {card[0] for card in cards}
+    for word, _, example, category in cards:
+        plain, effect, *revision = pairs[word]
+        assert category and effect and len(revision) <= 1
+        target = re.compile(r"\b" + re.escape(word) + r"\b", re.I)
+        assert not target.search(plain) and not target.search(effect), word
+        assert target.search(revision[0] if revision else example), word
