@@ -1,3 +1,5 @@
+import {timeFor, beatAt, choreography} from "../audio/songMap.js";
+import {loadSavedYouTubeBeatmap} from "../audio/BeatSyncEngine.js";
 import {measure, tune, targetFor, judge, recordAttempt, gateCharge, duckLine, mirrorPose, challengeSeen, survived} from "./movement";
 import {section} from "./phrases";
 import { useEffect, useRef, useState, useCallback } from "react";
@@ -358,13 +360,16 @@ export function useVolcanoEngine({
     const level=tune(player,opts);
     const canvas=canvasRef.current;
     const point=targetFor(player.body,limbId,x,y,playerIdx,isSplit,level,canvas.width,canvas.height);
+    const g=gameRef.current;
+    const hitTime=opts.audioSource==="youtube" && g.songMap && g.guidedChart ?
+      timeFor(g.songMap,g.currentBeatNum+APPROACH_BEATS) : now+APPROACH_BEATS*beatSec;
     const windowSec=(isFreePlay ? .78 : .48)-level*.085;
     gameRef.current.targets.push({
       playerIdx, limbId:limb.id, label:limb.label, color:limb.color,
       ...point, window:windowSec,
       spawnTime: now,
-      hitTime: now + APPROACH_BEATS * beatSec,
-      expireTime: now + APPROACH_BEATS * beatSec + windowSec
+      hitTime,
+      expireTime: hitTime + windowSec
     });
   }, [getEffectiveBpm]);
 
@@ -645,8 +650,8 @@ export function useVolcanoEngine({
     if (g.guidedChart) {
       const cueSettings = settingsRef.current;
       const {style,team,duration,bpm,voiceCoach,gameMode,difficulty}=cueSettings;
-      const part=section(beatNum,Math.floor(duration*bpm/60));
-      if (voiceCoach && !cueSettings.practice && !activeRoutine && [44,140].includes(beatNum) && style==="dance")
+      const part=g.songMap ? (g.songMap.sections?.[Math.floor(beatNum/8)] || "On beat") : section(beatNum,Math.floor(duration*bpm/60));
+      if (!g.songMap && voiceCoach && !cueSettings.practice && !activeRoutine && [44,140].includes(beatNum) && style==="dance")
         playCoachCue(beatNum===44 ? "Here comes the chorus!" : "One more time together!");
       const mirror=team==="mirror" && isSplit && !cueSettings.practice;
       const passive=style==="freeze" && !cueSettings.practice && !activeRoutine && !mirror;
@@ -943,10 +948,34 @@ export function useVolcanoEngine({
    * Called whenever YouTube advances to a new song inside a playlist (or loads initial song).
    * Clears previous song targets/challenges, resolves per-track rhythm, and preserves Session Time & Scores.
    */
+  const applySongMap=useCallback((id,map)=>{
+    const g=gameRef.current;
+    const opts=settingsRef.current;
+    if(opts.audioSource!=="youtube" || g.videoId && g.videoId!==id && g.isPlaying) return;
+    const timingChanged=g.videoId!==id || g.songMap?.revision!==map.revision || map.confidence<80;
+    g.videoId=id;
+    g.songMap=map.confidence>=80 ? map : null;
+    g.activeTrackRhythm={bpm:map.bpm,firstBeatSeconds:map.firstBeatSeconds,
+      rhythmTier:g.songMap?"matched":"basic"};
+    if (g.isPlaying && !opts.activeRoutine && !opts.isRecording) {
+      g.guidedChart=choreography(map,opts);
+      if(timingChanged){
+        g.targets=[];g.traces=[];g.activeChallenge=null;g.lastYtBeatIndex=-1;
+        setGuidedCue(null);setBanner(b=>({...b,visible:false}));
+      }
+    }
+  },[]);
   const handleYouTubeTrackChanged = useCallback((trackMeta) => {
     const g = gameRef.current;
     const rhythm = resolveTrackRhythm(trackMeta?.videoId);
     g.activeTrackRhythm = rhythm;
+    g.videoId=trackMeta.videoId;
+    const stored=loadSavedYouTubeBeatmap(g.videoId)?.shared;
+    g.songMap=stored?.confidence>=80 ? stored : null;
+    if(g.isPlaying && !settingsRef.current.activeRoutine){
+      g.guidedChart=choreography(g.songMap,settingsRef.current);
+      setGuidedCue(null);
+    }
     setCurrentTrackInfo(trackMeta);
 
     if (g.isPlaying) {
@@ -1019,7 +1048,15 @@ export function useVolcanoEngine({
     g.lastCountdownSec = -1;
     g.liveMicBeatCount = 0;
     g.currentBeatNum = -1;
-    g.guidedChart = createGuidedChart(settingsRef.current);
+    if(audioSource==="youtube"){
+      const source=settingsRef.current.youtubeSource;
+      const current=ytPlayerRef.current?.getVideoData?.()?.video_id;
+      g.videoId=source?.videoId || current || source?.requestedVideoId || g.videoId;
+      const saved=loadSavedYouTubeBeatmap(g.videoId);
+      g.activeTrackRhythm=resolveTrackRhythm(g.videoId);
+      g.songMap=saved?.shared?.confidence>=80?saved.shared:null;
+    } else g.songMap=null;
+    g.guidedChart = choreography(g.songMap,settingsRef.current) || createGuidedChart(settingsRef.current);
     g.trackingPauses = 0;
     g.identityAmbiguous=false;
     g.misses = 0;
@@ -1136,6 +1173,7 @@ export function useVolcanoEngine({
       g.lastYtBeatIndex = Math.floor((ytSec - phaseOffset) / beatSec);
       const vid = currentTrackInfo?.videoId || settingsRef.current.youtubeSource?.videoId;
       if (vid) {
+        g.songMap=null;
         saveYouTubeBeatmap(vid, {
           bpm,
           firstBeatSeconds: phaseOffset,
@@ -1519,13 +1557,13 @@ export function useVolcanoEngine({
           g.roundEndTime += tick.seekDelta;
           if (audioSource === "youtube") {
             const beatSec = 60 / bpm;
-            g.lastYtBeatIndex = Math.floor((now - phase) / beatSec);
+            g.lastYtBeatIndex = g.songMap ? beatAt(g.songMap,now) : Math.floor((now - phase) / beatSec);
           }
         }
 
         if (g.isPlaying && !paused && !isOverlapFrozen && audioSource === "youtube" && tick.ready && tick.playing) {
           const beatSec = 60 / bpm;
-          const beatIdx = Math.floor((now - phase) / beatSec);
+          const beatIdx = g.songMap ? beatAt(g.songMap,now) : Math.floor((now - phase) / beatSec);
           if (beatIdx > g.lastYtBeatIndex && beatIdx >= 0) {
             g.lastYtBeatIndex = beatIdx;
             handleVisualBeat(beatIdx);
@@ -2214,7 +2252,7 @@ export function useVolcanoEngine({
     resumeGame: () => resumeGame("user"),
     handleYouTubePlaying,
     handleYouTubePaused,
-    handleYouTubeTrackChanged,
+    handleYouTubeTrackChanged, applySongMap,
     skipPlaylistSong,
     syncBeatOne,
     finishRound,

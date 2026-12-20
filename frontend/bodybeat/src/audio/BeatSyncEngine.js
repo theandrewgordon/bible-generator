@@ -15,6 +15,7 @@ export function saveYouTubeBeatmap(videoId, data, storage = globalThis.localStor
   try {
     const map = JSON.parse(storage?.getItem(YT_BEATMAPS_KEY) || "{}");
     map[videoId] = {
+      ...(data.version ? {shared:data} : {}),
       bpm: data.bpm,
       firstBeatSeconds: Number((data.firstBeatSeconds || 0).toFixed(3)),
       confidence: Math.round(data.confidence || 90),

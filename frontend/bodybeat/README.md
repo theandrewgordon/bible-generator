@@ -53,3 +53,32 @@ Use the game scores and observations only. No video recording is needed.
 The synthetic tests require Node 22.15+ with module.registerHooks.
 The desktop and phone Playwright fixture in frontend/browser/bodybeat.spec.js
 uses a generated camera stream and synthetic landmarks. It never opens a camera.
+
+## Shared YouTube timing
+
+Choose music → YouTube, files & playlists. Paste a link. The app reads a
+versioned map per video, also on playlist transitions. For an unknown track,
+play normally or choose Teach beat and tap eight times at normal speed.
+For variable timing, supply a matching recording you may analyze. Decoding,
+beat tracking and energy extraction happen on the device. The server receives
+a video ID and numeric markers. Never supply video downloads or audio from
+the YouTube player. Section names from energy are estimates.
+
+The existing signed-in coach route stores maps in bodybeat_maps_v1. An
+independent confirmation promotes a map. Conflicting timing needs a second
+matching contribution before replacement. Two independent negative ratings
+move the entry to basic timing. Corrections retain the existing AI phrase.
+Saved movement phrases produce mode and difficulty variants locally.
+A shared transaction reserves generation, with a five-minute retry cooldown
+on failure. A monthly reservation cap of 150 is controlled by
+BODYBEAT_MONTHLY_GENERATIONS (0 disables new generations). It counts
+attempts, not dollars. The app-wide daily limit and AI kill switch still
+apply. Existing maps work without OpenAI. If a process crashes after a
+provider response and before the final write, a later retry can still cost
+another call.
+
+BODYBEAT_PUBLIC_SONGS is an optional JSON object of approved video IDs to
+display names. Only these picks appear in public browsing. A map can also
+be retrieved by anyone signed in with its exact ID. Local nicknames,
+favorites and worship tags stay on the device. A play counts after 15
+seconds of active playback, with per-account throttling.

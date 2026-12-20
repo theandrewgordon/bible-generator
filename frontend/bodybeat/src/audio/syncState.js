@@ -7,7 +7,7 @@ export const RHYTHM_MODES = {
   ANALYZING: "Listening..."
 };
 
-export function resolveTrackRhythm(videoId, storage = null) {
+export function resolveTrackRhythm(videoId, storage = undefined) {
   const saved = videoId ? loadSavedYouTubeBeatmap(videoId, storage) : null;
   if (saved && saved.bpm && saved.confidence >= 80) {
     return {

@@ -94,7 +94,7 @@ export function YouTubePlayer({
 
   const sourceKey =
     youtubeSource?.type === "playlist"
-      ? `pl:${youtubeSource.playlistId}:${youtubeSource.requestedVideoId || ""}`
+      ? `pl:${youtubeSource.queue?.join(",")||youtubeSource.playlistId}:${youtubeSource.requestedVideoId || ""}`
       : youtubeSource?.videoId
         ? `vid:${youtubeSource.videoId}`
         : null;
@@ -136,7 +136,7 @@ export function YouTubePlayer({
           origin: typeof window !== "undefined" ? window.location.origin : undefined
         };
 
-        if (isPlaylist) {
+        if (isPlaylist && !youtubeSource.queue) {
           playerVars.listType = "playlist";
           playerVars.list = youtubeSource.playlistId;
         }
@@ -205,6 +205,11 @@ export function YouTubePlayer({
               });
 
               callbacksRef.current.onPlayerReady?.(target);
+              if(youtubeSource.queue){
+                requestedStartHandledRef.current=true;
+                target.cuePlaylist(youtubeSource.queue,0);
+                return;
+              }
 
               if (!isPlaylist) {
                 inspectCurrentTrack(target);

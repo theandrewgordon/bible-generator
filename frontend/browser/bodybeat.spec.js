@@ -31,5 +31,22 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   await expect(button(/Play now/i)).toBeVisible();
+  const calls=[];
+  await page.route("**/labs/voice/session",r=>r.fulfill({json:{csrf:"test"}}));
+  await page.route("**/labs/bodybeat/coach",route=>{
+    const data=route.request().postDataJSON();
+    calls.push(data.action);
+    const map={version:1,revision:1,bpm:120,firstBeatSeconds:0,confidence:95,verified:true,
+      beats:[0,500,1000],plays:4,moves:["reach_up","freeze","reach_left","reach_right"]};
+    return route.fulfill({json:data.action==="mapLibrary"?{songs:[]}:{map}});
+  });
+  await page.route("**/iframe_api",r=>r.fulfill({contentType:"application/javascript",
+    body:"window.YT={Player: class {destroy(){}}};window.onYouTubeIframeAPIReady()"}));
+  await button(/Choose music/i).click();
+  await button(/YouTube, files/).click();
+  await page.locator(".yt-url-input").fill("https://youtu.be/a1234567890");
+  await expect(page.getByText(/120 BPM · Confirmed · AI dance/)).toBeVisible();
+  expect(calls.filter(a=>a==="mapLookup")).toHaveLength(1);
+  expect(calls).not.toContain("mapDance");
   expect(errors).toEqual([]);
 });

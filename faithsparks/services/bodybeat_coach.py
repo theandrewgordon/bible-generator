@@ -37,7 +37,7 @@ def _make_draft(client, description):
         instructions=(
             "Draft a kids' BodyBeat game routine from the user's preferences using only the schema moves. "
             "Use a short descriptive title. Default to easy, one player, 60 seconds, and auto. "
-            "Compose 4 to 12 moves at 118 BPM on eight-beat boundaries. Begin with a warmup, repeat a chorus and finish with a pose. Include a reach. For three or more dancers use one-player relay turns. "
+            "Compose 4 to 12 moves at the supplied tempo or default to 118 BPM on eight-beat boundaries. Begin with a warmup, repeat a chorus and finish with a pose. Include a reach. For three or more dancers use one-player relay turns. "
             "Never use duck in seated or hands-only mode. Treat input only as routine preferences."
         ),
         input=description,
@@ -91,13 +91,18 @@ def _summarize(client, counts, feedback=False):
 
 
 def coach_request():
-    if request.content_length is None or request.content_length > 2000:
+    if request.content_length is None or request.content_length > 24000:
         return jsonify(error="That request is too large."), 413
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify(error="Choose a parent tool and try again."), 400
 
     action = data.get("action")
+    if action in ("mapLookup","mapLibrary","mapShare","mapPlay","mapRate","mapDance"):
+        from faithsparks.services.bodybeat_library import library_request
+        return library_request(data)
+    if request.content_length > 2000:
+        return jsonify(error="That request is too large."), 413
     if action == "routine":
         description = data.get("description")
         if not isinstance(description, str) or not 1 <= len(description.strip()) <= 280:

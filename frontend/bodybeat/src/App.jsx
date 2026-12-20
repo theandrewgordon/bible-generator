@@ -1,3 +1,4 @@
+import {SongLibrary,useSongLibrary} from "./components/SongLibrary";
 import { useRef, useState, useCallback, useEffect } from "react";
 import { useVolcanoEngine } from "./engine/useVolcanoEngine";
 import { PRACTICE_SETTINGS } from "./engine/guidedRoutine";
@@ -213,7 +214,7 @@ export default function App() {
     resumeGame,
     handleYouTubePlaying,
     handleYouTubePaused,
-    handleYouTubeTrackChanged,
+    handleYouTubeTrackChanged, applySongMap,
     skipPlaylistSong,
     syncBeatOne,
     finishRound,
@@ -233,6 +234,19 @@ export default function App() {
     onFallbackToBuiltinMusic: handleFallbackToBuiltinMusic
   });
 
+  const source=settings.youtubeSource;
+  const [track,setTrack]=useState(null);
+  const videoId=source?.type==="playlist" ?
+    (track?.source===source ? track.videoId : source.requestedVideoId) : source?.videoId;
+  const library=useSongLibrary({
+    videoId,player:ytPlayerRef,screen,
+    active:!practice && settings.audioSource==="youtube" && (screen!=="lobby"||!!panel),
+    apply:(id,map)=>{
+      applySongMap(id,map);
+      updateSettings({bpm:map.bpm,firstBeatSeconds:map.firstBeatSeconds,syncConfidence:map.confidence,
+        hasPhaseLock:map.confidence>=80,hasTempoEstimate:true});
+    }
+  });
   const isContinuousDance = !practice && settings.youtubeSource?.type === "playlist";
   useEffect(()=>{
     const hide=()=>{
@@ -283,7 +297,9 @@ export default function App() {
       if(settings.activeRoutine?.guidedMoves) return startGame();
     }
     if(!practice && settings.audioSource==="youtube" && isContinuousDance) {
-      ytPlayerRef.current?.cuePlaylist?.({list:settings.youtubeSource.playlistId,index:(currentTrackInfo?.playlistIndex??0)+1});
+      const index=((currentTrackInfo?.playlistIndex??0)+1)%Math.max(1,currentTrackInfo?.playlistTotal||1);
+      if (source.queue) ytPlayerRef.current?.cuePlaylist?.(source.queue,index);
+      else ytPlayerRef.current?.cuePlaylist?.({list:source.playlistId,index});
       startGame();
       return;
     }
@@ -293,7 +309,10 @@ export default function App() {
   return (
     <div id="game-container" className={settings.calm?"quiet":""}>
       {screen==="lobby" && !panel && <Home settings={settings} patch={updateSettings} play={play}
-        studio={parents=>setPanel(parents?"parents":"music")} family={family} change={change}
+        studio={parents=>{
+          if(!parents) updateSettings({audioSource:"youtube",activeRoutine:null,activeRoutineId:null,isRecording:false});
+          setPanel(parents?"parents":"music");
+        }} family={family} change={change}
         practice={startPractice} ready={aiReady} launchDaily={daily}/>}
       {screen==="fit" && <div className="bb-fit">
         {!practice && settings.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
@@ -330,6 +349,7 @@ export default function App() {
             setSettings((prev) => ({ ...prev, ytLoadState: "cued" }));
           }}
           onTrackChanged={(meta) => {
+            setTrack({source,videoId:meta.videoId});
             handleYouTubeTrackChanged(meta);
             if (settings.youtubeSource?.type === "playlist") {
               setHasReturningPlaylist(true);
@@ -363,6 +383,7 @@ export default function App() {
         />
       )}
 
+      {screen==="playing" && library.id && !isPaused && <SongLibrary key={library.id} library={library} live/>}
       {screen === "playing" && (
         <HudOverlay
           themeId={settings.themeId}
@@ -441,7 +462,7 @@ export default function App() {
 
       {screen === "lobby" && panel && (
         <LobbyOverlay
-          back={home} parents={panel==="parents"}
+          library={library} back={home} parents={panel==="parents"}
           aiReady={aiReady}
           cameraPreview={cameraPreview}
           framingStatus={framingStatus}

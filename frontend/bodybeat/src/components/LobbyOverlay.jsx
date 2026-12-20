@@ -1,3 +1,4 @@
+import {SongLibrary} from "./SongLibrary";
 import { useRef, useState } from "react";
 import { ParentTools } from "./ParentTools";
 import { draftToRoutine, GUIDED_TRACK } from "../engine/guidedRoutine";
@@ -14,7 +15,7 @@ import {
 import { resolveTrackRhythm, deriveSyncSummary } from "../audio/syncState";
 
 export function LobbyOverlay({
-  aiReady, parents,back,
+  aiReady, parents,back,library,
   framingStatus,
   resolvedBodyMode,
   settings,
@@ -193,6 +194,7 @@ export function LobbyOverlay({
       onUpdateSettings({
         audioSource: "youtube",
         youtubeUrl: val,
+        activeRoutine:null,activeRoutineId:null,
         youtubeSource: parsed,
         phraseIntensity: null,
         bpm: resolved.bpm,
@@ -403,6 +405,12 @@ export function LobbyOverlay({
                 </button>
               )}
             </div>
+            <SongLibrary library={library} select={(id,queue)=>{
+              const url="https://www.youtube.com/watch?v="+id;
+              handleYouTubeChange(url);
+              if(queue) onUpdateSettings({youtubeSource:{type:"playlist",requestedVideoId:id,queue}});
+            }}/>
+            {settings.youtubeSource?.queue && <small>Queue · {settings.youtubeSource.queue.length} songs</small>}
             {ytHint && (
               <span className="sync-meta" style={{ color: "#fb923c" }}>
                 {ytHint}
@@ -698,7 +706,7 @@ export function LobbyOverlay({
         <button type="button" className="secondary-btn" disabled={!aiReady} onClick={onStartPractice}>
           Practice · 20 seconds
         </button>
-        <button className="primary-btn" disabled={!aiReady} onClick={onStart}>
+        <button className="primary-btn" disabled={!aiReady || (musicCategory==="youtube" && !settings.youtubeSource)} onClick={onStart}>
           {!aiReady
             ? "Getting the camera ready…"
             : settings.isRecording
