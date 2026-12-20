@@ -309,35 +309,35 @@ function card(i, mini = false) {
 // Each entry holds the plain version, the effect to spot and, optionally, a custom revision.
 const comparisons = {
   "tiptoed": ["The fox went into the den.", "the fox stepped quietly"],
-  "bounded": ["The hare went over the log.", "the hare sprang across in a leap"],
-  "sauntered": ["The cat walked down the lane.", "the cat walked without a hurry"],
+  "bounded": ["The hare went over the log.", "the hare took a big leap"],
+  "sauntered": ["The cat walked down the lane.", "the cat was in no hurry"],
   "misty": ["The valley hid the trail.", "tiny drops of water hung in the air"],
   "crackled": ["The fire made a lot of little noises in the grate.", "the fire made sharp popping sounds"],
   "however": ["The trail looked easy and it was steep.", "the steep climb was a surprise", "The trail looked easy. However, it was steep."],
-  "slipped": ["The fox went into the shadows.", "the fox moved without being noticed"],
+  "slipped": ["The fox went into the shadows.", "no one saw the fox move"],
   "darted": ["The hare moved away from us at a very fast speed.", "the hare moved in a quick burst"],
   "prowled": ["The cat walked around the shed.", "the cat moved like a hunter"],
   "hazy": ["The hills looked different.", "the hills were hard to see clearly"],
   "hissed": ["Steam came out of the kettle.", "the steam made a long, sharp sound"],
-  "therefore": ["It rained. We stayed inside.", "staying inside was a result of the rain"],
-  "galloped": ["The mare ran along the shore.", "the mare ran in long, powerful strides"],
+  "therefore": ["It rained. We stayed inside.", "the rain kept us inside"],
+  "galloped": ["The mare ran along the shore.", "the horse took big, fast steps"],
   "waddled": ["A duckling walked down the path.", "the duckling swayed from side to side"],
   "crept": ["The snail moved across a leaf.", "the snail moved very slowly"],
-  "soared": ["An eagle flew above the cliffs.", "the eagle rode the air with ease"],
-  "fluttered": ["The yellow bird flew among the blossoms.", "the bird made quick, light wingbeats"],
+  "soared": ["An eagle flew above the cliffs.", "the eagle flew high with ease"],
+  "fluttered": ["The yellow bird flew among the blossoms.", "the bird flapped its wings lightly"],
   "dived": ["The turtle went beneath the waves.", "the turtle plunged in headfirst"],
   "scrambled": ["The squirrel went up the trunk.", "the squirrel climbed in a hurry"],
-  "trudged": ["The bear walked through deep snow.", "each step took effort"],
+  "trudged": ["The bear walked through deep snow.", "each step was hard"],
   "glided": ["The otter went across the river.", "the otter moved smoothly"],
   "whispered": ["Thea told Bonnie a secret.", "Thea used a very quiet voice"],
   "shouted": ["“Hello!” Rowdy said across the canyon.", "Rowdy used a loud voice"],
   "gasped": ["Bonnie made a sound as a butterfly flew close.", "Bonnie took a sudden breath"],
-  "giggled": ["Millie and Thea laughed in their blanket tent.", "the friends gave little bursts of laughter"],
+  "giggled": ["Millie and Thea laughed in their blanket tent.", "the friends gave little laughs"],
   "replied": ["“I can show you,” Mateo said.", "Mateo was answering someone"],
-  "asked": ["Bonnie talked to Everett about sailing.", "Bonnie wanted an answer about his plans"],
+  "asked": ["Bonnie talked to Everett about sailing.", "Bonnie wanted an answer"],
   "warned": ["“The ice is thin!” Thea said to the otter.", "Thea wanted to keep the otter safe"],
   "cheered": ["Everett made a sound as Millie crossed the finish line.", "Everett called out to celebrate"],
-  "explained": ["Mateo talked about Earth and the sun.", "Mateo helped someone understand an idea"],
+  "explained": ["Mateo talked about Earth and the sun.", "Mateo helped someone learn"],
   "bubbled": ["The brook went over smooth stones.", "the water made little popping sounds"],
   "rustled": ["Dry leaves moved around Mateo.", "the leaves made a soft brushing sound"],
   "roared": ["The waves made a very loud noise against the cliffs.", "the waves sounded like a wild animal"],
@@ -351,27 +351,27 @@ const comparisons = {
   "rough": ["The bark felt strange against my palm.", "the bark felt bumpy"],
   "sleek": ["Sunlight gleamed on the horse’s nice coat.", "the coat was smooth and shiny"],
   "fragile": ["One touch popped the little bubble.", "the bubble could break easily"],
-  "sticky": ["The honey left my fingers a mess.", "things would cling to my fingers"],
+  "sticky": ["The honey left my fingers a mess.", "things stuck to my fingers"],
   "fluffy": ["The lamb had a nice white coat.", "the coat was soft and airy"],
   "icy": ["We slid across the pond.", "the surface was frozen"],
-  "tangled": ["My kitten got into the yarn.", "the kitten was caught in twists of yarn"],
+  "tangled": ["My kitten got into the yarn.", "the yarn wrapped around the kitten"],
   "muddy": ["I left my dirty boots outside.", "wet dirt covered the boots"],
   "gloomy": ["A tower stood against the storm clouds.", "the tower looked dark and sad"],
-  "brilliant": ["A nice sunrise lit up the waves.", "the sunrise was dazzling"],
-  "narrow": ["A cart went down the lane.", "the lane had little room from side to side"],
+  "brilliant": ["A nice sunrise lit up the waves.", "the sunrise was very bright"],
+  "narrow": ["A cart went down the lane.", "the lane was a tight fit"],
   "vast": ["The desert was big.", "the desert seemed to stretch on forever"],
   "ancient": ["Vines covered the old temple.", "the temple was very, very old"],
   "peaceful": ["Our canoe drifted across the lake.", "the lake felt calm and quiet"],
-  "bustling": ["The market had animal shoppers.", "the market was full of busy movement"],
+  "bustling": ["The market had animal shoppers.", "the market was busy"],
   "abandoned": ["Wildflowers grew inside the cottage.", "no one lived in the cottage anymore"],
   "towering": ["We looked up at the big redwoods.", "the trees rose high above us"],
   "curious": ["Mateo looked at the basket.", "Mateo wanted to know what was inside"],
-  "nervous": ["Bonnie felt bad before the show.", "Bonnie was worried about performing", "Bonnie felt nervous and twisted her ribbon before the show."],
+  "nervous": ["Bonnie felt bad before the show.", "Bonnie worried about the show", "Bonnie felt nervous and twisted her ribbon before the show."],
   "proud": ["Thea liked her handmade vase.", "Thea felt good about what she had made"],
   "relieved": ["Bonnie found Millie safe.", "Bonnie’s worry went away"],
   "lonely": ["The penguin wanted a friend.", "the penguin felt sad about being alone"],
-  "furious": ["Everett was upset when the storm ruined his nest.", "Everett was extremely angry"],
-  "delighted": ["Thea liked seeing the seeds fly.", "the flying seeds gave Thea great joy"],
+  "furious": ["Everett was upset when the storm ruined his nest.", "Everett was very angry"],
+  "delighted": ["Thea liked seeing the seeds fly.", "Thea felt very happy"],
   "brave": ["Rowdy took a step into the cave.", "Rowdy faced his fear"],
   "eager": ["Millie wanted to go for a walk.", "Millie could hardly wait to go"],
   "peeked": ["Mateo looked out from behind the curtain.", "Mateo took a quick look"],
@@ -379,35 +379,35 @@ const comparisons = {
   "examined": ["Thea looked at a beetle through a lens.", "Thea looked closely for details"],
   "spotted": ["Everett looked at the waves.", "Everett noticed a dolphin"],
   "searched": ["Bonnie looked under the bed.", "Bonnie was trying to find something"],
-  "imagined": ["Rowdy thought about sailing.", "Rowdy made a pretend scene in his mind"],
+  "imagined": ["Rowdy thought about sailing.", "Rowdy pictured a make-believe trip"],
   "remembered": ["Millie thought about the beach.", "Millie thought back to a past visit"],
-  "compared": ["Bonnie looked at two leaves.", "Bonnie checked how the shapes were alike or different"],
+  "compared": ["Bonnie looked at two leaves.", "Bonnie looked for differences"],
   "chose": ["Thea had chocolate.", "Thea picked one flavor over another"],
-  "first": ["A green shoot poked through the soil.", "the shoot was the beginning of a sequence"],
-  "next": ["The egg hatched. The caterpillar ate a leaf.", "eating the leaf came right after hatching"],
-  "then": ["The caterpillar hung still. It formed a chrysalis.", "one event followed the other"],
-  "finally": ["After many days, the butterfly emerged.", "a long wait came to an end"],
+  "first": ["A green shoot poked through the soil.", "the shoot came up at the start"],
+  "next": ["The egg hatched. The caterpillar ate a leaf.", "the caterpillar ate right after it hatched"],
+  "then": ["The caterpillar hung still. It formed a chrysalis.", "one thing happened after another"],
+  "finally": ["After many days, the butterfly emerged.", "the long wait was over"],
   "meanwhile": ["Rowdy raced downhill. Millie ran along the trail.", "the friends ran at the same time", "Rowdy raced downhill. Meanwhile, Millie ran along the trail."],
   "suddenly": ["Lightning flashed above the barn.", "the flash came without warning"],
   "until": ["Millie waited. Her friends came home.", "the wait ended when her friends arrived"],
-  "during": ["The lighthouse began to glow. The sun set.", "the light came on while the sun was setting"],
+  "during": ["The lighthouse began to glow. The sun set.", "the light came on at sunset"],
   "before": ["The stars faded. The sun rose.", "the stars faded earlier than sunrise"],
-  "because": ["Thea stopped. A tree blocked the path.", "the tree was the reason Thea stopped"],
+  "because": ["Thea stopped. A tree blocked the path.", "the tree made Thea stop"],
   "instead": ["The bridge was out. Bonnie hopped on stones.", "Bonnie found another way across"],
   "together": ["Thea walked to school. Bonnie walked to school.", "the friends shared their walk", "Thea and Bonnie walked to school together."],
-  "although": ["The socks didn’t match. Millie wore them both.", "Millie wore the socks even though they didn’t match"],
-  "also": ["Thea packed a pencil. She tucked in a book.", "the book was an extra item"],
+  "although": ["The socks didn’t match. Millie wore them both.", "Millie wore mismatched socks anyway"],
+  "also": ["Thea packed a pencil. She tucked in a book.", "Thea packed one more thing"],
   "beneath": ["Millie found a bone near the soil.", "the bone was under the surface"],
   "including": ["I picked six apples. One was green.", "the green apple was part of the six"],
-  "so": ["The flowers drooped. Bonnie watered them.", "Bonnie watered the flowers in response to the drooping"],
+  "so": ["The flowers drooped. Bonnie watered them.", "the drooping flowers led Bonnie to water them"],
   "despite": ["It rained. Mateo sang a song.", "Mateo kept singing even in bad weather"],
-  "evidence": ["Thea found something in the mud.", "the marks were clues that someone had visited", "Thea found tiny tracks in the mud, evidence of a visitor."],
+  "evidence": ["Thea found something in the mud.", "the tracks were a clue", "Thea found tiny tracks in the mud, evidence of a visitor."],
   "observe": ["We look at the seeds each morning.", "we watch carefully for changes"],
-  "research": ["Everett reads books about ancient cities.", "Everett is looking for information on purpose"],
-  "reason": ["We worked as a team. We won.", "working together helped cause the win"],
-  "opinion": ["Our class should vote.", "the writer is sharing a personal view"],
-  "plan": ["Thea drew a bridge.", "Thea was working out how to build a bridge"],
-  "conclusion": ["Mateo wrote about a bridge.", "Mateo gave his final judgment about the bridge"]
+  "research": ["Everett reads books about ancient cities.", "Everett is looking for facts"],
+  "reason": ["We worked as a team. We won.", "teamwork helped us win"],
+  "opinion": ["Our class should vote.", "the writer shares what they think"],
+  "plan": ["Thea drew a bridge.", "Thea thought about how to build it"],
+  "conclusion": ["Mateo wrote about a bridge.", "Mateo shared his final idea"]
 };
 {% include 'quill_practice.html' %}
 let order, turn, scores, team, practicedMatch, rounds;
@@ -433,7 +433,7 @@ function setup(mode = 1, selected = [user]) {
       ${btn("+ Add Writer", () => editWriter(false, i => i === undefined ? setup(mode, selected) : choose(i)))}</div>`;
   screen(`<section class="showdown"><h2>Sentence Showdown</h2>
     <div class="row">${labels.map((label, i) => btn(label, () => setup(i + 1), "", mode === i + 1)).join("")}</div>
-    <p>Vote for the sentence that catches your attention. Spot the writing trick for 10 points. Finish with a rewrite of your own!</p>
+    <p>Pick your favorite. Find the clue for 10 points. Then try a rewrite!</p>
     ${picker}
     <div class="${selected.length === 1 ? "soloSeat" : "split"}">${selected.map(i => {
       const p = players[i];
@@ -529,18 +529,18 @@ function round() {
     speechSynthesis.speak(new SpeechSynthesisUtterance(text));
   }, "listen") : "";
   const reading = versions.map((line, j) => "Sentence " + letters[j] + ". " + line).join(" ");
-  const vote = "Which sentence catches your attention?";
+  const vote = "Which sentence do you like best?";
   screen(`<section class="showdown">${board()}
-    <div class="challenge">${turnLabel}<h3>${vote}</h3><p>Pick your favorite. Either can win your vote!</p></div>
+    <div class="challenge">${turnLabel}<h3>${vote}</h3><p>There’s no wrong answer.</p></div>
     <div class="split answers">${pair.map((line, j) => btn(line, () => spot(j), "tile duel")).join("")}</div>
     ${read(vote + " " + reading)}</section>`);
 
   function spot(pick) {
     reset();
-    const prompt = `Which ${advanced ? "word" : "sentence"} makes it clearest that ${effect}?`;
+    const prompt = `${effect[0].toUpperCase() + effect.slice(1)}. Which ${advanced ? "word" : "sentence"} shows this best?`;
 
     screen(`<section class="showdown">${board()}
-      <div class="challenge">${turnLabel}<p class="hint">You voted for ${letters[pick]}! · Spot the detail for 10 points</p>
+      <div class="challenge">${turnLabel}<p class="hint">You chose ${letters[pick]}. Now play for 10 points!</p>
       <h3>${prompt}</h3></div>
       <div class="split answers">${pair.map((line, j) => advanced
         ? `<div class="duel">${line}</div>`
@@ -554,13 +554,13 @@ function round() {
     const next = turn + 1;
     const highlight = vivid.replace(new RegExp("\\b" + word + "\\b", "i"), "<mark>$&</mark>");
     const tip = {
-      vast: "The comparison to the sky helps you picture the size. That’s a simile.",
-      nervous: "Twisting the ribbon shows us how Bonnie feels. Try showing a feeling with an action.",
-      evidence: "The tiny tracks give us a real clue. Name the clue so your reader can judge it.",
-      whispered: "Try saying the line in a whisper. A dialogue verb can change the volume in your head.",
-      warned: "Sometimes “said” is enough. Here the new verb tells us why Thea spoke."
+      vast: "A simile compares the desert to the sky.",
+      nervous: "Twisting the ribbon shows how Bonnie feels.",
+      evidence: "The tiny tracks are a clue.",
+      whispered: "Try saying it in a whisper.",
+      warned: "“Warned” tells us why Thea spoke."
     }[word] || (vivid.split(" ").length < plain.split(" ").length
-      ? "The shorter version packs more into fewer words. Try cutting extra words in your own writing."
+      ? "One strong word can take the place of many."
       : "");
     screen(`<section class="showdown">${board()}<div class="split feedback"><div>
       <h2>${correct ? "You spotted it! +10 points" : "Look at the difference"}</h2>
@@ -685,15 +685,15 @@ function rewrite(seat = 0, draft = "", suggestion = order[seat]) {
   const next = seat + 1 < team.length ? "Pass to " + esc(players[team[seat + 1]].name) + " →" : "See results";
   const advance = () => seat + 1 < team.length ? rewrite(seat + 1) : finish();
   screen(`<section class="showdown rewrite">${heading}<h2>Make it stronger</h2>
-    <p>Keep the idea. Add a detail with a word from your bank. This round is just for practice.</p>
+    <p>Pick a word from your bank. Use it to rewrite the sentence.</p>
     <div class="split">
       <div><h3>My Word Bank</h3>
         <select aria-label="Explore my words">${bankGroups(p.words).map(([name, ids]) =>
           `<optgroup label="${name}">${ids.map(i => `<option value="${i}" ${i === suggestion ? "selected" : ""}>${deck[i][0]}</option>`).join("")}</optgroup>`).join("")}</select>
         <div id="suggestion"></div>
       </div>
-      <div><h3>Starting sentence</h3><p>${original}</p>
-        <label>My rewrite<textarea maxlength="500" placeholder="Try a stronger version…">${esc(draft)}</textarea></label>
+      <div><h3>Start here</h3><p>${original}</p>
+        <label>My rewrite<textarea maxlength="500" placeholder="Write your sentence here…">${esc(draft)}</textarea></label>
         <div role="status" id="rewriteHint"></div>
         ${go("Compare sentences", compare)}
       </div>
@@ -710,18 +710,18 @@ function rewrite(seat = 0, draft = "", suggestion = order[seat]) {
     const added = p.words.filter(i => used(body, i) && !used(original, i));
     const hint = root.querySelector("#rewriteHint");
     if (cleanWords(body).split(" ").filter(Boolean).length < 2) {
-      hint.textContent = "Write a whole sentence so your reader can picture it.";
+      hint.textContent = "Write a full sentence.";
       return;
     }
     if (!added.length) {
-      hint.textContent = "Try adding a word from your bank. Use the spelling on the card.";
+      hint.textContent = "Add a word from your bank. Check the spelling.";
       return;
     }
     reset();
     const marked = added.reduce((line, i) => line.replace(new RegExp("\\b" + deck[i][0] + "\\b", "gi"), "<mark>$&</mark>"), esc(body));
     screen(`<section class="showdown rewrite">${heading}<h2>Read both aloud</h2>
       <div class="split"><div><h3>Before</h3>${original}</div><div><h3>My rewrite</h3>${marked}</div></div>
-      <p>Does the new word fit? What can your reader picture or understand better?</p>
+      <p>What does your new word tell us?</p>
       <div class="row">${btn("Revise", () => rewrite(seat, body, suggestion))}
         ${btn("Save to My Journal", () => {
           p.entries.unshift({ subject: 3, title: "Sentence Showdown · " + added.map(i => deck[i][0]).join(", ").slice(0, 50),
