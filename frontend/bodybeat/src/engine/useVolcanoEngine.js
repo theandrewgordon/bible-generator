@@ -302,7 +302,7 @@ export function useVolcanoEngine({
       const gain=opts.team==="together" ? (paired ? 2 : 0) : (paired ? 2 : 1);
       g.shared+=gain;
       g.lastHit=paired ? null : {playerIdx,time:performance.now()};
-      setEnergy(Math.min(100,Math.round(100*g.shared/Math.max(6,Math.floor(opts.duration/3)))));
+      setEnergy(Math.min(100,Math.round(100*g.shared/Math.max(2,Math.floor(opts.duration/(opts.style==="freeze"?7:opts.team==="mirror"?4:3))))));
     }
     if (opts.voiceCoach && playerIdx===0 && p.combo===4) playCoachCue("You've got it!");
     p.combo++;
@@ -616,6 +616,7 @@ export function useVolcanoEngine({
     const isSplit = g.effectivePlayers === 2;
 
     if (g.activeChallenge && beatNum >= g.activeChallenge.endBeat) {
+      setGuidedCue(null);
       const cType = g.activeChallenge.type;
       if (!isRecording && (cType === "DUCK" || cType === "LAVA" || cType === "FREEZE")) {
         const pts = cType === "LAVA" ? 60 : 50;
@@ -680,6 +681,7 @@ export function useVolcanoEngine({
       if (beatNum===g.restBeat) { setGuidedCue(null); return; }
       const preview=sharedMove(raw);
       const actual=sharedMove(current);
+      if (passive && g.activeChallenge?.type==="FREEZE" && !current) return;
       if (preview || actual) {
         const move=preview||actual;
         setGuidedCue({...MOVE_CUES[move],move,next:!!preview,part});
@@ -1019,6 +1021,7 @@ export function useVolcanoEngine({
     g.currentBeatNum = -1;
     g.guidedChart = createGuidedChart(settingsRef.current);
     g.trackingPauses = 0;
+    g.identityAmbiguous=false;
     g.misses = 0;
     setGuidedCue(null);
     setNextRoundTip(null);

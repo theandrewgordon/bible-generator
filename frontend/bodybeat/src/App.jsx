@@ -234,6 +234,15 @@ export default function App() {
   });
 
   const isContinuousDance = !practice && settings.youtubeSource?.type === "playlist";
+  useEffect(()=>{
+    const hide=()=>{
+      if(document.hidden && screen==="playing" && !isPaused) pauseGame();
+      if(document.hidden && ["podium","fit","countdown","preparing_media"].includes(screen)) quitToLobby();
+    };
+    document.addEventListener("visibilitychange",hide);
+    return ()=>document.removeEventListener("visibilitychange",hide);
+  },[screen,isPaused,pauseGame,quitToLobby]);
+
   const credited=useRef(null);
   useEffect(()=>{
     if(screen!=="podium" || practice || credited.current===podiumResults) return;

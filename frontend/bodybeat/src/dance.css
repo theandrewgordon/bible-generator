@@ -16,8 +16,8 @@
 .bb-home .bb-link {background:none;border:none;padding:.2em;color:#b9eaff;justify-self:center}
 .bb-hero {width:min(100%,980px);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4vw;margin:auto}
 .bb-start,.bb-sheet,.bb-fit {display:grid;gap:14px}
-.bb-home .bb-start h1 {margin:0;font:1000 italic clamp(46px,7.6vw,94px)/1.14 system-ui,sans-serif;letter-spacing:-.085em;color:#fff;text-shadow:0 6px #2d1669}
-.bb-start h1 span {color:#c6ff74}
+.bb-home .bb-start h1 {background:none;-webkit-text-fill-color:currentColor;margin:0;font:1000 italic clamp(46px,7.6vw,94px)/1.14 system-ui,sans-serif;letter-spacing:-.065em;color:#fff;text-shadow:0 6px #2d1669}
+.bb-start h1 span {color:#c6ff74;-webkit-text-fill-color:#c6ff74}
 .bb-start button:not(.bb-link){font-size:clamp(19px,2.2vw,28px);font-weight:850}
 .bb-art {position:relative;isolation:isolate}
 .bb-art span {display:block;letter-spacing:.04em}
@@ -36,6 +36,11 @@
 .bb-end progress,.bb-fit progress {display:block;width:100%;height:10px;accent-color:#7a5bff;margin-top:6px}
 .bb-fit {inset:auto 50% 4% auto;transform:translateX(50%);width:min(94%,600px);background:#16143de6;border-radius:20px;padding:18px;gap:8px}
 .bb-fit progress {accent-color:#c6ff74}
+.bb-fit {pointer-events:none}
+.bb-fit button {pointer-events:auto}
+.bb-fit .bb-row button {font-size:16px}
+@media(max-height:560px){.bb-fit{font-size:13px;padding:10px;gap:4px;bottom:1%}.bb-fit strong{font-size:18px}.bb-fit button{min-height:36px;padding:5px 10px}}
+@media(max-width:650px){.bb-fit{bottom:1%;font-size:14px;gap:5px}.bb-fit strong{font-size:19px}}
 .bb-guide {position:fixed;z-index:9;width:clamp(90px,18vmin,210px);bottom:4%;left:2%;text-align:center;color:white;pointer-events:none}
 .bb-guide small {padding:3px 10px;background:#171638;border-radius:10px;font-weight:800}
 .quiet * {animation:none!important;transition:none!important}
