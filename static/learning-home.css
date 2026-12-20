@@ -240,15 +240,9 @@ body:has(.learning-home) #maincontent.container {
   font-weight: 100 900;
   font-display: swap;
 }
-@font-face {
-  font-family: "Nunito";
-  src: url("learning-home/paint/nunito.woff2") format("woff2");
-  font-weight: 200 1000;
-  font-display: swap;
-}
 body:has(.learning-home) {
   --lh-font-display: "Fraunces", Georgia, serif;
-  --lh-font-body: "Nunito", system-ui, sans-serif;
+  --lh-font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
   --lh-muted: #374e45;
   --lh-green: #1e533f;
   --lh-neutral-wash: url("learning-home/paint/paper.webp");
@@ -261,15 +255,15 @@ body:has(.learning-home) {
 body:has(.learning-home) .brand-name, .learning-home :is(h1,h2,h3,.lh-play-card strong,.lh-footer-brand) {
   font-family: var(--lh-font-display);
   font-variation-settings: "SOFT" 85, "WONK" 1;
-  font-weight: 710;
+  font-weight: 800;
   letter-spacing: -.025em;
 }
 body:has(.learning-home) .nav-links a, .lh-button, .lh-card-link { font-weight: 800 }
-.learning-home { font-weight: 550 }
+.learning-home { font-weight: 400 }
 .learning-home .lh-hero h1 {
   font-size: min(4.36vw, 64px);
   line-height: 1.035;
-  letter-spacing: -.042em;
+  letter-spacing: -.025em;
   color: #193f32;
 }
 .lh-hero-copy > p { font-weight: 600; max-width: 31ch }

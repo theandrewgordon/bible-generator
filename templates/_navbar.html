@@ -23,7 +23,8 @@
     {% if g.site_kind == 'learning' %}
     <div class="learning-brand">
       <a href="/" class="logo brand-lockup" aria-label="Faith Sparks Learning home">
-        <img class="learning-logo" src="{{ url_for('static', filename='learning-logo.svg', v=static_v|default(1)) }}" width="402" height="100" alt="Faith Sparks Learning">
+        <img class="learning-book" src="{{ url_for('static', filename='learning-book-192.png', v=static_v|default(1)) }}" width="61" height="61" alt="">
+        <span class="learning-wordmark">Faith Sparks<small>Learning</small></span>
       </a>
       <p class="learning-motto">For the love of learning.<br>To the glory of God.</p>
     </div>

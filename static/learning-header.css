@@ -63,20 +63,76 @@ nav.labs-family > div a { font-size: 14px }
   nav.labs-family > div a { font-size: 12px; padding-inline: 8px }
 }
 
+@font-face {
+  font-family: "Bree Serif";
+  src: url("learning-home/paint/bree-serif_400_normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("learning-home/paint/atkinson-hyperlegible_400_normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("learning-home/paint/atkinson-hyperlegible_700_normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("learning-home/paint/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+.main-header:has(.learning-brand) {
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
 .learning-brand {
-  --logo-width: clamp(215px, 24vw, 265px);
+  --logo-width: clamp(215px, 24vw, 255px);
   padding-inline-start: clamp(0px, 12vw - 120px, 47px);
   display: grid;
   justify-items: start;
   gap: 4px;
 }
-.main-header .brand-lockup .learning-logo {
-  display: block;
+.main-header .learning-brand .brand-lockup {
+  display: flex;
+  justify-content: center;
+  align-items: center;
   width: var(--logo-width);
+  gap: .32em;
+  font: 400 clamp(26px, 2.9vw, 31px)/1 "Bree Serif", Georgia, serif;
+  color: #fff9e8;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+.main-header .brand-lockup .learning-book {
+  width: 1.97em;
   height: auto;
 }
+.learning-wordmark small {
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  color: #ffda83;
+  font: 900 .387em/1.35 "Nunito", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .38em;
+  text-indent: .38em;
+  margin-top: .42em;
+}
+.learning-wordmark small::before, .learning-wordmark small::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: currentColor;
+}
 @media (max-width: 380px) {
-  .learning-brand { --logo-width: min(200px, 54vw) }
+  .learning-brand { --logo-width: min(215px, 65vw) }
+  .main-header .learning-brand .brand-lockup { font-size: min(26px, 7.8vw) }
 }
 .learning-motto {
   font: 500 1rem/1.25 Georgia, serif;
@@ -90,7 +146,7 @@ nav.labs-family > div a { font-size: 14px }
   margin: 0;
   width: var(--logo-width);
   color: #fff9e8;
-  font: italic 400 clamp(1rem, 1.35vw, 1.2rem)/1.25 Georgia, serif;
+  font: italic 400 0.875rem/1.32 Georgia, serif;
 }
 .site-footer .learning-footer-link {
   color: inherit;
