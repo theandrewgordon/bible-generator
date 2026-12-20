@@ -91,7 +91,7 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-button-light{border-color:var(--lh-gold);background:var(--lh-gold);color:var(--lh-ink)}
 .lh-button-light:hover{background:var(--lh-sun-hover)}
 .lh-together{padding:2.8rem 0 0}
-.lh-play-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.lh-play-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
 .lh-play-card{display:grid;grid-template-columns:clamp(74px,7vw,98px) minmax(0,1fr);align-items:center;gap:.8rem;min-height:136px;padding:1rem;border:1px solid var(--lh-line);border-radius:12px;background:var(--lh-surface);color:inherit;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
 .lh-play-card:hover{transform:translateY(-3px);border-color:var(--lh-gold-dark);box-shadow:0 10px 22px var(--lh-shadow-play)}
 .lh-play-card strong{display:block;color:var(--lh-ink);font:700 1.05rem/1.2 var(--lh-font-display)}
@@ -110,7 +110,6 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
   .lh-game-card{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);min-height:220px}
   .lh-card-art img{min-height:220px}
   .lh-play-grid{grid-template-columns:1fr 1fr}
-  .lh-play-card:last-child{grid-column:1/-1}
   .lh-footer{grid-template-columns:auto 1fr}
   .lh-footer nav{grid-column:1/-1;justify-content:flex-start}
 }
