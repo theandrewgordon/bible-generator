@@ -286,9 +286,9 @@ export default function App() {
     play({daily:true,team:"team",numPlayers:1,trackId:routine?"joyful-praise":t.id,bpm:routine?118:t.bpm,
       duration:60,style:["dance","match","praise"][day()%3],activeRoutine:routine?draftToRoutine({...routine,duration:60},"daily"):null});
   };
-  const playMix=(index,pack)=>{
+  const playMix=(index,pack,route=0)=>{
     const previous=family.players[family.turn].remixBest?.[index]||0;
-    const round=createRemix(index,pack,settings,previous);
+    const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
     setPractice(false);
     setMix(round);
     updateSettings({numPlayers:1,autoPair:true});
@@ -307,7 +307,8 @@ export default function App() {
     if(settings.daily) updateSettings({daily:false,activeRoutine:null});
   };
   const next=()=>{
-    if(mix)return playMix((mix.remix.index+1)%3,mix.remix.pack);
+    if(mix?.remix.flight && !settings.predictable)return playMix(3,mix.remix.pack,(mix.remix.route+1)%3);
+    if(mix)return playMix(mix.remix.flight?0:(mix.remix.index+1)%3,mix.remix.pack);
     if(!practice && settings.team==="relay"){
       change(f=>({...f,turn:(f.turn+1)%f.players.length}));
       if(settings.activeRoutine?.guidedMoves) return startGame();
@@ -332,7 +333,7 @@ export default function App() {
         }} family={family} change={change}
         practice={startPractice} ready={aiReady} launchDaily={daily}/>}
       {screen==="fit" && <div className="bb-fit">
-        {mix && <small>{mix.remix.name} · Copy the poses, then grab four gold stars!</small>}
+        {mix && <small>{mix.remix.name} · {mix.remix.flight?"Save four lost bots! March in place if you like. Follow the arrows.":"Copy the poses, then grab four gold stars!"}</small>}
         {!practice && runtime.team==="relay" && <small>{family.players[family.turn].name}’s turn</small>}
         <strong>{!practice && settings.numPlayers===2?"One on each side · ":""}Raise both hands</strong>
         <progress max="100" value={fitting}/>
@@ -513,7 +514,7 @@ export default function App() {
         <Results family={family} opts={runtime} finale={finale} results={podiumResults} practice={practice} home={home}
           tip={practice||mix?null:nextRoundTip} tryTip={()=>launch(nextRoundTip.patch)}
           again={()=>{
-            if(mix) return playMix(mix.remix.index,mix.remix.pack);
+            if(mix) return playMix(mix.remix.index,mix.remix.pack,mix.remix.route);
             if(practice) return startPractice();
             if(settings.audioSource==="youtube") ytPlayerRef.current?.seekTo?.(0,true);
             startGame();

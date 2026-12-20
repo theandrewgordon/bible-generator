@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({page})=>{
-  test.setTimeout(50000);
+  test.setTimeout(65000);
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   const bundle=await build({
@@ -32,6 +32,11 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   await expect(button(/Play now/i)).toBeVisible();
+  await button(/Sky Rescue/).click();
+  await expect(page.locator(".mix-meter")).toContainText("Sky Rescue",{timeout:12000});
+  await expect(page.locator(".guided-cue")).toContainText(/Lean left|Reach left/);
+  await button(/PAUSE/).click();
+  await button(/BACK TO/).click();
   const calls=[];
   await page.route("**/labs/voice/session",r=>r.fulfill({json:{csrf:"test"}}));
   await page.route("**/labs/bodybeat/coach",route=>{

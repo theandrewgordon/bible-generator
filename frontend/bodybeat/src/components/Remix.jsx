@@ -1,3 +1,4 @@
+import {flightChart,routes} from "../engine/sky";
 import {useEffect,useState} from "react";
 import {askCoach} from "./ParentTools";
 import {builtIn,mixes,poses,remixChart} from "../engine/remix";
@@ -37,17 +38,24 @@ export function RemixPicker({play,ready,player}){
   </>;
 }
 
-export function createRemix(index,pack,settings,previous=0) {
-  const mix=mixes[index];
-  return {remix:{index,pack,previous,name:mix.name},style:"dance",team:"team",daily:false,
+export function createRemix(index,pack,settings,previous=0,route=0) {
+  const flight=index===3;
+  const mix=flight?{name:"Sky Rescue",trackId:"volcano-dash"}:mixes[index];
+  return {remix:{flight,route,index,pack,previous,name:mix.name},style:"dance",team:"team",daily:false,
     duration:40,bpm:120,trackId:mix.trackId,audioSource:"synth",firstBeatSeconds:0,
     isRecording:false,youtubeSource:null,activeRoutineId:"remix-"+index,
-    activeRoutine:{guidedMoves:remixChart(pack,index,settings.predictable)}};
+    activeRoutine:{guidedMoves:flight?flightChart(settings.predictable,route):remixChart(pack,index,settings.predictable)}};
 }
 
 export function RemixMeter({mix,finale,timer,points,cue}){
   const seconds=Number(timer.split(":").at(-1));
   const final=seconds<=9;
+  if(mix.flight)return <div className={"mix-meter "+(final?"gold":"")} style={{"--mix":"#6efbff"}}>
+    <strong>{final?"Power the rescue!":"Sky Rescue"}</strong>
+    {final?<span>{"★".repeat(finale)}{"☆".repeat(4-finale)}</span>:
+      <small>{seconds>26?routes[mix.route]+" · Dodge the towers":seconds>13?"Through the storm":"Find the lost bots"}</small>}
+    <progress aria-label="Flight progress" max="40" value={40-seconds}/>
+  </div>;
   const pose=poses[cue?.move];
   return <div className={"mix-meter "+(final?"gold":"")} style={{"--mix":mixes[mix.index].color}}>
     <strong>{final?"×2　Steal the beat":mix.name}</strong>

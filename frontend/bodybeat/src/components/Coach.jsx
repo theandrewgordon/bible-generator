@@ -19,6 +19,7 @@ export function Coach({cue,skin=0,points=0,bpm=118,paused=false,calm=false}) {
   const still=move==="freeze" && !cue?.next;
   const high=["reach_up","gate","lava"].includes(move) || (happy && !cue && !calm);
   const duck=move==="duck";
+  const lean=cue?.text==="Lean left"?-16:cue?.text==="Lean right"?16:0;
   return <svg aria-label={name+" • "+(cue?.text||"Dance")} role="img" viewBox="0 0 240 245"
     className={"bb-robot "+(still||paused||calm?"rest":"")} style={{"--pulse":60/bpm+"s"}}>
     <ellipse cx="120" cy="223" rx="68" ry="10" fill="#100b37" opacity=".4"/>
@@ -30,7 +31,7 @@ export function Coach({cue,skin=0,points=0,bpm=118,paused=false,calm=false}) {
           d={`M${120+side*16} ${duck?183:162} L${120+side*(duck?50:26)} 190 L${x} ${y}`}/>
           <rect x={x-19} y={y-10} rx="10" width="38" height="18" fill={step?"#fff462":paint} stroke="#251942" strokeWidth="4"/></g>;
       })}
-      <g style={{transform:duck?"translateY(28px)":"none",transition:"transform .25s"}}>
+      <g style={{transform:duck?"translateY(28px)":lean?"rotate("+lean+"deg)":"none",transformOrigin:"120px 170px",transition:"transform .25s"}}>
         {[-1,1].map(side=>{
           const reach=move==="star" || move===(side<0?"reach_left":"reach_right");
           const bolt=move.startsWith("bolt_");

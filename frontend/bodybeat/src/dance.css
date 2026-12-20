@@ -101,3 +101,5 @@
  .bb-home .mix-list button{padding:12px;font-size:16px;grid-template-columns:38px 1fr auto}
  .bb-home footer button {font-size:13px;padding:7px}
 }
+.bb-home .sky-btn{background:linear-gradient(110deg,#50ebff,#98ffd0);color:#172348;border-color:#cfffee;box-shadow:0 4px #308399;font-weight:900}
+.mix-meter progress{height:7px;width:100%;accent-color:#6efbff}
