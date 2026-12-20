@@ -1720,7 +1720,7 @@ export function useVolcanoEngine({
               }
             }
           }
-          drawFlight(ctx,w,h,visualNow,g,settingsRef.current.calm,video,settingsRef.current.sideView,settingsRef.current.mountIndex);
+          drawFlight(ctx,w,h,visualNow,g,settingsRef.current.calm,video,settingsRef.current.sideView,settingsRef.current.mountIndex,settingsRef.current.saddleView);
         }else{
           drawMirroredVideo(ctx, video, w, h, g.beatPulse, theme, isFrozen);
           if(g.isPlaying)danceLights(ctx,w,h,visualNow,g.beatPulse,settingsRef.current.calm);

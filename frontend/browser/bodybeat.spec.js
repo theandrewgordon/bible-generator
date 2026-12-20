@@ -76,7 +76,9 @@ test("BodyBeat starts with synthetic landmarks, pauses and returns home",async({
   await expect(confirmed).toContainText("Lean left");
   await expect(page.locator(".adventure-meter")).toContainText("★ 3 / 30");
   await button(/Side view/).click();
-  await expect(button(/First person/)).toBeVisible();
+  await button(/First person/).click();
+  await button(/Chase view/).click();
+  await expect(button(/Side view/)).toBeVisible();
   await button(/PAUSE/).click();
   await button(/BACK TO/).click();
   await button(/Adventures/).click();

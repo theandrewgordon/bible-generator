@@ -11,7 +11,7 @@ export function Preview({world,mount=0,level,calm=false,icon=false}){
   useEffect(()=>{
     const el=ref.current,ctx=el.getContext("2d");
     if(!ctx)return;
-    loadCourseArt(world===7);
+    loadCourseArt(world,icon||world===5?[mount]:[],true);
     const reduce=matchMedia("(prefers-reduced-motion: reduce)");
     const race=newRace({level},mount);
     let timer,visible=false,elapsed=0;
@@ -23,7 +23,7 @@ export function Preview({world,mount=0,level,calm=false,icon=false}){
         return;
       }
       const still=calm||reduce.matches;
-      const time=still?3.72:3.25+elapsed*.001;
+      const time=still?(world===5?4.48:3.72):3.25+elapsed*.001;
       const phase=time%2.6-1.5;
       const hit=time-phase;
       race.clock=race.travel=time;

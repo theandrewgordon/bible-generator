@@ -2,9 +2,27 @@ import {mountView,isDeer,tack,bells} from "./mount.js";
 import {encounterAt,steering} from "./encounter.js";
 
 const images={};
-export function loadCourseArt(spaceOnly=false){
+// A menu portrait only needs its own sheet. Avoid decoding every world
+// while the family is still on the home screen.
+export function loadCourseArt(world,mounts=[],preview=false){
   if(typeof Image==="undefined")return;
-  for(const id of spaceOnly?["orbit","space"]:["lands","items","pov","pony","herd","stable","kingdoms","magic","friends","deer","seasons"]){
+  const keys=mounts.map(m=>frames[m][0]);
+  if(world===7)keys.push("orbit","space","terrain");
+  else if(world!=null){
+    keys.push("lands","items");
+    if(world!==5)keys.push("pov","terrain");
+    if(world===5||world==="tour"){
+      keys.push("swift","gems","kingdoms","magic","realm");
+      if(!preview){
+        keys.push("pov","pony","herd");
+        for(const m of mounts){
+          if(isDeer(m))keys.push("deer","friends");
+          else if(m)keys.push(m>8?"seasons":m>4?"friends":"stable");
+        }
+      }
+    }
+  }
+  for(const id of keys){
     if(images[id])continue;
     const image=images[id]=new Image();
     image.onerror=()=>{delete images[id];};
@@ -31,7 +49,7 @@ export function obstacleArt(world,event,type){
 function sprite(c,key,id,x,base,width){
   const img=images[key];
   if(!img?.naturalWidth)return false;
-  const [left,top,w,h]=key==="orbit"?[210*(id%2),id<2?0:202,210,id<2?202:211]:key==="magic"?[140*(id%3),[0,134,262][Math.floor(id/3)],140,[134,128,158][Math.floor(id/3)]]:key==="herd"?[140*(id%3),140*Math.floor(id/3),140,140]:
+  const [left,top,w,h]=key==="terrain"||key==="realm"?[105*(id%4)+1,105*Math.floor(id/4)+1,103,103]:key==="orbit"?[210*(id%2),id<2?0:202,210,id<2?202:211]:key==="magic"?[140*(id%3),[0,134,262][Math.floor(id/3)],140,[134,128,158][Math.floor(id/3)]]:key==="herd"?[140*(id%3),140*Math.floor(id/3),140,140]:
     key==="deer"?[[3,2,143,118],[155,0,113,126],[300,0,112,125],[22,138,112,113],[160,137,106,121],[281,139,137,116],[10,268,119,148],[160,265,105,101],[282,281,134,121]][id]:
     key==="friends"||key==="seasons"?[210*(id%2)+1,210*Math.floor(id/2)+1,208,208]:
     key==="stable"?[210*(id%2),210*Math.floor(id/2),210,206]:
@@ -70,7 +88,74 @@ function backdrop(c,id,w,h,t,calm,lift){
   c.drawImage(img,sw*(id%2)+5+dx,sh*Math.floor(id/2)+5+dy,w/zoom,h/zoom,0,0,w,h);
 }
 // Project road stripes and paired rail lights from a single vanishing point.
+// Each world has its own surface. The horizon stays behind the target,
+// while nearer rocks, clouds and spray pass faster than the distant sky.
+function habitat(c,id,w,h,t,horizon,turn,side=false){
+  const y=h*horizon;
+  const land=id===1||id===2,sea=id===3||id===4;
+  const point=z=>{
+    const bend=Math.sin(t*.7+z*3)*.055*(1-z);
+    return {x:w*(.5+turn*(1-z)+bend),half:w*(.065+.72*z),base:y+(h-y)*z};
+  };
+  if(land&&!side){
+    const soil=c.createLinearGradient(0,y,0,h);
+    const lava=id===1;
+    soil.addColorStop(0,lava?"#f89a4caa":"#dce69daa");
+    soil.addColorStop(.4,lava?"#682039":"#ad7544");
+    soil.addColorStop(1,lava?"#250f24":"#563121");
+    let a=point(0);
+    for(let i=1;i<=16;i++){
+      const b=point(i/16);
+      const strip=(l,r,fill)=>quad(c,a.x+l*a.half,a.base-1,a.x+r*a.half,a.base-1,b.x+l*b.half,b.base,b.x+r*b.half,b.base,fill);
+      strip(-1.17,1.17,lava?"#fc501a":"#4c8935");
+      strip(-1.06,1.06,lava?"#ffd35b":"#a6be4e");
+      strip(-1,1,soil);
+      for(const s of [-1,1])strip(s*.46,s*.74,"#ffecb112");
+      a=b;
+    }
+  }else if(sea||side){
+    const water=c.createLinearGradient(0,y,0,h);
+    water.addColorStop(0,"#ffffff00");
+    water.addColorStop(.35,["#d6f1ff99","#ff6e28","#83ab38","#06c1caad","#096f98a6"][id]);
+    water.addColorStop(1,["#427abb","#550d28","#583a1e","#063e78","#04284e"][id]);
+    c.fillStyle=water;c.fillRect(0,y,w,h-y);
+  }
+  if(!side&&id===0){
+    const z=(t*.38)%1;
+    const size=h*(.12+z**3*1.55);
+    c.save();c.globalAlpha=Math.min(1,z*8,(1-z)*6);
+    sprite(c,"terrain",11,w*(.5+turn),y+size*.52,size);c.restore();
+  }
+  for(let i=0;i<10;i++){
+    const f=(i+t*2.2)%10/10,z=f*f,sign=i%2?1:-1;
+    const {x,half,base}=point(z);
+    const size=Math.min(h,w)*(.066+z*.66);
+    const px=side?w*(1-f):x+sign*(half*.98+size*.31);
+    const py=side?y+.1*size:base+size*(land?.08:.24);
+    const prop=id*2+Number(id===2?i===3:i%3===0);
+    if(!side||i%2===0||prop===5)sprite(c,"terrain",prop,px,py,size);
+  }
+  for(let i=0;i<42;i++){
+    const f=(i*.619+t*.52)%1,z=f*f;
+    const {x,half,base}=point(z);
+    const px=side?w*(1-f):x+half*Math.sin(83*i);
+    const radius=h*(.001+.006*z);
+    if(land||id===3){
+      const py=side?y+(h-y)*((i*.37)%1):base;
+      oval(c,px,py,radius*(land?2:9),radius*.65,land?"#2d0d2080":"#d6fffd99");
+    }
+    if(id===1||id===4){
+      const py=h*(1-(t*.23+i*.317)%1);
+      const bx=w*((i*.775)%1)+Math.sin(i+t*2)*h*.017;
+      if(id===4){
+        oval(c,bx,py,radius*2,radius*2,"#bffaff50");
+        oval(c,bx-radius*.7,py-radius*.7,radius*.6,radius*.6,"#ffffffbc");
+      }else oval(c,bx,py,radius*.75,radius*1.6,"#ffb446cf");
+    }
+  }
+}
 function runway(c,id,w,h,t,horizon,turn,side){
+  if(id!==5)return habitat(c,id,w,h,t,horizon,turn,side);
   const x=w*(.5+turn),y=horizon*h,extent=h-y;
   const paint=(a,b,color)=>{
     if(side){c.fillStyle=color;c.fillRect(0,y+a*extent,w,(b-a)*extent+1);}
@@ -101,6 +186,12 @@ function runway(c,id,w,h,t,horizon,turn,side){
     }
   }
   c.restore();
+}
+function pickupSparkles(c,x,y,size,t){
+  for(let i=0;i<6;i++){
+    const a=t*2+i*Math.PI/3;
+    oval(c,x+Math.cos(a)*size*.55,y-size*(.5+.55*Math.sin(a)),size*.023,size*.023,"#fffacf");
+  }
 }
 function drawItem(c,id,x,y,size,miss,gold){
   c.save();
@@ -157,8 +248,8 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
       const colors=mount===7?bells:[mount===13?"#ff55b6":"#37cf6c"];
       colors.forEach((color,i)=>tack(c,x+size*(.15+i*.038),y-size*[.36,.62,.6,.51,.58,.42,.68,.49,.4][pose],calm?0:t,color,size*(mount===7?.021:.06)));
     }else{
-    if(mount)c.filter=["none","sepia(1) hue-rotate(270deg) saturate(5)","sepia(1) hue-rotate(155deg) saturate(5)","sepia(1) hue-rotate(225deg) saturate(6)","sepia(1) hue-rotate(315deg) saturate(8)",... [327,342,0,155,266,25,2,190].map(a=>"sepia(.83) hue-rotate("+a+"deg) saturate(3)")][mount];
-    sprite(c,"pony",pose,x,y,unit);
+      if(mount)c.filter=["none","sepia(1) hue-rotate(270deg) saturate(5)","sepia(1) hue-rotate(155deg) saturate(5)","sepia(1) hue-rotate(225deg) saturate(6)","sepia(1) hue-rotate(315deg) saturate(8)",... [327,342,0,155,266,25,2,190].map(a=>"sepia(.83) hue-rotate("+a+"deg) saturate(3)")][mount];
+      sprite(c,"pony",pose,x,y,unit);
     }
     c.restore();
   }
@@ -169,11 +260,44 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
 export function herdLanes(move){
   return move.endsWith("left")?[0,1]:[-1,0];
 }
+// Row order follows the stable's permanent artwork IDs, independent of unlock order.
+// Each four-frame strip has a fixed spine anchor so the tail never steers the horse.
+const frames=[
+  ["swift",0,.38],["swift",1,.38],["swift",2,.38],
+  ["gems",0,.46],["gems",1,.46],["gems",2,.46],
+  ["garden",0,.58],["forest",0,.54],["garden",1,.58],["garden",2,.58],
+  ["leaf",0,.60],["leaf",1,.60],["leaf",2,.60],["forest",1,.54],["forest",2,.54]
+];
+function gallop(c,mount,x,y,size,clock,air=0,calm=false){
+  const [key,row,spine]=frames[mount]||frames[0];
+  const sheet=images[key];
+  if(!sheet?.naturalWidth)return false;
+  const cycle=calm?0:clock*2.25%1;
+  const frame=air>.62?3:air>.18?2:[0,1,2,1][Math.floor(cycle*4)];
+  const sw=sheet.naturalWidth/4,sh=sheet.naturalHeight/3;
+  const rise=calm?0:(1-air)*size*.018*Math.sin(cycle*Math.PI*2);
+  c.drawImage(sheet,sw*frame+1,sh*row+1,sw-2,sh-2,x-size*spine,y-size+rise,size,size);
+  return true;
+}
+function chase(c,w,h,r,mount,t,arc,flying,calm){
+  const air=flying?.8:arc;
+  const size=Math.min(w*.55,h*.408);
+  const x=w*(.5+r.lane*.04),base=h*.962;
+  const lift=(calm?.105:.208)*h*air;
+  oval(c,x,base,size*(.24-.09*air),size*.038,air>.5?"#391a5640":"#37174578");
+  if(!calm)for(let i=0;i<9;i++){
+    const f=(t*2.3+i*.233)%1;
+    const dx=(i%2?1:-1)*size*(.095+.26*f);
+    oval(c,x+dx,base-lift*(1-f)+size*(.09*f-.045),size*.017*(1-f),size*.017*(1-f),spectrum[i%6]);
+  }
+  if(!gallop(c,mount,x,base-lift,size,t,air,calm))return false;
+  return true;
+}
 function runner(c,t,x,y,size,coat,calm){
   const phase=calm?0:t*3.25+coat*.35;
   const frame=coat*3+Math.floor(phase*3)%3;
   oval(c,x,y,size*.39,size*.055,"#39216855");
-  sprite(c,"herd",frame,x-size*.16,y+size*.024,size);
+  if(!gallop(c,[1,2,4][coat],x,y,size,t+coat*.35,0,calm))sprite(c,"herd",frame,x-size*.16,y+size*.024,size);
 }
 // Use the actual runway edges at each animal's hooves, including on turns.
 // The sprite's tail extends farther left than its hooves.
@@ -219,17 +343,30 @@ function ride(c,w,h,id,t,events,action,calm,mount,lean){
   if(id===5)pack(c,w,h,t,horizon,turn,calm);
   for(const e of [...events].reverse()){
     const caught=e.hit&&e.type==="collect";
-    if(caught&&e.dt>.36)continue;
+    if(e.dt>(caught?.32:.62))continue;
     const f=Math.max(0,(1.12-e.x)/.83);
     const z=f*f*f;
     if(id===5&&e.type==="dodge"){
       passHerd(c,e,w,h,t,horizon,turn,z,calm);
       continue;
     }
-    const size=Math.min(h*.85,w*.83)*(.11+z*(e.type==="collect"?.37:.63));
-    const x=w*(.5+turn);
-    const y=h*(horizon+.52*z+(e.type==="jump"?lift*1.1*z:e.type==="duck"?-z*(.26+.64*e.arc):e.type==="collect"?-.16*z:0));
-    drawItem(c,obstacleArt(id,e,e.type),x,y,size,!e.hit&&e.dt>.05,e.gold);
+    const grab=caught?Math.min(1,e.dt/.32):0;
+    const size=Math.min(h*.85,w*.83)*(.15+z*(e.type==="collect"?.36:.59))*(1-.82*grab);
+    const x=w*(.5+turn*(1-grab));
+    const y=h*(horizon+.52*z+(e.type==="jump"?lift*1.1*z:e.type==="duck"?-z*(.27+.64*e.arc):e.type==="collect"?-.17*z-.25*grab:0));
+    if(id===2&&e.type==="duck"){
+      // A low canopy crosses the trail. Its supports give the log a height cue.
+      const span=size*2.35;
+      for(const s of [-1,1])sprite(c,"terrain",4,x+s*span*.47,y+size*.48,size*1.2);
+      c.save();c.translate(x,y);c.scale(1,.42);
+      sprite(c,"items",4,0,0,span);c.restore();
+    }else{
+      if(e.type==="collect"){
+        oval(c,x,y-size*.51,size*.57,size*.57,"#fff4a547");
+        pickupSparkles(c,x,y,size,calm?0:t);
+      }else if(id===1||id===2)oval(c,x,y,size*.37,size*.045,"#2c0b266e");
+      drawItem(c,obstacleArt(id,e,e.type),x,y,size,!e.hit&&e.dt>.05,e.gold);
+    }
   }
   const width=Math.min(.98*w,h*[1.19,1.34,1.25,1,.95,.62][id]);
   const bob=calm?0:h*.009*Math.sin(t*(id===5?14:7));
@@ -311,20 +448,24 @@ function magicalJump(c,e,x,y,size,t){
     sprite(c,"magic",0,0,size*.5,size);c.restore();
   }else if(e.hazard==="cloud")sprite(c,"magic",1,x,y-size*(.08+.12*Math.sin(t*6)),size);
   else if(e.hazard==="star")sprite(c,"magic",3,x,y-size*Math.max(0,.52-e.dt),size);
-  else drawItem(c,9,x,y,size,!e.hit&&e.dt>.05,e.gold);
+  else if(!sprite(c,"realm",11,x,y+size*.28,size*1.88))
+    sprite(c,"items",9,x,y,size);
 }
-function unicornCourse(c,w,h,t,events,action,calm,mount,r){
+function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
   const flying=r.power>0&&mount===3;
   const frameTime=calm?0:r.travel;
   const arc=action?.type==="jump"?action.arc:0;
-  const lift=(flying?.26:0)+arc*(calm?.09:.27);
+  const lift=firstPerson?(flying?.16:0)+arc*(calm?.06:.18):arc*.035;
   const project=(z,lane=0)=>roadPoint(w,h,r,z,lane,lift,calm);
   paintedSky(c,w,h,r,t,calm,lift);
   for(let i=0;i<4;i++){
     const f=((frameTime*.12+i*.25)%1);
     const {x,y,width}=project(.05+f*f*.75);
     const size=Math.min(w,h)*(.1+f*.46);
-    sprite(c,"magic",6,x+(i%2?1:-1)*(width+size*.56),y+size*.48,size);
+    const island=x+(i%2?1:-1)*(width+size*.56);
+    const level=r.secret?3:r.level;
+    if(level==null||!sprite(c,"realm",level*2+(i%2),island,y+size*.38,size))
+      sprite(c,"magic",6,island,y+size*.48,size);
   }
   rainbowRoad(c,w,h,r,project,calm);
   herdRace(c,w,h,r,project,frameTime,calm);
@@ -340,10 +481,10 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r){
     sprite(c,"magic",r.secret>5?2:5,x,y,width*2.08);
   }
   for(const e of [...events].reverse()){
-    if(e.dt>.52||e.hit&&e.type==="collect"&&e.dt>.32)continue;
+    if(e.dt>(e.type==="jump"?.63:.52)||e.hit&&e.type==="collect"&&e.dt>.32)continue;
     const z=Math.max(0,(1.12-e.x)/.83)**2;
-    const {x,y,width}=project(z);
-    const size=Math.min(width*1.15,h*(.12+.63*z));
+    const {x,y,width}=project(z,e.type==="jump"?r.lane:0);
+    const size=Math.min(width*1.15,h*(.12+(e.type==="jump"?.24:.45)*z));
     c.save();
     if(!e.hit&&e.dt>.04)c.globalAlpha=.43;
     if(e.type==="dodge"){
@@ -384,11 +525,15 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r){
     const y=h*(.53+f*(.54*Math.sin(i*12)));
     oval(c,x,y,h*.004,h*(boost?.027:.005)*f,boost?"#fff473":"#ffffffae");
   }
+  if(!firstPerson&&chase(c,w,h,r,mount,frameTime,arc,flying,calm)){
+    if(action&&!calm)burst(c,w*.5,h*.72,h*.42,(action.dt-.54)*2.1);
+    return;
+  }
   const bob=calm?0:h*.012*Math.sin(frameTime*13);
   const landing=action?.type==="jump"&&action.u>.82?Math.sin((action.u-.82)*Math.PI/.18):0;
-  c.save();c.translate(w*(.5+r.lane*.037),h*(.982+landing*.016)+bob);
+  c.save();c.translate(w*(.5+r.lane*.037),h*(1.024+landing*.016)+bob);
   if(!calm)c.rotate(r.lane*.088+.018*Math.sin(frameTime*6));
-  mountView(c,w,h,mount,Math.max(flying?.72:0,arc),frameTime,calm,sprite);
+  mountView(c,w,h,mount,0,frameTime,calm,sprite);
   if(!calm){
     for(let i=0;i<10;i++){
       const f=(frameTime*1.6+i*.1)%1,sign=i%2?1:-1;
@@ -415,8 +560,17 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
     const dx=Math.cos(i*31)*w,dy=Math.sin(i*31)*h;
     oval(c,x+dx*z,y+dy*z,unit*(.0009+.003*z),unit*(.0009+.003*z),"#b9faff");
   }
+  for(let i=0;i<6;i++){
+    const f=(i/6+t*.19)%1,z=f**3;
+    const px=x+(i%2?1:-1)*w*(.14+.56*z)-shift*w*.06;
+    const py=y+Math.sin(3+i*4)*h*(.1+.56*z);
+    const size=unit*(.025+.34*z);
+    c.save();c.translate(px,py);c.rotate(i+t*.25);
+    sprite(c,"terrain",10,0,size*.5,size);c.restore();
+  }
   const gun=p.gun||{},fired=t-gun.visual;
   for(const e of events){
+    if(e.dt>.58)continue;
     const z=Math.max(0,(1.12-e.x)/.83)**2;
     const size=unit*(.095+.47*z);
     const blast=e.name==="blast",duck=e.name==="squat";
@@ -465,7 +619,7 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
   }
 }
 
-export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
+export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerson=false){
   const id=g.world??0,indices=g.activePlayerIndices?.length?g.activePlayerIndices:[0];
   const width=w/indices.length;
   indices.forEach((i,lane)=>{
@@ -476,7 +630,7 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
     const horse=Array.isArray(mount)?mount[i]:mount;
     const r=g.players[i].race;
     if(id===7)patrolView(c,width,h,time,g.players[i],events,calm,w);
-    else if(id===5&&r&&!side)unicornCourse(c,width,h,time,events,action,calm,horse,r);
+    else if(id===5&&r&&!side)unicornCourse(c,width,h,time,events,action,calm,horse,r,firstPerson);
     else (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,horse,steering(g.players[i],w),r);
     c.restore();
   });
@@ -508,11 +662,8 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0){
 // Use the racing artwork for both the character picker and the companion
 // badge. Only mark a portrait ready after its atlas has decoded.
 export function portrait(c,size,mount){
-  const key=isDeer(mount)?"friends":mount>8?"seasons":mount>4?"friends":mount?"stable":"pov";
+  const key=frames[mount]?.[0];
   if(!images[key]?.naturalWidth)return false;
   c.clearRect(0,0,size,size);
-  c.save();c.translate(size/2,size*.78);
-  mountView(c,size*1.2,size*2.16,mount,0,0,true,sprite);
-  c.restore();
-  return true;
+  return gallop(c,mount,size*frames[mount][2],size,size,0,0,true);
 }

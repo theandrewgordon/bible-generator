@@ -33,16 +33,20 @@ Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>({g
 globalThis.performance={now:()=>seconds*1000};
 globalThis.setTimeout=(fn)=>{queueMicrotask(fn);return 0;};
 
-for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","adventure","unicorn","patrol"]) test("synthetic calibrated round • "+style, async()=>{
+const tours={sky:3,lava:4,dinosaur:5,adventure:6,coral:7,unicorn:8,patrol:10,marathon:marathonIndex,
+  candy:8,falls:8,ice:8,palace:8};
+for(const style of [...Object.keys(modes),"mirror","free","remix",...Object.keys(tours)]) test("synthetic calibrated round • "+style, async()=>{
   const two=style==="marathon"||style==="mirror"||style==="praise";
   Object.assign(globalThis,{states:[],effects:[],refs:[],seconds:1,poses:two?[pose(.25,.075),pose(.75,.085)]:[pose()]});
   const video={setAttribute:noop,play:async()=>{},readyState:4,videoWidth:1280,videoHeight:720,currentTime:0};
   const canvas={width:1280,height:720,getContext:()=>context};
   const settings={style,team:style==="mirror"?"mirror":"team",numPlayers:two?2:1,bpm:120,duration:60,themeId:"worship",audioSource:style==="free"?"mp3":"synth",gameMode:"auto",difficulty:"normal",adapt:true};
   if(style==="remix") Object.assign(settings,{duration:40,remix:{index:0},activeRoutine:{guidedMoves:remixChart(builtIn,0)}});
-  if(style==="marathon"||style==="adventure"||style==="unicorn"||style==="patrol"){
+  if(tours[style]){
     const marathon=style==="marathon";
-    const remix={index:marathon?marathonIndex:style==="patrol"?10:style==="unicorn"?8:6,flight:true,marathon,route:0};
+    const level=["candy","falls","ice","palace"].indexOf(style);
+    const remix={index:tours[style],flight:true,marathon,route:level>0?level%3:0};
+    if(level>=0)Object.assign(remix,{level});
     Object.assign(settings,{style:"dance",duration:marathon?900:40,remix,activeRoutine:{guidedMoves:adventureChart(remix,false)}});
   }
   const api=useVolcanoEngine({settings,videoRef:{current:video},canvasRef:{current:canvas},latencyMs:0});
@@ -107,7 +111,7 @@ for(const style of [...Object.keys(modes),"mirror","free","remix","marathon","ad
   assert.ok(game.players[0].hits>0);
   if(two) assert.ok(game.players[1].hits>0);
   if(settings.remix?.flight){
-    for(const p of game.players.slice(0,two?2:1))assert.equal(p.rideStars-(p.race?.loot||0),style==="marathon"?57:style==="unicorn"?19:0);
+    for(const p of game.players.slice(0,two?2:1))assert.equal(p.rideStars-(p.race?.loot||0),style==="marathon"?57:tours[style]===8?19:0);
     assert.equal(game.gold.size,style==="marathon"?24:4);
     for(const p of game.players.slice(0,two?2:1))assert.equal(p.hits,style==="marathon"?342:19);
   }

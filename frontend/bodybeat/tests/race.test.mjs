@@ -50,7 +50,8 @@ test("held arms and gaps in camera input cannot repeat a blast",()=>{
 
 import {mounts,stable,selectMount} from "../src/storage/stable.js";
 import {isDeer} from "../src/engine/mount.js";
-import {drawFlight} from "../src/engine/scenery.js";
+import {readFileSync} from "node:fs";
+import {drawFlight,loadCourseArt,portrait} from "../src/engine/scenery.js";
 test("deer belong to the player who earned them, secret name stays hidden",()=>{
   const f={turn:0,players:[{rideStars:189},{rideStars:39}]};
   assert.equal(stable(f.players[0]).next.name,"Mystery rider");
@@ -63,12 +64,27 @@ test("deer belong to the player who earned them, secret name stays hidden",()=>{
   assert.equal(new Set(mounts.map(m=>m.season).filter(Boolean)).size,4);
 });
 test("all rider views draw through takeoff, apex and landing in split screen",()=>{
+  const previous=globalThis.Image;
+  globalThis.Image=class {
+    set src(url){
+      const data=readFileSync(new URL("../public/art/"+url.split("/").at(-1),import.meta.url));
+      if(url.endsWith(".png")){
+        this.naturalWidth=data.readUInt32BE(16);
+        this.naturalHeight=data.readUInt32BE(20);
+      }
+    }
+  };
+  try{loadCourseArt(5,mounts.map(m=>m.art));}finally{globalThis.Image=previous;}
   let depth=0;
-  const c=new Proxy({save(){depth++},restore(){depth--},createLinearGradient(){return {addColorStop(){}}}},
+  const c=new Proxy({drawImage(img,x,y,w,h,...dest){
+    assert.ok(x>=0&&y>=0&&x+w<=img.naturalWidth+.01&&y+h<=img.naturalHeight+.01);
+    assert.ok(dest.every(Number.isFinite));
+  },save(){depth++},restore(){depth--},createLinearGradient(){return {addColorStop(){}}}},
     {get:(obj,k)=>obj[k]??((...args)=>assert.ok(args.every(Number.isFinite)))});
-  for(const m of mounts)for(const side of [true,false])for(const dt of [0,.17,.52,.9,1.04]){
+  for(const m of mounts)assert.equal(portrait(c,144,m.art),true);
+  for(const m of mounts)for(const view of ["side","chase","saddle"])for(const dt of [0,.17,.52,.9,1.04]){
     const p={race:newRace({level:1},m.art),encounters:[{world:5,name:"leap",due:2,hit:2,beat:8,hazard:"rainbow"}]};
-    drawFlight(c,720,1080,2+dt,{world:5,players:[p,p],activePlayerIndices:[0,1]},false,null,side,[m.art,m.art]);
+    drawFlight(c,720,1080,2+dt,{world:5,players:[p,p],activePlayerIndices:[0,1]},false,null,view==="side",[m.art,m.art],view==="saddle");
     assert.equal(depth,0);
   }
 });

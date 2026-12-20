@@ -186,6 +186,7 @@ export default function App() {
     }));
   }, []);
 
+  const racing=mix?.remix.index===8||mix?.remix.marathon;
   const runtime=mix?{...settings,...mix,mountIndex:[0,1].map(i=>stable(riderAt(family,i)).chosen.art)}:settings;
   const {
     aiReady, finale, fitting, guidance,lesson,skipLesson,relaxFit, handPositions, teamEnergy, setRecoveryError,
@@ -297,7 +298,6 @@ export default function App() {
     const previous=family.players[family.turn].remixBest?.[index===marathonIndex?"tour6":index===8?"unicorn":index]||0;
     const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
     setPractice(false);
-    if(round.remix.flight)loadCourseArt(index===patrolIndex);
     if(index===8&&mode.playground){
       round.remix.playground=true;
       round.remix.name="Riding school";
@@ -308,6 +308,7 @@ export default function App() {
       round.trackId=kingdoms[mode.level].track;
     }
     round.mountIndex=[0,1].map(i=>stable(riderAt(family,i)).chosen.art);
+    if(round.remix.flight)loadCourseArt(index===marathonIndex?"tour":index-3,round.mountIndex);
     round.startStars=[0,1].map(i=>stable(riderAt(family,i)).stars);
     setMix(round);
     updateSettings({numPlayers:1,autoPair:true});
@@ -441,8 +442,11 @@ export default function App() {
             <span key={i}>{effectivePlayersCount===2?"P"+(i+1)+" ":""}{p.score} pts</span>)}
         </div>
         <div className="course-controls">
-          {mix.remix.index!==patrolIndex&&<button onClick={()=>updateSettings({sideView:!settings.sideView})}>
-            {settings.sideView?"First person":"Side view"}
+          {mix.remix.index!==patrolIndex&&<button onClick={()=>updateSettings(
+            racing&&settings.sideView?{sideView:false,saddleView:true}:
+            racing&&settings.saddleView?{sideView:false,saddleView:false}:
+            {sideView:!settings.sideView,saddleView:false})}>
+            {settings.sideView?"First person":racing&&settings.saddleView?"Chase view":"Side view"}
           </button>}
           <button onClick={pauseGame}>Ⅱ PAUSE</button>
         </div>
