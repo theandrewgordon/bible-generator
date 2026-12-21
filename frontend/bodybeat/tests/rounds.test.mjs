@@ -38,6 +38,8 @@ const tours={sky:3,lava:4,dinosaur:5,adventure:6,coral:7,unicorn:8,patrol:10,mar
 for(const style of [...Object.keys(modes),"mirror","free","remix",...Object.keys(tours)]) test("synthetic calibrated round • "+style, async()=>{
   const two=style==="marathon"||style==="mirror"||style==="praise";
   Object.assign(globalThis,{states:[],effects:[],refs:[],seconds:1,poses:two?[pose(.25,.075),pose(.75,.085)]:[pose()]});
+  const portrait=style==="falls";
+  Object.assign(globalThis,{innerWidth:portrait?390:1920,innerHeight:portrait?844:1080,devicePixelRatio:portrait?2:1});
   const video={setAttribute:noop,play:async()=>{},readyState:4,videoWidth:1280,videoHeight:720,currentTime:0};
   const canvas={width:1280,height:720,getContext:()=>context};
   const settings={style,team:style==="mirror"?"mirror":"team",numPlayers:two?2:1,bpm:120,duration:60,themeId:"worship",audioSource:style==="free"?"mp3":"synth",gameMode:"auto",difficulty:"normal",adapt:true};
@@ -105,6 +107,10 @@ for(const style of [...Object.keys(modes),"mirror","free","remix",...Object.keys
       }
     }
     tick();
+    if(i===4){
+      const expected=settings.remix?.flight?(portrait?[780,1688]:[1920,1080]):[1280,720];
+      assert.deepEqual([canvas.width,canvas.height],expected);
+    }
   }
   assert.equal(game.isPlaying,false);
   assert.ok(states.includes("podium"));

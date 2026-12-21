@@ -1,3 +1,4 @@
+import {colorAssist} from "./colorAssist.js";
 import {readyPlayers,framingCue,inFrame,replaySignal,resumeProgress,teamBreak,returningLanes} from "./playSignals.js";
 import {patrolIndex,fire,weapon,patrolMove} from "./patrol.js";
 import {newRace,advanceRace,rideMotion,raceStatus,raceHit,laneInput,rideEvent} from "./race.js";
@@ -42,7 +43,7 @@ import {
   drawLaserLine,
   drawPowerGate,
   drawTracePath,
-  drawTarget,
+  drawTarget,limbCursor,
   drawCoachSilhouette
 } from "./canvasRenderer";
 import { recordHighScore, saveRoutine } from "../storage/routineStorage";
@@ -1651,12 +1652,14 @@ export function useVolcanoEngine({
   useEffect(() => {
     let rafId;
     let frameCounter = 0;
+    const refine=colorAssist();
 
     const renderLoop = () => {
       const video = videoRef.current;
       const canvas = canvasRef.current;
       const g = gameRef.current;
 
+      if(!g.cameraReady)refine(null,[],0);
       if (g.cameraReady && video && video.readyState>=2 && video.currentTime!==g.lastVideoTime) g.fresh=performance.now();
       if(g.cameraReady && performance.now()-g.fresh>550 && g.isPlaying && !settingsRef.current.isRecording){
         const life=lifecycleRef.current;
@@ -1673,14 +1676,16 @@ export function useVolcanoEngine({
         setRecoveryError({kind:"camera", title:"Camera stopped",message:"Reconnect your camera, then tap Play again."});
       }
       if (video && canvas && video.readyState >= 2 && g.cameraReady) {
-        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-        }
-
-        const ctx = canvas.getContext("2d");
-        const w = canvas.width;
-        const h = canvas.height;
+        // Keep tracking, timing and hit detection in the original camera space.
+        // Only the projected adventure scene uses the display's aspect ratio.
+        const w=video.videoWidth,h=video.videoHeight;
+        const scenic=g.isPlaying&&settingsRef.current.remix?.flight&&lifecycleRef.current.pauseReason!=="tracking";
+        const vw=globalThis.innerWidth||w,vh=globalThis.innerHeight||h;
+        const scale=Math.min(globalThis.devicePixelRatio||1,1920/Math.max(vw,vh),Math.sqrt(2073600/(vw*vh)));
+        const sw=scenic?Math.max(1,Math.round(vw*scale)):w;
+        const sh=scenic?Math.max(1,Math.round(vh*scale)):h;
+        if(canvas.width!==sw||canvas.height!==sh){canvas.width=sw;canvas.height=sh;}
+        const ctx=canvas.getContext("2d");
         const { numPlayers, gameMode, themeId, isRecording, duration, audioSource, youtubeSource } =
           settingsRef.current;
         const isContinuousPlaylist = youtubeSource?.type === "playlist";
@@ -1774,7 +1779,7 @@ export function useVolcanoEngine({
         const visualNow = now - latencySecRef.current;
 
         if (!paused) g.beatPulse *= 0.88;
-        if(g.isPlaying && settingsRef.current.remix?.flight && lifecycleRef.current.pauseReason!=="tracking"){
+        if(scenic){
           if(g.world===5&&!paused&&!isOverlapFrozen&&g.currentBeatNum>=0){
             for(const idx of g.activePlayerIndices){
               const rider=g.players[idx],r=rider.race;
@@ -1796,8 +1801,11 @@ export function useVolcanoEngine({
               }
             }
           }
-          drawFlight(ctx,w,h,visualNow,g,settingsRef.current.calm,video,settingsRef.current.sideView,settingsRef.current.mountIndex,settingsRef.current.saddleView);
+          ctx.setTransform(1,0,0,1,0,0);
+          drawFlight(ctx,sw,sh,visualNow,g,settingsRef.current.calm,video,settingsRef.current.sideView,settingsRef.current.mountIndex,settingsRef.current.saddleView,w,h);
+          ctx.setTransform(sw/w,0,0,sh/h,0,0);
         }else{
+          ctx.setTransform(1,0,0,1,0,0);
           drawMirroredVideo(ctx, video, w, h, g.beatPulse, theme, isFrozen);
           if(g.isPlaying)danceLights(ctx,w,h,visualNow,g.beatPulse,settingsRef.current.calm);
         }
@@ -1829,7 +1837,9 @@ export function useVolcanoEngine({
             ...getMirroredTorsoCentroid(lm)
           }));
           if(g.inMenu){
-            g.menuFrame={ms:nowMs,w,h,people:detectedItems.slice().sort((a,b)=>a.cx-b.cx)};
+            const people=detectedItems.slice().sort((a,b)=>a.cx-b.cx);
+            const adjusted=refine(video,people.map(p=>p.lm),nowMs);
+            g.menuFrame={ms:nowMs,w,h,people:people.map((p,i)=>({...p,lm:adjusted[i]}))};
             rafId=requestAnimationFrame(renderLoop);
             return;
           }
@@ -1841,7 +1851,8 @@ export function useVolcanoEngine({
           }else g.pairSince=null;
           const candidates=g.isPlaying && settingsRef.current.remix?.flight && numPlayers===1
             ?riderCandidates(detectedItems,g.players[0].body):(setup?.candidates??detectedItems);
-          const assignedPoses = playerTrackerRef.current.assignPoses(candidates, numPlayers, nowMs);
+          const assigned=playerTrackerRef.current.assignPoses(candidates,numPlayers,nowMs);
+          const assignedPoses=playerTrackerRef.current.identityAmbiguous?assigned:refine(video,assigned,nowMs);
 
           for (let pIdx = 0; pIdx < 2; pIdx++) {
             const p = g.players[pIdx];
@@ -2375,11 +2386,11 @@ export function useVolcanoEngine({
               g.targets.splice(i, 1);
               continue;
             }
-            drawTarget(ctx, t, tx, ty, visualNow, theme.targetStyle);
+            drawTarget(ctx, t, tx, ty, visualNow, theme.targetStyle, settingsRef.current.calm);
           }
         } else if (paused || isOverlapFrozen) {
           for (const t of g.targets) {
-            drawTarget(ctx, t, t.x * w, t.y * h, visualNow, theme.targetStyle);
+            drawTarget(ctx, t, t.x * w, t.y * h, visualNow, theme.targetStyle, settingsRef.current.calm);
           }
         }
 
@@ -2428,30 +2439,10 @@ export function useVolcanoEngine({
             }
             const trail = p.trailHistory[limb.id] || [];
             trail.push({ x: l.x, y: l.y });
-            if (trail.length > 3) trail.shift();
-            p.trailHistory[limb.id] = trail;
-
-            for (let ti = 0; ti < trail.length - 1; ti++) {
-              const alpha = ((ti + 1) / trail.length) * 0.18;
-              const rad = (g.effectivePlayers === 2 ? 22 : 25) * ((ti + 1) / trail.length) * 0.85;
-              ctx.save();
-              ctx.globalAlpha = alpha;
-              ctx.beginPath();
-              ctx.arc(trail[ti].x, trail[ti].y, rad, 0, Math.PI * 2);
-              ctx.fillStyle = l.color;
-              ctx.fill();
-              ctx.restore();
-            }
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(l.x, l.y, g.effectivePlayers === 2 ? 22 : 25, 0, Math.PI * 2);
-            ctx.fillStyle = l.color;
-            ctx.fill();
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = isFrozen ? "#67e8f9" : "#ffffff";
-            ctx.stroke();
-            ctx.restore();
+            if(trail.length>6)trail.shift();
+            p.trailHistory[limb.id]=trail;
+            const radius=Math.max(10,Math.min(26,h*(g.effectivePlayers===2?.029:.034)));
+            limbCursor(ctx,l,limb.id,trail,radius,isFrozen,settingsRef.current.calm);
           }
         }
 
@@ -2522,7 +2513,7 @@ export function useVolcanoEngine({
     voteSignal: () => {
       const g=gameRef.current;
       if(!g.cameraReady||performance.now()-g.fresh>200||g.identityAmbiguous)return -1;
-      return replaySignal(g.players,canvasRef.current.width,canvasRef.current.height,true);
+      return replaySignal(g.players,videoRef.current.videoWidth,videoRef.current.videoHeight,true);
     },
     cameraPreview,
     framingStatus,

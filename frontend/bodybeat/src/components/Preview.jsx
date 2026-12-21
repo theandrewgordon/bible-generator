@@ -11,7 +11,7 @@ export function Preview({world,mount=0,level,calm=false,icon=false,large=false})
   useEffect(()=>{
     const el=ref.current,ctx=el.getContext("2d");
     if(!ctx)return;
-    const sheets=loadCourseArt(world,icon||world===5?[mount]:[],true);
+    const sheets=loadCourseArt(world,icon||world===5?[mount]:[],true,level);
     const reduce=matchMedia("(prefers-reduced-motion: reduce)");
     const race=newRace({level},mount);
     let timer,visible=false,elapsed=0;

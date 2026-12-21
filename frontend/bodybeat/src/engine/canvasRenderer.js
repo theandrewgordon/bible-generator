@@ -157,80 +157,81 @@ function drawStar(ctx, cx, cy, spikes, outerR, innerR, rotation = -Math.PI / 2) 
   ctx.closePath();
 }
 
-export function drawTarget(ctx, t, tx, ty, visualNow, targetStyle = "crystal") {
-  const progress = Math.min(
-    1.25,
-    Math.max(0, (visualNow - t.spawnTime) / (t.hitTime - t.spawnTime))
-  );
-  const isImmediate = progress >= 0.52;
-  const popScale = Math.min(1, Math.max(0.25, progress * 4.5));
-  const approachRadius = t.radius + Math.max(0, (1 - progress) * 80);
-  const spin = visualNow * 1.4;
+function disk(ctx,x,y,r,fill){
+  ctx.fillStyle=fill;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
 
-  ctx.save();
-  ctx.globalAlpha = isImmediate ? 1.0 : 0.62;
-  ctx.translate(tx, ty);
-  ctx.scale(popScale, popScale);
-  ctx.translate(-tx, -ty);
-
-  // Shrinking timing ring (bright white when ready to hit)
-  ctx.beginPath();
-  ctx.arc(tx, ty, approachRadius, 0, Math.PI * 2);
-  ctx.lineWidth = isImmediate ? 5 : 3;
-  ctx.strokeStyle = progress >= 0.78 ? "#ffffff" : t.color + "99";
-  ctx.stroke();
-
-  // Theme-specific interactive object shape
-  if (targetStyle === "crystal") {
-    drawPolygon(ctx, tx, ty, 6, t.radius, spin * 0.35);
-    ctx.fillStyle = t.color + "44";
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = t.color;
-    ctx.stroke();
-
-    // Inner crystal facet highlight
-    drawPolygon(ctx, tx, ty, 6, t.radius * 0.55, -spin * 0.35);
-    ctx.strokeStyle = "rgba(255,255,255,0.65)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  } else if (targetStyle === "star") {
-    drawStar(ctx, tx, ty, 5, t.radius * 1.12, t.radius * 0.52, -Math.PI / 2 + Math.sin(spin) * 0.15);
-    ctx.fillStyle = t.color + "48";
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "#fde047";
-    ctx.stroke();
-  } else {
-    // Space Energy Orb with orbital ring
-    ctx.beginPath();
-    ctx.arc(tx, ty, t.radius, 0, Math.PI * 2);
-    ctx.fillStyle = t.color + "40";
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = t.color;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.ellipse(tx, ty, t.radius * 1.18, t.radius * 0.42, spin * 0.6, 0, Math.PI * 2);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#ffffffaa";
-    ctx.stroke();
+// The same hand and shoe shapes are used on the targets and the player's
+// markers. Draw in local coordinates so their silhouettes survive TV scaling.
+function limbSymbol(c,limb,x,y,size,ink){
+  c.save();c.translate(x,y);c.scale((limb.startsWith("left")?1:-1)*size,size);
+  c.fillStyle=c.strokeStyle=ink;
+  c.lineJoin="round";c.lineCap="round";
+  if(limb.includes("hand")){
+    c.lineWidth=.32;
+    for(let i=0;i<4;i++){
+      const u=i*.345-.53;
+      c.beginPath();c.moveTo(u*.9,.23);c.lineTo(u,[-.42,-.74,-.87,-.68][i]);c.stroke();
+    }
+    c.beginPath();c.moveTo(.19,.62);c.lineTo(.89,-.04);c.stroke();
+    c.beginPath();c.ellipse(0,.29,.64,.62,0,0,Math.PI*2);c.fill();
+  }else{
+    c.rotate(-.33);c.beginPath();
+    c.moveTo(-.93,.2);c.quadraticCurveTo(-.94,0,-.6,-.08);
+    c.lineTo(-.05,-.56);c.lineTo(.32,-.34);c.lineTo(.74,-.52);
+    c.lineTo(.89,.23);c.closePath();c.fill();
+    c.lineWidth=.19;c.beginPath();c.moveTo(-.83,.47);c.lineTo(.82,.47);c.stroke();
   }
+  c.restore();
+}
 
-  const icon = t.limbId.includes("hand") ? "✋" : "👟";
-  const side = t.limbId.startsWith("left") ? "L" : "R";
+export function drawTarget(ctx,t,x,y,time,style="crystal",calm=false){
+  const progress=Math.min(1,Math.max(0,(time-t.spawnTime)/Math.max(.001,t.hitTime-t.spawnTime)));
+  const r=t.radius,color=t.color,ready=progress>=.78;
+  const size=calm?1:Math.min(1,.5+progress*3);
+  ctx.save();ctx.translate(x,y);ctx.scale(size,size);
+  ctx.globalAlpha=progress>.52?1:.73;
+  const radius=r+(1-progress)*Math.min(80,r*1.34);
+  ctx.lineJoin="round";
+  ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);
+  ctx.lineWidth=r*.112;ctx.strokeStyle="#110935ae";ctx.stroke();
+  ctx.lineWidth=r*.065;ctx.strokeStyle=ready?"#ffffff":color;ctx.stroke();
+  const metal=ctx.createLinearGradient(0,-r,0,r);
+  for(const [u,shade] of [[0,"#ffffff"],[.29,color],[.66,color],[1,"#231048"]])metal.addColorStop(u,shade);
+  if(style==="star")drawStar(ctx,0,0,5,r*.96,r*.69);
+  else if(style==="crystal")drawPolygon(ctx,0,0,6,r*.91,-Math.PI/2);
+  else{ctx.beginPath();ctx.arc(0,0,r*.85,0,Math.PI*2);}
+  ctx.strokeStyle="#160e3b";ctx.lineWidth=r*.11;ctx.stroke();
+  ctx.fillStyle=metal;ctx.fill();
+  ctx.lineWidth=r*.032;ctx.strokeStyle="#ffffffdc";ctx.stroke();
+  const core=ctx.createLinearGradient(0,-r*.66,0,r*.66);
+  core.addColorStop(0,"#433578");core.addColorStop(.56,"#151039");core.addColorStop(1,"#252052");
+  disk(ctx,0,0,r*.626,core);
+  limbSymbol(ctx,t.limbId,0,-r*.1,r*.38,"#fff");
+  const side=t.limbId.startsWith("left")?"L":"R";
+  disk(ctx,0,r*.57,r*.26,"#151334");
+  disk(ctx,0,r*.57,r*.218,ready?"#fff":color);
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillStyle="#130e36";ctx.font="bold "+Math.round(r*.32)+"px sans-serif";
+  ctx.fillText(side,0,r*.58);
+  ctx.restore();
+}
 
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 20px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.shadowColor = "rgba(0,0,0,0.85)";
-  ctx.shadowBlur = 5;
-  ctx.fillText(icon, tx, ty - 6);
-
-  ctx.font = "900 12px sans-serif";
-  ctx.fillText(side, tx, ty + 14);
+export function limbCursor(ctx,l,limb,trail,r,frozen,calm){
+  ctx.save();
+  const paint=frozen?"#67e8f9":l.color;
+  ctx.lineCap="round";
+  if(!calm)for(let i=1;i<trail.length;i++){
+    const f=i/trail.length;
+    ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);
+    ctx.lineWidth=r*f*1.2;ctx.strokeStyle=paint;ctx.globalAlpha=f*.65;ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  disk(ctx,l.x,l.y,r*1.1,"#151433b3");
+  disk(ctx,l.x,l.y,r,"#fff");
+  disk(ctx,l.x,l.y,r*.9,paint);
+  limbSymbol(ctx,limb,l.x,l.y,r*.64,"#151336");
   ctx.restore();
 }
 

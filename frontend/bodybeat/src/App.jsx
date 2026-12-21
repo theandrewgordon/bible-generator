@@ -328,7 +328,7 @@ export default function App() {
       round.handsFree=true;
     }
     round.mountIndex=[0,1].map(i=>stable(riderAt(group,i)).chosen.art);
-    if(round.remix.flight)loadCourseArt(index===marathonIndex?"tour":index-3,round.mountIndex);
+    if(round.remix.flight)loadCourseArt(index===marathonIndex?"tour":index-3,round.mountIndex,false,round.remix.level);
     round.startStars=[0,1].map(i=>stable(riderAt(group,i)).stars);
     setMix(round);
     const players={numPlayers:selection?.anchors.length||lanes.length||1,autoPair:!selection&&!lanes.length};

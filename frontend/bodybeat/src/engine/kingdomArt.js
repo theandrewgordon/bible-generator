@@ -63,7 +63,7 @@ export function atmosphere(c,w,h,r,t,side,sprite){
   }
 }
 
-export function bridge(c,w,h,r,project,calm,side=false){
+export function bridge(c,w,h,r,project,calm,side=false,sky){
   const a=theme(r),travel=calm?0:r.travel;
   const path=side?null:Array.from({length:33},(_,i)=>project(i/32));
   const top=side?h*.78:path[0].y;
@@ -87,8 +87,32 @@ export function bridge(c,w,h,r,project,calm,side=false){
   band(-1.014,1.014,a.rim);
   for(let i=0;i<6;i++)band(i/3-1,(i+1)/3-1+.002,a.lanes[i]);
   band(-1,1,gradient(c,top,h,[[0,a.mist+"f0"],[.18,a.light+"38"],[.4,"#ffffff06"],[.75,a.shade+"24"],[1,a.shade+"83"]]));
+  if(!side&&sky?.naturalWidth){
+    // Reflect the sky only on the glass track. The track outline stays
+    // attached to the projected bends when the rider leans or takes off.
+    c.save();c.clip();c.globalAlpha=r.level===3||r.secret?.29:.19;
+    c.translate(0,top);c.scale(1,-1);
+    c.drawImage(sky,0,0,sky.naturalWidth,sky.naturalHeight*.62,0,0,w,h*.62);
+    c.restore();
+  }
+  if(!side){
+    // Bevel the glass panels with a fine highlight along the leading lip.
+    for(let j=0;j<10;j++){
+      const f=(j/10+travel*.31)%1,z=f*f;
+      const p=project(z),d=h*(.0006+z*.003);
+      const l=p.x-p.width*.99,b=p.x+p.width*.99;
+      polygon(c,[[l,p.y],[b,p.y],[b,p.y+d],[l,p.y+d]],a.shade+"37");
+      polygon(c,[[l,p.y+d],[b,p.y+d],[b,p.y+2*d],[l,p.y+2*d]],"#fffbed4a");
+    }
+    for(let i=0;i<6;i++){
+      const k=i/3-1;
+      band(k+.003,k+.026,"#ffffff30");
+      band(k+.26,k+.332,a.shade+"16");
+    }
+  }
   for(const s of [-1,1]){
     const stripe=(l,r,color)=>band(s<0?-r:l,s<0?-l:r,color);
+    stripe(.928,.952,a.metal);stripe(.921,.93,a.shade);
     stripe(.94,.99,"#ffffff68");stripe(.984,.997,"#fffde7");
     stripe(.313,.351,a.shade+"4d");stripe(.321,.337,"#fffdeaba");
     stripe(.36,.42,"#ffffff18");stripe(.87,.91,"#ffffff38");

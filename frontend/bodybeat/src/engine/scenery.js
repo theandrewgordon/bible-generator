@@ -5,16 +5,20 @@ import {encounterAt,steering} from "./encounter.js";
 const images={};
 // A menu portrait only needs its own sheet. Avoid decoding every world
 // while the family is still on the home screen.
-export function loadCourseArt(world,mounts=[],preview=false){
+export function loadCourseArt(world,mounts=[],preview=false,level){
   if(typeof Image==="undefined")return;
   const keys=mounts.map(m=>frames[m][0]);
-  if(world===7)keys.push("orbit","space","terrain");
+  if(world===7)keys.push("orbit","space","terrain","world-5");
   else if(world!=null){
     keys.push("lands","items");
+    if(world==="tour")keys.push("world-0","world-1","world-2","world-3","world-4");
+    else if(world<5)keys.push("world-"+world);
     if(world!==5)keys.push("pov","terrain");
     if(world===5||world==="tour"){
       keys.push("swift","gems","kingdoms","magic","realm");
+      keys.push("sky-"+(level??0));
       if(!preview){
+        keys.push("sky-3");
         keys.push("pov","pony","herd");
         for(const m of mounts){
           if(isDeer(m))keys.push("deer","friends");
@@ -27,7 +31,7 @@ export function loadCourseArt(world,mounts=[],preview=false){
     if(images[id])continue;
     const image=images[id]=new Image();
     image.onerror=()=>{delete images[id];};
-    image.src="/static/labs/bodybeat/art/"+id+((id==="lands"||id==="kingdoms"||id==="space")?".jpg":".png");
+    image.src="/static/labs/bodybeat/art/"+id+(/^(sky|world)-/.test(id)?".webp":(id==="lands"||id==="kingdoms"||id==="space")?".jpg":".png");
   }
   return keys.map(key=>images[key]).filter(Boolean);
 }
@@ -80,6 +84,15 @@ function burst(c,x,y,size,phase){
   c.restore();
 }
 function backdrop(c,id,w,h,t,calm,lift){
+  const full=images["world-"+id];
+  if(full?.naturalWidth){
+    const iw=full.naturalWidth,ih=full.naturalHeight;
+    const scale=Math.max(w/iw,h/ih)*(calm?1:1.06);
+    const sw=w/scale,sh=h/scale;
+    const dx=(iw-sw)*(.5+(calm?0:.31*Math.sin(t*.23)));
+    c.drawImage(full,dx,(ih-sh)*(.46-lift),sw,sh,0,0,w,h);
+    return;
+  }
   const img=images.lands;
   c.fillStyle=colors[id];c.fillRect(0,0,w,h);
   if(!img?.naturalWidth)return;
@@ -324,13 +337,31 @@ function gallop(c,mount,x,y,size,clock,air=0,calm=false){
 }
 function chase(c,w,h,r,mount,t,arc,flying,calm){
   const air=flying?.8:arc;
-  const size=Math.min(w*.55,h*.408);
+  const size=Math.min(w*.57,h*.438);
   const x=roadPoint(w,h,r,.89,r.lane,0,calm).x,base=h*.962;
   const elapsed=r.clock-r.landing;
   const impact=calm||elapsed>=.23?0:Math.sin(elapsed*Math.PI/.23)*(1-elapsed/.23);
   const lift=(calm?.105:.208)*h*air;
   for(let i=1;i<=4;i++){
     oval(c,x,base-size*.015,size*(.075*i-.016*air*i),size*.014*i,air>.5?"#391a5616":"#27064338");
+  }
+  if(!calm){
+    // The luminous wake follows the hooves through banks and jumps.
+    const strong=r.power>0||air>.1;
+    c.save();c.globalAlpha=strong?.87:.46;
+    for(const sign of [-1,1]){
+      for(let j=0;j<3;j++){
+        const y=base-lift-size*.06;
+        const tip=x+sign*size*(.072+j*.038);
+        const end=x+sign*size*(.28+j*.11)-r.velocity*size*.014;
+        const ink=c.createLinearGradient(0,y,0,h);
+        ink.addColorStop(0,"#ffffff");ink.addColorStop(.36,spectrum[sign<0?j:5-j]);ink.addColorStop(1,"#ffffff00");
+        c.strokeStyle=ink;c.lineWidth=size*(strong?.025:.013);
+        c.beginPath();c.moveTo(tip,y);
+        c.quadraticCurveTo(tip,y+size*.13,end,h);c.stroke();
+      }
+    }
+    c.restore();
   }
   if(!calm)for(let i=0;i<9;i++){
     const f=(t*2.3+i*.233)%1;
@@ -341,6 +372,7 @@ function chase(c,w,h,r,mount,t,arc,flying,calm){
     const f=elapsed/.28;
     for(const s of [-1,1])oval(c,x+s*size*(.12+.26*f),base-size*.059*Math.sin(Math.PI*f),size*.096*(1-f),size*.04*(1-f),"#fff9e6b0");
   }
+  glow(c,x,base-lift-size*.47,size*.56,r.power>0?"#ffe780":"#fff1d4");
   c.save();c.translate(x,base-lift+impact*.027*h);
   if(!calm)c.rotate(Math.max(-.12,Math.min(.12,r.velocity*.012))+.04*r.lane);
   const drawn=gallop(c,mount,0,0,size,r.stride/2.25,air,calm);
@@ -455,6 +487,16 @@ export function roadPoint(w,h,r,z,lane,lift,calm){
 }
 function paintedSky(c,w,h,r,t,calm,lift){
   const level=r.secret?3:r.level;
+  const panorama=images["sky-"+(level??0)];
+  if(panorama?.naturalWidth){
+    const iw=panorama.naturalWidth,ih=panorama.naturalHeight;
+    const zoom=Math.max(w/iw,h/ih)*(calm?1:1.045);
+    const width=w/zoom,height=h/zoom;
+    const x=(iw-width)*(.5+(calm?0:.21*Math.sin(t*.19)+.14*(r.camera||0)));
+    const y=(ih-height)*Math.max(0,.28-lift*.8);
+    c.drawImage(panorama,x,y,width,height,0,0,w,h);
+    return;
+  }
   const img=images.kingdoms;
   if(level==null||!img?.naturalWidth)return backdrop(c,5,w,h,t,calm,lift);
   const sw=img.naturalWidth/2,sh=img.naturalHeight/2;
@@ -516,11 +558,11 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
     const {x,y,width}=project(.05+f*f*.75);
     const size=Math.min(w,h)*(.075+f*f*.84);
     const island=x+(i%2?1:-1)*(width+size*(i%4<2?.49:.89));
-    const level=r.secret?3:r.level;
-    if(level==null||!sprite(c,"realm",level*2+((i+Math.floor(i/2))%2),island,y+size*.38,size))
+    const level=r.secret?3:r.level??0;
+    if(!sprite(c,"realm",level*2+((i+Math.floor(i/2))%2),island,y+size*.38,size))
       sprite(c,"magic",6,island,y+size*.48,size);
   }
-  bridge(c,w,h,r,project,calm);
+  bridge(c,w,h,r,project,calm,false,images["sky-"+(r.secret?3:r.level??0)]);
   // Fade passing traffic out before an obstacle reaches the rider.
   const clear=events.reduce((v,e)=>Math.min(v,Math.max(0,(e.x-.54)*4)),1);
   herdRace(c,w,h,r,project,frameTime,calm,clear);
@@ -611,7 +653,7 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
   const landing=action?.type==="jump"&&action.u>.82?Math.sin((action.u-.82)*Math.PI/.18):0;
   c.save();c.translate(w*(.5+r.lane*.037),h*(1.024+landing*.016)+bob);
   if(!calm)c.rotate(r.lane*.088+.018*Math.sin(frameTime*6));
-  mountView(c,w,h,mount,0,frameTime,calm,sprite);
+  mountView(c,w,h,mount,arc,frameTime,calm,sprite);
   if(!calm){
     for(let i=0;i<10;i++){
       const f=(frameTime*1.6+i*.1)%1,sign=i%2?1:-1;
@@ -624,7 +666,7 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
 }
 
 function patrolView(c,w,h,t,p,events,calm,viewWidth){
-  const bg=images.space;
+  const bg=images["world-5"]?.naturalWidth?images["world-5"]:images.space;
   c.fillStyle="#130e37";c.fillRect(0,0,w,h);
   const shift=steering(p,viewWidth);
   if(bg?.naturalWidth){
@@ -703,7 +745,7 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
   }
 }
 
-export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerson=false){
+export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerson=false,trackingW=w,trackingH=h){
   const id=g.world??0,indices=g.activePlayerIndices?.length?g.activePlayerIndices:[0];
   const width=w/indices.length;
   indices.forEach((i,lane)=>{
@@ -713,9 +755,9 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerso
     const action=events.find(e=>e.hit&&e.arc>0);
     const horse=Array.isArray(mount)?mount[i]:mount;
     const r=g.players[i].race;
-    if(id===7)patrolView(c,width,h,time,g.players[i],events,calm,w);
+    if(id===7)patrolView(c,width,h,time,g.players[i],events,calm,trackingW);
     else if(id===5&&r&&!side)unicornCourse(c,width,h,time,events,action,calm,horse,r,firstPerson);
-    else (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,horse,steering(g.players[i],w),r);
+    else (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,horse,steering(g.players[i],trackingW),r);
     c.restore();
   });
   if(indices.length>1){c.fillStyle="white";c.fillRect(width-2,0,4,h);}
@@ -738,7 +780,7 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerso
       for(const key of ["nose","left_hand","right_hand","left_foot","right_foot"]){
         const pt=lm?.[key];
         if(!pt?.visible)continue;
-        const x=pt.x*vw/w,y=pt.y*vh/h,r=vh*(key==="nose"?.028:.04);
+        const x=pt.x*vw/trackingW,y=pt.y*vh/trackingH,r=vh*(key==="nose"?.028:.04);
         oval(c,x,y,r*1.3,r*1.3,"#181635");
         oval(c,x,y,r,r,color);
       }
