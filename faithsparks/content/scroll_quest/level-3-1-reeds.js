@@ -50,7 +50,7 @@ const LEVEL = {
     const above=p=>!p.bubble&&!p.carriedBy&&Math.abs(p.pos.x)<3.25&&Math.abs(p.pos.z-f.mover.pos.z)<2.25&&p.pos.y>-.1&&p.pos.y<3.6;
     f.above=above;
     const aboard=p=>above(p)&&p.onGround&&p.standingOn===f.mover.platform&&!p.riding&&!p.seat;
-    f.aboard=aboard;
+    f.aboard=aboard;f.mover.platform.familyBoarding=true;
     // Dry land beyond either dock also counts: scouts never have to walk back to an exact ring.
     f.onBank=(p,z)=>{const foot=p.carriedBy||p;return !p.bubble&&!foot.bubble&&foot.onGround&&foot.pos.y>-.1&&(z===f.far?foot.pos.z<54.2:foot.pos.z>73.8);};
     f.atDestination=p=>f.onBank(p,f.target);

@@ -75,7 +75,7 @@ const LEVEL = {
     }
     bush.userData.sqHalo={color:0xffa34a,scale:5.8,offsetY:1.8,opacity:.44};
     [[-15,-34,1.6],[12,-34,1.5],[16,-30,1.1]].forEach(([x,z,scale])=>api.rock(x,z,scale));
-    const glow=new T.PointLight(0xffbc61,1,9,2);glow.position.set(-7,8,-27);api.add(glow);
+    const glow=new T.PointLight(0xffbc61,1,9,2);glow.position.set(-7,8,-27);api.add(glow);BUSH.glow=glow;
     if(window.SQJourney){
       // One Moses. The normal party keeps its abilities for the optional trails.
       const ring=BUSH.overlook=new T.Mesh(new T.RingGeometry(1.55,1.72,40),api.mat(0xffd264));
@@ -131,6 +131,7 @@ const LEVEL = {
   },
   update(api,dt){
     BUSH.flock.forEach(f=>{const s=(api.time*.6+f.phase)%24,z=38-s;f.mesh.position.set(-11+Math.sin(s*.35+f.phase),api.terrain(-11,z),z);f.mesh.rotation.y=Math.PI;});
+    if(BUSH.glow)BUSH.glow.intensity=SQ.state.gentleMotion?2.35:2.35+.22*Math.sin(api.time*4)+.12*Math.cos(api.time*7);
     BUSH.flames.forEach((f,i)=>{f.scale.y=f.userData.height*(SQ.state.gentleMotion?1:1+Math.sin(api.time*3+i)*.09);});
     if(BUSH.overlook){
       if(!BUSH.listening&&api.taskDone('ridge')){

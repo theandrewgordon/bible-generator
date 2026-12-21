@@ -26,7 +26,7 @@ const LEVEL = {
   ],
   music: { bpm: 84, notes: [62, 65, 69, 72, 69, 65, 67, 69, 62, 65, 69, 74, 72, 69, 65, 62], bass: [38, 45, 45, 43, 38, 45, 48, 41] },
   terrain(){return 0;},
-  groundColor(x,z){return Math.abs(x-2*Math.sin(z*.16))<3.5?0xd7bd89:0x618c79;},
+  groundColor(x,z){return Math.abs(x-2*Math.sin(z*.16))<3.5?0xe0c28c:Math.abs(x)>8?0x8c8176:0xafa07d;},
   build(api){
     const {gold,disk,step,sign,star}=api.visionCourt(0xdac6a2,0x457e90,1);
     const john=api.person(0x426992,0xffefda,1,{age:'elder',beard:true});

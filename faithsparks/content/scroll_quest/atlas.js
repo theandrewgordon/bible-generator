@@ -139,6 +139,30 @@
       }
       o(0x3b3141,0,.04,-1.52,1.3,2,.43);
     }
+    // Distinct strata at the water line and a trail of light on completed islands.
+    const lagoon=[0,0x228e8b,0x378997,0x368ca7,0x399984,0x397584,0x138eac,0x2e919f,0x396d9a][w];
+    rod(lagoon,0,-.787,0,4.98,.092);
+    for(let i=0;i<39;i++){
+      const a=i*6.28318/39,r=4.58+.15*Math.cos(a*7+num);
+      box(i%3?0xa5f6df:0x69d2c7,r*Math.sin(a),-.709,r*Math.cos(a),.49,.036,.09,0,a);
+    }
+    for(let i=-4;i<=4;i++){
+      const u=i*.79;
+      o(done?0xffde79:locked?0x967059:0xe7af65,u,.134,1.67+.094*Math.sin(i),.39,.047,.42);
+    }
+    for(const side of [-1,1]){
+      if(id==='1-1'){
+        hill(2.55*side,-1.56,.86,1.97,0x548850);
+        for(let k=-1;k<=1;k++)box(k?0x4ce6d0:0xcfffff,2.55*side+k*.167,.92,-.98,.17,1.65,.16,-.23);
+        o(0x54dbe6,side*2.5,.14,-.48,.88,.091,.51);
+      }else if(id==='3-2'||id==='8-10'||id==='7-4'){
+        for(let k=0;k<4;k++)cone(id==='3-2'?0xc16732:0x645674,side*(2.4+.34*k),.37,-1.87+k*.57,.49,1.86-.38*k,.55);
+      }else if(id==='5-7'){
+        rod(0x108292,side*2.4,1.48,-.48,.206,2.84);
+        for(const h of [.26,2.47,2.83])rod(honey,side*2.4,h,-.48,.29,.14);
+        box(0xb12f6f,side*2.41,1.53,-.22,.36,1.63,.06);
+      }
+    }
     // A shaded shore lip and continuous walking strip, common to every chapter.
     cone(bank,0,-1,0,5.2,1.88,4.48);
     rod(turf,0,-.025,0,4.34,.24);
@@ -381,6 +405,21 @@
         part('block',j%3?0x71dcd2:0xb9efe0,u,-.747,v,.16+j%6*.085,.01,.052);
       }
       for(let j=0;j<5;j++)part('orb',j%2?0x60ad90:0x508c86,j*1.56-4,-.82,-11-j%3,2.3,1.2+Math.sin(i+j)*.89,1.68);
+      // Gilded rope over bridge planks. A distant, moving sail marks the current world.
+      if(i<links.length-1){
+        const color=a.classList.contains('done')?honey:cream;
+        for(let k=0;k<12;k++){
+          const u=3.4+(k+.5)*(gap-6.8)/12;
+          part('block',color,u,.48-.134*Math.sin(Math.PI*((k%4)+.5)/4),path(i*gap+u)-coast(i)+1.01,.345,.053,.054);
+        }
+      }
+      if(a.dataset.id!=='7-4'){
+        const pennant=craft(geo,mat),f=pennant.part;
+        f('orb',wood,0,0,0,.85,.23,.36);
+        f('post',bark,0,.72,0,.043,1.52,.043);
+        for(let k=0;k<7;k++)f('block',k%3?cream:clay,.254-.039*k,.36+k*.156,0,.66-.09*k,.157,.052);
+        const sail=pennant.batch();root.userData.sail=sail;root.add(sail);
+      }
       root.add(batch());root.position.set(i*gap,0,coast(i));scene.add(root);tiles.set(i,root);
     }
     let width,height;
@@ -395,6 +434,13 @@
       for(const [i,obj] of tiles) obj.visible=Math.abs(i-mid)<=radius;
       for(let i=Math.max(mid-radius,0);i<=Math.min(mid+radius,links.length-1);i++)if(!tiles.has(i))build(i);
       for(const r of flock.routes)r.parent.visible=x>r.start-camera.right-2&&x<r.end+camera.right+2;
+      for(const [i,obj] of tiles){
+        const boat=obj.userData.sail;
+        if(!boat||!obj.visible)continue;
+        const phase=still?i:i+x*.68;
+        boat.position.set(3.33+.8*Math.cos(phase*.54),-.62+.09*Math.sin(phase),-5.6);
+        boat.rotation.z=.096*Math.sin(phase);boat.rotation.y=-.54;
+      }
       flock.draw(x,still);
       const bridge=Math.floor(x/gap)*gap;
       shoal.forEach((body,j)=>{
@@ -405,6 +451,9 @@
         body.position.set(at,-1.05+4*u*(1-u)*(1.92-j*.21),path(at)+3.07+j*.42);
         body.rotation.z=Math.atan2((1-2*u)*4.1,2.58);
       });
+      const wIndex=Number(links[mid].dataset.id.split('-')[0]);
+      // No continuous render loop at rest. The palette follows a world crossing.
+      water.material.color.setHex([0,0x29b0ad,0x36969f,0x2a91ad,0x37a09a,0x347695,0x128caf,0x268d9a,0x4371a3][wIndex]);
       water.position.x=x;
       const v=path(x);
       hero.position.set(x,.16+Math.abs(step)*.09,v+1.62+z);hero.rotation.y=dir;
