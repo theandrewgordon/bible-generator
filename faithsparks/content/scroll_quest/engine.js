@@ -18597,7 +18597,12 @@
     const species=['lamb','rabbit','goat','deer','donkey','horse','camel','ox','cow','dove','sheep','bear','lion'];
     const coats=['Meadow','Sunlit','Dusk','Moonstone'];
     const names=['Pip','Fig','Clover','Dawn','Barley','Saffron','Pebble','Acorn','Hazel','Snow','Cotton','Honey','Amber'];
-    const petName=n=>coats[Math.floor(n/13)]+' '+species[n%13]+' · '+names[n%13];
+    // Preserve all original IDs, including equipped friends and their hearts.
+    const pairWins=[1,6,15,30];
+    const pairs=wins=>pairWins.flatMap((goal,i)=>wins>=goal?[52+i*2,53+i*2]:[]);
+    const flowers=60;
+    const unlockedFriends=wins=>wins?[...pairs(wins),flowers]:[];
+    const petName=n=>n===flowers?'Flower crown horse · Flowers':n>=52?coats[(n-52)>>1]+(n%2?' cat · Winifred':' dog · Stevie'):coats[Math.floor(n/13)]+' '+species[n%13]+' · '+names[n%13];
     const stories=[
       ['Joseph','Genesis 37','His brothers sold him. His father thought he was dead.','Genesis 39–41','The LORD was with Joseph in prison. Pharaoh later put him in charge of storing grain.','Genesis 45, 50','Joseph wept, made himself known and provided for the brothers who had harmed him.'],
       ['Moses','Exodus 3–4','Moses feared he could not speak well. God promised to help him and sent Aaron.','Exodus 5','Pharaoh made the work harder. The people blamed Moses, who cried out to God.','Exodus 14–15','The LORD brought Israel through the sea. Moses and the people sang to him.'],
@@ -18611,7 +18616,8 @@
     let data,root,menu,buttons,index,canvas,c,game,mode,wait=0,pressed={},held={},message='',villageGroup,buddies=[],stations=[],host=0,voiceAt=0,appearance='';
     function read(){
       const b=loadProgress().village||{};
-      return {workshopBest:Number.isSafeInteger(b.workshopBest)&&b.workshopBest>0?b.workshopBest:0,records:{...b.records},pets:Array.isArray(b.pets)?[...new Set(b.pets.filter(n=>Number.isInteger(n)&&n>=0&&n<52))]:[],
+      const earned=unlockedFriends(Object.keys(b.records||{}).length);
+      return {workshopBest:Number.isSafeInteger(b.workshopBest)&&b.workshopBest>0?b.workshopBest:0,records:{...b.records},pets:[...earned,...new Set((Array.isArray(b.pets)?b.pets:[]).filter(n=>Number.isInteger(n)&&n>=0&&n<52))],
         equip:{...b.equip},bond:{...b.bond},stamps:{...b.stamps},quiet:!!b.quiet,festival:!!b.festival,visits:{...b.visits},trim:b.trim%4||0};
     }
     function save(){
@@ -18624,23 +18630,83 @@
       if(!data.pets.includes(n)){data.pets.push(n);api.bell(2);return petName(n);}
       return '';
     }
+    // Journal-only friends. They never join story flocks or change chapter goals.
+    function housePet(cat){
+      const root=new THREE.Group(),tail=new THREE.Group();
+      root.name=cat?'journal-cat':'journal-dog';
+      const fur=mat(cat?0xdf8138:0xb96834),cream=mat(0xffedcf),dark=mat(cat?0x994222:0x542e23);
+      const eye=glossy(0x211821),pink=mat(0xed9382);
+      function oval(parent,m,x,y,z,w,h,d){
+        const a=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),m);
+        a.position.set(x,y,z);a.scale.set(w,h,d);parent.add(a);return a;
+      }
+      oval(root,fur,0,.40,0,.26,.255,.46);
+      oval(root,cream,0,.38,.27,.218,.225,.205);
+      oval(root,mat(cat?0x148384:0xbf2c32),0,.55,.31,.265,.075,.26);
+      oval(root,mat(0xffc44c),0,.48,.565,.05,.06,.022);
+      oval(root,fur,0,.765,.36,.34,.315,.31);
+      for(const d of [-1,1]){
+        if(cat){
+          for(const inside of [false,true]){
+            const ear=new THREE.Mesh(new THREE.ConeGeometry(inside?.087:.154,inside?.18:.275,5),inside?pink:fur);
+            ear.position.set(d*.222,1.035,inside?.445:.36);ear.rotation.z=-d*.31;root.add(ear);
+          }
+          oval(root,dark,.135*d,.99,.551,.027,.082,.022).rotation.z=-d*.25;
+          for(const dy of [-1,1])oval(root,cream,d*.225,.70+dy*.027,.64,.149,.009,.011).rotation.z=d*dy*.19;
+        }else{
+          oval(root,dark,.322*d,.765,.31,.111,.242,.166).rotation.z=d*.28;
+          if(d<0)oval(root,dark,-.14,.82,.593,.129,.148,.067);
+        }
+        oval(root,eye,d*.139,.815,.65,.048,.061,.035);
+        oval(root,cream,d*.139+.012,.839,.681,.014,.015,.009);
+        oval(root,cream,d*.066,.697,.653,.105,.083,cat?.055:.108);
+        for(const f of [-1,1]){
+          const leg=new THREE.Group();leg.name='leg';leg.userData.phase=f===d?0:Math.PI;
+          leg.position.set(.15*d,.35,.245*f);root.add(leg);
+          oval(leg,fur,0,-.134,0,.078,.17,.084);
+          oval(leg,cream,0,-.28,.03,.088,.07,.116);
+          mergeStatic(leg,[]);
+        }
+      }
+      if(!cat)oval(root,pink,0,.628,.715,.052,.073,.025);
+      oval(root,cat?pink:eye,0,.738,cat?.714:.767,.064,.043,.035);
+      tail.name='tail';tail.position.set(0,.43,-.34);root.add(tail);
+      const path=new THREE.CatmullRomCurve3((cat?[[0,0,0],[0,.17,-.19],[0,.54,-.23],[.12,.64,-.2]]:[[0,0,0],[0,.09,-.19],[0,.34,-.35]]).map(v=>new THREE.Vector3(...v)));
+      tail.add(new THREE.Mesh(new THREE.TubeGeometry(path,10,cat?.05:.066,7,false),fur));
+      const tip=path.getPoint(1);oval(tail,cream,tip.x,tip.y,tip.z,.072,.078,.07);
+      return mergeStatic(root,['leg','tail']);
+    }
     function friend(n){
-      const m=animalMesh(species[n%13]);m.scale.multiplyScalar(.68);
-      const hue=[null,0xffbd60,0xbb91df,0x97e8ff][Math.floor(n/13)];
+      if(n===flowers){
+        const horse=animalMesh('horse'),head=horse.getObjectByName('head');
+        horse.name='journal-flowers';horse.scale.multiplyScalar(.68);
+        const crown=new THREE.Group();
+        for(let i=-2;i<=2;i++){
+          const a=i*.39,x=.298*Math.sin(a),z=.298*Math.cos(a),y=.163-.014*i*i;
+          for(let j=0;j<=5;j++){
+            const t=j*Math.PI*2/5,petal=new THREE.Mesh(new THREE.SphereGeometry(j?.036:.031,7,5),mat(j?(i%2?0xff75aa:0xfff4db):0xffbe27));
+            petal.position.set(x+(j?.043*Math.cos(t):0),y+(j?.043*Math.sin(t):0),z+(j?0:.025));
+            crown.add(petal);
+          }
+        }
+        head.add(mergeStatic(crown,[]));return horse;
+      }
+      const m=n>=52?housePet(n%2):animalMesh(species[n%13]);m.scale.multiplyScalar(n>=52?.91:.68);
+      const hue=[null,0xffbd60,0xbb91df,0x97e8ff][n>=52?(n-52)>>1:Math.floor(n/13)];
       if(hue)m.traverse(o=>{if(o.isMesh&&o.material?.color){o.material=o.material.clone();o.material.color.lerp(new THREE.Color(hue),.31);}});
       return m;
     }
     function companions(){
       for(const a of buddies){
         a.m.parent?.remove(a.m);
-        a.m.traverse(o=>{o.geometry?.dispose();if(a.n>=13&&o.material?.color)o.material.dispose();});
+        a.m.traverse(o=>{o.geometry?.dispose();if(a.n>=13&&a.n!==52&&a.n!==53&&a.n!==flowers&&o.material?.color)o.material.dispose();});
       }
       buddies=[];
       if(S.level.solemn)return;
       for(const [key,n] of Object.entries(data.equip)){
         if(!data.pets.includes(n)||!S.players[+key])continue;
         const m=friend(n);S.scene.add(m);m.visible=false;
-        buddies.push({p:S.players[+key],m,n});
+        buddies.push({p:S.players[+key],m,n,tail:n>=52&&n!==flowers?m.getObjectByName("tail"):null});
       }
     }
     const streetSigns=[];
@@ -18854,9 +18920,11 @@
         m.visible=S.players.some(p=>p.joined&&(S.camOrbitYaw||z-p.pos.z<6)&&
           (x-p.pos.x)**2+(z-p.pos.z)**2<19**2);
       }
-      for(const {m,p} of buddies){
-        m.visible=p.joined&&!p.bubble&&!p.riding&&!p.seat&&!S.homeInterior&&!S.roomBounds&&p.onGround;
+      for(const {m,p,tail} of buddies){
+        m.visible=p.joined&&!p.bubble&&!p.riding&&!p.seat&&!S.homeInterior&&!S.roomBounds&&(p.onGround||m.visible);
         if(!m.visible)continue;
+        if(tail&&!S.gentleMotion)tail.rotation.z=Math.sin(S.time*(m.name==='journal-cat'?3:8))*.48;
+        if(!p.onGround)continue;
         const x=p.pos.x-1.25*Math.sin(p.facing),z=p.pos.z-1.25*Math.cos(p.facing),y=groundAt(x,z,p.pos.y);
         if(!Number.isFinite(y)||Math.abs(y-p.pos.y)>.8){m.visible=false;continue;}
         const k=Math.hypot(m.position.x-x,m.position.z-z)>3?1:Math.min(1,dt*7);
@@ -18914,7 +18982,7 @@
     function close(){
       if(!root)return;
       Speech.stop();root.remove();root=mode=game=c=canvas=buttons=menu=null;held={};pressed={};
-      if(JSON.stringify(buddies.map(b=>b.n))!==JSON.stringify(Object.values(data.equip)))companions();if(camp())buildVillage();
+      if(buddies.length!==Object.keys(data.equip).length||buddies.some(b=>data.equip[b.p.slot]!==b.n))companions();if(camp())buildVillage();
     }
     function panel(title,desc,rows,back=home){
       mode='menu';held={};pressed={};wait=.16;index=0;menu={rows,back};
@@ -18956,7 +19024,7 @@
       const play=plays[pick];
       // Match the view looking north from the camp. The book opens the full cast list.
       const ordered=sites.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
-      panel('Adventure Village',count()+' wins   •   '+data.pets.length+'/52 friends',
+      panel('Adventure Village',count()+' wins   •   '+data.pets.length+'/61 friends',
         [['Play as '+play.cast[0]+' · '+play.title+'   /   '+play.ref,()=>{if(!party().some(p=>p.slot===host))host=party()[0].slot;start('story',pick+1);}],
           ...ordered.map(([x,z,name,id])=>[(data.stamps[id]?'★ ':'')+name,()=>select(id)]),['Return to play',close]],close);
       menu.map=true;menu.column=1;
@@ -18972,10 +19040,11 @@
     function journal(slot=party()[0].slot){
       const n=data.equip[slot];
       const rows=party().map(p=>['P'+(p.slot+1)+' · '+(data.pets.includes(data.equip[p.slot])?petName(data.equip[p.slot]):'Choose a companion'),()=>journal(p.slot)]);
+      if(data.pets.includes(n))rows.push(['Play with '+petName(n).split(' · ')[1]+'  ›',close]);
       rows.push(['Leave companion at camp',()=>{delete data.equip[slot];save();journal(slot);}]);
-      for(const k of data.pets)rows.push([(k===n?'✓ ':'')+petName(k)+' · '+skill(k)+' · ♥ '+(data.bond[k]||0),()=>{data.equip[slot]=k;save();journal(slot);}]);
+      for(const k of data.pets)rows.push([(k===n?'✓ ':'')+petName(k)+' · '+skill(k)+' · ♥ '+(data.bond[k]||0),()=>{data.equip[slot]=k;if(save())api.bell(1);journal(slot);}]);
       rows.push(['Explore the cistern',()=>courses('cistern')],['Village map',home]);
-      panel('Field journal · P'+(slot+1),'Win a new course to meet a friend. Look for four coats in thirteen families. Choose a friend below. It follows you outdoors and helps in village games.',rows);
+      panel('Field journal · P'+(slot+1),(data.pets.includes(n)?petName(n)+' follows P'+(slot+1)+' outdoors. Pick another player or return to play.':'Choose a friend to follow P'+(slot+1)+' outdoors and help in village games.')+'\n'+(count()===0?'Win your first course to meet Stevie the dog, Winifred the cat and Flowers the horse!':count()<30?'Next dog and cat coats at '+pairWins.find(goal=>goal>count())+' course wins.':'All four dog and cat coats unlocked!'),rows);
     }
     function festival(){
       const ok=count()>=6;
@@ -19076,6 +19145,11 @@
           data.records[key]={best:Math.min(old?.best||Infinity,g.t),plays:(old?.plays||0)+1,high:Math.max(old?.high||0,g.score),hidden:old?.hidden||!!g.secret};
           data.stamps[g.base]=true;
           if(!old){
+            const pair=unlockedFriends(count()).filter(id=>!data.pets.includes(id));
+            if(pair.length){
+              data.pets.unshift(...pair);api.bell(2);
+              summary+=count()===1?'\nMeet Stevie, Winifred and Flowers!':'\nNew coats for Stevie and Winifred · '+coats[pairWins.indexOf(count())]+'!';
+            }
             const pet=adopt((count()-1)*17%52);
             if(pet)summary+='\nNew friend! '+pet;
             if(count()===4)summary+='\nThe treehouse is built!';
@@ -19090,6 +19164,7 @@
         if(id==='story')rows.push(['About '+stories[n-1][0],()=>bio(n-1)]);
         if(games[id]&&next<=games[id][1])rows.push(['Next • '+label(id,next),()=>start(id,next)]);
       }
+      if(ok&&games[id]&&!old)rows.push(['Choose a friend',()=>journal()]);
       rows.push(['Play again',()=>start(id,n)],['Choose another',()=>select(g.base)],['Village map',home],['Return to play',close]);
       panel(title+(ok?'  ★':'  •  Again?'),summary,rows,home);
     }
