@@ -7074,8 +7074,9 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    }
    if(q.opponent){
      q.motion.push(t=>{
-       const turn=t<2.1&&!q.exchange?.replied;
-       api.posePerson(q.opponent,{dt:q.delta,talking:turn,headPitch:turn?-.1:.08,expression:'worry'});
+       const turn=t<2.1&&!q.exchange?.replied&&(!q.exchange||q.exchange.openVoice===q.exchange.name);
+       const answering=q.exchange?.replied&&age-q.exchange.replyAt<1.9&&q.exchange.replyVoice===q.exchange.name;
+       api.posePerson(q.opponent,{dt:q.delta,talking:turn||answering,headPitch:turn||answering?-.1:.08,expression:'worry'});
 
      });
    }
@@ -7224,7 +7225,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
  }
  function replyTo(q){
    if(!q.exchange||q.exchange.replied)return;
-   q.exchange.replied=true;
+   q.exchange.replied=true;q.exchange.replyAt=age;
    $('div').textContent=q.exchange.reply;
    if(Speech.on())Speech.say(q.exchange.reply,q.exchange.replyVoice);
  }
@@ -7393,7 +7394,9 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      a.m.rotation.y=kind==='seal'&&phase?-1.3:dx<0?-1.27:1.15;
      a.shadow.position.set(a.x,.042+floor,a.m.position.z);
      a.band.position.set(a.x,2.3+a.h+floor,a.m.position.z);
-     api.posePerson(a.m,{dt,stride:Math.abs(movingTogether?incoming:dx),headPitch:kind==='cross'?.23:0});
+     const replying=set.exchange?.replied&&age-set.exchange.replyAt<1.85&&a.role===set.exchange.replyVoice;
+     api.posePerson(a.m,{dt,stride:Math.abs(movingTogether?incoming:dx),talking:replying||undefined,
+       expression:replying?'listen':undefined,headPitch:kind==='cross'?.23:replying?-.08:0});
      if(movingTogether||!a.role)a.arms.forEach((arm,j)=>{
        arm.rotation.x=movingTogether?-1.36+(j?.12:0):Math.sin(age*10+j*Math.PI)*.49*Math.abs(dx);
      });
@@ -7490,6 +7493,23 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    const x=welcomeClose?0:kind==='fieldWelcome'?Math.min(3.5,Math.max(-2,people[0].x*.7)):frame?-2.42*frame:kind==='pages'||set.actions&&w>=10?0:set.pads.length?set.scroll:w>=11||set.sail?0:mid*.72;
    camera.left=-w;camera.right=w;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();
    const y=kind==='lookout'?Math.max(0,Math.min(2.1,set.scroll*.2)):0;
+   // Cut to the speaker for an automatic reply. Input always gives the wide
+   // camera back immediately. Keep the entire family in view during play.
+   const dialogue=set.exchange,at=age-dialogue?.replyAt;
+   const reply=dialogue?.replied&&!set.wide&&!S.gentleMotion&&at>=0&&at<1.85;
+   if(reply){
+     const speaker=dialogue.replyVoice===dialogue.name?set.opponent:
+       people.find(a=>a.role===dialogue.replyVoice)?.m;
+     if(speaker?.visible){
+       const out=Math.min(1,Math.max(0,(at-1.15)/.7)),weight=1-out*out*(3-2*out);
+       const size=1-weight*Math.min(.69,Math.max(0,1-2.68/h));
+       const center=x+(speaker.position.x-x)*weight;
+       camera.left=-w*size;camera.right=w*size;camera.top=h*size;camera.bottom=-h*size;
+       camera.updateProjectionMatrix();
+       camera.position.set(center,8-1.42*weight,25);camera.lookAt(center,2.45-1.42*weight,0);
+       renderer.render(scene,camera);return;
+     }
+   }
    const close=!S.gentleMotion&&!set.wide&&set.opponent?Math.min(1,Math.max(0,(2.35-age)*1.75)):0;
    if(close){
      const zoom=1-close*.55;
