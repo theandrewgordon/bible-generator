@@ -1,3 +1,4 @@
+import {reins} from "./motion.js";
 import {currentBody} from "./tracking.js";
 import {steering} from "./encounter.js";
 // The course uses the same beat clock and calibration as dance rounds.
@@ -38,8 +39,7 @@ export function cleared(move,p,w,h){
   const b=currentBody(p,w,h);
   if(!b)return false;
   const {nose,left_hand:l,right_hand:r}=p.smoothedLandmarks;
-  if(move==="reins")return !p.reinsHeld&&l?.visible && r?.visible && Math.abs(l.x-r.x)<b.span*w*.92 &&
-    Math.abs(l.y-r.y)<b.ry*h*.64 && (l.y+r.y)/2/h>b.y-.23*b.ry && (l.y+r.y)/2/h<b.y+1.34*b.ry;
+  if(move==="reins")return reins(p,b,w,h);
   if(move==="leap")return p.hopping||(!p.jumpHeld&&l?.visible&&r?.visible&&Math.max(l.y,r.y)<h*(b.y-.18*b.ry));
   if(["pumpA","pumpB","climbA","climbB","row","pull","dig"].includes(move)){
     if(!l?.visible||!r?.visible)return false;
@@ -54,8 +54,21 @@ export function cleared(move,p,w,h){
   if(move==="steer_right")return r?.visible && r.x>w*(b.x+.7*b.span);
   if(move==="boost")return l?.visible && r?.visible && Math.max(l.y,r.y)<h*(b.y-.24*b.ry);
   if(move==="wings")return l?.visible && r?.visible && l.x<w*(b.x-.63*b.span) && r.x>w*(b.x+.63*b.span);
-  if(move==="tunnel")return !!nose?.visible && nose.y/h>Math.min(.86,b.nose+.24*b.ry);
+  if(move==="tunnel"){
+    const {l_shoulder:a,r_shoulder:d}=p.smoothedLandmarks;
+    const down=a?.visible&&d?.visible&&b.y>p.body.y+.28*b.ry;
+    return nose?.visible?nose.y/h>Math.min(.86,b.nose+.24*b.ry):!!down;
+  }
   return steering(p,w)*(move==="bank_left"?-1:1)>.48;
 }
 
 export { drawFlight } from "./scenery.js";
+
+// Read the current pose, independent of the lane spring or a previous turn.
+export function sideMove(goal,p,w,h){
+  if(!goal.open||!/^(bank|steer)_/.test(goal.name))return goal.name;
+  const left=goal.name.replace("right","left"),right=left.replace("left","right");
+  const l=cleared(left,p,w,h),r=cleared(right,p,w,h);
+  if(Boolean(l)===Boolean(r))return null;
+  return l?left:right;
+}

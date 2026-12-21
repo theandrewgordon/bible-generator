@@ -1,3 +1,6 @@
+import { ReadyMeter } from "./components/ReadyMeter";
+import { ActionBanner } from "./components/ActionBanner";
+import { Countdown } from "./components/Countdown";
 import {selectedSong,soundtrack,songsFor,chooseSong} from "./storage/jukebox";
 import {MotionMenu} from "./components/MotionMenu";
 import {builtIn} from "./engine/remix";
@@ -430,7 +433,7 @@ export default function App() {
         <small>{mix?.remix.name||(!practice&&runtime.team==="relay"?family.players[family.turn].name+"’s turn":practice?"Practice":"BodyBeat")} · {settings.numPlayers===2&&!practice?"One on each side":"Stand with space to move"}</small>
         <strong role="status">{lesson?"Practice blast":guidance||"Raise both hands"}</strong>
         {lesson&&<small>{guidance}</small>}
-        <progress aria-label={lesson?"Practice time":"Ready"} max="100" value={fitting}/>
+        {lesson?<progress aria-label="Practice time" max="100" value={fitting}/>:<ReadyMeter value={fitting}/>}
         {settings.numPlayers===2 && !practice && !lesson && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
         <div className="bb-row"><button onClick={home}>Cancel</button>{lesson?<button onClick={skipLesson}>Start now</button>:<button onClick={relaxFit}>Use lower reach</button>}</div>
       </div>}
@@ -530,7 +533,7 @@ export default function App() {
           <span aria-hidden="true">{guidedCue.confirmed?"✓":guidedCue.icon}</span>
           {guidedCue.text==="Hands up to jump"?"Hop or lift hands":guidedCue.text}
         </div>}
-        {banner.visible && <div id="action-banner" className="visible" style={{background:banner.gradient}}>{banner.text}</div>}
+        <ActionBanner banner={banner} paused={isPaused}/>
       </>}
       {screen==="playing" && finding && <div className="bb-fit bb-return">
         {soloHold!=null&&finding==="player"?<>
@@ -621,7 +624,7 @@ export default function App() {
 
       {screen === "countdown" && countdownNumber !== null && (
         <div className="countdown-overlay">
-          <div className="countdown-num">{countdownNumber}</div>
+          <Countdown key={countdownNumber} step={countdownNumber} />
           <div className="countdown-sub">{finding?"Back in the game!":mix?.remix.flight?mix.remix.name:mix?"Copy the coach!":"GET READY TO DANCE!"}</div>
         </div>
       )}

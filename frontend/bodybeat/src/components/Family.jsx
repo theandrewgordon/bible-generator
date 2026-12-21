@@ -1,3 +1,12 @@
+import {MotionReview} from "./MotionReview";
+import { KingdomFlags } from "./KingdomFlags";
+import { MysteryChest } from "./MysteryChest";
+import { BodyBeatLogo } from "./BodyBeatLogo";
+import { TeamChoice } from "./TeamChoice";
+import { ModeArt,modeColors } from "./ModeArt";
+import { TrackCover } from "./TrackCover";
+import { ProfilePortrait } from "./ProfilePortrait";
+import { FinaleAward } from "./FinaleAward";
 import {Jukebox} from "./Jukebox";
 import {chooseSong,selectedSong,surprise} from "../storage/jukebox";
 import {updateVote} from "../engine/playSignals.js";
@@ -21,7 +30,7 @@ function Stable({family,change,start,lane=0,picking=false}){
   const unlocked=mounts.filter(m=>m.stars>start&&m.stars<=stars&&!rider.legacyMounts?.includes(m.name));
   const list=<div className={picking?"pick-grid":""}>{mounts.filter(m=>!picking||available(m)).map(m=><button key={m.name} disabled={!available(m)} aria-pressed={m===chosen}
       style={{"--mane":m.color}} onClick={()=>change(f=>selectMount(f,lane,m.name))}>
-      {m.secret&&!available(m)?<i className="mystery-ride" aria-hidden="true">?</i>:<Preview icon mount={m.art}/>}
+      {m.secret&&!available(m)?<MysteryChest stars={stars} goal={m.stars}/>:<Preview icon mount={m.art}/>}
       {m.secret&&!available(m)?"Mystery":m.name}<small>{!available(m)?"★ "+m.stars:m===chosen?"✓ Riding":"Ride"}</small>
     </button>)}</div>;
   return <div className="pony-stable">
@@ -55,8 +64,6 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
   const song=selectedSong(family);
   const total=family.players.reduce((n,p)=>n+p.stars,0);
   const track=SAMPLE_TRACKS.find(t=>t.id===s.trackId)||SAMPLE_TRACKS[1];
-  const select=(id,attr)=> <button key={id} aria-pressed={s[attr]===id} onClick={()=>patch({[attr]:id})}>
-    {attr==="style"?modes[id][0]:teams[id]}</button>;
   const daily=async()=>{
     setBusy(true);
     try {
@@ -112,7 +119,7 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
         </button>
       </div>
       <div className="bb-start">
-        <h1>Body<span>Beat</span></h1>
+        <BodyBeatLogo/>
         <button className="bb-link" onClick={()=>open("style")}>{modes[s.style][0]}　▾</button>
         <button className="camera-start" disabled={!ready} onClick={cameraMenu}>
           <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-4v12l-6-4Z"/></svg>
@@ -136,14 +143,15 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
           onClick={()=>playMix(8,builtIn,i%3,{level:i})} style={{"--king":k.color}}>
           <i style={{backgroundImage:"url(/static/labs/bodybeat/art/kingdoms.jpg)",backgroundPosition:(i%2)*100+"% "+(i>1?100:0)+"%"}}><Preview world={5} level={i} mount={stable(player).chosen.art} calm={s.calm}/></i>
           <strong>{k.name}</strong>
-          <small>{i>unlocked(player)?"Locked":k.goal+" per flag · "+[0,1].map(j=>player.flags?.[i]?.[j]?"⚑":"⚐").join(" ")}</small>
+          <KingdomFlags flags={player.flags?.[i]} color={k.color} locked={i>unlocked(player)}/>
+          <small>{i>unlocked(player)?"Locked":k.goal+" per flag"}</small>
         </button>)}</div>
         <small>Lean or reach to steer. Hop or lift both hands. Lower hands between jumps. Two purple gates reveal a hidden skyway. Practice stars stay in practice.</small>
       </>}
       {tab==="stable"&&<>
         <h2>My unicorns</h2>
         <div className="bb-row">{family.players.map((p,i)=><button key={i} aria-pressed={family.turn===i}
-          onClick={()=>change({...family,turn:i})}>{p.name} · ★ {p.rideStars||0}</button>)}</div>
+          onClick={()=>change({...family,turn:i})}><ProfilePortrait slot={i}/>{p.name} · ★ {p.rideStars||0}</button>)}</div>
         <button className="bb-link" onClick={()=>open("family")}>Add or rename a rider</button>
         <button onClick={()=>open("quest")}>Kingdoms & riding school</button>
         <Stable family={family} change={change}/>
@@ -171,7 +179,11 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
       </>}
       {tab==="mix"&&<RemixPicker play={playMix} ready={ready} player={player}/>}
       {tab==="style" && <><h2>Pick a game</h2>{Object.entries(modes).map(([id,[name,detail]])=>
-        <button key={id} aria-pressed={s.style===id} onClick={()=>{patch({style:id});open("");}}>{name} <small>{detail}</small></button>)}</>}
+        <button key={id} className="mode-choice" style={{"--mode-color":modeColors[id]}} aria-pressed={s.style===id}
+          onClick={()=>{patch({style:id});open("");}}>
+          <ModeArt mode={id}/><span>{name}<small>{detail}</small></span>
+          <b aria-hidden="true">{s.style===id?"✓":"›"}</b>
+        </button>)}</>}
       {tab==="music" && <><h2>Choose music</h2>
         <Jukebox family={family} change={change} play={queue=>play({numPlayers:1,team:"team",autoPair:true,
           ...(queue?{audioSource:"youtube",familySong:true,shuffle:false,youtubeSource:{type:"playlist",queue,requestedVideoId:queue[0]}}:{})})} open={open}/>
@@ -179,10 +191,12 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
         <button onClick={()=>studio(false)}>YouTube, files & playlists ›</button>
         <h3>Game music</h3>
         <button aria-pressed={!song&&!!s.shuffle} onClick={()=>{change(f=>chooseSong(f,null));patch({shuffle:true});open("");}}>Shuffle · New song each round</button>
-        {SAMPLE_TRACKS.map(t=><button aria-pressed={!song&&!s.shuffle && s.trackId===t.id} key={t.id} onClick={()=>{change(f=>chooseSong(f,null));patch({trackId:t.id,bpm:t.bpm,shuffle:false});open("");}}>{t.title} <small>{t.bpm} BPM</small></button>)}
+        {SAMPLE_TRACKS.map(t=><button className="track-choice" aria-pressed={!song&&!s.shuffle && s.trackId===t.id} key={t.id} onClick={()=>{change(f=>chooseSong(f,null));patch({trackId:t.id,bpm:t.bpm,shuffle:false});open("");}}><TrackCover track={t.id}/><span>{t.title}</span><small>{t.bpm} BPM</small></button>)}
 
         <small className="bb-credits">Music by Kevin MacLeod · <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1500041" target="_blank" rel="noreferrer">Disco Medusae</a> and <a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100741" target="_blank" rel="noreferrer">Pinball Spring</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Edited for length, volume, looping and tempo.</small></>}
-      {tab==="team" && <><h2>Play together</h2><div className="bb-row">{Object.keys(teams).map(k=>select(k,"team"))}</div>
+      {tab==="team" && <><h2>Play together</h2><div className="team-choices">
+        {Object.keys(teams).map(mode=><TeamChoice key={mode} mode={mode} selected={s.team===mode} choose={team=>patch({team})}/>)}
+      </div>
         <p>{{team:"Fill one star meter together.",mirror:"P1 lifts a hand. P2 copies on the opposite side.",together:"Hit together to fill the meter. Hold both hands up for gates.",relay:"Take turns, one dancer per song.",versus:"Two lanes. Highest score wins."}[s.team]}</p>
         <button onClick={()=>open("family")}>{player.name} + {riderAt(family,1).name} · Change dancers</button>
         <button className="go" disabled={!ready} onClick={()=>play({numPlayers:s.team==="relay"?1:2,style:s.team==="mirror"?"dance":s.style})}>▶　{ s.team==="relay"?player.name+" starts":"Start"}</button></>}
@@ -192,13 +206,14 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
         <small>Voice uses AI-generated clips when available. Camera tracking stays on this device.</small>
         <div className="bb-row">{["auto","hands","seated","full"].map(gameMode=><button key={gameMode} aria-pressed={s.gameMode===gameMode} onClick={()=>patch({gameMode})}>{gameMode}</button>)}</div>
         <div className="bb-row">{[30,60,90,180].map(duration=><button key={duration} aria-pressed={s.duration===duration} onClick={()=>patch({duration})}>{duration}s</button>)}</div>
+        <MotionReview/>
         <button onClick={()=>studio(true)}>Parent studio · AI routines, difficulty & recording</button></>}
       {tab==="family" && <><h2>Family stars</h2>
         <p>{family.week===week()?family.weekly:0} / 5 rounds this week · {total} stars {family.week===week()&&family.weekly>=5?"🏆 Family champions":""}</p>
         <small>Choose who plays on the left. Each profile keeps its own progress.</small>
         <Partner family={family} change={change}/>
         {family.players.map((p,i)=><div className="bb-row" key={i}>
-          <input aria-label={"Dancer "+(i+1)} maxLength={16} value={p.name} onChange={e=>change({...family,players:family.players.map((v,j)=>j===i?{...v,name:e.target.value}:v)})}/>
+          <label className="profile-name"><ProfilePortrait slot={i}/><input aria-label={"Dancer "+(i+1)} maxLength={16} value={p.name} onChange={e=>change({...family,players:family.players.map((v,j)=>j===i?{...v,name:e.target.value}:v)})}/></label>
           <button aria-pressed={family.turn===i} onClick={()=>change({...family,turn:i})}>{family.turn===i?"✓ Playing":"Choose"} · ★ {p.stars} · Best {p.best} {p.combo?"🔥":""}{p.partner?"🤝":""}{p.remixCrown?"👑":""}{p.daily===day()?"☀":""}</button></div>)}
         {family.players.length<8 && <button onClick={()=>change({...family,turn:family.players.length,players:[...family.players,{name:"Dancer "+(family.players.length+1),stars:0,best:0,rounds:0}]})}>+ Add profile</button>}
         <h3>Coach & outfit</h3><div className="bb-row">{characters.map(([name,,,cost],skin)=><button key={name} disabled={total<cost} aria-pressed={s.skin===skin} onClick={()=>patch({skin})}>{name} {cost>total?cost+"★":""}</button>)}</div>
@@ -265,7 +280,7 @@ export function Results({cameraMenu,change,finale,family,results,opts,again,next
         {riderAt(family,i).flags?.[level]?.every(Boolean)?level===3?" · Crown won!":" · Next kingdom unlocked!":" · Keep your flags"}</p>}
       <Stable family={family} change={change} lane={i} start={opts.startStars[i]}/>
     </div>)}
-    {!riding&&opts.remix&&<div className="mix-stars">{"★".repeat(finale)}{"☆".repeat(4-finale)}</div>}
+    {!riding&&opts.remix&&<FinaleAward count={finale}/>}
     {opts.remix?.index!==8&&<h2>{opts.remix?.flight?(opts.remix.marathon?"Six worlds complete!":opts.remix.name+" · "+finale+"/4 "+loot):opts.remix?(finale===4?"You stole the beat!":opts.remix.name+" · "+finale+"/4"):practice?"Practice complete":opts.team==="versus"&&results.length===2?winner:results.length===2?"Team energy "+energy+"%":"Great dancing!"}</h2>}
     {!riding&&opts.remix&&<p>{results[0].score>opts.remix.previous && opts.remix.previous>0?"New personal best! ":""}{opts.remix.flight?(finale===goal?"Perfect run!":"Next goal · "+(finale+1)+" "+loot) :finale===4?"Try the next mix.":"Rematch goal · "+(finale+1)+" gold stars"}</p>}
     {results.map((r,i)=><p key={i}>{riderAt(family,i).name} · {r.score} points · {r.hits} moves · {r.perfect} perfect {practice||riding?"":"· ★ "+(1+Number(r.maxCombo>=5)+Number(r.perfect>=4))}</p>)}

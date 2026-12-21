@@ -61,6 +61,7 @@ export function rideMotion(r,move){
   }
 }
 export function advanceRace(r,delta,steer,tracked=true){
+  const previous=r.lane;
   const dt=Math.max(0,delta);
   // Closed-form critically damped spring. Different camera frame rates
   // produce the same response without bouncing past the rail.
@@ -91,12 +92,16 @@ export function advanceRace(r,delta,steer,tracked=true){
   }
   let coins=0;
   for(const star of r.stars){
+    const before=star.age;
     star.age+=dt;
-    if(!tracked||star.age<1.72||star.age>2.05||star.done)continue;
-    const radius=r.power&&(r.mount===1||r.mount===8||r.mount===11)?2:r.power&&([0,5,9,12,13].includes(r.mount))?.74:.42;
-    if(star.lanes.some(x=>Math.abs(x-r.lane)<=radius)){
+    const sweep=dt>0&&dt<=.18&&r.lastTracked&&before<=2.05;
+    if(!tracked||star.age<1.72||(!sweep&&star.age>2.05)||star.done)continue;
+    const position=t=>previous+(r.lane-previous)*Math.max(0,Math.min(1,(t-before)/dt));
+    const a=sweep?position(1.72):r.lane,b=sweep?position(2.05):r.lane;
+    const radius=r.power&&(r.mount===1||r.mount===8||r.mount===11)?2:r.power&&([0,5,9,12,13].includes(r.mount))?.74:.46;
+    if(star.lanes.some(x=>x>=Math.min(a,b)-radius&&x<=Math.max(a,b)+radius)){
       star.done=true;
-      r.pickup={time:r.clock,key:star.key};
+      r.pickup={time:r.clock,key:star.key,side:r.lane>0?-1:1};
       const points=r.power&&(r.mount===6||r.mount===14)?2:1;
       coins+=points;r.loot+=points;r.legs[r.leg]+=points;
       if(star.key&&++r.secretCount===2){
@@ -104,6 +109,7 @@ export function advanceRace(r,delta,steer,tracked=true){
       }else cheer(r,star.key?"Sky key 1 / 2":"★ +"+points);
     }
   }
+  r.lastTracked=tracked;
   r.stars=r.stars.filter(s=>!s.done&&s.age<2.05);
   return coins;
 }

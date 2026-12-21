@@ -1,4 +1,6 @@
-import {atmosphere,bridge,gleam,glow} from "./kingdomArt.js";
+import {landingArt} from "./landingArt.js";
+import {pickupArt} from "./pickupArt.js";
+import {atmosphere,bridge,gleam,glow,safeLane,rainbowJump} from "./kingdomArt.js";
 import {mountView,isDeer,tack,bells} from "./mount.js";
 import {encounterAt,steering} from "./encounter.js";
 
@@ -105,6 +107,38 @@ function backdrop(c,id,w,h,t,calm,lift){
 // Project road stripes and paired rail lights from a single vanishing point.
 // Each world has its own surface. The horizon stays behind the target,
 // while nearer rocks, clouds and spray pass faster than the distant sky.
+function oceanDepth(c,id,w,h,t,y,turn,side){
+  const unit=Math.min(w,h);
+  if(id===4){
+    // Sunbeams and shoals stay behind the central swim path.
+    const sun=c.createLinearGradient(0,0,0,h*.77);
+    sun.addColorStop(0,"#d9ffff52");sun.addColorStop(1,"#73eaff00");
+    for(let i=0;i<6;i++){
+      const x=w*(.08+i*.19+.025*Math.sin(t*.68+i));
+      quad(c,x,0,x+w*.027,0,x-w*.29,h*.77,x-w*.12,h*.77,sun);
+    }
+    for(const sign of [-1,1]){
+      const x=w*(.5+sign*(.36+.044*Math.sin(t*.48+sign)));
+      const base=h*((sign<0?.37:.57)+.038*Math.sin(t*1.5+sign));
+      c.save();c.translate(x,base);c.scale(-sign,1);
+      sprite(c,"terrain",9,0,0,unit*.135);c.restore();
+    }
+  }else if(!side){
+    // Foamy ridges broaden toward the bow and curve with the helm.
+    for(const sign of [-1,1]){
+      for(let i=0;i<18;i++){
+        const f=(i/18+t*.46)%1,z=f*f;
+        const x=w*(.5+turn*(1-z)+sign*(.058+.52*z));
+        const py=y+(h-y)*z,d=unit*(.008+.068*z);
+        c.beginPath();c.moveTo(x,py);
+        c.quadraticCurveTo(x+sign*d*.5,py-d*.26,x+sign*d,py+d*.32);
+        c.strokeStyle="#caffffa6";c.lineWidth=d*.12;c.stroke();
+        oval(c,x+sign*d*.32,py-d*.22,d*.12,d*.055,"#ffffffcf");
+      }
+    }
+  }
+}
+
 function habitat(c,id,w,h,t,horizon,turn,side=false){
   const y=h*horizon;
   const land=id===1||id===2,sea=id===3||id===4;
@@ -154,6 +188,7 @@ function habitat(c,id,w,h,t,horizon,turn,side=false){
     c.fillStyle=water;c.fillRect(0,y,w,h-y);
   }
   if(sea){
+    oceanDepth(c,id,w,h,t,y,turn,side);
     for(let i=0;i<32;i++){
       const f=(i*.619+t*.28)%1,z=f*f;
       const px=w*((i*.371)%1),py=y+(h-y)*z;
@@ -247,9 +282,78 @@ function drawItem(c,id,x,y,size,miss,gold){
   if(id===9&&!miss)sprite(c,"items",11,x,y-size*.84,size*.33);
   c.restore();
 }
+// The wings stay level so only the arrow signals the direction of travel.
+function moveMarker(c,e,w,h,x,top){
+  if(e.hit||e.open&&e.type==="dodge"||e.type==="collect"||e.dt>.1)return;
+  if(x<0||x>w)return;
+  const radius=Math.min(w*.082,h*.073);
+  const wings=radius>=13 && x>radius*1.94 && x<w-radius*1.94;
+  const cx=Math.max(radius*1.18,Math.min(w-radius*1.18,x));
+  const cy=Math.max(radius*1.18,top-radius*1.14);
+  const angle=e.type==="jump"?0:e.type==="duck"?Math.PI:
+    (e.name.endsWith("left")?-1:1)*Math.PI/2;
+  c.save();c.translate(cx,cy);c.scale(radius,radius);
+  c.lineJoin="round";
+  const gold=c.createLinearGradient(0,-1,.25,1);
+  for(const [p,color] of [[0,"#fffde6"],[.2,"#ffcd51"],[.43,"#fff8b4"],
+    [.61,"#d5771f"],[.85,"#ffdd66"],[1,"#fffbc4"]])gold.addColorStop(p,color);
+
+  if(wings){
+    const pearl=c.createLinearGradient(0,-.7,0,.5);
+    pearl.addColorStop(0,"#fffef4");pearl.addColorStop(.52,"#a6f7ff");pearl.addColorStop(1,"#7681e9");
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      for(let i=2;i>=0;i--){
+        const y=i*.29,tip=1.84-i*.21;
+        c.beginPath();c.moveTo(.77,y-.39);
+        c.bezierCurveTo(1.18,y-.48,tip-.24,y-.47,tip,y-.73);
+        c.quadraticCurveTo(tip-.09,y-.12,.86,y+.04);c.closePath();
+        c.lineWidth=.135;c.strokeStyle="#48204e";c.stroke();
+        c.lineWidth=.077;c.strokeStyle=gold;c.stroke();
+        c.fillStyle=pearl;c.fill();
+      }
+      c.restore();
+    }
+  }
+  oval(c,0,.045,1.055,1.055,"#201441");
+  oval(c,0,0,1,1,gold);
+  const glass=c.createRadialGradient(-.24,-.68,0,0,0,.9);
+  glass.addColorStop(0,"#7161dd");glass.addColorStop(.5,"#302173");
+  glass.addColorStop(.91,"#100c39");glass.addColorStop(1,"#433590");
+  oval(c,0,0,.86,.86,glass);
+  if(wings){
+    for(const side of [-1,1]){
+      oval(c,side*.98,0,.17,.19,gold);
+      oval(c,side*.98,0,.104,.126,"#1672ba");
+      oval(c,side*.98,-.035,.083,.078,"#50ffff");
+    }
+    gleam(c,-.59,-.74,.23,"#ffffff");
+  }
+  c.rotate(angle);
+  c.beginPath();c.moveTo(0,-.69);c.lineTo(.61,-.05);c.lineTo(.37,.16);
+  c.lineTo(.17,-.06);c.lineTo(.17,.56);c.lineTo(-.17,.56);
+  c.lineTo(-.17,-.06);c.lineTo(-.37,.16);c.lineTo(-.61,-.05);c.closePath();
+  c.strokeStyle="#100e39";c.lineWidth=.15;c.stroke();
+  const light=c.createLinearGradient(0,-.65,0,.56);
+  light.addColorStop(0,"#ffffff");light.addColorStop(.48,"#fff598");light.addColorStop(1,"#ffb426");
+  c.fillStyle=light;c.fill();c.lineWidth=.042;c.strokeStyle="#ffffed";c.stroke();
+  c.restore();
+}
+
+// Pitch follows vertical velocity, returning to neutral at the apex.
+// The landing response uses the race clock even after the event expires.
+export function riderPose(r,action,calm){
+  const jump=action?.type==="jump";
+  const air=jump?action.arc:0;
+  const age=r?r.clock-r.landing:Infinity;
+  const impact=calm||!(age>=0&&age<.23)?0:Math.sin(age*Math.PI/.23)*(1-age/.23);
+  return {air,impact,pitch:calm||!jump?0:-.135*Math.sin(action.u*2*Math.PI)};
+}
+
 function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
-  const base=.81*h,x=.29*w,unit=Math.min(.205*w,.36*h);
+  const base=.81*h,x=.29*w,unit=Math.min(.34*w,.36*h);
   const lift=action?.lift||0;
+  const {air,impact,pitch}=riderPose(r,action,calm);
   if(id===5&&r)paintedSky(c,w,h,r,t,calm,0);
   else backdrop(c,id,w,h,t,calm,0);
   if(id===5&&r){
@@ -262,21 +366,24 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
     }
   }else runway(c,id,w,h,calm?0:t,.81,0,true);
   const floor=base+(id===5&&r?(.063+r.lane*.071)*h:0);
-  oval(c,x,floor,unit*(.42-.42*lift),unit*.05,"#29134366");
+  oval(c,x,floor,unit*(.42-.17*air),unit*.05,"#29134366");
   for(const e of events){
     if(id===5&&e.type==="dodge"){
+      const laneY=base+h*(e.name.endsWith("left")?.067:-.24);
+      moveMarker(c,e,w,h,w*e.x,laneY-unit*.68);
       for(let i=1;i>=0;i--){
         const px=w*e.x+unit*i*.52;
-        const py=base+h*(e.name.endsWith("left")?.067:-.24)-i*.026*h;
+        const py=laneY-i*.026*h;
         sprite(c,"pony",calm?0:Math.floor(t*12+i*3)%6,px,py,unit*.68);
       }
       continue;
     }
-    const size=Math.min(w*.15,h*(e.type==="collect"?.15:.195));
+    const size=Math.min(w*.24,h*(e.type==="collect"?.15:.195));
     const offset=e.type==="duck"?-.26:e.type==="dodge"?(e.name.endsWith("left")?.075:-.224):e.type==="collect"?-.1:.018;
     if(e.type==="collect"&&e.hit&&e.dt>.46)continue;
-    if(id===5&&e.type==="jump"){magicalJump(c,e,w*e.x,base,size,calm?0:t);continue;}
+    if(id===5&&e.type==="jump"){magicalJump(c,e,w*e.x,floor,size,calm?0:t,w,h,calm);continue;}
     drawItem(c,obstacleArt(id,e,e.type),w*e.x,base+h*offset,size,!e.hit&&e.dt>.19,e.gold);
+    moveMarker(c,e,w,h,w*e.x,base+h*offset-size);
   }
   if(id===5&&r){
     for(const star of r.stars)for(const lane of star.lanes)
@@ -290,7 +397,9 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
     oval(c,x-unit*(.32+f*.52),y-unit*(.24+.12*Math.sin(i*5+f*4)),unit*.037*(1-f),unit*.037*(1-f),spectrum[i%6]);
   }
   if(id===5){
+    if(r)landingArt(c,r,x,floor,unit*.86,hoofColors[mount]||spectrum,calm);
     c.save();
+    c.translate(x,y);c.rotate(pitch);c.scale(1+impact*.045,1-impact*.11);c.translate(-x,-y);
     if(isDeer(mount)){
       const size=unit*[1,.81,.78,.8,.76,.98,.84,.78,.99][pose];
       if(mount===13)c.filter="brightness(1.14) saturate(.8)";
@@ -306,6 +415,7 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
     c.restore();
   }
   else sprite(c,"items",heroes[id],x,y,unit);
+  if(id===5)pickupArt(c,r,x,y-unit*.95,unit*.17,calm,sprite);
   if(action&&!calm)burst(c,x,y-.12*h,h*.24,(action.dt-.42)*1.8);
 }
 // The herd runs in three lanes. Leave the requested lane open for the player.
@@ -335,55 +445,97 @@ function gallop(c,mount,x,y,size,clock,air=0,calm=false){
   c.drawImage(sheet,sw*frame+1,sh*row+1,sw-2,sh-2,x-size*spine,y-size+rise,size,size);
   return true;
 }
-function chase(c,w,h,r,mount,t,arc,flying,calm){
-  const air=flying?.8:arc;
+// Match the stable artwork IDs. The prism starter splits its rainbow across both hooves.
+const hoofColors=[
+  spectrum,["#ff3987","#ff83cf","#ffe797"],["#4486ff","#55edff","#e3ffff"],
+  ["#714aff","#ca69ff","#77eaff"],["#ff332c","#ff8c16","#fff162"],
+  ["#ee176a","#ff75ae","#fff0d1"],["#d71a53","#ff6357","#ffdc87"],
+  ["#07846c","#5de995","#ffe882"],["#5054fc","#2df3b3","#9bfaff"],
+  ["#ac51e6","#ff85db","#ffef9a"],["#f35c18","#ffc628","#fffac2"],
+  ["#bf4827","#ff932d","#f4e366"],["#599bfc","#b2f1ff","#ffffff"],
+  ["#bb3878","#ff8976","#ffe7ab"],["#00a878","#b0ef36","#fff58e"]
+];
+function hoofTrail(c,r,mount,x,y,size,t,air,impact){
+  const colors=hoofColors[mount]||spectrum;
+  const power=r.power>0,energy=Math.max(power?1:0,air,impact);
+  const bend=Math.tanh(r.velocity*.09)*.29;
+  c.save();
+  for(const side of [-1,1]){
+    const phase=(r.stride+(side<0?.48:0))%1;
+    const beat=(1-air)*Math.exp(-phase*6);
+    const reach=.63+.32*energy+.08*beat;
+    const origin=x+side*size*.052;
+    const color=i=>colors[colors===spectrum&&side>0?5-i:i];
+    // The outer strands lag behind the rider on a turn. The curved lower
+    // edge leaves the screen even at the highest point of a leap.
+    const px=f=>origin+size*(side*reach*f-bend*f*f);
+    const py=f=>y+size*(f*(.27+air*.7)-(.084+energy*.048)*Math.sin(f*Math.PI));
+    const width=f=>size*(.034+.041*energy+.018*beat)*Math.sin(Math.PI*f)**.65;
+    const ribbon=(a,b,ink)=>{
+      c.beginPath();
+      for(let i=0;i<=16;i++){
+        const f=i/16;
+        if(i)c.lineTo(px(f),py(f)+width(f)*a);
+        else c.moveTo(origin,y);
+      }
+      for(let i=16;i>=0;i--){
+        const f=i/16;c.lineTo(px(f),py(f)+width(f)*b);
+      }
+      c.closePath();c.fillStyle=ink;c.fill();
+    };
+    for(let j=-1;j<4;j++){
+      const tint=color(Math.max(0,j)%3);
+      const g=c.createLinearGradient(origin,0,px(1),0);
+      g.addColorStop(0,"#ffffff");g.addColorStop(.22,tint);
+      g.addColorStop(.6,tint+"cc");g.addColorStop(1,tint+"00");
+      c.globalAlpha=j<0?.28:.94;
+      if(j<0)ribbon(-1.7,1.7,g);
+      else if(j===3)ribbon(-1.12,-.94,"#fffce7cb");
+      else ribbon(-1+j*.67,-.28+j*.67,g);
+    }
+    c.globalAlpha=1;
+    glow(c,origin,y,size*(.11+.065*beat+.09*impact),color(1));
+    gleam(c,origin,y,size*(.036+.046*beat+.04*impact),"#fffdeb");
+    // Use travel time for deterministic sparks, including during a replay.
+    for(let i=0;i<12;i++){
+      const f=(t*1.75+i*.417+side*.13+1)%1;
+      const u=px(f),v=py(f)-size*Math.sin(f*Math.PI)*(.04+(i%5)*.036);
+      const radius=size*(.014+.008*energy)*Math.sin(f*Math.PI);
+      c.globalAlpha=1-f*f;
+      if(i%3===0){
+        glow(c,u,v,radius*3.7,color(1));
+        gleam(c,u,v,radius*1.95,"#ffffff");
+      }else oval(c,u,v,radius*.59,radius*.59,color(i%3));
+    }
+  }
+  c.restore();
+}
+function chase(c,w,h,r,mount,t,action,flying,calm){
+  const {air:jump,impact}=riderPose(r,action,calm);
+  const air=flying?.8:jump;
   const size=Math.min(w*.57,h*.438);
-  const x=roadPoint(w,h,r,.89,r.lane,0,calm).x,base=h*.962;
-  const elapsed=r.clock-r.landing;
-  const impact=calm||elapsed>=.23?0:Math.sin(elapsed*Math.PI/.23)*(1-elapsed/.23);
+  // During a rapid reversal the camera can still be in the opposite
+  // lane. Keep the visible coat and tail clear of the split boundary.
+  const projected=roadPoint(w,h,r,.89,r.lane,0,calm).x;
+  const margin=size*.46;
+  const x=Math.max(margin,Math.min(w-margin,projected)),base=h*.962;
   const lift=(calm?.105:.208)*h*air;
   for(let i=1;i<=4;i++){
     oval(c,x,base-size*.015,size*(.075*i-.016*air*i),size*.014*i,air>.5?"#391a5616":"#27064338");
   }
-  if(!calm){
-    // The luminous wake follows the hooves through banks and jumps.
-    const strong=r.power>0||air>.1;
-    c.save();c.globalAlpha=strong?.87:.46;
-    for(const sign of [-1,1]){
-      for(let j=0;j<3;j++){
-        const y=base-lift-size*.06;
-        const tip=x+sign*size*(.072+j*.038);
-        const end=x+sign*size*(.28+j*.11)-r.velocity*size*.014;
-        const ink=c.createLinearGradient(0,y,0,h);
-        ink.addColorStop(0,"#ffffff");ink.addColorStop(.36,spectrum[sign<0?j:5-j]);ink.addColorStop(1,"#ffffff00");
-        c.strokeStyle=ink;c.lineWidth=size*(strong?.025:.013);
-        c.beginPath();c.moveTo(tip,y);
-        c.quadraticCurveTo(tip,y+size*.13,end,h);c.stroke();
-      }
-    }
-    c.restore();
-  }
-  if(!calm)for(let i=0;i<9;i++){
-    const f=(t*2.3+i*.233)%1;
-    const dx=(i%2?1:-1)*size*(.095+.26*f);
-    oval(c,x+dx,base-lift*(1-f)+size*(.09*f-.045),size*.017*(1-f),size*.017*(1-f),spectrum[i%6]);
-  }
-  if(!calm&&elapsed<.28){
-    const f=elapsed/.28;
-    for(const s of [-1,1])oval(c,x+s*size*(.12+.26*f),base-size*.059*Math.sin(Math.PI*f),size*.096*(1-f),size*.04*(1-f),"#fff9e6b0");
-  }
+  if(!calm)hoofTrail(c,r,mount,x,base-lift-size*.068,size,t,air,impact);
+  if(!flying)landingArt(c,r,x,base-size*.045,size,hoofColors[mount]||spectrum,calm);
   glow(c,x,base-lift-size*.47,size*.56,r.power>0?"#ffe780":"#fff1d4");
-  c.save();c.translate(x,base-lift+impact*.027*h);
+  c.save();c.translate(x,base-lift);
+  c.scale(1+impact*.065,1-impact*.135);
   if(!calm)c.rotate(Math.max(-.12,Math.min(.12,r.velocity*.012))+.04*r.lane);
   const drawn=gallop(c,mount,0,0,size,r.stride/2.25,air,calm);
   c.restore();
   if(!drawn)return false;
-  if(r.pickup&&r.clock-r.pickup.time<.42){
-    const f=(r.clock-r.pickup.time)/.42;
-    const radius=size*(.24+.32*f);
-    if(!calm)burst(c,x,base-lift-size*.42,radius,f);
-    sprite(c,r.pickup.key?"magic":"items",r.pickup.key?2:11,x,base-lift-size*(.7+.65*f),size*.4*(1-f));
-  }
+  // Stay on the same shoulder through lane changes and clear of the cue.
+  const radius=Math.min(size*.17,w*.072);
+  const offset=Math.min(size*.87,w*.25);
+  pickupArt(c,r,x+(r.pickup?.side??1)*offset,base-lift-size*.61,radius,calm,sprite);
   return true;
 }
 function runner(c,t,x,y,size,coat,calm,jump=0){
@@ -449,6 +601,7 @@ function ride(c,w,h,id,t,events,action,calm,mount,lean){
     const size=Math.min(h*.85,w*.83)*(.15+z*(e.type==="collect"?.36:.59))*(1-.82*grab);
     const x=w*(.5+turn*(1-grab));
     const y=h*(horizon+.52*z+(e.type==="jump"?lift*1.1*z:e.type==="duck"?-z*(.27+.64*e.arc):e.type==="collect"?-.17*z-.25*grab:0));
+    moveMarker(c,e,w,h,x,y-size*(id===2&&e.type==="duck"?.8:1));
     if(id===2&&e.type==="duck"){
       // A low canopy crosses the trail. Its supports give the log a height cue.
       const span=size*2.35;
@@ -460,16 +613,24 @@ function ride(c,w,h,id,t,events,action,calm,mount,lean){
         glow(c,x,y-size*.51,size*.74,"#ffef9b");
         pickupSparkles(c,x,y,size,calm?0:t);
       }else if(id===1||id===2)oval(c,x,y,size*.37,size*.045,"#2c0b266e");
+      if(id===3&&e.type!=="collect"&&e.type!=="duck"){
+        oval(c,x,y,size*.47,size*.052,"#00385496");
+        oval(c,x,y,size*.51,size*.035,"#adfcffb0");
+      }
+      if(id===4&&e.type!=="collect")glow(c,x,y-size*.48,size*.65,"#330868");
       drawItem(c,obstacleArt(id,e,e.type),x,y,size,!e.hit&&e.dt>.05,e.gold);
     }
   }
   const width=Math.min(.98*w,h*[1.19,1.34,1.25,1,.95,.62][id]);
   const bob=calm?0:h*.009*Math.sin(t*(id===5?14:7));
   c.save();
-  c.translate(w*(.5+.049*lean),h*1.025+bob-Math.max(0,lift)*.14*h);
+  // Anchor the cropped cockpit to its own width. A height-based offset
+  // can push the entire plane below a tall, narrow player viewport.
+  const inset=Math.min(h*.08,width*.07);
+  c.translate(w*(.5+.049*lean),h+inset+bob-Math.max(0,lift)*.14*h);
   if(!calm)c.rotate(turn*.23+lean*.12);
   if(id===5)mountView(c,w,h,mount,action?.type==="jump"?action.arc:0,calm?0:t,calm,sprite);
-  else sprite(c,"pov",id,0,h*.055,width);
+  else sprite(c,"pov",id,0,0,width);
   c.restore();
   if(action&&!calm)burst(c,w*.5,h*.58,h*.38,(action.dt-.34)*1.6);
 }
@@ -527,21 +688,19 @@ function herdRace(c,w,h,r,project,t,calm,clear){
     c.restore();
   }
 }
-function magicalJump(c,e,x,y,size,t){
-  const rainbow=!["candy","cloud","star"].includes(e.hazard);
-  oval(c,x,y,size*(rainbow?.78:.34),size*.052,"#27104255");
-  if(rainbow){
-    // The arch occupies only the middle third of its atlas tile.
-    if(!sprite(c,"realm",11,x,y+size*.84,size*2.24))sprite(c,"items",9,x,y,size);
-    for(let i=0;i<5;i++){
-      const u=i*Math.PI/4;
-      gleam(c,x+size*.68*Math.cos(u),y-size*(.12+.42*Math.sin(u)),size*(.033+.023*Math.sin(t*6+i)),"#ffffff");
-    }
+function magicalJump(c,e,x,y,size,t,w,h,still){
+  const solid=["candy","cloud","star"].includes(e.hazard);
+  size=Math.min(size,solid?h*.19:w*.44);
+  moveMarker(c,e,w,h,x,y-size*(solid?1:.54));
+
+  oval(c,x,y,size*(solid?.34:.78),size*.052,"#27104255");
+  if(!solid){
+    rainbowJump(c,x,y,size,t,e.hit&&!still?e.dt/.54:0);
   }else if(e.hazard==="candy"){
-    c.save();c.translate(x,y-size*.45);c.rotate(Math.sin(t*5)*.85);
+    c.save();c.translate(x,y-size*.45);c.rotate(Math.sin(t*5)*.32);
     sprite(c,"magic",0,0,size*.5,size);c.restore();
-  }else if(e.hazard==="cloud")sprite(c,"magic",1,x,y-size*(.08+.12*Math.sin(t*6)),size);
-  else if(e.hazard==="star")sprite(c,"magic",3,x,y-size*Math.max(0,.52-e.dt),size);
+  }else if(e.hazard==="cloud")sprite(c,"magic",1,x,y-size*(.055+.055*Math.sin(t*4)),size);
+  else if(e.hazard==="star")sprite(c,"magic",3,x,y-size*(.05+.05*Math.sin(t*4)),size);
 
 }
 function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
@@ -595,30 +754,18 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
       const lanes=e.open?[0]:herdLanes(e.name);
       const frozen=r.power>0&&mount===2;
       const body=Math.min(width*.54,h*(.075+.46*z));
+      moveMarker(c,e,w,h,x,y-body*.93);
       for(const lane of lanes){
         const pos=project(z,lane);
         runner(c,frozen?0:frameTime,pos.x,pos.y,body,(e.beat+lane+1)%3,calm||frozen);
         if(frozen)sprite(c,"magic",7,pos.x,pos.y-body*.38,body*.58);
       }
       for(const lane of [-1,1])if(z<1&&!lanes.includes(lane)){
-        // Draw the safe lane ahead of the herd, in the same coordinate
-        // system as the rider. The arrows remain readable without color.
-        const a=project(z,lane-.35),b=project(z,lane+.35);
-              c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);
-        for(const sign of [1,-1])for(let j=0;j<=12;j++){
-          const u=project(z+(1-z)*(sign===1?j:12-j)/12,lane+sign*.35);
-          c.lineTo(u.x,u.y);
-        }
-        c.closePath();c.fillStyle="#073b61a6";c.fill();
-        for(let i=0;i<3;i++){
-          const u=project(z+(1-z)*(i+.25)/3,lane),v=u.width*.16;
-          c.beginPath();c.moveTo(u.x-v,u.y);c.lineTo(u.x,u.y-v*.34);c.lineTo(u.x+v,u.y);
-          c.strokeStyle="#c1fff2";c.lineWidth=Math.max(2,v*.16);c.stroke();
-        }
+        safeLane(c,project,z,lane,frameTime);
       }
     }else if(e.type==="jump"){
       const freeze=r.power>0&&mount===2;
-      magicalJump(c,e,x,y,size,freeze?0:frameTime);
+      magicalJump(c,e,x,y,size,freeze?0:frameTime,w,h,calm||freeze);
       if(freeze)sprite(c,"magic",7,x,y-size*.2,size*.5);
     }else sprite(c,"magic",8,x,y-size*.12,size*.75);
     c.restore();
@@ -645,14 +792,15 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
     const y=h*(.53+f*(.54*Math.sin(i*12)));
     oval(c,x,y,h*.004,h*(boost?.027:.005)*f,boost?"#fff473":"#ffffffae");
   }
-  if(!firstPerson&&chase(c,w,h,r,mount,frameTime,arc,flying,calm)){
+  if(!firstPerson&&chase(c,w,h,r,mount,frameTime,action,flying,calm)){
     if(action&&!calm)burst(c,w*.5,h*.72,h*.42,(action.dt-.54)*2.1);
     return;
   }
-  const bob=calm?0:h*.012*Math.sin(frameTime*13);
-  const landing=action?.type==="jump"&&action.u>.82?Math.sin((action.u-.82)*Math.PI/.18):0;
-  c.save();c.translate(w*(.5+r.lane*.037),h*(1.024+landing*.016)+bob);
-  if(!calm)c.rotate(r.lane*.088+.018*Math.sin(frameTime*6));
+  const {impact,pitch}=riderPose(r,action,calm);
+  const bob=calm?0:h*.012*Math.sin(frameTime*13)*(1-arc);
+  c.save();c.translate(w*(.5+r.lane*.037),h+Math.min(h,w*1.6)*(.024+impact*.028+pitch*.1)+bob);
+  if(!calm)c.rotate(r.lane*.088+.018*Math.sin(frameTime*6)*(1-arc));
+  if(!flying)landingArt(c,r,0,-h*.12,Math.min(w*.48,h*.46),hoofColors[mount]||spectrum,calm);
   mountView(c,w,h,mount,arc,frameTime,calm,sprite);
   if(!calm){
     for(let i=0;i<10;i++){
@@ -662,6 +810,7 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
     }
   }
   c.restore();
+  pickupArt(c,r,w*.5,h*.6,Math.min(h*.066,w*.105),calm,sprite);
   if(action&&!calm)burst(c,w*.5,h*.58,h*.31,(action.dt-.38)*1.8);
 }
 
@@ -683,15 +832,17 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
     c.lineTo(x+dx*end,y+dy*end);c.strokeStyle=i%2?"#b9faffcf":"#edaaffbf";
     c.lineWidth=unit*(.001+.003*z);c.stroke();
   }
+  const drift=calm?0:t;
   for(let i=0;i<6;i++){
-    const f=(i/6+t*.19)%1,z=f**3;
+    const f=(i/6+drift*.19)%1,z=f**3;
     const px=x+(i%2?1:-1)*w*(.14+.56*z)-shift*w*.06;
     const py=y+Math.sin(3+i*4)*h*(.1+.56*z);
     const size=unit*(.025+.34*z);
-    c.save();c.translate(px,py);c.rotate(i+t*.25);
+    c.save();c.globalAlpha=.58;c.translate(px,py);c.rotate(i+drift*.25);
     sprite(c,"terrain",10,0,size*.5,size);c.restore();
   }
   const gun=p.gun||{},fired=t-gun.visual;
+  let targetRadius=0;
   for(const e of events){
     if(e.dt>.58)continue;
     const z=Math.max(0,(1.12-e.x)/.83)**2;
@@ -701,7 +852,14 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
     const py=y-(duck?e.arc*z*h*.74:0);
     if(e.hit&&blast){
       if(e.dt<.58){
-        burst(c,px,py,unit*.45,e.dt/.58);
+        if(!calm){
+          const progress=e.dt/.58;
+          c.save();c.globalAlpha=1-progress;
+          glow(c,px,py,unit*(.14+progress*.24),"#57eaff");
+          c.beginPath();c.arc(px,py,unit*(.06+.34*progress),0,Math.PI*2);
+          c.lineWidth=unit*.011;c.strokeStyle="#b3ffff";c.stroke();c.restore();
+          burst(c,px,py,unit*.45,progress);
+        }
         if(!calm)for(let i=0;i<10;i++){
           const r=e.dt*unit*.85;
           sprite(c,"orbit",e.beat%8?0:1,px+r*Math.cos(i*2.4),py+r*Math.sin(i*2.4),unit*.085*(1-e.dt/.58));
@@ -711,25 +869,42 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
     }
     c.save();
     if(!e.hit&&e.dt>0)c.globalAlpha=Math.max(0,1-e.dt*1.8);
+    if(blast&&!e.hit&&e.dt<=.1)targetRadius=Math.max(unit*.09,size*.56);
+    glow(c,px,py,size*.74,blast?"#16bcff":"#ff4079");
     c.translate(px,py);
     if(!calm)c.rotate(t*.63);
     sprite(c,"orbit",e.beat%8?0:1,0,size*.5,size);
     c.restore();
     if(duck){
-      quad(c,0,py-6,w,py-6,0,py+6,w,py+6,"#ff306ebb");
-      c.fillStyle="white";c.fillRect(0,py-1,w,2);
+      const band=unit*.021;
+      c.fillStyle="#ff306ebb";c.fillRect(0,py-band,w,band*2);
+      c.fillStyle="white";c.fillRect(0,py-band*.16,w,band*.32);
     }
+    if(!blast)moveMarker(c,e,w,h,px,py-size*.55);
   }
-  const radius=unit*.103;
-  c.strokeStyle=gun.armed?"#88ffd8":"#ffdc78";c.lineWidth=unit*.005;
-  for(let i=0;i<4;i++){
-    c.beginPath();c.arc(x,y,radius,i*Math.PI/2+.23,i*Math.PI/2+1.34);c.stroke();
+  // The two chevrons point in to charge, then out to fire. Hide the
+  // reticle during movement cues so it never suggests shooting a dodge.
+  if(targetRadius){
+    const ink=gun.armed?"#88ffd8":"#ffdc78";
+    c.save();c.translate(x,y);
+    c.strokeStyle=ink;c.lineWidth=unit*.008;c.lineCap="round";
+    for(let i=0;i<4;i++){
+      c.beginPath();c.arc(0,0,targetRadius,i*Math.PI/2+.23,i*Math.PI/2+1.34);c.stroke();
+    }
+    for(const sign of [-1,1]){
+      const tip=sign*(targetRadius+unit*(gun.armed?.094:.03));
+      const tail=tip+(gun.armed?-1:1)*sign*unit*.045;
+      c.beginPath();c.moveTo(tail,-unit*.039);c.lineTo(tip,0);c.lineTo(tail,unit*.039);
+      c.strokeStyle="#110932";c.lineWidth=unit*.028;c.stroke();
+      c.strokeStyle=ink;c.lineWidth=unit*.015;c.stroke();
+    }
+    c.restore();
   }
   const size=Math.min(w*.39,h*.45);
   for(const side of [-1,1]){
-    const recoil=fired<.24?Math.sin(Math.max(0,fired)*Math.PI/.24)*.05*h:0;
-    const muzzle=w*.5+side*(w*.49-size*.39);
-    const top=h-size*.79+recoil;
+    const recoil=!calm&&fired<.24?Math.sin(Math.max(0,fired)*Math.PI/.24)*.05*h:0;
+    const muzzle=w*.5+side*(w*.5-size*.55);
+    const top=h-size*.72+recoil;
     if(fired>=0&&fired<.2){
       for(const [color,thick] of [["#46e9ff99",.031],["white",.009]]){
         c.beginPath();c.strokeStyle=color;c.lineWidth=unit*thick;
@@ -743,6 +918,16 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
       gleam(c,muzzle,top,unit*(gun.armed?.033:.085),"#ffffff");
     }
   }
+}
+
+// A shared preview stays above both players' controls and below the score.
+export function cameraFrame(w,h,aspect,split,chaseView){
+  const upper=split||chaseView;
+  const width=Math.min(w*(split?.145:chaseView?.19:.245),h*.39,
+    aspect*h*(split?.15:.23));
+  const height=width/aspect;
+  const gap=Math.min(w,h)*.022;
+  return {left:gap,top:upper?h*(split?.215:.29):h-gap-height,width,height};
 }
 
 export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerson=false,trackingW=w,trackingH=h){
@@ -764,16 +949,14 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerso
     c.restore();
   });
   if(indices.length>1){c.fillStyle="white";c.fillRect(width-2,0,4,h);}
-  if(video?.readyState>=2&&video.videoWidth){
-    // A bottom-left camera would sit directly over a left-hand turn.
-    const chaseView=id===5&&!side&&!firstPerson;
-    const vw=Math.min(w*(chaseView?.19:.245),h*.39,video.videoWidth*h*.23/video.videoHeight);
-    const vh=vw*video.videoHeight/video.videoWidth;
-    c.save();c.translate(vw+h*.022,chaseView?h*.29:h*.978-vh);c.scale(-1,1);
-    c.beginPath();c.roundRect(0,0,vw,vh,h*.022);c.clip();
+  if(video?.readyState>=2&&video.videoWidth&&video.videoHeight){
+    const {left,top,width:vw,height:vh}=cameraFrame(w,h,video.videoWidth/video.videoHeight,
+      indices.length>1,id===5&&!side&&!firstPerson);
+    c.save();c.translate(left+vw,top);c.scale(-1,1);
+    c.beginPath();c.roundRect(0,0,vw,vh,Math.min(h*.022,vh*.16));c.clip();
     c.drawImage(video,0,0,vw,vh);
     const tracked=indices.every(i=>g.players[i].smoothedLandmarks?.nose?.visible);
-    c.strokeStyle=tracked?"#74ffd4":"#ffbe51";c.lineWidth=h*.009;c.stroke();
+    c.strokeStyle=tracked?"#74ffd4":"#ffbe51";c.lineWidth=Math.min(h*.009,vh*.07);c.stroke();
     // Landmarks already use mirrored screen coordinates.
     c.translate(vw,0);c.scale(-1,1);
     for(const i of indices){

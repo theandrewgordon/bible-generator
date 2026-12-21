@@ -1,3 +1,8 @@
+import { ScoreBadge } from "./ScoreBadge";
+import { RoundTimer } from "./RoundTimer";
+import { ActionBanner } from "./ActionBanner";
+import { MissionTrack } from "./MissionTrack";
+import { ComboBadge } from "./ComboBadge";
 import { THEMES } from "../constants/themes";
 
 export function HudOverlay({
@@ -38,18 +43,10 @@ export function HudOverlay({
       <div id="hud">
         {/* Player 1 Stars / Points */}
         <div className="player-hud p1">
-          <div className="badge p1-badge">
-            <span style={{ color: "#00f0ff" }}>
-              {isRecording
-                ? `⏺ MOVES: ${recordedCount}`
-                : isContinuousDance
-                  ? `${numPlayers === 2 ? "P1 " : ""}⭐ ${hudPlayers[0].score}`
-                  : `${numPlayers === 2 ? "P1" : "SCORE"}: ${hudPlayers[0].score}`}
-            </span>
-            {!isRecording && hudPlayers[0].combo > 1 && (
-              <span className="combo-tag">🔥 {hudPlayers[0].combo}x</span>
-            )}
-          </div>
+          {isRecording
+            ? <div className="badge p1-badge"><span style={{color:"#00f0ff"}}>⏺ MOVES: {recordedCount}</span></div>
+            : <ScoreBadge player={1} score={hudPlayers[0].score} duet={numPlayers===2} stars={isContinuousDance}/>}
+          {!isRecording && <ComboBadge multiplier={hudPlayers[0].combo} player={1} />}
         </div>
 
         {/* Center Progress, Song Indicator, Timer & Pause */}
@@ -63,18 +60,7 @@ export function HudOverlay({
                     : "🎵 CONTINUOUS DANCE"
                   : teamMode ? "TEAM "+missionProgress+"%" : practice ? "PRACTICE ROUND" : theme.missionLabel}
               </span>
-              <div className="mission-track">
-                <div
-                  className="mission-fill"
-                  style={{ width: `${missionProgress}%` }}
-                />
-                <span
-                  className="mission-runner"
-                  style={{ left: `calc(${Math.min(96, missionProgress)}% - 8px)` }}
-                >
-                  💃
-                </span>
-              </div>
+              <MissionTrack theme={theme.id} progress={missionProgress} />
               <span className="mission-goal">
                 {teamMode ? "★" : isContinuousDance ? "DANCE PARTY" : theme.missionGoalLabel}
               </span>
@@ -82,9 +68,7 @@ export function HudOverlay({
           )}
 
           <div className="center-top-row">
-            <div className={`badge ${isUrgentTime ? "urgent" : ""}`} id="timer-badge">
-              ⏱ {timerDisplay}
-            </div>
+            <RoundTimer time={timerDisplay} urgent={isUrgentTime} elapsed={isContinuousDance}/>
 
             {isPlayingScreen && (
               <button
@@ -121,14 +105,8 @@ export function HudOverlay({
         {/* Player 2 Stars / Points (Only when 2 players active) */}
         {numPlayers === 2 && !isRecording && (
           <div className="player-hud p2">
-            <div className="badge p2-badge">
-              <span style={{ color: "#ff2a85" }}>
-                {isContinuousDance ? `P2 ⭐ ${hudPlayers[1].score}` : `P2: ${hudPlayers[1].score}`}
-              </span>
-              {hudPlayers[1].combo > 1 && (
-                <span className="combo-tag">🔥 {hudPlayers[1].combo}x</span>
-              )}
-            </div>
+            <ScoreBadge player={2} score={hudPlayers[1].score} duet stars={isContinuousDance}/>
+            <ComboBadge multiplier={hudPlayers[1].combo} player={2} />
           </div>
         )}
       </div>
@@ -222,13 +200,7 @@ export function HudOverlay({
         </div>
       )}
 
-      <div
-        id="action-banner"
-        className={banner.visible && !isPaused ? "visible" : ""}
-        style={{ background: banner.gradient }}
-      >
-        {banner.text}
-      </div>
+      <ActionBanner banner={banner} paused={isPaused}/>
     </>
   );
 }

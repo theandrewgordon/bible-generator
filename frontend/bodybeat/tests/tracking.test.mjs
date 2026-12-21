@@ -115,3 +115,48 @@ test("a child stepping back after calibration can hop at different camera rates"
     assert.equal(p.hopping,false);
   }
 });
+
+import {sideMove} from "../src/engine/sky.js";
+import {startReport,lastReport} from "../src/engine/trackingReport.js";
+
+test("a fresh lean beats the old lane and a reversal needs its own confirmation",()=>{
+  const lm=pose(),p={body:measure(lm,w,h),smoothedLandmarks:{},race:{lane:-1}};
+  const g={open:true,name:"bank_left"};
+  for(const [ms,x,expected,hit] of [[0,.58,"bank_left",false],[70,.42,"bank_right",false],[140,.42,"bank_right",true]]){
+    lm[0].x=x;
+    frame(p,lm,ms);
+    const turn=sideMove(g,p,w,h);
+    assert.equal(turn,expected);
+    assert.equal(confirmGesture(g,!!turn,ms,turn),hit);
+  }
+  lm[15].x=.75;lm[16].x=.25;
+  frame(p,lm,220);
+  assert.equal(sideMove({open:true,name:"steer_left"},p,w,h),null);
+});
+test("a single lowered hand releases a jump but missing wrists alone cannot",()=>{
+  const lm=pose(),p={body:measure(lm,w,h),smoothedLandmarks:{},jumpHeld:true};
+  for(const [ms,left,right,y,ok] of [[0,0,0,.7,false],[80,1,1,.18,false],[160,1,0,.7,false],[240,1,1,.18,true]]){
+    lm[15].visibility=left;lm[16].visibility=right;
+    lm[15].y=lm[16].y=y;
+    frame(p,lm,ms);followRider(p,w,h,ms);
+    assert.equal(!!cleared("leap",p,w,h),ok);
+  }
+});
+test("two real frames at 5 fps count, a missing sample between them does not",()=>{
+  for(const gap of [false,true]){
+    const g={};
+    assert.equal(confirmGesture(g,true,0),false);
+    if(gap)confirmGesture(g,false,100);
+    assert.equal(confirmGesture(g,true,200),!gap);
+  }
+});
+test("round summary distinguishes camera stalls and lost players without counting pause time",()=>{
+  const report=startReport(1),p={smoothedLandmarks:{}};
+  report.sample(0,[p],[true],false,2);
+  report.sample(100,[p],[null],false,0);
+  report.pause("camera");
+  report.sample(5100,[p],[true],false,1);
+  report.pause("tracking");
+  report.finish();
+  assert.match(lastReport(),/10 tracking fps · 0 gaps.*1 camera pauses · 1 player pauses.*Extra person detected 33%.*P1 missing 33%, hands partly or fully hidden 67%/);
+});

@@ -90,20 +90,46 @@ export function bridge(c,w,h,r,project,calm,side=false,sky){
   if(!side&&sky?.naturalWidth){
     // Reflect the sky only on the glass track. The track outline stays
     // attached to the projected bends when the rider leans or takes off.
-    c.save();c.clip();c.globalAlpha=r.level===3||r.secret?.29:.19;
-    c.translate(0,top);c.scale(1,-1);
+    c.save();c.clip();c.globalAlpha=r.level===3||r.secret?.34:.26;
+    c.translate(0,top+h*.62);c.scale(1,-1);
     c.drawImage(sky,0,0,sky.naturalWidth,sky.naturalHeight*.62,0,0,w,h*.62);
     c.restore();
   }
   if(!side){
-    // Bevel the glass panels with a fine highlight along the leading lip.
-    for(let j=0;j<10;j++){
-      const f=(j/10+travel*.31)%1,z=f*f;
-      const p=project(z),d=h*(.0006+z*.003);
-      const l=p.x-p.width*.99,b=p.x+p.width*.99;
-      polygon(c,[[l,p.y],[b,p.y],[b,p.y+d],[l,p.y+d]],a.shade+"37");
-      polygon(c,[[l,p.y+d],[b,p.y+d],[b,p.y+2*d],[l,p.y+2*d]],"#fffbed4a");
+    // Cut each pane into translucent facets. Keep the bevels on the same
+    // quadratic depth grid as the curb lights, including partial end panes.
+    const phase=(travel*.31%1)*9%1;
+    const edge=(p,k)=>[p.x+p.width*k,p.y];
+    c.save();c.clip();
+    for(let j=-1;j<9;j++){
+      const f=(j+phase)/9,near=(j+phase+1)/9;
+      const p=project(Math.max(0,f)**2),q=project(near**2);
+      if(q.y-p.y<2)continue;
+      const mid=project(((Math.max(0,f)+near)*.5)**2);
+      for(let i=0;i<6;i++){
+        const left=i/3-1,right=left+1/3;
+        const A=edge(p,left),B=edge(p,right),C=edge(q,right),D=edge(q,left);
+        const center=edge(mid,left+1/6);
+        polygon(c,[A,B,center],"#fffbee36");
+        polygon(c,[B,C,center],a.shade+"20");
+        polygon(c,[D,A,center],"#ffffff1d");
+        polygon(c,[C,D,center],a.light+"12");
+        const lip=Math.min((q.y-p.y)*.1,h*.006);
+        polygon(c,[A,B,[B[0],B[1]+lip],[A[0],A[1]+lip]],"#fffbed88");
+      }
+      // Paired gilded diamond chains outside the three playable lanes.
+      for(const sign of [-1,1]){
+        const jewel=(k,span,color)=>polygon(c,[edge(p,sign*k),edge(mid,sign*(k+span)),
+          edge(q,sign*k),edge(mid,sign*(k-span))],color);
+        jewel(.843,.084,a.shade+"84");
+        jewel(.843,.075,a.metal);
+        jewel(.843,.06,a.rim);
+        jewel(.843,.041,a.light);
+        polygon(c,[edge(p,sign*.843),edge(mid,sign*.884),edge(mid,sign*.843)],"#ffffff");
+        polygon(c,[edge(q,sign*.843),edge(mid,sign*.802),edge(mid,sign*.843)],a.shade+"52");
+      }
     }
+    c.restore();
     for(let i=0;i<6;i++){
       const k=i/3-1;
       band(k+.003,k+.026,"#ffffff30");
@@ -115,6 +141,10 @@ export function bridge(c,w,h,r,project,calm,side=false,sky){
     stripe(.928,.952,a.metal);stripe(.921,.93,a.shade);
     stripe(.94,.99,"#ffffff68");stripe(.984,.997,"#fffde7");
     stripe(.313,.351,a.shade+"4d");stripe(.321,.337,"#fffdeaba");
+    if(!side){
+      stripe(.752,.76,a.metal);stripe(.76,.925,a.shade+"24");
+      stripe(.312,.318,a.metal);stripe(.338,.345,a.metal);
+    }
     stripe(.36,.42,"#ffffff18");stripe(.87,.91,"#ffffff38");
   }
   // Receding jewels set into the curb. Details move with road speed.
@@ -148,4 +178,113 @@ export function bridge(c,w,h,r,project,calm,side=false,sky){
       gleam(c,x,y-sz*1.7,sz*1.13,"#ffffff");
     }
   }
+}
+
+// Follow the same road projection as the herd. Shrink the number of
+// chevrons as the gap closes so the last arrow never stacks on another.
+export function safeLane(c,project,z,lane,time){
+  if(z>=1)return;
+  const at=f=>project(z+(1-z)*f,lane);
+  const path=Array.from({length:13},(_,i)=>at(i/12));
+  const top=path[0].y,bottom=path[12].y,span=bottom-top;
+  if(span<1)return;
+  const strip=(lo,hi,ink)=>{
+    c.beginPath();
+    for(const [i,p] of path.entries()){
+      const x=p.x+p.width*lo;
+      if(i)c.lineTo(x,p.y);else c.moveTo(x,p.y);
+    }
+    for(let i=12;i>=0;i--){
+      const p=path[i];c.lineTo(p.x+p.width*hi,p.y);
+    }
+    c.closePath();c.fillStyle=ink;c.fill();
+  };
+  c.save();
+  strip(-.196,.196,gradient(c,top,bottom,[[0,"#086585df"],[.43,"#17246bdd"],[1,"#32126aca"]]));
+  for(const s of [-1,1]){
+    strip(s*.132,s*.19,"#2cf4ff33");
+    strip(s*.166,s*.19,"#4effee88");
+    strip(s*.18,s*.188,"#e2ffff");
+    strip(s*.192,s*.196,"#ffd37e");
+  }
+  const count=Math.max(1,Math.min(3,Math.round(span/(path[6].width*.135))));
+  for(let i=0;i<count;i++){
+    const f=(i+.36)/count,p=at(f);
+    const pulse=.5+.5*Math.cos(time*4+f*4);
+    const w=p.width*.14,h=Math.min(w*.85,Math.max(w*.51,span/count*.24),span/count*.62);
+    const x=p.x,y=p.y-h*.47;
+    glow(c,x,y+h*.5,Math.min(w,h*1.8),"#41ffef");
+    // Gold frame with an ivory crown and split turquoise facets.
+    for(const s of [-1,1]){
+      const point=(u,v)=>[x+s*w*u,y+h*v];
+      const facet=(ink,...points)=>polygon(c,points,ink);
+      facet("#151347",point(0,-.08),point(1.1,.5),point(.84,1.16),point(0,.66));
+      facet("#ffbf4d",point(0,-.04),point(1.06,.51),point(.82,1.05),point(0,.57));
+      facet("#fff7cc",point(0,0),point(1,.54),point(.8,.94),point(0,.48));
+      facet("#5edcf7",point(0,.23),point(.94,.56),point(.79,.85),point(0,.43));
+      facet("#ffffff",point(0,.025),point(.98,.53),point(0,.24));
+      if(w>18){
+        const rail=x+s*p.width*.184;
+        gleam(c,rail,p.y,h*(.19+.14*pulse),"#ffffff");
+      }
+    }
+    gleam(c,x,y+h*.18,h*(.17+.14*pulse),"#fffde4");
+  }
+  c.restore();
+}
+
+// Draw at the current projection size so the arch stays sharp at the crossing.
+// A quadratic with its crown at u=0 shares the same curve with the glints.
+export function rainbowJump(c,x,y,size,time,progress){
+  c.save();
+  c.translate(x,y);c.scale(size,size);
+  const crown=u=>-.49+.29*u*u;
+  const band=(offset,depth,fill)=>{
+    c.beginPath();c.moveTo(-.89,-.2+offset);
+    c.quadraticCurveTo(0,-.78+offset,.89,-.2+offset);
+    c.lineTo(.89,-.2+offset+depth);
+    c.quadraticCurveTo(0,-.78+offset+depth,-.89,-.2+offset+depth);
+    c.closePath();c.fillStyle=fill;c.fill();
+  };
+  const gold=gradient(c,-.54,-.04,[[0,"#fffde0"],[.28,"#ffce4d"],[.53,"#fff8b9"],[.79,"#ee8e25"],[1,"#fff9d0"]]);
+  band(-.034,.34,"#54205d");
+  band(-.023,.309,gold);
+  const colors=["#ff265f","#ff8128","#ffe82d","#39ed98","#1cceff","#4254ff","#ae3cff"];
+  colors.forEach((ink,i)=>band(i*.036,.042,ink));
+  band(.01,.012,"#ffffffaa");
+  band(.237,.019,"#60239488");
+  // Gloss catches along the outer curve and rolls toward the cloud banks.
+  const sheen=c.createLinearGradient(-.9,0,.9,0);
+  for(const [at,color] of [[0,"#45116477"],[.2,"#ffffff05"],[.42,"#ffffff66"],[.6,"#ffffff05"],[.81,"#ffffff44"],[1,"#54124c88"]])sheen.addColorStop(at,color);
+  band(0,.252,sheen);
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    glow(c,.8,-.12,.36,"#ffe793");
+    for(const [cx,cy,r] of [[.78,-.165,.19],[.945,-.105,.15],[.62,-.09,.12],[.83,-.062,.126],[.715,-.065,.097]]){
+      const pearl=c.createRadialGradient(cx-r*.22,cy-r*.52,0,cx,cy,r);
+      pearl.addColorStop(0,"#fffef5");pearl.addColorStop(.55,"#fff0fa");
+      pearl.addColorStop(.85,"#c7cafc");pearl.addColorStop(1,"#897bce");
+      c.fillStyle=pearl;c.beginPath();c.ellipse(cx,cy,r,r*.84,0,0,Math.PI*2);c.fill();
+    }
+    gleam(c,.8,-.34,.115,gold);gleam(c,.8,-.34,.074,"#ffffeb");
+    gleam(c,1,-.25,.047,"#fffde4");
+    const u=.48+.24*Math.sin(time*2.6+side);
+    gleam(c,u*.89,crown(u)-.018,.058,"#ffffff");
+    c.restore();
+  }
+  if(progress>0&&progress<1){
+    // Two fronts of light meet at the apex, then scatter into colored sparks.
+    const f=Math.min(1,progress*1.65);
+    for(const s of [-1,1]){
+      const u=s*(1-f)*.84;
+      glow(c,.89*u,crown(u)+.09,.24*(1-progress),"#fffdbd");
+      for(let i=0;i<7;i++){
+        const v=u+s*progress*(.12+i*.09);
+        const cy=crown(v)-Math.sin(progress*Math.PI)*(.12+.14*(i%3));
+        glow(c,v*.89,cy,.11*(1-progress),colors[i]);
+        gleam(c,v*.89,cy,.067*(1-progress),"#ffffff");
+      }
+    }
+  }
+  c.restore();
 }

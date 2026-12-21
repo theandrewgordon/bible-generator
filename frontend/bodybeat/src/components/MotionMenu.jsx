@@ -1,3 +1,6 @@
+import { TrackCover } from "./TrackCover";
+import { ProfilePortrait } from "./ProfilePortrait";
+import { MenuPose } from "./MenuPose";
 import {songsFor,chooseSong,selectedSong,surprise} from "../storage/jukebox";
 import {Cover} from "./Jukebox";
 import {useEffect,useRef,useState} from "react";
@@ -8,15 +11,6 @@ import {patrol,patrolIndex} from "../engine/patrol";
 import {kingdoms,unlocked} from "../engine/race";
 import {holdMenu,readMenu} from "../engine/motionMenu";
 import "./motionMenu.css";
-
-function Pose({move}){
-  const left=move==="left"||move==="pick",right=move==="right"||move==="pick";
-  return <svg aria-hidden="true" viewBox="0 0 56 54" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
-    <circle cx="28" cy="10" r="6" fill="currentColor" stroke="none"/>
-    <path d="M28 21V35M19 49L28 35L37 49"/>
-    <path d={move==="back"?"M4 21H52":`M${left?"10 5":"12 34"} L20 21 H36 L${right?"46 5":"44 34"}`}/>
-  </svg>;
-}
 
 function courses(player){
   const short=worlds.map((w,i)=>({...w,world:i,id:i+3}));
@@ -113,13 +107,13 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
     view.locked?"Lower both hands":view.hint?view.hint:view.pct>0?(view.move==="back"?(joining?"Camera off":"Go back"):view.move==="pick"?"Hold both hands up":view.move==="left"?"Left hand up":"Right hand up"):joining?"Playing together? Stand side by side":"";
   return <main className="motion-menu" data-stage={joining?"join":music?"music":profile?"profile":adventure?"adventure":"rider"} data-lane={lane}>
     <header>
-      <button onClick={back}><Pose move="back"/>{joining?"Camera off":"Back"}</button>
+      <button onClick={back}><MenuPose move="back"/>{joining?"Camera off":"Back"}</button>
       <div>{owner&&<small>{owner}</small>}<h1>{heading}</h1></div>
       <button onClick={exit}>Exit ×</button>
     </header>
     <div className="motion-bottom">
       <div className="motion-status" role="status">
-        {joining&&<Pose move="pick"/>}
+        {joining&&<MenuPose move={view.locked?"down":view.move==="back"?"back":"pick"}/>}
         {joining&&view.move==="pair"?"Two players!":hint||"Raise one hand to browse"}
         <progress aria-label="Hold" max="100" value={view.pct}/>
       </div>
@@ -129,11 +123,11 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
           const label=offset===0?(adventure?"Play":"Choose"):offset<0?"Left":"Right";
           return <button key={move} data-move={move} data-active={view.move===move&&!view.locked}
             onClick={()=>choose(move)} style={{"--glint":card.color||"#bdf5ff"}}>
-            {profile&&<span className="player-letter" style={{background:["#4231ba","#ba2663","#007462","#803eb0","#87421c","#0067af","#945717","#116450"][card.id]}}>{card.name.slice(0,1).toUpperCase()}</span>}
-            {music&&card.id?<Cover id={card.id}/>:<Preview icon={!adventure} world={card.world} level={card.level} mount={card.art??rack.chosen.art} calm={calm||!!offset}/>}
+            {profile&&<ProfilePortrait slot={card.id}/> }
+            {music?(card.id?<Cover id={card.id}/>:<TrackCover track="music"/>):<Preview icon={!adventure} world={card.world} level={card.level} mount={card.art??rack.chosen.art} calm={calm||!!offset}/>}
             <strong>{card.name}</strong>
             <small>{music?(card.id?player.favorites?.includes(card.id)?"♥ Favorite":"Family song":"Built-in"):profile?card.detail:adventure?(card.id==="dance"?"Free dance":card.id===marathonIndex?"15 min · Game music":card.level!=null?"Kingdom race":"40 sec"):card.season||" "}</small>
-            <b><Pose move={move}/>{offset===0?"Both · ":""}{label}</b>
+            <b><MenuPose move={move}/>{offset===0?"Both · ":""}{label}</b>
           </button>;
         })}
       </div>}

@@ -35,7 +35,9 @@ globalThis.setTimeout=(fn)=>{queueMicrotask(fn);return 0;};
 
 const tours={sky:3,lava:4,dinosaur:5,adventure:6,coral:7,unicorn:8,patrol:10,marathon:marathonIndex,
   candy:8,falls:8,ice:8,palace:8};
-for(const style of [...Object.keys(modes),"mirror","free","remix",...Object.keys(tours)]) test("synthetic calibrated round • "+style, async()=>{
+const cases=[...Object.keys(modes),"mirror","free","remix",...Object.keys(tours)].map(style=>({style}));
+for(const rate of [6,10,15,30])cases.push({style:"unicorn",rate});
+for(const {style,rate} of cases) test("synthetic calibrated round • "+style+(rate?" worker "+rate+" fps":""), async()=>{
   const two=style==="marathon"||style==="mirror"||style==="praise";
   Object.assign(globalThis,{states:[],effects:[],refs:[],seconds:1,poses:two?[pose(.25,.075),pose(.75,.085)]:[pose()]});
   const portrait=style==="falls";
@@ -56,8 +58,22 @@ for(const style of [...Object.keys(modes),"mirror","free","remix",...Object.keys
   await new Promise(setImmediate);
   const start=api.startGame();
   await new Promise(setImmediate);
+  if(rate){
+    // Return completed packets one display tick late while graphics keep
+    // running at 30 Hz. Repeated reads between frames must not score.
+    const engine=refs.find(r=>r?.players);
+    engine.poseLandmarker=null;
+    let n=0,pending;
+    engine.feed={stop(){},read(){
+      const packet=pending;
+      pending=null;
+      if(n++%(30/rate)===0)pending={landmarks:structuredClone(poses),ms:seconds*1000,
+        mode:"test",width:1280,height:720,cost:24,captures:n,dropped:0};
+      return packet;
+    }};
+  }
   const tick=()=>{seconds+=1/30;video.currentTime=seconds;frame();};
-  for(let i=0;i<30;i++) tick();
+  for(let i=0;i<(rate?39:30);i++) tick();
   if(style==="patrol"){
     for(let i=0;i<50;i++){
       for(const k of [15,16]){

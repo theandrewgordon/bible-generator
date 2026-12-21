@@ -16,8 +16,14 @@
 .bb-home .bb-link {background:none;border:none;padding:.2em;color:#b9eaff;justify-self:center}
 .bb-hero {width:min(100%,980px);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4vw;margin:auto}
 .bb-start,.bb-sheet,.bb-fit {display:grid;gap:14px}
-.bb-home .bb-start h1 {background:none;-webkit-text-fill-color:currentColor;margin:0;font:1000 italic clamp(46px,7.6vw,94px)/1.14 system-ui,sans-serif;letter-spacing:-.065em;color:#fff;text-shadow:0 6px #2d1669}
-.bb-start h1 span {color:#c6ff74;-webkit-text-fill-color:#c6ff74}
+.bb-home .bb-start .bodybeat-title {
+  background:none;margin:0;padding:0;line-height:0;
+  width:100%;min-width:0;display:grid;place-items:center;
+}
+.bodybeat-title svg {
+  display:block;width:100%;height:auto;max-height:clamp(54px,13dvh,114px);
+  filter:drop-shadow(0 4px 3px #10062b66);
+}
 .bb-start button:not(.bb-link){font-size:clamp(19px,2.2vw,28px);font-weight:850}
 .bb-art {position:relative;isolation:isolate}
 .bb-art span {display:block;letter-spacing:.04em}
@@ -60,7 +66,7 @@
  .bb-home {gap:5px;padding:8px}
  .bb-start {gap:7px}
  .bb-start button:not(.bb-link){padding:.42em;font-size:18px}
- .bb-home .bb-start h1 {font-size:46px}
+ .bodybeat-title svg {max-height:54px}
  .bb-art span {display:none}
 }
 @media(prefers-reduced-motion:reduce){.bb-robot *{animation:none!important;transition:none!important}}
@@ -92,8 +98,8 @@
 .mix-meter{display:grid;gap:4px;text-align:center;position:fixed;z-index:15;top:20%;left:50%;transform:translateX(-50%);border:2px solid var(--mix);background:#171538ec;padding:8px 18px;color:white;border-radius:18px;pointer-events:none}
 .mix-meter strong{color:var(--mix);font-weight:900}
 .mix-meter.gold{border-color:#ffd658;box-shadow:0 0 24px #ffcc5577}
-.mix-meter.gold strong,.mix-meter.gold span,.mix-stars{color:#ffe15a;font-size:clamp(20px,3vw,35px);font-weight:950;letter-spacing:.04em}
-.mix-meter.gold span,.mix-stars{font-size:clamp(28px,4vw,48px);line-height:1.1}
+.mix-meter.gold strong,.mix-meter.gold span{color:#ffe15a;font-size:clamp(20px,3vw,35px);font-weight:950;letter-spacing:.04em}
+.mix-meter.gold span{font-size:clamp(28px,4vw,48px);line-height:1.1}
 .mix-meter .mix-pose{position:absolute;top:10%;right:-52px;color:var(--mix);font-size:2em;text-shadow:0 0 6px #130f3e}
 @media(max-width:650px){
  .mix-meter{top:16%;width:70%;padding:5px;font-size:.86rem}
@@ -182,7 +188,7 @@
 :is(.bb-home,.bb-end) .pony-stable button:disabled{opacity:.78;cursor:default}
 :is(.bb-home,.bb-end) .pony-stable button[aria-pressed=true]{background:#463290;box-shadow:inset 0 0 0 2px white}
 .pony-stable i{width:min(90%,10vh);aspect-ratio:1;background-size:200% 200%;background-repeat:no-repeat;border-radius:9px}
-.pony-stable i.mystery-ride{display:grid;place-items:center;font:bold 2.2em system-ui;background:radial-gradient(#705abe,#281158);color:#fcdb71}
+.pony-stable .mystery-ride{width:min(90%,10vh);height:auto;aspect-ratio:1;margin:auto}
 @media(max-width:560px){.pony-stable>div,.pony-stable>details>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pony-stable button small{color:var(--mane);font-size:.88em}
 .guided-cue.ride-cue.confirmed{background:#075744;border-color:#78ffbc;color:white}.ride-cue.confirmed span{color:#86ffca}
@@ -267,7 +273,7 @@ canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height
   .bb-art .featured-ride{width:min(410px,100%);border-radius:20px}
   .featured-ride canvas.game-preview{height:clamp(150px,23vh,225px);object-position:center 73%}
   .bb-home .bb-hero{gap:14px}
-  .bb-home .bb-start h1{font-size:44px}
+  .bodybeat-title svg{max-height:60px}
   .character-pick .launch-scene{display:flex;flex-direction:column;gap:4px}
   .launch-film{width:100%;max-width:340px}
   .launch-detail{width:100%;text-align:center}
@@ -360,3 +366,73 @@ canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height
 .bb-resume progress{width:100%;height:12px;accent-color:#bfff64}
 .bb-timing summary{cursor:pointer;text-align:center;padding:10px;color:#cedcf6}
 .bb-timing .interactive-badge{margin-top:10px;flex-wrap:wrap}
+
+.finale-award {
+  display:block;
+  width:min(100%, 420px, 49dvh);
+  min-width:min(100%, 206px);
+  height:auto;
+  justify-self:center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #game-container:not(.quiet) .won-jewel {
+    animation: award-land 320ms ease-out backwards;
+    transform-origin: 0 0;
+  }
+}
+@keyframes award-land {
+  from {opacity:0;transform:translateY(-8px) scale(.62)}
+  70% {opacity:1;transform:scale(1.08)}
+  to {opacity:1;transform:scale(1)}
+}
+.bb-row .profile-portrait {width:2.3em;height:auto;vertical-align:middle;margin-right:.35em}
+.bb-row .profile-name {display:inline-flex;align-items:center;max-width:100%}
+.bb-row .profile-name input {min-width:0}
+
+.bb-home .bb-sheet button.mode-choice {
+  display:grid; grid-template-columns:clamp(76px,23vw,142px) 1fr auto;
+  gap:clamp(7px,2vw,18px); align-items:center; text-align:left;
+  padding:5px 14px 5px 5px; color:white;
+  border:2px solid #ffffff30; background:#31255e;
+  font-size:clamp(16px,2.4vw,23px);
+}
+.mode-choice .mode-art {width:100%;display:block;border-radius:13px}
+.bb-home .mode-choice small {font-size:clamp(12px,1.6vw,15px);line-height:1.25}
+.mode-choice b {color:var(--mode-color);font-size:1.4em}
+.bb-home .bb-sheet button.mode-choice[aria-pressed=true] {
+  border-color:var(--mode-color);box-shadow:0 3px var(--mode-color);
+  background:#44317b;
+}
+
+.team-choices {display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.bb-home .team-choices .team-choice {
+  position:relative;display:flex;flex-direction:column;align-items:stretch;
+  width:calc((100% - 32px)/5);min-width:0;padding:0;overflow:hidden;
+  background:#241c4b;color:white;border:2px solid #ffffff45;border-radius:14px;
+  font-size:clamp(13px,1.6vw,15px);font-weight:850;
+}
+.team-choice svg {width:100%;display:block}
+.team-choice span {display:grid;place-items:center;flex:1;padding:6px 2px;overflow-wrap:anywhere}
+.bb-home .team-choices .team-choice[aria-pressed=true] {
+  border-color:var(--team-color);box-shadow:0 3px var(--team-color);
+  color:var(--team-color);
+}
+.team-choice b {
+  position:absolute;top:2px;right:2px;border-radius:50%;background:var(--team-color);
+  color:#130d36;width:1.3em;height:1.3em;line-height:1.3;
+}
+@media(max-width:610px){
+  .bb-home .team-choices .team-choice {width:calc((100% - 16px)/3)}
+}
+
+.bb-fit .ready-meter {
+  display:block;
+  justify-self:center;
+  width:min(100%,420px,69dvh);
+  height:auto;
+}
+@media(max-height:510px) {
+  .bb-fit .ready-meter {width:min(100%,240px)}
+}
+
+.kingdoms .kingdom-flags {display:block;width:min(96%,226px);height:auto;margin:4px auto}

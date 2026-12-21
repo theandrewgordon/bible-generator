@@ -49,8 +49,23 @@ export function targetFor(body, limb, x, y, lane, split, level, w, h) {
 
 // A reach must travel into the circle. Holding after arrival is fine.
 export function judge(t, limb, now, w, h) {
-  if (!limb?.visible) return null;
-  const distance = Math.hypot(limb.x-t.x*w,limb.y-t.y*h);
+  if (!limb?.visible){t.previous=null;return null;}
+  const x=limb.x-t.x*w,y=limb.y-t.y*h;
+  let distance=Math.hypot(x,y);
+  const prior=t.previous;
+  if(Number.isFinite(limb.ms)&&limb.ms!==prior?.ms){
+    t.previous={x,y,ms:limb.ms,time:now};
+    // Only interpolate between real observations in the timing window.
+    if(prior&&limb.ms>prior.ms&&limb.ms-prior.ms<=135&&now-prior.time<=.15&&
+       Math.abs(prior.time-t.hitTime)<=t.window){
+      const dx=x-prior.x,dy=y-prior.y,d2=dx*dx+dy*dy;
+      if(d2>0&&d2<(.36*w)**2){
+        const u=clamp(-(prior.x*dx+prior.y*dy)/d2,0,1);
+        distance=Math.hypot(prior.x+u*dx,prior.y+u*dy);
+      }
+    }
+  }
+  if(distance<t.radius*2&&Math.abs(now-t.hitTime)<=t.window)t.near=true;
   const range = t.radius * 1.52;
   if (distance > range) t.outside = true;
   if (distance > range || !t.outside) return null;

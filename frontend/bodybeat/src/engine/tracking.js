@@ -47,7 +47,7 @@ export function trackFrame(p,lm,items,w,h,ms){
     }
     const x=(1-raw.x)*w,y=raw.y*h;
     if(!active){
-      points[id]={x,y,color,visible:true};
+      points[id]={x,y,color,visible:true,ms};
       continue;
     }
     // Smooth still hands more than fast gestures. Use elapsed camera time,
@@ -56,6 +56,10 @@ export function trackFrame(p,lm,items,w,h,ms){
     const span=Math.max(30,(p.body?.span||.14)*w);
     const speed=clamp(distance/span*33/Math.max(8,elapsed)*5,0,1);
     const gain=1-Math.exp(-Math.max(5,elapsed)/(64-49*speed));
+    const dt=Math.max(8,elapsed);
+    prev.vx=.65*gain*(x-prev.x)/dt+.35*(prev.vx||0);
+    prev.vy=.65*gain*(y-prev.y)/dt+.35*(prev.vy||0);
+    prev.ms=ms;
     prev.x+=gain*(x-prev.x);
     prev.y+=gain*(y-prev.y);
   }
@@ -71,11 +75,17 @@ export function currentBody(p,w,h){
 }
 
 // Count camera samples instead of repeatedly counting the same frame.
-export function confirmGesture(goal,match,ms){
+export function confirmGesture(goal,match,ms,direction){
   if(!Number.isFinite(ms)||ms===goal.sample)return false;
+  const previous=goal.sample;
   goal.sample=ms;
-  if(goal.lastMatch!=null&&ms-goal.lastMatch>150)goal.firstMatch=null;
+  // At 5–6 camera fps, two consecutive observations can be 200 ms apart.
+  // Never combine opposite turns or bridge a dropout at that rate.
+  const consecutive=goal.lastMatch===previous;
+  if(goal.lastMatch!=null&&ms-goal.lastMatch>(consecutive?210:150))goal.firstMatch=null;
   if(!match)return false;
+  if(direction!==goal.lastDirection)goal.firstMatch=null;
+  goal.lastDirection=direction;
   goal.firstMatch??=ms;
   goal.lastMatch=ms;
   return ms-goal.firstMatch>=60;
@@ -101,11 +111,34 @@ export function followRider(p,w,h,ms){
     b.x+=drift;
     b.noseX+=drift;
   }
-  if(lm.left_hand?.visible&&lm.right_hand?.visible &&
-     Math.max(lm.left_hand.y,lm.right_hand.y)/h>cy-.045*b.ry)p.jumpHeld=false;
+  // One clearly lowered wrist proves the two-hand pose ended, even if
+  // the other wrist disappeared behind the rider. Absence alone never does.
+  const lowered=hand=>hand?.visible && hand.y/h>cy-.045*b.ry;
+  if(lowered(lm.left_hand)||lowered(lm.right_hand))p.jumpHeld=false;
   if(lm.left_hand?.visible&&lm.right_hand?.visible&&
      (Math.abs(lm.left_hand.x-lm.right_hand.x)>Math.abs(a.x-d.x)*.97||
      Math.min(lm.left_hand.y,lm.right_hand.y)/h<cy-.2*b.ry))p.reinsHeld=false;
+  const {left_hand:lh,right_hand:rh,l_hip:hip1,r_hip:hip2,l_knee:k1,r_knee:k2}=lm;
+  if(lh?.visible&&rh?.visible){
+    const gap=Math.abs(lh.x-rh.x);
+    if(gap<b.span*w*.98&&gap<p.previousGap&&Math.abs((lh.y+rh.y)/(2*h)-cy)<.7*b.ry)p.gatheredAt=ms;
+    p.previousGap=gap;
+  }
+  // A cropped hop needs independent torso and knee evidence. Reject a
+  // crouch returning to neutral, a single lifted knee and a changing zoom.
+  const hips=hip1?.visible&&hip2?.visible?(hip1.y+hip2.y)/(2*h):null;
+  const knees=k1?.visible&&k2?.visible?Math.max(k1.y,k2.y)/h:null;
+  const anchor=p.grounded;
+  if(hips==null||knees==null)p.grounded=null;
+  else if(!anchor||ms-anchor.last>200||ms-anchor.ms>470||cy>=anchor.y){
+    p.grounded={y:cy,hips,knees,ms,last:ms,span:Math.abs(a.x-d.x)};
+  }else{
+    anchor.last=ms;
+    if((!l?.visible||!r?.visible||Math.max(l.y,r.y)>h)&&
+       Math.abs(Math.abs(a.x-d.x)-anchor.span)<anchor.span*.13&&
+       cy<b.y-.09*b.ry&&anchor.y-cy>.14*b.ry&&anchor.hips-hips>.12*b.ry&&
+       anchor.knees-knees>.1*b.ry)p.hopping=true;
+  }
   // Feet can enter the picture after setup. Rebuild the standing reference
   // from live frames, never from the first frame after a tracking gap.
   if(!l?.visible||!r?.visible||Math.max(l.y,r.y)>h){p.stance=null;return;}

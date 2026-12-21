@@ -54,9 +54,23 @@ canvas {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 .p1-badge { border-color: rgba(0, 240, 255, 0.55); }
-.p2-badge { border-color: rgba(255, 42, 133, 0.55); }
+.score-badge {
+  display: block;
+  width: min(174px, 20vw, 28vh);
+  height: auto;
+  filter: drop-shadow(0 3px 3px #09052199);
+}
 .interactive-badge { pointer-events: auto; }
-.combo-tag { color: #facc15; font-size: 0.9rem; }
+.player-hud { position: relative; }
+.combo-badge {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  width: min(128px, 22vw, 18vh);
+  height: auto;
+  filter: drop-shadow(0 3px 3px #09052288);
+}
+.p2 .combo-badge { left: auto; right: 0; }
 
 .energy-wrap {
   display: flex;
@@ -97,21 +111,10 @@ canvas {
   justify-content: center;
 }
 #timer-badge {
-  font-size: 1.15rem;
-  font-variant-numeric: tabular-nums;
-  border-color: rgba(250, 204, 21, 0.6);
-  color: #fde047;
-  padding: 6px 16px;
-}
-#timer-badge.urgent {
-  border-color: #ef4444;
-  color: #ffffff;
-  background: rgba(185, 28, 28, 0.9);
-  animation: pulseTimer 0.5s infinite alternate;
-}
-@keyframes pulseTimer {
-  from { transform: scale(1); }
-  to { transform: scale(1.08); }
+  display: block;
+  width: clamp(96px, 13vw, 140px);
+  height: auto;
+  filter: drop-shadow(0 2px 3px #09032199);
 }
 #legend { font-size: 0.8rem; gap: 8px; padding: 6px 12px; }
 .dot {
@@ -598,23 +601,14 @@ p {
   white-space: nowrap;
 }
 .mission-track {
-  position: relative;
-  width: 140px;
-  height: 10px;
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
+  width: clamp(140px, 19vw, 246px);
+  height: auto;
+  display: block;
 }
-.mission-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #00f0ff, #fde047, #4ade80);
-  transition: width 0.2s linear;
-}
-.mission-runner {
-  position: absolute;
-  top: -6px;
-  font-size: 0.95rem;
-  transition: left 0.2s linear;
+@media (max-width: 940px) {
+  .mission-bar-badge { flex-direction: column; gap: 2px; border-radius: 16px; padding: 4px 8px; }
+  .mission-track { width: clamp(105px, 31vw, 192px); }
+  .mission-label, .mission-goal { font-size: clamp(9px, 1.6vw, 12px); }
 }
 
 /* Ensure expanded Creator Drawer never clips the LET'S MOVE button on smaller screens */
@@ -739,40 +733,6 @@ html, body, #root, #game-container {
   cursor: default;
   opacity: 0.92;
 }
-.countdown-overlay {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgba(10, 5, 4, 0.35);
-  z-index: 30;
-  pointer-events: none;
-}
-.countdown-num {
-  font-size: clamp(6rem, 18vw, 11rem);
-  font-weight: 900;
-  color: #fde047;
-  text-shadow: 0 0 36px rgba(249, 115, 22, 0.9), 0 8px 24px rgba(0, 0, 0, 0.85);
-  animation: popCount 0.45s ease-out;
-}
-.countdown-sub {
-  font-size: 1.25rem;
-  font-weight: 900;
-  letter-spacing: 2px;
-  color: #ffffff;
-  background: rgba(15, 9, 7, 0.82);
-  padding: 8px 20px;
-  border-radius: 999px;
-  border: 2px solid #fde047;
-}
-@keyframes popCount {
-  0% { transform: scale(0.45); opacity: 0; }
-  75% { transform: scale(1.12); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
 /* Step 1-3 Polish: Full-Bleed Stage, Title Spacing & 3-2-1-GO Countdown */
 html, body, #root, #game-container {
   width: 100vw !important;
@@ -821,26 +781,35 @@ html, body, #root, #game-container {
   pointer-events: none;
 }
 .countdown-num {
-  font-size: clamp(6rem, 18vw, 11rem);
-  font-weight: 900;
-  color: #fde047;
-  text-shadow: 0 0 36px rgba(249, 115, 22, 0.9), 0 8px 24px rgba(0, 0, 0, 0.85);
-  animation: popCount 0.45s ease-out;
+  width: min(94vw, 98dvh, 520px);
+  height: auto;
+  filter: drop-shadow(0 6px 9px #10082e80);
 }
 .countdown-sub {
-  font-size: 1.25rem;
+  max-width: 92vw;
+  text-align: center;
+  margin-top: 10px;
+  font-size: clamp(14px, 3vw, 22px);
   font-weight: 900;
-  letter-spacing: 2px;
-  color: #ffffff;
-  background: rgba(15, 9, 7, 0.82);
-  padding: 8px 20px;
-  border-radius: 999px;
-  border: 2px solid #fde047;
+  letter-spacing: 1px;
+  color: white;
+  background: #130d32ed;
+  padding: 8px 18px;
+  border-radius: 22px;
+  border: 2px solid #ffdf6c;
 }
-@keyframes popCount {
-  0% { transform: scale(0.45); opacity: 0; }
-  75% { transform: scale(1.12); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  #game-container:not(.quiet) .count-letter { animation: count-in .26s ease-out; }
+  #game-container:not(.quiet) .count-rays { animation: count-burst .32s ease-out; }
+}
+@keyframes count-in {
+  0% { transform: scale(.78); }
+  65% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes count-burst {
+  from { transform: scaleX(.7); }
+  to { transform: scaleX(1); }
 }
 
 .mode-quick-pill {
@@ -925,4 +894,22 @@ html, body, #root, #game-container {
 
 .bodybeat-parent-tools p {
   margin: 0.5rem 0;
+}
+
+.action-art {
+  position: absolute;
+  z-index: 15;
+  pointer-events: none;
+  top: calc(120px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(84vw, 62dvh, 410px);
+  filter: drop-shadow(0 4px 5px #10072999);
+}
+.action-art svg { display: block; width: 100%; height: auto; }
+@media (max-width: 940px) {
+  .action-art { top: calc(136px + env(safe-area-inset-top, 0px)); }
+}
+@media (max-height: 500px) {
+  .action-art { top: auto; bottom: 6%; }
 }
