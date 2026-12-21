@@ -241,6 +241,19 @@
     .medal-row .nav{flex-direction:column;position:relative;background:#0e292f;border:1px solid #47626a;gap:4px;padding:10px 3px}
     .medal-row .won{background:linear-gradient(#215c54,#103638);border-color:#d9a349}
     .medal-row .pinned:before{content:'★';position:absolute;right:5px;top:3px;color:#fff6a3;background:#874024;padding:0 5px;border-radius:50%}
+    #worldview a.level{position:relative;background:linear-gradient(115deg,#133d49,#172e40);border:1px solid #487778;border-left:5px solid #f0c572;border-radius:15px;box-shadow:0 3px 0 #092232}
+    #worldview a.level.done{border-left-color:#71dcb7}
+    #worldview a.level.locked{opacity:.75;border-left-color:#8da5a8}
+    #worldview a.level:is(:hover,.focus,:focus-visible){background:linear-gradient(110deg,#176361,#134258)}
+    #worldview a.level small{color:#d1e8df}
+    #worldview .chapter-plate{position:absolute;left:12px;width:86px;top:50%;transform:translateY(-50%);border-radius:9px;overflow:hidden}
+    #worldview .chapter-plate svg{display:block;width:100%;height:auto}
+    #worldview a.level:has(.chapter-plate){padding-left:114px;min-height:55px;box-sizing:border-box}
+    @media(max-width:485px){#worldview .chapter-plate{width:54px;left:7px}#worldview a.level:has(.chapter-plate){padding-left:70px}}
+    .medal-book .medal-page{background:linear-gradient(135deg,#214452,#0e2b34);border:1px solid #68978e}
+    .medal-book .medal-row .won{background:radial-gradient(circle at 50% 29%,#41796a,#184f4e 45%,#123743);box-shadow:inset 0 0 0 3px #102931,inset 0 0 0 4px #e6bd6759}
+    .medal-book .medal-row .won svg{filter:drop-shadow(0 3px 2px #001e25aa)}
+    .medal-book .medal-row .nav:not(.won) svg{filter:saturate(.44)}
     .medal-row b{min-height:2.5em;line-height:1.17;display:flex;align-items:center;justify-content:center}
     .medal-row svg{width:min(68px,90%);height:auto;filter:drop-shadow(0 3px 0 #0003)}
     .medal-detail{display:flex;align-items:center;gap:10px;background:#fce7b9;color:#342411;border-radius:13px;padding:12px;margin-top:14px;flex-wrap:wrap}
@@ -1333,6 +1346,13 @@
         return '<svg viewBox="0 0 180 106" aria-hidden="true"><rect width="180" height="106" fill="#'+colors[n]+'"/><circle cx="141" cy="29" r="18" fill="#fff6bd"/><path d="M0 64Q30 13 91 51T180 41V106H0" fill="#48796c"/><path d="M0 74Q100 48 180 81V106H0" fill="#9db65e"/><g fill="#482c24" transform="translate(90 55)">'+shapes[n]+'</g><path fill="#f8d789" d="M90 69Q40 90 120 106H76Q30 83 90 69"/></svg>';
       }
       function drawJourney(world,n) {
+        // Preserve firstChild for titles and keep decorations out of keyboard navigation.
+        for(const link of world.querySelectorAll('a.level')){
+          if(link.querySelector('.chapter-plate'))continue;
+          const plate=document.createElement('span');
+          plate.className='chapter-plate';plate.setAttribute('aria-hidden','true');
+          plate.innerHTML=illustration(n);link.appendChild(plate);
+        }
         stopMapMusic();
         const route=document.getElementById('journey'), links=Array.from(world.querySelectorAll('a.level'));
         const x=i=>38+524*i/Math.max(1,links.length-1),y=i=>links.length>10?(i%2?55:116):104+Math.sin(i*1.65)*19;

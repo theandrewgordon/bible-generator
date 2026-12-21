@@ -346,7 +346,21 @@ const LEVEL = {
     const light=new T.PointLight(0xffbc6a,3,13);light.position.set(1,3,-1);room.add(light);
     F.fourth.scale.set(1.35,1.55,1.35);
     const core=new T.Mesh(new T.SphereGeometry(.42,18,16),new T.MeshBasicMaterial({color:0xfffbd4}));
-    core.scale.set(.6,1.89,.6);F.fourth.add(core);
+    // A figure made of light, with no invented face, name or costume.
+    core.scale.set(.49,1.04,.45);F.fourth.add(core);
+    const halo=new T.Mesh(new T.SphereGeometry(.17,12,8),core.material);
+    halo.position.y=.52;F.fourth.add(halo);
+    F.lightSteps=[];
+    for(const side of [-1,1])for(const arm of [false,true]){
+      const beam=new T.Mesh(new T.SphereGeometry(1,8,6),core.material);
+      beam.scale.set(.062,arm?.27:.255,.063);
+      beam.position.set(side*(arm?.229:.106),arm?.015:-.512,0);
+      beam.rotation.z=arm?side*.24:0;F.fourth.add(beam);F.lightSteps.push(beam);
+    }
+    const spark=new T.BufferGeometry();
+    spark.setAttribute('position',new T.BufferAttribute(new Float32Array(84*3),3));
+    F.embers=new T.Points(spark,new T.PointsMaterial({color:0xffd466,size:.089,depthWrite:false,transparent:true,opacity:.87}));
+    F.embers.frustumCulled=false;F.inFire.add(F.embers);
     for(let i=0;i<8;i++){
       const ray=new T.Mesh(new T.OctahedronGeometry(.14),new T.MeshBasicMaterial({color:0xfff9bb}));
       ray.position.set(Math.cos(i*2.4)*.49,i*.23-.79,Math.sin(i*2.4)*.48);
@@ -400,7 +414,16 @@ const LEVEL = {
       m.position.y=m.scale.y*.5;m.rotation.z=Math.sin(i+4*t)*.15;
     });
     F.fourth.position.set(.5+Math.sin(t*.86)*1.5,1.3,-1.7);
-    F.fourth.material.opacity=.33+.12*Math.sin(3*t);F.fourth.rotation.y=t*.63;
+    const clock=SQ.state.gentleMotion?0:t;
+    F.fourth.material.opacity=.14+.055*Math.sin(3*clock);
+    F.fourth.rotation.y=1.04*Math.cos(clock*.86);
+    F.lightSteps.forEach((limb,i)=>limb.rotation.x=(i===0||i===3?1:-1)*.46*Math.sin(clock*4.3));
+    const sparks=F.embers.geometry.attributes.position;
+    for(let j=0;j<sparks.count;j++){
+      const u=(j*.7341+clock*(.26+.016*(j%6)))%1;
+      sparks.setXYZ(j,-4.2+j*3.671%10+.22*Math.sin(j+clock*3),u*5.8,-3.2+j*1.17%2.43);
+    }
+    sparks.needsUpdate=true;
     const [x,z]=F.path[F.point];F.mark.position.set(x-2.4,.17,z-26);
     const group=api.players().filter(p=>!p.bubble?.crew);
     for(let i=0;i<group.length;i++){

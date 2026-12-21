@@ -64,6 +64,10 @@ function jerStonePose(api,w,k){
     v.set(w.x+b.x*(1-ease*.04),w.bottom+b.y*(1-ease)+rest*ease,w.z+b.z*(1-ease*.04));
     // Rows shear in sequence, settle and stay inside the former footprint.
     const scatter=SQ.state.gentleMotion?0:Math.sin(a*Math.PI);
+    // Shed individual courses toward the interior, then let them bounce once.
+    const split=scatter*(.11+.05*b.row),impact=a>.67?Math.sin((a-.67)*Math.PI/.33):0;
+    v.x+=split*Math.sin(i*1.67+w.x);v.z+=split*Math.cos(i*2.7+w.z);
+    if(!SQ.state.gentleMotion)v.y+=impact*.18*(b.row+1)*.37;
     v.y+=scatter*(.09+.2*Math.abs(Math.sin(i*7)));
     q.setFromEuler(new T.Euler((ease*.12+scatter*.58)*Math.sin(i*2.1),scatter*.29*Math.sin(i*5),(ease*.1+scatter*.53)*Math.cos(i*1.7)));
     scale.set(b.sx,b.sy*(1-ease*.86),b.sz);matrix.compose(v,q,scale);w.stones.mesh.setMatrixAt(i,matrix);
@@ -164,6 +168,11 @@ const LEVEL = {
     JER.walls.slice(-4).forEach((w) => { w.box.mesh.scale.y = 4.6 / wallH; w.box.mesh.position.y = 2.3; w.box.platform.top = 4.6; });   // towers a little taller
     // Batched masonry follows each original solid wall; no decorative block creates a new ledge.
     JER.walls.forEach(w=>jerStoneWall(api,w));
+    // Single pooled dust front behind the stones. It has no collider.
+    const fronts=JER.walls.filter(w=>!w.keep),smoke=new T.InstancedMesh(
+      new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xe6c494,opacity:.34,transparent:true,depthWrite:false}),fronts.length*5);
+    smoke.visible=false;smoke.frustumCulled=false;api.add(smoke);
+    JER.dust={fronts,smoke,dot:new T.Object3D()};
     // Shut timber gates on both approaches, with inset beams and bronze studs.
     const gate=new T.Group();gate.name='jericho-shut-gates';api.add(gate);JER.gate=gate;
     [-1,1].forEach(sd=>{
@@ -441,9 +450,22 @@ const LEVEL = {
       JER.walls.forEach((w,i)=>{
         if(w.keep)return;
         const m=w.box.mesh;m.scale.y=Math.max(.05,w.sy*(1-k));m.position.y=w.bottom+w.height*(1-k)/2;
-        jerStonePose(api,w,k);
+        if(!JER.settled)jerStonePose(api,w,k);
         if(!w.dusted&&elapsed>.12+(i%4)*.28){w.dusted=true;api.puff(w.x,w.bottom+.35,w.z,0xcbbda5,6);}
       });
+      const {smoke,fronts,dot}=JER.dust;
+      smoke.visible=!SQ.state.gentleMotion&&elapsed>.37&&elapsed<3;
+      if(smoke.visible){
+        fronts.forEach((wall,j)=>{
+          for(let i=0;i<5;i++){
+            const age=Math.max(0,Math.min(1,(elapsed-.39-(j%5)*.18-i*.063)/1.57));
+            const radius=Math.sin(age*Math.PI)*(.82+.19*(i%3)),u=i*.22-.44;
+            dot.position.set(wall.x+u*wall.w+age*Math.cos(i+j),wall.bottom+.24+age*1.36,wall.z+u*wall.d+.62*age*Math.sin(j));
+            dot.scale.set(radius*1.42,radius*.77,radius);dot.updateMatrix();smoke.setMatrixAt(j*5+i,dot.matrix);
+          }
+        });
+        smoke.instanceMatrix.needsUpdate=true;
+      }
       if(JER.gate)JER.gate.visible=k<.45;
       JER.banners.forEach(b=>{b.mesh.position.y=3.35*(1-k);b.mesh.visible=k<.85;});
       if(k===1&&!JER.settled){JER.settled=true;api.sfx('block');api.music(true);}

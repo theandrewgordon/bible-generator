@@ -925,8 +925,12 @@ function begin(S,api,Speech,Audio,done,script=scripts[S.level.id]){
  function group(x,y,z,p=stage){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;}
  function person(id,x,y,z,c,female=false,s=.97){
    const role=id.replace(/^play-/,'');
+   const extra=/^(crowd|visitorarmy|doorway|guard)/.test(id);
+   const variant=extra?Number(id.slice(-1))||0:0;
    const look=portraits[role]?costume(role,0):null;
-   if(!cast.has(id))cast.set(id,api.storyPerson(look?.robe??c,look?.scarf??white,s,{register:false,beard:!female,skin:0xb5794e,...look?.look}));
+   if(!cast.has(id))cast.set(id,api.storyPerson(look?.robe??c,look?.scarf??(extra?[0xf4e3c2,0xb7905d,0xcf9545,0xe7bc9b][variant%4]:white),s,
+     {register:false,beard:!female&&(!extra||variant%3!==1),skin:extra?[0x8a5032,0xba8054,0xd69b67,0x9f6037][variant%4]:0xb5794e,
+       age:extra&&variant===4?'elder':undefined,...look?.look}));
    const m=cast.get(id);stage.add(m);m.position.set(x,y,z);m.rotation.set(0,-.62,0);m.visible=true;return m;
  }
  function tree(x,z){
@@ -1617,6 +1621,12 @@ function stageEncounter(q){
    const city=group(0,0,-3.6);
    for(let i=-8;i<=8;i++){
      const h=4.1+1.4*Math.cos(i*.83);
+     const X=i*1.56;
+     const gem=[0x149caa,0x844997,0x45b393,0xf09f47][(i+8)%4];
+     for(const y of [h*.47,h-.21,h+.21])post(X,y,-2,.663,.14,gold,city);
+     post(X,h+.53,-2,.275,.64,gem,city);
+     oval(X,h+.91,-2,.177,.28,.176,white,city);
+     for(let j=0;j<3;j++)box(X,h*.45+j*.26,-1.38,.18,.18,.08,gem,city).rotation.z=.785;
      post(i*1.56,h/2,-2,.59,h,0xffffec,city);
      oval(i*1.56,h,-2,.61,.55,.61,0xffdb6b,city);
      for(const side of [-1,1])box(i*1.56+side*.18,h-.72,-1.42,.17,.44,.08,0xe3aa4a,city);
@@ -1629,8 +1639,24 @@ function stageEncounter(q){
      const h=2+Math.cos(i*1.6);
      box(i,h/2,0,.98,h,1,[0x489bb2,0x9477cb,0xe58763,0x51af94][(i+12)%4],city);
      box(i,h,0,1,.23,1,gold,city);
+     box(i,h*.5,.52,.6,h*.75,.044,0x2d566f,city);
+     for(let j=0;j<3;j++)box(i,h*(.26+j*.22),.58,.2,.2,.07,j%2?gold:white,city).rotation.z=.785;
+     box(i,.12,.47,1,.21,.23,gold,city);
    }
    box(0,.008,0,21,.04,2.1,0xe8b945);
+   // No sun or moon over the city. The river glimmers beneath the gold street.
+   if(k==='city'||k==='pearls'){
+     box(0,-1,4.96,32,2,4.19,0x2daea9);
+     for(let j=0;j<34;j++){
+       const x=-13+j*.8,z=3.14+(j*1.67)%3.42;
+       const gleam=box(x,.031,z,.47,.027,.056,j%2?white:0xb6fdf4);
+       q.motion.push(t=>{gleam.position.x=x+.32*Math.sin(t*1.8+j);});
+     }
+     for(const x of [-10,10]){
+       tree(x,-2.1);
+       for(let j=0;j<9;j++)oval(x+1.48*Math.sin(j*2.4),3+.68*Math.cos(j*2.4),-1,.135,.17,.14,j%2?0xea6c4f:gold);
+     }
+   }
    if(k==='city'){
      q.motion.push(()=>city.position.y=S.gentleMotion?0:Math.max(0,5-age*1.25));
      start(point(-3,'Look toward the city','God will dwell with his people. He will wipe away every tear.'),
@@ -7008,7 +7034,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      }
    }
    // Gradient sky and moving cloud banks stay well behind every prop.
-   const colors=skull?[0x26263d,0xa26566,0xffad73]:dark?[0x111e43,0x415277,0xffebb0]:
+   const colors=sea?[0x25395b,0x658b99,0xbbced1]:skull?[0x26263d,0xa26566,0xffad73]:dark?[0x111e43,0x415277,0xffebb0]:
      dawn?[0x7174bb,0xffbc85,0xfff9c5]:battle?[0x5999bd,0xffc37a,0xfff1b5]:
      [0x328cc1,0xffe4ae,0xfff6c6];
    const time={value:0};
@@ -7043,7 +7069,9 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      let prev;
      for(let j=0;j<=49;j++){
        const x=j*.86-21,rise=1.6*Math.sin(x*.49+k*2.1)+Math.cos(x*1.13+k)*.51+rand()*.67;
-       const y=2.58-k*1.06+rise*(dawn?.61:1);
+       const y=2.58-k*1.06+rise*(dawn?.61:1)+.19*Math.cos(x*2.26+k);
+       // Broken, cool facets recede toward the horizon.
+       if(prev&&j%2)tri([x-.84,y-.3,z+.03],[x,y-.02,z+.03],[x+.39,y-1.64,z+.03],t,.79);
        if(prev)quad([prev[0],-5,z],[x,-5,z],[x,y,z],prev,t);
        prev=[x,y,z];
      }
@@ -7097,7 +7125,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        pillar(x+2.06,4,-4,.13,.68,.28,0xffdc8c,0,6);
        pillar(x+2.06,4.68,-4,.33,.28,.04,0x874524);
      }
-   }else if(orchard){
+   }else if(orchard&&kind!=='flax'){
      for(const x of [-13,-10,-5.6,1.55,7.85,12.6]){
        if(tomb&&x>0&&x<10)continue;
        treeAt(x,0,-5.83,.84+.48*rand());
@@ -7242,9 +7270,111 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        rock(x,.68,-4.55,.084,.1,.045,0xffc370,6);
      });
    }
+   // Set extensions are baked into the existing draw. The playable objects stay independent.
+   if(id==='1-3'&&place==='ark'){
+     for(let j=-6;j<=6;j++){
+       const x=j*2.48;
+       for(let k=0;k<8;k++){
+         const c=[0x874527,0x995234,0x804633,0x985935][(k+j+8)%4];
+         slab(x,k*.34,-4.4,2.48,.325,.19,c);
+         slab(x+.1,k*.34+.117,-4.28,1.68,.014,.03,0xb8784f);
+       }
+       slab(x,1.6,-3.93,.21,3.6,.38,0x522719);
+       for(const y of [.24,2.38,3.2]){
+         slab(x,y,-3.92,.27,.19,.45,0x442f29);
+         rock(x,y,-3.67,.045,.056,.022,0xe9b766,5);
+       }
+       slab(x,3.42,-4,2.51,.22,1.47,0x6d371f);
+       slab(x,3.58,-4,2.51,.11,1.57,0xb1703d);
+       if(j%2===0){
+         pillar(x+.32,2.05,-3.83,.134,.36,.13,0xffdb74,0,6);
+         pillar(x+.32,2.41,-3.83,.19,.17,.04,0x69351e,0,6);
+       }
+     }
+     for(let j=-9;j<=9;j++){
+       const x=j*1.6;
+       slab(x,.014,.14,1.58,.019,4.67,j%2?0xa0603b:0xbf8052);
+       for(let n=0;n<6;n++)slab(x+rand()*1.22-.6,.026,rand()*4-1.8,.021,.009,.54,0xd8955b);
+     }
+     // Distant animals share the deck geometry and cost no extra draws.
+     for(const x of [1.07,2.26]){
+       const z=-1.66;
+       for(const a of [-1,1])for(const b of [-1,1])
+         pillar(x+.27*a,.035,z+.115*b,.046,.39,.069,0x593a28,0,6);
+       rock(x,.49,z,.52,.33,.29,0xd19759,12);
+       rock(x+.33,.68,z,.23,.37,.21,0xaa6938,10);
+       rock(x+.46,.89,z,.243,.226,.187,0xf4d79a,12);
+       for(const a of [-1,1]){
+         pillar(x+.43,1,z+a*.078,.067,.29,.005,0x644334,-.15,6);
+         rock(x+.53,.93,z+a*.165,.045,.047,.047,0x211815,6);
+       }
+     }
+     for(const x of [8.1,8.84]){
+       slab(x,.24,-1.7,.73,.45,.56,0x9c5e39);
+       rock(x,.68,-1.7,.33,.211,.176,0xfff8d4,10);
+       rock(x-.18,.84,-1.7,.147,.139,.131,0xfffbea,9);
+       rock(x-.246,.869,-1.584,.028,.029,.035,0x221b17,6);
+       tri([x-.27,.86,-1.65],[x-.47,.805,-1.65],[x-.27,.781,-1.65],0xf49531);
+     }
+     if(kind==='walk'){
+       slab(0,-.16,5.5,36,.31,6.5,0x95804e);
+       for(let i=0;i<210;i++){
+         const x=rand()*32-16,z=rand()*4+2.6;
+         tri([x,0,z],[x+.12,0,z],[x-.085,rand()*.31,z],i%2?0x77733a:0xc4a754);
+       }
+     }
+     if(kind==='climb')for(let k=0;k<9;k++)for(let j=-40;j<40;j++){
+       const x=j*.42,z=2.61+k*.56;
+       const top=u=>.096+.036*k+.09*Math.sin(u*2.7+k)+.08*Math.cos(u*.9-k);
+       quad([x,-.16,z],[x+.43,-.16,z],[x+.43,top(x+.42),z+.41],[x,top(x),z+.41],k%2?0x28607b:0x33869b);
+       if(j%4===0)tri([x,top(x),z+.41],[x+.47,top(x)+.03,z+.41],[x+.25,top(x)+.097,z+.43],0xc8eeea,1,.045);
+     }
+     if(kind==='climb')for(let i=0;i<92;i++){
+       const x=rand()*30-15,y=rand()*8;
+       tableau(16+i*.009,()=>tri([x,y,-2.72],[x+.021,y,-2.72],[x+.155,y+.44,-2.72],0x8fbed1));
+     }
+   }
+   if((id==='3-8'&&kind==='flax')||(id==='5-3'&&kind==='hotHill')){
+     const fortress=id==='3-8';
+     for(let j=-5;j<=5;j++){
+       const x=j*3.5,z=fortress?-6:-8.4,h=j%2?3.14:5.2;
+       for(let k=0;k<9;k++)for(let u=0;u<3;u++)
+         slab(x+u*1.17-1.17+(k%2?.16:0),h*(k+.5)/9,z,1.165,h/9-.027,.56,
+           fortress?[0x647193,0x676889,0x817b99][(k+u)%3]:[0xc47847,0xc58965,0xb76742][(k+u)%3]);
+       for(let u=-2;u<=2;u++)slab(x+u*.73,h+.22,z,.46,.52,.64,fortress?0x9f90a2:0xebae78);
+       slab(x,h-.25,z,3.61,.17,.82,fortress?0xada1ac:0xf4c78f);
+       if(!(j%2))for(const d of [-1,1]){
+         slab(x+d*.75,h-1.2,z+.32,.28,.7,.09,fortress?0xffdc8c:0x573736);
+         if(fortress)slab(x+d*.75,h-1.1,z+.399,.03,.9,.02,0x633e29);
+       }
+       if(!fortress&&j%2===0){
+         slab(x,h-2.03,z+.43,3.48,.39,.09,0x146175);
+         for(let v=-3;v<=3;v++)rock(x+v*.46,h-2,z+.51,.09,.153,.056,0xffce74,4);
+       }
+     }
+   }
+   if(id==='5-5'&&royal){
+     // Bronze censers frame the court. The three friends appear later, at the appointed scene.
+     for(const x of [-10.37,-6.22,-2.07,2.07,6.22,10.37]){
+       pillar(x,0,-3,.51,.32,.35,0x9a542d);
+       pillar(x,.32,-3,.25,1.04,.17,0xe7a74a);
+       pillar(x,1.36,-3,.23,.49,.69,0x954631);
+       for(let j=0;j<11;j++){
+         const X=x+.42*Math.sin(j*1.4),Y=1.77+rand()*1.25;
+         tri([X-.16,1.78,-2.84],[X+.15,1.78,-2.84],[X,Y,-2.77],j%2?0xff7825:0xffdd45,1.15,.14);
+       }
+       for(let j=0;j<8;j++)tableau(14+j*.08,()=>rock(x+rand()*.84-.42,2.36,-2.66,.022,.052,.02,0xffbd6a,4));
+       for(let d=-1;d<=1;d+=2)for(let j=0;j<3;j++){
+         const X=x+d*(.81+.37*j);
+         pillar(X,0,-3.84,.215,1.19,.118,[0x982b4a,0x308486,0x504391][j]);
+         rock(X,1.29,-3.84,.17,.22,.18,0xb97851,6);
+         pillar(X,1.43,-3.84,.2,.21,.135,j===1?0xf0b649:0xffe6a8,0,6);
+       }
+     }
+   }
    // Fade the front fascia to a deep tone instead of exposing the lower
    // half of the stage as a single blank strip.
-   const edge=royal?0x543048:skull?0x3b283a:dark?0x142138:wild?0x164a40:0x754134;
+   const edge=sea?0x163f5b:royal?0x543048:skull?0x3b283a:dark?0x142138:wild?0x164a40:0x754134;
    quad([-23,-14,7.12],[23,-14,7.12],[23,0,7.12],[-23,0,7.12],edge);
    if(royal){
      for(let i=-16;i<=16;i++){
@@ -7253,7 +7383,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        quad([x-.49,-.88,7.22],[x,-.36,7.22],[x+.49,-.88,7.22],[x,-1.4,7.22],0x956147);
        rock(x,-.88,7.24,.32,.32,.06,0x155766,4);
      }
-   }else for(let i=0;i<43;i++){
+   }else if(!sea)for(let i=0;i<43;i++){
      const x=i*.86-18;
      const depth=.27+rand()*.52;
      rock(x,-.63,7.15,1.06,depth+.19,.66,wild?0x285945:skull?0x503440:0x925139,6);
@@ -7276,7 +7406,12 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        if(lush&&j%2)rock(x,h+.105,z,.117,.094,.12,j%3?0xffca53:0xffebe1,5);
      }
    }
-   if(!royal){
+   if(!royal&&!sea){
+     // Small foreground clusters act as a frame, never covering the playable lane.
+     if(wild&&!skull&&kind!=='flax')for(const side of [-1,1])for(let j=0;j<18;j++){
+       const x=side*(8.6+j*.31),z=6.1+.62*rand(),h=.22+rand()*.75;
+       tri([x-.24,0,z],[x+.19,0,z],[x+side*.38,h,z],j%2?0x226551:0x438251,.9,.081);
+     }
      // Sunlit contours across the path, with broken stone strata below it.
      for(let i=0;i<196;i++){
        const x=rand()*31-15.5,z=2.68+rand()*4.24,r=rand();
@@ -7296,7 +7431,13 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        transformed.x+=wind*sin(sqCurtain*1.8+position.x*1.4);
        transformed.y+=wind*.5*sin(sqCurtain*2.4+position.z);
        float t=sqCurtain;
-       if(company>=11.){
+       if(company>=16.){
+         transformed.y-=mod(t*4.6+company*29.,8.);
+         if(transformed.y<0.)transformed.y+=8.;
+       }else if(company>=14.){
+         transformed.y+=1.48*fract(t*.61+company*3.12);
+         transformed.x+=.14*sin(company+t*4.);
+       }else if(company>=11.){
          transformed.y+=1.3-2.6*fract(.84*t+company*1.92);
        }else if(company>=9.){
          float rout=smoothstep(.51,1.4,sqResponse);
@@ -7339,6 +7480,13 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        a.head.rotation.x=.04*Math.sin(age*3+a.phase)+.36*(1-walking)*Math.max(0,Math.sin(age*1.31+a.phase));
        api.followNeck?.(a.model,a.head);
      }
+   }
+   if(line.place==='street')for(let i=0;i<7;i++){
+     const bystander=cast.get('crowd'+i);
+     if(!bystander)continue;
+     const lead=people[0]?.x??0;
+     api.posePerson(bystander,{at:S.gentleMotion?0:age,turn:Math.tanh(lead-bystander.position.x)*.38,
+       expression:line.place==='street'&&S.level.solemn?'worry':'listen',headPitch:i===2?-.21:.03});
    }
    if(!skyPlane)return;
    skyPlane.material.uniforms.clock.value=S.gentleMotion?0:age;
@@ -7409,15 +7557,22 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    sun.intensity=dark?.47:1.05;
    const judgment=S.level.id==='8-13',holyCity=S.level.id==='8-9'||judgment;
    // Keep custom sky transitions, blackout and vision sequences intact.
-   const illustrated=!holyCity&&!['cave','veil','ark','sea','river'].includes(place)&&!(place==='palace'&&S.level.id==='7-3')&&!['soundingsFish','calm','handsAtSunset','darkDays','thirdDay','standFar','nightWarning','egyptReturn','voiceAtGate','quietHand','chains'].includes(kind);
+   const illustrated=place==='ark'&&S.level.id==='1-3'||!holyCity&&!['cave','veil','ark','sea','river'].includes(place)&&!(place==='palace'&&S.level.id==='7-3')&&!['soundingsFish','calm','handsAtSunset','darkDays','thirdDay','standFar','nightWarning','egyptReturn','voiceAtGate','quietHand','chains'].includes(kind);
 
    if(illustrated)buildStageArt(place,dark,sea,green);
+   if(place==='ark'&&S.level.id==='1-3'&&api.animalMesh){
+     for(const x of [-4.1,-2.8]){
+       const pen=group(x,.046,-1.9);
+       animal(pen,'sheep');
+       pen.scale.setScalar(.82);pen.rotation.y=2.16;
+     }
+   }
    if(S.level.id==='3-4'&&place==='sea'&&kind==='walk')crossing();
    if(illustrated&&!dark&&['dawn','garden','palace','field','hill'].includes(place)&&!S.gentleMotion)
      lightVeil(place==='dawn',place==='palace');
    if(!illustrated&&!holyCity&&kind!=='calm'&&kind!=='handsAtSunset'&&kind!=='darkDays'&&kind!=='soundingsFish')oval(-7,5,-12,1.1,1.1,1,0xffebbc);
    if(!illustrated&&dark&&!judgment&&kind!=='darkDays')for(let i=0;i<48;i++)oval((i*13.8%31)-15,3+(i*1.78%8),-14,.055,.055,.055,white);
-   if(!illustrated&&!judgment&&place!=='palace')for(let i=-4;i<=4;i++)oval(i*5,-2,-10,6,4+Math.sin(8*i)*1.4,4,kind==='soundingsFish'?0x0e5369:dark?0x433e53:green?0x6f945d:0xc2956c);
+   if(!illustrated&&!holyCity&&place!=='palace')for(let i=-4;i<=4;i++)oval(i*5,-2,-10,6,4+Math.sin(8*i)*1.4,4,kind==='soundingsFish'?0x0e5369:dark?0x433e53:green?0x6f945d:0xc2956c);
    ground=kind==='soundingsFish'?0x12516b:dark?0x685664:green?0x87a855:0xd6a36d;
    box(0,-2,0,36,3.95,14,passage?0xc4945a:sea?0x3587ae:ground);
    if(place==='ark'&&S.level.id==='1-4')box(-8,-.43,.3,10,.85,4.6,wood);
@@ -7484,9 +7639,12 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      box(-2,.46,-2,6,.95,.55,0xccab80);if(!illustrated)tree(-3,-2);
      if(object!=='stone'&&kind!=='weep')draw('stone',8,0,-.6);
    }
-   if(place==='street')for(let i=0;i<7;i++)person('crowd'+i,i*2.55-8,0,-1.8,i%2?0x8d565e:0x338686,i%2===0,.88);
+   if(place==='street')for(let i=0;i<7;i++){
+     const citizen=person('crowd'+i,i*2.55-8,0,-1.8,[0x99603e,0x306d72,0x715188,0x983346,0x35668f,0x447352,0x954126][i],i%2===0,[.87,.93,.67,.88,1,.76,.91][i]);
+     citizen.rotation.y=i<3?.71:-.68;
+   }
    if(place==='cave')for(let i=-4;i<=4;i++)oval(i*3,1,-4,2.6,3+Math.cos(i),2,0x51434b);
-   if(place==='ark'&&S.level.id!=='1-4'){box(0,1,-3,22,2,1,wood);for(let i=-4;i<=4;i++)post(i*2.4,1,-2.5,.14,2.4,0x522e21);}
+   if(place==='ark'&&!illustrated&&S.level.id!=='1-4'){box(0,1,-3,22,2,1,wood);for(let i=-4;i<=4;i++)post(i*2.4,1,-2.5,.14,2.4,0x522e21);}
    if(place==='field')for(let i=-3;i<=3;i++)draw('grain',i*3,.02,-3);
    goal=kind==='sling'?-3:kind==='carry'||kind==='release'||kind==='cross'||kind==='seal'?-5:5;
    if(kind==='climb')for(let i=0;i<5;i++){
@@ -7784,6 +7942,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
   if(index>=0&&script===scripts[S.level.id]&&S.storyRoute&&S.tasks['scene'+index])S.tasks['scene'+index].count=1;
   if(++index===script.steps.length){
     clearStageArt();hud.remove();Speech.stop();
+    if(lens){lens.target.dispose();lens.pane.geometry.dispose();lens.pane.material.dispose();lens=null;}
     for(const g of geometries.values())g.dispose();
     for(const m of paints.values())m.dispose();
     for(const tex of sceneryMaps.values())tex.dispose();
@@ -8050,11 +8209,52 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      }
    }
  }
+ function placeForOpening(beat){
+   return beat.place!=='ark'; // preserve the wide deck and the entrance
+ }
  function storyWidth(){
    const min=set.sail||set.wideField?10.8:set.pads.length&&people.length>1?8.5:7.5;
    return Math.min(14,Math.max(min,innerWidth/Math.max(1,innerHeight)*6.6));
  }
- function drawShot(renderer){
+ // A small depth-aware filter only on portrait shots. The orthographic depth
+ // is linear. Sample only behind the cast, keeping faces and clues sharp.
+ let lens=null;
+ function portraitShot(renderer,amount){
+   const width=renderer.domElement?.width,height=renderer.domElement?.height;
+   if(!amount||!renderer.capabilities?.isWebGL2||S.gentleMotion||S.quality>0||
+       !api.drawShot||!width||width*height>2200000||renderer.getRenderTarget())return false;
+   if(!lens){
+     const target=new T.WebGLRenderTarget(width,height);
+     target.depthTexture=new T.DepthTexture(width,height,T.UnsignedIntType);
+     const uniforms={image:{value:target.texture},depthMap:{value:target.depthTexture},radius:{value:new T.Vector2()}};
+     const filter=new T.ShaderMaterial({uniforms,depthWrite:false,depthTest:false,
+       vertexShader:'varying vec2 st; void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
+       fragmentShader:`
+         varying vec2 st;uniform sampler2D image,depthMap;uniform vec2 radius;
+         void main(){
+           float depth=texture2D(depthMap,st).r;
+           vec2 d=radius*smoothstep(.277,.346,depth);
+           vec4 c=texture2D(image,st);
+           if(d.x>0.00001){
+             c=(2.*c+texture2D(image,st+d)+texture2D(image,st-d)
+                    +texture2D(image,st+vec2(-d.x,d.y))+texture2D(image,st+vec2(d.x,-d.y)))/6.;
+           }
+           gl_FragColor=c;
+         }`
+     });
+     const screen=new T.Scene(),pane=new T.Mesh(new T.PlaneGeometry(2,2),filter);
+     pane.frustumCulled=false;screen.add(pane);
+     lens={target,uniforms,screen,pane};
+   }
+   const {target,screen,uniforms}=lens;
+   target.setSize(width,height);
+   uniforms.radius.value.set(amount*1.26/width,amount*1.26/height);
+   try{renderer.setRenderTarget(target);api.drawShot(renderer,scene,camera);}
+   finally{renderer.setRenderTarget(null);}
+   renderer.render(screen,camera);return true;
+ }
+ function drawShot(renderer,amount=0){
+   if(amount&&portraitShot(renderer,amount))return;
    if(api.drawShot)api.drawShot(renderer,scene,camera);else renderer.render(scene,camera);
  }
  function render(renderer){
@@ -8083,7 +8283,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        // Reverse the angle when the answer comes from the opposite side.
        const side=Math.sign(mid-speaker.position.x)||1;
        camera.position.set(center+side*weight*5,8-3.56*weight,25);camera.lookAt(center+side*.41*weight,2.45-1.27*weight,0);
-       drawShot(renderer);return;
+       drawShot(renderer,weight);return;
      }
    }
    const close=!S.gentleMotion&&!set.wide&&set.opponent?Math.min(1,Math.max(0,(2.35-age)*1.75)):0;
@@ -8105,7 +8305,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    // action camera for races, timing beats and the view of all three crosses.
    let lead=0;
    if(skyPlane&&!S.gentleMotion&&aspect>1.1&&aspect<2.2&&!set.pads.length&&
-      !set.wideField&&!set.sail&&!set.opponent&&['walk','inspect','seek','call','mark','carry'].includes(kind)){
+      !set.wideField&&!set.sail&&!set.opponent&&placeForOpening(line)&&['walk','inspect','seek','call','mark','carry'].includes(kind)){
      const k=Math.max(0,Math.min(1,(2.6-age)/1.53));
      lead=k*k*(3-2*k);
      if(set.wide){
@@ -8121,7 +8321,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    const reveal=S.level.id==='7-5'&&line.place==='dawn'&&(line.object==='linen'||line.object==='stone');
    const focus=x+((reveal?5:mid)-x)*lead,drift=lead*(reveal?-2.8:3.67);
    camera.position.set(focus+tremor+drift,8+y-4.17*lead,25);
-   camera.lookAt(focus,2.45+y-(reveal?.38:1.07)*lead,0);drawShot(renderer);
+   camera.lookAt(focus,2.45+y-(reveal?.38:1.07)*lead,0);drawShot(renderer,lead);
  }
  next();
  return {tick,render,get roles(){return people.map(a=>a.role||null);},get line(){return line;},get index(){return index;},get progress(){return {heard:set.camp?.filter(h=>h.heard).length,lampNotes:set.echoes,teamLeaps:set.leaps,harmonies:set.hymn?.echoes,ropeEnds:set.ends?.slice(),splashes:set.splashes,notes:set.notes,arrived:people.filter(a=>a.landed).length,meter:set.meter,roleCount:people.length,lead:people[0].p.slot,turn:set.turn,goal,phase,shift,step,x:people[0].x,success};}};

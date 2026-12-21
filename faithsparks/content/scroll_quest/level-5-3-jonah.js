@@ -170,7 +170,47 @@ const LEVEL = {
     [-1, 1].forEach((sd) => { const pf = new T.Mesh(new T.SphereGeometry(1, 10, 6), finMat); pf.scale.set(1.5, 0.12, 0.6); pf.position.set(sd * 2.4, -0.5, 1.6); pf.rotation.set(0, sd * 0.6, sd * -0.4); fish.add(pf); });
     const mouth = new T.Mesh(new T.TorusGeometry(2.0, 0.07, 6, 24, Math.PI * 0.9), new T.MeshBasicMaterial({ color: 0x1e293b })); mouth.rotation.set(Math.PI / 2, 0, Math.PI * 0.05); mouth.position.set(0, -0.2, 3.6); mouth.scale.set(1, 1.35, 1); fish.add(mouth);
     for (let k = -2; k <= 2; k++) { const gr = new T.Mesh(new T.BoxGeometry(0.06, 0.04, 3.4), new T.MeshLambertMaterial({ color: 0xa8b6c6 })); gr.position.set(k * 0.38, -1.62, 2.8); fish.add(gr); }
+    // Taper toward the tail without changing the ride platform or the boarding ring.
+    const skin=body.geometry.attributes.position,scales=[];
+    for(let j=0;j<skin.count;j++){
+      const z=skin.getZ(j),x=skin.getX(j),y=skin.getY(j);
+      const width=1+.14*z-.19*Math.max(0,-z);
+      skin.setX(j,x*width);
+      const stripe=.5+.5*Math.cos(z*46+y*5);
+      scales.push(.6+.19*stripe,1.01+.19*stripe,1.18+.19*stripe);
+    }
+    body.geometry.setAttribute('color',new T.Float32BufferAttribute(scales,3));
+    body.material.vertexColors=true;body.geometry.computeVertexNormals();
+    for(const side of [-1,1]){
+      const glint=new T.Mesh(new T.SphereGeometry(.071,7,5),new T.MeshBasicMaterial({color:0xe9fbff}));
+      glint.position.set(side*2.052,.612,4.721);fish.add(glint);
+    }
     api.add(fish); JONAH.fishMesh = fish;
+    // Crests rise and roll away from the hull. Leave the deck physics undisturbed.
+    const foam=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xc6f4f2}),96);
+    foam.frustumCulled=false;api.add(foam);
+    const dot=new T.Object3D(),positions=sea.geometry.attributes.position;
+    JONAH.squall=()=>{
+      const still=SQ.state.gentleMotion,t=still?0:api.time;
+      const rate=still?0:Math.floor(t*24);
+      if(rate===JONAH.waveFrame&&JONAH.flat===JONAH.calm)return;
+      JONAH.waveFrame=rate;JONAH.flat=JONAH.calm;
+      const rough=JONAH.calm?.15:1;
+      for(let j=0;j<positions.count;j++){
+        const x=positions.getX(j),y=positions.getY(j);
+        const swell=Math.sin(y*.86+t*2.16+x*.21)+.44*Math.sin(x*1.18-t*2.75);
+        positions.setZ(j,rough*swell*.57);
+      }
+      positions.needsUpdate=true;sea.geometry.computeVertexNormals();
+      for(let j=0;j<96;j++){
+        const f=(t*.68+j*.617)%1,side=j%2?1:-1;
+        const wave=Math.sin(Math.PI*f),r=.13+.26*wave;
+        dot.position.set(side*(5.1+f*2.24),-.38+wave*rough*(1.1+.67*Math.cos(j)),sz-8.1+(j*3.218%16));
+        dot.scale.set(r,r*(1+wave),r*1.63);dot.updateMatrix();foam.setMatrixAt(j,dot.matrix);
+      }
+      foam.instanceMatrix.needsUpdate=true;
+    };
+    JONAH.squall();
     const ride = api.mover({ w: 3.2, h: 0.4, d: 8, color: 0x475569, path: () => JONAH.fishPos });
     ride.mesh.visible = false; JONAH.ride = ride;
     const fishRing = new T.Mesh(new T.RingGeometry(1.4, 1.7, 24), new T.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.6, side: T.DoubleSide }));
@@ -376,6 +416,7 @@ const LEVEL = {
 
   update(api, dt) {
     const ps = api.activePlayers();
+    JONAH.squall();
     // the storm rocks the sea and the ship
     const rough = JONAH.calm ? 0.15 : 1;
     JONAH.sea.position.y = -0.5 + Math.sin(api.time * 1.3) * 0.15 * rough;

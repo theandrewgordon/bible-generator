@@ -138,9 +138,19 @@ const LEVEL = {
     const [tx, tz] = LIFE.TREE;
     [-2.6, 2.6].forEach((dx) => { const tr = new T.Mesh(new T.CylinderGeometry(0.6, 0.9, 5, 12), api.texMat(0x7a5230, 'bark')); tr.position.set(tx + dx, 2.5, tz); api.add(tr); });
     const crown = new T.Mesh(new T.SphereGeometry(5.2, 20, 14), api.texMat(0x3f9a3a, 'leaves')); crown.position.set(tx, 7.4, tz); crown.scale.y = 0.62; api.add(crown);
+    // A single shared canopy above both banks, with fruit hanging below its outer boughs.
+    const boughs=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),api.texMat(0xffffff,'leaves'),24);
+    const pose=new T.Object3D();
+    for(let i=0;i<24;i++){
+      const a=i*Math.PI/6+.27*(i%2),r=i<12?4:2.77;
+      pose.position.set(tx+r*Math.cos(a),i<12?6.68+.48*Math.sin(3*a):8.46+.63*Math.sin(a),tz+r*Math.sin(a));
+      pose.rotation.y=a;pose.scale.set(1.86,1.24,1.53);pose.updateMatrix();
+      boughs.setMatrixAt(i,pose.matrix);boughs.setColorAt(i,new T.Color([0x327860,0x56a567,0x82c850,0xb6d458][(i%2)+(i<12?0:2)]));
+    }
+    boughs.frustumCulled=false;api.add(boughs);
     for (let i = 0; i < 12; i++) {                            // twelve manner of fruits
       const f = new T.Mesh(new T.SphereGeometry(0.28, 10, 8), api.mat([0xef4444, 0xf97316, 0xfacc15, 0xa855f7, 0xec4899, 0x22c55e][i % 6]));
-      const a = i / 12 * Math.PI * 2; f.position.set(tx + Math.cos(a) * 4.2, 6 + (i % 3) * 0.6, tz + Math.sin(a) * 2.6); api.add(f);
+      const a = i / 12 * Math.PI * 2; f.position.set(tx + Math.cos(a) * 4.36, 5.42+.48*Math.sin(a*3), tz + Math.sin(a)*4.36); api.add(f);
     }
     const throneLight = new T.Mesh(new T.SphereGeometry(4, 20, 14), new T.MeshBasicMaterial({ color: 0xfffbe6, transparent: true, opacity: 0.55, fog: false }));
     throneLight.position.set(0, 6, -46); api.add(throneLight);
