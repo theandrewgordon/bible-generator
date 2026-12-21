@@ -311,7 +311,7 @@ export function riderPose(r,action,calm){
 }
 
 function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
-  const base=.81*h,x=.29*w,unit=Math.min(.205*w,.36*h);
+  const base=.81*h,x=.29*w,unit=Math.min(.34*w,.36*h);
   const lift=action?.lift||0;
   const {air,impact,pitch}=riderPose(r,action,calm);
   if(id===5&&r)paintedSky(c,w,h,r,t,calm,0);
@@ -329,14 +329,16 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
   oval(c,x,floor,unit*(.42-.17*air),unit*.05,"#29134366");
   for(const e of events){
     if(id===5&&e.type==="dodge"){
+      const laneY=base+h*(e.name.endsWith("left")?.067:-.24);
+      moveMarker(c,e,w,h,w*e.x,laneY-unit*.68);
       for(let i=1;i>=0;i--){
         const px=w*e.x+unit*i*.52;
-        const py=base+h*(e.name.endsWith("left")?.067:-.24)-i*.026*h;
+        const py=laneY-i*.026*h;
         sprite(c,"pony",calm?0:Math.floor(t*12+i*3)%6,px,py,unit*.68);
       }
       continue;
     }
-    const size=Math.min(w*.15,h*(e.type==="collect"?.15:.195));
+    const size=Math.min(w*.24,h*(e.type==="collect"?.15:.195));
     const offset=e.type==="duck"?-.26:e.type==="dodge"?(e.name.endsWith("left")?.075:-.224):e.type==="collect"?-.1:.018;
     if(e.type==="collect"&&e.hit&&e.dt>.46)continue;
     if(id===5&&e.type==="jump"){magicalJump(c,e,w*e.x,floor,size,calm?0:t,w,h);continue;}
@@ -405,7 +407,11 @@ function chase(c,w,h,r,mount,t,action,flying,calm){
   const {air:jump,impact}=riderPose(r,action,calm);
   const air=flying?.8:jump;
   const size=Math.min(w*.57,h*.438);
-  const x=roadPoint(w,h,r,.89,r.lane,0,calm).x,base=h*.962;
+  // During a rapid reversal the camera can still be in the opposite
+  // lane. Keep the visible coat and tail clear of the split boundary.
+  const projected=roadPoint(w,h,r,.89,r.lane,0,calm).x;
+  const margin=size*.46;
+  const x=Math.max(margin,Math.min(w-margin,projected)),base=h*.962;
   const elapsed=r.clock-r.landing;
   const lift=(calm?.105:.208)*h*air;
   for(let i=1;i<=4;i++){
@@ -539,10 +545,13 @@ function ride(c,w,h,id,t,events,action,calm,mount,lean){
   const width=Math.min(.98*w,h*[1.19,1.34,1.25,1,.95,.62][id]);
   const bob=calm?0:h*.009*Math.sin(t*(id===5?14:7));
   c.save();
-  c.translate(w*(.5+.049*lean),h*1.025+bob-Math.max(0,lift)*.14*h);
+  // Anchor the cropped cockpit to its own width. A height-based offset
+  // can push the entire plane below a tall, narrow player viewport.
+  const inset=Math.min(h*.08,width*.07);
+  c.translate(w*(.5+.049*lean),h+inset+bob-Math.max(0,lift)*.14*h);
   if(!calm)c.rotate(turn*.23+lean*.12);
   if(id===5)mountView(c,w,h,mount,action?.type==="jump"?action.arc:0,calm?0:t,calm,sprite);
-  else sprite(c,"pov",id,0,h*.055,width);
+  else sprite(c,"pov",id,0,0,width);
   c.restore();
   if(action&&!calm)burst(c,w*.5,h*.58,h*.38,(action.dt-.34)*1.6);
 }
@@ -673,6 +682,7 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
       const lanes=e.open?[0]:herdLanes(e.name);
       const frozen=r.power>0&&mount===2;
       const body=Math.min(width*.54,h*(.075+.46*z));
+      moveMarker(c,e,w,h,x,y-body*.93);
       for(const lane of lanes){
         const pos=project(z,lane);
         runner(c,frozen?0:frameTime,pos.x,pos.y,body,(e.beat+lane+1)%3,calm||frozen);
@@ -729,7 +739,7 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
   }
   const {impact,pitch}=riderPose(r,action,calm);
   const bob=calm?0:h*.012*Math.sin(frameTime*13)*(1-arc);
-  c.save();c.translate(w*(.5+r.lane*.037),h*(1.024+impact*.028+pitch*.1)+bob);
+  c.save();c.translate(w*(.5+r.lane*.037),h+Math.min(h,w*1.6)*(.024+impact*.028+pitch*.1)+bob);
   if(!calm)c.rotate(r.lane*.088+.018*Math.sin(frameTime*6)*(1-arc));
   mountView(c,w,h,mount,arc,frameTime,calm,sprite);
   if(!calm){
@@ -849,6 +859,16 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
   }
 }
 
+// A shared preview stays above both players' controls and below the score.
+export function cameraFrame(w,h,aspect,split,chaseView){
+  const upper=split||chaseView;
+  const width=Math.min(w*(split?.145:chaseView?.19:.245),h*.39,
+    aspect*h*(split?.15:.23));
+  const height=width/aspect;
+  const gap=Math.min(w,h)*.022;
+  return {left:gap,top:upper?h*(split?.215:.29):h-gap-height,width,height};
+}
+
 export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerson=false,trackingW=w,trackingH=h){
   const id=g.world??0,indices=g.activePlayerIndices?.length?g.activePlayerIndices:[0];
   const width=w/indices.length;
@@ -868,16 +888,14 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerso
     c.restore();
   });
   if(indices.length>1){c.fillStyle="white";c.fillRect(width-2,0,4,h);}
-  if(video?.readyState>=2&&video.videoWidth){
-    // A bottom-left camera would sit directly over a left-hand turn.
-    const chaseView=id===5&&!side&&!firstPerson;
-    const vw=Math.min(w*(chaseView?.19:.245),h*.39,video.videoWidth*h*.23/video.videoHeight);
-    const vh=vw*video.videoHeight/video.videoWidth;
-    c.save();c.translate(vw+h*.022,chaseView?h*.29:h*.978-vh);c.scale(-1,1);
-    c.beginPath();c.roundRect(0,0,vw,vh,h*.022);c.clip();
+  if(video?.readyState>=2&&video.videoWidth&&video.videoHeight){
+    const {left,top,width:vw,height:vh}=cameraFrame(w,h,video.videoWidth/video.videoHeight,
+      indices.length>1,id===5&&!side&&!firstPerson);
+    c.save();c.translate(left+vw,top);c.scale(-1,1);
+    c.beginPath();c.roundRect(0,0,vw,vh,Math.min(h*.022,vh*.16));c.clip();
     c.drawImage(video,0,0,vw,vh);
     const tracked=indices.every(i=>g.players[i].smoothedLandmarks?.nose?.visible);
-    c.strokeStyle=tracked?"#74ffd4":"#ffbe51";c.lineWidth=h*.009;c.stroke();
+    c.strokeStyle=tracked?"#74ffd4":"#ffbe51";c.lineWidth=Math.min(h*.009,vh*.07);c.stroke();
     // Landmarks already use mirrored screen coordinates.
     c.translate(vw,0);c.scale(-1,1);
     for(const i of indices){
