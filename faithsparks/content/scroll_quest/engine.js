@@ -2045,6 +2045,9 @@
         sqCliff*=mix(vec3(.7,.69,.76),vec3(1.08,1.03,.98),smoothstep(.42,.86,fracture));
         sqMeadow*=mix(vec3(.66,.8,.78),vec3(1.05,1.08,1.),smoothstep(.5,.85,sqWash.r));
         sqTexture=mix(mix(sqSo,sqMeadow,sqGreen),mix(sqCliff,sqMeadow,crown),sqSlope*.93);
+        // Cool dappled shade against warm openings in the canopy.
+        float leafLight=smoothstep(.29,.68,sqWash.r*.7+sqSt.g*.3);
+        sqTexture*=mix(vec3(1.),mix(vec3(.74,.86,.94),vec3(1.13,1.07,.95),leafLight),sqGreen*(1.-sqSlope));
         if(sqSurf>.5){
           vec2 uv=sqWorld.xz;
           float dist=sqSurf>1.5?1.:smoothstep(3.,8.6,abs(uv.x))*smoothstep(-62.,-56.,uv.y)*(1.-smoothstep(18.,25.,uv.y));
@@ -3139,6 +3142,9 @@
             float reflected=1.-smoothstep(.1,3.2,abs(p.x+curl*1.3));
             // Foam follows the hull only along the real deck, with no second water plane.
             float surf=0.;
+            // Reflected light breaks around the wakes and in the shallow margins.
+            float silver=pow(max(0.,.54+.46*sin(p.y*8.6+curl*4.2-t*2.)),9.);
+            diffuseColor.rgb+=vec3(.13,.18,.17)*silver*reflected;
             #ifdef SQ_SHIP
               float crest=sin(p.y*.79+p.x*.38+sqTide*1.7)+.48*sin(p.x*1.3-sqTide*2.2);
               float moon=1.-smoothstep(.1,4.,abs(p.x+8.+curl));
@@ -3156,7 +3162,11 @@
             #ifdef SQ_RIVER
               surf=smoothstep(1.26,1.77,abs(p.x)+.1*curl);
             #endif
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.97,1.),surf*(.49+.26*band));
+            #ifdef SQ_SHIP
+              float wash=abs(hull-.12*max(0.,-aft)-.33*curl);
+              surf=max(surf,(1.-smoothstep(.18,1.2,wash))*smoothstep(-12.,0.,aft)*(1.-smoothstep(0.,1.,aft)));
+            #endif
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.99,1.),surf*(.52+.23*band+.21*silver));
             // Interference between crossing wave fronts produces soft moving caustics.
             vec2 ripple=sin(p*vec2(2.3,2.95)+vec2(t+curl,-t*.7+band*.31));
             float lace=1.-smoothstep(.025,.18,abs(ripple.x+ripple.y));
@@ -4103,6 +4113,13 @@
       locks.morphTargetInfluences[0]=S.gentleMotion?0:Math.min(1,Math.max(0,
         amount*(.09+.08*Math.sin(S.time*3)+speed*(.41+.26*Math.sin(S.time*11))+Math.abs(air)*.33)));
     }
+    const sash=rig.sash;
+    if(sash){
+      const motion=rig.motion;
+      const sway=S.gentleMotion?0:amount*(.075*Math.sin(S.time*3.2)+motion.pace*.23*Math.sin(S.time*10));
+      sash.rotation.z=.18+sway;
+      sash.rotation.x=-.19-(S.gentleMotion?0:Math.min(.74,.32*motion.pace+.31*Math.abs(motion.air)));
+    }
     const cloth=rig.fabric;if(!cloth)return;
     const f=cloth.userData.fabric;
     const flutter=S.gentleMotion?0:Math.sin(S.time*8+rig.motion.pace)*.04*rig.motion.pace;
@@ -4973,6 +4990,15 @@
     headRig.updateWorldMatrix(true,true);const headBounds=new THREE.Box3().setFromObject(headRig).applyMatrix4(headRig.matrixWorld.clone().invert());
     g.userData = { body, fabric, head:headRig, headBounds, arms, hands, motion:{weight:0,pace:0,bank:0,cloth:0,breath:0,impact:0,air:0,otherHand:new THREE.Vector3()}, robe, skirt, feet, roleTool, profile:profile.slice(), armor: { helmet, shield, sandals, sword: book, belt: beltG, breastplate: plate }, bubble };
     Object.values(g.userData.armor).forEach((m) => (m.visible = false));
+    // Belt knot and woven tails pivot about the same pin, above the ankle.
+    const sash=castPiece('woven-ties',({grid,oval})=>{
+      const [,,trim,dye]=castPalette[role.id]||castPalette.shepherd;
+      oval(trim,0,0,0,.068,.06,.056,0,7);
+      for(const side of [-1,1])grid(4,9,(u,v)=>[
+        (u-.5)*.093+side*v*.046, -v*(side===1?.38:.28), .035*Math.sin(v*5+u*2)+v*.076,
+        u===0||u===1||v> .85?trim:dye,.83+.17*Math.sin(u*3)]);
+    });
+    sash.position.set(waist*.66,.75,(waist+.055)*.79);body.add(sash);g.userData.sash=sash;
     outfitDetails({mesh:g,role});return { group: g, shadow };
   }
 
@@ -5058,6 +5084,14 @@
     }
     return legShapes.get(key).clone();
   }
+  function followNeck(body,head){
+    const rest=head.userData.pivot;
+    if(!rest)return;
+    const neck=body.getObjectByName('withers');
+    if(!neck)return;
+    neck.rotation.set(head.rotation.x*.64,0,-head.rotation.y*.23);
+    head.position.fromArray(rest).applyQuaternion(neck.quaternion).add(neck.position);
+  }
   function animalMesh(kind, opts) {
     const a = ANIMALS[kind] || ANIMALS.sheep;
     const s = a.s;
@@ -5129,6 +5163,7 @@
     }    // the hump
     // head (on a neck for the donkey, horse and camel)
     const hz = (P[2] * 0.5 + 0.12 + neck * 0.35) * s, hy = by + (0.32 + neck) * s;
+    const bridle=neck?new THREE.Group():null;
     if (neck) {
       const nb = new THREE.Vector3(0, by + 0.18 * s, P[2] * 0.42 * s), nt = new THREE.Vector3(0, hy - 0.08 * s, hz - 0.12 * s), len = nb.distanceTo(nt);
       // Widen the neck into the chest and arc the poll toward the muzzle.
@@ -5141,9 +5176,11 @@
           points.getZ(i)*(1.19-.11*bow)-s*.041*bow);
       }
       neckGeo.computeVertexNormals();
+      bridle.name='withers';bridle.position.copy(nb);g.add(bridle);
       const nk=M(neckGeo,bodyM,0,(nb.y+nt.y)*.5-.036*s,(nb.z+nt.z)*.5);
+      nk.position.sub(nb);bridle.add(nk);
       nk.rotation.x = Math.atan2(nt.z - nb.z, nt.y - nb.y);
-      if (a.mane || kind === 'donkey') for (let k = 0; k < 7; k++) { const t = k / 6; M(sph((a.mane ? 0.12 : 0.08) * s, 10, 8), charMat(a.mane || 0x5c5650, 'fur'), 0, nb.y + (nt.y - nb.y) * t + 0.16 * s, nb.z + (nt.z - nb.z) * t - 0.13 * s).scale.set(0.65, 1.4, 1.1); }
+      if (a.mane || kind === 'donkey') for (let k = 0; k < 7; k++) { const t = k / 6; M(sph((a.mane ? 0.12 : 0.08) * s, 10, 8), charMat(a.mane || 0x5c5650, 'fur'), 0, (nt.y - nb.y) * t + 0.16 * s, (nt.z - nb.z) * t - 0.13 * s,bridle).scale.set(0.65, 1.4, 1.1); }
     }
     const head = new THREE.Group(); head.position.set(0, hy, hz); g.add(head); head.name = 'head';
     const hr = (kind === 'rabbit' ? 0.3 : kind === 'bear' || kind === 'lion' ? 0.32 : 0.27) * s;
@@ -5311,7 +5348,11 @@
       g.userData.back -= drop;
     }
     mergeStatic(head, ['lids','alert-ear']);
-    return mergeStatic(g, ['leg', 'leg-folded', 'head', 'tail']);
+    if(bridle){
+      mergeStatic(bridle,[]);
+      head.userData.pivot=head.position.clone().sub(bridle.position).toArray();
+    }
+    return mergeStatic(g, ['leg', 'leg-folded', 'head', 'tail','withers']);
   }
 
   // A real tree model when the models loaded: palms on sand, leafy trees and pines on grass
@@ -5560,7 +5601,16 @@
       chapterWardrobe.set(key,[headdress,vest]);
     }
     const [hat,vest]=chapterWardrobe.get(key);
-    a.head.add(hat.clone());a.body.add(vest.clone());a.outfit=id;
+    // Keep body shape inside the common collision envelope. Only the visual rig changes.
+    const [breadth,height,faceWidth]=({
+      David:[.86,.86,1.09],Peter:[1.15,1.04,.94],Moses:[.99,1.10,.99],
+      Esther:[.88,1.04,1.05],Eve:[.91,.98,1.04],Ruth:[.96,.94,1.07],
+      Mary:[.89,.97,1.06],Paul:[1.07,.94,.97],Daniel:[.9,1.06,1.03],
+      Adam:[1.09,1.06,.97],Haman:[1.13,1.02,.95],Abraham:[1.03,1.07,.98]
+    })[id]||[1,1,1];
+    a.body.scale.set(breadth,height,1);
+    a.head.scale.set(faceWidth,1/Math.sqrt(height),1);
+    a.head.add(hat.clone());a.mantle=vest.clone();a.body.add(a.mantle);a.outfit=id;
   }
 
   // Share fixed finishes only. Speech, blinking and sleeve flex stay per actor.
@@ -5586,7 +5636,15 @@
   }
   robeGeo.setAttribute('color',new T.Float32BufferAttribute(rc,3));robeGeo.computeVertexNormals();
   const robeMat=registerSurface(cloth.clone(),'cloth');robeMat.vertexColors=true;
-  mesh(body,robeGeo,robeMat,0,.59,0);
+  const linen=mesh(body,robeGeo,robeMat,0,.59,0);
+  // A pinned collar and belt with a free hem. Never modify shared wardrobe geometry.
+  const billow=rp.clone();
+  for(let i=0;i<rp.count;i++){
+    const free=Math.max(0,-rp.getY(i)/.401)**2;
+    billow.setZ(i,rp.getZ(i)-free*.106);
+    billow.setX(i,rp.getX(i)+free*.039);
+  }
+  robeGeo.morphAttributes.position=[billow];robeMat.morphTargets=true;linen.updateMorphTargets();
 
   const hem=mesh(body,new T.TorusGeometry(.397,.022,5,24),api.mat(new T.Color(robe).multiplyScalar(.75).getHex()),0,.035,0);hem.position.y=.194;hem.scale.y=.915;hem.rotation.x=Math.PI/2;
   const head=new T.Group();head.position.y=1.04;body.add(head);
@@ -5688,7 +5746,7 @@
     for(let j=0;j<pos.count;j++)pos.setZ(j,pos.getZ(j)+.047*Math.sin(Math.PI*pos.getY(j)/-.26));
     leg.geometry.computeVertexNormals();rig.add(leg);leg.position.set(foot.position.x,.31,.028);return leg;
   });
-  const actor={g,rig,body,head,arms,feet,knees,hands,sleeves,eyes,brows,smile,mouthOpen,phase:(S.storyIndex||0)*1.17,talkUntil:0,
+  const actor={g,rig,body,linen,hem,head,arms,feet,knees,hands,sleeves,eyes,brows,smile,mouthOpen,phase:(S.storyIndex||0)*1.17,talkUntil:0,
     registered:look.register!==false,eyeHeight:1,glance:0,greeting:0};
   S.storyIndex=(S.storyIndex||0)+1;g.userData.storyActor=actor;
   if(look.witness)dressWitness(g,look.witness,look.courtCrown);
@@ -5748,12 +5806,12 @@
     if(!st||!a||!S.readingShot)return;
     const poses=st.poses||(st.poses=new Map());
     if(!poses.has(a)){
-      const saved=[...(options.place?[g]:[]),a.body,a.head,a.eyes,a.smile,a.mouthOpen,...a.brows,...a.arms,...a.feet]
+      const saved=[...(options.place?[g]:[]),a.body,a.head,a.eyes,a.smile,a.mouthOpen,a.hem,...(a.mantle?[a.mantle]:[]),...a.brows,...a.arms,...a.feet]
         .map(m=>[m,m.position.clone(),m.quaternion.clone(),m.scale.clone(),m.visible]);
-      const {expression,eyeHeight}=a,bends=a.sleeves.map(s=>s.morphTargetInfluences[0]);
+      const clothBend=a.linen.morphTargetInfluences[0],{expression,eyeHeight}=a,bends=a.sleeves.map(s=>s.morphTargetInfluences[0]);
       poses.set(a,()=>{
         for(const [m,p,q,s,v] of saved){m.position.copy(p);m.quaternion.copy(q);m.scale.copy(s);m.visible=v;}
-        a.expression=expression;a.eyeHeight=eyeHeight;a.sleeves.forEach((s,i)=>s.morphTargetInfluences[0]=bends[i]);
+        a.linen.morphTargetInfluences[0]=clothBend;a.expression=expression;a.eyeHeight=eyeHeight;a.sleeves.forEach((s,i)=>s.morphTargetInfluences[0]=bends[i]);
       });
     }
     poseStoryPerson(g,{...options,talking:!!options.talking&&!S.gentleMotion,ambient:true,at:S.gentleMotion?0:st.shotTime});
@@ -5786,7 +5844,18 @@
     else a.body.rotation.y=0;
     const nod=speaking ? Math.sin(t*5+a.phase)*.05 : Math.sin(t*1.3+a.phase)*.017;
     const pitch=(o.headPitch||0)+(nod+(reading?0:a.greeting))*amount;
-    const glance=reading?(o.turn||0):a.glance*amount;
+    const glance=reading?(o.turn||0):(o.turn??a.glance)*amount;
+    const wind=S.gentleMotion?0:Math.min(1,.095+.085*Math.sin(t*2.45+a.phase)+walk*(.6+.19*Math.sin(cadence*2-.5)));
+    const fabric=a.linen.morphTargetInfluences;
+    fabric[0]+=(wind-fabric[0])*blend;
+    a.hem.position.z=-.106*fabric[0];a.hem.position.x=.039*fabric[0];
+    if(a.mantle)a.mantle.rotation.x=wind*.082;
+    // The eyes lead the head. Stagger the response so listeners do not move in sync.
+    const emphasis=speaking?.5+.5*Math.sin(5.6*t+a.phase):0;
+    if(!o.grip&&!walk&&!S.gentleMotion){
+      a.body.rotation.y+=.16*glance;
+      a.body.rotation.z+=.028*Math.sin(1.6*t+a.phase)+.044*emphasis;
+    }
     a.head.rotation.x+=(pitch-a.head.rotation.x)*blend;
     a.head.rotation.y+=(glance-a.head.rotation.y)*blend;
     a.feet.forEach((f,i)=>{
@@ -5834,6 +5903,18 @@
     a.mouthOpen.visible=!a.smile.visible;
     a.mouthOpen.scale.y=wonder?1.05:.23+syllable*.61;
     a.mouthOpen.position.y=.092-.013*syllable;
+    if(!S.gentleMotion){
+      const accent=speaking?emphasis:listening?.24+.21*Math.cos(2.2*t+a.phase):0;
+      for(let i=0;i<2;i++){
+        const b=a.brows[i],side=i?1:-1;
+        b.position.y+=blend*(.033*accent+side*.014*Math.sin(a.phase+2*t));
+        b.rotation.z+=blend*side*(worry?-.17:accent*.24);
+      }
+      if(speaking){
+        a.mouthOpen.scale.y+=.43*syllable*accent;
+        a.mouthOpen.scale.x*=1.08-.37*accent;
+      }
+    }
     return true;
   }
 
@@ -5927,7 +6008,7 @@
     /** Opt-in jointed person; userData.storyActor holds presentation joints. Same color/size/look arguments as person. */
     storyPerson(robe,scarf,s,o) { return storyPersonMesh(robe,scarf,s,o); },
     /** Animate a storyPerson's joints only: {dt,stride?,talking?,headPitch?,expression?:calm|listen|worry|wonder,cheer?}. */
-    posePerson: poseStoryPerson, readingPose,
+    posePerson: poseStoryPerson, readingPose, followNeck,
     highFive(p,actor,hit){return offerFive(p,null,actor,hit);},
     addGlow,
     /** Batched, non-solid pitched tent {x,z,color?,distant?,glow?}; softens behind players. */
@@ -9457,6 +9538,7 @@
           }
           if (tail) tail.rotation.y = Math.sin(S.time * (f.walkAmt > 0.2 ? 9 : 3) + ph) * 0.35;
           if(head&&(f.bedtime||f.nap))sheepRest(f,body,head,tail,dt);
+          if(head)followNeck(body,head);
         }
       }
     });
@@ -10664,6 +10746,17 @@
         box(x+1.4*k,y+h-2.07,z+2.1,1,.15,.3,0xf6cd94);
         box(x+k*1.4,y+h-.72,z+2.2,.23,.24,.74,0x704233);
       }
+      if(place==='egypt'||place==='granary'){
+        for(let i=0;i<3;i++)box(x,y+h-.26-.19*i,z+2.07,5,.145,.18,i===1?gold:0x168489);
+        for(const d of [-1,1])shaft(x+2.27*d,y,z+2.14,.25,h-.51,stone,.154);
+      }else if(palace||kiln||place==='den'){
+        for(let k=-3;k<=3;k++)gem(x+k*.66,y+h-.38,z+2.11,.29,.24,k%2?gold:0x0e718d);
+      }else if(world>=6&&place!=='town'){
+        for(let k=0;k<8;k++){
+          const edge=(j,r)=>[x+r*Math.cos(j*.392699),y+h-1.48+r*Math.sin(j*.392699),z+2.147];
+          face(edge(k,.54),edge(k+1,.54),edge(k+1,.72),edge(k,.72),k%2?0xffd393:0xcb8951);
+        }
+      }
       // Distant architecture changes silhouette without extra materials.
       if(world===2||world===3||kiln||place==='den'){
         for(let n=-2;n<=2;n++)box(x+n*1.04,y+h+.46,z+1.72,.64,.74,.61,stone);
@@ -10700,7 +10793,13 @@
           shader.vertexShader='attribute float sqMotion;uniform float sqWind;\n'+shader.vertexShader;
           shader.vertexShader='uniform vec3 sqParty[4]; varying float sqClear;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
             #include <begin_vertex>
-            if(sqMotion!=0.){
+            if(sqMotion>=2.){
+              float wing=step(3.,sqMotion);
+              float flight=fract(sqMotion)*10.;
+              transformed.x+=4.2*sin(sqWind*.33);
+              transformed.z+=1.6*cos(sqWind*.47);
+              transformed.y+=.3*sin(sqWind+flight)+wing*.42*sin(sqWind*5.+flight);
+            }else if(sqMotion!=0.){
               float wave=sin(sqWind*1.65+position.z*.76+position.y*.48);
               transformed.x+=sqMotion*wave;
               transformed.z+=sqMotion*.46*sin(sqWind*2.4+position.x);
@@ -11507,6 +11606,44 @@
           face([x,y+3.16,z],[x+d*.38,y+3.16,z],[x+d*.18,y+2.86,z+.06],null,shade);
         }
         for(const k of [.6,3.44])shaft(X+d*k,y-.22,z,.072,3.46,0x68412b);
+      }
+    }
+    // Local silhouettes share the landmark buffer. Keep moving figures on
+    // the outer verge and avoid placing paths or prizes beyond the island.
+    if(!L.solemn&&town&&!kiln&&place!=='den'&&place!=='prison'&&place!=='jericho'){
+      for(const d of [-1,1]){
+        const X=(d<0?B.minX:B.maxX)-d*1.6;
+        for(let j=0;j<3;j++){
+          const Z=startZ-3-j*17;
+          if(Z<B.minZ+3||A?.inPit(Z)||Math.abs(X)<7)continue;
+          const y=terrain(X,Z);
+          if(Math.abs(y-terrain(X,Z+.87))>.37)continue;
+          const local=palace?0x1c7585:world===8?0x952a45:0x457487;
+          // Fig baskets and a worker lifting produce at a shaded stall.
+          shaft(X,y,Z,.33,.93,local,.21,0,0,7);
+          mass(X,y+1.11,Z,.218,.25,.23,0xa7653b);
+          mass(X,y+1.27,Z,.253,.133,.253,palace?0xefc250:light);
+          for(const side of [-1,1])shaft(X+side*.26,y+.63,Z+.26,.074,.26,local,.115,0,-.24,5);
+          rustle(.043,()=>shaft(X,y+.63,Z+.34,.18,.14,0xa16634,.26,0,0,7));
+          for(let k=-1;k<=1;k++)mass(X+k*.125,y+.78,Z+.32,.079,.09,.081,k?0xeb8023:0x8a302a);
+          shaft(X,y,Z+.83,.36,.44,0x935933,.43,0,0,9);
+          shaft(X,y+.38,Z+.83,.45,.075,gold,.45,0,0,9);
+          for(let i=0;i<7;i++)mass(X+Math.sin(i)*.28,y+.49,Z+.83+Math.cos(i)*.28,.145,.13,.14,i%2?0xcb4826:0xffb543);
+        }
+      }
+    }
+    // Small silhouettes travel in pairs above the cliffs. The fold is pinned at
+    // the bird's body and is evaluated in the same shader as the canopy wind.
+    if(!night&&!L.solemn&&!kiln&&!['prison','den','throne','storm','court'].includes(place)){
+      for(let i=0;i<7;i++){
+        const x=startX-5+i*1.58,y=terrain(startX,startZ)+5.1+.48*Math.sin(i*3.5),z=startZ-17-Math.abs(i-3)*1.62;
+        const c=water?0xfff6d6:0x523f36;
+        const a=[x,y,z-.17],b=[x,y,z+.24];
+        for(const d of [-1,1]){
+          const n=wind.length;
+          face(a,b,[x+.76*d,y+.09,z+.3],null,c);
+          wind[n]=wind[n+1]=2+i*.0625;wind[n+2]=3+i*.0625;
+        }
       }
     }
     seed=stateBeforeDressing;

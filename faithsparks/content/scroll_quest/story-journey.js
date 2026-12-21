@@ -1158,7 +1158,7 @@ function compose(q){
 
  if(tag==='3-4/1'){
    direct('part',-4);prop.position.set(-4,0,-1);
-   q.walls=[-1,1].map(d=>box(d*4,1.6,-2,8,4,2,0x397eac));
+   q.walls=passage?[]:[-1,1].map(d=>box(d*4,1.6,-2,8,4,2,0x397eac));
  }
  if(tag==='3-5/0'){
    direct('portions',-3.5);focus.visible=false;prop.visible=false;
@@ -6864,7 +6864,76 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
  // Build a coloured triangle set once at the cut. Dynamic actors, clues and
  // collisions are still owned by the episode. Never bake an interactive prop.
  let scenery=null,skyPlane=null,footlights=null;
+ // Side view of the passage. Keep the bank behind the actors and the far
+ // water visible through the spray. No collision or objective depends on it.
+ let passage=null,shafts=null;
+ function crossing(){
+   const geo=new T.PlaneGeometry(34,9,82,22);
+   const mat=new T.ShaderMaterial({
+     uniforms:{elapsed:{value:0},opening:{value:0}},side:T.DoubleSide,
+     vertexShader:`
+       varying vec2 v;uniform float elapsed;
+       void main(){
+         v=uv;vec3 p=position;
+         p.y+=v.y*(.39*sin(p.x*1.34+elapsed)+.24*sin(p.x*2.56-elapsed*2.));
+         p.z+=.42*sin(v.y*5.+elapsed+p.x);
+         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+       }`,
+     fragmentShader:`
+       varying vec2 v;uniform float elapsed,opening;
+       void main(){
+         float t=elapsed; vec2 p=v*vec2(34.,9.);
+         float bank=abs(p.x-17.)-opening*(5.8+.34*sin(p.y+t));
+         if(bank<0.)discard;
+         float sw=sin(1.6*p.x+t+p.y*.81)+.4*cos(3.6*p.x-p.y*.64+t);
+         float caustic=sin(p.y*4.+sw*3.-2.*t);
+         float shaft=pow(max(0.,sin(p.x*2.75+p.y*.88+sw*.52)),5.);
+         vec3 c=mix(vec3(.026,.17,.35),vec3(.04,.74,.81),v.y);
+         c+=vec3(.08,.23,.21)*(shaft*v.y+.33*smoothstep(.86,1.,caustic));
+         for(int j=0;j<3;j++){
+           float i=float(j);
+           vec2 q=vec2(mod(p.x-t*(.45+i*.09)+i*2.66,7.2)-3.6,
+                       p.y-2.95-i*1.46-.56*sin(p.x+t+i));
+           float fish=1.-smoothstep(.96,1.,length(q*vec2(3.1,7.2)));
+           if(q.x<-.18&&q.x>-.49&&abs(q.y+.03*sin(t*8.))<(-q.x-.18)*.55)fish=1.;
+           c=mix(c,vec3(.02,.21,.29),fish*.77);
+         }
+         float froth=opening*(1.-smoothstep(0.,.35,bank))+smoothstep(.91,.99,v.y+.021*sw)+1.-smoothstep(.02,.12,v.y+.033*sw);
+         gl_FragColor=vec4(mix(c,vec3(.81,1.,1.),min(1.,froth)*(.76+.21*caustic)),1.);
+       }`
+   });
+   // Foreshortened strata carry the sand down the exposed face of the stage.
+   for(let i=-13;i<=13;i++){
+     box(i,-.22,7.03,1,.4,.13,i%3?0xc3884f:0xd79c60);
+     box(i,-1.17,7.02,1,1.49,.11,i%2?0x975b3b:0x9f6342);
+     for(let j=0;j<2;j++)oval(i+.38*j,.021,3+(i*7+j*5+69)%19*.18,.19,.052,.08,j?0xb07849:0xf3c58b);
+   }
+   passage=new T.Mesh(geo,mat);passage.position.set(0,4.34,-2.69);stage.add(passage);
+ }
+ function lightVeil(dawn,royal){
+   const plane=new T.PlaneGeometry(32,11);
+   shafts=new T.Mesh(plane,new T.ShaderMaterial({
+     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+     uniforms:{tick:{value:0},rise:{value:dawn?1:0},hall:{value:royal?1:0}},
+     vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+     fragmentShader:`
+       varying vec2 v;uniform float tick,rise,hall;
+       void main(){
+         float x=v.x+.14*v.y+.006*sin(tick*.54);
+         float b=smoothstep(.36,.97,sin(x*56.)+.31*cos(x*135.));
+         float mask=smoothstep(.04,.74,v.y)*(.58+.42*b);
+         float glow=exp(-10.*length((v-vec2(.71,.61))*vec2(1.5,.83)));
+         float sunrise=rise*(.41+.59*smoothstep(0.,2.6,tick));
+         gl_FragColor=vec4(1.,.79,.42,(.135-.056*hall)*mask+.67*glow*sunrise);
+       }`
+   }));
+   shafts.renderOrder=1;shafts.position.set(0,4.35,-1.4);stage.add(shafts);
+ }
  function clearStageArt(){
+   for(const mesh of [passage,shafts])if(mesh){
+     stage.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();
+   }
+   passage=shafts=null;
    wildlife.length=0;api.releaseShot?.(scene);
    for(const m of [scenery,skyPlane,footlights])if(m){
      m.parent?.remove(m);m.geometry.dispose();m.material.dispose();
@@ -6880,12 +6949,13 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    const eden=id==='1-1',evening=skull||dawn||battle,orchard=wild&&!sea;
    let seed=35+parseInt(id)*83+parseInt(id.split('-')[1])*5;
    const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-   const verts=[],tones=[],motion=[],col=new T.Color();
+   let cue=0;
+   const verts=[],tones=[],motion=[],cues=[],col=new T.Color();
    function pt(a,c,l=1,flex=0){
      col.setHex(c);
      const shade=dark&&!skull&&c!==0xffdc8c?.54:1;
      tones.push(col.r*l*shade,col.g*l*shade,col.b*l*(dark?.78:1));
-     verts.push(...a);motion.push(flex);
+     verts.push(...a);motion.push(flex);cues.push(cue);
    }
    function tri(a,b,c,t,k=1,flex=0){
      pt(a,t,k*.88);pt(b,t,k);pt(c,t,k*1.08,flex);
@@ -7002,7 +7072,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      }
    }
    if(royal){
-     const tile=id==='5-7'?0x115766:0x3c4374;
+     const tile=id==='5-7'?0x115766:id[0]==='3'||id[0]==='2'?0x95452b:0x253d82;
      for(let j=-4;j<=4;j++){
        const x=j*4.15;
        slab(x,1.59,-6,4.14,3.37,.5,tile);
@@ -7067,6 +7137,111 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        for(let j=0;j<=i;j++)rock(x-.57+(j%3)*.54,.24+j*.295,2.04,.69,.27,.19,0x90615b);
      }
    }
+   // Mid-distance action shares the painted set's draw call. The extra
+   // channel is a rigid motion tag, separate from the per-vertex wind.
+   const tableau=(tag,draw)=>{const last=cue;cue=tag;draw();cue=last;};
+   const blossom=(x,y,z,s,c)=>{
+     for(let k=0;k<5;k++){
+       const a=k*1.256637;
+       tri([x,y,z],[x+s*Math.sin(a-.59),y+s*Math.cos(a-.59),z+.03],
+           [x+s*Math.sin(a+.59),y+s*Math.cos(a+.59),z+.03],c);
+     }
+     rock(x,y,z+.04,.04,.04,.02,0xffac23,4);
+   };
+   if(eden||dawn){
+     // A receding stream, an arched bank and cascading water in the garden.
+     if(eden){
+       for(let j=0;j<17;j++){
+         const X=-2.87+j*.43,Y=3.35+Math.sin(j*1.1)*.44;
+         rock(X,1,-8.9,.79,Y-1,.97,0x426365);
+         rock(X,Y-.36,-8.89,.89,.66,.87,0x669741);
+       }
+       for(let j=0;j<19;j++){
+         const X=-.94+j*.138,Y=3.31+.23*Math.sin(j*.4),z=-7.21+rand()*.31;
+         quad([X-.18,0,z+.95],[X+.13,0,z+.95],[X+.14,Y,z],[X-.04,Y,z],j%3?0x47b5c4:0x97eeec);
+         tableau(11+j*.1,()=>slab(X,1.1,z+.92,.064,.55,.06,0xe2fff9));
+         rock(X,.17,-6.03,.41,.31,.53,0xc3f8ef);
+       }
+       quad([-2,.06,-6],[2,.06,-6],[10,.06,-2.61],[-5,.06,-2.61],0x419ea3);
+       for(let i=0;i<23;i++)slab(rand()*6-2,.09,-3-rand()*1.8,.18+rand()*.37,.02,.047,0x90e2d3);
+     }
+     for(let j=0;j<74;j++){
+       const x=rand()*26-13,z=-2.22-rand()*.46;
+       if(dawn&&x>2.6&&x<8.3)continue;
+       const h=.1+rand()*.44;
+       tri([x-.09,0,z],[x+.07,0,z],[x+.05,h,z],0x438550);
+       blossom(x+.05,h,z,.085+rand()*.096,[0xffcd42,0xfaf0c7,0xff8865,0xaea1ee][j%4]);
+     }
+     for(let j=0;j<21;j++)tableau(3+j*.07,()=>{
+       const x=rand()*23-11,y=rand()*4+.48;
+       for(const d of [-1,1])tri([x,y,-2.04],[x+d*.134,y+.02,-2.06],[x+d*.11,y+.14,-2.04],dawn?0xffe19b:0xffad47);
+     });
+   }
+   if(royal){
+     const egypt=id[0]==='2'||id[0]==='3',persia=id==='5-7';
+     for(let n=-3;n<=3;n++){
+       const x=n*4.15+2.075;
+       if(egypt){
+         // Painted papyrus capitals, striped shafts and a solar disk.
+         for(let j=0;j<5;j++)pillar(x-2.075,4.61+j*.18,-3.95,.378+j*.067,.19,.45+j*.067,j%2?0xf2ba4f:0x137f83);
+         rock(x,1.55,-5.39,.48,.49,.09,0xf99736,12);
+         for(let j=0;j<6;j++)for(const d of [-1,1])
+           tri([x,1.59,-5.43],[x+d*1.51,1.94+j*.05,-5.43],[x+d*(.48+j*.19),1.12+j*.1,-5.43],j%2?0x20aaab:0xffce56);
+       }else if(persia){
+         // Scalloped valances, embroidered borders and hanging tassels.
+         for(let j=0;j<24;j++){
+           const X=x-2.075+j*.173,v=u=>4.33+1.57*Math.pow((u-12)/12,2);
+           quad([X,v(j),-3.42],[X+.175,v(j+1),-3.42],[X+.175,6.24,-3.42],[X,6.24,-3.42],j%3?0x8f1946:0xb03352);
+           quad([X,v(j)-.11,-3.4],[X+.175,v(j+1)-.11,-3.4],[X+.175,v(j+1),-3.4],[X,v(j),-3.4],0xffc465);
+           if(j%3===0)pillar(X,v(j)-.39,-3.4,.075,.29,.017,0xffbf4d,0,5);
+         }
+         for(const d of [-1,1]){
+           const X=x+d*1.45;
+           pillar(X,0,-3.3,.24,.86,.075,0xe6a451);pillar(X,.86,-3.3,.08,.22,.26,0xffbf42);
+           tri([X-.15,1.09,-3.31],[X+.15,1.09,-3.31],[X,1.57,-3.31],0xffed87,1.24,.089);
+         }
+       }else{
+         for(let j=0;j<5;j++)slab(x-1.6+j*.8,3.34,-5.83,.52,.59,.41,0x245290);
+         for(let j=0;j<8;j++)slab(x-1.7+j*.47,2.34,-5.47,.23,.08,.05,0xf9b349);
+       }
+     }
+   }
+   if(city&&!skull&&!dark&&id[0]!=='1'){
+     // Arcades, shaded lanes and market traders behind the walkable strip.
+     const roman=+id[0]>=6;
+     for(let n=-2;n<=2;n++){
+       const x=n*5.7,z=-5.36;
+       if(roman){
+         for(let k=0;k<12;k++){
+           const p=(j,r)=>[x+Math.cos(j*Math.PI/12)*r,1.1+Math.sin(j*Math.PI/12)*r,z];
+           quad(p(k,1.76),p(k+1,1.76),p(k+1,2.18),p(k,2.18),k%2?0xe6b889:0xf7d39a);
+         }
+         for(const d of [-1,1])pillar(x+d*1.97,0,z,.23,1.17,.22,0xffdb9f);
+       }else{
+         for(let j=0;j<9;j++)slab(x-1.6+j*.4,1.88,z,.41,.14,1.13,j%2?0xa6382a:0xe2ad68);
+         for(const d of [-1,1])slab(x+1.68*d,.9,z,.075,1.9,.08,0x663a23);
+         slab(x,.34,z+.38,3,.68,.5,0x764124);
+         for(let j=0;j<13;j++)rock(x-1.3+j*.21,.73,z+.42,.14,.17,.13,j%2?0xd24f22:0xe5b538,5);
+       }
+       for(let j=0;j<2;j++)tableau(6+(n+2)*.42+j*.17,()=>{
+         const X=x-.71+j*1.45;
+         pillar(X,0,-3.57,.25,.97,.138,j?0x288084:0x973f3c);
+         rock(X,1.09,-3.57,.16,.22,.17,0xb87a53);
+         rock(X,1.22,-3.57,.2,.114,.187,j?0xf2d99b:0x49312d);
+         slab(X,.58,-3.58,.39,.08,.41,0xe0a75b);
+       });
+     }
+   }
+   if(battle){
+     for(const d of [-1,1])for(let j=0;j<15;j++)tableau(9+j*.04,()=>{
+       const x=d*(6.48+j*.39);
+       pillar(x,0,-4.91,.26,1.05,.172,d<0?0x20588b:0x933934);
+       rock(x,1.19,-4.91,.168,.2,.175,0xc78159,6);
+       rock(x,1.36,-4.91,.207,.13,.219,0xc09b61,6);
+       rock(x,.68,-4.63,.24,.39,.05,d<0?0x306e9a:0xb15e3e,7);
+       rock(x,.68,-4.55,.084,.1,.045,0xffc370,6);
+     });
+   }
    // Fade the front fascia to a deep tone instead of exposing the lower
    // half of the stage as a single blank strip.
    const edge=royal?0x543048:skull?0x3b283a:dark?0x142138:wild?0x164a40:0x754134;
@@ -7109,14 +7284,31 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      }
    }
    const geo=new T.BufferGeometry();
-   for(const [key,a,n] of [['position',verts,3],['color',tones,3],['wind',motion,1]])geo.setAttribute(key,new T.Float32BufferAttribute(a,n));
+   for(const [key,a,n] of [['position',verts,3],['color',tones,3],['wind',motion,1],['company',cues,1]])geo.setAttribute(key,new T.Float32BufferAttribute(a,n));
    const paint=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+   const response={value:0};
+   paint.userData.response=response;
    paint.onBeforeCompile=shader=>{
+     shader.uniforms.sqResponse=response;
      shader.uniforms.sqCurtain=time;
-     shader.vertexShader='attribute float wind; uniform float sqCurtain;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+     shader.vertexShader='attribute float wind,company; uniform float sqCurtain,sqResponse;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
        #include <begin_vertex>
        transformed.x+=wind*sin(sqCurtain*1.8+position.x*1.4);
-       transformed.y+=wind*.5*sin(sqCurtain*2.4+position.z);`);
+       transformed.y+=wind*.5*sin(sqCurtain*2.4+position.z);
+       float t=sqCurtain;
+       if(company>=11.){
+         transformed.y+=1.3-2.6*fract(.84*t+company*1.92);
+       }else if(company>=9.){
+         float rout=smoothstep(.51,1.4,sqResponse);
+         transformed.x+=position.x>0.?rout*1.87:0.;
+         transformed.y+=sin(t*3.+company*38.)*.036*position.y;
+         transformed.y+=position.x<0.?rout*.35*abs(sin(t*9.+company*17.)):0.;
+       }else if(company>=6.){
+         transformed.x+=.54*sin(t*.78+company*6.);
+         transformed.y+=.048*abs(sin(t*5.+company*48.));
+       }else if(company>=3.){
+         transformed.xy+=vec2(.68*sin(t*1.6+company*17.),.34*cos(t*2.2+company*6.));
+       }`);
    };
    scenery=new T.Mesh(geo,paint);stage.add(scenery);
    const shadows=new T.PlaneGeometry(1,1);shadows.rotateX(-Math.PI/2);
@@ -7127,6 +7319,15 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
  }
  const shadowPoint=new T.Vector3(),shadowTransform=new T.Matrix4();
  function updateStageArt(){
+   if(passage){
+     const t=S.gentleMotion?3:age;
+     passage.material.uniforms.elapsed.value=t;
+     const part=set.meter||0;
+     passage.material.uniforms.opening.value=part;
+     passage.position.y=1.7+2.61*part;
+   }
+   if(shafts)shafts.material.uniforms.tick.value=S.gentleMotion?3:age;
+   if(scenery)scenery.material.userData.response.value=S.gentleMotion?0:success||0;
    if(!S.gentleMotion)for(const a of wildlife){
      a.model.getWorldPosition(shadowPoint);
      const delta=a.last==null?0:Math.min(.2,Math.abs(shadowPoint.x-a.last));
@@ -7136,6 +7337,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      if(a.head){
        a.head.rotation.y=.18*Math.sin(1.6*age+a.phase);
        a.head.rotation.x=.04*Math.sin(age*3+a.phase)+.36*(1-walking)*Math.max(0,Math.sin(age*1.31+a.phase));
+       api.followNeck?.(a.model,a.head);
      }
    }
    if(!skyPlane)return;
@@ -7210,14 +7412,18 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    const illustrated=!holyCity&&!['cave','veil','ark','sea','river'].includes(place)&&!(place==='palace'&&S.level.id==='7-3')&&!['soundingsFish','calm','handsAtSunset','darkDays','thirdDay','standFar','nightWarning','egyptReturn','voiceAtGate','quietHand','chains'].includes(kind);
 
    if(illustrated)buildStageArt(place,dark,sea,green);
+   if(S.level.id==='3-4'&&place==='sea'&&kind==='walk')crossing();
+   if(illustrated&&!dark&&['dawn','garden','palace','field','hill'].includes(place)&&!S.gentleMotion)
+     lightVeil(place==='dawn',place==='palace');
    if(!illustrated&&!holyCity&&kind!=='calm'&&kind!=='handsAtSunset'&&kind!=='darkDays'&&kind!=='soundingsFish')oval(-7,5,-12,1.1,1.1,1,0xffebbc);
    if(!illustrated&&dark&&!judgment&&kind!=='darkDays')for(let i=0;i<48;i++)oval((i*13.8%31)-15,3+(i*1.78%8),-14,.055,.055,.055,white);
    if(!illustrated&&!judgment&&place!=='palace')for(let i=-4;i<=4;i++)oval(i*5,-2,-10,6,4+Math.sin(8*i)*1.4,4,kind==='soundingsFish'?0x0e5369:dark?0x433e53:green?0x6f945d:0xc2956c);
    ground=kind==='soundingsFish'?0x12516b:dark?0x685664:green?0x87a855:0xd6a36d;
-   box(0,-2,0,36,3.95,14,sea?0x3587ae:ground);
+   box(0,-2,0,36,3.95,14,passage?0xc4945a:sea?0x3587ae:ground);
    if(place==='ark'&&S.level.id==='1-4')box(-8,-.43,.3,10,.85,4.6,wood);
-   else if(!['surf','rightNet','soundingsFish','riverJoy'].includes(kind))box(0,-.43,.3,29,.85,4.6,sea||place==='palace'?0xbd8556:dark?0x92756d:0xe6be82);
+   else if(!['surf','rightNet','soundingsFish','riverJoy'].includes(kind))box(0,-.43,.3,29,.85,4.6,passage?0xdca66c:sea||place==='palace'?0xbd8556:dark?0x92756d:0xe6be82);
    for(let i=-12;i<=12;i++){
+     if(passage){oval(i,.035,2.06+.18*Math.sin(i*7),.21,.09,.14,i%3?0xb08254:0x91623c);continue;}
      if(sea)box(i,-.05,3.1+(i*7%3)*.3,.87,.05,.08,0x9adcef);
      if(judgment||['surf','rightNet','soundingsFish','riverJoy'].includes(kind))continue;
      if(place==='ark'&&S.level.id==='1-4'&&i>-3)continue;
@@ -7334,7 +7540,12 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
    }
    if(kind==='row'){carried=draw('boat',-6,0,.45);carried.scale.set(1.5,.75,1);carried.children[1].visible=carried.children[2].visible=false;}
    if(kind==='net'){special=group(5,0,2);for(let i=-3;i<=3;i++){box(i*.43,.54,0,.04,1.1,.06,white,special);box(0,.54+i*.17,0,2.6,.038,.05,white,special);}}
-   if(kind==='sling')special=oval(-3,1,0,.16,.16,.16,0x968775);
+   if(kind==='sling'){
+     special=oval(-3,1,0,.16,.16,.16,0x968775);
+     // Keep the helmet and shield aligned with their wearer as he faces David.
+     prop.rotation.order='YXZ';prop.rotation.y=-.87;
+     const giant=cast.get('giant');if(giant)giant.rotation.y=0;
+   }
    if(kind==='lift')special=draw(object==='bed'?'cloth':'bowl',5,0,.36);
    if(kind==='mark')special=group(5,0,.25);
    if(kind==='build')special=group(5,0,.75);
@@ -7641,7 +7852,27 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      success+=dt;
      if(kind==='sling'){
        const t=Math.min(1,success*2);special.position.set(-3+t*8,1+2.5*t+Math.sin(t*Math.PI)*.5,0);
-       prop.rotation.z=-Math.max(0,Math.min(1,(success-.5)*1.75))*1.57;
+       // 1 Samuel 17:49. Fall forward, coming to rest against the shield.
+       const fall=T.MathUtils.smoothstep(success,.5,1.21);
+       special.position.z=-.38*t;
+       special.position.x-=.59*t;
+       special.position.y-=.54*t;
+       special.visible=t<1;
+       prop.rotation.z=0;
+       prop.rotation.y=-.87-.4*fall;
+       prop.rotation.x=fall*1.57;
+       prop.position.y=1.18*fall*fall;
+       if(!S.gentleMotion)for(const side of [-1,1])for(let i=0;i<6;i++){
+         const rank=cast.get('visitorarmy'+side+i);
+         if(!rank)continue;
+         const reaction=T.MathUtils.smoothstep(success,.6+i*.04,1.35);
+         if(side>0){
+           rank.rotation.y=-.92+2.47*reaction;
+           rank.position.x=6.8+i*.75+reaction*1.1;
+         }
+         api.posePerson(rank,{dt,stride:side>0?reaction:0,cheer:side<0&&reaction>.55,
+           expression:side>0?'worry':'listen'});
+       }
      }
      if(kind==='release'&&!set.flight)prop.position.set(-5+success*8,1+Math.sin(success*1.7)*2,-success*1.6);
      if(kind==='rest'&&S.level.id==='1-1'){
@@ -7717,12 +7948,28 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      a.shadow.position.set(a.x,.042+floor,a.m.position.z);
      a.band.position.set(a.x,2.3+a.h+floor,a.m.position.z);
      const replying=set.exchange?.replied&&age-set.exchange.replyAt<1.85&&a.role===set.exchange.replyVoice;
-     api.posePerson(a.m,{dt,stride:Math.abs(movingTogether?incoming:dx),talking:replying||undefined,
+     // A listener follows the speaker, then the action. Never move a player's feet.
+     const other=set.exchange?.replied?people.find(p=>p.role===set.exchange.replyVoice):null;
+     const targetX=other&&other!==a?other.x:set.opponent?.position.x??goal;
+     const attentive=!movingTogether&&!dx&&!S.gentleMotion;
+     const attention=attentive?Math.sign(targetX-a.x)*(.19+.08*Math.sin(age*2+i)):0;
+     api.posePerson(a.m,{dt,turn:attention,stride:Math.abs(movingTogether?incoming:dx),talking:replying||undefined,
        expression:replying?'listen':line.place==='calvary'||line.place==='dark'||(S.level.id==='5-7'&&portrait)?'worry':line.place==='dawn'?'wonder':undefined,
        headPitch:kind==='cross'?.23:replying?-.08:portrait?-.045:0});
+     if(attentive&&portrait&&a.role&&a.arms[1]&&!replying){
+       const reach=Math.sin(Math.min(Math.PI,Math.max(0,(age-i*.16)*2.2)))*portrait;
+       a.arms[1].rotation.x-=reach*Math.min(1,dt*6)*1.02;
+       a.arms[1].rotation.z-=reach*Math.min(1,dt*6)*.64;
+     }
      if(movingTogether||!a.role)a.arms.forEach((arm,j)=>{
        arm.rotation.x=movingTogether?-1.36+(j?.12:0):Math.sin(age*10+j*Math.PI)*.49*Math.abs(dx);
      });
+   }
+   if(passage&&phase&&prop)prop.rotation.z=-.62*(set.meter||0);
+   if(kind==='sling'&&prop&&!S.gentleMotion){
+     prop.rotation.z=.019*Math.sin(age*2.5);
+     const giant=cast.get('giant');
+     if(giant)api.posePerson(giant,{dt,turn:-.26,headPitch:.19,expression:'worry'});
    }
    if(kind==='meet'&&!special){
      const [adam,eve]=people;
@@ -7833,7 +8080,9 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        const center=x+(speaker.position.x-x)*weight;
        camera.left=-w*size;camera.right=w*size;camera.top=h*size;camera.bottom=-h*size;
        camera.updateProjectionMatrix();
-       camera.position.set(center,8-1.42*weight,25);camera.lookAt(center,2.45-1.42*weight,0);
+       // Reverse the angle when the answer comes from the opposite side.
+       const side=Math.sign(mid-speaker.position.x)||1;
+       camera.position.set(center+side*weight*5,8-3.56*weight,25);camera.lookAt(center+side*.41*weight,2.45-1.27*weight,0);
        drawShot(renderer);return;
      }
    }
@@ -7843,6 +8092,13 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
      camera.left*=zoom;camera.right*=zoom;camera.top*=zoom;camera.bottom*=zoom;camera.updateProjectionMatrix();
      const center=x+(set.opponent.position.x-x)*close;
      camera.position.set(center,8-close,25);camera.lookAt(center,2.45-close,0);drawShot(renderer);return;
+   }
+   if(kind==='sling'&&success&&!S.gentleMotion&&aspect>1.2&&aspect<2.2){
+     // Track the stone only after the timing challenge has been won.
+     const pan=T.MathUtils.smoothstep(success,0,.54),ease=Math.sin(Math.min(1,success/1.4)*Math.PI);
+     const size=1-.45*ease,aim=(-3+8*pan)*ease;
+     camera.left=-w*size;camera.right=w*size;camera.top=h*size;camera.bottom=-h*size;camera.updateProjectionMatrix();
+     camera.position.set(aim,8-3*ease,25);camera.lookAt(aim,2.45+.24*ease,0);drawShot(renderer);return;
    }
    const tremor=!S.gentleMotion&&set.shake!=null?Math.max(0,1-(age-set.shake))*Math.sin(age*38)*.22:0;
    // A short opening portrait before the children move. Preserve the
@@ -7857,13 +8113,15 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
        lead*=Math.max(0,1-(age-set.pullFrom)/.38);
      }
      const span=Math.max(...people.map(a=>Math.abs(a.x-mid)));
-     const zoom=1-lead*Math.max(0,1-Math.max(5.72,span+1.6)/w);
+     const zoom=1-lead*Math.max(0,1-Math.max(4.52,span+1.42)/w);
      camera.left*=zoom;camera.right*=zoom;camera.top*=zoom;camera.bottom*=zoom;
      camera.updateProjectionMatrix();
    }
-   const focus=x+(mid-x)*lead,drift=lead*1.95;
-   camera.position.set(focus+tremor+drift,8+y-2.49*lead,25);
-   camera.lookAt(focus,2.45+y-1.07*lead,0);drawShot(renderer);
+   // Open on the empty tomb itself before revealing the witnesses.
+   const reveal=S.level.id==='7-5'&&line.place==='dawn'&&(line.object==='linen'||line.object==='stone');
+   const focus=x+((reveal?5:mid)-x)*lead,drift=lead*(reveal?-2.8:3.67);
+   camera.position.set(focus+tremor+drift,8+y-4.17*lead,25);
+   camera.lookAt(focus,2.45+y-(reveal?.38:1.07)*lead,0);drawShot(renderer);
  }
  next();
  return {tick,render,get roles(){return people.map(a=>a.role||null);},get line(){return line;},get index(){return index;},get progress(){return {heard:set.camp?.filter(h=>h.heard).length,lampNotes:set.echoes,teamLeaps:set.leaps,harmonies:set.hymn?.echoes,ropeEnds:set.ends?.slice(),splashes:set.splashes,notes:set.notes,arrived:people.filter(a=>a.landed).length,meter:set.meter,roleCount:people.length,lead:people[0].p.slot,turn:set.turn,goal,phase,shift,step,x:people[0].x,success};}};

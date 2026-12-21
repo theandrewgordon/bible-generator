@@ -452,7 +452,12 @@ const LEVEL = {
     function role(p){
       b.cast?.end();b.lead=p;queen.visible=false;
       if(p)b.cast=api.storyCast([{name:'Esther',model:queen},...attendants],{
-        assign:(i,party)=>i?party.filter(q=>q!==b.lead)[i-1]:b.lead,pose:i=>({talking:!i&&['plot','question','verdict'].includes(b.phase)})
+        assign:(i,party)=>i?party.filter(q=>q!==b.lead)[i-1]:b.lead,pose:i=>({
+          talking:!i&&['plot','question','verdict'].includes(b.phase)&&b.age<2.7,
+          expression:b.phase==='verdict'?'worry':i?'listen':b.phase==='question'?'worry':'calm',
+          turn:b.phase==='verdict'?.36:b.phase==='plead'||b.phase==='question'?-.2:0,
+          headPitch:b.phase==='question'?.11:0
+        })
       });
     }
     function act(phase,line,ref){
@@ -608,8 +613,19 @@ const LEVEL = {
         horse.position.set(x,0,-27.65);mord.position.set(x,1.24,-27.65);
         haman.position.set(x+2.05,0,-27.65);haman.rotation.y=u<1?1.57:-.65;
       }
-      api.posePerson(haman,{dt,talking:b.phase==='threat',stride:horse.visible&&b.age<3.6?.8:0,headPitch:b.phase==='verdict'?.48:0});
-      api.posePerson(king,{dt,talking:['invite','plead','accuse'].includes(b.phase)});
+      // Esther 7:6. Act out Haman's fear without moving the interaction target.
+      const afraid=b.phase==='verdict',still=SQ.state.gentleMotion;
+      const startle=afraid&&!still?Math.sin(Math.PI*Math.min(1,b.age/.6)):0;
+      const shake=afraid&&!still?.028*Math.sin(23*b.age)*Math.max(0,1-b.age/2.4):0;
+      api.posePerson(haman,{dt,talking:b.phase==='threat'&&b.age<3.3,
+        stride:horse.visible&&b.age<3.6?.8:0,expression:afraid?'worry':'calm',
+        turn:afraid?(b.age<.68?.3:-.36):0,headPitch:afraid?.38-.57*startle:0,
+        grip:afraid?[[ -.16,.74,.41],[.15,.83,.42]]:undefined});
+      haman.rotation.z=shake-.13*startle;
+      if(afraid)haman.position.z=-27.65-.26*startle;
+      api.posePerson(king,{dt,talking:['invite','plead','accuse'].includes(b.phase)&&b.age<2.5,
+        expression:afraid?'worry':b.phase==='question'?'wonder':'listen',
+        turn:afraid?.29:-.12,headPitch:afraid?-.1:0});
     };
     b.begin=()=>{b.lead=E.court.lead;act('enter','Esther invited the king and Haman to a banquet. Meet them by the throne.','Esther 5:4');};
   },
