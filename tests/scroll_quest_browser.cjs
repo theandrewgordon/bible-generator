@@ -103,7 +103,11 @@ const root=path.resolve(__dirname,'..');
   await frame.click('#files-open');await pickFile(3);
   assert.equal(await frame.locator('a.level.locked').count(),0);
   assert.equal(await frame.evaluate(()=>Object.keys(SQSave.read().levels).length),0);
-  await frame.click('#files-open');await pickFile(1);
+  // Returning to an existing file must bypass the count and character questions.
+  await frame.click('#files-open');
+  await frame.locator('#sq-files[open] .pick').first().click();
+  await frame.waitForFunction(()=>window.SQSave?.slot===1&&window.SQFiles&&!SQFiles.active);
+  assert.deepEqual(await frame.evaluate(()=>SQSave.party()),[0]);
   assert.equal(await frame.evaluate(()=>SQSave.read().levels['1-1'].stars),2);
   console.log('PASS three separate files, including original progress');
   // Exercise the real browser download and both Ark entries inside the account frame.

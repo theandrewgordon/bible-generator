@@ -145,7 +145,7 @@ const LEVEL = {
       api.refreshHUD();
     };
     api.interact({x:-7,z:-15,r:2.5,priority:22,label:'Play as Queen Esther',
-      available:()=>!c.lead&&!api.taskDone('court'),
+      available:()=>!c.lead&&!api.taskDone('court')&&(!LEVEL.liveOpening||api.taskDone('warn')),
       can:()=>api.taskDone('gather')||'Gather the people for the fast first.',
       use(p){
         if(c.lead)return;
@@ -188,7 +188,7 @@ const LEVEL = {
 
     // --- the city: houses, Mordecai at the king's gate, the people to gather ---
     [[-12, 28, 4], [10, 30, 4], [-15, 8, 4], [14, 10, 3.5], [-6, 22, 3], [6, 20, 3], [-9, 0, 3.5], [8, 0, 3]].forEach(([x, z, w]) => api.box({ x, z, w, d: w, h: 3, color: 0xd2bd92 }));
-    const mord = person(0x1e3a8a, 0x57534e, 1, { age: 'elder', beard: true }); mord.position.set(ESTHER.MORDECAI[0] + 1.6, 0, ESTHER.MORDECAI[1] - 1.4); api.add(mord);
+    const mord = person(0x1e3a8a, 0x57534e, 1, { age: 'elder', beard: true }); mord.position.set(ESTHER.MORDECAI[0] + 1.6, 0, ESTHER.MORDECAI[1] - 1.4); api.add(mord);ESTHER.gateMord=mord;
     const ring = new T.Mesh(new T.RingGeometry(3.1, 3.4, 30), new T.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.5, side: T.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(ESTHER.MORDECAI[0], 0.06, ESTHER.MORDECAI[1]); api.add(ring);
     [[-16, 24], [15, 26], [-17, 2], [17, 5], [3, 31]].forEach(([x, z], i) => {
@@ -639,6 +639,7 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    ESTHER.plot?.update(dt);
     ESTHER.court.update(dt);
     ESTHER.feast.tick(dt);
     if (ESTHER.satchel.got && !api.taskDone('letters')) {
@@ -672,6 +673,9 @@ const LEVEL = {
   },
 
   objective(api) {
+    const plot=ESTHER.plot;
+    if(plot?.step===0)return [plot.x,api.terrain(plot.x,plot.z-4)+1.5,plot.z-4];
+    if(plot?.step===1)return [-7,1.5,-15];
     const ps = api.activePlayers();
     if (!ps.length) return null;
     const c = ps[0].pos;
@@ -708,3 +712,65 @@ const LEVEL = {
     }
   }
 };
+
+// The warning crosses the city on the playable route. Splitting up is optional.
+if(window.SQJourney&&!LEVEL.excursion){
+  LEVEL.liveOpening=true;
+  LEVEL.startMessage='As Mordecai, listen near the officers at the gate.';
+  LEVEL.tasks.unshift({id:'warn',icon:'📜',label:'Listen at the gate and warn Esther',total:1});
+  LEVEL.tasks[1].lockedUntil='warn';
+  const build=LEVEL.build;
+  LEVEL.build=function(api){
+    build.call(this,api);
+    const T=api.THREE,[x,z]=LEVEL.spawn;
+    const plot=ESTHER.plot={step:0,x,z};
+    const gateZ=z-4;
+    const guard=(d)=>{
+      const m=api.storyPerson(d<0?0x33516a:0x60415c,0xd2a04b,1.08,{register:false,beard:true});
+      m.position.set(x+d*1.54,api.terrain(x+d*1.54,gateZ),gateZ);
+      m.rotation.y=-d*1.1;api.add(m);return m;
+    };
+    const officers=[guard(-1),guard(1)];
+    const queen=ESTHER.esther.mesh;
+    const clerk=api.storyPerson(0x2b6573,0xffd789,1,{beard:true,register:false});
+    clerk.position.set(3,api.terrain(3,15),15);api.add(clerk);
+    const ledger=new T.Group();
+    for(const d of [-1,1]){
+      const page=new T.Mesh(new T.BoxGeometry(.48,.064,.68),api.mat(0xffe4ae));
+      page.position.x=d*.245;page.rotation.z=d*.17;ledger.add(page);
+    }
+    ledger.position.set(3,1.05,15.61);ledger.rotation.x=.5;api.add(ledger);
+    const use=(a,b,step,label,fn)=>api.interact({x:a,z:b,r:2.75,priority:45,label,
+      available:()=>plot.step===step,use(p){
+        if(plot.step!==step)return;
+        this.remove();plot.step++;fn(p);
+      }});
+    use(x,gateZ,0,'Listen to Bigthan and Teresh',()=>{
+      plot.at=api.time;
+      api.narrate('Bigthan and Teresh planned to kill the king! Mordecai heard them. Cross the courtyards and warn Queen Esther.','Esther 2:21–22');
+    });
+    use(-7,-15,1,'Warn Queen Esther',()=>{
+      plot.cast?.end();
+      api.narrate('Esther warned the king in Mordecai’s name. The plot was investigated and both men were put to death. The record was kept in the royal chronicles.','Esther 2:22–23');
+      officers.forEach(m=>m.visible=false);
+      ESTHER.gateMord.visible=true;
+      plot.at=api.time;api.task('warn');
+    });
+    plot.update=dt=>{
+      if(plot.step===0){
+        for(let i=0;i<2;i++)api.posePerson(officers[i],{dt,talking:(Math.floor(api.time)%2)===i,headPitch:.16,expression:'worry'});
+      }else if(plot.step===1){
+        officers.forEach((m,i)=>m.rotation.y=(i?1:-1)*Math.min(1,api.time-plot.at));
+        api.posePerson(queen,{dt,headPitch:-.09,expression:'worry'});
+      }else if(plot.step===2&&api.time-plot.at>8){
+        plot.step++;
+        api.narrate('Later, Mordecai refused to bow to Haman. Haman wanted all the Jews killed. Esther asked them to fast for three days before she went to the king.','Esther 3–4');
+      }
+      api.posePerson(clerk,{dt,headPitch:.36,expression:'listen'});
+    };
+  };
+  LEVEL.onPlay=api=>{
+    ESTHER.gateMord.visible=false;
+    ESTHER.plot.cast=api.storyCast([{name:'Mordecai',robe:0x21416d,scarf:0xdbb978,look:{beard:true,age:'elder'}}],{allowSwap:true});
+  };
+}

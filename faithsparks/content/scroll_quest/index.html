@@ -598,7 +598,7 @@
       function spokenRef(r) { return r.replace(/(\d+):(\d+)[–-](\d+)/, '$1, verses $2 to $3').replace(/(\d+):(\d+)/, '$1, verse $2'); }
       let section=0,pageWorld=new URLSearchParams(location.search).get('journal')==='7'?7:Number((last||next||levels[0]).dataset.id.split('-')[0]);
       const sections=['Gameplay','Controllers','Sound and music','Graphics','Bible and learning','Accessibility','Family saves'];
-      const groups=['timer records order challenge','split touchSize touchOpacity','sound musicVolume effectsVolume voiceVolume','tilt outfit','reader speak','gentle bigtext','backup'];
+      const groups=['party timer records order challenge','party split touchSize touchOpacity','sound musicVolume effectsVolume voiceVolume','tilt outfit','reader speak','gentle bigtext','backup'];
       function tabs(host,labels,active,select){
         host.innerHTML='';
         labels.forEach((label,j)=>{
@@ -739,6 +739,13 @@
         if(window.SQ&& !SETS.some(st=>st.k==='touchSize')){
           DEF.touchSize='standard';DEF.touchOpacity='60';
           SETS.push({k:'touchSize',label:'Touch buttons',vals:['small','standard','large'],names:{small:'Small',standard:'Standard',large:'Large'}},{k:'touchOpacity',label:'Button background',vals:['35','60','85'],names:{35:'35%',60:'60%',85:'85%'}});
+        }
+        if(window.SQFiles){
+          const party=document.createElement('button');
+          party.className='nav';party.dataset.key='party';
+          party.textContent='Change players and characters · File '+SQSave.slot;
+          party.onclick=()=>SQFiles.editTeam();
+          box.appendChild(party);
         }
         SETS.forEach(function (st) {
           if(st.k==='order'&&window.SQSave?.slot===2)return;

@@ -158,6 +158,21 @@ const LEVEL = {
     throneLight.userData.sqRay={position:{x:0,y:16,z:-40},height:15,bottomRadius:4,opacity:.09};
     const glow = new T.PointLight(0xfff4c2, 1.2, 40, 1.2); glow.position.set(0, 6, -40); api.add(glow);
 
+    // The city appears beyond the open gate. No part of it blocks the river.
+    const city=LIFE.city=new T.Group();city.position.set(0,15,-49);api.add(city);
+    const walls=new T.BoxGeometry(1,1,1),tiles=[0xffe6a6,0xfbf4df,0x6cc0b8,0x9879b5,0xe4a742].map(c=>api.mat(c));
+    function facet(x,y,z,w,h,d,i){
+      const m=new T.Mesh(walls,tiles[i]);m.position.set(x,y,z);m.scale.set(w,h,d);city.add(m);
+    }
+    for(let j=-6;j<=6;j++){
+      if(!j)continue;
+      const h=4+Math.abs(j)%3*1.58;
+      facet(j*2.8,h/2,0,2.72,h,3,1);
+      facet(j*2.8,h,.1,2.83,.36,3.2,4);
+      for(let k=0;k<4;k++)facet(j*2.8,.36+k*.48,1.56,2.8,.42,.19,k+1);
+      for(let k=-1;k<=1;k++)facet(j*2.8+k*.83,h-.69,1.58,.31,.94,.19,0);
+    }
+    api.scenery(city);
     // --- fragments ---
     // 1: the Fisherman nets one from the river
     api.fragment({ x: 0, z: 30, y: 0.2, net: true });
@@ -194,6 +209,14 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    if(!LIFE.descent&&api.activePlayers().some(p=>p.pos.z<2)){
+      LIFE.descent=.001;
+      api.narrate('John saw the holy city, New Jerusalem, coming down from God out of heaven.','Revelation 21:2');
+    }
+    if(LIFE.descent){
+      const u=Math.min(1,LIFE.descent+=dt/5);
+      LIFE.city.position.y=SQ.state.gentleMotion?0:15*(1-u*u*(3-2*u));
+    }
     LIFE.marks.forEach((m) => {
       if (m.seen) return;
       if (m.name === 'boat') { m.x = LIFE.boat.pos.x; m.z = LIFE.boat.pos.z; }   // (you have to be in the boat)

@@ -65,11 +65,8 @@
   const options=()=>Array.from(dialog.querySelectorAll('button'));
   const pads=()=>Array.from(navigator.getGamepads?.()||[]).slice(0,4);
   const available=()=>pads().flatMap((g,i)=>g?.connected?['gp'+i]:[]);
-  const fileKey=number=>'scrollquest.progress.v1'+(number===1?'':'.file'+number)+'.party';
-  function preference(number){
-    try{const p=JSON.parse(localStorage.getItem(fileKey(number)));if(Array.isArray(p)&&p.length>0&&p.length<=4)return p;}catch{}
-    return [];
-  }
+  const preference=number=>save.party(number);
+  let editing=false;
   function node(tag,parent,text,cls){
     const el=document.createElement(tag);el.textContent=text||'';el.className=cls||'';parent.append(el);return el;
   }
@@ -95,7 +92,7 @@
       const last=Array.from(document.querySelectorAll('a.level')).find(a=>a.dataset.id===data.last);
       const b=pick('File '+k,data.damaged?'Needs recovery':rows.length?rows.length+(rows.length===1?' chapter':' chapters')+'  ·  ★ '+rows.reduce((sum,r)=>sum+(r.stars||0),0):'New adventure',k,colors[k-1],()=>{
         slot=k;roster=SQ.startingRoles(data);roles=preference(k);n=roles.length||1;
-        if(!allowCancel&&roles.length&&new Set(roles).size===n&&roles.every(r=>Number.isInteger(r)&&roster[r])){
+        if(roles.length&&new Set(roles).size===n&&roles.every(r=>Number.isInteger(r)&&roster[r])){
           review();dialog.querySelector('.go').click();
         }else count();
       });
@@ -127,11 +124,11 @@
       const party=preference(k);
       if(party.length)node('small',b,party.length===1?'1 player':party.length+' players');
     }
-    notice.textContent='Each file has its own chapters, treasures and arcade rewards.';
+    notice.textContent='Your team stays with each file. Change players in Family settings.';
     options()[save.slot-1].focus();
   }
   function count(){
-    step='count';render('How many players?',files);
+    step='count';render('How many players?',editing?()=>dialog.close():files);
     for(let k=1;k<=4;k++)pick(k===1?'Solo':k+' players','',k,colors[k-1],()=>{
       n=k;roles=roles.slice(0,n);choose(0);
     });
@@ -170,9 +167,9 @@
         const dev=devices[i];
         b.querySelector('.seal').textContent=i+1;
         const label=b.querySelector('small')||node('small',b);
-        label.textContent=dev==='kb1'?'WASD / Touch':dev==='kb2'?'Arrow keys':dev.startsWith('gp')?'Controller '+(+dev.slice(2)+1):'Join in lobby';
+        label.textContent=dev==='kb1'?'WASD / Touch':dev==='kb2'?'Arrow keys':dev.startsWith('gp')?'Controller '+(+dev.slice(2)+1):'Press A to join';
       });
-      notice.textContent=devices.some(d=>d.startsWith('waiting'))?'Press a button on another controller to connect it, or join in the chapter lobby.':'Select a traveler above to change their controls.';
+      notice.textContent=devices.some(d=>d.startsWith('waiting'))?'Press a button on another controller to connect it, or press A to join during play.':'Select a traveler above to change their controls.';
     }
     labels();
     const go=node('button',dialog,'To the islands  ›','go');dialog.insertBefore(go,dialog.querySelector('footer'));
@@ -193,20 +190,25 @@
         notice.textContent='This browser blocked save selection. Allow site storage or continue with File '+save.slot+'.';
         go.textContent='Continue with File '+save.slot;go.onclick=()=>dialog.close();return;
       }
-      try{localStorage.setItem(fileKey(slot),JSON.stringify(roles));}catch{}
+      try{save.rememberParty(slot,roles);}catch{}
       if(save.slot!==slot){history.replaceState(null,'','#home');location.reload();return;}
       dialog.close();update();SQMenu.showHome();
     };
     go.focus();
   }
-  function update(){open.hidden=false;open.textContent='File '+save.slot+' · Change file or players';}
+  function update(){open.hidden=false;open.textContent='File '+save.slot+' · Change file';}
   let allowCancel=false;
-  function show(event){allowCancel=!!event;lead=null;dialog.showModal();files();}
+  function show(event){editing=false;allowCancel=!!event;lead=null;dialog.showModal();files();}
   function move(d){
     const buttons=options(),i=buttons.indexOf(document.activeElement);
     buttons[(i+d+buttons.length)%buttons.length]?.focus();
   }
-  window.SQFiles={get active(){return dialog.open;},pad(i,s,old){
+  window.SQFiles={editTeam(){
+    editing=true;slot=save.slot;lead=null;
+    roster=SQ.startingRoles(save.filePreview(slot));
+    roles=preference(slot).filter(r=>roster[r]);n=roles.length||1;
+    dialog.showModal();count();
+  },get active(){return dialog.open;},pad(i,s,old){
     if(step==='review'&&s.a&&!old.a&&devices.some(d=>d.startsWith('waiting'))&&!devices.includes('gp'+i)){review();return;}
     if(s.a&&!old.a){if(step==='file')lead='gp'+i;document.activeElement?.click();}
     else if(s.back&&!old.back)back?.();

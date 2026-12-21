@@ -420,7 +420,14 @@ const LEVEL = {
       if (!api.taskDone('altar')) api.toast('All seven crystals shine!',1800);
     }
     // the rainbow fades in during the finale, when God sets it in the cloud
-    if (RAIN.rainbowShown) RAIN.rainbow.children.forEach((a) => { a.material.opacity = Math.min(0.85, a.material.opacity + dt * 0.4); });
+    if(RAIN.rainbowShown){
+      RAIN.reveal=(RAIN.reveal||0)+dt;
+      RAIN.rainbow.children.forEach((a,i)=>{
+        const t=SQ.state.gentleMotion?1:Math.min(1,Math.max(0,(RAIN.reveal-i*.08)/1.84));
+        a.material.opacity=.87*t*t*(3-2*t);
+        a.scale.setScalar(.96+.04*t);
+      });
+    }
     LEVEL._poses(api, dt);
   },
 

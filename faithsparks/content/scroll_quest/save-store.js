@@ -14,6 +14,17 @@
     const store=root.SQSave=lib.createStore(storage,{slot,demo,
       native:slot===1?root.SQDesktop:null,onStatus:status=>root.dispatchEvent(new root.CustomEvent('sq-save-status',{detail:status}))});
     store.sessionKey=(k,n=slot)=>tabKey(k)+(n===1?'':'.'+n);
+    // Keep the established per-file preference key. Only the roles are permanent.
+    const partyKey=n=>'scrollquest.progress.v1'+(n===1?'':'.file'+n)+'.party';
+    store.party=(n=slot)=>{
+      if(!demo)try{
+        const a=JSON.parse(storage.getItem(partyKey(n)));
+        if(Array.isArray(a)&&a.length>=1&&a.length<=4&&new Set(a).size===a.length&&
+          a.every(i=>Number.isInteger(i)&&i>=0&&i<5))return a;
+      }catch{}
+      return [];
+    };
+    store.rememberParty=(n,roles)=>storage.setItem(partyKey(n),JSON.stringify(roles));
     store.filePreview=n=>lib.createStore(storage,{slot:n}).preview();
     store.choose=n=>{root.sessionStorage.setItem(tabKey('file'),String(lib.slotNumber(n)));};
     store.active=active;

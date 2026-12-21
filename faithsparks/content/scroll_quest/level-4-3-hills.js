@@ -501,6 +501,7 @@ const LEVEL = {
     HILLS.run.update(dt);
     HILLS.flockUpdate();
     HILLS.brook.update();
+    LEVEL.duelTick(api,dt);
     HILLS.music?.update();
   },
 
@@ -591,6 +592,59 @@ const LEVEL = {
         :{yaw:.15,height:10,back:17,focus:[0,1,-25],pull:.18});
   },
 
+  fieldEvent(api,when,done){
+    if(when!=='stones')return false;
+    const T=api.THREE,giant=HILLS.giant;
+    const duel=HILLS.duel={age:0,done,stage:'aim'};
+    api.narrate('David trusted the LORD. Go to the front of the camp. Use Action when the sling glows gold.','1 Samuel 17:45–49');
+    const tag=duel.sign=new T.Mesh(new T.TorusGeometry(.85,.075,6,28),new T.MeshBasicMaterial({color:0xffcc40}));
+    tag.position.set(1,api.terrain(1,-25)+.17,-25);tag.rotation.x=Math.PI/2;api.add(tag);
+    duel.ranks=[];
+    for(const d of [-1,1])for(let i=0;i<3;i++){
+      const m=api.storyPerson(0x90452c,0x69463b,1,{register:false,beard:true});
+      m.position.set(1+d*(3+i*1.54),api.terrain(1,-33-i),-33-i);api.add(m);duel.ranks.push(m);
+    }
+    duel.use=api.interact({x:1,z:-25,r:3,priority:35,label:'Release David’s sling',
+      use(p){
+        if(duel.stage!=='aim')return;
+        if(!duel.ready&&duel.attempts!==2){
+          duel.attempts=(duel.attempts||0)+1;
+          api.toast('Wait for gold, then use Action!',1400);return;
+        }
+        duel.stage='flight';duel.age=0;duel.use.remove();tag.visible=false;
+        duel.from=(HILLS.runner?.pos||p.pos).clone();duel.from.y+=1.45;
+        HILLS.flight.visible=true;
+        duel.to=giant.position.clone();duel.to.y+=3.45;
+      }});
+    return true;
+  },
+  duelTick(api,dt){
+    const duel=HILLS.duel;
+    if(!duel||duel.stage==='done')return;
+    const t=duel.age+=dt,g=HILLS.giant,stone=HILLS.flight,quiet=SQ.state.gentleMotion;
+    if(duel.stage==='aim'){
+      duel.ready=quiet||duel.attempts===2||Math.cos(t*3.7)>.08;
+      duel.sign.material.color.setHex(duel.ready?0xffd237:0x66666b);
+      duel.sign.scale.setScalar(duel.ready?1.25:.86);
+      return;
+    }
+    const f=Math.min(1,t/.63),drop=Math.min(1,Math.max(0,(t-.63)/.92));
+    stone.position.lerpVectors(duel.from,duel.to,f);stone.position.y+=Math.sin(f*Math.PI)*.93;
+    stone.visible=f<1;
+    g.rotation.set(quiet?0:drop*drop*1.53,0,0,'YXZ');
+    if(f===1&&!duel.hit){
+      duel.hit=true;api.sfx('land');
+      api.narrate('The stone struck Goliath. He fell face down. David killed him and cut off his head with Goliath’s sword. The Philistines fled.','1 Samuel 17:49–51');
+    }
+    if(t>1.43)duel.ranks.forEach((m,i)=>{
+      const side=i<3?-1:1;
+      m.rotation.y=side*2.14;
+      m.position.x+=side*dt*4;m.position.z-=dt*2;
+      m.position.y=api.terrain(m.position.x,m.position.z);api.posePerson(m,{dt,stride:1,expression:'worry'});
+    });
+    if(t>3.6){duel.stage='done';duel.ranks.forEach(m=>m.visible=false);duel.done();}
+  },
+  isComplete(api){return api.taskDone('stones')&&(!window.SQJourney||LEVEL.excursion||HILLS.duel?.stage==='done');},
   afterEpisode(api){
     HILLS.giant.visible=false;
     HILLS.errand?.end();HILLS.errand=null;
@@ -612,6 +666,7 @@ const LEVEL = {
       return near(HILLS.sheep.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 1.5, f.pos.z])) || null;
     }
     if (!api.taskDone('food')) return near(HILLS.food.filter((it) => !it.delivered && !it.holder).map((it) => [it.x, it.y + 1, it.z])) || null;
+    if(HILLS.duel?.stage==='aim')return [1,api.terrain(1,-25)+1,-25];
     return near(HILLS.stones.filter((s) => !s.got).map((s) => [s.x, 1.5, s.z])) || null;
   },
 

@@ -356,7 +356,9 @@ const LEVEL = {
     const dawn=RISEN.dawn;
     dawn.group.visible=true;
     dawn.linen.emissive.setRGB(.21*light,.17*light,.104*light);
-    dawn.glow.intensity=light*1.85;
+    const gleam=gentle?1:Math.min(1,Math.max(0,light));
+    dawn.glow.color.setHex(0xffac67).lerp(dawn.sky.color,gleam*.66);
+    dawn.glow.intensity=light*(1.85+.29*(1-gleam));
     dawn.sky.intensity=light*.58;
     dawn.gold.opacity=.052*light;
     dawn.motes.visible=!gentle&&SQ.state.quality<3;

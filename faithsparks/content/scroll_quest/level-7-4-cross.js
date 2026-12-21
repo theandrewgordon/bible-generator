@@ -129,6 +129,17 @@ const LEVEL = {
     api.camZone({minX:-17,maxX:17,minZ:-5,maxZ:10,yaw:.25,height:11,back:17,focus:[0,-.4,4],pull:.2});
     api.camZone({minX:-17,maxX:17,minZ:29,maxZ:44,yaw:.15,height:10,back:17,focus:[0,4,31],pull:.2});
 
+    if(LEVEL.liveOpening){
+      for(const [x,z] of CROSS.SPOTS){
+        const y=api.terrain(x,z);
+        crossLantern(api,x+1.3,y,z);
+        const pole=new T.Mesh(new T.CylinderGeometry(.071,.102,1.63,6),api.mat(0x503a2b));
+        pole.position.set(x+1.3,y+.8,z);api.add(pole);
+        const glass=new T.Mesh(new T.BoxGeometry(.34,.46,.34),new T.MeshBasicMaterial({color:0xffcf70}));
+        glass.position.set(x+1.3,y+1.8,z);api.add(glass);api.addGlow(glass,0xffb454,1.46,.37);
+      }
+      return;
+    }
     // lanterns to light along the way
     CROSS.SPOTS.forEach(([x, z], i) => {
       const y = api.terrain(x, z);
@@ -217,7 +228,7 @@ const LEVEL = {
         api.music(false);                                                // quiet
         CROSS.cross.visible = true;
         api.story([
-          { scene:'garden', art: '🙏', title: 'In the garden, before the soldiers came', text: 'And he went a little further, and fell on his face, and prayed, saying, O my Father, if it be possible, let this cup pass from me: nevertheless not as I will, but as thou wilt.', ref: 'Matthew 26:39', connection:{passage:'Matthew 26:47–27:26',text:'Jesus was betrayed, arrested and condemned to death. He had done no sin.'} },
+          ...(!LEVEL.liveOpening?[{ scene:'garden', art: '🙏', title: 'In the garden, before the soldiers came', text: 'And he went a little further, and fell on his face, and prayed, saying, O my Father, if it be possible, let this cup pass from me: nevertheless not as I will, but as thou wilt.', ref: 'Matthew 26:39', connection:{passage:'Matthew 26:47–27:26',text:'Jesus was betrayed, arrested and condemned to death. He had done no sin.'} }]:[]),
           { scene:'cross', art: '✝️', title: 'The cross', text: 'And he bearing his cross went forth into a place called the place of a skull, which is called in the Hebrew Golgotha: Where they crucified him, and two other with him, on either side one, and Jesus in the midst.', ref: 'John 19:17–18' },
           { scene:'cross', art: '💛', title: 'Jesus forgave', text: 'Then said Jesus, Father, forgive them; for they know not what they do.', ref: 'Luke 23:34' },
           { scene:'cross', art: '❓', title: 'Why did Jesus die?', text: 'Jesus never sinned. We have all sinned, and sin separates us from God. Jesus took the punishment for our sins in our place. He really died on the cross. His body was buried in a tomb.' },
@@ -317,4 +328,173 @@ function crossTableaux(api) {
   const threshold=new T.Mesh(new T.BoxGeometry(7.6,.42,1.5),stone);
   threshold.position.set(.35,.01,2.22);burial.add(threshold);
   const disc=new T.Mesh(new T.CylinderGeometry(1.65,1.65,.5,24),api.texMat(0xb1a38d,'stone'));disc.rotation.x=Math.PI/2;disc.position.set(0,1.85,2.38);api.scenery(burial);burial.add(disc);CROSS.stone=disc;burial.visible=false;CROSS.burial=burial;
+}
+
+// The chapter uses the same free camera, terrain, jumping and party as the rest
+// of the campaign. The path compresses distances and time, never the outcome.
+if(window.SQJourney&&!LEVEL.excursion){
+  LEVEL.liveOpening=true;
+  LEVEL.startMessage='Follow Jesus across the Kidron brook. Jump across the stones.';
+  LEVEL.tasks=[
+    {id:'watch',label:'Join Jesus among the olives',total:1,icon:'🌙'},
+    {id:'trial',label:'Find Peter by the courtyard fire',total:1,icon:'🔥',lockedUntil:'watch'},
+    {id:'carry',label:'As Simon, carry the cross behind Jesus',total:1,icon:'✝',lockedUntil:'trial'}
+  ];
+  LEVEL.finale.message='Jump onto the Bible together to witness what happened at Golgotha.';
+  const build=LEVEL.build;
+  LEVEL.build=function(api){
+    build.call(this,api);
+    const T=api.THREE;
+    // Keep the party close enough to see faces and who bears the wood.
+    // Camera zones retain free look and the shared-camera zoom for siblings.
+    api.camZone({minX:-14,maxX:14,minZ:-11,maxZ:-5,yaw:-.54,height:5.4,back:10.8,focus:[1,0,-6],pull:.29});
+    api.camZone({minX:-14,maxX:14,minZ:-20,maxZ:-11,yaw:.39,height:6.5,back:12,focus:[0,2,-17],pull:.2});
+    Object.assign(CROSS.gardenView,{yaw:-.47,height:6.35,back:12.8,pull:.12});
+    const state=CROSS.road={stage:0,elapsed:0};
+    const actor=(name,x,z,robe,scarf)=>{
+      const m=api.storyPerson(robe,scarf,1.12,{witness:name,register:false,beard:true,skin:0xab6743});
+      m.name=name;m.position.set(x,api.terrain(x,z),z);api.add(m);return m;
+    };
+    const jesus=state.jesus=actor('Jesus',.7,35,0xf9eacb,0xdfbe91);
+    const sleepers=[-1,1].map(d=>actor('Disciple',d*3,-4,0x6e675c,0xad9678));
+    const judas=actor('Judas',10,-10,0x89574a,0x5e4849);
+    const guards=[-1,1].map((d,i)=>{
+      const m=actor('Guard',10,-10,0x4b555e,0x894632);
+      const staff=new T.Mesh(new T.CylinderGeometry(.048,.064,2.52,7),api.texMat(0x5a3b29,'wood'));
+      staff.position.set(d*.65,1.24,0);m.add(staff);
+      const flame=new T.Mesh(new T.SphereGeometry(.146,7,5),new T.MeshBasicMaterial({color:0xffbc48}));
+      flame.position.set(d*.65,2.52,0);flame.scale.y=1.85;m.add(flame);
+      return m;
+    });
+    const peter=actor('Peter',-2,-15,0x387280,0xe0c898);
+    const governor=actor('Pilate',-3.7,-21,0x8b3146,0xe5c77b);
+    governor.visible=false;governor.rotation.y=1.12;
+    const court=new T.Group();
+    const masonry=(x,y,z,w,h,depth,c)=>{
+      const m=new T.Mesh(new T.BoxGeometry(w,h,depth),api.texMat(c,'stone'));
+      m.position.set(x,y,z);court.add(m);
+    };
+    for(const d of [-1,1]){
+      const x=d*6.8;
+      for(let j=0;j<4;j++)masonry(x,2.32+j*.63,-23,5.2,.61,.89,j%2?0xaa8e76:0xbb9874);
+      for(let k=0;k<3;k++){
+        const X=x+d*(k-1)*2.23;
+        masonry(X,3.69,-22.46,.42,3.42,.47,0xeee0be);
+        masonry(X,5.31,-22.46,.71,.26,.72,0xffcc78);
+      }
+      masonry(x,5.64,-22.78,5.72,.45,1.55,0x9a6553);
+      masonry(x,4.38,-22.48,4,.29,.2,0x743142);
+      for(let k=0;k<3;k++)masonry(x,2.11+k*.21,-21.8-k*.4,4.41,.21,1.1,0xceaf91);
+    }
+    api.scenery(court);
+    const fire=new T.Group();fire.position.set(-3.45,api.terrain(-3.45,-15),-15);api.add(fire);
+    for(let j=0;j<9;j++){
+      const coal=new T.Mesh(new T.DodecahedronGeometry(.22,0),api.mat(0x614942));
+      coal.position.set(.61*Math.sin(j*.7),.1,.61*Math.cos(j*.7));fire.add(coal);
+    }
+    const glow=new T.PointLight(0xff993b,1.7,6);glow.position.y=.87;fire.add(glow);
+    for(let j=-1;j<=1;j++){
+      const flame=new T.Mesh(new T.ConeGeometry(.24,.85,7),new T.MeshBasicMaterial({color:j?0xff932a:0xffdf64}));
+      flame.position.set(j*.25,.46-.11*Math.abs(j),0);fire.add(flame);
+    }
+    const beam=state.beam=new T.Group(),wood=api.texMat(0xab7140,'wood');
+    for(const [w,h,z] of [[.29,4.45,0],[2.86,.28,-.95]]){
+      const piece=new T.Mesh(new T.BoxGeometry(w,.23,h),wood);
+      piece.position.z=z;piece.castShadow=true;beam.add(piece);
+    }
+    api.add(beam);
+    for(const m of [judas,...guards,peter,fire,beam])m.visible=false;
+    CROSS.friends.forEach(m=>m.visible=false);
+    const at=(x,z,label,stage,fn)=>api.interact({x,z,r:3,priority:35,label,
+      available:()=>state.stage===stage,use(p){
+        if(state.stage!==stage)return;
+        this.remove();state.stage++;state.elapsed=0;fn(p);
+      }});
+    at(1,-6,'Keep watch with Jesus',0,()=>{
+      api.task('watch');
+      jesus.position.set(1,api.terrain(1,-6),-6);
+      for(const m of [judas,...guards])m.visible=true;
+      api.narrate('Jesus prayed that his Father’s will be done. The disciples fell asleep. Judas led an armed crowd into the garden.','Matthew 26:36–49');
+    });
+    at(-2,-15,'Join Peter by the fire',2,()=>{
+      api.task('trial');
+      api.narrate('Peter denied knowing Jesus three times. A rooster crowed. Peter remembered Jesus’ words and wept bitterly.','Luke 22:54–62');
+    });
+    at(2,-21,'Take up the cross as Simon',4,p=>{
+      state.lead=p;
+      state.cast=api.storyCast([{name:'Simon of Cyrene',robe:0x44657e,scarf:0xe2bc79}],{
+        assign(i,party){if(!party.includes(state.lead))state.lead=party[0];return state.lead;},
+        pose:()=>({grip:[[.19,1.29,.39],[.54,1.16,.19]],expression:'worry',headPitch:.18})
+      });
+      api.narrate('Soldiers forced Simon of Cyrene to carry the cross behind Jesus. The other players walk as witnesses in our game.','Luke 23:26–27');
+    });
+    state.tick=dt=>{
+      const ps=api.players().filter(p=>!p.bubble);
+      if(!ps.length)return;
+      state.elapsed+=dt;
+      const t=state.elapsed,front=Math.min(...ps.map(p=>p.pos.z)),s=state.stage;
+      const move=(m,x,z)=>{
+        const d=Math.hypot(m.position.x-x,m.position.z-z);
+        if(d>.04)m.rotation.y=Math.atan2(x-m.position.x,z-m.position.z);
+        m.position.set(x,api.terrain(x,z),z);
+        api.posePerson(m,{dt,stride:d>.005?1:0,expression:'worry'});
+      };
+      sleepers.forEach((m,i)=>{
+        m.visible=s<2;
+        if(!m.visible)return;
+        const slumber=s===1?Math.max(0,1-(t-2)*.4):Math.min(1,Math.max(0,(8-front)*.125));
+        m.rotation.z=(i?1:-1)*slumber*1.33;
+        m.position.y=api.terrain(m.position.x,m.position.z)+.28*slumber;
+        api.posePerson(m,{dt,headPitch:.36*slumber,expression:'worry'});
+      });
+      if(s===0){
+        const z=Math.max(-6,Math.min(jesus.position.z,Math.max(front-4,jesus.position.z-dt*9)));
+        move(jesus,Math.abs(z-4)<3?Math.cos((z-4)*1.96)*.8:1,z);
+        if(Math.abs(z-4)<3)jesus.position.y=api.groundAt(jesus.position.x,z);
+        if(z===-6){jesus.rotation.y=1.93;api.posePerson(jesus,{dt,headPitch:.42,expression:'worry'});}
+      }else if(s===1){
+        const u=Math.min(1,t/3);
+        jesus.rotation.y=1.55;api.posePerson(jesus,{dt,headPitch:.35*(1-u),expression:'worry'});
+        move(judas,9-7.22*u,-9+3*u);
+        guards.forEach((m,i)=>move(m,10-6.7*u,-11+4*u+i*2));
+        if(t>5.5){
+          state.stage=2;peter.visible=fire.visible=true;
+          api.narrate('Judas betrayed Jesus with a kiss. Jesus stopped the sword and healed the wounded ear. The guards arrested him. Peter followed at a distance.','Matthew 26:48–56 · Luke 22:50–54');
+        }
+      }else if(s<=4){
+        judas.visible=false;
+        governor.visible=s>=3;
+        if(governor.visible)api.posePerson(governor,{dt,talking:t>3.6,headPitch:-.06,expression:'worry'});
+        const z=Math.max(-22,jesus.position.z-dt*3.5);
+        move(jesus,2,z);
+        guards.forEach((m,i)=>move(m,i?3.45:.55,z+.45));
+        glow.intensity=SQ.state.gentleMotion?1.7:1.76+.16*Math.sin(t*8);
+        api.posePerson(peter,{dt,headPitch:s===3?.48:.1,expression:'worry'});
+        if(s===3&&t>5&&z<=-21){
+          state.stage=4;beam.visible=true;
+          beam.position.set(2.55,api.terrain(2,-22)+1.29,-22);beam.rotation.x=.48;
+          CROSS.horizon.visible=true;
+          api.narrate('Pilate handed Jesus over to be crucified. The soldiers beat him and mocked him. Jesus went out carrying his cross.','Matthew 27:26–31 · John 19:17');
+        }
+      }else if(s===5){
+        const p=ps.includes(state.lead)?state.lead:ps[0];
+        const z=Math.max(-35,Math.min(jesus.position.z,Math.max(p.pos.z-3.75,jesus.position.z-dt*8)));
+        move(jesus,1.85*Math.sin((z+22)*.45),z);
+        guards.forEach((m,i)=>move(m,jesus.position.x+(i?1.65:-1.65),z-.4));
+        beam.position.copy(p.pos);beam.position.y+=1.28;
+        beam.rotation.set(-.51,p.facing+.32,.14,'YXZ');beam.translateX(.51);
+        governor.visible=false;
+        if(Math.hypot(p.pos.x,p.pos.z+33)<4.6&&z<=-30){
+          state.stage=6;state.cast.end();beam.visible=false;
+          for(const m of [jesus,...guards])m.visible=false;
+          CROSS.friends.forEach(m=>m.visible=true);api.task('carry');
+        }
+      }
+    };
+  };
+  LEVEL.update=(api,dt)=>CROSS.road.tick(dt);
+  LEVEL.objective=api=>{
+    const [x,z]=[[1,-6],[1,-6],[-2,-15],[-2,-15],[2,-21],[0,-33],[0,-33]][CROSS.road.stage];
+    return [x,api.terrain(x,z)+1,z];
+  };
 }

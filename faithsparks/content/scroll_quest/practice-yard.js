@@ -1523,11 +1523,13 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         const colors={shield:0x487ec4,helmet:0xe5b562,breastplate:0x659aa1,belt:0x94522f,sandals:0x61ba86};
         const model=mesh(new T.TorusGeometry(.42,.14,8,16),colors[piece],x,1.15,z);
         actions.push((dt,t)=>model.rotation.y=t);
-        spot(x,z,()=>locks.every(l=>l.on)?title:'Jump on the two gold pads',p=>{
+        const stand=spot(x,z,()=>locks.every(l=>l.on)?(piece==='helmet'?'Put on the helmet':title):'Jump on the two gold pads',p=>{
           if(!locks.every(l=>l.on)){api.toast('Jump onto both gold pads beside the stand.',2200);return;}
           SQ.outing.equip(p,piece);api.sfx('pickup');
-          api.toast(state.wind?'Jump twice to dash through the hoops on the left!':title,state.wind?3100:1900);
+          api.toast(piece==='helmet'?(state.shortcutOpen?'Helmet on · Blocks one hit':'Helmet on! Break the glowing block ahead.'):
+            state.wind?'Jump twice to dash through the hoops on the left!':title,state.wind?3100:1900);
         });
+        stand.available=p=>!p.armor[piece];
       }
       // Three lanterns mark the hidden door. Finding the room never grants a game.
       // One proposal at a time. Anyone can agree from anywhere in the hall.
@@ -3151,7 +3153,7 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           actions.push((dt,t)=>{motes.position.y=S.gentleMotion?0:.65*Math.sin(t*.7);});
         }
         const piece=['helmet','belt','sandals','shield','breastplate'][number%5];
-        const names={helmet:'Helmet · Break cracks',belt:'Belt · Swing',sandals:'Sandals · Jump twice to dash',shield:'Shield · Slide',breastplate:'Breastplate · Push'};
+        const names={helmet:'Helmet · Blocks one hit',belt:'Belt · Swing',sandals:'Sandals · Jump twice to dash',shield:'Shield · Slide',breastplate:'Breastplate · Push'};
         supply(-5,17,piece,names[piece]);
         if(key==='1-3')windWharf();
         bunting(dir*4,-29,15,6.9);
@@ -3265,14 +3267,35 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           for(const a of [-1,1])box(.18*a,1.27,0,.1,.045,1.7,0x322115,rock.mesh).rotation.y=.45*a;
           const pad=api.spring({x:-5,z:10,power:17});
           pad.platform.on=false;
-          spot(-5,12,heavy?'Push the heavy block':'Break the cracked block',p=>{
+          const marks=[];
+          if(!heavy){
+            // Visible from the approach, including the lower couch camera.
+            for(const [x,y,angle] of [[-.12,.85,-.48],[-.08,.32,.63],[-.06,-.18,-.55],[0,-.73,.36]]){
+              const line=box(x,y,1.27,.12,.74,.045,0xffdb73,rock.mesh);
+              line.rotation.z=angle;line.castShadow=false;marks.push(line);
+            }
+            actions.push((dt,t,team)=>{
+              if(pad.platform.on)return;
+              const ready=team.some(p=>p.armor.helmet);
+              for(const m of marks)m.material.emissive.setHex(ready?0xff8b20:0).multiplyScalar(S.gentleMotion?.7:.65+.35*Math.sin(t*5));
+            });
+          }
+          const clear=p=>{
+            if(pad.platform.on)return;
             if(!p.armor[piece]){api.toast('Find the equipment on the stand.',1700);return;}
+            state.shortcutOpen=true;
             rock.show(false);if(heavy){
               rock.mesh.position.x-=3.6;rock.mesh.visible=true;
               rock.platform.minX-=3.6;rock.platform.maxX-=3.6;rock.platform.on=true;
             }
             pad.platform.on=true;api.sfx('build');api.puff(-5,1,10,0xc2a078,10);
-          }).available=()=>!pad.platform.on;
+            api.toast('Spring open! Jump on the red pad ahead.',2300);
+          };
+          spot(-5,12,heavy?'Push the heavy block':'Break the cracked block',clear).available=()=>!pad.platform.on;
+          if(!heavy){
+            const smash=spot(-5,16,'Smash the glowing block ahead',clear,3.55);
+            smash.available=p=>!!p.armor.helmet&&!pad.platform.on;
+          }
         }
         const sx=dir*4,sz=-25;
         api.secretPocket({id:'hideaway-'+key,name:l.keepsake,x:sx,y:1,z:sz,w:6,d:5});

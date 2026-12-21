@@ -760,8 +760,9 @@ function seaReturn(api,u){
     const ripple=.23*Math.sin(travel+x*.42)+.16*Math.sin(x*.63-z*.3+u*8);
     const crest=Math.exp(-Math.pow((Math.abs(x)-(9*(1-fold)+14*smooth((u-.6)/.45)))/1.6,2));
     const c=crest*(1-smooth((u-.67)/.33));
-    a.setZ(i,ripple+c*.83);
-    tones.setXYZ(i,.017+c*.38,.115+.12*ripple+c*.58,.24+.21*ripple+c*.54);
+    const spray=c*Math.max(0,Math.sin(z*2.4+x*1.53+u*25));
+    a.setZ(i,ripple+c*.91+spray*.39);
+    tones.setXYZ(i,.017+c*.38+spray*.41,.115+.12*ripple+c*.58+spray*.24,.24+.21*ripple+c*.54+spray*.21);
   }
   a.needsUpdate=tones.needsUpdate=true;
   for(const [i,w] of SEA.walls.entries()){
