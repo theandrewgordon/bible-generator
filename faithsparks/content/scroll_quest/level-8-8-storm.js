@@ -114,7 +114,7 @@ const LEVEL = {
     rail(-5.2, 28, 0.4, 28); rail(5.2, 28, 0.4, 28); rail(0, 42.2, 10.8, 0.4);
     STORM.bow = rail(0, 13.8, 10.8, 0.4);                               // the bow rail (breaks when the ship runs aground)
     api.box({ x: STORM.MAST[0], z: STORM.MAST[1], w: 0.6, d: 0.6, h: 9, y: D, color: 0x5c3d22 });   // the mast
-    const sail = new T.Mesh(new T.PlaneGeometry(7, 5), new T.MeshLambertMaterial({ color: 0xe7e0cc, side: T.DoubleSide })); sail.position.set(0, D + 6, 28.4); api.add(sail); api.fadeScenery(sail,3.5); STORM.sail = sail;
+    const sail = api.squareSail(7,5,0x883c2e); sail.position.set(0, D + 6, 28.4); api.add(sail); api.fadeScenery(sail,3.5); STORM.sail = sail;
     const hull = new T.Mesh(new T.BoxGeometry(10.6, 1.4, 29), api.mat(0x4a2f17)); hull.position.set(0, -1.0, 28); api.add(hull);
     STORM.hull = hull;
     // a slippery, wet deck (the Sandals of Peace stride through)

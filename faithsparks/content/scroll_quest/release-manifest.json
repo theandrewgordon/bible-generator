@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-20T19:03:02.296Z",
-  "sourceSha256": "e483c4c87fbe404b0d35004e080abaf05a13957f13552d8c97f97ff00895784b",
-  "engineSha256": "f2ba40bbe63d1f82b4f22eaf679482f24f20c5e4da9f9851ef903494029eb404",
+  "builtAt": "2026-12-21T11:47:41.654Z",
+  "sourceSha256": "7a68210e9f09e978d08bb824101c843d4897624c85d55c97e506f2b6e8003a23",
+  "engineSha256": "dc202e529aaee65172da34a7b390415a4e322ac06b817b6bbe2f3011f89eb5b6",
   "edition": "full",
   "version": "0.2.1",
   "levels": 61,
@@ -19,12 +19,12 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "527bdf0b615d329ef1684746791aaa101be34c1064f36b70e914996cdaa2015a"
+      "sha256": "4e1b80a06978de665ebfdcc0fd89c3dd2d7cc1fd2ef0b00bbad649421b714a2d"
     },
     {
       "file": "engine.js",
-      "bytes": 1039056,
-      "sha256": "f2ba40bbe63d1f82b4f22eaf679482f24f20c5e4da9f9851ef903494029eb404"
+      "bytes": 1054046,
+      "sha256": "dc202e529aaee65172da34a7b390415a4e322ac06b817b6bbe2f3011f89eb5b6"
     },
     {
       "file": "files.js",
@@ -178,8 +178,8 @@
     },
     {
       "file": "level-5-3-jonah.js",
-      "bytes": 37992,
-      "sha256": "146d64299d3067cfb3aa474945ec95bbb8aa1cdb379a1fac290d4ae21fe8812f"
+      "bytes": 37869,
+      "sha256": "dd322ec0ef844fb90f2f1101a74323687b727d3bd0b5d7bcae349be6e8ba5f1a"
     },
     {
       "file": "level-5-4-isaiah.js",
@@ -333,8 +333,8 @@
     },
     {
       "file": "level-8-8-storm.js",
-      "bytes": 24757,
-      "sha256": "5961218aa382e5aa124ebe0f713c7d5def68463fd153d4cc9ec8f2250307a8b7"
+      "bytes": 24680,
+      "sha256": "05d48a3d74cedfefe366f028bf8a97c502a8789a9708ec1252d5179b553ce166"
     },
     {
       "file": "level-8-9-tree-of-life.js",
@@ -2038,8 +2038,8 @@
     },
     {
       "file": "story-journey.js",
-      "bytes": 453172,
-      "sha256": "6b3f644893abdcadeb7242eba3c674a4f16d9c1ac0fd5236b4d79ebf62a49fc0"
+      "bytes": 473187,
+      "sha256": "826aa1d2f3fcfc5538b4be4368364465ee8f05906c16749e887cd240c6f283d4"
     },
     {
       "file": "three.min.js",

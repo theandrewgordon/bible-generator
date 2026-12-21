@@ -127,7 +127,7 @@ const LEVEL = {
     rail(5.2, sz - 6.5, 0.4, 5); rail(5.2, sz + 6, 0.4, 6);              // a gap on the right side (where the fish comes)
     const hull = LEVEL._hull(api); hull.position.set(sx, 0, sz); api.add(hull); JONAH.hull = hull;   // a boat-shaped hull that rocks in the storm
     const mast = new T.Mesh(new T.CylinderGeometry(0.22, 0.28, 9, 10), api.mat(0x5c3d22)); mast.position.set(sx, D + 4.5, sz - 1); api.add(mast);
-    const sail = new T.Mesh(new T.PlaneGeometry(6.5, 4.5, 6, 4), new T.MeshLambertMaterial({ color: 0xe7e0cc, side: T.DoubleSide, map: api.texMat(0xe7e0cc, 'cloth').map })); sail.position.set(sx, D + 5.6, sz - 0.6); api.add(sail); api.fadeScenery(sail,3.25); JONAH.sail = sail;
+    const sail = api.squareSail(6.5,4.5,0x22677d); sail.position.set(sx, D + 5.6, sz - 0.6); api.add(sail); api.fadeScenery(sail,3.25); JONAH.sail = sail;
     api.mud({ x: -1.5, z: sz + 4, w: 4, d: 3 });                          // a slippery wet deck
     // sailors praying to their gods (Jonah 1:5)
     JONAH.sailors = [[-3.4, sz - 6], [3.2, sz + 3], [-3.6, sz + 6]].map(([x, z], i) => { const m = api.storyPerson([0x57534e, 0x1e3a8a, 0x9a3412][i], 0xd6d3d1, 1, { beard: i !== 1 }); m.position.set(x, D, z); m.rotation.y = [2.2, -1.2, 1.6][i]; api.add(m); return m; });
