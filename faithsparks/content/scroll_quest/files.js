@@ -196,7 +196,11 @@
     };
     go.focus();
   }
-  function update(){open.hidden=false;open.textContent='File '+save.slot+' · Change file';}
+  function update(){
+    const count=preference(save.slot).length;
+    open.hidden=false;
+    open.textContent='File '+save.slot+(count?' · '+count+(count===1?' player':' players'):'')+' · Change file';
+  }
   let allowCancel=false;
   function show(event){editing=false;allowCancel=!!event;lead=null;dialog.showModal();files();}
   function move(d){

@@ -1351,7 +1351,9 @@
     pollGamepads();
     const free=['gp0','gp1','gp2','gp3'].filter(d=>gpNow[padKey(d)]?.on).concat('kb1','kb2');
     const old=sessionStorage.getItem(partyKey('chosen'))?loadSetup():[];
-    const list=old[0]?old:fileParty.map(role=>({role}));
+    // A transient extra join from an older session must not become a saved seat.
+    // Keep live role swaps and handoffs within the team's chosen size.
+    const list=fileParty.map((role,i)=>old[i]||{role});
     const take=d=>{const i=free.indexOf(d);if(i>=0)return free.splice(i,1)[0];};
     const devices=list.map(st=>st&&(st.device==='vpt'?'vpt':take(st.device)));
     latePads=[];
@@ -5203,7 +5205,8 @@
     head.position.fromArray(rest).applyQuaternion(neck.quaternion).add(neck.position);
   }
   function animalMesh(kind, opts) {
-    const a = ANIMALS[kind] || ANIMALS.sheep;
+    const a = kind==='horse'&&opts?.flowers?
+      {...ANIMALS.horse,body:0xd89741,head:0xe2a54e,mane:0xffedc3,legs:0xfff3dc}:ANIMALS[kind] || ANIMALS.sheep;
     const s = a.s;
     const g = new THREE.Group();
     const M = (geo, m, x, y, z, parent) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); (parent || g).add(o); return o; };
@@ -8077,7 +8080,10 @@
     renderLobby();
   }
   function deviceInUse(d) { return S.players.some((p) => p.joined && p.device === d); }
-  function nextFreeSlot() { return S.players.findIndex((p, i) => i > 0 && !p.joined); }
+  function nextFreeSlot() {
+    const limit=fileParty.length||S.players.length;
+    return S.players.findIndex((p,i)=>i>0&&i<limit&&!p.joined);
+  }
 
   // A player whose controller (or phone) went away: the next new controller, phone or keyboard to press A / JUMP / E
   // takes that player over (same character, hearts, equipment and place), instead of adding a new player.
@@ -8162,7 +8168,9 @@
       const d = 'gp' + g;
       if (deviceInUse(d)) continue;
       if(S.phase==='play'&&!(touchUI&&touchUI.gamepad===d)&&!gpPrev[g]?.on){
-        toast(touchUI?'Press A to use the controller.':S.players[0].device==='kb1'?
+        toast(touchUI?'Press A to use the controller.':fileParty.length&&nextFreeSlot()<0?
+          (latePads.length||orphanPlayer()?'A · Reconnect your controller':S.players[0].device==='kb1'?'Start / + · Use this controller as P1':'Change players in Family settings.'):
+          S.players[0].device==='kb1'?
           'Start / + · Keep playing as P1     A · Add a friend':'A · Add a friend     K · P1 back to free WASD keys',4800);
       }
       const addFriend=S.phase==='lobby'&&gpPressed(g,2);
@@ -8185,7 +8193,7 @@
         if (!gpPressed(g,0)&&!addFriend)continue;
         const i=nextFreeSlot();
         if(i>0)joinSlot(i,d);
-        else toast('All four players are already here.',2200);
+        else toast(fileParty.length&&fileParty.length<4?'Change players in Family settings.':'All four players are already here.',2200);
       }
     }
   }
@@ -18634,8 +18642,8 @@
     function housePet(cat){
       const root=new THREE.Group(),tail=new THREE.Group();
       root.name=cat?'journal-cat':'journal-dog';
-      const fur=mat(cat?0xdf8138:0xb96834),cream=mat(0xffedcf),dark=mat(cat?0x994222:0x542e23);
-      const eye=glossy(0x211821),pink=mat(0xed9382);
+      const fur=mat(cat?0xf8fbff:0xb96834),cream=mat(cat?0xffffff:0xffedcf),dark=mat(cat?0xd5dfea:0x542e23);
+      const eye=glossy(cat?0x124658:0x211821),pink=mat(0xed9382);
       function oval(parent,m,x,y,z,w,h,d){
         const a=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),m);
         a.position.set(x,y,z);a.scale.set(w,h,d);parent.add(a);return a;
@@ -18678,13 +18686,13 @@
     }
     function friend(n){
       if(n===flowers){
-        const horse=animalMesh('horse'),head=horse.getObjectByName('head');
-        horse.name='journal-flowers';horse.scale.multiplyScalar(.68);
+        const horse=animalMesh('horse',{flowers:true}),head=horse.getObjectByName('head');
+        horse.name='journal-flowers';horse.scale.multiplyScalar(.60);
         const crown=new THREE.Group();
         for(let i=-2;i<=2;i++){
-          const a=i*.39,x=.298*Math.sin(a),z=.298*Math.cos(a),y=.163-.014*i*i;
+          const a=i*.42,x=.277*Math.sin(a),z=.254*Math.cos(a),y=.238-.013*i*i;
           for(let j=0;j<=5;j++){
-            const t=j*Math.PI*2/5,petal=new THREE.Mesh(new THREE.SphereGeometry(j?.036:.031,7,5),mat(j?(i%2?0xff75aa:0xfff4db):0xffbe27));
+            const t=j*Math.PI*2/5,petal=new THREE.Mesh(new THREE.SphereGeometry(j?.036:.031,7,5),mat(j?(i%2?0xb982ed:0xff81ae):0xffdf75));
             petal.position.set(x+(j?.043*Math.cos(t):0),y+(j?.043*Math.sin(t):0),z+(j?0:.025));
             crown.add(petal);
           }
