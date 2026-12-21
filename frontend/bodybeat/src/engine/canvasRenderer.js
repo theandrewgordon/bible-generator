@@ -1,3 +1,5 @@
+import { reachTiming } from "./movement.js";
+
 export function drawMirroredVideo(ctx, video, w, h, beatPulse, theme, isFrozen = false) {
   ctx.save();
   ctx.translate(w, 0);
@@ -188,15 +190,28 @@ function limbSymbol(c,limb,x,y,size,ink){
 
 export function drawTarget(ctx,t,x,y,time,style="crystal",calm=false){
   const progress=Math.min(1,Math.max(0,(time-t.spawnTime)/Math.max(.001,t.hitTime-t.spawnTime)));
-  const r=t.radius,color=t.color,ready=progress>=.78;
+  const r=t.radius,color=t.color,timing=reachTiming(t,time);
+  const ready=!!timing, accent=timing==="PERFECT!"?"#ffdf58":"#ffffff";
   const size=calm?1:Math.min(1,.5+progress*3);
   ctx.save();ctx.translate(x,y);ctx.scale(size,size);
-  ctx.globalAlpha=progress>.52?1:.73;
-  const radius=r+(1-progress)*Math.min(80,r*1.34);
+  ctx.globalAlpha=ready||progress>.52?1:.85;
+  const radius=r*1.14+(calm?0:(1-progress)*Math.min(80,r*1.2));
   ctx.lineJoin="round";
   ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);
-  ctx.lineWidth=r*.112;ctx.strokeStyle="#110935ae";ctx.stroke();
-  ctx.lineWidth=r*.065;ctx.strokeStyle=ready?"#ffffff":color;ctx.stroke();
+  ctx.lineWidth=r*.18;ctx.strokeStyle="#110935";ctx.stroke();
+  ctx.lineWidth=r*(ready?.105:.065);ctx.strokeStyle=ready?accent:color;ctx.stroke();
+  // Four inward pointers mark a live target even without color or animation.
+  if(ready){
+    ctx.save();
+    for(let i=0;i<4;i++){
+      ctx.rotate(Math.PI/2);
+      ctx.beginPath();ctx.moveTo(0,-radius+r*.12);
+      ctx.lineTo(-r*.18,-radius-r*.2);ctx.lineTo(r*.18,-radius-r*.2);ctx.closePath();
+      ctx.strokeStyle="#110935";ctx.lineWidth=r*.09;ctx.stroke();
+      ctx.fillStyle=accent;ctx.fill();
+    }
+    ctx.restore();
+  }
   const metal=ctx.createLinearGradient(0,-r,0,r);
   for(const [u,shade] of [[0,"#ffffff"],[.29,color],[.66,color],[1,"#231048"]])metal.addColorStop(u,shade);
   if(style==="star")drawStar(ctx,0,0,5,r*.96,r*.69);
@@ -208,13 +223,41 @@ export function drawTarget(ctx,t,x,y,time,style="crystal",calm=false){
   const core=ctx.createLinearGradient(0,-r*.66,0,r*.66);
   core.addColorStop(0,"#433578");core.addColorStop(.56,"#151039");core.addColorStop(1,"#252052");
   disk(ctx,0,0,r*.626,core);
-  limbSymbol(ctx,t.limbId,0,-r*.1,r*.38,"#fff");
+  limbSymbol(ctx,t.limbId,0,-r*.125,r*.425,"#fff");
   const side=t.limbId.startsWith("left")?"L":"R";
-  disk(ctx,0,r*.57,r*.26,"#151334");
-  disk(ctx,0,r*.57,r*.218,ready?"#fff":color);
+  disk(ctx,0,r*.64,r*.334,"#151334");
+  disk(ctx,0,r*.64,r*.283,ready?accent:color);
   ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillStyle="#130e36";ctx.font="bold "+Math.round(r*.32)+"px sans-serif";
-  ctx.fillText(side,0,r*.58);
+  ctx.fillStyle="#130e36";ctx.font="bold "+Math.round(r*.42)+"px sans-serif";
+  ctx.fillText(side,0,r*.66);
+  ctx.restore();
+}
+
+export function drawFeedback(ctx,ft,w,h,split,placed=[]){
+  const lane=split?w/2:w, left=split?ft.playerIdx*lane:0;
+  const font=Math.max(13,Math.min(36,Math.round(Math.min(h*.045,lane*.076))));
+  const gap=Math.min(lane*.025,font*.45);
+  ctx.save();
+  ctx.font="900 "+font+"px sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  const width=Math.min(lane-2*gap,ctx.measureText(ft.text).width+font*1.3);
+  const edge=width/2+gap;
+  const x=Math.max(left+edge,Math.min(left+lane-edge,ft.x));
+  // Hits from a two-hand reach can arrive on adjacent camera frames.
+  const base=Math.max(font,Math.min(h-font,ft.y-font*1.5));
+  let y=base;
+  for(let row=0;row<=placed.length;row++){
+    const options=row?[base-row*font*1.85,base+row*font*1.85]:[base];
+    const open=options.find(cy=>cy>=font && cy<=h-font &&
+      !placed.some(p=>Math.abs(x-p.x)<(width+p.width)/2+gap && Math.abs(cy-p.y)<font*1.75));
+    if(open!==undefined){y=open;break;}
+  }
+  placed.push({x,y,width});
+  ctx.globalAlpha=ft.alpha;
+  ctx.beginPath();ctx.roundRect(x-width/2,y-font*.79,width,font*1.58,font*.79);
+  ctx.fillStyle="#110c31ed";ctx.fill();
+  ctx.strokeStyle=ft.color;ctx.lineWidth=Math.max(1,font*.07);ctx.stroke();
+  ctx.fillStyle=ft.color;ctx.fillText(ft.text,x,y+font*.035,Math.max(1,width-font));
   ctx.restore();
 }
 

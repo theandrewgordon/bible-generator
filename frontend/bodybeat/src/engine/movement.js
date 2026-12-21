@@ -47,16 +47,26 @@ export function targetFor(body, limb, x, y, lane, split, level, w, h) {
     y:clamp(y,Math.max(.13,size/h),.93), radius:size, scale};
 }
 
+export function reachTiming(t, now) {
+  const delta = Math.abs(now-t.hitTime);
+  if (delta > t.window) return null;
+  return delta < t.window*.42 ? "PERFECT!" : "GREAT!";
+}
+
 // A reach must travel into the circle. Holding after arrival is fine.
-export function judge(t, limb, now, w, h) {
-  if (!limb?.visible) return null;
+export function judge(t, limb, now, w, h, sample) {
+  // Repainting a held frame must not move an early reach into the hit window.
+  if (!limb?.visible || !Number.isFinite(limb.x) || !Number.isFinite(limb.y)) return null;
+  if (sample != null) {
+    if (!Number.isFinite(sample) || sample <= t.lastSample) return null;
+    if (sample - t.lastSample > 175) t.outside = false;
+    t.lastSample = sample;
+  }
   const distance = Math.hypot(limb.x-t.x*w,limb.y-t.y*h);
   const range = t.radius * 1.52;
   if (distance > range) t.outside = true;
   if (distance > range || !t.outside) return null;
-  const delta = Math.abs(now-t.hitTime);
-  if (delta > t.window) return null;
-  return delta < t.window*.42 ? "PERFECT!" : "GREAT!";
+  return reachTiming(t, now);
 }
 export function gateCharge(value, seconds, raised) {
   return clamp(value+Math.min(.1,seconds)*(raised ? 1 : -1.5),0,1);

@@ -31,7 +31,7 @@ import { speakCoach } from "../audio/voiceCoach";
 import { createGuidedChart, MOVE_CUES, moveForMode, moveTargets, replayTip } from "./guidedRoutine";
 import { countPlaytestEvent } from "../storage/playtestStats";
 import {moveHelp,stage,hostLine,worlds,prompts} from "./adventure.js";
-import { playCoachCue,loadHost,stopCoachCue } from "../audio/guidedVoice";
+import { playCoachCue,loadHost,stopCoachCue,endCoachRound,preloadCoachCues } from "../audio/guidedVoice";
 import { GameClock } from "./GameClock";
 import { AdaptivePlayerTracker } from "./AdaptivePlayerTracker";
 import { ChallengeScheduler } from "./ChallengeScheduler";
@@ -44,7 +44,7 @@ import {
   drawLaserLine,
   drawPowerGate,
   drawTracePath,
-  drawTarget,limbCursor,
+  drawTarget,limbCursor,drawFeedback,
   drawCoachSilhouette
 } from "./canvasRenderer";
 import { recordHighScore, saveRoutine } from "../storage/routineStorage";
@@ -342,6 +342,7 @@ export function useVolcanoEngine({
     g.floatingTexts.push({
       x,
       y,
+      playerIdx,
       text: `${prefix}${gold?"★ ×2 ":""}${text} +${total}`,
       color,
       alpha: 1,
@@ -1149,6 +1150,7 @@ export function useVolcanoEngine({
       g.songMap=saved?.shared?.confidence>=80?saved.shared:null;
     } else g.songMap=null;
     g.guidedChart = settingsRef.current.activeRoutine?.guidedMoves || choreography(g.songMap,settingsRef.current) || createGuidedChart(settingsRef.current);
+    preloadCoachCues(g.guidedChart,settingsRef.current,!!g.songMap);
     g.trackingPauses = 0;
     g.identityAmbiguous=false;
     g.misses = 0;
@@ -1427,7 +1429,7 @@ export function useVolcanoEngine({
     const topScore = Math.max(...activePlayers.map((p) => p.score));
     if (!settingsRef.current.practice) setHighScoreInfo(recordHighScore(settingsRef.current, topScore));
     setPodiumResults(activePlayers);
-    stopCoachCue();
+    endCoachRound();
     setScreen("podium");
   }, [onRoutineSaved, ytPlayerRef]);
 
@@ -1617,7 +1619,7 @@ export function useVolcanoEngine({
   ]);
 
   const quitToLobby = useCallback(() => {
-    stopCoachCue();
+    endCoachRound();
     const g = gameRef.current;
     g.fit?.(false);
     g.fit=null;
@@ -2357,14 +2359,14 @@ export function useVolcanoEngine({
               g.targets.splice(i, 1);
               softenCombo(t.playerIdx);
               if (!isContinuousPlaylist && !settingsRef.current.noFail) {
-                g.floatingTexts.push({ x: tx, y: ty, text: "ALMOST!", color: "#94a3b8", alpha: 1, vy: -1.2 });
+                g.floatingTexts.push({ x: tx, y: ty, playerIdx:t.playerIdx, text: "ALMOST!", color: "#dbeafe", alpha: 1, vy: -1.2 });
               }
               continue;
             }
 
             const limb = p.smoothedLandmarks[t.limbId];
-            if (limb?.visible && Math.abs(visualNow-t.hitTime)<t.window) t.observed=true;
-            const timingLabel=judge(t,limb,visualNow,w,h);
+            if (limb?.visible && p.lastSample!==t.lastSample && Math.abs(visualNow-t.hitTime)<t.window) t.observed=true;
+            const timingLabel=judge(t,limb,visualNow,w,h,p.lastSample);
             if (!g.identityAmbiguous && timingLabel) {
               recordAttempt(p,true);
               const isPerfect=timingLabel==="PERFECT!";
@@ -2473,6 +2475,7 @@ export function useVolcanoEngine({
           ctx.restore();
         }
 
+        const feedbackPositions=[];
         for (let i = g.floatingTexts.length - 1; i >= 0; i--) {
           const ft = g.floatingTexts[i];
           if (!paused) {
@@ -2481,6 +2484,10 @@ export function useVolcanoEngine({
           }
           if (ft.alpha <= 0) {
             g.floatingTexts.splice(i, 1);
+            continue;
+          }
+          if (!scenic && ft.playerIdx != null) {
+            drawFeedback(ctx,ft,w,h,g.effectivePlayers===2,feedbackPositions);
             continue;
           }
           ctx.save();

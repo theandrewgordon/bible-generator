@@ -1,11 +1,11 @@
-import { MOVE_CUES } from "../engine/guidedRoutine";
-import { speakCoach } from "./voiceCoach";
+import { MOVE_CUES, moveForMode } from "../engine/guidedRoutine.js";
+import { speakCoach } from "./voiceCoach.js";
 
 const clips = new Map();
 let loading;
 
-export async function bodyBeatCsrf() {
-  const response = await fetch("/labs/voice/session");
+export async function bodyBeatCsrf(signal) {
+  const response = await fetch("/labs/voice/session",{signal});
   if (!response.ok || !response.headers.get("Content-Type")?.includes("application/json")) {
     throw new Error("Sign in to Faith Sparks Labs and try again.");
   }
@@ -13,22 +13,18 @@ export async function bodyBeatCsrf() {
   return csrf;
 }
 
-export function preloadCoachCues() {
-  if (loading) return loading;
-  loading = bodyBeatCsrf().then(async (csrf) => {
-    await Promise.allSettled([...Object.values(MOVE_CUES), ...["You've got it!", "One more time together!", "Here comes the chorus!"].map(text=>({text}))].map(async ({ text }) => {
-      if (clips.has(text)) return;
-      const response = await fetch("/labs/voice/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
-        body: JSON.stringify({ game: "bodybeat", text })
-      });
-      if (response.ok && response.headers.get("Content-Type")?.includes("audio/mpeg")) {
-        clips.set(text, new Audio(URL.createObjectURL(await response.blob())));
-      }
-    }));
-  }).catch(() => {}).finally(() => { loading = null; });
-  return loading;
+// Only send built-in phrases for the current round. Never send chart data.
+export function preloadCoachCues(chart,settings,mapped=false) {
+  const {voiceCoach,isRecording,remix,gameMode,practice,style,activeRoutine,duration,bpm}=settings;
+  if(!voiceCoach || isRecording || remix?.flight || !chart)return;
+  const lines=Object.values(chart).map(move=>MOVE_CUES[moveForMode(move,gameMode)]?.text);
+  lines.push("You've got it!");
+  if(!mapped && !practice && !activeRoutine && style==="dance"){
+    const beats=duration*bpm/60;
+    if(beats>44)lines.push("Here comes the chorus!");
+    if(beats>140)lines.push("One more time together!");
+  }
+  return loadHost(lines);
 }
 
 export function playCoachCue(text) {
@@ -43,30 +39,54 @@ export function playCoachCue(text) {
   clip.play().catch(() => {if(current===clip)speakCoach(text);});
 }
 
+// Dance and adventure share a single queue, including in-flight phrases.
 const pending=new Set();
-export async function loadHost(lines){
-  const wanted=[...new Set(lines)].filter(line=>!clips.has(line)&&!pending.has(line));
-  if(!wanted.length)return;
-  wanted.forEach(line=>pending.add(line));
-  try{
-    const csrf=await bodyBeatCsrf();
-    const queue=[...wanted];
-    const fetchNext=async()=>{
-      while(queue.length){
-        const text=queue.shift();
-        const response=await fetch("/labs/voice/tts",{
-          method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
-          body:JSON.stringify({game:"bodybeat",text})
-        });
-        if(!response.ok)return;
-        if(response.headers.get("Content-Type")?.includes("audio/mpeg"))
-          clips.set(text,new Audio(URL.createObjectURL(await response.blob())));
-      }
-    };
-    await Promise.allSettled([fetchNext(),fetchNext()]);
-  }catch{/* Browser speech stays available. */}
-  finally{wanted.forEach(line=>pending.delete(line));}
+let retryAfter=0;
+export function loadHost(lines){
+  if(globalThis.navigator?.onLine===false || Date.now()<retryAfter)return Promise.resolve();
+  for(const text of lines){
+    if(typeof text==="string" && text && !clips.has(text))pending.add(text);
+  }
+  if(!pending.size)return Promise.resolve();
+  if(!loading)loading=drainCues();
+  return loading;
 }
+
+async function drainCues(){
+  try{
+    const csrf=await bodyBeatCsrf(AbortSignal.timeout(5000));
+    if(!csrf)throw new Error("Missing voice session");
+    while(pending.size){
+      const text=pending.values().next().value;
+      const response=await fetch("/labs/voice/tts",{
+        method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
+        body:JSON.stringify({game:"bodybeat",text}),signal:AbortSignal.timeout(8000)
+      });
+      if(!response.ok || !response.headers.get("Content-Type")?.includes("audio/mpeg")){
+        // Stop the entire batch on a parental restriction or exhausted budget.
+        const seconds=Number(response.headers.get("Retry-After"));
+        retryAfter=Date.now()+1000*Math.max(seconds||0,[401,403,429].includes(response.status)?300:30);
+        break;
+      }
+      const blob=await response.blob();
+      if(!blob.size)throw new Error("Empty voice clip");
+      clips.set(text,new Audio(URL.createObjectURL(blob)));
+      pending.delete(text);
+    }
+  }catch{
+    // Browser speech stays available while the service recovers.
+    retryAfter=Date.now()+30000;
+  }finally{
+    pending.clear();
+    loading=null;
+  }
+}
+// Let the active request finish and cache its result, but skip unused lines.
+export function endCoachRound(){
+  pending.clear();
+  stopCoachCue();
+}
+
 let current=null;
 export function stopCoachCue(){
   current?.pause();

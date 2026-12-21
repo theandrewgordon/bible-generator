@@ -12,7 +12,6 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import { useVolcanoEngine } from "./engine/useVolcanoEngine";
 import { PRACTICE_SETTINGS } from "./engine/guidedRoutine";
 import { youtubeHelp } from "./engine/playerHelp";
-import { preloadCoachCues } from "./audio/guidedVoice";
 import { countPlaytestEvent } from "./storage/playtestStats";
 import { HudOverlay } from "./components/HudOverlay";
 import { LobbyOverlay } from "./components/LobbyOverlay";
@@ -89,10 +88,6 @@ export default function App() {
       voiceCoach: prefs.voiceCoach !== undefined ? prefs.voiceCoach : false
     };
   });
-
-  useEffect(() => {
-    if (settings.voiceCoach) preloadCoachCues();
-  }, [settings.voiceCoach]);
 
   const [hasReturningPlaylist, setHasReturningPlaylist] = useState(() => {
     const prefs = loadSavedPrefs();
