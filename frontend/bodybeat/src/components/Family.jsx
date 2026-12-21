@@ -12,6 +12,7 @@ import {useState,useEffect,useRef} from "react";
 import {characters} from "./Coach";
 import {modes,teams} from "../engine/phrases";
 import {day,week,dailyTheme} from "../storage/family";
+import {dailyDance} from "../engine/dailyDance.js";
 import {askCoach} from "./ParentTools";
 import {SAMPLE_TRACKS} from "../constants/sampleTracks";
 
@@ -58,15 +59,13 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
   const select=(id,attr)=> <button key={id} aria-pressed={s[attr]===id} onClick={()=>patch({[attr]:id})}>
     {attr==="style"?modes[id][0]:teams[id]}</button>;
   const daily=async()=>{
+    if(busy||family.dailyDay===day())return;
     setBusy(true);
     try {
-      let routine=family.dailyDay===day()?family.routine:null;
-      if(!routine) {
-        const data=await askCoach({action:"routine",description:dailyTheme()+". Easy 60 second, one player, standing exercise. Alternate sides. Day "+day()});
-        routine=data.routine;
-        change({...family,routine,dailyDay:day()});
-      }
-      note("Ready! "+routine.name);
+      const result=await dailyDance(askCoach);
+      change(current=>({...current,...result}));
+      const first=result.routine.moves[0]==="reach_right"?"right":"left";
+      note("Reach "+first+" first. Watch for the same four moves again!");
     } catch {note("AI unavailable. Play today's built-in challenge instead.");}
     finally {setBusy(false);}
   };

@@ -37,6 +37,8 @@ export function readMenu(frame,anchors,lane){
     if(ready.length)return {move:ready.length===2?"pair":"pick",owner:ready[0].cx,bodies:ready.map(p=>measure(p.lm,w,h))};
     if(people.length&&people.every(p=>menuPose(p.lm)==="down"))return {move:"down"};
     if(people.some(p=>menuPose(p.lm)==="back"))return {move:"back"};
+    if(people.length===1&&["left","right"].includes(menuPose(people[0].lm)))
+      return {move:"wait",hint:"Raise your other hand too"};
     if(people.length===1&&!measure(people[0].lm,w,h,true))
       return {move:"wait",hint:framingCue([people[0].lm],[null],false,false)};
     return {move:people.length?"wait":"missing"};
@@ -48,7 +50,9 @@ export function readMenu(frame,anchors,lane){
   if(!candidates.length)return {move:"missing"};
   if(anchors.length===2&&people.length<2)return {move:"missing"};
   const {lm,cx}=candidates[0];
-  return {move:menuPose(lm),owner:cx};
+  const move=menuPose(lm);
+  if(move==="missing")return {move,owner:cx,hint:framingCue([lm],[null],false,true)};
+  return {move,owner:cx};
 }
 
 // Use camera time, never display frames. One movement advances one card.
@@ -72,4 +76,18 @@ export function holdMenu(state,input,ms,joining=false){
   if(pct===100)state.locked=true;
   state.view={move,pct,hint:input.hint,locked:!!state.locked};
   return state.view;
+}
+
+// Keep the silhouette and words in sync, including during the release latch.
+export function menuPrompt({move,hint,locked},joining){
+  if(move==="apart")return ["down","Stand farther apart"];
+  if(move==="missing")return [null,hint||"Step into view"];
+  if(locked)return ["down","Lower both hands"];
+  if(hint)return [hint==="Raise your other hand too"?"pick":null,hint];
+  if(move==="back")return ["back",joining?"Hold to turn camera off":"Hold to go back"];
+  if(move==="pair")return ["pick","Two players! Hold still"];
+  if(move==="pick")return ["pick",joining?"Hold to join":"Hold to choose"];
+  if(move==="left"||move==="right")return [move,"Hold to move "+move];
+  if(joining)return ["pick","Playing together? Stand side by side"];
+  return [null,"One hand to browse · Both to choose"];
 }

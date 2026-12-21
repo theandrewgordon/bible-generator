@@ -6,7 +6,7 @@ import {mounts,stable,riderAt,selectMount} from "../storage/stable";
 import {worlds,marathonIndex} from "../engine/adventure";
 import {patrol,patrolIndex} from "../engine/patrol";
 import {kingdoms,unlocked} from "../engine/race";
-import {holdMenu,readMenu} from "../engine/motionMenu";
+import {holdMenu,readMenu,menuPrompt} from "../engine/motionMenu";
 import "./motionMenu.css";
 
 function Pose({move}){
@@ -14,7 +14,7 @@ function Pose({move}){
   return <svg aria-hidden="true" viewBox="0 0 56 54" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
     <circle cx="28" cy="10" r="6" fill="currentColor" stroke="none"/>
     <path d="M28 21V35M19 49L28 35L37 49"/>
-    <path d={move==="back"?"M4 21H52":`M${left?"10 5":"12 34"} L20 21 H36 L${right?"46 5":"44 34"}`}/>
+    <path d={move==="back"?"M4 21H52":move==="down"?"M15 40L20 21H36L41 40":`M${left?"10 5":"12 34"} L20 21 H36 L${right?"46 5":"44 34"}`}/>
   </svg>;
 }
 
@@ -39,7 +39,10 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
   const profile=!music&&!adventure&&step%2===0;
   const lane=music||adventure?0:Math.floor(step/2);
   const player=riderAt(draft,lane),rack=stable(player);
-  const cards=joining?[]:music?[{name:"Game music",id:null},...songs.map(s=>({...s,name:s.title}))]:profile?draft.players.map((p,i)=>({id:i,name:p.name,art:stable(p).chosen.art,detail:"★ "+(p.rideStars||0)}))
+  const cards=joining?[]:music?[{name:"Game music",id:null},...songs.map(s=>({...s,name:s.title}))]:profile?draft.players.map((p,i)=>{
+    const {art,color}=stable(p).chosen;
+    return {id:i,name:p.name,art,color,detail:"★ "+(p.rideStars||0)};
+  })
     .filter(p=>!lane||p.id!==draft.turn):adventure?[...courses(player),{id:"surprise",name:"Surprise me",world:0},...(songs.length?[{id:"dance",name:"Dance",world:5}]:[])]:mounts.filter(rack.available);
   const at=offset=>cards[(cursor+offset+cards.length)%cards.length];
   const active=at(0);
@@ -109,8 +112,8 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
     raf=requestAnimationFrame(poll);
     return ()=>cancelAnimationFrame(raf);
   },[]);
-  const hint=view.move==="apart"?"Stand farther apart":view.move==="missing"?(anchors.length===2?"One on each side":"Show both hands"):
-    view.locked?"Lower both hands":view.hint?view.hint:view.pct>0?(view.move==="back"?(joining?"Camera off":"Go back"):view.move==="pick"?"Hold both hands up":view.move==="left"?"Left hand up":"Right hand up"):joining?"Playing together? Stand side by side":"";
+  const [pose,message]=menuPrompt(view,joining);
+  const hint=view.move==="missing"&&!view.hint&&anchors.length===2?"One on each side":message;
   return <main className="motion-menu" data-stage={joining?"join":music?"music":profile?"profile":adventure?"adventure":"rider"} data-lane={lane}>
     <header>
       <button onClick={back}><Pose move="back"/>{joining?"Camera off":"Back"}</button>
@@ -119,18 +122,20 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
     </header>
     <div className="motion-bottom">
       <div className="motion-status" role="status">
-        {joining&&<Pose move="pick"/>}
-        {joining&&view.move==="pair"?"Two players!":hint||"Raise one hand to browse"}
-        <progress aria-label="Hold" max="100" value={view.pct}/>
+        {pose&&<Pose move={pose}/>}
+        {hint}
+        <progress aria-label="Hold" max="100" value={view.locked?0:view.pct}/>
       </div>
       {!joining&&<div className="motion-deck">
         {[-1,0,1].map((offset,i)=>{
           const card=at(offset),move=["left","pick","right"][i];
           const label=offset===0?(adventure?"Play":"Choose"):offset<0?"Left":"Right";
           return <button key={move} data-move={move} data-active={view.move===move&&!view.locked}
-            onClick={()=>choose(move)} style={{"--glint":card.color||"#bdf5ff"}}>
+            onClick={()=>choose(move)} style={{"--glint":card.color||"#bdf5ff","--hold":view.move===move&&!view.locked?view.pct+"%":"0%"}}>
             {profile&&<span className="player-letter" style={{background:["#4231ba","#ba2663","#007462","#803eb0","#87421c","#0067af","#945717","#116450"][card.id]}}>{card.name.slice(0,1).toUpperCase()}</span>}
-            {music&&card.id?<Cover id={card.id}/>:<Preview icon={!adventure} world={card.world} level={card.level} mount={card.art??rack.chosen.art} calm={calm||!!offset}/>}
+            {!adventure&&!music?
+              <span className="motion-portrait"><Preview icon mount={card.art} calm={calm}/></span>:
+              music&&card.id?<Cover id={card.id}/>:<Preview icon={!adventure} world={card.world} level={card.level} mount={card.art??rack.chosen.art} calm={calm||!!offset}/>}
             <strong>{card.name}</strong>
             <small>{music?(card.id?player.favorites?.includes(card.id)?"♥ Favorite":"Family song":"Built-in"):profile?card.detail:adventure?(card.id==="dance"?"Free dance":card.id===marathonIndex?"15 min · Game music":card.level!=null?"Kingdom race":"40 sec"):card.season||" "}</small>
             <b><Pose move={move}/>{offset===0?"Both · ":""}{label}</b>

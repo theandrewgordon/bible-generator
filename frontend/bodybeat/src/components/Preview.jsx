@@ -11,6 +11,7 @@ export function Preview({world,mount=0,level,calm=false,icon=false,large=false})
   useEffect(()=>{
     const el=ref.current,ctx=el.getContext("2d");
     if(!ctx)return;
+    if(icon)ctx.clearRect(0,0,el.width,el.height);
     const sheets=loadCourseArt(world,icon||world===5?[mount]:[],true,level);
     const reduce=matchMedia("(prefers-reduced-motion: reduce)");
     const race=newRace({level},mount);
@@ -19,7 +20,12 @@ export function Preview({world,mount=0,level,calm=false,icon=false,large=false})
       clearTimeout(timer);
       if(!visible||document.hidden)return;
       if(icon){
-        portrait(ctx,el.width,mount);
+        // A new sheet may still be decoding after a quick menu change.
+        ctx.clearRect(0,0,el.width,el.height);
+        ctx.save();
+        ctx.translate(el.width*.025,0);
+        portrait(ctx,el.width*.95,mount);
+        ctx.restore();
         return;
       }
       const still=calm||reduce.matches;
@@ -45,5 +51,5 @@ export function Preview({world,mount=0,level,calm=false,icon=false,large=false})
       for(const image of sheets)image.removeEventListener("load",paint);
       document.removeEventListener("visibilitychange",paint);reduce.removeEventListener("change",paint);};
   },[world,mount,level,calm,icon,large]);
-  return <canvas aria-hidden="true" ref={ref} className={icon?"rider-icon":"game-preview"} width={icon?144:large?800:336} height={icon?144:large?456:192}/>;
+  return <canvas aria-hidden="true" ref={ref} className={icon?"rider-icon":"game-preview"} width={icon?240:large?800:336} height={icon?240:large?456:192}/>;
 }

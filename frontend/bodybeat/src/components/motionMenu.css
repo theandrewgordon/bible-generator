@@ -69,3 +69,27 @@
   .bb-home .bb-start button:not(.bb-link){font-size:clamp(16px,2.85vh,22px);padding:.47em .65em}
   .bb-home .bb-start h1{font-size:clamp(42px,8vh,64px)}
 }
+
+.motion-status svg{color:#c4ff74;margin-right:.32em}
+.motion-menu .motion-deck button[data-active=true] b{
+  color:#161132;
+  background:linear-gradient(90deg,#ffda65 var(--hold),#fffae2 var(--hold))
+}
+.motion-deck .motion-portrait{
+  position:relative;display:grid;place-items:center;width:min(100%,14vh);aspect-ratio:1;
+  background:radial-gradient(circle,#fff 0%,var(--glint) 35%,#4c3a92 67%,transparent 68%);
+  border-radius:50%;box-shadow:inset 0 0 0 .1em var(--glint),0 0 .85em #ab7cff66
+}
+.motion-deck [data-move=pick] .motion-portrait{width:min(100%,18vh)}
+.motion-portrait::before,.motion-portrait::after{
+  content:"✦";position:absolute;top:14%;left:3%;color:#fff9cf;text-shadow:0 0 .4em var(--glint)
+}
+.motion-portrait::after{top:65%;left:89%;font-size:.75em}
+.motion-menu .motion-deck .motion-portrait canvas.rider-icon{
+  position:absolute;width:100%;height:100%;inset:0;filter:drop-shadow(0 .12em .12em #1a114d99)
+}
+.motion-deck .player-letter{z-index:1}
+@media(max-width:620px),(max-height:510px){
+  .motion-deck [data-move=pick] .motion-portrait{width:min(100%,15vh)}
+  .motion-deck .player-letter{font-size:.8em;top:.18em;left:.18em}
+}
