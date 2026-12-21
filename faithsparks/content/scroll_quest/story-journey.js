@@ -892,7 +892,7 @@ function costume(name,i){
  const female=/^Eve$|^Rhoda$|Rebekah|Widow|Abigail|Esther|sister|daughter|mother|Mary|Joanna|Woman|Rahab|Miriam|wife|Daughter|Mother|Ruth|Attendant|Martha|Naomi|Orpah|Leah|Rachel|Sarah|Sarai|Nurse|Young woman/.test(name);
  const child=['Boy','Son','Daughter'].includes(name);
  const signature=portraits[name==='Simon Peter'?'Peter':name];
- if(signature)return {name,robe:signature[0],scarf:signature[1],look:{skin:signature[2],beard:!female,age:name==='Abram'||name==='Abraham'||name==='Moses'||name==='Elijah'||name==='Eli'?'elder':undefined}};
+ if(signature)return {name,robe:signature[0],scarf:signature[1],look:{witness:name,skin:signature[2],beard:!female,age:name==='Abram'||name==='Abraham'||name==='Moses'||name==='Elijah'||name==='Eli'?'elder':undefined}};
  return {name,robe:[0x2873b6,0x9e3a46,0x476a32,0x7e478f][i],scarf:[0xffe6b4,0xf4b868,0xa3dfd4,0xd8b9ef][i],
    look:{beard:!female&&!child,skin:[0xb5794e,0x9f6442,0xc18d61,0x854831][i],age:child?'child':undefined}};
 }
@@ -7032,7 +7032,7 @@ function encounterTick(q,dt,inputs,pressJump,pose,tap,end){
         if(role==='Samuel'&&S.level.id==='4-2'||role==='Boy'&&S.level.id==='6-5'){look.age='child';look.beard=false;}
         const youngIsaac=role==='Isaac'&&S.level.id==='2-4';
         if(youngIsaac)look.beard=false;
-        const actor=api.storyPerson(robe,scarf,role==='Zacchaeus'?.8:youngIsaac?.78:.97,{...look,register:false});
+        const actor=api.storyPerson(robe,scarf,role==='Zacchaeus'?.8:youngIsaac?.78:.97,{...look,witness:role,register:false});
         actor.name=role;cast.set(id,actor);
       }
       m=cast.get(id);stage.add(m);m.position.set(-7-i,0,i%2?-.59:.59);

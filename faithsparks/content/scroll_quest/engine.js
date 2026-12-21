@@ -2008,7 +2008,12 @@
         float drift=.5+.25*sin(sqPatch.x*2.9+fold)+.25*cos(sqPatch.y*3.7-sqPatch.x);
         sqMeadow*=mix(vec3(.70,.89,1.12),vec3(1.18,1.05,.81),drift);
         sqSo*=mix(vec3(.94,.94,1.01),vec3(1.07,1.035,.96),drift);
-        sqTexture=mix(mix(sqSo,sqMeadow,sqGreen),sqCliff,sqSlope*.82);
+        // Sedimentary bands on steep cuts, with an irregular turf lip.
+        float strata=fract(bed*1.62+sqWash.g*.25);
+        float bevel=smoothstep(.02,.12,strata)*(1.-smoothstep(.14,.34,strata));
+        sqCliff*=.89+.16*smoothstep(.01,.21,strata)+.064*bevel;
+        float crown=sqGreen*(1.-smoothstep(.28,.71,sqSlope));
+        sqTexture=mix(mix(sqSo,sqMeadow,sqGreen),mix(sqCliff,sqMeadow,crown),sqSlope*.93);
         if(sqSurf>.5){
           vec2 uv=sqWorld.xz;
           float dist=sqSurf>1.5?1.:smoothstep(3.,8.6,abs(uv.x))*smoothstep(-62.,-56.,uv.y)*(1.-smoothstep(18.,25.,uv.y));
@@ -3014,11 +3019,16 @@
   function paintCampaignWater(L){
     if(!/^\d+-\d+$/.test(L.id))return;
     const surfaces=[S.islandSea,S.waterMesh,S.openSea?.mesh,...S.waters.map(w=>w.mesh)];
+    for(const object of S.scene.children)if(object.userData.chapterWater)surfaces.push(object);
     for(const mesh of surfaces){
       const m=mesh?.material;
       if(!m||!m.visible||m.userData.paintedWaves)continue;
       const prior=m.onBeforeCompile,key=m.customProgramCacheKey();
       m.userData.paintedWaves=true;
+      if(mesh.userData.chapterWater){
+        m.defines={...m.defines,...mesh.userData.chapterWater};
+        m.needsUpdate=true;
+      }
       m.onBeforeCompile=function(sh,renderer){
         prior.call(this,sh,renderer);
         sh.uniforms.sqTide=S.daylight.clock;
@@ -3033,6 +3043,26 @@
             float t=sqTide*.52;
             float curl=sin(.49*p.x+.28*p.y+t)+.48*sin(.84*p.y-.36*p.x-t);
             float band=sin(p.y*3.4+curl*1.6+t*1.7);
+            float wake=smoothstep(.88,1.,band)*(.5+.5*sin(p.x*.93+t));
+            float reflected=1.-smoothstep(.1,3.2,abs(p.x+curl*1.3));
+            // Foam follows the hull only along the real deck, with no second water plane.
+            float surf=0.;
+            #ifdef SQ_SHIP
+              float hull=abs(p.x)-SQ_SHIP;
+              float aft=(SQ_STERN-p.y);
+              surf=smoothstep(-.05,.16,hull)*(1.-smoothstep(.26,.94,hull+.19*curl))*
+                smoothstep(-.5,1.,aft)*(1.-smoothstep(SQ_LEN-1.,SQ_LEN,aft));
+            #endif
+            #ifdef SQ_BEACH
+              surf=1.-smoothstep(.14,.84,abs(p.y-27.1+.32*curl));
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.024,.46,.56),smoothstep(8.,27.,p.y)*.64);
+            #endif
+            #ifdef SQ_RIVER
+              surf=smoothstep(1.26,1.77,abs(p.x)+.1*curl);
+            #endif
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.97,1.),surf*(.49+.26*band));
+            diffuseColor.rgb+=vec3(.26,.38,.39)*wake*(.27+.73*reflected);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.08,.48,.57),.13+.09*curl);
             float foam=smoothstep(.85,.995,band)*smoothstep(.53,1.33,curl);
             diffuseColor.rgb*=mix(vec3(.68,.87,1.),vec3(.88,1.24,1.12),.5+.32*curl);
             // Thin broken highlights travel across, rather than along, the swells.
@@ -5242,7 +5272,8 @@
     const elder=look.age==='elder',hair=look.hair??(elder?0xbdb2a0:0x482c22);
     const border=new THREE.Color(scarf).multiplyScalar(.48).getHex();
     const beard=look.beard===true?hair:look.beard;
-    const length=look.staff ? .34 : look.cane ? .28 : .224;
+    const length=look.staff||look.witness==='Moses' ? .34 : look.cane||look.witness==='Abraham' ? .28 :
+      look.witness==='Peter'||look.witness==='Simon Peter' ? .17 : .224;
     return castPiece('folded-linen',({grid,sweep})=>{
       grid(32,10,(u,v)=>{
         const a=(u-.5)*4.48,t=1-v,wave=Math.cos(10*a+.62*t);
@@ -5284,6 +5315,78 @@
       });
     });
   }
+  // Costume details follow the existing bones. Never alter player equipment,
+  // story identities, or the action rig. These are artistic interpretations.
+  const chapterWardrobe=new Map();
+  function dressWitness(g,name,customCrown=false){
+    const a=g.userData.storyActor;
+    if(!a||a.outfit||!name)return;
+    const id=name==='Simon Peter'?'Peter':name;
+    const wardrobe={
+      Moses:[0xa34724,0xefe1c6,0xf1bb58],Esther:[0x812251,0x401d2a,0xffce60],
+      David:[0x855032,0x773a21,0xd99b45],Peter:[0x234c63,0x57301d,0xeac082],
+      Paul:[0x522e67,0x867364,0xe2b86a],Ruth:[0x9a4635,0x47272a,0xffcb72],
+      Joseph:[0x207379,0x452421,0xefba50],Mary:[0x255897,0x382329,0xebcb88],
+      Daniel:[0x2c5479,0x37222a,0xf0bc48],Abraham:[0x884730,0xd4c2a8,0xd5a875]
+    };
+    if(!Object.hasOwn(wardrobe,id))return;
+    const key=id+(customCrown?'-court':'');
+    const [dye,hair,trim]=wardrobe[id],lady=['Esther','Ruth','Mary'].includes(id);
+    if(!chapterWardrobe.has(key)){
+      const headdress=castPiece('head-'+id,({grid,oval,sweep})=>{
+        if(id==='Esther'){
+          if(!customCrown){
+            grid(48,4,(u,v)=>{
+              const a=u*Math.PI*2,r=.349+.013*v;
+              return [r*Math.sin(a),.46+v*(.125+.107*Math.cos(4*a)**6),r*Math.cos(a),v===0?0xa47627:trim];
+            });
+            oval(0x078e92,0,.55,.358,.058,.077,.035,0,7);
+          }
+          for(const d of [-1,1]){
+            oval(trim,d*.317,.146,.176,.027,.06,.026,0,7);
+            oval(0x38c6b3,d*.317,.088,.176,.033,.038,.031,0,7);
+          }
+        }
+        if(id==='David'||id==='Peter'||id==='Daniel'){
+          for(let j=-3;j<=3;j++){
+            const x=j*.082;
+            oval(hair,x,.414+.019*Math.cos(j*3),.306-1.22*x*x,.084,.082,.09,j*.14,7);
+          }
+        }
+        if(lady)for(const d of [-1,1]){
+          sweep(hair,[[.21*d,.48,.167],[.282*d,.35,.197],[.291*d,.12,.194],[.26*d,-.082,.135]],.049,.8,8);
+          sweep(trim,[[.29*d,.388,.189],[.35*d,.228,.126],[.362*d,.014,.128]],.016,.95,5);
+        }
+        if(id!=='Esther')grid(28,4,(u,v)=>{
+          const a=u*Math.PI*2,r=.367-.019*v;
+          return [Math.sin(a)*r,.42+.09*v+.012*Math.cos(a*2),Math.cos(a)*r,v===0||v===1?trim:dye];
+        });
+      });
+      const vest=castPiece('mantle-'+id,({grid,oval,sweep})=>{
+        grid(28,5,(u,v)=>{
+          const a=u*Math.PI*2,r=.364+.031*v;
+          return [Math.sin(a)*r,.53-.112*v-.03*Math.cos(a),Math.cos(a)*r,v===0||v===1?trim:dye];
+        });
+        if(id==='David'){
+          sweep(0x5a311f,[[-.235,.96,.187],[0,.72,.344],[.287,.438,.299]],.039,1,7);
+          oval(0x64391e,.283,.41,.287,.128,.114,.094,0,8);
+          oval(trim,.28,.409,.378,.029,.029,.018,0,6);
+        }else{
+          grid(28,7,(u,v)=>{
+            const a=(u-.5)*4.5,r=.29+.195*v+.019*Math.sin(12*a);
+            return [Math.sin(a)*r,1.06-v*(.87-.28*Math.abs(a)*.44),-Math.cos(a)*r,
+              v===1||u===0||u===1?trim:dye,.87+.11*Math.sin(12*a)];
+          });
+          sweep(trim,[[-.26,.95,.21],[0,.8,.341],[.26,.95,.21]],.018,1,9);
+          oval(id==='Esther'?0x1ab4ac:trim,0,.8,.351,.052,.059,.023,0,7);
+        }
+      });
+      chapterWardrobe.set(key,[headdress,vest]);
+    }
+    const [hat,vest]=chapterWardrobe.get(key);
+    a.head.add(hat.clone());a.body.add(vest.clone());a.outfit=id;
+  }
+
   function storyPersonMesh(robe,scarf,scale=1,look={}) {
   const T=THREE,g=new T.Group();
   scale*=look.age==='child'?.72:1;
@@ -5302,7 +5405,9 @@
   const head=new T.Group();head.position.y=1.04;body.add(head);
   mesh(head,villageFace(new T.SphereGeometry(.33,24,16),.33,look.age),skin,0,.22,0);
   mesh(head,new T.SphereGeometry(.36,24,10,0,Math.PI*2,0,Math.PI*.4),headCloth,0,.27,0);
-  head.add(villageWrap(scarf,look));
+  // Tint the original beard so speech and head turns never expose a second layer.
+  const beardTone={Moses:0xefe1c6,Paul:0x867364,Abraham:0xd4c2a8,Peter:0x57301d}[look.witness];
+  head.add(villageWrap(scarf,beardTone&&look.beard===true?{...look,beard:beardTone}:look));
   body.add(villageYoke(robe,scarf));
   const band=mesh(head,new T.TorusGeometry(.34,.025,6,18),api.mat(new T.Color(scarf).multiplyScalar(.7).getHex()),0,.39,0);band.rotation.x=Math.PI/2;
   const brows=[];
@@ -5339,6 +5444,7 @@
   const actor={g,rig,body,head,arms,feet,hands,eyes,brows,smile,mouthOpen,phase:(S.storyIndex||0)*1.17,talkUntil:0,
     registered:look.register!==false,eyeHeight:1,glance:0,greeting:0};
   S.storyIndex=(S.storyIndex||0)+1;g.userData.storyActor=actor;
+  if(look.witness)dressWitness(g,look.witness,look.courtCrown);
   return g;
 }
 
@@ -6235,7 +6341,8 @@
     storyCast(parts,options={}){
       S.storyCast?.end();
       const actors=parts.map(({name,robe,scarf,look,model})=>{
-        const mesh=model||api.storyPerson(robe,scarf,1,{beard:true,...look,register:false});
+        const mesh=model||api.storyPerson(robe,scarf,1,{beard:true,...look,witness:name,register:false});
+        dressWitness(mesh,name,!!model);
         if(!mesh.parent)api.add(mesh);
         mesh.visible=false;
         const rig=mesh.userData.storyActor?.rig;
@@ -7375,6 +7482,15 @@
     renderLobby();
   }
 
+  // Pick a free, stable landing near the leader. Never strand a joiner in
+  // water or a pit just to fill a formation. Share the safe spot if necessary.
+  function familyLanding(p,lead){
+    for(const [dx,dz] of [[1.65,0],[3.3,0],[4.95,0],[-1.65,0],[-3.3,0],[0,1.7],[1.65,1.7],[-1.65,1.7],[0,-1.7]]){
+      const point=safeStanding(p,{x:lead.pos.x+dx,y:lead.pos.y,z:lead.pos.z+dz});
+      if(point&&!S.players.some(q=>q!==p&&q.joined&&q.pos.distanceToSquared(point)<2.26))return point;
+    }
+    return safeStanding(p,lead.pos)||safeReturn(p,lead.lastSafe);
+  }
   function joinSlot(i, device) {
     const p = S.players[i];
     if (!p || p.joined) return;
@@ -7386,9 +7502,17 @@
     if (S.phase !== 'lobby') {
       const lead = S.players.find((q) => q.joined && q !== p && !q.bubble);
       if(S.level.crewFloat){
-        p.pos.copy(crewLanding(p,lead));p.lastSafe.copy(p.pos);
+        // Before the first physics frame on the Ark, onGround has not
+        // settled yet. Use the checked start formation until the crew moves.
+        const initial=lead&&!lead.bubble&&!lead.carriedBy&&S.time<.1&&
+          Math.abs(lead.pos.z-S.level.spawn[1])<.3&&safeStanding(p,lead.pos);
+        p.pos.copy(initial?familyLanding(p,lead):crewLanding(p,lead));p.lastSafe.copy(p.pos);
         p.fallPeak=p.pos.y;p.fallPrev=p.pos.clone();p.vel.set(0,0,0);p.hitCd=.6;
-      }else if (lead) { p.pos.copy(lead.pos); p.pos.x += 1.5; p.lastSafe.copy(lead.lastSafe); }
+      }else if (lead) {
+        const point=familyLanding(p,lead);
+        p.pos.copy(point);p.lastSafe.copy(point);p.vel.set(0,0,0);
+        p.fallPeak=point.y;p.fallPrev=point.clone();
+      }
       if(S.runStarted&&!S.lifeJoined[i]){S.lifeJoined[i]=true;S.teamLives=Math.min(8,S.teamLives+1);p.health=2;p.lifeEpoch=1;p.recoveryUsed=0;}
       toast('👋 Player ' + (i + 1) + ' joined!');
     }
@@ -10076,6 +10200,562 @@
     const border=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));
     border.receiveShadow=true;border.name='trail-border';S.art.detail.add(border);
   }
+  // Small sets along the outer banks. The same painted batch carries stone,
+  // leaves and architecture. No collision, extra lights or shadow passes.
+  const countryByChapter=[
+    '',
+    'eden grove cedar meadow babel',
+    'dunes well highland highland granary egypt',
+    'reed mountain egypt sea dunes mountain linen jericho egypt',
+    'field court pasture canyon pasture temple',
+    'well mountain harbor temple kiln den susa jerusalem',
+    'pasture egypt town lake meadow storm town',
+    'canyon grove upper cross dawn tomb',
+    'jerusalem town dunes damascus temple prison ephesus storm city island throne palm king jerusalem'
+  ];
+  function chapterLandscape(L){
+    S.landscape=null;S.chapterFall=undefined;
+    if(!L?.id||!S.art?.detail)return;
+    const [world,chapter]=String(L.id).split('-').map(Number);
+    const place=countryByChapter[world]?.split(' ')[chapter-1];
+    if(!place||!/^\d+-\d+$/.test(L.id)||!L.spawn||!L.bounds)return;
+    const T=THREE,B=L.bounds,[startX,startZ]=L.spawn, A=S.approach;
+    const garden=['eden','grove','meadow','cedar','field','pasture','city','palm','dawn','tomb'].includes(place);
+    const water=['sea','lake','harbor','storm','island','reed'].includes(place);
+    const town=['susa','kiln','egypt','granary','jericho','temple','town','court','upper','jerusalem','damascus','prison','ephesus','den','babel','king','throne'].includes(place);
+    const palace=place==='susa',kiln=place==='kiln',city=place==='city';
+    const night=!!S.timeCfg.lamps;
+    const root=new T.Group();root.name='landscape-'+place;S.art.detail.add(root);
+    const env=S.landscape={place,root,time:0,particles:[],garden,town,water,world};
+    let seed=world*893+chapter*701;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const stone=city?0xf8e8c1:kiln?0xaf6034:palace?0xecd29e:0xdba86d;
+    const ink=city?0x348a99:palace?0x15536d:kiln?0x213c6a:0x753d31;
+    const gold=0xf7ba4c,light=0xffe6a1,leaf=city?0x268e79:0x478443;
+    const verts=[],colors=[],indices=[],paint=new T.Color();
+    const add=(pt,c,f)=>{
+      paint.setHex(c);
+      const shade=night&&c!==light&&c!==gold?.68:1;
+      colors.push(paint.r*f*shade,paint.g*f*shade,paint.b*f*(night?.92:1));verts.push(...pt);
+    };
+    function face(a,b,c,d,color,f=1){
+      const i=verts.length/3;
+      add(a,color,f);add(b,color,f);add(c,color,f);indices.push(i,i+1,i+2);
+      if(d){add(d,color,f);indices.push(i,i+2,i+3);}
+    }
+    function box(x,y,z,w,h,d,color){
+      const a=x-w/2,b=x+w/2,l=y-h/2,u=y+h/2,n=z+d/2,f=z-d/2;
+      face([a,l,n],[b,l,n],[b,u,n],[a,u,n],color,.91);
+      face([a,l,f],[b,l,f],[b,u,f],[a,u,f],color,.69);
+      face([a,u,n],[b,u,n],[b,u,f],[a,u,f],color,1.13);
+      face([a,l,n],[a,u,n],[a,u,f],[a,l,f],color,.81);
+      face([b,l,n],[b,u,n],[b,u,f],[b,l,f],color,.59);
+      face([a,l,n],[b,l,n],[b,l,f],[a,l,f],color,.49);
+    }
+    function shaft(x,y,z,r,h,c,top=r,dx=0,dz=0,N=8){
+      const i=verts.length/3;
+      for(let k=0;k<N;k++){
+        const a=2*Math.PI*k/N,u=Math.sin(a),v=Math.cos(a),f=.8+.18*v-.12*u;
+        add([x+u*r,y,z+v*r],c,f*.74);
+        add([x+dx+u*top,y+h,z+dz+v*top],c,f*1.1);
+        const j=i+k*2,q=i+((k+1)%N)*2;
+        indices.push(j,j+1,q,q,j+1,q+1);
+        if(k>0&&k<N-1)indices.push(i+1,j+1,q+1);
+      }
+    }
+    const gem=(x,y,z,w,h,c)=>{
+      const a=[x-w,y,z],b=[x,y+h,z],v=[x+w,y,z],d=[x,y-h,z],m=[x,y,z+.09];
+      face(a,b,m,null,c,1.2);face(b,v,m,null,c);face(v,d,m,null,c,.68);face(d,a,m,null,c,.86);
+    };
+    function mass(x,y,z,w,h,d,c){
+      const i=verts.length/3;
+      for(let k=0;k<6;k++){
+        const a=k*Math.PI/3,u=Math.sin(a),v=Math.cos(a),r=.92+rand()*.15;
+        const f=.91-.13*u+.09*v;
+        add([x+u*w*r,y-h*.22,z+v*d*r],c,.72*f);
+        add([x+u*w*.73,y+h*(.43+.2*rand()),z+v*d*.73],c,1.04*f);
+        const j=i+2*k,q=i+2*((k+1)%6);
+        indices.push(j,j+1,q,q,j+1,q+1,j+1,i+12,q+1,j,i+13,q);
+      }
+      add([x-w*.1,y+h,z],c,1.23);add([x,y-h,z],c,.5);
+    }
+    function leaves(x,y,z,s,palm){
+      for(let i=0;i<9;i++){
+        const a=i*2.4,dx=Math.sin(a)*s,dz=Math.cos(a)*s,h=s*(.42+.6*rand());
+        const a0=[x,y,z],b=[x+dx*.6,y+h*.71,z+dz*.6],tip=[x+dx,y+(palm?-.34*s:h),z+dz];
+        const c=i%3===0?0x9dbb47:leaf;
+        for(const sign of [-1,1]){
+          const m=[b[0]+sign*dz*.16,b[1]-.12*s,b[2]-sign*dx*.16];
+          face(a0,b,m,null,c,sign<0?.72:1.03);face(b,tip,m,null,c,sign<0?.92:1.17);
+        }
+      }
+    }
+    function tree(x,y,z,s,palm=false){
+      const bark=palm?0x92603d:0x68412d;
+      shaft(x,y-.36*s,z,.42*s,2.2*s,bark,.24*s,.29*s,0,6);
+      shaft(x+.29*s,y+1.8*s,z,.25*s,2.1*s,bark,.155*s,-.45*s,0,6);
+      if(palm){
+        for(let j=0;j<6;j++)shaft(x+(.29-j*.074)*s,y+(1.88+j*.34)*s,z,.277*s-j*.014*s,.085*s,0xb78349,.23*s,0,0,6);
+        leaves(x-.16*s,y+3.9*s,z,s*2.42,true);
+        leaves(x-.16*s,y+3.88*s,z,s*1.41,false);return;
+      }
+      for(let j=0;j<4;j++){
+        const u=Math.sin(j*2.38+1),v=Math.cos(j*2.38+1),h=2.98+j*.52;
+        shaft(x+.18*s,y+1.78*s,z,.195*s,(h-1.82)*s,bark,.074*s,u*s,v*s,5);
+        const X=x+u*s,Y=y+h*s,Z=z+v*s;
+        mass(X,Y,Z,1.56*s,1.22*s,1.37*s,[0x266449,leaf,city?0x54ba84:0x75a739,0xa0bf4b][j]);
+        for(let n=0;n<3;n++)mass(X+(rand()-.5)*2*s,Y+(.2+rand()*.76)*s,Z+.7*s,.64*s,.49*s,.67*s,
+          (city||place==='grove')&&j%2?0xffb6a8:j%2?0x87bd4d:0x59974a);
+      }
+    }
+    function arch(x,y,z,r,c){
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/12,b=a+.251;
+        const pt=(u,w)=>[x+Math.cos(u)*w,y+Math.sin(u)*w,z];
+        face(pt(a,r),pt(b,r),pt(b,r+.31),pt(a,r+.31),i%2?c:light);
+      }
+    }
+    function column(x,y,z,h,r){
+      box(x,y+.28,z,r*3.1,.56,r*3.1,ink);
+      shaft(x,y+.56,z,r*1.32,.26,gold,r*1.07);
+      shaft(x,y+.82,z,r,h-1.8,stone,.8*r,0,0,12);
+      for(const dy of [1.09,h-1.23,h-.7])shaft(x,y+dy,z,r*1.06,.12,gold);
+      shaft(x,y+h-1,z,.91*r,.7,ink,1.48*r);
+      box(x,y+h-.19,z,r*3.32,.38,r*3.32,stone);
+      for(let j=-1;j<2;j++)gem(x+j*r*.62,y+h-.64,z+1.27*r,.12,.24,light);
+    }
+    function portal(x,y,z,h,width){
+      for(const side of [-1,1]){
+        const X=x+side*width;
+        if(kiln){
+          box(X,y+h*.46,z,3,h*1.08,2.8,ink);
+          for(let j=0;j<5;j++){
+            box(X,y+h*(.16+.17*j),z+1.42,3,.14,.1,gold);
+            gem(X,y+h*(.236+.17*j),z+1.53,.41,.42,j%2?light:0x62bfcd);
+          }
+          for(let j=-1;j<=1;j++)box(X+j,y+h+.36,z,.64,.84,2.81,ink);
+        }else column(X,y-.35,z,h+.35,.62);
+      }
+      box(x,y+h+.35,z,width*2+.58,.9,1.05,ink);
+      for(const k of [-.06,.76])box(x,y+h+k,z,width*2+.85,.1,1.2,gold);
+      for(let i=-Math.floor(width);i<=width;i++)gem(x+i*.91,y+h+.34,z+.55,.24,.28,light);
+      if(!kiln)arch(x,y+h-width+.45,z+.28,width-.68,gold);
+    }
+    function lights(x,y,z,w,c){
+      for(let i=0;i<6;i++){
+        const a=Math.PI*i/3;
+        face([x,y,z],[x+w*Math.sin(a),y+.58*w,z+w*Math.cos(a)],
+          [x+w*Math.sin(a+1.047),y+.58*w,z+w*Math.cos(a+1.047)],[x+.2*w,y+w*2.8,z],c,.95+.04*i);
+      }
+    }
+    function bowl(x,y,z){
+      shaft(x,y,z,.43,1.48,0x63372f,.22);shaft(x,y+1.44,z,.38,.43,0x914b29,.86);
+      shaft(x,y+1.87,z,.88,.14,gold);
+      for(let k=-1;k<=1;k++)lights(x+k*.37,y+1.98,z,.4+.28*rand(),k===0?0xffdf6d:0xff7824);
+    }
+    function house(x,y,z,h,c){
+      box(x,y+h/2,z,5,h,4,stone);
+      box(x,y+h,z,5.36,.35,4.29,c);
+      for(let k=-1;k<=1;k++){
+        box(x+1.4*k,y+h-1.52,z+2.02,.77,1.1,.14,night?light:0x423235);
+        box(x+1.4*k,y+h-2.07,z+2.1,1,.15,.3,0xf6cd94);
+        box(x+k*1.4,y+h-.72,z+2.2,.23,.24,.74,0x704233);
+      }
+      const tints=[0xfcd891,c];
+      for(let i=0;i<8;i++){
+        const X=x-2.4+i*.6;
+        face([X,y+h-.66,z+2.04],[X+.6,y+h-.66,z+2.04],[X+.6,y+h-1.35,z+3.44],[X,y+h-1.35,z+3.44],tints[i%2]);
+        box(X+.3,y+h-1.52,z+3.43,.6,.36,.06,tints[i%2]);
+      }
+    }
+    function finish(name){
+      if(!verts.length)return;
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);
+      const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+      if(name==='landmark'){
+        // A clear line of sight even when the camera swings through scenery.
+        // Use the active camera so split views do not cut holes for each other.
+        env.sight=Array.from({length:4},()=>new T.Vector3(0,-999,0));
+        mesh.material.onBeforeCompile=shader=>{
+          shader.uniforms.sqParty={value:env.sight};
+          shader.vertexShader='uniform vec3 sqParty[4]; varying float sqClear;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+            #include <begin_vertex>
+            vec3 sqRay=normalize(position-cameraPosition);
+            sqClear=8.;
+            for(int i=0;i<4;i++){
+              vec3 r=sqParty[i]-cameraPosition;
+              float t=dot(r,sqRay);
+              if(t>length(position-cameraPosition)-.3)
+                sqClear=min(sqClear,length(r-sqRay*t));
+            }`);
+          shader.fragmentShader='varying float sqClear;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+            #include <clipping_planes_fragment>
+            if(sqClear<1.32) discard;`);
+        };
+        mesh.material.customProgramCacheKey=()=>'chapter-sight-v1';
+      }
+      mesh.name=name;root.add(mesh);verts.length=colors.length=indices.length=0;
+      return mesh;
+    }
+    const sparks=[];
+    function flecks(x,y,z,r,h,c,n){
+      for(let i=0;i<n;i++)sparks.push([x+(rand()-.5)*r,y,z+(rand()-.5)*r,h,c,rand()]);
+    }
+    function ledge(x,y,z,s){
+      const c=garden?0xa36b49:place==='sea'?0x405575:0xc38356;
+      mass(x,y-2.3*s,z,s*2.6,s*2.5,s*2.4,c);
+      mass(x,y-.83*s,z,s*2.7,s*.76,s*2.55,garden?0x765447:0x845348);
+      mass(x,y-.31*s,z,s*2.78,s*.52,s*2.63,garden?0x86b145:night?0x59678a:0xe1ac6c);
+    }
+    // A distinct entry vista for each of the five landmark chapters.
+    if(place==='eden'){
+      for(const d of [-1,1]){
+        const x=11.6*d,z=d===1?48:52,y=terrain(x,z);
+        for(let i=0;i<4;i++){
+          const X=x+d*(i%2*3),Z=z-3*i;
+          ledge(X,terrain(X,Z)+1.2,Z,1.12);
+          tree(X,terrain(X,Z)+1.26,Z,.88+rand()*.52);
+        }
+        for(let j=0;j<3;j++)mass(x+d*1.7,y+j*1.5,z,2.7,2.32,2.2,[0x645755,0x796553,0x669049][j]);
+        const lip=x+1.34*d;
+        for(let j=-1;j<=1;j++){
+          mass(lip+j*1.25,y+2.82,z+.55,2.08,2.72,2.52,0x6c654d);
+          mass(lip+j*1.25,y+4.79,z+1.5,1.85,.89,1.63,0x76a63e);
+        }
+        for(const side of [-1,1]){
+          mass(lip+side*1.87,y+1.33,z+2.58,1.2,2.5,1.42,0x64803c);
+          leaves(lip+side*1.64,y+.23,z+3.99,1.2,false);
+        }
+        mass(lip,y+.09,z+3.51,2.08,.17,1.28,0x35a0a0);
+        // Water breaks into fine pale threads at the foot of the rock.
+        for(let k=0;k<12;k++){
+          const X=x+1.34*d+(k-6)*.195;
+          face([X,y+4.94,z+3.04],[X+.22,y+4.94,z+3.04],[X+.25,y+.27,z+3.62],[X,y+.27,z+3.62],
+            [0x48bcc0,0x94e5e6,0x71dbea,0xc5fcf7][k%4]);
+          mass(X,y+.34,z+3.62,.39,.14+rand()*.2,.42,0xe7fff6);
+        }
+        flecks(x+1.34*d,y+.22,z+3.3,3,1.2,0xb4fff4,24);
+      }
+    }
+    if(palace||kiln){
+      // The frieze is set into the far lip, below the playable surface.
+      for(const {a} of A?.pits||[]){
+        for(let k=-9;k<=9;k++){
+          const X=k*1.34,y=terrain(X,a-.5);
+          box(X,y-.66,a+.18,1.345,1.17,.18,ink);
+          box(X,y-.17,a+.3,1.35,.103,.18,gold);
+          box(X,y-1.14,a+.3,1.35,.092,.18,gold);
+          gem(X,y-.65,a+.34,kiln?.42:.29,.34,kiln?0xd88635:k%2?light:0x42c6b3);
+        }
+      }
+      for(const d of [-1,1]){
+        for(let j=0;j<4;j++){
+          const z=startZ-2-j*10,x=(13.4+j*.32)*d,y=terrain(x,z);
+          if(kiln){
+            const h=4+j*.64;
+            box(x,y+h/2-.6,z,2.1,h+1.2,2.5,0x924125);
+            for(let k=0;k<3;k++)box(x,y+h-.24-.31*k,z,2.34,.22,2.68,k===1?gold:ink);
+            for(let k=-1;k<=1;k++)lights(x+.54*k,y+h,z,.71,0xff8e2e);
+            flecks(x,y+h+.5,z,1.92,3.5,0xffd972,18);
+            if(j>0)bowl(d*9.45,y,z-.2);
+          }else{
+            column(x,y-.6,z,7.4,.82);
+            leaves(x-d*1.72,y,z,.98,false);
+            if(j<3){
+              for(let i=0;i<10;i++){
+                const drop=u=>y+6.1-1.98*Math.sin(Math.PI*u/10),Z=z-i;
+                face([x,drop(i),Z],[x,drop(i+1),Z-1],[x,drop(i+1)-1.6,Z-1],[x,drop(i)-1.6,Z],i%2?0x9f2452:0xb73160);
+                face([x,drop(i)-1.6,Z],[x,drop(i+1)-1.6,Z-1],[x,drop(i+1)-1.74,Z-1],[x,drop(i)-1.74,Z],gold);
+              }
+            }
+          }
+        }
+      }
+      // Flank the road instead of roofing the jumping lanes.
+      for(const d of [-1,1])portal(d*14.3,0,startZ-23,8,3.7);
+      if(palace){
+        for(const d of [-1,1]){
+          for(let j=0;j<4;j++)column(d*18,0,-13-j*5.7,8.2,.69);
+          portal(12*d,0,-32,8.6,4);
+        }
+      }else{
+        flecks(17.6,6.38,-8,2.12,5,0xffba53,44);
+        for(let j=0;j<4;j++)shaft(17.6,6.42+j*.31,-8,.87-.053*j,.32,j%2?ink:gold);
+        lights(17.6,7.59,-8,.94,0xff8429);
+      }
+    }
+    if(place==='sea'){
+      for(const d of [-1,1]){
+        for(let i=0;i<12;i++){
+          const x=d*(22.1+rand()*5.7),z=27-7.75*i;
+          const h=4+rand()*7;
+          mass(x,0,z,5,h,7,0x334465);
+          mass(x-d*.71,1,z,4,h*.65,5,0x475e79);
+        }
+        for(let j=0;j<5;j++){
+          const x=d*(11+rand()*6),z=30+rand()*5;
+          mass(x,terrain(x,z),z,1,.65+rand(),.88,0x625663);
+          leaves(x,terrain(x,z),z,.81,false);
+        }
+      }
+      flecks(-11,1,39,4.4,15,0xffcd76,52);
+    }
+    if(city){
+      const jewels=[0x397eb4,0x4eb7ad,0xe9a7ac,0xc1acde,0x9dc588,0xf1c774];
+      for(const d of [-1,1]){
+        for(let j=0;j<7;j++){
+          const z=41-11*j,x=d*(12.7+2*Math.sin(j)),c=jewels[j%6];
+          column(x,0,z,6.4,.75);
+          gem(x,7.24,z,.67,1.1,c);
+          leaves(x,0,z+1.1,1.48,false);
+          const X=d*(16+j%2);
+          tree(X,0,z-2,1.1,true);
+        }
+        for(let i=0;i<12;i++){
+          const z=44-i*7;
+          for(let j=0;j<4;j++){
+            const X=d*(1.92+rand()*.67);
+            mass(X,-.09,z-j*.91,.41,.18,.35,j%3?0xf0da9c:jewels[i%6]);
+          }
+          leaves(d*2.55,0,z,.68,false);
+        }
+        for(let i=0;i<5;i++)portal((5.8+i*6.15)*d,0,-44,9+rand()*5,3);
+        for(let i=0;i<9;i++){
+          const x=(5+i*2.8)*d,h=12+rand()*11;
+          shaft(x,-2,-51,2,h,stone,1.6);shaft(x,h-2,-51,1.65,3.5,gold,.06);
+        }
+        flecks(3*d,0,-32,9,10,0xfff4bc,40);
+      }
+      portal(0,.1,-26,10,5.8);
+    }
+    // A pair of dressed banks on long crossings, anchored to their real heights.
+    if(A&&!palace&&!kiln)for(const pit of A.pits){
+      for(let j=-8;j<=8;j++){
+        const x=j*1.44,y=terrain(x,pit.a-.3);
+        if(town){
+          box(x,y-.6,pit.a+.17,1.43,1,.18,stone);
+          box(x,y-.26,pit.a+.31,1.44,.18,.18,ink);
+          if(!(j%2))gem(x,y-.69,pit.a+.27,.25,.22,gold);
+        }else{
+          mass(x,y-.87,pit.a+.14,.94,.78,.22,garden?0x835b48:0xa36d48);
+          mass(x,y-.23,pit.a+.1,.9,.21,.25,garden?0x85a849:0xeac48b);
+        }
+      }
+    }
+    // Each region has its own working landscape. Tall structures sit beyond
+    // the crossing lanes. Reuse the single coloured batch for small props.
+    const laneEdge=(z)=>Math.min(B.maxX-2,-B.minX-2,11.7+Math.abs(z-startZ)*.09);
+    const seaDeck=['6-6','8-8','5-3'].includes(L.id);
+    if(seaDeck){
+      const galilee=L.id==='6-6',malta=L.id==='8-8',r=galilee?4.43:malta?5.2:4.88;
+      const deck=galilee?1.2:3,back=galilee?73:malta?41:-23;
+      const count=galilee?13:malta?6:4;
+      for(const d of [-1,1]){
+        for(let j=0;j<count;j++){
+          const x=d*r,z=back-j*4;
+          shaft(x,deck-.55,z,.19,1.66,0x5c341f,.15);
+          shaft(x,deck+.85,z,.197,.2,0xc19a57);
+          box(x,deck-.26,z-1.76,.32,.12,3.89,0xd19b51);
+          if(j%3===0){
+            shaft(x,deck+1.09,z,.16,.43,0xffdf86,.24);
+            shaft(x,deck+1.52,z,.29,.22,0x532d22,.08);
+          }
+          if(j){
+            for(let k=0;k<6;k++){
+              const Y=u=>deck+.89-.39*Math.sin(u*Math.PI/6);
+              face([x,Y(k),z+k*2/3],[x,Y(k+1),z+(k+1)*2/3],
+                [x,Y(k+1)+.08,z+(k+1)*2/3],[x,Y(k)+.08,z+k*2/3],0xe5c28c);
+            }
+          }
+        }
+      }
+    }
+    if(!seaDeck&&!L.solemn&&!city&&!palace&&!kiln&&place!=='sea'){
+      for(const d of [-1,1]){
+        // Use established banks, never bridge a pit with decorative geometry.
+        for(let k=0;k<3;k++){
+          const z=startZ-2.8-k*10,x=d*laneEdge(z);
+          if(z<B.minZ+3||Math.abs(x)<8.7||A?.inPit(z)||A?.inPit(z-1.4))continue;
+          const y=terrain(x,z);
+          if(y<S.waterY||!Number.isFinite(y)||Math.abs(terrain(x,z-1)-y)>.72)continue;
+          if(town){
+            if((k===1||k===2)&&A){
+              if(['granary','egypt','babel','jericho','den','prison'].includes(place)){
+                const h=place==='prison'?3.9:5.7;
+                box(x,y+h*.5-.5,z,1.62,h+1,1.6,stone);
+                for(let j=0;j<4;j++)box(x,y+h-.35*j,z,1.94,.27,1.86,j%2?ink:gold);
+                gem(x,y+h-2,z+.83,.45,.68,ink);
+                for(let i=-1;i<=1;i++)box(x+.61*i,y+h+.37,z,.39,.57,1.62,stone);
+              }else column(x,y-.25,z,5.8,.58);
+            }else if(k===0&&A){
+              const color=place==='upper'?0x973142:place==='temple'?0x39539d:night?0x31526b:0x258876;
+              for(const j of [-1,1])shaft(x+1.14*j,y-.22,z,.079,2.96,0x7c4831);
+              for(let j=0;j<8;j++){
+                const X=x-1.44+j*.36,c=j%2?color:0xffdfae;
+                face([X,y+3,z-.88],[X+.36,y+3,z-.88],[X+.36,y+2.52,z+.84],[X,y+2.52,z+.84],c);
+                box(X+.18,y+2.39,z+.84,.36,.26,.044,c);
+              }
+              // A vendor behind the counter, sorting fruit in the shade.
+              const skin=d>0?0xad603d:0xc7864f;
+              shaft(x,y,z-.65,.48,1.19,color,.3);
+              mass(x,y+1.53,z-.65,.34,.4,.33,skin);
+              shaft(x,y+1.67,z-.65,.37,.22,0xffdfae,.28);
+              for(const j of [-1,1]){
+                box(x+j*.122,y+1.54,z-.36,.067,.098,.06,0x422432);
+                shaft(x+j*.29,y+1.08,z-.61,.128,.025,color,.109,j*.25,.56);
+              }
+              mass(x,y+1.9,z-.65,.29,.15,.29,0xf7bc72);
+              box(x,y+.34,z,2.18,.76,1.1,0x8a542c);
+              for(let i=0;i<12;i++)mass(x-.81+i%4*.5,y+.88,z-.32+Math.floor(i/4)*.34,.24,.23,.23,
+                place==='granary'?0xe2b863:i%3?0xb94c30:0x89a848);
+            }
+          }else if(garden&&place!=='eden'){
+            if(k===1||place==='grove'&&k===2)tree(x,y,z,1.02,place==='palm');
+            if(place==='field'){
+              for(let j=0;j<46;j++){
+                const X=x+rand()*3-1.5,Z=z+rand()-.5,h=.63+rand()*.42;
+                face([X-.04,y,Z],[X+.04,y,Z],[X+.14,y+h,Z],null,0xf5c55d);
+                gem(X+.104,y+h,Z,.08,.24,0xffdf82);
+              }
+            }
+          }else if(water){
+            if(k===1&&place==='lake')tree(x,y,z,1.28,true);
+            if(place==='reed')for(let j=0;j<12;j++){
+              const X=x+rand()*2,Z=z+rand()*1.6,H=1.12+rand();
+              shaft(X,y-.42,Z,.048,H+.5,0x748139,.031,0,0,4);
+              shaft(X,y+H,Z,.089,.39,0x8e5124,.062,0,0,5);
+            }
+          }else if(place==='linen')column(x,y-.18,z,4.7,.32);
+          else if(k>0||A){
+            mass(x,y+.67,z,1.62,1.64,1.89,night?0x524260:0xac6842);
+            mass(x+.44*d,y+1.53,z,1.28,1.4,1.27,night?0x6b586e:0xd49c65);
+            if(k===1&&place!=='mountain')tree(x+.9*d,y-.1,z+1.1,1.21,true);
+          }
+        }
+      }
+    }
+    // A warm light behind the open tomb. The actors and the stone remain
+    // entirely under chapter control. The rays appear only as dawn advances.
+    if(place==='dawn')flecks(-9,1,22.6,3,6,0xffdf85,32);
+    if(place==='jericho'){
+      for(const d of [-1,1])for(let j=0;j<20;j++)flecks(d*9,0,3-j*.95,.8,3.5,0xe2b889,3);
+      for(let j=-8;j<=8;j++)flecks(j,0,3,1.35,3.3,0xffda9a,5);
+    }
+    // Coloured plaster, narrow windows and awning shadows break up distant
+    // blank walls. Quiet scenes only receive the silhouette of the town.
+    if(!A&&!palace&&!kiln&&!city&&!water&&!garden&&place!=='cross'){
+      for(const d of [-1,1])for(let i=0;i<4;i++){
+        const X=d*(6+i*5.8),Z=B.minZ-6-rand()*4;
+        if(town)house(X,-1,Z,6+rand()*6,i%2?ink:0x315b6b);
+        else mass(X,-3,Z,5,9+rand()*8,6,0x885745);
+      }
+    }
+    finish('landmark');
+    // Silhouettes outside the playable boundary. Never place a gate or
+    // an item here that players might mistake for an objective.
+    for(const d of [-1,1]){
+      const edge=d<0?B.minX:B.maxX;
+      for(let j=0;j<7;j++){
+        const z=B.maxZ-6-(B.maxZ-B.minZ-10)*j/6,x=edge+d*(4+rand()*3);
+        const ground=terrain(edge-d,Math.min(z,A?.z0??z));
+        const y=Math.max(-5,Math.min(15,ground));
+        if(town||city){
+          const h=7+rand()*6;
+          house(x,y-2,z,h,city?gold:j%2?ink:kiln?0x254d80:0x9d3846);
+          if(j%2===0)tree(x-2*d,y,z+3.5,1.17,true);
+          if(kiln||palace||city||place==='temple')column(x-2*d,y,z,h,.63);
+        }else if(garden){
+          ledge(x,y+1,z,1.61);tree(x,y+1,z,1.32+rand()*.6,place==='palm');
+        }else if(water){
+          if(place==='sea')continue;
+          mass(x,y-1.6,z,3,4+rand()*5,5,night?0x304365:0x747079);
+          if(j%3===0&&place!=='storm')tree(x,y+2,z,.92,true);
+        }else{
+          const h=3+rand()*9;
+          mass(x,y-1,z,5,h,5.5,0xa56948);
+          mass(x,y+h*.44,z,4,h*.48,4,0xd3925b);
+          if(j%3===1)tree(x-d*2,y,z+3,1.12,true);
+        }
+      }
+      finish(d<0?'west-bank':'east-bank');
+    }
+    // The first few metres need colour even at a steep camera angle.
+    // Low rosettes and petals are deliberately smaller than collectibles.
+    if(!L.solemn&&!['storm','island','upper','throne'].includes(place)){
+      for(const d of [-1,1]){
+        for(let i=0;i<15;i++){
+          const z=startZ+1.7-rand()*21,x=startX+d*(6.3+rand()*6.1);
+          if(i<5&&d>0&&A||Math.abs(z-startZ)<3.5&&Math.abs(x)>6.2||x<B.minX+1||x>B.maxX-1||A?.inPit(z))continue;
+          const y=terrain(x,z);
+          if(!Number.isFinite(y)||y<S.waterY-.08||Math.abs(terrain(x+.5,z)-y)>.38)continue;
+          if(garden){
+            leaves(x,y-.035,z,.42+rand()*.43,false);
+            for(let k=0;k<3;k++){
+              const X=x+rand()-.46,Z=z+rand()-.4;
+              mass(X,y+.36,Z,.145,.135,.14,[0xffc45e,0xff8790,0xffffce][k]);
+            }
+          }else if(!town){
+            mass(x,y+.033,z,.41,.29,.38,water?0x67586a:0xb87752);
+            if(i%3===1)leaves(x,y,z,.48,false);
+          }
+        }
+        if(town&&!kiln&&!palace){
+          const x=edgeSpot(d),z=startZ-8;
+          if(A&&!A.inPit(z)&&Math.abs(x)>8){
+            const y=terrain(x,z);
+            for(let j=0;j<3;j++){
+              const X=x+d*j*.57;
+              shaft(X,y,z,.27,.65,0xb96036,.43);shaft(X,y+.65,z,.43,.38,0xe39756,.2);
+              shaft(X,y+1.03,z,.25,.08,0x70332a);
+            }
+          }
+        }
+      }
+    }
+    function edgeSpot(d){return d<0?B.minX+3:B.maxX-3;}
+    finish('verge');
+    if(sparks.length){
+      const geo=new T.BufferGeometry(),rgb=[],xyz=[];
+      for(const [x,y,z,h,c] of sparks){
+        paint.setHex(c);rgb.push(paint.r,paint.g,paint.b);xyz.push(x,y,z);
+      }
+      geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+      geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+      const dust=new T.Points(geo,new T.PointsMaterial({size:.135,vertexColors:true,depthWrite:false,transparent:true,opacity:.83}));
+      dust.frustumCulled=false;dust.visible=place!=='jericho';root.add(dust);env.particles=sparks;env.dust=dust;
+    }
+  }
+  function landscapeMotion(dt){
+    const e=S.landscape;
+    if(!e||!e.root.visible||S.quality>=3||S.homeInterior)return;
+    if(e.sight)for(let i=0;i<4;i++){
+      const p=S.players[i];
+      if(p?.joined)e.sight[i].set(p.pos.x,p.pos.y+1.25,p.pos.z);
+      else e.sight[i].set(0,-999,0);
+    }
+    if(e.dust){
+      if(e.place==='jericho'){
+        const elapsed=S.time-(S.chapterFall??Infinity);
+        e.dust.visible=elapsed>=0&&elapsed<3&&!S.gentleMotion;
+        if(!e.dust.visible)return;
+        e.dust.material.opacity=.86*(1-elapsed/3);
+        e.dust.material.size=.12+.48*Math.sin(Math.PI*elapsed/3);
+      }
+      if(e.place==='dawn')e.dust.material.opacity=Math.min(.95,e.time*.18);
+      const p=e.dust.geometry.attributes.position;
+      if(S.gentleMotion&&e.still)return;
+      e.time=S.gentleMotion?0:e.time+dt;
+      e.still=S.gentleMotion;
+      for(let i=0;i<e.particles.length;i++){
+        const [x,y,z,h,,start]=e.particles[i],phase=(start+e.time*(h>4?.24:.69))%1;
+        p.setXYZ(i,x+Math.sin(i+phase*5)*.42,y+h*phase,z+.19*Math.cos(i*2+phase*6));
+      }
+      p.needsUpdate=true;
+    }
+  }
+
   function buildValley(L){
     const B=L.bounds;
     if(!B||!/^\d+-\d+$/.test(L.id))return;
@@ -10357,7 +11037,7 @@
         drops.position.copy(flow.position);drops.frustumCulled=false;root.add(drops);V.spray.push(drops);
       }
     }
-    const shapes=[new THREE.BoxGeometry(),new THREE.DodecahedronGeometry(1,1),new THREE.CylinderGeometry(.73,1,1,8),new THREE.BoxGeometry(),new THREE.CylinderGeometry(.64,1,1,16)];
+    const shapes=[new THREE.BoxGeometry(),new THREE.IcosahedronGeometry(1,1),new THREE.CylinderGeometry(.73,1,1,8),new THREE.BoxGeometry(),new THREE.CylinderGeometry(.64,1,1,16)];
     pieces.forEach((rows,k)=>{
       if(!rows.length)return;
       // Bake the light falloff into the shared geometry, keeping one draw per shape.
@@ -10756,17 +11436,19 @@
       for (let i = 0; i < 12; i++) {
         const cg = new THREE.Group(), n = 4 + (i % 3), w = 2.6;
         for (let k = 0; k < n; k++) {                         // a row of wide puffs along the bottom...
-          const pf = new THREE.Mesh(new THREE.SphereGeometry(2.4 + Math.random() * 1.2, 16, 10), under);
+          const pf = new THREE.Mesh(new THREE.SphereGeometry(2.4 + Math.random() * 1.2, 10, 7), under);
           pf.position.set((k - (n - 1) / 2) * w, 0, (Math.random() - 0.5) * 2); pf.scale.set(1.25, 0.5, 1); cg.add(pf);
         }
         for (let k = 0; k < n - 1; k++) {                     // ...and rounder ones on top, lit by the sun
-          const pf = new THREE.Mesh(new THREE.SphereGeometry(2.2 + Math.random() * 1.6, 16, 10), top);
+          const pf = new THREE.Mesh(new THREE.SphereGeometry(2.2 + Math.random() * 1.6, 10, 7), top);
           pf.position.set((k - (n - 2) / 2) * w * 0.95, 1.1 + Math.random() * 0.8, (Math.random() - 0.5) * 1.5); pf.scale.set(1, 0.78, 1); cg.add(pf);
         }
         mergeStatic(cg, []);
         const ang = (i / 12) * Math.PI * 2 + Math.random() * 0.4, rad = R0 + (i % 4) * 18 - 10, sc = 1 + Math.random() * 0.8;
         cg.scale.setScalar(sc); cg.userData = { ang, rad, y: 26 + (i % 5) * 4 + Math.random() * 4, spd: 0.004 + Math.random() * 0.004, C0 };
-        S.scene.add(cg); S.clouds.push(cg);
+        // Position clouds before the first frame, including on reading cards.
+        cg.position.set(C0[0]+Math.cos(ang)*rad,cg.userData.y,C0[1]+Math.sin(ang)*rad);
+        cg.scale.y*=.68;S.scene.add(cg); S.clouds.push(cg);
       }
     } else {                                                // fireflies
       const n = L.artDirection&&L.artDirection.ambientCount!==undefined?Math.max(0,Math.min(160,L.artDirection.ambientCount)):70, pts = new Float32Array(n * 3);
@@ -10823,7 +11505,7 @@
     if (TC === TIMES.sunset) { const d = at(-0.25, 0.1, 205); disc(0xffe0a8, 8, d); halo(0xffa060, 95, 0.75, at(-0.25, 0.1, 200)); }
     else if (TC === TIMES.night) { const d = at(0.35, 0.34, 205); disc(0xeef2ff, 5.5, d); halo(0xc7d2fe, 46, 0.45, at(0.35, 0.34, 200)); }
     else if (TC === TIMES.day) halo(0xfff6e0, 170, 0.22, at(0, 0.05, 200));
-    S.skyGlows.forEach((g) => g.obj.renderOrder = -0.8);
+    S.skyGlows.forEach(g=>{g.obj.position.copy(g.dir);g.obj.renderOrder=-.8;});
   }
   // ---- A living world: birds circling over the players by day, butterflies over green meadows, dust
   //      drifting in the sun on desert levels (fireflies at night are in buildDecor). LEVEL.life: false skips it. ----
@@ -11524,7 +12206,7 @@
     S.camTarget.x += (fx - S.camTarget.x) * k;
     S.camTarget.y += (fy - S.camTarget.y) * k;
     S.camTarget.z += (fz - S.camTarget.z) * k;
-    const intro = S.introCam > 0 ? S.introCam * S.introCam : 0;          // starts high and wide, swoops in
+    const intro = !S.gentleMotion && S.introCam > 0 ? S.introCam * S.introCam : 0;          // starts high and wide, swoops in
     let offX = 0, offY = 11 + zoom * 0.75, offZ = 15 + zoom;
     if (w > 0.001) {                                                       // the zone's angle: from the side (yaw), lower or higher, nearer or farther
       const back = (Z.back || 13) + zoom * 0.8, yaw = Z.yaw || 0;
@@ -11537,9 +12219,18 @@
     }
     const want = new THREE.Vector3(S.camTarget.x + offX, S.camTarget.y + offY + intro * 14, S.camTarget.z + offZ + intro * 12);
     if (S.introCam > 0 && S.phase === 'play') S.introCam = Math.max(0, S.introCam - dt / 1.6);
+    const look=new THREE.Vector3(S.camTarget.x-offX/(Math.hypot(offX,offZ)||1)*2,S.camTarget.y+1.5,S.camTarget.z-offZ/(Math.hypot(offX,offZ)||1)*2);
+    // Frame the landmark, then arc back behind the family. The fit pass
+    // below still protects the full party, including on a portrait screen.
+    if(intro&&S.landscape&&!S.level.solemn&&!S.roomBounds&&!S.camOrbitYaw&&!S.camOrbitPitch){
+      const e=S.landscape,side=e.place==='kiln'||e.place==='sea'?-1:1;
+      const pan=intro*(2-intro);
+      want.x+=side*pan*(e.town?6.8:4.4);
+      want.y-=pan*(e.water?9:6);
+      look.z-=pan*(e.water?7:5);look.y+=pan*1.2;
+    }
     // Fit head/feet for every teammate, including the operator below a raised lift.
     // Dolly along the chosen view; never rotate away from a deliberate right-stick orbit.
-    const look=new THREE.Vector3(S.camTarget.x-offX/(Math.hypot(offX,offZ)||1)*2,S.camTarget.y+1.5,S.camTarget.z-offZ/(Math.hypot(offX,offZ)||1)*2);
     if(list.length>1||S.camera.aspect<1.25){
       const outward=want.clone().sub(look).normalize(),right=new THREE.Vector3(outward.z,0,-outward.x).normalize(),up=new THREE.Vector3().crossVectors(outward,right);
       const tan=Math.tan(S.camera.fov*Math.PI/360),aspect=Math.max(.35,S.camera.aspect||1),base=want.distanceTo(look);let fit=base;
@@ -13509,7 +14200,7 @@
       const p=S.players[k];
       if(p?.joined&&!p.bubble&&!S.gentleMotion)v.copy(p.pos);else v.set(9999,0,9999);
     });
-    updateDecor(dt);updateValley(dt);walkNeighbor(dt);
+    updateDecor(dt);updateValley(dt);landscapeMotion(dt);walkNeighbor(dt);
     updatePip(dt);
     ScrollQuestGFX.update(S.scene, dt);
     if (S.skyDome) S.skyDome.position.copy(S.camera.position);
@@ -14334,7 +15025,7 @@
       {                                                  // gradient sky: horizon colour to a deeper top
         const top = new THREE.Color(TC.skyTop !== undefined && L.sky === undefined ? TC.skyTop : sky).lerp(new THREE.Color(0x1e3a8a), L.sky === undefined && TC.skyTop !== undefined ? 0 : 0.35);
         const hor = new THREE.Color(sky);
-        const geo = new THREE.SphereGeometry(300, 24, 12);
+        const geo = new THREE.SphereGeometry(300, 48, 24);
         const cols = [], pa = geo.attributes.position, c = new THREE.Color();
         const haze=new THREE.Color(S.daylight.preset.haze),axis=S.daylight.axis;
         for(let i=0;i<pa.count;i++){
@@ -14344,6 +15035,16 @@
           const warmth=TC.lamps?.05:S.level.time==='sunset'?.29:.12;
           const lowHaze=Math.max(0,1-Math.abs(elevation)*3.8);
           c.copy(hor).lerp(top,k).lerp(haze,glow+warmth*lowHaze*lowHaze);
+          if(/^\d+-\d+$/.test(L.id)&&!L.solemn){
+            const band=TC.lamps?0x5e539e:TC===TIMES.storm?0x8ca2ae:L.id==='5-5'?0xeb7846:L.id==='8-9'?0xffe0ad:0xffcf98;
+            c.lerp(new THREE.Color(band),lowHaze*(TC.lamps?.28:.32));
+            // Painted high cirrus following the dome. The streaks share the sky draw.
+            const a=Math.atan2(pa.getX(i),pa.getZ(i));
+            const wisp=Math.sin(7*a+elevation*23)+.55*Math.sin(12*a-elevation*17);
+            const veil=Math.max(0,(wisp-.37)*(1-Math.abs(elevation-.32)*1.6));
+            if(elevation>0&&elevation<.88)c.lerp(haze,veil*(TC.lamps?.09:.31));
+            if(L.id==='8-9')c.lerp(new THREE.Color(0xffe5a2),.32*Math.max(0,1-Math.abs(elevation-.24)*3));
+          }
           cols.push(c.r,c.g,c.b);
         }
         geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
@@ -14444,6 +15145,7 @@
       S.gfxReady=true;
       buildValley(L);buildTrailBorders(L);addNeighbor(L);S.players.forEach(outfitDetails);
       setupPip();
+      chapterLandscape(L);
       S.divider=el('div',{'aria-hidden':'true'});
       S.divider.style.cssText='position:fixed;top:0;bottom:0;left:50%;width:3px;background:#231d17cc;pointer-events:none;z-index:1';
       S.divider.hidden=true;document.body.appendChild(S.divider);

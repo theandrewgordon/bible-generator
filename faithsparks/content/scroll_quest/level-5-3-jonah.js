@@ -116,7 +116,7 @@ const LEVEL = {
 
     // --- the sea ---
     const sea = new T.Mesh(new T.PlaneGeometry(50, 44, 25, 22), new T.MeshLambertMaterial({ color: 0x1e40af, emissive: 0x0b1f4a, transparent: true, opacity: 0.85 }));
-    sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.5, -24); api.add(sea); JONAH.sea = sea;
+    sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.5, -24); sea.userData.chapterWater={SQ_SHIP:'5.0',SQ_STERN:'-22.0',SQ_LEN:'18.0'}; api.add(sea); JONAH.sea = sea;
     api.hazard({ x: 0, z: -24, w: 50, d: 40 }, { maxY: -0.6, except: (p) => p.role.id === 'fisherman', msg: 'Splash! Into the waves (the Fisherman can swim). A friend can pop your bubble.' });
 
     // --- the ship ---

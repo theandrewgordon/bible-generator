@@ -82,7 +82,7 @@ const LEVEL = {
     const T = api.THREE;
     const D = WAVES.DECK;
     const water = new T.Mesh(new T.PlaneGeometry(80, 140), new T.MeshLambertMaterial({ color: 0x24507a, transparent: true, opacity: 0.92 }));
-    water.rotation.x = -Math.PI / 2; water.position.set(0, -0.2, 30); api.add(water); WAVES.water = water;
+    water.rotation.x = -Math.PI / 2; water.position.set(0, -0.2, 30); water.userData.chapterWater={SQ_SHIP:'4.5',SQ_STERN:'74.0',SQ_LEN:'60.0'}; api.add(water); WAVES.water = water;
     api.hazard({ x: 0, z: 31, w: 40, d: 106 }, { maxY: -0.5, msg: 'Overboard! Your friends pull you back in.' });
 
     // --- one long aft / stern deck, the bow and the moving plank between ---

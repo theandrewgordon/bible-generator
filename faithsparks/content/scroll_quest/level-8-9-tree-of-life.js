@@ -86,7 +86,7 @@ const LEVEL = {
   build(api) {
     const T = api.THREE;
     const water = new T.Mesh(new T.PlaneGeometry(3.6, 96), new T.MeshLambertMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 }));
-    water.rotation.x = -Math.PI / 2; water.position.set(0, -0.32, 2); api.add(water);
+    water.rotation.x = -Math.PI / 2; water.position.set(0, -0.32, 2); water.userData.chapterWater={SQ_RIVER:1}; api.add(water);
     // broad stepping stones and little bridges across the river, everywhere (no need to wade)
     [36, 24, 12, 0, -12, -20].forEach((z) => api.box({ x: 0, z, w: 4.4, d: 2.2, h: 0.3, y: -0.05, color: 0xe7e0cf, house: false }));
 

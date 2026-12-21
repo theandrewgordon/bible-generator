@@ -199,7 +199,7 @@ const LEVEL = {
 
     // --- the sea surface before it parts ---
     const water = new T.Mesh(new T.PlaneGeometry(40, 92), new T.MeshLambertMaterial({ color: 0x1e40af, emissive: 0x0b1f5c, transparent: true, opacity: 0.85 }));
-    water.rotation.x = -Math.PI / 2; water.position.set(0, 1.3, -18); api.add(water);
+    water.rotation.x = -Math.PI / 2; water.position.set(0, 1.3, -18); water.userData.chapterWater={SQ_BEACH:1}; api.add(water);
     SEA.water = water;
     // nobody walks into the sea before God opens it
     SEA.barrier = api.box({ x: 0, z: 27.5, w: 20, h: 9, d: 1, y: SEA.BED, color: 0x1d4ed8 });
@@ -386,7 +386,15 @@ const LEVEL = {
   // The inside face of a wall of water: deep blue at the foot, lighter toward the top, gently moving, with a foaming crest.
   _waterFace(api, wall, side) {
     const T = api.THREE, geo = new T.PlaneGeometry(90, 13, 45, 13), pos = geo.attributes.position, col = [];
-    for (let i = 0; i < pos.count; i++) { const k = (pos.getY(i) + 6.5) / 13, c = new T.Color(0x0b2a6b).lerp(new T.Color(0x3fa7c9), k * k); col.push(c.r, c.g, c.b); }
+    // Shafts of light bend with the existing moving wall. No extra surfaces.
+    const sunlit = new T.Color(0x94ffff);
+    for (let i = 0; i < pos.count; i++) {
+      const k = (pos.getY(i) + 6.5) / 13, x = pos.getX(i) + side * k * 5;
+      const beam = Math.max(0, Math.cos(x*.71) + .42*Math.sin(x*1.74) - .53);
+      const c = new T.Color(0x08215a).lerp(new T.Color(0x29cdd9), k*k)
+        .lerp(sunlit, .48*beam*k + .28*Math.pow(k,8));
+      col.push(c.r, c.g, c.b);
+    }
     geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
     const face = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: T.DoubleSide, emissive: 0x08204f }));
     face.userData.baseOpacity = 0.72; face.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; face.position.set(-side * 5.1, 0, 0); wall.add(face);
@@ -430,7 +438,7 @@ const LEVEL = {
     }
     api.scenery(g);
     // Moses: he stretches out his hand over the sea (Exodus 14:21), and again from the far side when it returns (14:27)
-    const moses = api.storyPerson(0x7c5a3a, 0xe7dcc2, 1.05, { beard: true, age: 'elder', staff: true, register: false });
+    const moses = api.storyPerson(0x7c5a3a, 0xe7dcc2, 1.05, { witness:'Moses', beard: true, age: 'elder', staff: true, register: false });
     moses.position.set(-3.4, api.terrain(-3.4, 33.2), 33.2); moses.rotation.y = Math.PI; api.add(moses); SEA.moses = moses;
     // Miriam and the women wait on the far shore with timbrels (Exodus 15:20)
     SEA.women = [[-5.5, -72.5, 0x9d174d], [-3.8, -73.4, 0x0e7490], [-7.2, -73.6, 0xb45309]].map(([x, z, robe], i) => {

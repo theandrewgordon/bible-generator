@@ -133,8 +133,7 @@ const LEVEL = {
     pool.rotation.x = -Math.PI / 2; pool.position.set(9, -0.5, -20); api.add(pool);
 
     // --- Queen Esther ---
-    const est = person(0xbe185d, 0xfde68a);
-    const crown = new T.Mesh(new T.CylinderGeometry(0.2, 0.22, 0.16, 8), new T.MeshLambertMaterial({ color: 0xfacc15, emissive: 0x5a4500 })); crown.position.y = 1.66; est.add(crown);
+    const est = api.storyPerson(0xbe185d,0xfde68a,1,{witness:'Esther',beard:false,register:false});
     est.position.set(-7,api.terrain(-7,-15),-15);api.add(est);
     ESTHER.esther={mesh:est,pos:est.position};
     const c=ESTHER.court={lead:null,offered:false,reach:0};
@@ -334,7 +333,7 @@ const LEVEL = {
       return sign;
     }
     function actor(name,robe,scarf){
-      const a=api.storyPerson(robe,scarf,1.1,{register:false});
+      const a=api.storyPerson(robe,scarf,1.1,{register:false,witness:name,courtCrown:true});
       a.name=name;hall.add(a);return a;
     }
     const haman=b.haman=actor('Haman',0x512451,0x942935);

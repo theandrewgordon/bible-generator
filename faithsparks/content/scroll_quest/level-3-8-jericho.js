@@ -283,7 +283,7 @@ const LEVEL = {
           api.toast('📣 P' + (p.slot + 1) + ' shouted! Waiting for ' + left.map((q) => 'P' + (q.slot + 1)).join(', '), 2400); return; }
         JER.helpAt=null;api.task('shout'); JER.shoutI.alive = false;
         api.servant(p, 5, 'for trusting God!');
-        JER.fallT = api.time; JER.shoutRing.visible = false;
+        JER.fallT = api.time; SQ.state.chapterFall=api.time; JER.shoutRing.visible = false;
         api.music(false);api.sfx('hit');
         Object.assign(JER.collapseView,{minX:-18,maxX:18,minZ:-24,maxZ:20});
         JER.walls.forEach((w) => { if (!w.keep) w.box.platform.on = false; });
