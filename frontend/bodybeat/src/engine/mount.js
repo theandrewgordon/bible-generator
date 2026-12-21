@@ -43,7 +43,7 @@ export function mountView(c,w,h,mount,arc,t,calm,sprite){
     // Foreleg folds beneath the raised knee. Hoof, cuff and fetlock
     // share the same transform so the joints stay together on landing.
     c.translate(0,(1-arc)*36);
-    const stride=calm?0:side*.13*Math.sin(t*13);
+    const stride=calm?0:side*.13*Math.sin(t*13)*(1-arc);
     c.translate(35,14);
     c.rotate(-2.22-arc*.25+stride);
     c.fillStyle=grad(-14,14,[dark,light,dark]);

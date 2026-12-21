@@ -247,9 +247,40 @@ function drawItem(c,id,x,y,size,miss,gold){
   if(id===9&&!miss)sprite(c,"items",11,x,y-size*.84,size*.33);
   c.restore();
 }
+// Repeat the gesture on the approaching obstacle. A solid backing keeps
+// the arrow legible against white clouds, bright water and dark terrain.
+function moveMarker(c,e,w,h,x,top){
+  if(e.hit||e.open&&e.type==="dodge"||e.type==="collect"||e.dt>.1)return;
+  const radius=Math.min(w*.072,h*.06);
+  if(x<0||x>w)return;
+  const cx=Math.max(radius*1.2,Math.min(w-radius*1.2,x));
+  const cy=Math.max(radius*1.2,top-radius*1.16);
+  const angle=e.type==="jump"?0:e.type==="duck"?Math.PI:
+    (e.name.endsWith("left")?-1:1)*Math.PI/2;
+  c.save();c.translate(cx,cy);c.rotate(angle);
+  oval(c,0,0,radius,radius,"#201441");
+  c.strokeStyle="#fff4c6";c.lineWidth=radius*.105;c.stroke();
+  c.lineJoin=c.lineCap="round";c.lineWidth=radius*.215;
+  c.strokeStyle="#ffe969";c.beginPath();
+  c.moveTo(0,radius*.49);c.lineTo(0,-radius*.51);
+  c.moveTo(-radius*.44,-radius*.06);c.lineTo(0,-radius*.51);c.lineTo(radius*.44,-radius*.06);
+  c.stroke();c.restore();
+}
+
+// Pitch follows vertical velocity, returning to neutral at the apex.
+// The landing response uses the race clock even after the event expires.
+export function riderPose(r,action,calm){
+  const jump=action?.type==="jump";
+  const air=jump?action.arc:0;
+  const age=r?r.clock-r.landing:Infinity;
+  const impact=calm||!(age>=0&&age<.23)?0:Math.sin(age*Math.PI/.23)*(1-age/.23);
+  return {air,impact,pitch:calm||!jump?0:-.135*Math.sin(action.u*2*Math.PI)};
+}
+
 function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
   const base=.81*h,x=.29*w,unit=Math.min(.205*w,.36*h);
   const lift=action?.lift||0;
+  const {air,impact,pitch}=riderPose(r,action,calm);
   if(id===5&&r)paintedSky(c,w,h,r,t,calm,0);
   else backdrop(c,id,w,h,t,calm,0);
   if(id===5&&r){
@@ -262,7 +293,7 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
     }
   }else runway(c,id,w,h,calm?0:t,.81,0,true);
   const floor=base+(id===5&&r?(.063+r.lane*.071)*h:0);
-  oval(c,x,floor,unit*(.42-.42*lift),unit*.05,"#29134366");
+  oval(c,x,floor,unit*(.42-.17*air),unit*.05,"#29134366");
   for(const e of events){
     if(id===5&&e.type==="dodge"){
       for(let i=1;i>=0;i--){
@@ -275,8 +306,9 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
     const size=Math.min(w*.15,h*(e.type==="collect"?.15:.195));
     const offset=e.type==="duck"?-.26:e.type==="dodge"?(e.name.endsWith("left")?.075:-.224):e.type==="collect"?-.1:.018;
     if(e.type==="collect"&&e.hit&&e.dt>.46)continue;
-    if(id===5&&e.type==="jump"){magicalJump(c,e,w*e.x,base,size,calm?0:t);continue;}
+    if(id===5&&e.type==="jump"){magicalJump(c,e,w*e.x,floor,size,calm?0:t,w,h);continue;}
     drawItem(c,obstacleArt(id,e,e.type),w*e.x,base+h*offset,size,!e.hit&&e.dt>.19,e.gold);
+    moveMarker(c,e,w,h,w*e.x,base+h*offset-size);
   }
   if(id===5&&r){
     for(const star of r.stars)for(const lane of star.lanes)
@@ -291,6 +323,7 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
   }
   if(id===5){
     c.save();
+    c.translate(x,y);c.rotate(pitch);c.scale(1+impact*.045,1-impact*.11);c.translate(-x,-y);
     if(isDeer(mount)){
       const size=unit*[1,.81,.78,.8,.76,.98,.84,.78,.99][pose];
       if(mount===13)c.filter="brightness(1.14) saturate(.8)";
@@ -335,12 +368,12 @@ function gallop(c,mount,x,y,size,clock,air=0,calm=false){
   c.drawImage(sheet,sw*frame+1,sh*row+1,sw-2,sh-2,x-size*spine,y-size+rise,size,size);
   return true;
 }
-function chase(c,w,h,r,mount,t,arc,flying,calm){
-  const air=flying?.8:arc;
+function chase(c,w,h,r,mount,t,action,flying,calm){
+  const {air:jump,impact}=riderPose(r,action,calm);
+  const air=flying?.8:jump;
   const size=Math.min(w*.57,h*.438);
   const x=roadPoint(w,h,r,.89,r.lane,0,calm).x,base=h*.962;
   const elapsed=r.clock-r.landing;
-  const impact=calm||elapsed>=.23?0:Math.sin(elapsed*Math.PI/.23)*(1-elapsed/.23);
   const lift=(calm?.105:.208)*h*air;
   for(let i=1;i<=4;i++){
     oval(c,x,base-size*.015,size*(.075*i-.016*air*i),size*.014*i,air>.5?"#391a5616":"#27064338");
@@ -373,7 +406,8 @@ function chase(c,w,h,r,mount,t,arc,flying,calm){
     for(const s of [-1,1])oval(c,x+s*size*(.12+.26*f),base-size*.059*Math.sin(Math.PI*f),size*.096*(1-f),size*.04*(1-f),"#fff9e6b0");
   }
   glow(c,x,base-lift-size*.47,size*.56,r.power>0?"#ffe780":"#fff1d4");
-  c.save();c.translate(x,base-lift+impact*.027*h);
+  c.save();c.translate(x,base-lift);
+  c.scale(1+impact*.065,1-impact*.135);
   if(!calm)c.rotate(Math.max(-.12,Math.min(.12,r.velocity*.012))+.04*r.lane);
   const drawn=gallop(c,mount,0,0,size,r.stride/2.25,air,calm);
   c.restore();
@@ -449,6 +483,7 @@ function ride(c,w,h,id,t,events,action,calm,mount,lean){
     const size=Math.min(h*.85,w*.83)*(.15+z*(e.type==="collect"?.36:.59))*(1-.82*grab);
     const x=w*(.5+turn*(1-grab));
     const y=h*(horizon+.52*z+(e.type==="jump"?lift*1.1*z:e.type==="duck"?-z*(.27+.64*e.arc):e.type==="collect"?-.17*z-.25*grab:0));
+    moveMarker(c,e,w,h,x,y-size*(id===2&&e.type==="duck"?.8:1));
     if(id===2&&e.type==="duck"){
       // A low canopy crosses the trail. Its supports give the log a height cue.
       const span=size*2.35;
@@ -527,10 +562,15 @@ function herdRace(c,w,h,r,project,t,calm,clear){
     c.restore();
   }
 }
-function magicalJump(c,e,x,y,size,t){
-  const rainbow=!["candy","cloud","star"].includes(e.hazard);
-  oval(c,x,y,size*(rainbow?.78:.34),size*.052,"#27104255");
-  if(rainbow){
+function magicalJump(c,e,x,y,size,t,w,h){
+  // Keep solid props below the hooves at the crossing. The rainbow
+  // artwork is much wider and has transparent space around its arch.
+  const solid=["candy","cloud","star"].includes(e.hazard);
+  if(solid)size=Math.min(size,h*.19);
+  moveMarker(c,e,w,h,x,y-size*(solid?1:.54));
+
+  oval(c,x,y,size*(solid?.34:.78),size*.052,"#27104255");
+  if(!solid){
     // The arch occupies only the middle third of its atlas tile.
     if(!sprite(c,"realm",11,x,y+size*.84,size*2.24))sprite(c,"items",9,x,y,size);
     for(let i=0;i<5;i++){
@@ -538,10 +578,10 @@ function magicalJump(c,e,x,y,size,t){
       gleam(c,x+size*.68*Math.cos(u),y-size*(.12+.42*Math.sin(u)),size*(.033+.023*Math.sin(t*6+i)),"#ffffff");
     }
   }else if(e.hazard==="candy"){
-    c.save();c.translate(x,y-size*.45);c.rotate(Math.sin(t*5)*.85);
+    c.save();c.translate(x,y-size*.45);c.rotate(Math.sin(t*5)*.32);
     sprite(c,"magic",0,0,size*.5,size);c.restore();
-  }else if(e.hazard==="cloud")sprite(c,"magic",1,x,y-size*(.08+.12*Math.sin(t*6)),size);
-  else if(e.hazard==="star")sprite(c,"magic",3,x,y-size*Math.max(0,.52-e.dt),size);
+  }else if(e.hazard==="cloud")sprite(c,"magic",1,x,y-size*(.055+.055*Math.sin(t*4)),size);
+  else if(e.hazard==="star")sprite(c,"magic",3,x,y-size*(.05+.05*Math.sin(t*4)),size);
 
 }
 function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
@@ -618,7 +658,7 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
       }
     }else if(e.type==="jump"){
       const freeze=r.power>0&&mount===2;
-      magicalJump(c,e,x,y,size,freeze?0:frameTime);
+      magicalJump(c,e,x,y,size,freeze?0:frameTime,w,h);
       if(freeze)sprite(c,"magic",7,x,y-size*.2,size*.5);
     }else sprite(c,"magic",8,x,y-size*.12,size*.75);
     c.restore();
@@ -645,14 +685,14 @@ function unicornCourse(c,w,h,t,events,action,calm,mount,r,firstPerson){
     const y=h*(.53+f*(.54*Math.sin(i*12)));
     oval(c,x,y,h*.004,h*(boost?.027:.005)*f,boost?"#fff473":"#ffffffae");
   }
-  if(!firstPerson&&chase(c,w,h,r,mount,frameTime,arc,flying,calm)){
+  if(!firstPerson&&chase(c,w,h,r,mount,frameTime,action,flying,calm)){
     if(action&&!calm)burst(c,w*.5,h*.72,h*.42,(action.dt-.54)*2.1);
     return;
   }
-  const bob=calm?0:h*.012*Math.sin(frameTime*13);
-  const landing=action?.type==="jump"&&action.u>.82?Math.sin((action.u-.82)*Math.PI/.18):0;
-  c.save();c.translate(w*(.5+r.lane*.037),h*(1.024+landing*.016)+bob);
-  if(!calm)c.rotate(r.lane*.088+.018*Math.sin(frameTime*6));
+  const {impact,pitch}=riderPose(r,action,calm);
+  const bob=calm?0:h*.012*Math.sin(frameTime*13)*(1-arc);
+  c.save();c.translate(w*(.5+r.lane*.037),h*(1.024+impact*.028+pitch*.1)+bob);
+  if(!calm)c.rotate(r.lane*.088+.018*Math.sin(frameTime*6)*(1-arc));
   mountView(c,w,h,mount,arc,frameTime,calm,sprite);
   if(!calm){
     for(let i=0;i<10;i++){

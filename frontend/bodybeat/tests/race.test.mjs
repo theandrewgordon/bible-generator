@@ -50,7 +50,7 @@ test("held arms and gaps in camera input cannot repeat a blast",()=>{
 import {mounts,stable,selectMount} from "../src/storage/stable.js";
 import {isDeer} from "../src/engine/mount.js";
 import {readFileSync} from "node:fs";
-import {drawFlight,loadCourseArt,portrait} from "../src/engine/scenery.js";
+import {drawFlight,loadCourseArt,portrait,riderPose} from "../src/engine/scenery.js";
 test("deer belong to the player who earned them, secret name stays hidden",()=>{
   const f={turn:0,players:[{rideStars:189},{rideStars:39}]};
   assert.equal(stable(f.players[0]).next.name,"Mystery rider");
@@ -167,4 +167,19 @@ test("all kingdom routes render both legs with distinct track colors and balance
     }
   }
   assert.equal(palettes.size,kingdoms.length);
+});
+
+test("rider levels at the apex and absorbs impact only after landing",()=>{
+  const r={clock:0,landing:1.04};
+  const pose=(u,calm=false)=>riderPose(r,{type:"jump",u,arc:4*u*(1-u)},calm);
+  assert.ok(pose(.25).pitch<0&&pose(.75).pitch>0);
+  assert.ok(Math.abs(pose(.5).pitch)<1e-8);
+  assert.equal(pose(.5).air,1);
+  assert.equal(pose(.9).impact,0);
+  assert.equal(pose(.25,true).pitch,0);
+  r.clock=1.12;
+  assert.ok(riderPose(r,null,false).impact>0);
+  assert.equal(riderPose(r,null,true).impact,0);
+  r.clock=1.28;
+  assert.equal(riderPose(r,null,false).impact,0);
 });
