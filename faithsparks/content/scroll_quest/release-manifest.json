@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-21T17:08:57.781Z",
-  "sourceSha256": "367f127ef408321350737b5af8dedc9ebf3751302a6327c3e4c025dbbc0694e5",
-  "engineSha256": "ab1b55f53bf6f848c478325ba731df7a433807708b3b7cfe890b939758bc0407",
+  "builtAt": "2026-12-21T17:41:30.659Z",
+  "sourceSha256": "8041a4ad6801e8f79b09d0497e3e7d98029e14a12dfab9c55e766a32bea2fa9f",
+  "engineSha256": "bd279a980672904ee7824e71f91bd8a88ffc8c3f8500279ba430c3ebf4e356ad",
   "edition": "full",
   "version": "0.2.1",
   "levels": 61,
@@ -19,12 +19,12 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "50ea2371a99052e892892f0c73edddd91417eb2fe9391613ff11552507053b70"
+      "sha256": "139d6ad25f575ca4120bf21c968e772dc3609c0927ad1109a3cb80288dbcd799"
     },
     {
       "file": "engine.js",
-      "bytes": 1202246,
-      "sha256": "ab1b55f53bf6f848c478325ba731df7a433807708b3b7cfe890b939758bc0407"
+      "bytes": 1218152,
+      "sha256": "bd279a980672904ee7824e71f91bd8a88ffc8c3f8500279ba430c3ebf4e356ad"
     },
     {
       "file": "files.js",
@@ -2038,8 +2038,8 @@
     },
     {
       "file": "story-journey.js",
-      "bytes": 474553,
-      "sha256": "7a77b4aeb65ae5d3996f5eed5849db5e853832357ff5ce250895a506c3d3a1a1"
+      "bytes": 491357,
+      "sha256": "f2c050ef090152cf38cb7b2b943c622586563f686acc9f0b7a995578efc4676d"
     },
     {
       "file": "three.min.js",
