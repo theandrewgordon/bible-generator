@@ -81,7 +81,7 @@ const LEVEL = {
   build(api) {
     const T = api.THREE;
     const D = WAVES.DECK;
-    const water = new T.Mesh(new T.PlaneGeometry(80, 140), new T.MeshLambertMaterial({ color: 0x24507a, transparent: true, opacity: 0.92 }));
+    const water = new T.Mesh(new T.PlaneGeometry(80, 140,48,86), new T.MeshLambertMaterial({ color: 0x24507a, transparent: true, opacity: 0.92 }));
     water.rotation.x = -Math.PI / 2; water.position.set(0, -0.2, 30); water.userData.chapterWater={SQ_SHIP:'4.5',SQ_STERN:'74.0',SQ_LEN:'60.0'}; api.add(water); WAVES.water = water;
     api.hazard({ x: 0, z: 31, w: 40, d: 106 }, { maxY: -0.5, msg: 'Overboard! Your friends pull you back in.' });
 
@@ -191,6 +191,7 @@ const LEVEL = {
       WAVES.flag.rotation.y = WAVES.gustOn > 0 ? Math.sin(api.time * 12) * 0.5 : 0;
       WAVES.water.position.y = -0.2 + Math.sin(api.time * 1.3) * 0.08;
     }
+    if(SQ.state.landscape)SQ.state.landscape.swell.value=SQ.state.gentleMotion?0:WAVES.calm?Math.max(0,1-(api.time-WAVES.endT)/2.6):1;
     // Progress checkpoints only advance on real visits to dry, stable deck.
     const grounded = api.activePlayers().filter((p) => p.onGround && !p.carriedBy && Math.abs(p.pos.x) < 3.4 && Math.abs(p.pos.y - WAVES.DECK) < 0.3);
     if (!WAVES.sternReached && grounded.some((p) => p.pos.z < 31 && p.pos.z > 20)) {

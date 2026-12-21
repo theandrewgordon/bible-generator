@@ -816,6 +816,9 @@
   .sq-place{display:flex;align-items:center;gap:10px;margin-top:6px;color:#684523;font:bold 14px Georgia}
   body.sq-bigtext .sq-question .sq-fb{font-size:18px}
   .sq-results .sq-big{min-height:44px}
+  .sq-results .unroll .reunion>div{border-radius:48% 48% 10px 10px;background:radial-gradient(ellipse at center 36%,#fffef2 0%,#fae5a573 48%,transparent 69%)}
+  .sq-results .unroll canvas[data-traveler]{background:repeating-conic-gradient(from 12deg at 50% 66%,#e5b14126 0deg 8deg,transparent 8deg 22deg);border-radius:50%}
+  .sq-results .unroll .sq-tagline{background:linear-gradient(90deg,transparent,#f5d08085,transparent)}
   .sq-recap{display:contents}
   @media(max-height:540px),(max-width:540px){
     .sq-results{padding:8px}
@@ -2135,6 +2138,40 @@
       const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); if (!x) return null;
       let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };   // the same pattern every time
       draw(x, N, rnd);
+      // Pigment washes are baked once into the tile. Keep seams continuous.
+      if(['wood','clay','brick','stone','cloth','ground'].includes(key)){
+        x.save();x.scale(N/128,N/128);
+        const line=(c,w,pts)=>{
+          x.beginPath();x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';
+          pts.forEach(([u,v],i)=>i?x.lineTo(u,v):x.moveTo(u,v));x.stroke();
+        };
+        if(key==='cloth'||key==='clay'){
+          for(const y of [9,119]){
+            for(const h of [-5,5])line('#48262340',1.6,[[0,y+h],[128,y+h]]);
+            for(let i=0;i<128;i+=8){
+              line('#4924384d',1.55,[[i,y],[i+4,y-3],[i+8,y],[i+4,y+3],[i,y]]);
+              line('#fff2c1bd',1.4,[[i+3,y],[i+5,y]]);
+            }
+          }
+        }else if(key==='wood'){
+          for(let j=0;j<4;j++){
+            const y=j*32+16,cx=16+rnd()*96;
+            for(const sign of [-1,1])for(let k=1;k<5;k++){
+              const p=[];
+              for(let i=0;i<=128;i+=2)p.push([i,y+sign*(k*1.51+3*Math.exp(-(((i-cx)/11)**2)))+Math.sin(i*Math.PI/32+j)]);
+              line(k%2?'#441c1547':'#fff7c733',1,p);
+            }
+          }
+        }else{
+          for(let j=0;j<80;j++){
+            const u=6+rnd()*111,v=5+rnd()*118,w=rnd()*5;
+            line(j%3?'#71432b1d':'#fff4bc60',.42+rnd()*1.5,[[u,v],[u+w,v-.55],[u+w*1.53,v-.23]]);
+          }
+          if(key==='brick')for(let y=0;y<128;y+=32)
+            line('#fff1ce57',1.36,[[0,y+2],[128,y+2]]);
+        }
+        x.restore();
+      }
       const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
       texCache[key] = t;
     } catch (e) { texCache[key] = null; }
@@ -2697,7 +2734,7 @@
         // Use the same moving-platform/ramp/terrain query as player feet, avoiding expensive scene raycasts.
         const h=groundAt(point.x,point.z,feet+.05),drop=Math.max(0,feet-h),k=Math.max(0,1-drop/o.maxDrop);
         decal.visible=Number.isFinite(h)&&h<=feet+.1&&k>0;
-        decal.position.set(point.x,h+.028,point.z);decal.scale.setScalar(.45+.55*k);decal.material.opacity=o.opacity*k*k;
+        decal.position.set(point.x,h+.028,point.z);decal.scale.set((.45+.55*k)*(1+.23*k),.45+.55*k,1);decal.rotation.z=-.56;decal.material.opacity=o.opacity*k*k;
       }
     }
     function clear(){
@@ -3053,11 +3090,16 @@
       m.onBeforeCompile=function(sh,renderer){
         prior.call(this,sh,renderer);
         sh.uniforms.sqTide=S.daylight.clock;
+        sh.uniforms.sqSwell=S.landscape?.swell||{value:0};
         sh.uniforms.sqWaveDetail=TERRAIN_DETAIL;
-        sh.vertexShader='varying vec2 sqCoast;\n'+sh.vertexShader.replace('#include <project_vertex>',`
+        sh.vertexShader='uniform float sqTide,sqSwell; varying vec2 sqCoast;\n'+sh.vertexShader.replace('#include <project_vertex>',`
           sqCoast=(modelMatrix*vec4(transformed,1.)).xz;
+          #ifdef SQ_SHIP
+            float roll=sin(sqCoast.y*.79+sqCoast.x*.38+sqTide*1.7)+.48*sin(sqCoast.x*1.3-sqTide*2.2);
+            transformed.z+=sqSwell*roll*.38*smoothstep(3.8,7.,abs(sqCoast.x));
+          #endif
           #include <project_vertex>`);
-        sh.fragmentShader='varying vec2 sqCoast; uniform float sqTide,sqWaveDetail;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+        sh.fragmentShader='varying vec2 sqCoast; uniform float sqTide,sqWaveDetail,sqSwell;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
           #include <map_fragment>
           if(sqWaveDetail>.5){
             vec2 p=sqCoast;
@@ -3069,6 +3111,10 @@
             // Foam follows the hull only along the real deck, with no second water plane.
             float surf=0.;
             #ifdef SQ_SHIP
+              float crest=sin(p.y*.79+p.x*.38+sqTide*1.7)+.48*sin(p.x*1.3-sqTide*2.2);
+              float moon=1.-smoothstep(.1,4.,abs(p.x+8.+curl));
+              diffuseColor.rgb*=mix(vec3(1.),vec3(.4,.55,.83),sqSwell);
+              diffuseColor.rgb+=vec3(.47,.71,.87)*(moon*(.26+.4*wake)+sqSwell*smoothstep(.93,1.47,crest)*(.7+.28*band));
               float hull=abs(p.x)-SQ_SHIP;
               float aft=(SQ_STERN-p.y);
               surf=smoothstep(-.05,.16,hull)*(1.-smoothstep(.26,.94,hull+.19*curl))*
@@ -4139,6 +4185,9 @@
       for(const d of [-1,1]){
         oval(skin,d*.408,-.031,.045,.072,.088,.064,d*.16);
         oval(0xb65a41,d*.432,-.03,.087,.029,.048,.018);
+        // Warm ridge on the leading lock and a small curl in front of the ear.
+        sweep(hair,[[d*.305,.172,.229],[d*.365,.11,.212],[d*.397,.026,.174],[d*.367,-.047,.21]],.047,.27,6);
+        sweep(new THREE.Color(hair).multiplyScalar(1.46).getHex(),[[d*.307,.19,.285],[d*.358,.123,.276],[d*.394,.033,.213]],.014,.18,5);
         // Side locks sweep down from under the headwear.
         sweep(hair,[[d*.26,.214,.226],[d*.361,.134,.199],[d*.388,.023,.15],[d*.382,-.081,.161]],.079,.09);
         sweep(hair,[[d*.3,.189,.181],[d*.379,.124,.149],[d*.412,.036,.077]],.068,.07);
@@ -4412,8 +4461,8 @@
     const make=open=>castPiece('hand',({oval})=>{
       oval(c,0,-.031,0,.108,.112,.105);
       for(let j=0;j<4;j++){
-        const x=(j-1.5)*.042;
-        oval(c,x,open?-.134:-.071,open ? .014:.065,.029,open ? .075-.007*Math.abs(j-1.5):.057,.046,open?x*2:0);
+        const x=(j-1.5)*.045;
+        oval(c,x,open?-.134+.011*Math.abs(j-1):-.071,open ? .014:.065,.026,open ? .079-.009*Math.abs(j-1):.055,.041,open?x*2.7:0);
       }
       oval(c,-sd*.092,-.036,.061,.048,.077,.05,sd*.51);
     });
@@ -4434,6 +4483,7 @@
       for(const d of [-1,1]){
         sweep(0x804322,[[d*.127,.082,.19],[d*.089,.168,.117],[-d*.031,.206,.065],[-d*.137,.1,.014]],.027);
       }
+      sweep(0x663921,[[-.133,.081,-.118],[-.114,.16,-.124],[0,.177,-.14],[.115,.16,-.124],[.133,.081,-.118]],.02,1,6);
       oval(0xf2b943,0,.205,.094,.036,.013,.031);
     });
   }
@@ -4702,7 +4752,8 @@
         const row=330+Math.round(32*u),f=h*10/profile[2];
         const coord=k=>rp[k](row)*(1-f)+rp[k](row-33)*f;
         const stripe=v===0||v===1||v===.4&&Math.round(32*u)%2===0;
-        return [coord('getX')+.009*Math.sin(a),h,coord('getZ')+.009*Math.cos(a),stripe?deep:gold];
+        const chevron=(Math.round(u*32)+Math.round(v*5))%4===1;
+        return [coord('getX')+.009*Math.sin(a),h,coord('getZ')+.009*Math.cos(a),stripe?deep:chevron?0xfff4d1:gold];
       });
     });
     hem.position.y=clearance;body.add(hem);
@@ -8611,7 +8662,11 @@
       if(!(p.cheerT>.5))for(const arm of rig.arms)arm.rotation.x=-.96-.14*pace;
     }
     p.shadow.position.set(p.pos.x, groundAt(p.pos.x, p.pos.z, p.pos.y) + 0.04, p.pos.z);
-    p.shadow.scale.setScalar(Math.max(0.35, 1 - (p.pos.y - g) * 0.12));
+    const castSize=Math.max(.35,1-(p.pos.y-g)*.12);
+    // Keep the jump target centred. Elongate only the grounded silhouette.
+    p.shadow.scale.set(castSize*(p.onGround?1.28:1),castSize,castSize);
+    p.shadow.rotation.z=-.56;
+    if(p.onGround){p.shadow.position.x-=.083;p.shadow.position.z-=.052;}
     const air = !p.onGround && p.pos.y - g > 0.6, sm = p.shadow.material;     // in the air: the landing spot glows gold over a platform
     if (sm && sm.color) { sm.color.setHex(air && gi.pl ? 0xfbbf24 : 0x000000); sm.opacity = air ? 0.55 : 0.38; }
 
@@ -9237,9 +9292,11 @@
             f.legsMoved = f.walkAmt > 0.01;
             for(const leg of body.children)if(leg.name==='leg'){
               const step=f.walkPh+leg.userData.phase;
-              leg.rotation.x=Math.sin(step)*.48*f.walkAmt;
+              const beat=Math.sin(step),lift=Math.max(0,-Math.cos(step));
+              const reach=f.kind==='camel'?.56:f.kind==='sheep'?.41:.48;
+              leg.rotation.x=(beat*reach+.082*Math.sin(2*step))*f.walkAmt;
               if(leg.userData.hipY===undefined)leg.userData.hipY=leg.position.y;
-              leg.position.y=leg.userData.hipY+.065*Math.max(0,-Math.cos(step))*f.walkAmt;
+              leg.position.y=leg.userData.hipY+(.047*lift+.054*lift*lift)*f.walkAmt;
             }
           }
           if (!body.userData.parts) body.userData.parts = { head: body.children.find((c) => c.name === 'head'), tail: body.children.find((c) => c.name === 'tail') };
@@ -9260,7 +9317,7 @@
             const graze = !attention&&!f.rider&&body===f.mesh&&f.walkAmt<.2&&(f.idleT+ph)%13>8.5;
             const calm=S.gentleMotion||S.level.solemn||f.bedtime||f.nap;
             const chew=!calm&&(graze||f.kind==='camel'&&f.walkAmt<.1)?Math.sin(S.time*6.7+i)*.045:0;
-            const wantX = -.19*attention+(graze ? 0.55 : Math.sin(f.walkPh * 2) * 0.06 * f.walkAmt)+chew;
+            const wantX = -.19*attention+(graze&&!calm ? .64+.068*Math.sin(S.time*1.7+ph) : Math.sin(f.walkPh * 2) * 0.06 * f.walkAmt)+chew;
             const ears=body.userData.parts.ears||(body.userData.parts.ears=head.children.filter(m=>m.name==='alert-ear'));
             for(const ear of ears){
               const phase=(S.time+i*.73+(ear.position.x>0?.18:0))%4.6;
@@ -10342,7 +10399,7 @@
     const palace=place==='susa',kiln=place==='kiln',city=place==='city';
     const night=!!S.timeCfg.lamps;
     const root=new T.Group();root.name='landscape-'+place;S.art.detail.add(root);
-    const env=S.landscape={place,root,time:0,wind:{value:0},particles:[],garden,town,water,world};
+    const env=S.landscape={swell:{value:S.gentleMotion?0:1},place,root,time:0,wind:{value:0},particles:[],garden,town,water,world};
     let seed=world*893+chapter*701;
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
     const stone=city?0xf8e8c1:kiln?0xaf6034:palace?0xecd29e:0xdba86d;
@@ -10531,6 +10588,12 @@
             sqClear=8.;
             for(int i=0;i<4;i++){
               vec3 r=sqParty[i]-cameraPosition;
+              if(sqMotion<0. && sqWind>0.){
+                vec3 away=position-sqParty[i];
+                float touch=(1.-smoothstep(.1,1.46,length(away.xz)))*(1.-smoothstep(1.4,2.25,abs(away.y)));
+                transformed.xz+=touch*.44*away.xz;
+                transformed.y-=touch*.19;
+              }
               float t=dot(r,sqRay);
               if(t>length(position-cameraPosition)-.3)
                 sqClear=min(sqClear,length(r-sqRay*t));
@@ -11047,6 +11110,147 @@
         }
       }
     }
+    // Extend the existing opaque batch. A separate seed keeps the original
+    // silhouettes, route, and collectible placement stable.
+    const restoreSeed=seed;
+    function rosette(x,y,z,r,petal,core){
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3,u=Math.sin(a)*r,v=Math.cos(a)*r;
+        face([x,y,z],[x+.54*u-.2*v,y+.54*v+.2*u,z],[x+u,y+v,z],[x+.54*u+.2*v,y+.54*v-.2*u,z],petal);
+      }
+      gem(x,y,z+.015,.15*r,.15*r,core);
+    }
+    // Active edges are kept low. There are no prizes or footholds in this layer.
+    for(const d of [-1,1]){
+      const edge=d===1?B.maxX:B.minX;
+      for(let i=0;i<12;i++){
+        const z=startZ+1-i*4.4;
+        if(z<B.minZ+1||A?.inPit(z))continue;
+        const x=startX+d*(4.65+rand()*4.2);
+        if(x<B.minX+.7||x>B.maxX-.7)continue;
+        const y=terrain(x,z);
+        if(!Number.isFinite(y)||y<S.waterY-.03||Math.abs(y-terrain(x+d*.4,z))>.24)continue;
+        if(garden||place==='reed'||place==='well'||place==='grove'){
+          for(let j=0;j<6;j++){
+            const X=x+rand()-.5,Z=z+rand()-.5,h=.22+rand()*.46;
+            const k=verts.length/3;
+            face([X-.082,y-.08,Z],[X+.082,y-.08,Z],[X+.15*d,y+h,Z+.18],null,j%2?0x427b3c:0x81ae38);
+            wind[k+2]=-.12;
+            if(j%3===0){
+              const p=verts.length/3;
+              rosette(X+.15*d,y+h,Z+.18,.14,j?0xffce4c:0xfffaf0,0xed7a25);
+              wind.fill(-.12,p);
+            }
+          }
+        }
+      }
+      if(place==='sea'){
+        // Broken basalt points, turquoise shallows, and a silver sky behind Moses.
+        for(let j=0;j<12;j++){
+          const x=d*(13+rand()*6),z=25-j*7.8;
+          shaft(x,-3,z,2.2,4+rand()*6,0x293856,1.05,d*.9,0,5);
+          mass(x-d*1.5,1.2,z,1.62,1.43,1.51,0x456485);
+          flecks(x-d*2.1,1.5,z,2.5,1.4,0xc0faff,6);
+        }
+      }
+      if(kiln)flecks(13.16,.46,-8+d*.64,.82,4.78,0xffb032,32);
+      if(place==='storm'&&L.id==='6-6'){
+        // Distant planes echo the colour of the bow. Stay outside the rail.
+        for(let j=0;j<8;j++){
+          const z=69-j*10;
+          mass(d*(26+rand()*4),-5,z,7,6+rand()*6,10,0x2e4662);
+        }
+      }
+      if(town&&!L.solemn&&place!=='throne'){
+        // Regional textile borders and a pair of shaded loggias on the banks.
+        const egypt=place==='egypt'||place==='granary',roman=world===8&&['prison','ephesus'].includes(place);
+        const trim=egypt?0x146c77:roman?0x973548:kiln?0x164277:palace?0x336b72:0x994b3b;
+        for(let j=0;j<3;j++){
+          const z=startZ-12-j*22,x=edge+d*1.2;
+          if(z<B.minZ+4)continue;
+          const y=terrain(edge-d,z),h=5+j%2*1.4;
+          box(x,y+h-.3,z,4.6,.61,3,trim);
+          box(x,y+h,z,4.81,.14,3.17,light);
+          for(let k=-2;k<=2;k++)rosette(x+k*.84,y+h-.33,z+1.51,.24,gold,light);
+          for(const k of [-1,1]){
+            const X=x+1.95*k;
+            shaft(X,y-2,z+1,.29,h+1.2,stone,.22);
+            shaft(X,y+h-.8,z+1,.24,.25,gold,egypt?.5:.36);
+            if(place==='jericho')box(X,y+h+.46,z+1,.67,.79,.73,stone);
+          }
+          if(!j){
+            const X=x-d*.95;
+            shaft(X,y,z,.43,1.05,trim,.28);
+            mass(X,y+1.31,z,.28,.36,.29,0xc08359);
+            mass(X,y+1.56,z,.34,.16,.33,0xffe8b7);
+            rustle(.07,()=>shaft(X,y+.93,z,.1,.35,trim,.09,.49*d,.25));
+          }
+        }
+      }
+      if(!water&&!town&&!city&&!L.solemn){
+        for(let i=0;i<8;i++){
+          const z=startZ-5-i*9.6;
+          if(z<B.minZ+2||A?.inPit(z))continue;
+          const x=edge+d*.86,y=terrain(edge-d*.12,z);
+          mass(x,y-3.15,z,1.4,3.28,2.65,garden?0x775642:0x995b3d);
+          mass(x,y-1.22,z,1.35,1.12,2.32,garden?0x768f38:0xdeb275);
+          for(let k=0;k<4;k++){
+            const X=x+d*1.19,Z=z+k*.51-.95;
+            shaft(X,y-1.24,Z,.088,-1.1-rand()*2,0x664334,.019,-d*.27,.42,4);
+            if(garden)rustle(.09,()=>face([X,y-1,Z],[X,y-1,Z+.56],[X+.16*d,y-2.4-rand(),Z+.3],null,0x457444));
+          }
+          if(i===1&&garden&&place!=='pasture'){
+            for(let k=0;k<5;k++){
+              const Z=z+k*.32;
+              rustle(.052,()=>face([x+d*.75,y-.6,Z],[x+d*.75,y-.6,Z+.34],[x+d*2,y-6.4,Z+.35],[x+d*2,y-6.4,Z],k%2?0x60bbcb:0x9cdce0));
+              flecks(x+d*2,y-6.3,Z,.8,1.3,0xddffff,7);
+            }
+          }
+        }
+      }
+      if(!L.solemn&&L.id!=='6-6'&&!seaDeck){
+        // Low foreground framing. Leave the central path and tutorials open.
+        const variation=(world+2*chapter+(d>0?1:0))%4;
+        const X=startX+d*(place==='sea'?5.8:7.65+.64*variation),Z=startZ+.98-.63*variation,Y=terrain(X,Z);
+        if(X>B.minX+1&&X<B.maxX-1&&Y>S.waterY-.05&&!A?.inPit(Z)){
+          if(town){
+            const glaze=palace||kiln?0x166183:[0x9a4524,0x236664,0x993e26,0x92452e][variation];
+            if(variation===2&&!palace&&!kiln){
+              // Stacks of woven rush baskets outside market stalls.
+              for(let j=0;j<2;j++){
+                const x=X+j*d*.81,y=terrain(x,Z),h=j?.7:.48;
+                shaft(x,y-.06,Z,.28,h,0xad6c34,.39);
+                for(const v of [.3,.71,1])shaft(x,y+h*v-.077,Z,.284+v*.115,.05,v===1?light:0x754325);
+                for(let k=0;k<6;k++)mass(x+.21*Math.sin(k),y+h,Z+.2*Math.cos(k),.12,.12,.12,k%2?0xf6af36:0xa33d32);
+              }
+              continue;
+            }
+            if(!variation&&place!=='jericho'){
+              shaft(X,Y-.12,Z,.37,.64,glaze,.55);
+              shaft(X,Y+.52,Z,.58,.081,light);
+              rustle(.06,()=>leaves(X,Y+.59,Z,.98,false));
+              continue;
+            }
+            for(let j=0;j<2;j++){
+              const x=X+j*d*.94,z=Z+.3*j,y=terrain(x,z),s=j?1.26:.82;
+              shaft(x,y-.08,z,.24,.58*s,0xb75530,.46);
+              shaft(x,y+.58*s-.08,z,.46,.15*s,glaze,.42);
+              shaft(x,y+.73*s-.08,z,.42,.29*s,0xe39854,.21);
+              shaft(x,y+1.02*s-.08,z,.24,.08,gold);
+              shaft(x,y+1.02*s,z,.19,.01,0x4c3027);
+              if(j)rustle(.06,()=>leaves(x,y+s,z,.9,true));
+            }
+          }else{
+            mass(X,Y+.15,Z,.82,.57,.78,night?0x42526d:0x85624a);
+            rustle(.07,()=>leaves(X-d*.59,Y,Z+.33,.87,false));
+            if(garden){
+              for(let j=0;j<5;j++)rosette(X+.22*(j-2),Y+.56+rand()*.44,Z+.47,.205,j%2?0xff9148:light,gold);
+            }
+          }
+        }
+      }
+    }
+    seed=restoreSeed;
     finish('landmark');
     // Silhouettes outside the playable boundary. Never place a gate or
     // an item here that players might mistake for an objective.
@@ -11125,7 +11329,7 @@
   function landscapeMotion(dt){
     const e=S.landscape;
     if(!e||!e.root.visible||S.quality>=3||S.homeInterior)return;
-    if(!S.gentleMotion)e.wind.value+=dt;
+    if(!S.gentleMotion)e.wind.value+=dt;else e.wind.value=0;
     if(e.sellers&&!S.gentleMotion&&S.quality<2){
       const frame=Math.floor(e.wind.value*12);
       if(frame!==e.sortFrame){
@@ -11449,7 +11653,7 @@
         drops.position.copy(flow.position);drops.frustumCulled=false;root.add(drops);V.spray.push(drops);
       }
     }
-    const shapes=[new THREE.BoxGeometry(),new THREE.IcosahedronGeometry(1,1),new THREE.CylinderGeometry(.73,1,1,8),new THREE.BoxGeometry(),new THREE.CylinderGeometry(.64,1,1,16)];
+    const shapes=[new THREE.BoxGeometry(),new THREE.DodecahedronGeometry(1,0),new THREE.CylinderGeometry(.73,1,1,8),new THREE.BoxGeometry(),new THREE.CylinderGeometry(.64,1,1,16)];
     pieces.forEach((rows,k)=>{
       if(!rows.length)return;
       // Bake the light falloff into the shared geometry, keeping one draw per shape.
@@ -11624,7 +11828,7 @@
         points.push([x,y,z,.75+rand()*.6]);
       }
       const dummy = new THREE.Object3D();
-      [[new THREE.CylinderGeometry(.12,.2,1.8,6),0x7a6344, .9], [new THREE.IcosahedronGeometry(1,1), P.foliage,2.2]].forEach(([geo,c,dy],j) => {
+      [[new THREE.CylinderGeometry(.12,.2,1.8,6),0x7a6344, .9], [new THREE.DodecahedronGeometry(1,0), P.foliage,2.2]].forEach(([geo,c,dy],j) => {
         const m = new THREE.InstancedMesh(geo,texMat(c,j ? 'leaves':'bark'),points.length);
         points.forEach(([x,y,z,scale],i) => { dummy.position.set(x,y+dy*scale,z); dummy.scale.set(scale*(j?1.15:1),scale*(j?.8:1),scale); dummy.rotation.y = i*2.4; dummy.updateMatrix(); m.setMatrixAt(i,dummy.matrix); });
         m.castShadow = true; m.receiveShadow = true; detail.add(m);
@@ -12648,7 +12852,9 @@
     // below still protects the full party, including on a portrait screen.
     if(intro&&S.landscape&&!S.level.solemn&&!S.roomBounds&&!S.camOrbitYaw&&!S.camOrbitPitch){
       const e=S.landscape,side=e.place==='kiln'||e.place==='sea'?-1:1;
-      const pan=intro*(2-intro);
+      const pan=S.gentleMotion?0:intro*intro*(3-2*intro);
+      if(e.place==='sea'||e.place==='storm')look.y+=pan*.56;
+      if(e.place==='jericho'||e.place==='kiln')want.x+=side*pan*1.42;
       want.x+=side*pan*(e.town?6.8:4.4);
       want.y-=pan*(e.water?9:6);
       look.z-=pan*(e.water?7:5);look.y+=pan*1.2;
@@ -15318,9 +15524,105 @@
     return '<svg width="23" height="23" viewBox="0 0 32 32" aria-label="'+p.role.name+'"><circle cx="16" cy="16" r="16" fill="'+p.role.css+'"/><ellipse cx="16" cy="18" rx="11" ry="12" fill="#603621"/><ellipse cx="16" cy="19" rx="9" ry="8" fill="#edb57c"/><path fill="'+(p.role.id==='fisherman'?'#ffdf82':p.role.css)+'" stroke="#fff1c2" d="'+hat[p.role.id]+'"/><path stroke="#402629" stroke-width="2" d="M12 17v3M20 17v3M13 23q3 2 6 0" fill="none"/></svg>';
   }
   // Hide obstructing parts of the finish for this camera only. Never hide a person.
+  // Preserve gameplay objects and their transforms. Only the colour/shadow pass
+  // sees these temporary instances. No reuse across cameras or across scenes.
+  const coursePlans=new WeakMap();
+  function coursePlan(scene){
+    const candidates=new Map(),keys=new WeakMap(),T=THREE;
+    function shape(g){
+      if(keys.has(g))return keys.get(g);
+      // Check every buffer, including world-space UVs and hand-painted colours.
+      const buffers=[g.index,...Object.keys(g.attributes).sort().map(k=>g.attributes[k])];
+      let h=2166136261;
+      for(const a of buffers)if(a){
+        if(!a.array||a.isInterleavedBufferAttribute||a.usage!==T.StaticDrawUsage)return null;
+        const b=new Uint8Array(a.array.buffer,a.array.byteOffset,a.array.byteLength);
+        for(let j=0;j<b.length;j++)h=Math.imul(h^b[j],16777619);
+      }
+      const key=[Object.keys(g.attributes).sort().map(k=>[k,g.attributes[k].itemSize,g.attributes[k].array.constructor.name,g.attributes[k].normalized].join("-")).join(","),g.type,g.attributes.position.count,g.index?.count,h].join(':');
+      keys.set(g,key);return key;
+    }
+    function collect(o){
+      const m=o.material,g=o.geometry;
+      if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||!m||Array.isArray(m)||
+         o.morphTargetInfluences||!g?.attributes?.position||g.attributes.position.count>2600||
+         o.onBeforeRender!==T.Object3D.prototype.onBeforeRender||o.onAfterRender!==T.Object3D.prototype.onAfterRender||
+         m.isShaderMaterial||m.wireframe||g.drawRange.count!==Infinity||o.customDepthMaterial||
+         (m.transparent&&m!==blobMat&&m!==bm2))return;
+      const key=shape(g);if(!key)return;
+      const tag=[key,m.id,o.castShadow,o.receiveShadow,o.renderOrder,o.layers.mask].join('/');
+      let list=candidates.get(tag);if(!list)candidates.set(tag,list=[]);
+      list.push(o);
+    }
+    scene.traverse(collect);
+    const packs=[],tracked=new WeakMap();
+    function track(g){
+      if(!tracked.has(g))tracked.set(g,{g,attrs:Object.entries({...g.attributes,index:g.index}).map(([k,a])=>[k,a,a?.version])});
+      return tracked.get(g);
+    }
+    for(const objects of candidates.values()){
+      if(objects.length<3)continue;
+      const first=objects[0],g=first.geometry;
+      const batch=new T.InstancedMesh(g,first.material,objects.length);
+      batch.name='chapter-instances';batch.frustumCulled=false;batch.visible=false;
+      batch.layers.mask=first.layers.mask;batch.renderOrder=first.renderOrder;
+      batch.receiveShadow=first.receiveShadow;batch.castShadow=first.castShadow;
+      batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      scene.add(batch);
+      packs.push({batch,objects,versions:objects.map(o=>track(o.geometry))});
+    }
+    const plan={packs,frustum:new T.Frustum(),matrix:new T.Matrix4(),hidden:[]};
+    coursePlans.set(scene,plan);return plan;
+  }
+  function batchedCourse(renderer,scene,camera){
+    const plan=coursePlans.get(scene)||coursePlan(scene);
+    const {packs,hidden,frustum,matrix}=plan,auto=scene.autoUpdate;
+    if(auto)scene.updateMatrixWorld();
+    if(!camera.parent)camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    try{
+      scene.autoUpdate=false;
+      for(const {batch,objects,versions} of packs){
+        if(versions[0].attrs.some(([k,a,v])=>(k==="index"?batch.geometry.index:batch.geometry.attributes[k])!==a||a?.version!==v))continue;
+        if(!batch.layers.test(camera.layers)||!batch.material.visible)continue;
+        let count=0;
+        for(let i=0;i<objects.length;i++){
+          const o=objects[i];
+          if(!o.visible||o.material!==batch.material||o.children.length||o.layers.mask!==batch.layers.mask||
+             o.renderOrder!==batch.renderOrder||o.castShadow!==batch.castShadow||o.receiveShadow!==batch.receiveShadow||
+             o.geometry!==versions[i].g||o.geometry.drawRange.count!==Infinity)continue;
+          const stamp=versions[i];
+          let changed=false;
+          for(const [key,attr,version] of stamp.attrs){
+            if((key==='index'?stamp.g.index:stamp.g.attributes[key])!==attr||attr?.version!==version){changed=true;break;}
+          }
+          if(changed||batch.geometry!==versions[0].g)continue;
+          let a=o.parent;
+          while(a&&a!==scene&&a.visible)a=a.parent;
+          if(a!==scene||o.matrixWorld.determinant()<=0)continue;
+          if(!o.frustumCulled||frustum.intersectsObject(o))batch.setMatrixAt(count++,o.matrixWorld);
+          else if(o.castShadow)continue;
+          o.visible=false;hidden.push(o);
+        }
+        batch.count=count;batch.visible=count>0;
+        if(count)batch.instanceMatrix.needsUpdate=true;
+      }
+      return renderer.render(scene,camera);
+    }finally{
+      scene.autoUpdate=auto;
+      for(const o of hidden)o.visible=true;
+      hidden.length=0;
+      for(const pack of packs)pack.batch.visible=false;
+    }
+  }
+
+  function drawCourseMeshes(renderer,scene,camera){
+    if(scene!==S.scene||!renderer.getContext||!THREE.InstancedMesh)return renderer.render(scene,camera);
+    return batchedCourse(renderer,scene,camera);
+  }
   function renderCourse(renderer,scene,camera){
     const m=S.finishMarker;
-    if(!m?.ready||!m.mesh.visible||scene!==S.scene)return renderer.render(scene,camera);
+    if(!m?.ready||!m.mesh.visible||scene!==S.scene)return drawCourseMeshes(renderer,scene,camera);
     const hidden=[],eye=camera.position;
     const hide=part=>{if(part?.visible){part.visible=false;hidden.push(part);}};
     const clear=(x,y,z)=>{
@@ -15336,7 +15638,7 @@
     };
     for(const p of S.players)if(p.joined)clear(p.pos.x,p.pos.y,p.pos.z);
     for(const r of S.people)if(r.g.visible&&r.g.parent&&r.wx!==undefined)clear(r.wx,r.wy,r.wz);
-    try{return renderer.render(scene,camera);}finally{for(const part of hidden)part.visible=true;}
+    try{return drawCourseMeshes(renderer,scene,camera);}finally{for(const part of hidden)part.visible=true;}
   }
   function renderFrame() {
     if(village.active)return;

@@ -118,7 +118,17 @@ const LEVEL = {
     // A barrel-vault kiln with masonry rings; the existing solid and heat boundary remain.
     const profile=new T.Shape();profile.moveTo(-3,0);profile.lineTo(3,0);profile.lineTo(3,2);profile.absellipse(0,2,3,3,0,Math.PI,false);profile.closePath();
     const vent=new T.Path();vent.moveTo(-1.1,.1);vent.lineTo(-1.1,1.4);vent.absellipse(0,1.4,1.1,1.1,Math.PI,0,true);vent.lineTo(1.1,.1);vent.closePath();profile.holes.push(vent);
-    const kilnGeo=new T.ExtrudeGeometry(profile,{depth:5,bevelEnabled:false,curveSegments:16});const kiln=new T.Mesh(kilnGeo,api.texMat(0x975c3d,'brick'));kiln.position.set(fx-.5,0,fz);kiln.rotation.y=Math.PI/2;kiln.castShadow=true;kiln.receiveShadow=true;kiln.userData.landmark='vaulted-kiln';api.add(kiln);
+    const kilnGeo=new T.ExtrudeGeometry(profile,{depth:5,bevelEnabled:false,curveSegments:16});const kiln=new T.Mesh(kilnGeo,api.texMat(0x975c3d,'brick'));kiln.position.set(fx-.5,0,fz);kiln.rotation.y=Math.PI/2;kiln.material=kiln.material.clone();
+    kiln.material.onBeforeCompile=sh=>{
+      sh.uniforms.sqHeat=SQ.state.landscape?.wind||{value:0};
+      sh.vertexShader='varying vec3 sqBrick;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n sqBrick=position;');
+      sh.fragmentShader='varying vec3 sqBrick;uniform float sqHeat;\n'+sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',`
+        float radius=length(vec3(sqBrick.x,max(0.,sqBrick.y-1.36),sqBrick.z*.65));
+        float pulse=.86+.09*sin(sqHeat*5.+sqBrick.x)+.05*sin(8.*sqHeat+sqBrick.y*4.);
+        outgoingLight+=vec3(1.,.27,.018)*pulse*(1.-smoothstep(.94,2.54,radius));
+        gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
+    };
+    kiln.castShadow=true;kiln.receiveShadow=true;kiln.userData.landmark='vaulted-kiln';api.add(kiln);
     [-2.5,2.5].forEach(dz=>{const buttress=new T.Mesh(new T.BoxGeometry(4.8,2.2,.38),api.texMat(0x75432e,'brick'));buttress.position.set(fx+2,1.1,fz+dz);api.add(buttress);});
     const mouthShape=new T.Shape();mouthShape.moveTo(-1.1,-1.2);mouthShape.lineTo(1.1,-1.2);mouthShape.lineTo(1.1,.1);mouthShape.absellipse(0,.1,1.1,1.1,0,Math.PI,false);mouthShape.closePath();
     const mouth = new T.Mesh(new T.ShapeGeometry(mouthShape), new T.MeshBasicMaterial({ color: 0xff8a1f,transparent:true,opacity:.32,depthWrite:false })); mouth.position.set(fx - 0.52, 1.3, fz); mouth.rotation.y = -Math.PI / 2; api.add(mouth); FURN.mouth = mouth;

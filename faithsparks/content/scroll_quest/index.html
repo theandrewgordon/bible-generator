@@ -78,6 +78,9 @@
     #bigverse .bvh { font: 14px sans-serif; color: #a8916a; margin-top: 30px; }
     body.big { font-size: 118%; } body.big .verse .vt { font-size: 23px; } body.big a.level small { font-size: 15px; }
     #reset { font: 12px sans-serif; color: #a8916a; background: none; border: none; text-decoration: underline; cursor: pointer; margin-top: 10px; }
+    #shelf .verse:not(.locked){background:linear-gradient(110deg,#ffe8ac73,transparent 35%),repeating-linear-gradient(2deg,#fff8e30d 0 2px,#9e63200c 2px 3px),#fff0c4;box-shadow:inset 0 0 15px #a8671838,0 3px 0 #86502238}
+    #shelf .verse:not(.locked) .vl{color:#784217}
+    #shelf #plate svg{box-shadow:0 0 0 3px #fff5cb,0 0 0 5px #b4853e,0 6px 12px #75420b38}
     #journey-score{border:1px solid #ad8745;background:#4c321d;color:#ffe397;border-radius:24px;font:bold 15px Georgia;padding:8px 16px;margin:0 auto 12px;cursor:pointer}
     #journey-score[aria-pressed=true]{background:#204938}
     #traveler{position:absolute;pointer-events:none;transform:translate(-50%,-100%);width:4.2%;margin-top:-3.4%;z-index:1}
@@ -1350,6 +1353,9 @@
           '<g fill="#fff5d5" opacity=".7" class="map-cloud"><path d="M68 30q6-10 15-7q14-20 29-4q12-2 17 11ZM348 22q5-8 13-7q9-12 18 0q12-1 16 7Z"/></g>'+
           '<path fill="'+ink+'" opacity=".35" d="M0 50Q80 2 195 66L340 79Q487 14 600 47V154H0"/>'+
           '<path fill="'+(water?'#499898':desert?'#eaba74':'#81a45a')+'" d="M0 58Q165 33 298 57T600 46V154H0"/>'+
+          '<g fill="none" stroke="#fff1b9" opacity=".45" stroke-width="1.1">'+
+          Array.from({length:6},(_,i)=>'<path d="M0 '+(57+i*3)+'Q95 '+(37+i*3)+' 187 '+(57+i*3)+'T410 '+(56+i*3)+'T600 '+(50+i*3)+'"/>').join('')+'</g>'+
+          '<g fill="none" stroke="#4c3529" stroke-linecap="round" stroke-width="1.5"><path d="M205 22q5-2 9 3q3-6 9-5M183 30q4-2 7 2q3-4 7-3M236 16q3-1 6 2q2-4 6-3"/></g>'+
           foreground+'<ellipse cx="298" cy="65" rx="49" ry="5" fill="#112b2738"/>'+
           '<g transform="translate(298 44)" fill="#34261e">'+shapes[n]+'</g>'+
           '<path fill="'+ink+'" d="M0 77 Q97 57 194 73 T384 75 T600 68V154H0"/>'+

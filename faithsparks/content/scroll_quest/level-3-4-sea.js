@@ -406,6 +406,24 @@ const LEVEL = {
     }
     const rim=new T.Mesh(lace,new T.MeshBasicMaterial({color:0xa1eceb,side:T.DoubleSide,transparent:true,opacity:.64,depthWrite:false}));
     rim.rotation.y=face.rotation.y;rim.position.set(-side*5.42,-6.22,0);rim.userData.baseOpacity=.64;wall.add(rim);
+    // Backlit ripples travel up the face as the water rises.
+    face.renderOrder=1;
+    const flow={value:0};face.userData.flow=flow;
+    face.material.onBeforeCompile=sh=>{
+      sh.uniforms.sqFlow=flow;
+      sh.vertexShader='varying vec2 sqFace;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n sqFace=position.xy;');
+      sh.fragmentShader='varying vec2 sqFace;uniform float sqFlow;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+        #include <map_fragment>
+        vec2 uvw=sqFace;
+        float a=sin(uvw.x*1.72+sin(uvw.y+sqFlow))+.55*sin(uvw.x*3.1+uvw.y*.56-sqFlow);
+        float b=sin(3.*uvw.y+1.8*a-sqFlow*2.);
+        float glint=smoothstep(.8,1.,b)*smoothstep(-.4,1.3,a);
+        float shaft=sin(uvw.x*1.05+uvw.y*.28+a*.32+sin(sqFlow*.48));
+        float sun=smoothstep(-5.,6.5,uvw.y)*smoothstep(.32,1.,shaft);
+        diffuseColor.rgb+=vec3(.12,.81,.94)*sun;
+        diffuseColor.rgb+=vec3(.28,.6,.71)*(glint+.5*smoothstep(5.4,6.5,uvw.y+a*.51));
+      `);
+    };
     face.userData.base = Float32Array.from(pos.array);
     const foam = new T.Group(), fm = new T.MeshLambertMaterial({ color: 0xe8f6ff, emissive: 0x6c8aa8, transparent: true, opacity: 0.85 });
     for (let i = 0; i < 30; i++) { const b = new T.Mesh(new T.SphereGeometry(0.55 + (i % 3) * 0.15, 8, 6), fm); b.position.set(-side * (4.6 + (i % 2) * 0.4), 6.5, -44 + i * 3.05); b.scale.y = 0.5; foam.add(b); }
@@ -465,6 +483,7 @@ const LEVEL = {
   _poses(api, dt, k) {
     const t = api.time;
     (SEA.faces || []).forEach(({ face, foam }, j) => {
+      face.userData.flow.value=SQ.state.gentleMotion?0:t;
       const p = face.geometry.attributes.position, base = face.userData.base;
       for (let i = 0; i < p.count; i++) p.setZ(i, base[i * 3 + 2] + Math.sin(base[i * 3] * 0.35 + t * 1.4 + j) * Math.cos(base[i * 3 + 1] * 0.5 + t) * 0.18);
       p.needsUpdate = true;
@@ -636,6 +655,9 @@ const LEVEL = {
     SEA.fish.forEach((f) => {
       const z = 26 - ((f.z0 + api.time * f.speed) % 88);
       f.mesh.userData.fin.rotation.y=SQ.state.gentleMotion?0:Math.sin(api.time*5+f.z0)*.37;
+      const beat=SQ.state.gentleMotion?0:Math.sin(api.time*5+f.z0);
+      f.mesh.rotation.y=Math.PI/2+.083*beat;
+      f.mesh.rotation.z=SQ.state.gentleMotion?0:.12*Math.cos(api.time*2+f.z0);
       f.mesh.position.set(f.x, f.y + Math.sin(api.time * 2 + f.z0) * 0.2, z);
     });
     SEA.pillar.rotation.y += dt * 0.5;

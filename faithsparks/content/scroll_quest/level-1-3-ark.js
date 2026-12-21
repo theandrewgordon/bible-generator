@@ -492,6 +492,19 @@ const LEVEL = {
     const M = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
     const B = (w, h, d, mat, x, y, z) => M(new T.BoxGeometry(w, h, d), mat, x, y, z);
     ARK.hull.mesh.material = pitch;                                   // "pitch it within and without with pitch" (Genesis 6:14)
+    // Paired frames, pegged rails and staggered lap planks flank the open door.
+    for(const sign of [-1,1]){
+      for(let i=0;i<8;i++){
+        const x=sign*(2.54+i*1.69);
+        B(.22,D-P+1.27,.24,light,x,(D+P+1.27)/2,Z+6.45);
+        for(const height of [P+.45,D+.88])B(.10,.10,.09,pitch,x,height,Z+6.61);
+      }
+      for(let j=0;j<6;j++){
+        const h=(D-P+1.18)/6;
+        B(12.55,h*.945,.09,j%3===1?roofMat:plank,sign*8.52,P+h*(j+.5),Z+6.37);
+      }
+      B(12.84,.18,.4,light,sign*8.64,D+1.27,Z+6.35);
+    }
     ARK.rails.forEach((r) => { r.mesh.material = light; });
     ARK.stairs.forEach((s) => { s.mesh.material = plank; });
     // hull sides: a long boat shape, rising to a raised bow and stern, with a gap for the door
@@ -514,6 +527,16 @@ const LEVEL = {
     B(30.6, 0.18, 0.4, light, 0, D + 1.32, -92.25);
     // the house on the ark: walls, little windows under the roof (Genesis 6:16), a pitched roof
     B(25, 7.1, 4.2, plank, 0, D + 3.55, -89.85);
+    // A ventilated clerestory with paired braces below the eaves.
+    for(let i=0;i<12;i++){
+      const x=-12.1+i*2.2;
+      B(.21,6.96,.23,roofMat,x,D+3.5,-87.62);
+      if(i<11){
+        const brace=B(.145,2.96,.22,light,x+1.1,D+4.59,-87.58);
+        brace.rotation.z=i%2?.75:-.75;
+      }
+    }
+    for(const level of [1.18,3.46,5.74,6.99])B(25.18,.16,.29,light,0,D+level,-87.54);
     ARK.windows=[];
     for (let x = -11; x <= 11; x += 2.2) ARK.windows.push(B(1.1, 0.5, 0.06, new T.MeshLambertMaterial({ color: 0x1c140c }), x, D + 6.5, -87.4));
     [-1, 1].forEach((sd) => { const r = B(26.4, 0.28, 3.4, roofMat, 0, D + 7.95, -89.85 + sd * 1.45); r.rotation.x = sd * 0.42; });

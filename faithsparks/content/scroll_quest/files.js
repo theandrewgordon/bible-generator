@@ -24,6 +24,16 @@
   #sq-files .go{background:#f6c764;color:#30251c;border-color:#ffdc98;margin:6px 10px;padding-inline:28px}
   #sq-files button.go:focus,#sq-files button.go:hover{outline-color:white;background:#ffe397;color:#362009}
   #sq-files .message{max-width:54ch;margin:10px auto;color:#ffdd93;font-size:14px}
+  #sq-files .pick{overflow:hidden;position:relative;isolation:isolate}
+  #sq-files .pick .seal{box-shadow:inset 0 0 0 3px #fff4cc88,0 3px 6px #07192c55}
+  #sq-files[data-step="file"] .pick{background:linear-gradient(#245970,#113548)}
+  #sq-files .vista{position:absolute;inset:0 0 auto 0;width:100%;height:68px;z-index:-1;pointer-events:none}
+  #sq-files[data-step="file"] .pick:focus{border-color:#ffdc85;background:#215469}
+  @media(prefers-reduced-motion:no-preference){
+    #sq-files[data-step="role"] .pick:is(:hover,:focus) .seal{animation:sqSalute .58s ease-out both}
+    @keyframes sqSalute{35%{transform:translateY(-5px) rotate(-12deg)}70%{transform:rotate(7deg)}100%{transform:scale(1.08)}}
+  }
+  @media(max-width:530px),(max-height:450px){#sq-files .vista{display:none}}
   @media(max-width:530px){#sq-files .picks{grid-template-columns:1fr}#sq-files .pick{grid-template-columns:40px 1fr;gap:4px;align-items:center;text-align:left;justify-items:start;padding:9px}
   #sq-files .seal{grid-row:1/4;width:34px;font-size:21px;line-height:34px}#sq-files .pick small{grid-column:2}}
   @media(max-height:450px) and (min-width:531px){#sq-files .seal{display:none}#sq-files h2{margin:2px}#sq-files .pick{gap:3px}#sq-files footer{margin-top:6px}}
@@ -48,7 +58,7 @@
     if(detail)node('small',b,detail);b.onclick=run;return b;
   }
   function render(title,goBack){
-    dialog.replaceChildren();back=goBack;
+    dialog.replaceChildren();dialog.dataset.step=step;back=goBack;
     node('header',dialog,step==='file'?'✦  Scroll Quest  ✦':'Scroll Quest   /   File '+slot);
     const heading=node('h2',dialog,title);heading.id='file-heading';heading.setAttribute('aria-live','polite');
     box=node('div',dialog,'','picks');
@@ -68,6 +78,24 @@
           review();dialog.querySelector('.go').click();
         }else count();
       });
+      // Illustrated bookmarks. No SVG focus stops in the controller grid.
+      const ns='http://www.w3.org/2000/svg',picture=document.createElementNS(ns,'svg');
+      picture.setAttribute('viewBox','0 0 220 68');picture.setAttribute('preserveAspectRatio','none');
+      picture.setAttribute('class','vista');picture.setAttribute('aria-hidden','true');
+      function mark(tag,attrs){
+        const part=document.createElementNS(ns,tag);
+        for(const [key,value] of Object.entries(attrs))part.setAttribute(key,value);
+        picture.append(part);
+      }
+      const [sky,haze,ridge,front]=[['#f5bb68','#f9dd91','#af634a','#45354a'],['#67cec8','#c0efdb','#237b80','#133e52'],['#585594','#ffc99e','#413970','#201f48']][k-1];
+      mark('rect',{width:220,height:68,fill:sky});
+      mark('circle',{cx:k===2?47:178,cy:k===3?19:33,r:k===3?11:18,fill:haze});
+      mark('path',{fill:ridge,d:'M0 43L32 18 65 43 83 31 120 53 166 27 195 44 220 20V68H0Z'});
+      mark('path',{fill:front,d:['M0 33Q64 67 120 51T220 41V68H0Z','M0 52Q30 40 76 55T162 52T220 56V68H0Z','M0 40H16V28H25V42H33V22L40 12 47 22V39H63V49L119 59 159 44H179V34H190V42H200V25H220V68H0Z'][k-1]});
+      if(k===1)for(const x of [15,24,41,190,203])mark('path',{fill:front,transform:'translate('+x+' '+(x%11+5)+')',d:'M-7 42L-3 33H-5L0 20 5 33H3L8 42Z'});
+      if(k===2)mark('path',{fill:front,d:'M157 46H200L193 52H165ZM175 43V11L159 43ZM178 43V18L196 43Z'});
+      for(const x of [9,57,68,151,210])mark('circle',{cx:x,cy:7+x%13,r:1.15,fill:'#fff5c5'});
+      b.append(picture);
       if(k===2)node('small',b,'Bible order · Earn unlocks');
       if(last)node('small',b,last.firstChild.textContent.trim());
       const party=preference(k);

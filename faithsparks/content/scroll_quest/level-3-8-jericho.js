@@ -62,7 +62,10 @@ function jerStonePose(api,w,k){
     const a=Math.max(0,Math.min(1,(k-(3-b.row)*.035)/.88)),ease=a*a*(3-2*a),rest=.07+b.row*.055;
     // Slight inward settling, with an open floor after collision is released.
     v.set(w.x+b.x*(1-ease*.04),w.bottom+b.y*(1-ease)+rest*ease,w.z+b.z*(1-ease*.04));
-    q.setFromEuler(new T.Euler(ease*Math.sin(i*2.1)*.12,0,ease*Math.cos(i*1.7)*.1));
+    // Rows shear in sequence, settle and stay inside the former footprint.
+    const scatter=SQ.state.gentleMotion?0:Math.sin(a*Math.PI);
+    v.y+=scatter*(.09+.2*Math.abs(Math.sin(i*7)));
+    q.setFromEuler(new T.Euler((ease*.12+scatter*.58)*Math.sin(i*2.1),scatter*.29*Math.sin(i*5),(ease*.1+scatter*.53)*Math.cos(i*1.7)));
     scale.set(b.sx,b.sy*(1-ease*.86),b.sz);matrix.compose(v,q,scale);w.stones.mesh.setMatrixAt(i,matrix);
   });w.stones.mesh.instanceMatrix.needsUpdate=true;
 }
