@@ -137,3 +137,21 @@ def test_bad_pack_does_not_repeat_paid_request(plus_visitor, library, monkeypatc
         assert send(a, "partyPack").status_code == 400
         assert send(a, "partyPack").json["moves"] is None
     assert generate.call_count == 1
+
+
+def test_phone_single_use_and_expiry(plus_visitor, library, monkeypatch):
+    with app.test_client() as client:
+        pair = send(client, "songPair").json
+        assert pair["png"].startswith("iVBOR")
+        token = pair["token"]
+        assert send(client, "songRead", token=token).json == {}
+        assert send(client, "songSend", video="../bad", token=token).status_code == 400
+        assert send(client, "songSend", token="x"*32).status_code == 410
+        assert send(client, "songSend", token=token, title="Race").json == {"sent": True}
+        assert send(client, "songSend", token=token).status_code == 410
+        assert send(client, "songRead", token=token).json == {"videoId": VIDEO, "title": "Race"}
+        assert send(client, "songRead", token=token).status_code == 410
+        assert VIDEO not in str(library[0].docs)
+        token = send(client, "songPair").json["token"]
+        monkeypatch.setattr(lib, "time", SimpleNamespace(time=lambda: 9999999999))
+        assert send(client, "songSend", token=token).status_code == 410

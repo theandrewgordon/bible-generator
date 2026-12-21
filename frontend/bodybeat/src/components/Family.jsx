@@ -1,3 +1,5 @@
+import {Jukebox} from "./Jukebox";
+import {chooseSong,selectedSong,surprise} from "../storage/jukebox";
 import {updateVote} from "../engine/playSignals.js";
 import {Preview} from "./Preview";
 import {patrolIndex,patrol} from "../engine/patrol.js";
@@ -50,6 +52,7 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
   const [busy,setBusy]=useState(false);
   const [notice,note]=useState("");
   const player=family.players[family.turn];
+  const song=selectedSong(family);
   const total=family.players.reduce((n,p)=>n+p.stars,0);
   const track=SAMPLE_TRACKS.find(t=>t.id===s.trackId)||SAMPLE_TRACKS[1];
   const select=(id,attr)=> <button key={id} aria-pressed={s[attr]===id} onClick={()=>patch({[attr]:id})}>
@@ -84,6 +87,7 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
           <small>{mode?.playground?"Free practice":index===marathonIndex?"15 min · 6 worlds":"40 second round"}</small>
           <strong>{hero.name}</strong>
           <p>{world===5?<>{powers[hero.art]} · {powerInfo[hero.art]} after four moves</>:index===marathonIndex?"Start with a march in place":(world===7?patrol:worlds[world]).hint}</p>
+          {song&&<small>♫ {index===marathonIndex||mode?.playground?"Game music for this mode":song.title}</small>}
           <button className="go" disabled={!ready} onClick={()=>startMix(...pending)}>Start {name} ▶</button>
         </div>
       </div>
@@ -119,7 +123,7 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
         <button className="sky-btn" onClick={()=>open("adventures")}>✈　Adventures · 7 worlds</button>
         <button className="duo" onClick={()=>open("team")}>✦　Play together</button>
         <button onClick={()=>open("music")}>♫　Choose music</button>
-        <small>{s.shuffle?"Shuffle · 10 songs":track.title} · {s.duration}s</small>
+        <small>{song?.title||(s.shuffle?"Shuffle · 10 songs":track.title)} · {s.duration}s</small>
       </div>
     </div> : <section className={"bb-sheet "+(tab==="adventures"?"bb-atlas":"")}>
       <button className="bb-link" onClick={()=>open("")}>‹ Back</button>
@@ -169,9 +173,14 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
       {tab==="style" && <><h2>Pick a game</h2>{Object.entries(modes).map(([id,[name,detail]])=>
         <button key={id} aria-pressed={s.style===id} onClick={()=>{patch({style:id});open("");}}>{name} <small>{detail}</small></button>)}</>}
       {tab==="music" && <><h2>Choose music</h2>
-        <button aria-pressed={!!s.shuffle} onClick={()=>{patch({shuffle:true});open("");}}>Shuffle · New song each round</button>
-        {SAMPLE_TRACKS.map(t=><button aria-pressed={!s.shuffle && s.trackId===t.id} key={t.id} onClick={()=>{patch({trackId:t.id,bpm:t.bpm,shuffle:false});open("");}}>{t.title} <small>{t.bpm} BPM</small></button>)}
+        <Jukebox family={family} change={change} play={queue=>play({numPlayers:1,team:"team",autoPair:true,
+          ...(queue?{audioSource:"youtube",familySong:true,shuffle:false,youtubeSource:{type:"playlist",queue,requestedVideoId:queue[0]}}:{})})} open={open}/>
+        <button onClick={()=>{const next=surprise(family);change(next);playMix(next.lastSurprise,builtIn,Math.floor(Math.random()*3));}}>✦ Surprise me</button>
         <button onClick={()=>studio(false)}>YouTube, files & playlists ›</button>
+        <h3>Game music</h3>
+        <button aria-pressed={!song&&!!s.shuffle} onClick={()=>{change(f=>chooseSong(f,null));patch({shuffle:true});open("");}}>Shuffle · New song each round</button>
+        {SAMPLE_TRACKS.map(t=><button aria-pressed={!song&&!s.shuffle && s.trackId===t.id} key={t.id} onClick={()=>{change(f=>chooseSong(f,null));patch({trackId:t.id,bpm:t.bpm,shuffle:false});open("");}}>{t.title} <small>{t.bpm} BPM</small></button>)}
+
         <small className="bb-credits">Music by Kevin MacLeod · <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1500041" target="_blank" rel="noreferrer">Disco Medusae</a> and <a href="https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100741" target="_blank" rel="noreferrer">Pinball Spring</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Edited for length, volume, looping and tempo.</small></>}
       {tab==="team" && <><h2>Play together</h2><div className="bb-row">{Object.keys(teams).map(k=>select(k,"team"))}</div>
         <p>{{team:"Fill one star meter together.",mirror:"P1 lifts a hand. P2 copies on the opposite side.",together:"Hit together to fill the meter. Hold both hands up for gates.",relay:"Take turns, one dancer per song.",versus:"Two lanes. Highest score wins."}[s.team]}</p>

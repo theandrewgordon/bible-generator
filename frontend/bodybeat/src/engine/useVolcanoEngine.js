@@ -1,3 +1,4 @@
+import {courseCue} from "../storage/jukebox.js";
 import {colorAssist} from "./colorAssist.js";
 import {readyPlayers,framingCue,inFrame,replaySignal,resumeProgress,teamBreak,returningLanes} from "./playSignals.js";
 import {patrolIndex,fire,weapon,patrolMove} from "./patrol.js";
@@ -752,8 +753,9 @@ export function useVolcanoEngine({
         }
         if(Object.hasOwn(poses,reach) || flight && Object.hasOwn(obstacles,reach)){
           const beat=beatNum+APPROACH_BEATS;
-          const due=g.songMap ? timeFor(g.songMap,beat) : clockRef.current.tick().trackNow+APPROACH_BEATS*60/getEffectiveBpm();
-          p.poseGoal={name:reach,beat,due,held:0,seen:0,gold:flight && stage(cueSettings.remix,beat).final};
+          const cueTime=flight&&cueSettings.audioSource==="youtube"?courseCue(g.songMap,g.roundEndTime-cueSettings.duration,beat):null;
+          const due=cueTime?.due??(g.songMap ? timeFor(g.songMap,beat) : clockRef.current.tick().trackNow+APPROACH_BEATS*60/getEffectiveBpm());
+          p.poseGoal={name:reach,beat,due,chorus:cueTime?.chorus,held:0,seen:0,gold:flight && stage(cueSettings.remix,beat).final};
           if(option){
             Object.assign(p.poseGoal,option);
             if(playground)p.poseGoal.open=true;
@@ -1146,7 +1148,7 @@ export function useVolcanoEngine({
       g.activeTrackRhythm=resolveTrackRhythm(g.videoId);
       g.songMap=saved?.shared?.confidence>=80?saved.shared:null;
     } else g.songMap=null;
-    g.guidedChart = choreography(g.songMap,settingsRef.current) || createGuidedChart(settingsRef.current);
+    g.guidedChart = settingsRef.current.activeRoutine?.guidedMoves || choreography(g.songMap,settingsRef.current) || createGuidedChart(settingsRef.current);
     g.trackingPauses = 0;
     g.identityAmbiguous=false;
     g.misses = 0;
@@ -1240,10 +1242,12 @@ export function useVolcanoEngine({
 
   const recoverWithBuiltinMusic = useCallback(() => {
     const { shouldRestartRound } = lifecycleRef.current.recoverToBuiltinMusic();
+    const course=settingsRef.current.remix?.flight;
     const builtinPatch = {
       audioSource: "synth",
-      trackId: "volcano-dash",
-      bpm: 128,
+      trackId: course?settingsRef.current.trackId:"volcano-dash",
+      bpm: course?120:128,
+      familySong:false,
       youtubeSource: null,
       hasPhaseLock: true,
       hasTempoEstimate: true,
@@ -1716,6 +1720,7 @@ export function useVolcanoEngine({
           }
         }
 
+        const externalCourse=audioSource==="youtube"&&settingsRef.current.remix?.flight;
         const bpm = getEffectiveBpm();
         const phase =
           audioSource === "youtube"
@@ -1727,7 +1732,7 @@ export function useVolcanoEngine({
           g.targets = [];
           g.traces = [];
           g.roundEndTime += tick.seekDelta;
-          if (audioSource === "youtube") {
+          if (audioSource === "youtube"&&!externalCourse) {
             const beatSec = 60 / bpm;
             g.lastYtBeatIndex = g.songMap ? beatAt(g.songMap,now) : Math.floor((now - phase) / beatSec);
           }
@@ -1735,7 +1740,7 @@ export function useVolcanoEngine({
 
         if (g.isPlaying && !paused && !isOverlapFrozen && audioSource === "youtube" && tick.ready && tick.playing) {
           const beatSec = 60 / bpm;
-          const beatIdx = g.songMap ? beatAt(g.songMap,now) : Math.floor((now - phase) / beatSec);
+          const beatIdx = externalCourse?Math.floor((now-g.roundEndTime+duration)*2):g.songMap ? beatAt(g.songMap,now) : Math.floor((now - phase) / beatSec);
           if (beatIdx > g.lastYtBeatIndex && beatIdx >= 0) {
             g.lastYtBeatIndex = beatIdx;
             handleVisualBeat(beatIdx);
@@ -2151,7 +2156,9 @@ export function useVolcanoEngine({
                     if(!goal.assist)raceHit(p.race);
                     rideMotion(p.race,goal.name);
                   }
-                  addScore(pIdx,perfect?45:30,p.body.x*w,h*.38,star?"★ +1":flying?"CLEAR!":perfect?"PERFECT POSE!":"GOT IT!", "#fff373",goal.beat);
+                  const chorus=goal.chorus&&!goal.assist;
+                  if(chorus&&star)p.race.power=Math.max(p.race.power,2.5);
+                  addScore(pIdx,(perfect?45:30)*(chorus?2:1),p.body.x*w,h*.38,chorus?"♫ CHORUS ×2":star?"★ +1":flying?"CLEAR!":perfect?"PERFECT POSE!":"GOT IT!", "#fff373",goal.beat);
                   soundRef.current.playHitChime(perfect,1.3);
                   p.poseGoal=null;
                 }

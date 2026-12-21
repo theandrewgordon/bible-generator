@@ -1,0 +1,15 @@
+.jukebox,.song-form,.song-pair{display:grid;gap:12px;width:100%;min-width:0;justify-items:stretch}
+.jukebox h3{margin:0;font-size:1.25em;color:#ffec92}
+.song-form input{font:inherit;color:white;background:#181339;padding:.72em;border:2px solid #aaa4df;border-radius:14px;min-width:0}
+.song-pair img,.song-form img,.jukebox>img{justify-self:center;border-radius:12px;max-width:100%}
+.song-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.35rem}
+.song-item .bb-row{grid-column:1/-1}
+.song-item button.song-choice{display:flex;align-items:center;gap:.7em;text-align:left;padding:.34em;overflow-wrap:anywhere}
+.song-choice .song-cover{width:28%;border-radius:10px}
+.motion-deck img.song-cover{width:100%;height:clamp(54px,17vh,195px);object-fit:cover;border-radius:12px}
+.jukebox button[aria-pressed=true]{background:#513483;border-color:#ffdc85;color:#ffedab}
+.song-form,.song-pair{padding:14px;box-sizing:border-box;border-radius:18px;background:#100e30}
+@media(max-width:680px),(max-height:520px){
+  body .yt-pip-box,body .yt-lobby-preview{width:200px;height:200px;bottom:4px;right:4px}
+  .jukebox .song-item button{padding:.45em}
+}

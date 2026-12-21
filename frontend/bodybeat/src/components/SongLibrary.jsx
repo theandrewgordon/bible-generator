@@ -15,7 +15,7 @@ function remember(videoId,map){
   } catch { /* optional storage */ }
 }
 
-export function useSongLibrary({videoId, player, active, apply, screen}) {
+export function useSongLibrary({videoId, player, active, apply, screen, buildDance=true}) {
   const [map,setMap]=useState(null);
   const [note,status]=useState("");
   const [count,setCount]=useState(0);
@@ -47,7 +47,7 @@ export function useSongLibrary({videoId, player, active, apply, screen}) {
       accept(data.map);
       if(data.pending) {status("Correction saved for a second dancer to confirm.");return;}
       if(data.map.confidence<80){status("Timing needs a correction. Tap along to help.");return;}
-      if(data.map.moves || action==="mapRate") {status(action==="mapRate"?"Thanks for the timing check!":"");return;}
+      if(!buildDance || data.map.moves || action==="mapRate") {status(action==="mapRate"?"Thanks for the timing check!":"");return;}
       status("Building a dance… You can play now.");
       const result=await askCoach({action:"mapDance",videoId:id});
       if(!valid()) return;

@@ -1,3 +1,4 @@
+import {selectedSong,soundtrack,songsFor,chooseSong} from "./storage/jukebox";
 import {MotionMenu} from "./components/MotionMenu";
 import {builtIn} from "./engine/remix";
 import {nextCourse,marathonIndex} from "./engine/adventure";
@@ -112,7 +113,7 @@ export default function App() {
           bpm: settings.bpm,
           trackId: settings.trackId,
           voiceCoach: settings.voiceCoach,
-          lastYouTubeUrl: settings.youtubeSource ? settings.youtubeUrl : ""
+          lastYouTubeUrl: !settings.familySong && settings.youtubeSource ? settings.youtubeUrl : ""
         })
       );
     } catch {
@@ -150,8 +151,10 @@ export default function App() {
 
   const handleFallbackToBuiltinMusic = useCallback(() => {
     ytReadyRef.current = false;
+    setMix(m=>m?{...m,audioSource:"synth",youtubeSource:null,bpm:120,familySong:false}:m);
     setSettings((prev) => ({
       ...prev,
+      familySong:false,
       audioSource: "synth",
       trackId: "joyful-praise",
       bpm: 118,
@@ -262,14 +265,19 @@ export default function App() {
   const videoId=source?.type==="playlist" ?
     (track?.source===source ? track.videoId : source.requestedVideoId) : source?.videoId;
   const library=useSongLibrary({
-    videoId,player:ytPlayerRef,screen,
-    active:!practice && !mix && settings.audioSource==="youtube" && (screen!=="lobby"||!!panel),
+    videoId,player:ytPlayerRef,screen,buildDance:!mix,
+    active:!practice && runtime.audioSource==="youtube" && (screen!=="lobby"||!!panel),
     apply:(id,map)=>{
       applySongMap(id,map);
-      updateSettings({bpm:map.bpm,firstBeatSeconds:map.firstBeatSeconds,syncConfidence:map.confidence,
+      if(!mix)updateSettings({bpm:map.bpm,firstBeatSeconds:map.firstBeatSeconds,syncConfidence:map.confidence,
         hasPhaseLock:map.confidence>=80,hasTempoEstimate:true});
     }
   });
+  useEffect(()=>{
+    if(screen!=="preparing_media"||!runtime.familySong)return;
+    const timer=setTimeout(()=>recoverWithBuiltinMusic(),10000);
+    return ()=>clearTimeout(timer);
+  },[screen,runtime.familySong,recoverWithBuiltinMusic]);
   const isContinuousDance = !practice && runtime.youtubeSource?.type === "playlist";
   useEffect(()=>{
     const hide=()=>{
@@ -289,6 +297,7 @@ export default function App() {
   },[screen,podiumResults,settings,practice,mix]);
 
   const launch=(opts)=>{
+    if(opts.familySong)ytReadyRef.current=false;
     setMix(null);
     setPractice(false);
     updateSettings(opts);
@@ -300,6 +309,7 @@ export default function App() {
     const style=overrides.style||settings.style;
     launch({autoPair:false,remaining:draw?.remaining??settings.remaining,audioSource:"synth",trackId:track.id,bpm:track.bpm,activeRoutine:null,activeRoutineId:null,
       youtubeSource:null,isRecording:false,daily:false,firstBeatSeconds:0,
+      ...soundtrack(overrides.daily?null:selectedSong(family)),
       themeId:style==="lava"?"volcano":style==="praise"?"worship":settings.themeId,...overrides});
   };
   const daily=routine=>{
@@ -322,6 +332,10 @@ export default function App() {
       round.remix.name=kingdoms[mode.level].name;
       round.trackId=kingdoms[mode.level].track;
     }
+    if(round.remix.flight&&!round.remix.marathon&&!round.remix.playground){
+      Object.assign(round,soundtrack(selectedSong(group)));
+      if(round.familySong)ytReadyRef.current=false;
+    }
     round.rightOnly=rightOnly;
     if(selection||mix?.cameraMenu){
       round.cameraMenu=true;
@@ -339,6 +353,7 @@ export default function App() {
     setMix(null);
     setPractice(false);
     setPanel("");
+    ytReadyRef.current=false;
     openMenu();
   };
   const startPractice = () => {
@@ -365,6 +380,11 @@ export default function App() {
       return playMix(nextWorld,pack,(route+1)%3,{},lanes);
     }
     if(mix)return playMix((mix.remix.index+1)%3,mix.remix.pack);
+    if(!practice&&runtime.familySong){
+      const list=songsFor(family);
+      const song=list[(list.findIndex(s=>s.id===videoId)+1)%list.length];
+      if(song){change(f=>chooseSong(f,song.id));return play(soundtrack(song));}
+    }
     if(!practice && settings.team==="relay"){
       change(f=>({...f,turn:(f.turn+1)%f.players.length}));
       if(settings.activeRoutine?.guidedMoves) return startGame();
@@ -389,12 +409,20 @@ export default function App() {
       {screen==="picker"&&<MotionMenu family={family} read={readMenuFrame} chime={menuChime} exit={home}
         calm={settings.calm} launch={(card,draft,anchors)=>{
           change(draft);
+          if(card.id==="dance"){
+            const opts={...soundtrack(selectedSong(draft)),numPlayers:anchors.length,autoPair:false,team:"team",
+              handsFree:true,style:"dance",daily:false,activeRoutine:null,isRecording:false};
+            if(!opts.familySong)Object.assign(opts,{audioSource:"synth",youtubeSource:null});
+            updateSettings(opts);
+            startGame({...settings,...opts,practice:false},[],anchors);
+            return;
+          }
           playMix(card.id,builtIn,Math.floor(Math.random()*3),card,[],{draft,anchors});
         }}/>}
       {screen==="lobby" && mix && !recoveryError && <div className="bb-fit"><strong>Starting {mix.remix.name}…</strong><small>Allow camera access to begin.</small></div>}
       {screen==="lobby" && !mix && !panel && <Home cameraMenu={pickByCamera} playMix={playMix} settings={settings} patch={updateSettings} play={play}
         studio={parents=>{
-          if(!parents) updateSettings({audioSource:"youtube",activeRoutine:null,activeRoutineId:null,isRecording:false});
+          if(!parents) updateSettings({familySong:false,audioSource:"youtube",activeRoutine:null,activeRoutineId:null,isRecording:false});
           setPanel(parents?"parents":"music");
         }} family={family} change={change}
         practice={startPractice} ready={aiReady} launchDaily={daily}/>}
@@ -414,20 +442,22 @@ export default function App() {
       <video ref={videoRef} autoPlay muted playsInline />
       <canvas ref={canvasRef} />
 
-      {!practice && !mix && (screen!=="lobby" || panel) && settings.audioSource === "youtube" && settings.youtubeSource && (
+      {!practice && (screen!=="lobby" || panel || mix) && screen!=="picker" && !(runtime.familySong&&screen==="podium") && runtime.audioSource === "youtube" && source && (
         <YouTubePlayer
-          youtubeSource={settings.youtubeSource}
+          youtubeSource={source}
           isPlayingScreen={screen === "playing"}
           playerInstanceRef={ytPlayerRef}
           onPlayerLoading={() => {
             ytReadyRef.current = false;
             setSettings((prev) => ({ ...prev, ytLoadState: "loading" }));
           }}
-          onPlayerReady={() => {
+          onPlayerReady={target => {
             ytReadyRef.current = true;
             clearRecoveryError();
+            if(runtime.familySong&&!source.queue&&screen==="preparing_media")target.playVideo?.();
           }}
           onPlayerCued={() => {
+            if(runtime.familySong&&source.queue&&screen==="preparing_media")ytPlayerRef.current?.playVideo?.();
             ytReadyRef.current = true;
             setSettings((prev) => ({ ...prev, ytLoadState: "cued" }));
           }}
@@ -436,14 +466,16 @@ export default function App() {
           }}
           onTrackChanged={(meta) => {
             setTrack({source,videoId:meta.videoId});
+            if(runtime.familySong&&meta.title)change(f=>({...f,songs:f.songs?.map(s=>s.id===meta.videoId&&s.auto?{...s,title:meta.title.slice(0,64),auto:false}:s)}));
             handleYouTubeTrackChanged(meta);
-            if (settings.youtubeSource?.type === "playlist") {
+            if (!runtime.familySong && source?.type === "playlist") {
               setHasReturningPlaylist(true);
             }
           }}
           onPlayerError={(errInfo) => {
             ytReadyRef.current = false;
             const code = typeof errInfo === "object" ? errInfo?.code : errInfo;
+            if(runtime.familySong&&screen==="preparing_media"){recoverWithBuiltinMusic();return;}
             const reason = youtubeHelp(code);
             if (isContinuousDance) countPlaytestEvent("playlist_errors");
             setSettings((prev) => ({
@@ -469,7 +501,7 @@ export default function App() {
         />
       )}
 
-      {screen==="playing" && !mix && library.id && !isPaused && <SongLibrary key={library.id} library={library} live/>}
+      {screen==="playing" && !mix && !runtime.familySong && library.id && !isPaused && <SongLibrary key={library.id} library={library} live/>}
       {screen==="playing" && mix?.remix.flight && !isPaused && <>
         <div className="course-stats">
           <strong>{mix.remix.playground?"Practice":timerDisplay}</strong>
@@ -550,9 +582,9 @@ export default function App() {
       {screen === "preparing_media" && (
         <div className="pause-modal-backdrop" style={{ zIndex: 28 }}>
           <div className="setup-card pause-modal-card">
-            <h3 style={{ margin: 0, color: "#fde047" }}>Music needs a tap to start.</h3>
+            <h3 style={{ margin: 0, color: "#fde047" }}>{runtime.familySong?"Starting your song…":"Music needs a tap to start."}</h3>
             <p style={{ margin: 0, fontSize: "0.9rem", color: "#e2e8f0", lineHeight: 1.4 }}>
-              Press <strong>PLAY MUSIC</strong> below to start the playlist!
+              {runtime.familySong?"Tap Play Music or keep moving. Game music starts automatically if needed.":<>Press <strong>PLAY MUSIC</strong> to start the music.</>}
             </p>
             <div className="selector-row">
               <button
@@ -630,7 +662,8 @@ export default function App() {
             if(mix) return playMix(mix.remix.index,mix.remix.pack,mix.remix.route,mix.remix,gesture&&mix.remix.flight?returningPlayers():[]);
             if(practice) return startPractice();
             if(settings.shuffle && settings.audioSource==="synth" && !settings.activeRoutine)return play({autoPair:settings.autoPair});
-            if(settings.audioSource==="youtube") ytPlayerRef.current?.seekTo?.(0,true);
+            if(settings.familySong)ytReadyRef.current=false;
+            else if(settings.audioSource==="youtube") ytPlayerRef.current?.seekTo?.(0,true);
             startGame();
           }} next={next} signal={voteSignal} energy={teamEnergy}/>
       )}

@@ -1,3 +1,5 @@
+import {songsFor,chooseSong,selectedSong,surprise} from "../storage/jukebox";
+import {Cover} from "./Jukebox";
 import {useEffect,useRef,useState} from "react";
 import {Preview} from "./Preview";
 import {mounts,stable,riderAt,selectMount} from "../storage/stable";
@@ -31,15 +33,17 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
   const [view,show]=useState({move:"missing",pct:0});
   const action=useRef(),gesture=useRef({}),history=useRef([]);
   const joining=!anchors.length;
-  const adventure=!joining&&step===anchors.length*2;
-  const profile=!adventure&&step%2===0;
-  const lane=adventure?0:Math.floor(step/2);
+  const songs=songsFor(draft);
+  const music=!joining&&songs.length>0&&step===anchors.length*2;
+  const adventure=!joining&&step===anchors.length*2+Number(songs.length>0);
+  const profile=!music&&!adventure&&step%2===0;
+  const lane=music||adventure?0:Math.floor(step/2);
   const player=riderAt(draft,lane),rack=stable(player);
-  const cards=joining?[]:profile?draft.players.map((p,i)=>({id:i,name:p.name,art:stable(p).chosen.art,detail:"★ "+(p.rideStars||0)}))
-    .filter(p=>!lane||p.id!==draft.turn):adventure?courses(player):mounts.filter(rack.available);
+  const cards=joining?[]:music?[{name:"Game music",id:null},...songs.map(s=>({...s,name:s.title}))]:profile?draft.players.map((p,i)=>({id:i,name:p.name,art:stable(p).chosen.art,detail:"★ "+(p.rideStars||0)}))
+    .filter(p=>!lane||p.id!==draft.turn):adventure?[...courses(player),{id:"surprise",name:"Surprise me",world:0},...(songs.length?[{id:"dance",name:"Dance",world:5}]:[])]:mounts.filter(rack.available);
   const at=offset=>cards[(cursor+offset+cards.length)%cards.length];
   const active=at(0);
-  const heading=joining?"Raise both hands to join":profile?"Pick your profile":adventure?"Pick an adventure":"Pick your character";
+  const heading=joining?"Raise both hands to join":music?"Pick your music":profile?"Pick your profile":adventure?"Pick an adventure":"Pick your character";
   const who=anchors.length===2?(lane?"Right player":"Left player"):"";
   const owner=[who,!joining&&!profile&&player.name].filter(Boolean).join(" · ");
   function back(){
@@ -56,9 +60,14 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
       join(bodies);focus(family.turn);return;
     }
     if(move!=="pick")return focus((cursor+(move==="left"?-1:1)+cards.length)%cards.length);
+    if(adventure&&active.id==="surprise"){
+      const next=surprise(draft);
+      return launch({id:next.lastSurprise},next,anchors);
+    }
     if(adventure)return launch(active,draft,anchors);
     history.current.push({draft,step,cursor});
-    if(profile){
+    if(music){edit(chooseSong(draft,active.id));focus(0);}
+    else if(profile){
       const next=lane?{...draft,second:active.id}:{...draft,turn:active.id};
       const rack=stable(riderAt(next,lane));
       edit(next);focus(mounts.filter(rack.available).indexOf(rack.chosen));
@@ -66,7 +75,7 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
       const next=selectMount(draft,lane,active.name);
       edit(next);
       const partner=riderAt(next,1);
-      focus(!lane&&anchors.length===2?next.players.filter(p=>p!==riderAt(next)).indexOf(partner):0);
+      focus(!lane&&anchors.length===2?next.players.filter(p=>p!==riderAt(next)).indexOf(partner):songs.findIndex(s=>s.id===selectedSong(next)?.id)+1);
     }
     go(step+1);
   }
@@ -102,7 +111,7 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
   },[]);
   const hint=view.move==="apart"?"Stand farther apart":view.move==="missing"?(anchors.length===2?"One on each side":"Show both hands"):
     view.locked?"Lower both hands":view.hint?view.hint:view.pct>0?(view.move==="back"?(joining?"Camera off":"Go back"):view.move==="pick"?"Hold both hands up":view.move==="left"?"Left hand up":"Right hand up"):joining?"Playing together? Stand side by side":"";
-  return <main className="motion-menu" data-stage={joining?"join":profile?"profile":adventure?"adventure":"rider"} data-lane={lane}>
+  return <main className="motion-menu" data-stage={joining?"join":music?"music":profile?"profile":adventure?"adventure":"rider"} data-lane={lane}>
     <header>
       <button onClick={back}><Pose move="back"/>{joining?"Camera off":"Back"}</button>
       <div>{owner&&<small>{owner}</small>}<h1>{heading}</h1></div>
@@ -121,9 +130,9 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
           return <button key={move} data-move={move} data-active={view.move===move&&!view.locked}
             onClick={()=>choose(move)} style={{"--glint":card.color||"#bdf5ff"}}>
             {profile&&<span className="player-letter" style={{background:["#4231ba","#ba2663","#007462","#803eb0","#87421c","#0067af","#945717","#116450"][card.id]}}>{card.name.slice(0,1).toUpperCase()}</span>}
-            <Preview icon={!adventure} world={card.world} level={card.level} mount={card.art??rack.chosen.art} calm={calm||!!offset}/>
+            {music&&card.id?<Cover id={card.id}/>:<Preview icon={!adventure} world={card.world} level={card.level} mount={card.art??rack.chosen.art} calm={calm||!!offset}/>}
             <strong>{card.name}</strong>
-            <small>{profile?card.detail:adventure?(card.id===marathonIndex?"15 min":card.level!=null?"Kingdom race":"40 sec"):card.season||" "}</small>
+            <small>{music?(card.id?player.favorites?.includes(card.id)?"♥ Favorite":"Family song":"Built-in"):profile?card.detail:adventure?(card.id==="dance"?"Free dance":card.id===marathonIndex?"15 min · Game music":card.level!=null?"Kingdom race":"40 sec"):card.season||" "}</small>
             <b><Pose move={move}/>{offset===0?"Both · ":""}{label}</b>
           </button>;
         })}

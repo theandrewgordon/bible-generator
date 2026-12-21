@@ -5,7 +5,7 @@ export function beginEncounter(p,world){
 }
 export function landMove(p,goal,now){
   const event=p.encounters?.find(e=>e.beat===goal.beat);
-  if(event){event.hit=now;event.name=goal.name;}
+  if(event){if(goal.assist)event.chorus=false;event.hit=now;event.name=goal.name;}
 }
 export function shiftEncounters(p,seconds){
   for(const e of p.encounters||[]){
@@ -33,7 +33,7 @@ export function encounterAt(event,now){
   const speed=.67/1.98,accel=(mark-.29-speed*.52)/(.52*.52);
   const x=dt<0?Math.min(1.12,mark-speed*dt):
     dt<.52?mark-speed*dt-accel*dt*dt:.29-(dt-.52)*(speed+1.04*accel);
-  const arc=hit?4*u*(1-u):0;
+  const arc=hit?4*u*(1-u)*(event.chorus&&event.name==="leap"?1.12:1):0;
   const type=obstacleType(event.name);
   const lift=type==="jump"?.335:type==="duck"?-.11:type==="dodge"?
     (event.name.endsWith("left")?.175:-.117):event.name==="dig"?-.066:.09;

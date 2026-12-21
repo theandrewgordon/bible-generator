@@ -264,3 +264,58 @@ def library_request(data):
     except Exception as exc:
         current_app.logger.warning("Dance library unavailable (%s)", type(exc).__name__)
         return jsonify(error="Library offline. Keep dancing with local timing."), 503
+
+
+def phone_request(data):
+    """One short-lived suggestion per signed-in account. Never start playback remotely."""
+    import base64
+    import io
+    import qrcode
+
+    email = session.get("user_email")
+    if not email:
+        return jsonify(error="Sign in to the same family account first."), 403
+    account = hmac.new(str(current_app.secret_key).encode(), email.casefold().encode(), hashlib.sha256).hexdigest()
+    action = data["action"]
+    polling = action == "songRead"
+    if not check_rate_limit("bodybeat_phone_read" if polling else "bodybeat_phone",
+                            account, limit=100 if polling else 12, window_seconds=300, fail_closed=True).allowed:
+        return jsonify(error="Too many requests. Try again soon."), 429
+    token = secrets.token_urlsafe(24) if action == "songPair" else data.get("token")
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", token):
+        return jsonify(error="Scan a new code."), 400
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    now = int(time.time())
+    if action == "songSend":
+        video, title = data.get("videoId"), data.get("title", "")
+        if not isinstance(video, str) or not VIDEO.fullmatch(video) or not isinstance(title, str) or len(title)>64:
+            return jsonify(error="Send one YouTube song."), 400
+    ref = db.collection("bodybeat_phone_v1").document(account)
+
+    def exchange(tx):
+        if action == "songPair":
+            tx.set(ref, {"digest": digest, "expires": now+300})
+            return {}
+        doc = ref.get(transaction=tx).to_dict() or {}
+        if doc.get("expires", 0) <= now or not hmac.compare_digest(doc.get("digest", ""), digest):
+            if doc and doc.get("expires", 0) <= now:
+                tx.set(ref, {})
+            return None
+        if polling:
+            if "videoId" not in doc:
+                return {}
+            tx.set(ref, {})
+            return {"videoId": doc["videoId"], "title": doc["title"]}
+        if "videoId" in doc:
+            return None
+        tx.update(ref, {"videoId": video, "title": title.strip()})
+        return {"sent": True}
+
+    result = atomic(exchange)
+    if result is None:
+        return jsonify(error="Code expired or already used. Scan again with the same account."), 410
+    if action == "songPair":
+        image = io.BytesIO()
+        qrcode.make("https://faithsparkslearning.com/labs/bodybeat#song="+token).save(image, format="PNG")
+        result.update(token=token, png=base64.b64encode(image.getvalue()).decode("ascii"))
+    return jsonify(result)

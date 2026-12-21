@@ -758,6 +758,9 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerso
     if(id===7)patrolView(c,width,h,time,g.players[i],events,calm,trackingW);
     else if(id===5&&r&&!side)unicornCourse(c,width,h,time,events,action,calm,horse,r,firstPerson);
     else (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,horse,steering(g.players[i],trackingW),r);
+    if(action?.chorus&&!calm){
+      for(const edge of [.18,.82])burst(c,width*edge,h*.45,Math.min(width*.21,h*.28),action.u);
+    }
     c.restore();
   });
   if(indices.length>1){c.fillStyle="white";c.fillRect(width-2,0,4,h);}

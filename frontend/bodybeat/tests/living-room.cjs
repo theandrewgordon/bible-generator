@@ -48,6 +48,41 @@ async function run(name){
   if(name==="menu-unlocked")w.localStorage.setItem("bodybeat.family.v1",JSON.stringify({
     players:["Sky","Sunny","River"].map((name,i)=>({name,stars:0,best:0,rounds:0,rideStars:i===1?220:0})),turn:0
   }));
+  let starts=0,blocked=false;
+  if(name.startsWith("menu-song")){
+    w.localStorage.setItem("bodybeat.family.v1",JSON.stringify({
+      players:["Sky","Sunny","River"].map(name=>({name,stars:0,best:0,rounds:0})),turn:0,
+      songs:[{id:"abcdefghi12",title:"Moon beat"}]}));
+    w.console.info=()=>{};
+    w.YT={Player:class{
+      constructor(node,{events,videoId}){
+        this.id=videoId;this.events=events;this.at=0;this.state=5;
+        schedule(()=>events.onReady({target:this}),120);
+      }
+      getVideoData(){return {video_id:this.id,title:"Moon beat"}}
+      getCurrentTime(){return this.state===1?(now-this.at)/1000:this.saved||0}
+      getPlayerState(){return this.state}
+      playVideo(){
+        if(this.state===1)return;
+        if(name==="menu-song-blocked"&&!blocked){blocked=true;return;}
+        this.at=now-(this.saved||0)*1000;this.state=1;starts++;
+        schedule(()=>this.events.onStateChange({target:this,data:1}),30);
+      }
+      pauseVideo(){this.saved=this.getCurrentTime();this.state=2}
+      destroy(){this.state=-1}
+    }};
+  }
+  const token="a".repeat(32),videoId="abcdefghij2";
+  let sent;
+  if(name==="phone")w.location.hash="#song="+token;
+  if(name==="phone"||name==="approve"){
+    w.fetch=async(url,opts)=>{
+      const data=JSON.parse(opts?.body||"{}");
+      if(data.action==="songSend")sent=data;
+      const response={songPair:{token,png:"abcd"},songRead:{videoId,title:"Sky beat"}}[data.action]||{csrf:"mock"};
+      return {ok:true,headers:{get:()=>"application/json"},json:async()=>response};
+    };
+  }
   w.eval(bundle.outputFiles.find(f=>f.path.endsWith(".js")).text);
   async function tick(){
     now+=1000/15;
@@ -66,6 +101,34 @@ async function run(name){
   }
   const flush=async()=>{for(let i=0;i<8;i++)await tick()};
   await flush();
+  if(name==="phone"||name==="approve"){
+    const click=async label=>{
+      const button=[...d.querySelectorAll("button")].find(b=>b.textContent.includes(label));
+      assert.ok(button,label);button.click();await flush();
+    };
+    const paste=async id=>{
+      const input=find(".song-form input");
+      Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype,"value").set.call(input,"https://youtu.be/"+id);
+      input.dispatchEvent(new w.Event("input",{bubbles:true}));await flush();
+    };
+    if(name==="phone"){
+      await paste(videoId);await click("Send to game");
+      assert.equal(sent.token,token);assert.equal(sent.videoId,videoId);
+      assert.match(d.body.textContent,/Approve it/);
+    }else{
+      await click("Choose music");await click("Scan from phone");
+      assert.ok(find(".song-pair img"));
+      for(let i=0;i<10;i++)await flush();
+      assert.equal(find(".song-item"),null);
+      await click("Approve song");await click("♡");
+      await click("YouTube song");await paste("zyxwvutsrq1");await click("Save & select");
+      assert.equal(find(".song-item span").textContent,"Sky beat");
+      assert.match(d.body.textContent,/Dance playlist · 2 songs/);
+      await click("Pick adventure");assert.ok(find(".bb-atlas"));
+    }
+    assert.equal(streams,0);
+    w.close();console.log(name,"passed");return;
+  }
   if(menu)find(".camera-start").click();
   else if(dance)find(".bb-start .go").click();
   else{
@@ -97,11 +160,15 @@ async function run(name){
       if(menus===1)act("right",1);
       act("pick",1);act("pick",1);
     }
+    if(name.startsWith("menu-song")){
+      if(menus===1)act("right");
+      act("pick");
+    }
     if(menus===1)act("right");
     act("pick");
     return moves;
   }
-  for(let frame=0;frame<15*900;frame++){
+  for(let frame=0;frame<15*(name==="menu-song-blocked"?910:900);frame++){
     const time=(now-start)/1000;
     const status=find(".motion-menu")?"menu":find(".bb-end")?"result":find(".bb-return")?"return":find(".bb-fit")?"setup":
       find(".countdown-overlay")?"countdown":find(".adventure-meter,#hud")?"playing":find(".bb-home")?"home":"loading";
@@ -196,6 +263,11 @@ async function run(name){
   if(menu){
     assert.equal(last,"playing");
     assert.equal(menus,2);
+    if(name.startsWith("menu-song")){
+      assert.equal(family.players[1].song,"abcdefghi12");
+      if(name==="menu-song-blocked")assert.ok(blocked&&seconds.loading>=10);
+      assert.ok(starts>=17,"custom music actually played each round");
+    }
     assert.equal(family.turn,1);
     assert.equal(family.players[1].mount,name==="menu-unlocked"?"Midnight":"Blossom");
     assert.equal(courseLog[0][1],"Space Patrol");
@@ -226,7 +298,7 @@ async function run(name){
   assert.ok(family.players[0].best>0);
 }
 async function main(){
-  const cases=["solo","duo","left","right","newbie","split","dance","menu","menu-duo","menu-cropped","menu-break","menu-unlocked","menu-jitter"];
+  const cases=["phone","approve","solo","duo","left","right","newbie","split","dance","menu","menu-duo","menu-cropped","menu-break","menu-unlocked","menu-jitter","menu-song","menu-song-blocked"];
   for(const name of process.argv.length>2?process.argv.slice(2):cases){
     assert.ok(cases.includes(name));
     await run(name);

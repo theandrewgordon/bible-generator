@@ -98,6 +98,9 @@ def coach_request():
         return jsonify(error="Choose a parent tool and try again."), 400
 
     action = data.get("action")
+    if action in ("songPair", "songRead", "songSend"):
+        from faithsparks.services.bodybeat_library import phone_request
+        return phone_request(data)
     if action in ("partyPack","mapLookup","mapLibrary","mapShare","mapPlay","mapRate","mapDance"):
         from faithsparks.services.bodybeat_library import library_request
         return library_request(data)
