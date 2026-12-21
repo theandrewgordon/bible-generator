@@ -105,6 +105,38 @@ function backdrop(c,id,w,h,t,calm,lift){
 // Project road stripes and paired rail lights from a single vanishing point.
 // Each world has its own surface. The horizon stays behind the target,
 // while nearer rocks, clouds and spray pass faster than the distant sky.
+function oceanDepth(c,id,w,h,t,y,turn,side){
+  const unit=Math.min(w,h);
+  if(id===4){
+    // Sunbeams and shoals stay behind the central swim path.
+    const sun=c.createLinearGradient(0,0,0,h*.77);
+    sun.addColorStop(0,"#d9ffff52");sun.addColorStop(1,"#73eaff00");
+    for(let i=0;i<6;i++){
+      const x=w*(.08+i*.19+.025*Math.sin(t*.68+i));
+      quad(c,x,0,x+w*.027,0,x-w*.29,h*.77,x-w*.12,h*.77,sun);
+    }
+    for(const sign of [-1,1]){
+      const x=w*(.5+sign*(.36+.044*Math.sin(t*.48+sign)));
+      const base=h*((sign<0?.37:.57)+.038*Math.sin(t*1.5+sign));
+      c.save();c.translate(x,base);c.scale(-sign,1);
+      sprite(c,"terrain",9,0,0,unit*.135);c.restore();
+    }
+  }else if(!side){
+    // Foamy ridges broaden toward the bow and curve with the helm.
+    for(const sign of [-1,1]){
+      for(let i=0;i<18;i++){
+        const f=(i/18+t*.46)%1,z=f*f;
+        const x=w*(.5+turn*(1-z)+sign*(.058+.52*z));
+        const py=y+(h-y)*z,d=unit*(.008+.068*z);
+        c.beginPath();c.moveTo(x,py);
+        c.quadraticCurveTo(x+sign*d*.5,py-d*.26,x+sign*d,py+d*.32);
+        c.strokeStyle="#caffffa6";c.lineWidth=d*.12;c.stroke();
+        oval(c,x+sign*d*.32,py-d*.22,d*.12,d*.055,"#ffffffcf");
+      }
+    }
+  }
+}
+
 function habitat(c,id,w,h,t,horizon,turn,side=false){
   const y=h*horizon;
   const land=id===1||id===2,sea=id===3||id===4;
@@ -154,6 +186,7 @@ function habitat(c,id,w,h,t,horizon,turn,side=false){
     c.fillStyle=water;c.fillRect(0,y,w,h-y);
   }
   if(sea){
+    oceanDepth(c,id,w,h,t,y,turn,side);
     for(let i=0;i<32;i++){
       const f=(i*.619+t*.28)%1,z=f*f;
       const px=w*((i*.371)%1),py=y+(h-y)*z;
@@ -495,6 +528,11 @@ function ride(c,w,h,id,t,events,action,calm,mount,lean){
         glow(c,x,y-size*.51,size*.74,"#ffef9b");
         pickupSparkles(c,x,y,size,calm?0:t);
       }else if(id===1||id===2)oval(c,x,y,size*.37,size*.045,"#2c0b266e");
+      if(id===3&&e.type!=="collect"&&e.type!=="duck"){
+        oval(c,x,y,size*.47,size*.052,"#00385496");
+        oval(c,x,y,size*.51,size*.035,"#adfcffb0");
+      }
+      if(id===4&&e.type!=="collect")glow(c,x,y-size*.48,size*.65,"#330868");
       drawItem(c,obstacleArt(id,e,e.type),x,y,size,!e.hit&&e.dt>.05,e.gold);
     }
   }
@@ -723,15 +761,17 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
     c.lineTo(x+dx*end,y+dy*end);c.strokeStyle=i%2?"#b9faffcf":"#edaaffbf";
     c.lineWidth=unit*(.001+.003*z);c.stroke();
   }
+  const drift=calm?0:t;
   for(let i=0;i<6;i++){
-    const f=(i/6+t*.19)%1,z=f**3;
+    const f=(i/6+drift*.19)%1,z=f**3;
     const px=x+(i%2?1:-1)*w*(.14+.56*z)-shift*w*.06;
     const py=y+Math.sin(3+i*4)*h*(.1+.56*z);
     const size=unit*(.025+.34*z);
-    c.save();c.translate(px,py);c.rotate(i+t*.25);
+    c.save();c.globalAlpha=.58;c.translate(px,py);c.rotate(i+drift*.25);
     sprite(c,"terrain",10,0,size*.5,size);c.restore();
   }
   const gun=p.gun||{},fired=t-gun.visual;
+  let targetRadius=0;
   for(const e of events){
     if(e.dt>.58)continue;
     const z=Math.max(0,(1.12-e.x)/.83)**2;
@@ -741,7 +781,14 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
     const py=y-(duck?e.arc*z*h*.74:0);
     if(e.hit&&blast){
       if(e.dt<.58){
-        burst(c,px,py,unit*.45,e.dt/.58);
+        if(!calm){
+          const progress=e.dt/.58;
+          c.save();c.globalAlpha=1-progress;
+          glow(c,px,py,unit*(.14+progress*.24),"#57eaff");
+          c.beginPath();c.arc(px,py,unit*(.06+.34*progress),0,Math.PI*2);
+          c.lineWidth=unit*.011;c.strokeStyle="#b3ffff";c.stroke();c.restore();
+          burst(c,px,py,unit*.45,progress);
+        }
         if(!calm)for(let i=0;i<10;i++){
           const r=e.dt*unit*.85;
           sprite(c,"orbit",e.beat%8?0:1,px+r*Math.cos(i*2.4),py+r*Math.sin(i*2.4),unit*.085*(1-e.dt/.58));
@@ -751,25 +798,42 @@ function patrolView(c,w,h,t,p,events,calm,viewWidth){
     }
     c.save();
     if(!e.hit&&e.dt>0)c.globalAlpha=Math.max(0,1-e.dt*1.8);
+    if(blast&&!e.hit&&e.dt<=.1)targetRadius=Math.max(unit*.09,size*.56);
+    glow(c,px,py,size*.74,blast?"#16bcff":"#ff4079");
     c.translate(px,py);
     if(!calm)c.rotate(t*.63);
     sprite(c,"orbit",e.beat%8?0:1,0,size*.5,size);
     c.restore();
     if(duck){
-      quad(c,0,py-6,w,py-6,0,py+6,w,py+6,"#ff306ebb");
-      c.fillStyle="white";c.fillRect(0,py-1,w,2);
+      const band=unit*.021;
+      c.fillStyle="#ff306ebb";c.fillRect(0,py-band,w,band*2);
+      c.fillStyle="white";c.fillRect(0,py-band*.16,w,band*.32);
     }
+    if(!blast)moveMarker(c,e,w,h,px,py-size*.55);
   }
-  const radius=unit*.103;
-  c.strokeStyle=gun.armed?"#88ffd8":"#ffdc78";c.lineWidth=unit*.005;
-  for(let i=0;i<4;i++){
-    c.beginPath();c.arc(x,y,radius,i*Math.PI/2+.23,i*Math.PI/2+1.34);c.stroke();
+  // The two chevrons point in to charge, then out to fire. Hide the
+  // reticle during movement cues so it never suggests shooting a dodge.
+  if(targetRadius){
+    const ink=gun.armed?"#88ffd8":"#ffdc78";
+    c.save();c.translate(x,y);
+    c.strokeStyle=ink;c.lineWidth=unit*.008;c.lineCap="round";
+    for(let i=0;i<4;i++){
+      c.beginPath();c.arc(0,0,targetRadius,i*Math.PI/2+.23,i*Math.PI/2+1.34);c.stroke();
+    }
+    for(const sign of [-1,1]){
+      const tip=sign*(targetRadius+unit*(gun.armed?.094:.03));
+      const tail=tip+(gun.armed?-1:1)*sign*unit*.045;
+      c.beginPath();c.moveTo(tail,-unit*.039);c.lineTo(tip,0);c.lineTo(tail,unit*.039);
+      c.strokeStyle="#110932";c.lineWidth=unit*.028;c.stroke();
+      c.strokeStyle=ink;c.lineWidth=unit*.015;c.stroke();
+    }
+    c.restore();
   }
   const size=Math.min(w*.39,h*.45);
   for(const side of [-1,1]){
-    const recoil=fired<.24?Math.sin(Math.max(0,fired)*Math.PI/.24)*.05*h:0;
-    const muzzle=w*.5+side*(w*.49-size*.39);
-    const top=h-size*.79+recoil;
+    const recoil=!calm&&fired<.24?Math.sin(Math.max(0,fired)*Math.PI/.24)*.05*h:0;
+    const muzzle=w*.5+side*(w*.5-size*.55);
+    const top=h-size*.72+recoil;
     if(fired>=0&&fired<.2){
       for(const [color,thick] of [["#46e9ff99",.031],["white",.009]]){
         c.beginPath();c.strokeStyle=color;c.lineWidth=unit*thick;
