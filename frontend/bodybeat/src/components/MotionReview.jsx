@@ -36,7 +36,8 @@ export function MotionReview(){
   const [armed,set]=useState(replayArmed);
   const [frames,show]=useState(lastReplay);
   return <details style={{maxWidth:"100%"}}>
-    <summary>Motion tracking · 2.0</summary>
+    <summary>Motion tracking · 3.0</summary>
+    <small>Optional wristbands can help with crossed hands. Wear two different bright colors and wave both hands apart first.</small>
     <p>{lastReport()||"Finish a round to see tracking results."}</p>
     <small>Frame percentages include play time only. Processing times exclude camera capture and TV delay.</small>
     <button aria-pressed={armed} onClick={()=>{armReplay(!armed);set(!armed);if(armed)show(null);}}>

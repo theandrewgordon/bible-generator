@@ -156,6 +156,8 @@ async function run(name){
         if(playing<55)for(const k of [25,26,27,28,31,32])p[k].y=p[k%2===0?k:k+1].y;
         if(pets&&playing===50)assert.match(find(".course-stats").textContent,/0:40/);
         if(playing%20===1)p[15].y=.15;
+        if(pets&&playing%15===3)p[15].visibility=.1;
+        if(pets&&playing%15===8)p[27].visibility=.1;
         if(pets&&playing>80&&playing<98){w.people=[];await tick();assert.ok(find(".adventure-meter"));continue;}
       }
       w.people=[p];await tick();

@@ -5,13 +5,14 @@ export function startReport(count){
   const lanes=Array.from({length:count},()=>({missing:0,hands:0,feet:0}));
   let last,frames=0,intervals=0,elapsed=0,gaps=0,overlap=0,extra=0,stalls=0,losses=0;
   let renderTime,renderMs=0,draws=0,previous,camera=0,skips=0,blocked=0;
-  let mode="",lastBlocked=false;
+  let mode="",lastBlocked=false,cuffs=0;
   const delay=[],compute=[],moves=new Map();
   function percentile(list,q){
     const sorted=list.sort((a,b)=>a-b);
     return Math.round(sorted[Math.floor((sorted.length-1)*q)]);
   }
   return {
+    corrections(n){cuffs+=n;},
     draw(ms){
       if(renderTime!=null){renderMs+=ms-renderTime;draws++;}
       renderTime=ms;
@@ -34,6 +35,7 @@ export function startReport(count){
         mode=packet.mode+" "+packet.width+"×"+packet.height;
         previous={captures:packet.captures,dropped:packet.dropped};
         compute.push(packet.cost);
+        cuffs+=packet.cuffFixes||0;
       }
       if(w&&h){
         delay.push(performance.now()-ms);
@@ -67,7 +69,7 @@ export function startReport(count){
         gaps+" gaps over 210 ms",stalls+" camera pauses",losses+" player pauses",
         "Extra person detected "+percent(extra),"Unclear lanes "+percent(overlap),
         ...lanes.map((l,i)=>"P"+(i+1)+" missing "+percent(l.missing)+", hands partly or fully hidden "+percent(l.hands)+", feet partly or fully hidden "+percent(l.feet)),
-        blocked+" uncertain player matches",mode||"Main thread fallback",
+        blocked+" uncertain player matches",cuffs&&cuffs+" wrist label corrections",mode||"Main thread fallback",
         renderMs&&Math.round(1000*draws/renderMs)+" render fps",
         camera&&elapsed&&Math.round(1000*camera/elapsed)+" camera fps ("+skips+" skipped)",
         compute.length&&"Median model + processing "+percentile(compute,.5)+" ms",

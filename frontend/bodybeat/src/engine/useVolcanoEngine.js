@@ -1871,7 +1871,10 @@ export function useVolcanoEngine({
           const candidates=g.isPlaying&&numPlayers===1
             ?lockPlayer(g.players[0],detectedItems,nowMs):(setup?.candidates??detectedItems);
           const assigned=playerTrackerRef.current.assignPoses(candidates,numPlayers,nowMs);
-          const assignedPoses=packet||playerTrackerRef.current.identityAmbiguous?assigned:refine(video,assigned,nowMs);
+          const uncertain=playerTrackerRef.current.identityAmbiguous;
+          const assignedPoses=uncertain?[null,null]:packet?assigned:refine(video,assigned,nowMs,g.isPlaying&&!paused?g.report:null);
+          if(g.isPlaying&&!paused&&uncertain&&!g.identityAmbiguous)
+            g.report?.outcome("pair",playerTrackerRef.current.pair.reason||"unclear lanes");
 
           for (let pIdx = 0; pIdx < 2; pIdx++) {
             const p = g.players[pIdx];
@@ -1985,13 +1988,18 @@ export function useVolcanoEngine({
 
           if(g.run&&g.isPlaying&&!paused){
             const run=g.run;
-            runFrame(run,g.identityAmbiguous?[]:assigned,g.activePlayerIndices,nowMs);
+            runFrame(run,assignedPoses,g.activePlayerIndices,nowMs,g.report,g.identityAmbiguous);
             if(!g.identityAmbiguous)for(const idx of g.activePlayerIndices){
-              sampleJump(run.lanes[idx],assigned[idx],nowMs,g.players[idx].body);
+              if(sampleJump(run.lanes[idx],assignedPoses[idx],nowMs,g.players[idx].body))
+                g.report?.outcome("P"+(idx+1)+" jump","takeoff");
+              else if(run.lanes[idx].rejectedAt===nowMs)
+                g.report?.outcome("P"+(idx+1)+" jump","foot lift without confirmed takeoff");
             }
             if(!run.hint)for(const idx of g.activePlayerIndices){
-              if(appleMove(run.lanes[idx],assigned[idx],run.seconds))
+              if(appleMove(run.lanes[idx],assignedPoses[idx],run.seconds)){
+                g.report?.outcome("P"+(idx+1)+" apple","launched");
                 addScore(idx,25,w*.7,h*.53,"Apple!","#ffec76",Math.floor(run.seconds/2)*4);
+              }
             }
             if(run.seconds>=2*(run.scored+1)&&run.scored<20){
               const beat=run.scored++*4;

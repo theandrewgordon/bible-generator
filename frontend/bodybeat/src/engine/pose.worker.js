@@ -1,5 +1,5 @@
 import {PoseLandmarker} from "@mediapipe/tasks-vision";
-import {refineJoints} from "./colorAssist.js";
+import {refinePeople} from "./colorAssist.js";
 import {tuneResolution} from "./motionQuality.js";
 
 let detector,delegate,canvas,context,small,states=[];
@@ -41,11 +41,11 @@ self.onmessage=async({data})=>{
     const pixels=small.getImageData(0,0,320,sh).data;
     let light=0,n=0;
     for(let i=0;i<pixels.length;i+=124){light+=(pixels[i]+2*pixels[i+1]+pixels[i+2])/4;n++;}
-    if(landmarks.length!==1)states=[];
-    else landmarks=[refineJoints(states[0]??={},landmarks[0],pixels,320,sh,ms)];
+    landmarks=refinePeople(states,landmarks,pixels,320,sh,ms);
+    const cuffFixes=states.filter(s=>s?.corrected).length;
     const cost=performance.now()-start;
     tuneResolution(quality,cost);
-    self.postMessage({id,ms,landmarks,light:light/n,cost,mode:"Worker "+delegate,width:w,height:h});
+    self.postMessage({id,ms,landmarks,cuffFixes,light:light/n,cost,mode:"Worker "+delegate,width:w,height:h});
   }catch{self.postMessage({error:true});}
   finally{frame?.close();}
 };
