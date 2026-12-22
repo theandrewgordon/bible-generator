@@ -19,9 +19,9 @@ The importer validates every manifest hash and byte count, the engine fingerprin
 
 ## Choosing a file and players
 
-Choose File 1, 2 or 3. The first time you use a file, choose one to four players and a different traveler for each person. Select a traveler on the review screen to change their controls. Anyone waiting for a controller can press A to join during play.
+Choose File 1, 2 or 3. Each time you select a file, choose one to four players and a different traveler for each person. Select a traveler on the review screen to change their controls. Anyone waiting for a controller can press A to join during play.
 
-Each file remembers its starting team on this browser. Use **Change file** to switch adventures. To change the starting team, open **Family settings → Gameplay → Change players and characters**.
+Solo is highlighted first. Each file remembers preferred travelers. The selected team stays together between chapters and arcade games. Use **Change file** to switch adventures. To change the starting team, open **Family settings → Gameplay → Change players and characters**.
 
 File 1 keeps the original progress and learning journal keys. Files 2 and 3 have separate progress, recovery copies, starting roles and learning journals. The active file belongs to the current tab and account. Backups and restores apply to the selected adventure. General preferences such as volume and language are shared. The three files use the same 61 chapters. File 2 follows Bible order even when the shared all-open option or arcade testing is active. It starts in Adventure and keeps its own difficulty preference. Saved completions are retained.
 

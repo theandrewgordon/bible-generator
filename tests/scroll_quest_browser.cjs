@@ -30,6 +30,8 @@ const root=path.resolve(__dirname,'..');
   if(process.env.SCROLL_QUEST_SCREENSHOT)await page.screenshot({path:process.env.SCROLL_QUEST_SCREENSHOT+'-play.png'});
   async function pickFile(file){
    await frame.locator('#sq-files[open] .pick').nth(file-1).click();
+   await frame.waitForSelector('#sq-files[open][data-step=count]');
+   assert.equal(await frame.evaluate(()=>document.activeElement.textContent.includes('Solo')),true);
    await frame.locator('#sq-files .pick').first().click();
    await frame.locator('#sq-files .pick').first().click();
    await frame.locator('#sq-files .go').click();
@@ -89,8 +91,8 @@ const root=path.resolve(__dirname,'..');
   frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));await frame.waitForFunction(()=>window.SQSave);
   assert.equal(await frame.evaluate(()=>SQSave.read().levels['1-1'].stars),2);
   await frame.waitForSelector('#files-open:not([hidden])');
-  assert.equal(await frame.evaluate(()=>SQFiles.active),false);
-  await frame.click('#files-open');await pickFile(2);
+  await frame.waitForSelector('#sq-files[open][data-step=file]');
+  await pickFile(2);
   const {levels}=require('../faithsparks/content/scroll_quest/release-manifest.json');
   assert.equal(await frame.locator('a.level').count(),levels);
   assert.equal(await frame.locator('a.level.locked').count(),levels-1);
@@ -103,13 +105,20 @@ const root=path.resolve(__dirname,'..');
   await frame.click('#files-open');await pickFile(3);
   assert.equal(await frame.locator('a.level.locked').count(),0);
   assert.equal(await frame.evaluate(()=>Object.keys(SQSave.read().levels).length),0);
-  // Returning to an existing file must bypass the count and character questions.
-  await frame.click('#files-open');
-  await frame.locator('#sq-files[open] .pick').first().click();
-  await frame.waitForFunction(()=>window.SQSave?.slot===1&&window.SQFiles&&!SQFiles.active);
+  // A returning two-player family can choose Solo without clearing progress.
+  await frame.evaluate(()=>SQSave.rememberParty(1,[0,1]));
+  await frame.click('#files-open');await pickFile(1);
   assert.deepEqual(await frame.evaluate(()=>SQSave.party()),[0]);
   assert.equal(await frame.evaluate(()=>SQSave.read().levels['1-1'].stars),2);
   console.log('PASS three separate files, including original progress');
+  await frame.goto(base+'/labs/scroll-quest/bundle/practice.html?camp=1&plaza=1');
+  await frame.waitForFunction(()=>window.SQ?.state?.players?.some(p=>p.joined));
+  assert.equal(await frame.evaluate(()=>SQ.state.players.filter(p=>p.joined).length),1);
+  assert.notEqual(await frame.evaluate(()=>SQ.state.phase),'lobby');
+  await frame.goto(base+'/labs/scroll-quest/bundle/index.html#home');
+  await frame.waitForSelector('#files-open:not([hidden])');
+  assert.equal(await frame.evaluate(()=>SQFiles.active),false);
+  console.log('PASS prior duo to solo at campsite and no repeated setup on return');
   // Exercise the real browser download and both Ark entries inside the account frame.
   await frame.locator('a.tile[href="#settings"]').click();
   await frame.getByRole('button',{name:'Family saves'}).click();

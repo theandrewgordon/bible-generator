@@ -91,10 +91,10 @@
       const data=save.filePreview(k),rows=Object.values(data.levels).filter(r=>r.done);
       const last=Array.from(document.querySelectorAll('a.level')).find(a=>a.dataset.id===data.last);
       const b=pick('File '+k,data.damaged?'Needs recovery':rows.length?rows.length+(rows.length===1?' chapter':' chapters')+'  ·  ★ '+rows.reduce((sum,r)=>sum+(r.stars||0),0):'New adventure',k,colors[k-1],()=>{
-        slot=k;roster=SQ.startingRoles(data);roles=preference(k);n=roles.length||1;
-        if(roles.length&&new Set(roles).size===n&&roles.every(r=>Number.isInteger(r)&&roster[r])){
-          review();dialog.querySelector('.go').click();
-        }else count();
+        slot=k;roster=SQ.startingRoles(data);
+        // Yesterday's choices are suggestions, never a head count for today.
+        roles=preference(k).filter(r=>roster[r]);n=1;
+        count();
       });
       // Illustrated bookmarks. No SVG focus stops in the controller grid.
       const ns='http://www.w3.org/2000/svg',picture=document.createElementNS(ns,'svg');
@@ -122,9 +122,9 @@
       if(k===2)node('small',b,'Bible order · Earn unlocks');
       if(last)node('small',b,last.firstChild.textContent.trim());
       const party=preference(k);
-      if(party.length)node('small',b,party.length===1?'1 player':party.length+' players');
+      if(party.length)node('small',b,'Last time · '+(party.length===1?'1 player':party.length+' players'));
     }
-    notice.textContent='Your team stays with each file. Change players in Family settings.';
+    notice.textContent='Choose a file, then choose who’s playing today.';
     options()[save.slot-1].focus();
   }
   function count(){
@@ -132,6 +132,7 @@
     for(let k=1;k<=4;k++)pick(k===1?'Solo':k+' players','',k,colors[k-1],()=>{
       n=k;roles=roles.slice(0,n);choose(0);
     });
+    notice.textContent='Choose Solo to play by yourself. Change players later in Family settings.';
     options()[n-1].focus();
   }
   function choose(i){
@@ -231,10 +232,6 @@
     else if(['Enter',' '].includes(e.key))document.activeElement?.click();
   },true);
   open.onclick=show;
-  document.addEventListener('DOMContentLoaded',()=>{update();if(!landing)return;
-    try{
-      const party=JSON.parse(sessionStorage.getItem(save.sessionKey('setup')));
-      if(party?.[0]&&sessionStorage.getItem(save.sessionKey('chosen')))return;
-    }catch{}
-    show();});
+  // The site opens the plain index. Internal returns carry a hash or next chapter.
+  document.addEventListener('DOMContentLoaded',()=>{update();if(landing)show();});
 })();
