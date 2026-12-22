@@ -1,3 +1,5 @@
+import {Awards,WeeklyCup} from "./FamilyAwards";
+import {HomeTile} from "./HomeTile";
 import {MotionReview} from "./MotionReview";
 import { KingdomFlags } from "./KingdomFlags";
 import { MysteryChest } from "./MysteryChest";
@@ -122,14 +124,13 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
         <BodyBeatLogo/>
         <button className="bb-link" onClick={()=>open("style")}>{modes[s.style][0]}　▾</button>
         <button className="camera-start" disabled={!ready} onClick={cameraMenu}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-4v12l-6-4Z"/></svg>
-          Hands-free play
+          <HomeTile kind="camera"/>
         </button>
         <button className="go" disabled={!ready} onClick={()=>play({numPlayers:1,team:"team",autoPair:true})}>{ready?"▶　Play now":"Loading motion tracking…"}</button>
-        <button className="quest-btn" onClick={()=>open("quest")}>Ride campaign & practice</button>
-        <button className="sky-btn" onClick={()=>open("adventures")}>✈　Adventures · 7 worlds</button>
-        <button className="duo" onClick={()=>open("team")}>✦　Play together</button>
-        <button onClick={()=>open("music")}>♫　Choose music</button>
+        <button className="quest-btn" onClick={()=>open("quest")}><HomeTile kind="quest"/></button>
+        <button className="sky-btn" onClick={()=>open("adventures")}><HomeTile kind="sky"/></button>
+        <button className="duo" onClick={()=>open("team")}><HomeTile kind="duo"/></button>
+        <button onClick={()=>open("music")}><HomeTile kind="music"/></button>
         <small>{song?.title||(s.shuffle?"Shuffle · 10 songs":track.title)} · {s.duration}s</small>
       </div>
     </div> : <section className={"bb-sheet "+(tab==="adventures"?"bb-atlas":"")}>
@@ -209,12 +210,12 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
         <MotionReview/>
         <button onClick={()=>studio(true)}>Parent studio · AI routines, difficulty & recording</button></>}
       {tab==="family" && <><h2>Family stars</h2>
-        <p>{family.week===week()?family.weekly:0} / 5 rounds this week · {total} stars {family.week===week()&&family.weekly>=5?"🏆 Family champions":""}</p>
+        <WeeklyCup rounds={family.week===week()?family.weekly:0} stars={total}/>
         <small>Choose who plays on the left. Each profile keeps its own progress.</small>
         <Partner family={family} change={change}/>
         {family.players.map((p,i)=><div className="bb-row" key={i}>
           <label className="profile-name"><ProfilePortrait slot={i}/><input aria-label={"Dancer "+(i+1)} maxLength={16} value={p.name} onChange={e=>change({...family,players:family.players.map((v,j)=>j===i?{...v,name:e.target.value}:v)})}/></label>
-          <button aria-pressed={family.turn===i} onClick={()=>change({...family,turn:i})}>{family.turn===i?"✓ Playing":"Choose"} · ★ {p.stars} · Best {p.best} {p.combo?"🔥":""}{p.partner?"🤝":""}{p.remixCrown?"👑":""}{p.daily===day()?"☀":""}</button></div>)}
+          <button aria-pressed={family.turn===i} onClick={()=>change({...family,turn:i})}>{family.turn===i?"✓ Playing":"Choose"} · ★ {p.stars} · Best {p.best} <Awards player={p} today={day()}/></button></div>)}
         {family.players.length<8 && <button onClick={()=>change({...family,turn:family.players.length,players:[...family.players,{name:"Dancer "+(family.players.length+1),stars:0,best:0,rounds:0}]})}>+ Add profile</button>}
         <h3>Coach & outfit</h3><div className="bb-row">{characters.map(([name,,,cost],skin)=><button key={name} disabled={total<cost} aria-pressed={s.skin===skin} onClick={()=>patch({skin})}>{name} {cost>total?cost+"★":""}</button>)}</div>
         <div className="bb-row">{["Twilight","Lagoon","Sunset"].map((name,stage)=><button key={name} disabled={total<stage*3} aria-pressed={s.stage===stage} onClick={()=>patch({stage})}>{name} {total<stage*3?stage*3+"★":""}</button>)}</div></>}

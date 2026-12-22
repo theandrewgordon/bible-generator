@@ -1,3 +1,5 @@
+import {CourseTrack} from "./CourseTrack";
+import {RidePower} from "./RidePower";
 import {Preview} from "./Preview";
 import {patrol,patrolIndex} from "../engine/patrol.js";
 import {kingdoms} from "../engine/race.js";
@@ -68,7 +70,7 @@ export function RemixMeter({drill="leap",mix,riders,finale,timer,points,cue}){
       <strong>{mix.marathon?(index+1)+"/6 · ":""}{kingdoms[mix.level]?.name||world.name}</strong>
       <small>{rest?(local<20?world.intro:"Catch your breath")+" · "+Math.ceil((20-local%100)/2)+"s":
         bonus?world.finish:!mix.marathon && index===0?routes[mix.route]+" · "+world.hint:world.hint}</small>
-      <progress aria-label="Course progress" max={mix.marathon?300:80} value={local}/>
+      <CourseTrack world={index} color={world.color} max={mix.marathon?300:80} value={local}/>
       {index===5?<small>{riders.map(p=>{
         const {stars,next}=stable(p);
         if(mix.level!=null&&p.race){
@@ -78,11 +80,10 @@ export function RemixMeter({drill="leap",mix,riders,finale,timer,points,cue}){
         return p.name+" ★ "+stars+(next?" / "+next.stars+(riders.length===1?" · "+next.name:""):" ✓");
       }).join("　")}</small>:
         <small>★ {finale}/{mix.marathon?24:4} · {bonus?"Double points":mix.marathon?"Adventure Marathon":world.loot}</small>}
-      {index===5&&<div className="ride-power">{riders.map((p,i)=><span key={i}>
-        {p.race?.message||p.race?.power||(p.race?.secret?"Hidden skyway":
-          <b className="charge-pips" aria-label={(p.race?.meter||0)+" of 4 moves to power up"}>
-            {riders.length===2?"P"+(i+1):"Power"}{[1,2,3,4].map(n=><i key={n} className={p.race?.meter>=n?"full":""}/>)}
-          </b>)}</span>)}</div>}
+      {index===5&&<div className="ride-power">{riders.map((p,i)=>
+        <RidePower key={i} player={riders.length===2?"P"+(i+1):""}
+          meter={p.race?.meter} power={p.race?.power} message={p.race?.message} secret={p.race?.secret}/>
+      )}</div>}
     </div>;
   }
   const pose=poses[cue?.move];

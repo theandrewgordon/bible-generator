@@ -156,7 +156,7 @@
   color:white;font-size:clamp(13px,1.65vw,23px);font-weight:850;
 }
 .course-stats,.course-controls{display:flex;gap:.45em;align-items:center}
-.course-stats,.course-controls button,.mix-meter.adventure-meter,.guided-cue.ride-cue{
+.course-stats,.course-controls button,.mix-meter.adventure-meter{
   background:#151239ee;border:2px solid #ffffffb8;border-radius:1em;box-shadow:0 4px 0 #130c3b55;
 }
 .course-stats{left:1vw;padding:.46em .7em;flex-wrap:wrap;max-width:26vw}
@@ -166,10 +166,6 @@
 .mix-meter.adventure-meter{max-width:38vw;padding:.35em 1em;border-color:var(--mix)}
 .mix-meter.adventure-meter small:first-of-type{display:none}
 .mix-meter.adventure-meter strong{font-size:1em}
-.guided-cue.ride-cue{
-  inset:clamp(95px,16vh,170px) auto auto 50%;border-color:#fff37f;
-  font-size:clamp(19px,min(4.6vw,5.4vh),45px);font-weight:950;padding:.22em .8em;
-}
 @media(max-width:740px),(max-height:520px){
   .mix-meter.adventure-meter{font-size:12px;padding:4px 7px;max-width:39vw}
   .adventure-meter small{font-size:10px}
@@ -191,7 +187,7 @@
 .pony-stable .mystery-ride{width:min(90%,10vh);height:auto;aspect-ratio:1;margin:auto}
 @media(max-width:560px){.pony-stable>div,.pony-stable>details>div{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pony-stable button small{color:var(--mane);font-size:.88em}
-.guided-cue.ride-cue.confirmed{background:#075744;border-color:#78ffbc;color:white}.ride-cue.confirmed span{color:#86ffca}
+
 .pony-stable progress{width:100%;height:10px;accent-color:#ffe27a}
 .rider-choice{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.rider-choice select{font:inherit;color:white;background:#322865;padding:8px 15px;border:1px solid #ae9bff;border-radius:12px}
 .bb-home .quest-btn{background:linear-gradient(110deg,#903ed5,#4f36cc);border:2px solid #ffb9ed}
@@ -288,17 +284,15 @@ canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height
   border:1px solid #d4dfff8c;box-shadow:0 3px 12px #13072136;background:#100f31ee;border-radius:16px
 }
 .mix-meter.adventure-meter{padding:.38em .85em;line-height:1.18}
-.mix-meter.adventure-meter progress{height:6px;margin:3px 0}
+.mix-meter.adventure-meter .course-track{display:block;width:min(10em,32vw,192px);max-width:100%;height:auto;justify-self:center}
 .mix-meter.adventure-meter.gold strong{font-size:1em;letter-spacing:0}
-.mix-meter.adventure-meter .crew-icons span,.mix-meter.adventure-meter .ride-power span{font-size:inherit;letter-spacing:0}
+.mix-meter.adventure-meter .crew-icons span{font-size:inherit;letter-spacing:0}
 .guided-cue.ride-cue{
-  display:flex;align-items:center;gap:.46em;top:max(123px,17vh);padding:.2em .8em .2em .25em;line-height:1.14;
-  background:linear-gradient(130deg,#382577,#161437);border-radius:5em;border:2px solid #fff9c6;
-  font-size:clamp(20px,3.1vw,45px);letter-spacing:-.025em;box-shadow:0 6px 18px #15094a4d
+  inset:max(123px,17vh) auto auto 50%;max-width:94vw;padding:0;
+  font-size:clamp(20px,min(3vw,5vh),44px);line-height:1;background:none;border:0;
+  filter:drop-shadow(0 .1em .15em #17073f66)
 }
-.guided-cue.ride-cue span{display:grid;place-items:center;margin:0;border-radius:50%;width:1.38em;height:1.38em;background:#ffeb70;color:#2d1b57}
-.guided-cue.ride-cue.confirmed span{background:#9fffe1;color:#075744}
-.guided-cue.ride-cue.confirmed{background:#075044ee}
+.quiet .guided-cue.ride-cue{animation:none}
 @media(prefers-reduced-motion:no-preference){
   .ride-cue:not(.confirmed){animation:cue-in .16s ease-out}
   .ride-cue.confirmed{animation:cue-done .35s .45s ease-out forwards}
@@ -315,9 +309,23 @@ canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height
   .mix-meter.adventure-meter .crew-icons{display:none}
   .mix-meter.adventure-meter .ride-power{font-size:10px}
 }
-.charge-pips{display:inline-flex;gap:.38em;align-items:center;font-size:.9em}
-.charge-pips i{width:.7em;height:.7em;transform:rotate(45deg);border-radius:2px;border:1px solid #ddd2f6;background:#494278}
-.charge-pips i.full{background:#ffe071;border-color:#fff6bf;box-shadow:0 0 7px #ffd951aa}
+.ride-power{min-width:0;align-items:center;gap:.55em}
+.ride-charge{display:flex;align-items:center;justify-content:center;gap:.25em;min-width:0;line-height:1.05}
+.ride-charge b{font-size:.97em;color:#fff0a3}
+.ride-charge.energized b{color:#8affde}
+.ride-charge svg{display:block;width:8.2em;min-width:0;flex:0 1 auto}
+.ride-charge:not(:only-child) svg{width:6.6em}
+@media(max-width:860px){
+  .ride-charge:not(:only-child){flex:1;flex-direction:column;gap:0}
+  .ride-charge:not(:only-child) svg{width:100%;max-width:7em}
+  .ride-charge b{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #game-container:not(.quiet) .ride-charge .star-lit{animation:power-star .26s ease-out}
+  #game-container:not(.quiet) .ride-charge.energized svg{animation:power-shine .55s ease-out}
+  @keyframes power-star{from{transform:scale(.55) rotate(-30deg)}65%{transform:scale(1.22)}}
+  @keyframes power-shine{35%{filter:drop-shadow(0 0 5px #4affe8)}}
+}
 @media(max-width:740px){
   .course-controls{max-width:27vw}
   .course-controls button{max-width:100%}
@@ -436,3 +444,22 @@ canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height
 }
 
 .kingdoms .kingdom-flags {display:block;width:min(96%,226px);height:auto;margin:4px auto}
+
+/* Keep the five illustrated launch controls in the same keyboard order. */
+.bb-home .bb-start button:has(>.home-tile):not(.bb-link){
+  display:block;min-width:0;width:100%;padding:0;border:0;background:none;
+  box-shadow:none;border-radius:1em;line-height:0
+}
+.bb-home .bb-start .home-tile{display:block;width:100%;height:auto;pointer-events:none}
+.bb-home .bb-start button:has(>.home-tile):focus-visible{outline:3px solid white;outline-offset:2px}
+.bb-home .bb-start button:has(>.home-tile):enabled:hover{filter:brightness(1.14)}
+.bb-home .bb-start button:has(>.home-tile):enabled:active{transform:translateY(2px)}
+
+.weekly-cup {
+  background:radial-gradient(ellipse at 14% 25%,#734fc3,transparent 48%),linear-gradient(120deg,#492383,#201a54);
+  border:1px solid #a998ff88;border-radius:22px;padding:3px 8px 12px;
+}
+.weekly-cup svg {display:block;width:min(100%,420px);margin:auto}
+.weekly-cup p {font-size:clamp(14px,2vw,17px)}
+.family-medals {display:flex;justify-content:center;gap:4px;margin:5px auto 0}
+.family-medals svg {width:clamp(36px,4vw,48px);height:auto;filter:drop-shadow(0 2px 1px #19073844)}

@@ -1,3 +1,4 @@
+import { RideCue } from "./components/RideCue";
 import { ReadyMeter } from "./components/ReadyMeter";
 import { ActionBanner } from "./components/ActionBanner";
 import { Countdown } from "./components/Countdown";
@@ -529,10 +530,7 @@ export default function App() {
         {mix.remix.index===patrolIndex&&<div className="gun-bar">{hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>
           <b key={i} className={p.armed?"armed":""}>{effectivePlayersCount>1?"P"+(i+1)+" · ":""}{p.armed?"Blaster ready":"Hands in to charge"}</b>)}</div>}
         {guidedCue&&!guidedCue.confirmed&&<div className="move-model"><Coach cue={guidedCue.text==="Spread arms to blast"&&!hudPlayers[0].armed?{move:"heart",text:"Hands in"}:guidedCue} skin={settings.skin} calm={settings.calm}/></div>}
-        {guidedCue && <div key={guidedCue.beat} className={"guided-cue ride-cue"+(guidedCue.confirmed?" confirmed":"")} role="status">
-          <span aria-hidden="true">{guidedCue.confirmed?"✓":guidedCue.icon}</span>
-          {guidedCue.text==="Hands up to jump"?"Hop or lift hands":guidedCue.text}
-        </div>}
+        {guidedCue && <RideCue key={guidedCue.beat} cue={guidedCue}/>}
         <ActionBanner banner={banner} paused={isPaused}/>
       </>}
       {screen==="playing" && finding && <div className="bb-fit bb-return">
