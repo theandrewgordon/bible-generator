@@ -1,14 +1,9 @@
 /* =====================================================================
  * LEVEL 1-1: IN THE BEGINNING  (Genesis 1–2)  — the "Garden Gateway"
  * ---------------------------------------------------------------------
- * Movement first: the family runs, jumps and explores; the garden jobs happen on the way.
- * Players walk toward -z:
- *   Opening meadow (z 40..8)   run downhill along a fruit trail, hop the brook, stump stair to a scroll piece
- *   The river      (z 5..-5)   stepping stones (the camera frames the next stone), the Fisherman nets a piece
- *   Animal meadow  (z -8..-35) God brings the animals: they come to the path two by two, one press names a pair
- *   Treetop route  (optional)  roots and branches up the great oak to the Golden Scroll
- *   Garden heart   (z -45)     everyone gathers at the tree; the named animals come too: "very good"
- * Tasks: tend 3 plants in passing ("to dress it and to keep it") + name 4 pairs of animals.
+ * The live campaign follows Adam through the garden, then crosses the
+ * flowering canopy with Eve. Standalone teaching fixtures retain the short
+ * route. Shared beds, pairs and collectible IDs keep prior saves intact.
  * Only edit THIS file to change the level. See GEMINI.md.
  * ===================================================================== */
 
@@ -33,7 +28,7 @@ function edenRoots(api,x,z,scale=1) {
 const LEVEL = {
   onTakeoff(p){EDEN.grove?.takeoff(p);EDEN.shoal?.echo(p);},
   airJump(p){return EDEN.grove?.boost(p);},
-  playHint(){return EDEN.grove?.prompt;},
+
   teamContribution(p){
     const grove=EDEN.grove;
     if(grove?.caught!==3)return '';
@@ -86,7 +81,7 @@ const LEVEL = {
     'God gave Adam the garden to tend and keep.', 'God looked at all He had made and called it very good.'
   ]},
   readingShot(api,page){
-    if(page.ref==='Genesis 1:31')return [0,api.terrain(0,-45)+5.4,-45,22,.46];
+    if(page.ref==='Genesis 1:31')return EDEN.live?[0,3,-115,20,.22]:[0,api.terrain(0,-45)+5.4,-45,22,.46];
     if(page.ref==='Genesis 2:19')return [-4.5,EDEN.adam.position.y+.95,37,4.6];
     if(page.ref==='Genesis 2:15'){
       const bed=EDEN.plants.find(p=>p.done);
@@ -168,7 +163,7 @@ const LEVEL = {
   build(api) {
     const T = api.THREE;
     // A gentle imagined garden trail replaces the generic pit course. Misses land on grass.
-    EDEN.grove=null;EDEN.shoal=null;
+    EDEN.grove=null;EDEN.shoal=null;EDEN.route=null;EDEN.family=null;EDEN.lead=null;
     EDEN.entry={done:false,route:[]};
     [[0,56,.65,5,3],[3,52,1.25,5,3],[0,48,.65,5,3]].forEach(([x,z,rise,w,d])=>{
       const base=api.terrain(x,z);const bank=api.rockBox({x,z,y:base,w,d,h:rise,color:0x8b9270,house:false});const cap=new T.Mesh(new T.PlaneGeometry(w-.08,d-.08),api.texMat(0x99ac73,'ground'));cap.rotation.x=-Math.PI/2;cap.position.y=rise/2+.006;cap.receiveShadow=true;bank.mesh.add(cap);EDEN.entry.route.push([x,base+rise,z]);
@@ -397,6 +392,7 @@ const LEVEL = {
       api.scenery(grove);
       EDEN.dressTree=null;
     };
+    if(EDEN.live)gardenJourney(api);
     EDEN.finalView=api.camZone({minX:-13,maxX:13,minZ:-56,maxZ:-36,yaw:.15,height:13,back:20,focus:[0,3,-45],pull:.15});
 
   },
@@ -406,25 +402,43 @@ const LEVEL = {
     EDEN.adam.visible=false;
     EDEN.conversation.remove();
     EDEN.firstCast=api.storyCast([{name:'Adam',robe:0x2873b6,scarf:0xffe6b4,look:{skin:0xb5794e}}],{
-      allowSwap:true,assign(i,party){
+      allowSwap:true,afterPose(m){
+        if(EDEN.route?.stage===1){
+          m.rotation.z=-1.38;m.position.y+=.45;
+        }
+      },assign(i,party){
         if(!party.includes(EDEN.lead))EDEN.lead=party[0];
         return EDEN.lead;
       }
     });
   },
   playHint(){
-    if(!EDEN.firstCast)return '';
+    if(EDEN.route)return EDEN.entry.done?EDEN.route.hint:EDEN.grove?.prompt||'Follow the apples.';
+    if(!EDEN.firstCast)return EDEN.grove?.prompt||'';
     return EDEN.nameHint?'Action near a pair to name them as Adam.':'Follow the path. Look for animals coming to meet you.';
   },
   onMeet(api){
     EDEN.firstCast=null;
     EDEN.adam.visible=false;
     EDEN.conversation.remove();
-    window.SQJourney.gardenCast(api);
+    EDEN.family=window.SQJourney.gardenCast(api);
+    const cast=EDEN.family,tick=cast.tick.bind(cast);
+    cast.tick=dt=>{
+      tick(dt);
+      const eve=cast.actors[1],lead=cast.actors[0].player;
+      if(!lead||eve.player||!eve.mesh.visible)return;
+      const m=eve.mesh;
+      if(EDEN.route?.stage===2)m.rotation.y=-1.1;
+      if(lead.pos.z< -107||lead.finishPage){
+        m.position.set(4.35,api.terrain(4.35,-114),-114);m.rotation.y=-1.15;
+      }else if(lead.pos.z< -52){
+        m.position.y=lead.pos.y;
+      }
+    };
   },
 
   update(api, dt) {
-    if(EDEN.entry&&!EDEN.entry.done&&api.players().some(p=>p.pos.z<38)){EDEN.entry.done=true;api.checkpoint({x:0,z:36,label:'Garden meadow'});}
+    if(EDEN.entry&&!EDEN.entry.done&&api.players().some(p=>p.pos.z<38)){EDEN.entry.done=true;api.refreshHUD();api.checkpoint({x:0,z:36,label:'Garden meadow'});}
     api.posePerson(EDEN.adam,{dt,expression:'listen'});
     if(EDEN.brook.material.map)EDEN.brook.material.map.offset.x+=dt*.012;
     const ps = api.activePlayers();
@@ -435,9 +449,11 @@ const LEVEL = {
       EDEN.shoal=edenBrookFish(api);
     }
     EDEN.grove.tick(ps,api.time);
+    EDEN.route?.tick(ps,dt);
     EDEN.shoal.tick(ps,dt);
     if(EDEN.dressTree && ps.some(p=>p.pos.z<12))EDEN.dressTree();
     EDEN.pairs.forEach((pr, i) => {
+      if(EDEN.route&&pr.need&&!pr.named)return;
       // God brings them: when the family comes near, the pair walks to meet them beside the path
       if (!pr.coming && ps.some((p) => Math.hypot(p.pos.x - pr.a.pos.x, p.pos.z - pr.a.pos.z) < 13)) pr.coming = true;
       if (pr.coming && !pr.named) {
@@ -461,11 +477,11 @@ const LEVEL = {
       pr.mark.rotation.y += dt * 2;
     });
     // one gentle hint each, the first time a kid comes near a plant or a pair
-    if (!EDEN.plantHint && EDEN.plants.some((z) => !z.done && ps.some((p) => Math.hypot(p.pos.x - z.x, p.pos.z - z.z) < 4))) {
+    if (!EDEN.route&&!EDEN.plantHint && EDEN.plants.some((z) => !z.done && ps.some((p) => Math.hypot(p.pos.x - z.x, p.pos.z - z.z) < 4))) {
       EDEN.plantHint = true;
       api.toast('🌱 Run through the green ring to tend the plant!', 2600);
     }
-    if (!EDEN.nameHint && EDEN.pairs.some((pr) => !pr.named && ps.some((p) => Math.hypot(p.pos.x - pr.inter.x, p.pos.z - pr.inter.z) < 3.5))) {
+    if (!EDEN.route&&!EDEN.nameHint && EDEN.pairs.some((pr) => !pr.named && ps.some((p) => Math.hypot(p.pos.x - pr.inter.x, p.pos.z - pr.inter.z) < 3.5))) {
       EDEN.nameHint = true;
       api.toast(EDEN.live?'Use Action by the animals. Whoever names them plays Adam.':'❗ Press Y on a controller (E on the keyboard) to name them!', 2600);
     }
@@ -512,10 +528,12 @@ const LEVEL = {
     const good=page&&page.ref==='Genesis 1:31';EDEN.readingScene=good?'good-garden':null;
     // verse() owns this transient page; the source Scripture and declaration are untouched.
     if(good)page.scene='good-garden';
+    if(EDEN.live)return;
     Object.assign(EDEN.finalView,good?{yaw:.12,height:12,back:20,focus:[6,3,-45],pull:.45}:{yaw:.15,height:13,back:20,focus:[0,3,-45],pull:.15});
   },
 
   objective(api) {
+    if(EDEN.route&&EDEN.entry.done&&!api.taskDone('spring'))return EDEN.route.objective();
     if(EDEN.entry&&!EDEN.entry.done){const p=api.activePlayers()[0];const next=EDEN.entry.route.find(r=>p&&p.pos.z>r[2]+1);return next||[0,api.terrain(0,38)+1,38];}
     const ps = api.activePlayers();
     if (!ps.length) return null;
@@ -539,7 +557,11 @@ const LEVEL = {
         EDEN.animals.forEach((an, i) => {
           if (!an.named) return;
           const a = i / EDEN.animals.length * Math.PI * 2;
-          an.f.home.set(Math.cos(a) * 6.5, an.f.home.y, -45 + Math.sin(a) * 6.5);
+          const x=Math.cos(a)*6.5,z=(EDEN.live?-115:-45)+Math.sin(a)*6.5;
+          an.f.home.set(x,api.terrain(x,z),z);
+          if(EDEN.live){
+            an.f.pos.set(Math.cos(a)*12,api.terrain(x,z),-115+Math.sin(a)*9);
+          }
         });
       }
       EDEN.animals.forEach((an) => {
@@ -550,7 +572,7 @@ const LEVEL = {
       if (t > 0.5 && !EDEN.saidGood) {
         EDEN.saidGood = true;
         api.sfx('fanfare');
-        api.puff(0, api.terrain(0, -45) + 6, -45, 0xf9a8d4, 30);
+        api.puff(0, api.terrain(0, EDEN.live?-115:-45) + 6, EDEN.live?-115:-45, 0xf9a8d4, 30);
         api.verse('Very good', 'And God saw every thing that he had made, and, behold, it was very good.', 'Genesis 1:31');
       }
       return t > 5;
@@ -840,4 +862,401 @@ function edenBrookFish(api){
     });
   }};
   return shoal;
+}
+
+
+// The helper puzzles are imagined play. Genesis 2 gives Adam his work,
+// the naming of the animals and a companion whom only God could provide.
+if(window.SQJourney&&!LEVEL.excursion){
+  LEVEL.bounds.minZ=-126;
+  LEVEL.bibleConnection={passage:'Genesis 1:11–31 • Genesis 2:7–25',text:'God planted the garden, brought the animals to Adam and made the woman. The water wheels, animal trails and vine crossings are for our game.'};
+  LEVEL.startMessage='God planted a garden. Watch it grow as you follow the apples!';
+  LEVEL.tasks.push({id:'meet',label:'Rest by the great tree',total:1,icon:'🌳'},
+    {id:'cross',label:'Open the two flower bridges',total:2,icon:'🌸'},
+    {id:'spring',label:'Take the vine over the falls',total:1,icon:'🌿'});
+  LEVEL.finale.beacon=[0,2,-109];
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x,p.pos.z+115)<7.7;
+  LEVEL.finale.message='Jump onto any pink page. Hold Run and Jump for the highest page!';
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='name')return false;
+    api.narrate('Adam gave every animal a name. But none was a helper like him.','Genesis 2:19–20');
+    done();return true;
+  };
+}
+
+function gardenJourney(api){
+  const T=api.THREE,h=api.terrain,scene=new T.Group(),E=EDEN;
+  const route=E.route={time:0,stage:0,water:[],flowers:[],trees:[]};
+  const near=(p,x,z,r)=>Math.hypot(p.pos.x-x,p.pos.z-z)<r;
+  const gem=new T.IcosahedronGeometry(1,1),cube=new T.BoxGeometry(1,1,1);
+  function piece(parent,geo,color,x,y,z,w,b,d){
+    const m=new T.Mesh(geo,api.mat(color));m.scale.set(w,b,d);m.position.set(x,y,z);parent.add(m);return m;
+  }
+  const leaf=(...a)=>piece(scene,gem,...a);
+  function mark(x,y,z,color){
+    const g=new T.Group();g.position.set(x,y,z);api.add(g);
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4;
+      piece(g,gem,color,.66*Math.cos(a),0,.66*Math.sin(a),.6,.16,.31).rotation.y=-a;
+    }
+    const m=piece(g,gem,0xffc944,0,.13,0,.52,.23,.52);
+    m.material=m.material.clone();m.material.emissive.setHex(0x885119);
+    return m;
+  }
+  function rail(x,z,X,Z,width,color){
+    const n=Math.ceil(Math.hypot(X-x,Z-z)*2),group=new T.Group();
+    for(let i=0;i<n;i++){
+      const u=(i+.5)/n,a=x+u*(X-x),b=z+u*(Z-z);
+      piece(group,cube,color,a,h(a,b)+.055,b,width,.073,.59).rotation.y=Math.atan2(X-x,Z-z);
+    }
+    api.scenery(group);return group;
+  }
+  function trail(points,color){
+    for(let i=1;i<points.length;i++){
+      const [x,z]=points[i-1],[X,Z]=points[i],a=Math.atan2(X-x,Z-z);
+      const count=Math.ceil(Math.hypot(X-x,Z-z)/1.4);
+      for(let j=0;j<count;j++){
+        const u=j/count,px=x+(X-x)*u,pz=z+(Z-z)*u;
+        for(const dir of [-1,1]){
+          const xx=px+dir*.135*Math.cos(a),zz=pz-dir*.135*Math.sin(a);
+          leaf(color,xx,h(xx,zz)+.047,zz,.1,.055,.22).rotation.y=a+dir*.2;
+        }
+      }
+    }
+  }
+  // Opening growth comes in waves from the river. The player never triggers creation.
+  for(let j=0;j<10;j++){
+    const x=(j%2?1:-1)*(4+(j*7%6)),z=59-j*2.1;
+    const g=new T.Group();g.position.set(x,h(x,z),z);api.add(g);
+    piece(g,cube,0x775236,0,1.15,0,.36,2.45,.38);
+    for(let i=0;i<3;i++)piece(g,gem,[0x39904b,0x82bb44,0xbada67][i],i*.56-.55,2.26+i*.53,0,1.37,.96,1.28);
+    route.trees.push(g);
+  }
+  // A dry channel shows its destination. Turn the carved arrow toward the bed.
+  const wheels=[[-6,33,1],[8,13,3],[-7,-17,2]];
+  E.plants.forEach((bed,i)=>{
+    bed.show(false);
+    const [x,z,n]=wheels[i],y=h(x,z),aim=Math.atan2(bed.x-x,bed.z-z);
+    piece(scene,new T.CylinderGeometry(1.24,1.37,.36,16),0x986440,x,y+.17,z,1,1,1);
+    const arrow=new T.Group();arrow.position.set(x,y+.53,z);api.add(arrow);
+    piece(arrow,cube,0xffefab,0,0,-.28,.33,.16,1.27);
+    piece(arrow,new T.ConeGeometry(.57,.89,4),0xffe65b,0,0,.61,1,1,1).rotation.x=Math.PI/2;
+    const wet=rail(x,z,bed.x,bed.z,.53,0x48daff);wet.visible=false;
+    rail(x,z,bed.x,bed.z,.78,0x815b37).position.y=-.045;
+    const bubble=piece(arrow,gem,0x80e3ff,0,.18,0,.17,.21,.17);
+    const a={x,z,arrow,aim,wet,n,bed,bubble};route.water.push(a);
+    arrow.rotation.y=aim+n*Math.PI/2;
+    const toggle=api.interact({x,z,r:2.35,priority:55,label:'Turn toward the young plant',available:()=>a.n>0,
+      use(p){
+        a.n--;arrow.rotation.y=aim+a.n*Math.PI/2;api.bell(3-a.n);
+        if(!a.n){
+          toggle.remove();wet.visible=true;bed.show(true);api.puff(x,y+.9,z,0x7eeaff,9);
+          api.toast('Water is flowing! Run through the green ring.',2300);
+        }
+        api.refreshHUD();
+      }});
+  });
+  const [rabbit,deer,dove,lamb]=E.pairs;
+  const chase=[[4,21],[9,23],[12,17],[6,15]];
+  const flock=[[-3,-23],[-9,-26],[-6,-33]];
+  trail([[0,26],...chase],0x713c26);trail([[0,-6],[-4,-9],[-9,-11]],0x513924);
+  trail(flock,0xf8e1a2);
+  const nests=[[6,-13,1],[8.5,-15.5,2.1],[11,-17.5,3.2]];
+  for(const [x,z,y] of nests){
+    const feather=leaf(0xfff1cc,x,y+.45,z,.17,.52,.14);feather.rotation.z=.58;
+  }
+  function place(pr,x,z,y,dt,speed,bounce){
+    for(const [f,dir] of [[pr.a,-1],[pr.b,1]]){
+      const dx=x+dir*.61-f.pos.x,dz=z-f.pos.z,d=Math.hypot(dx,dz);
+      const u=Math.min(1,dt*speed/Math.max(.01,d));
+      f.pos.x+=dx*u;f.pos.z+=dz*u;
+      f.pos.y=(y??h(f.pos.x,f.pos.z))+(d>.2?Math.abs(Math.sin(route.time*8))*bounce:0);
+      if(d>.15)f.mesh.rotation.y=Math.atan2(dx,dz);
+      f.mesh.position.copy(f.pos);f.home.copy(f.pos);
+    }
+    if(pr===dove){
+      for(const [f,i] of [[pr.a,-1],[pr.b,1]]){
+        f.mesh.position.x+=i*.64;f.mesh.position.y+=.77;f.mesh.position.z-=.68;
+      }
+    }
+    pr.inter.x=x;pr.inter.z=z;pr.inter.y=y??h(x,z);
+    pr.mark.position.set(x,pr.inter.y+2.1+.12*Math.sin(route.time*3),z);
+    pr.mark.visible=!!pr.ready;
+  }
+  for(const pr of [rabbit,deer,dove,lamb]){
+    pr.spot.remove();pr.at=0;pr.ready=false;pr.inter.priority=65;pr.inter.vRange=1.1;
+    pr.inter.available=p=>pr.ready&&p.onGround;
+    const name=pr.inter.use;
+    pr.inter.use=function(p){
+      if(!pr.ready||pr.named)return;
+      name.call(this,p);
+      for(const f of [pr.a,pr.b])f.state='idle';
+      api.refreshHUD();
+    };
+    for(const f of [pr.a,pr.b])f.state='parked';
+  }
+  function track(pr,path,team,dt){
+    const [x,z]=path[pr.at],d=Math.hypot(pr.a.pos.x-x+.61,pr.a.pos.z-z);
+    place(pr,x,z,null,dt,7,pr===rabbit?.46:.18);
+    if(d<.65&&!pr.ready&&team.some(p=>near(p,x,z,2.85))){
+      api.sfx(pr.sound);
+      if(pr.at+1<path.length)pr.at++;
+      else pr.ready=true;
+      api.refreshHUD();
+    }
+  }
+  // Turn the camera to the empty patch beside Adam, then bring the woman to him.
+  const rest=[-4,-40],restY=h(...rest);
+  mark(rest[0],restY+.17,rest[1],0xffdfa5);
+  const ready=()=>api.taskDone('tend')&&api.taskDone('name');
+  const nap=api.interact({x:rest[0],z:rest[1],r:2.6,priority:80,label:'Rest under the tree',available:()=>ready()&&!route.stage,
+    use(p){
+      nap.remove();api.regroupAt(p,8);E.lead=p;route.stage=1;route.sleep=0;
+      api.narrate('God caused the man to sleep deeply. From one of his ribs God made a woman.','Genesis 2:21–22');
+      api.refreshHUD();
+    }});
+  // Both paths stay open. A sibling can take the other bank while a solo player loops around.
+  const gardenColor=[0xf97698,0xa68cff];
+  for(const side of [-1,1]){
+    const x=side*8;
+    const path=[[side*4,-53,1.15],[x,-56,2.25],[x,-60,3.34],[side*5,-63,4.43]];
+    for(const [px,z,y] of path){
+      const b=api.box({x:px,z,y:y-.43,w:3.35,d:3.15,h:.43,tex:'wood',color:0xaf7650,house:false});
+      const base=h(px,z);
+      piece(scene,new T.CylinderGeometry(.31,.57,y-base,9),0x734934,px,(base+y)/2-.15,z,1,1,1);
+      for(let j=0;j<4;j++)leaf(0x61a847,px+Math.sin(j*1.55)*1.45,y-.39,z+Math.cos(j*1.55)*1.4,.67,.28,.7);
+      if(z===-63)route.flowers.push({b,x:px,z,y,heart:mark(px,y+.12,z,gardenColor[side===1?1:0])});
+    }
+    trail([[0,-49],[side*4,-53]],gardenColor[side===1?1:0]);
+  }
+  const bridges=[];
+  for(let i=0;i<5;i++){
+    const x=i===0?0:(i%2?1:-1)*1.48,z=-65-i*3.55,y=4.54+i*.59;
+    const b=api.box({x,z,y:y-.32,w:i===0?5.1:3.5,d:3.15,h:.32,tex:'wood',color:0xc7944d,house:false});
+    b.show(false);bridges.push(b);
+  }
+  api.spring({x:-1.48,z:-79.2,top:6.97,power:19.5});
+  const takeoff=api.box({x:0,z:-84,y:9.35,w:5.2,h:.6,d:4.5,tex:'wood',color:0x996237,house:false});
+  const far=api.box({x:0,z:-97,y:7.5,w:5.4,h:.6,d:5,tex:'wood',color:0xab753c,house:false});
+  const vine=api.ropeAnchor({from:[0,9.95,-84],to:[0,8.1,-97],fixedRope:true,label:'Swing over the falls',arc:3.3});
+  vine.inter.available=()=>api.taskDone('cross');
+  const riders=new Set();
+  for(const [x,z,y] of [[0,-84,9.95],[0,-97,8.1]]){
+    for(const side of [-1,1]){
+      piece(scene,new T.CylinderGeometry(.48,.98,y,9),0x644127,x+side*3.22,y*.5-.35,z,1,1,1);
+      for(let j=0;j<5;j++)leaf(0x41804a,x+side*(2+j*.45),y-.61-j*.37,z+Math.cos(j)*1.44,1.65,.9,1.54);
+    }
+  }
+  // A waterfall veils a real walk-in hollow. The near face fades from inside.
+  const veil=new T.Group();api.add(veil);
+  for(let i=-7;i<=7;i++){
+    const x=i*.54;
+    const water=piece(veil,cube,i%2?0x63dfed:0x5ac7eb,x,3.37,-89,.56,7.5,.36);
+    water.material=new T.MeshBasicMaterial({color:water.material.color,transparent:true,opacity:.63,depthWrite:false});
+    leaf(0xc0faf5,x,.28,-88.65,.68,.49,.62);
+  }
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++)leaf(0x405968,side*4.7,1.86,-89-i*1.9,2.25,3.58,1.96);
+  }
+  for(let i=-2;i<=2;i++)leaf(0x426271,i*1.91,6.36,-91.6,2.67,1.04,3.75);
+  const cave=api.camZone({minX:-6,maxX:6,minZ:-96,maxZ:-82,height:3.3,back:6.1,yaw:0});
+  for(let j=-3;j<=3;j++){
+    leaf(0x334555,j*1.16,2.3,-96.5,1.58,3.9,1.51);
+    const shard=piece(scene,new T.OctahedronGeometry(1),j%2?0x59f7cd:0x65bdf3,j*.94,1.1,-94.6+Math.abs(j)*.51,.53,1.96-.29*Math.abs(j),.45);
+    shard.rotation.z=-j*.14;
+  }
+  piece(scene,new T.CylinderGeometry(2.2,2.25,.13,16),0x279ab3,0,.19,-92,1,.72,1.06);
+  const light=new T.PointLight(0x80ffeb,3.3,7);light.position.set(0,2.65,-92);api.add(light);
+  api.discovery({id:'eden-waterfall',name:'The emerald grotto',x:0,z:-92.6,y:h(0,-92.6),r:2.22,vRange:2,onFind:p=>{
+    api.bell(4);api.servant(p,5);api.puff(0,2,-92,0x6bfbe8,16);
+  }});
+  for(let i=0;i<4;i++){
+    const z=-101-i*3.35;
+    api.box({x:i%2?-1:1,z,w:4.5,h:.42,d:3.42,y:6.12-i*1.62,tex:'wood',color:0xc08b57,house:false});
+  }
+  for(const side of [-1,1])for(let i=0;i<7;i++){
+    const z=-53-i*10;
+    api.tree(side*(11.8+(i%3)),z,.8+(i%4)*.12,i%2?0x498b36:0x2f9453);
+  }
+  api.leaves([[0,-47],[0,-51],[0,-69],[0,-74],[0,-82],[0,-87],[0,-91],[0,-96],[0,-111]]);
+  api.camZone({minX:-13,maxX:13,minZ:-102,maxZ:-62,yaw:.18,height:10,back:16,pull:.12});
+  // Flowering boughs, hanging vines and spray share the fixed scenery batch.
+  function bough(x,z,y,r){
+    for(let i=0;i<9;i++){
+      const a=i*Math.PI*2/9,X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;
+      leaf(i%2?0x66ad40:0x357e43,X,y-.38,Z,.66,.32,.97).rotation.y=a;
+      if(i%3===0){
+        const length=1.1+(i%4)*.43;
+        piece(scene,cube,0x3d813a,X,y-.4-length*.5,Z,.061,length,.062);
+        for(let j=1;j<4;j++)leaf(0x92cb48,X+.15*(j%2?1:-1),y-.38-length*j/3,Z,.26,.16,.12).rotation.z=j%2?.47:-.47;
+      }else if(i%3===1)leaf(0xffb94d,X,y-.13,Z,.18,.16,.18);
+    }
+  }
+  for(const b of [takeoff,far])bough(b.mesh.position.x,b.mesh.position.z,b.platform.top,2.42);
+  for(const b of bridges){
+    const trim=new T.Group(),y=b.platform.top;
+    for(let j=0;j<7;j++){
+      const a=j*Math.PI*2/7;
+      piece(trim,gem,0x54984a,b.mesh.position.x+Math.sin(a)*1.52,y-.36,b.mesh.position.z+Math.cos(a)*1.51,.55,.23,.82).rotation.y=a;
+    }
+    api.scenery(trim);trim.visible=false;b.leaves=trim;
+  }
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++){
+      const x=side*(5+i*1.73),z=-90-Math.sin(i)*2;
+      leaf(0x546b63,x,2.12,z,2.23,3.81,3.1);
+      leaf(0x448748,x,5.38,z,2.45,.85,3.15);
+      for(let j=0;j<3;j++)leaf(0xfd917d,x+j*.52,6.17,z,.23,.23,.25);
+    }
+    for(let i=0;i<38;i++){
+      const x=side*(5.6+Math.sin(i*4.8)*2+(i%5)*1.73),z=-49-i*1.92;
+      for(let k=0;k<4;k++){
+        const xx=x+Math.sin(k*2),zz=z+Math.cos(k*2),y=h(xx,zz);
+        leaf(k%2?0x307446:0x7ab43b,xx,y+.12,zz,.43,.29,.45);
+        leaf([0xffed9a,0xff7c86,0xb098ee,0xfffaf0][(i+k)%4],xx,y+.41,zz,.15,.18,.18);
+      }
+    }
+    for(let i=0;i<3;i++){
+      const x=side*(6.8+i*2.6),z=-118+i*.77;
+      piece(scene,new T.CylinderGeometry(.21,.39,5+i,8),0x8b6338,x,2.3+i/2,z,1,1,1);
+      leaf(0x3e9243,x,5+i,z,2.6,2.7,2.65);
+      leaf(0xa3c948,x-.43,6.3+i,z,2.1,1.85,2.32);
+      for(let k=0;k<5;k++)leaf(0xe9763d,x+Math.sin(k*4)*1.87,4+i+Math.cos(k),z+2,.23,.26,.23);
+    }
+  }
+  // The river continues across the top of the grotto.
+  piece(scene,cube,0x3ba9bf,0,7.52,-92.6,7.6,.2,7.56);
+  for(let j=-7;j<=7;j++){
+    leaf(0xc6fbff,j*.54,7.61,-89,.46,.21,.52);
+    leaf(0x82cde4,j*.49,7.65,-91.7+Math.cos(j*3),.16,.055,1.29);
+  }
+  const spray=new T.InstancedMesh(gem,api.mat(0xe0ffff),40),drop=new T.Object3D();spray.frustumCulled=false;api.add(spray);
+  function waterMotion(t){
+    spray.visible=api.activePlayers().some(p=>Math.abs(p.pos.z+90)<26);
+    if(!spray.visible)return;
+    for(let i=0;i<40;i++){
+      const f=(i*.618+t*1.05)%1;
+      drop.position.set(3.68*Math.sin(i*7.3),7.63-7.43*f*f,-88.57+f*.5);
+      drop.scale.set(.047,.075+f*.28,.065);drop.updateMatrix();spray.setMatrixAt(i,drop.matrix);
+    }
+    spray.instanceMatrix.needsUpdate=true;
+  }
+  // A stepped fern trail lets anyone who misses the bridge rejoin without a reset.
+  for(let i=0;i<6;i++){
+    const x=-8.9+Math.max(0,i-3)*2.22,z=-61-i*2.98,y=.87+i*1.03;
+    api.box({x,z,y:y-.46,w:2.72,d:2.64,h:.46,tex:'wood',color:0x68a142,house:false});
+    bough(x,z,y,1.22);
+  }
+  api.scenery(scene);
+  const pos=(x,z,y=h(x,z))=>[x,y+.85,z];
+  function next(){
+    for(let i=0;i<3;i++){
+      const w=route.water[i];
+      if(w.n)return [i===0?'Turn the gold arrow toward the plant. Use Action.':i===1?'Turn the east wheel to feed the next bed.':'Send water down the west channel.',pos(w.x,w.z)];
+      if(!w.bed.done)return ['Follow the blue water. Run through the green ring.',pos(w.bed.x,w.bed.z)];
+      if(i===0&&!rabbit.named)return [rabbit.ready?'Use Action beside the rabbits.':'Follow the tracks. Catch up to the hopping rabbits!',pos(...chase[rabbit.at])];
+      if(i===1&&!deer.named)return [deer.ready?'Name the deer with Action.':'Cross the stumps. Stand still near the deer.',pos(-8,-11)];
+    }
+    if(!dove.named)return ['Climb the three feather branches. Name the doves.',pos(11,-17.5,3.2)];
+    if(!lamb.named)return [lamb.ready?'Name the lambs.':'Follow the woolly tracks to the lambs.',pos(...flock[lamb.at])];
+    if(!route.stage)return ['No animal was a helper like Adam. Rest by the tree.',pos(...rest)];
+    if(route.stage===1)return ['Adam slept deeply.',pos(...rest)];
+    if(route.stage===2)return ['God brought the woman to Adam.',pos(...rest)];
+    if(api.activePlayers().some(p=>p.pos.z< -80&&p.pos.z> -95&&p.pos.y<3)&&!route.inside)
+      return ['Look behind the falling water.',pos(0,-92.6)];
+    const a=route.flowers.find(f=>!f.lit);
+    if(a)return ['Jump up both banks. Land on each big flower.',pos(a.x,a.z,a.y)];
+    if(!api.taskDone('spring')){
+      const team=api.activePlayers();
+      if(team.some(p=>p.pos.z<-64&&p.pos.y<2))return ['Missed? Climb the green steps on the left.',pos(-8.9,-61,.87)];
+      return ['Climb the bridge. Bounce up and use the vine!',pos(0,-84,9.95)];
+    }
+    return ['Jump on a page. Hold Run for a higher finish.',pos(0,-115)];
+  }
+  route.objective=()=>next()[1];
+  route.tick=(team,dt)=>{
+    const t=route.time+=dt;
+    waterMotion(SQ.state.gentleMotion?0:t);
+    for(const a of route.water)if(!a.n&&!a.bed.done){
+      const u=SQ.state.gentleMotion?.55:t%1;
+      a.bubble.position.z=u*Math.hypot(a.bed.x-a.x,a.bed.z-a.z);
+      const x=a.x+u*(a.bed.x-a.x),z=a.z+u*(a.bed.z-a.z);
+      a.bubble.position.y=h(x,z)-a.arrow.position.y+.24;
+    }else if(a.bed.done)a.bubble.visible=false;
+    if(t<12){
+      const still=SQ.state.gentleMotion;
+      route.trees.forEach((g,i)=>g.scale.setScalar(still?1:Math.max(.01,Math.min(1,(t-i*.42)*.88))));
+      E.brook.scale.x=still?1:Math.min(1,t*.26);
+      for(const pr of E.pairs)if(!pr.named)for(const f of [pr.a,pr.b])f.mesh.scale.setScalar(still?1:Math.max(.01,Math.min(1,(t-2)*.7)));
+    }
+    if(!rabbit.named)track(rabbit,chase,team,dt);
+    if(!route.sawFalls&&team.some(p=>p.pos.z< -64)){
+      route.sawFalls=true;api.toast('A green glint behind the waterfall…',2300);
+    }
+    if(!lamb.named)track(lamb,flock,team,dt);
+    if(!deer.named){
+      const calm=team.some(p=>near(p,-8,-11,5.3)&&p.onGround&&Math.hypot(p.vel.x,p.vel.z)<.65);
+      deer.calm=calm?(deer.calm||0)+dt:0;
+      if(deer.calm>=1.1&&!deer.ready){deer.ready=true;api.sfx('hoof');api.toast('They came close. Use Action to name them.',2200);}
+      place(deer,deer.ready?-7:-9.7,-11,null,dt,3,.09);
+    }
+    if(!dove.named){
+      dove.ready=true;
+      place(dove,11,-17.5,3.25+.13*Math.cos(t*3),dt,5,.07);
+    }
+    if(route.stage===1){
+      const lead=team.includes(E.lead)?E.lead:team[0];
+      if(lead){lead.vel.set(0,0,0);lead.pos.set(-4,restY,-40);lead.facing=.88;}
+      route.sleep+=dt;
+      if(route.sleep>3.4){
+        route.stage=2;LEVEL.onMeet(api);
+        const pair=E.family.actors;
+        if(pair[1].player){
+          const friend=pair[1].player;
+          friend.pos.set(-1.7,h(-1.7,-40),-40);friend.vel.set(0,0,0);
+        }
+        for(let i=0;i<12;i++)api.puff(-2+Math.sin(i)*2,1+Math.cos(i),-40+Math.cos(i)*2,0xffedbe,3);
+        api.task('meet');api.narrate('God brought the woman to the man. At last, someone like him!','Genesis 2:22–23');
+        api.checkpoint({x:-4,z:-41,label:'Together in Eden'});
+        Object.assign(E.finalView,{height:6,back:10,yaw:.09,focus:[-3,1.4,-40],pull:.58});
+      }
+    }
+    if(route.stage===2){
+      route.sleep+=dt;
+      for(const [i,a] of E.family.actors.entries()){
+        if(a.player&&!a.player.bubble&&near(a.player,-3,-40,3)){
+          a.player.facing=i?-1.1:1.1;
+        }
+      }
+      if(route.sleep>7.2){
+        route.stage=3;Object.assign(E.finalView,{height:10,back:15,focus:null,pull:.1});
+        api.toast('For our game • Split up or climb both flower paths yourself.',4000);
+      }
+    }
+    if(route.stage>=2){
+      for(const a of route.flowers)if(!a.lit&&team.some(p=>p.standingOn===a.b.platform&&p.onGround)){
+        a.lit=true;a.heart.material.emissive.setHex(0x38bf86);
+        api.task('cross');api.bell(3);api.puff(a.x,a.y+.3,a.z,0xffc645,12);
+        if(api.taskDone('cross')){
+          bridges.forEach(b=>{b.show(true);b.leaves.visible=true;});api.checkpoint({x:a.x,z:a.z,y:a.y,label:'Flower bridge'});
+          api.toast('The bridge grew! Bounce from the last leaf.',2900);
+        }else api.toast('One flower open! The other bank stays ready.',2700);
+      }
+    }
+    if(api.taskDone('cross')&&!api.taskDone('spring')){
+      for(const p of team){
+        if(p.ropeSwing?.anchor===vine)riders.add(p);
+        if(riders.has(p)&&!p.ropeSwing&&near(p,0,-97,3)&&p.pos.y>=7.9){
+          api.task('spring');api.checkpoint({x:0,z:-97,y:8.1,label:'Beyond the falls'});break;
+        }
+      }
+    }
+    const low=team.some(p=>p.pos.y<4&&p.pos.z<-80&&p.pos.z>-96&&Math.abs(p.pos.x)<7);
+    cave.maxZ=low?-81:-100;
+    light.visible=low;
+    const inside=team.some(p=>p.pos.y<4&&p.pos.z<-88&&p.pos.z>-96&&Math.abs(p.pos.x)<4);
+    if(inside!==route.inside){route.inside=inside;for(const m of veil.children)m.material.opacity=inside?.09:.63;}
+    const hint=next()[0];
+    if(hint!==route.hint){route.hint=hint;api.refreshHUD();}
+  };
 }

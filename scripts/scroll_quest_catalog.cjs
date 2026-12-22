@@ -16,6 +16,8 @@ for(const [saveId,page,label] of campaign){
  // Read the campaign chapter with no optional adventure selected.
  const context={window:{},URLSearchParams,location:{search:''}};vm.createContext(context);
  vm.runInContext(fs.readFileSync(path.join(dir,'three.min.js'),'utf8'),context);
+ // Eden registers its extended bounds and family tasks only in the campaign.
+ if(saveId==='1-1')context.window.SQJourney=story.window.SQJourney;
  const source=fs.readFileSync(path.join(dir,filename),'utf8');
  vm.runInContext(source+';globalThis.chapter=LEVEL;',context);
  const L=context.chapter,pages=[];

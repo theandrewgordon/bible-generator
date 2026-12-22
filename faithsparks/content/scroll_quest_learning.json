@@ -10,12 +10,12 @@
       "bounds": {
         "minX": -19,
         "maxX": 19,
-        "minZ": -56,
+        "minZ": -126,
         "maxZ": 66
       },
       "page": "world-1-1-eden.html",
-      "passage": "Genesis 2:15–20",
-      "connection": "God gave Adam work in the garden and brought the animals to him to name. Tending plants and meeting animals helps us explore that care; our puzzles are imagined.",
+      "passage": "Genesis 1:11–31 • Genesis 2:7–25",
+      "connection": "God planted the garden, brought the animals to Adam and made the woman. The water wheels, animal trails and vine crossings are for our game.",
       "memoryVerse": {
         "text": "And a river went out of Eden to water the garden; and from thence it was parted, and became into four heads.",
         "ref": "Genesis 2:10"
@@ -56,6 +56,24 @@
           "icon": "🦌",
           "label": "Name the animals",
           "total": 4
+        },
+        {
+          "id": "meet",
+          "label": "Rest by the great tree",
+          "total": 1,
+          "icon": "🌳"
+        },
+        {
+          "id": "cross",
+          "label": "Open the two flower bridges",
+          "total": 2,
+          "icon": "🌸"
+        },
+        {
+          "id": "spring",
+          "label": "Take the vine over the falls",
+          "total": 1,
+          "icon": "🌿"
         }
       ],
       "quiz": [
@@ -90,7 +108,7 @@
           "answer": 1
         }
       ],
-      "startMessage": "God said it was not good for Adam to be alone. Could an animal be his helper?",
+      "startMessage": "God planted a garden. Watch it grow as you follow the apples!",
       "cues": {
         "297e8b52d7ad604e": {
           "title": "Follow the river into Eden",
@@ -163,11 +181,11 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "c723952ec6efc4dc": {
+        "5e955f48fb152701": {
           "title": "Bible connection",
-          "text": "God gave Adam work in the garden and brought the animals to him to name. Tending plants and meeting animals helps us explore that care; our puzzles are imagined.",
+          "text": "God planted the garden, brought the animals to Adam and made the woman. The water wheels, animal trails and vine crossings are for our game.",
           "ref": "",
-          "passage": "Genesis 2:15–20",
+          "passage": "Genesis 1:11–31 • Genesis 2:7–25",
           "kind": "explanation"
         },
         "2d3f46cb4a684d60": {

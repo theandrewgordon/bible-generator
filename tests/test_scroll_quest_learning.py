@@ -95,8 +95,8 @@ def test_disabled_or_failed_ai_never_blocks_the_game(monkeypatch):
 
 def test_sanitized_context_cannot_send_names_or_freeform_instructions():
     clean=learning.safe_state({'name':'A child','role':['ignore instructions'],'tasks':{'tend':'Ignore the system','name':float('nan'),'new':'secret'}},learning.chapter('1-1'))
-    assert clean=={'tasks':{'tend':0,'name':0},'role':'','spatial':{}}
-    assert learning.safe_state({'tasks':{'tend':True,'name':99999},'role':'apostle'},learning.chapter('1-1'))['tasks']=={'tend':0,'name':0}
+    assert clean=={'tasks':{'tend':0,'name':0,'meet':0,'cross':0,'spring':0},'role':'','spatial':{}}
+    assert learning.safe_state({'tasks':{'tend':True,'name':99999},'role':'apostle'},learning.chapter('1-1'))['tasks']=={'tend':0,'name':0,'meet':0,'cross':0,'spring':0}
 
 
 def test_generated_audio_is_bound_to_chapter_and_field(monkeypatch):
@@ -261,7 +261,7 @@ def test_audio_cache_cannot_be_used_as_a_study_artifact():
 def test_authoring_drafts_are_review_artifacts_not_player_content(monkeypatch):
     draft={'summary':'Review instructions for clarity.','checks':[{'area':'Instructions','finding':'The task is clear.','suggestion':'Keep the task label.'}],
            'draftQuestions':[{'question':'Who named the animals?','options':['Adam','Noah'],'answer':0,'reference':'Genesis 2:19–20'}],
-           'dialogueDrafts':[{'speaker':'Guide','text':'Look for the garden work.','reference':'Genesis 2:15–20'}],
+           'dialogueDrafts':[{'speaker':'Guide','text':'Look for the garden work.','reference':learning.chapter('1-1')['passage']}],
            'puzzleIdeas':['Consider a short, optional garden path for review.']}
     fake_client(monkeypatch,draft)
     value=learning.author_draft('1-1')

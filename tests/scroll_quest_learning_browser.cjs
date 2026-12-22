@@ -46,7 +46,7 @@ function wav(){const b=Buffer.alloc(4844);b.write('RIFF');b.writeUInt32LE(4836,4
   assert.equal(await page.evaluate(()=>window.__micStarts),0);
   console.log('Testing narration');await page.click('#read-verse');await page.waitForTimeout(200);assert.equal(narrationCalls.length,1);assert.equal(narrationCalls[0].chapter,'1-1');assert(chapter.cues[narrationCalls[0].cue]);
   console.log('Testing hints');await page.click('#tab-help');await page.click('#next-hint');await page.waitForFunction(()=>document.getElementById('help-result').textContent.includes('Look at the garden.'));
-  assert.equal(assistCalls.at(-1).state.role,'shepherd');assert.deepEqual(Object.keys(assistCalls.at(-1).state.tasks).sort(),['name','tend']);
+  assert.equal(assistCalls.at(-1).state.role,'shepherd');assert.deepEqual(Object.keys(assistCalls.at(-1).state.tasks).sort(),['cross','meet','name','spring','tend']);
   await page.click('#next-hint');await page.waitForFunction(()=>document.getElementById('help-result').textContent.includes('Look for a plant'));
   await page.click('#explain');await page.waitForFunction(()=>document.getElementById('help-result').textContent.includes('God gave Adam'));
   assert((await page.locator('#help-result').textContent()).includes('Care for or tend'));
