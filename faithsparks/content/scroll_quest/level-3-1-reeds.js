@@ -16,7 +16,7 @@ const LEVEL = {
     {art:'🧺',title:'A cruel command; a child spared',text:'Pharaoh ordered Hebrew baby boys killed. Moses\' mother hid him for three months, then put him in a waterproof basket among the reeds at the river\'s edge. His sister watched. Pharaoh\'s daughter found him crying and had compassion (Exodus 1:22; 2:1–6).'},
     {art:'🌿',title:'Just for our game',text:"Our ferry and footbridge are imagined. Gather aboard, then use the special action to cross. You can wade out of the shallows. Moses stays in his separate basket."}
   ],
-  tasks:[{id:'bank',icon:'🌿',label:'Follow the three riverbank markers',total:3},{id:'watch',icon:'👀',label:'Reach Miriam\'s quiet lookout',total:1,lockedUntil:'bank'}],
+  tasks:[{id:'bank',icon:'🌿',label:'Follow the three riverbank markers',total:3},{id:'watch',icon:'👀',label:'Watch the basket as Miriam',total:1,lockedUntil:'bank'},{id:'nurse',icon:'🧺',label:'Offer to find a nurse',total:1,lockedUntil:'watch'}],
   memoryVerse:{text:'And his sister stood afar off, to wit what would be done to him.',ref:'Exodus 2:4'},
   ending:{verse:{text:'And Pharaoh\'s daughter said to her, Go. And the maid went and called the child\'s mother.',ref:'Exodus 2:8'},message:'Pharaoh\'s cruel command did not stop God\'s care. Moses was spared, and his own mother nursed him.'},
   quiz:[
@@ -97,8 +97,30 @@ const LEVEL = {
     stalks.forEach(([x,z],i)=>{dummy.position.set(x,.35,z);dummy.rotation.set(0,0,Math.sin(i)*.09);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});api.add(batch);
     const basket=new T.Mesh(new T.SphereGeometry(.65,14,9),api.texMat(0xb68c52,'weave'));basket.scale.set(1,.5,.8);basket.position.set(-11.4,-.2,-29);api.add(basket);REEDS.basket=basket;
     const cloth=new T.Mesh(new T.SphereGeometry(.49,12,8),api.texMat(0xf2e7cd,'cloth'));cloth.scale.set(1,.18,.8);cloth.position.set(-11.4,.03,-29);api.add(cloth);
-    const daughter=api.person(0x9c6e9e,0xe6cf8e,1);daughter.position.set(-7.6,0,-31);api.add(daughter);
-    const miriam=api.person(0x48798b,0xe4d8bc,1,{age:'child'});miriam.position.set(-4.5,0,34);api.add(miriam);REEDS.miriam=miriam;
+    // Exodus 2:5–9. The princess takes pity before the sister offers help.
+    const woman=(name,x,z,robe,scarf)=>{
+      const m=api.storyPerson(robe,scarf,1.1,{beard:false,witness:name,register:false});
+      m.position.set(x,0,z);api.add(m);return m;
+    };
+    const daughter=REEDS.daughter=woman('Pharaoh’s daughter',-7.6,-31,0x853884,0xffc959);
+    const mother=REEDS.mother=woman('Moses’ mother',3,-32,0x217962,0xffe5b0);
+    mother.visible=false;
+    const aide=REEDS.aide=woman('Attendant',-8.35,-28.8,0xc97141,0xeee8c7);
+    aide.rotation.y=-1.55;
+    REEDS.call=0;
+    api.interact({x:-6.9,z:-30,r:2.8,label:'Miriam · Offer to find a nurse',
+      available:()=>REEDS.watching&&!REEDS.call,
+      use(){
+        REEDS.call=1;mother.visible=true;mother.rotation.y=-1.3;
+        api.toast('Pharaoh’s daughter said, “Go.” Find your mother on the right.',4200);
+        api.sfx('page');
+      }});
+    api.interact({x:3,z:-32,r:2.6,label:'Call Moses’ mother to the river',
+      available:()=>REEDS.call===1,
+      use(){
+        REEDS.call=2;api.toast('His mother came. Pharaoh’s daughter asked her to nurse the baby.',4600);
+        api.bell(1);
+      }});
     api.tree(13,31,1.2);api.tree(14,-25,1.4);api.armor('sandals',0,38);
     api.fragment({x:-12,z:18,y:-.2,net:true});
     // Optional shared reed footbridge; solo Builder can pin the two separate supports.
@@ -119,7 +141,7 @@ const LEVEL = {
     api.trail([[0,40],[0,32],[0,22],[0,17],[0,13],[2,7],[0,0],[0,-5],[-1,-14],[-1,-20.3],[-3,-24],[-5,-29]],2.8);
     api.camZone({minX:-7,maxX:10,minZ:12,maxZ:23,yaw:.25,height:8,back:12,focus:[0,0,14],pull:.25});
     api.camZone({minX:-7,maxX:10,minZ:-10,maxZ:1,yaw:-.25,height:8,back:12,focus:[0,0,-8],pull:.25});
-    api.camZone({minX:-9,maxX:3,minZ:-35,maxZ:-16,yaw:-.4,height:9,back:13,focus:[-9,0,-29],pull:.22});
+    api.camZone({minX:-9,maxX:5,minZ:-34,maxZ:-26,yaw:.8,height:4.6,back:7.6,focus:[-7,0,-30],pull:.25});
   },
   update(api,dt){
     const f=REEDS.ferry;
@@ -152,9 +174,30 @@ const LEVEL = {
       REEDS.entryCrossed=true;api.checkpoint({x:0,z:43.5,label:'Riverbank checkpoint'});api.toast('Follow the pale stones past three lookout markers. Moses stays safe in his separate basket.',3400);
     }
     if(!REEDS.bridgeOpen&&REEDS.pads.every(s=>s.latched||api.near(s.x,s.z,1.05).some(p=>Math.abs(p.pos.y)<.6))){REEDS.bridgeOpen=true;REEDS.bridge.show(true);REEDS.pads.forEach(s=>s.pad.show(false));api.sfx('bridge');}
-    const n=api.taskCount('bank'),targets=[[ -4.5,34],[ -4.5,12],[ -5,-14],[ -5.5,-29]],q=targets[Math.min(3,n)],m=REEDS.miriam;
-    const dx=q[0]-m.position.x,dz=q[1]-m.position.z,d=Math.hypot(dx,dz);if(d>.1){m.position.x+=dx/d*Math.min(d,dt*2.5);m.position.z+=dz/d*Math.min(d,dt*2.5);m.position.y=api.terrain(m.position.x,m.position.z);m.rotation.y=Math.atan2(dx,dz);}
-    if(!REEDS.watching&&api.taskDone('bank')&&api.near(-5,-29,3).length){REEDS.watching=true;api.task('watch');}
+    const r=REEDS;
+    if(!r.watching&&api.taskDone('bank')&&api.near(-5,-29,3).length){
+      r.watching=true;api.task('watch');
+      api.toast('The baby cried. Pharaoh’s daughter felt sorry for him. Miriam stepped forward.',3800);
+    }
+    if(!r.watching)return;
+    r.daughter.rotation.y=r.call===3?1.25:.68;
+    api.posePerson(r.daughter,{dt,talking:r.call===1,expression:r.call===3?'smile':'worry'});
+    api.posePerson(r.aide,{dt,headPitch:.38});
+    if(r.call===2){
+      const m=r.mother;
+      m.position.x=Math.max(-5.7,m.position.x-dt*3.4);
+      m.rotation.y=-1.16;
+      api.posePerson(m,{dt,stride:1});
+      if(m.position.x<=-5.7){r.call=3;api.task('nurse');api.bell(2);}
+    }
+  },
+  onPlay(api){
+    REEDS.cast=api.storyCast([{name:'Miriam',robe:0x31779a,scarf:0xf1dcac,look:{age:'child',beard:false}}],{allowSwap:true});
+  },
+  playHint(){
+    if(REEDS.call===1)return 'Find Mother to the right of the riverbank.';
+    if(REEDS.call===2)return 'Follow Mother back to Pharaoh’s daughter.';
+    if(REEDS.watching&&!REEDS.call)return 'Speak to Pharaoh’s daughter beside the reeds.';
   },
   objective(api){
     if(!REEDS.entryCrossed&&api.activePlayers().every(p=>p.pos.z>=46)){
@@ -163,8 +206,10 @@ const LEVEL = {
       if(!REEDS.farReached)return Math.abs(REEDS.ferry.z-REEDS.ferry.near)>.1&&front>74?[2.4,1.6,76]:[0,1.6,REEDS.ferry.mover.pos.z];
       return front>50?[3,1.8,49]:[0,1.4,43.5];
     }
+    if(REEDS.call===1)return [3,1,-32];
+    if(REEDS.watching&&REEDS.call!==3)return [-6.9,1,-30];
     const z=REEDS.markers.find(s=>!s.done);return z?[z.x,z.y+1,z.z]:[-5,1,-29];},
-  finale:{message:'Gather quietly at Miriam\'s lookout on the bank.',beacon:[-5,1,-29],inZone:p=>Math.hypot(p.pos.x+5,p.pos.z+29)<4,
+  finale:{message:'Gather beyond the riverbank.',beacon:[0,1,-35],inZone:p=>Math.hypot(p.pos.x,p.pos.z+35)<4,
     onUpdate(api,t){if(t>.4&&!REEDS.told){REEDS.told=true;api.story([
       {art:'👩‍🍼',title:'His own mother',text:'And Pharaoh\'s daughter said to her, Go. And the maid went and called the child\'s mother.',ref:'Exodus 2:8'},
       {art:'🌿',title:'Moses is spared',text:'Moses\' mother nursed him. Later he became Pharaoh\'s daughter\'s son, and she named him Moses (Exodus 2:9–10). Pharaoh commanded death, but God preserved the child He would later send to lead Israel out of slavery.'}

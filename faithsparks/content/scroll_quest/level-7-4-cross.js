@@ -1,14 +1,9 @@
 /* =====================================================================
  * LEVEL 7-4: THE CROSS  (Matthew 26-27; Luke 23; John 19)
  * ---------------------------------------------------------------------
- * Night. A short, quiet walk toward -z:
- *   City street (z 42..30)  out through the city gate
- *   The valley  (z 30..-2)  down to the Kidron brook, stepping stones
- *   Gethsemane  (z -4..-40) the olive grove; gather at the stone where Jesus prayed
- * Task: light 6 lanterns along the way. Then there is nothing to do or win:
- * the story is told in cards, plainly and gently. SOLEMN: no stars, no fanfare,
- * no collectibles, no Golden Scroll. Jesus is never shown; a plain cross stands
- * far away on a hill, out of reach.
+ * In the live chapter the family follows Jesus, witnesses the arrest and
+ * trial, and walks behind him with Simon. The market is an imagined route.
+ * The lantern walk remains available to the standalone teaching fixture.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
 
@@ -112,7 +107,7 @@ const LEVEL = {
 
     // the stone where Jesus prayed ("about a stone's cast", Luke 22:41)
     const rock = new T.Mesh(new T.DodecahedronGeometry(1.3, 0), api.mat(0x8a8478)); rock.scale.y = 0.6;
-    rock.position.set(CROSS.ROCK[0], api.terrain(CROSS.ROCK[0], CROSS.ROCK[1]) + 0.5, CROSS.ROCK[1] - 2); api.add(rock);
+    rock.visible=!LEVEL.liveOpening;rock.position.set(CROSS.ROCK[0], api.terrain(CROSS.ROCK[0], CROSS.ROCK[1]) + 0.5, CROSS.ROCK[1] - 2); api.add(rock);
 
     // far away on a hill, out of reach: a plain cross (shown at the end of the walk)
     const hill = new T.Mesh(new T.SphereGeometry(10, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), api.mat(0x3d3a33));
@@ -122,7 +117,7 @@ const LEVEL = {
     const beam = new T.Mesh(new T.BoxGeometry(4, 0.6, 0.6), post.material); beam.position.y = 5.2; cross.add(beam);
     cross.position.set(0, 5, -64); cross.visible = false; api.add(cross);
     const hillFoot=new T.Mesh(new T.CylinderGeometry(9.8,13,28,24),api.mat(0x3d3a33));hillFoot.position.set(0,-14,-64);api.add(hillFoot);
-    CROSS.cross = cross;
+    CROSS.cross = cross;CROSS.hill=hill;CROSS.foot=hillFoot;
     crossScenery(api);
     crossTableaux(api);
     CROSS.gardenView=api.camZone({minX:-18,maxX:18,minZ:-44,maxZ:-20,yaw:.15,height:9,back:19,focus:[0,3,-35],pull:.25});
@@ -334,6 +329,21 @@ function crossTableaux(api) {
 // of the campaign. The path compresses distances and time, never the outcome.
 if(window.SQJourney&&!LEVEL.excursion){
   LEVEL.liveOpening=true;
+  const extra=36;
+  LEVEL.bounds.minZ-=extra;
+  CROSS.ROCK[1]-=extra;LEVEL.finale.beacon[2]-=extra;
+  const shot=LEVEL.readingShot;
+  LEVEL.readingShot=function(api,page){const view=shot(api,page);if(view)view[2]-=extra;return view;};
+  const ground=LEVEL.terrain;
+  LEVEL.terrain=(x,z)=>ground(x,z)+Math.min(2,Math.max(0,(-z-25)*.049));
+  LEVEL.walkFactor=p=>{
+    const r=CROSS.road;
+    if(r?.stage!==5)return 1;
+    if(p===r.lead||p===r.helper)return r.helper?.66:.47;
+    return 1;
+  };
+  LEVEL.playHint=()=>CROSS.road?.stage===5?CROSS.road.street.hint():'';
+
   LEVEL.startMessage='Follow Jesus across the Kidron brook. Jump across the stones.';
   LEVEL.tasks=[
     {id:'watch',label:'Join Jesus among the olives',total:1,icon:'🌙'},
@@ -350,6 +360,8 @@ if(window.SQJourney&&!LEVEL.excursion){
     api.camZone({minX:-14,maxX:14,minZ:-11,maxZ:-5,yaw:-.54,height:5.4,back:10.8,focus:[1,0,-6],pull:.29});
     api.camZone({minX:-14,maxX:14,minZ:-20,maxZ:-11,yaw:.39,height:6.5,back:12,focus:[0,2,-17],pull:.2});
     Object.assign(CROSS.gardenView,{yaw:-.47,height:6.35,back:12.8,pull:.12});
+    for(const mesh of [CROSS.hill,CROSS.foot,CROSS.cross,CROSS.otherCrosses,CROSS.veil,CROSS.burial,CROSS.sceneLight,CROSS.horizon])mesh.position.z-=extra;
+    CROSS.friends.forEach(m=>{m.position.z-=extra;m.position.y=api.terrain(m.position.x,m.position.z);});
     const state=CROSS.road={stage:0,elapsed:0};
     const actor=(name,x,z,robe,scarf)=>{
       const m=api.storyPerson(robe,scarf,1.12,{witness:name,register:false,beard:true,skin:0xab6743});
@@ -405,10 +417,11 @@ if(window.SQJourney&&!LEVEL.excursion){
     api.add(beam);
     for(const m of [judas,...guards,peter,fire,beam])m.visible=false;
     CROSS.friends.forEach(m=>m.visible=false);
-    const at=(x,z,label,stage,fn)=>api.interact({x,z,r:3,priority:35,label,
+    state.street=crossStreet(api,state,actor);
+    const at=(x,z,label,stage,fn)=>api.interact({x,z,r:3,priority:35,label:p=>api.players().some(q=>q!==p&&q.pos.distanceTo(p.pos)>9)?label+' + bring team':label,
       available:()=>state.stage===stage,use(p){
         if(state.stage!==stage)return;
-        this.remove();state.stage++;state.elapsed=0;fn(p);
+        api.regroupAt(p,9);this.remove();state.stage++;state.elapsed=0;fn(p);
       }});
     at(1,-6,'Keep watch with Jesus',0,()=>{
       api.task('watch');
@@ -422,11 +435,14 @@ if(window.SQJourney&&!LEVEL.excursion){
     });
     at(2,-21,'Take up the cross as Simon',4,p=>{
       state.lead=p;
+      Object.assign(CROSS.gardenView,{minZ:-75,yaw:.38,height:5.1,back:9.8,focus:null});
+      state.street.open();
+
       state.cast=api.storyCast([{name:'Simon of Cyrene',robe:0x44657e,scarf:0xe2bc79}],{
         assign(i,party){if(!party.includes(state.lead))state.lead=party[0];return state.lead;},
         pose:()=>({grip:[[.19,1.29,.39],[.54,1.16,.19]],expression:'worry',headPitch:.18})
       });
-      api.narrate('Soldiers forced Simon of Cyrene to carry the cross behind Jesus. The other players walk as witnesses in our game.','Luke 23:26–27');
+      api.narrate('Soldiers forced Simon of Cyrene to carry the cross behind Jesus. Only in our game, friends can help carry and clear the street.','Luke 23:26–27');
     });
     state.tick=dt=>{
       const ps=api.players().filter(p=>!p.bubble);
@@ -478,13 +494,15 @@ if(window.SQJourney&&!LEVEL.excursion){
         }
       }else if(s===5){
         const p=ps.includes(state.lead)?state.lead:ps[0];
-        const z=Math.max(-35,Math.min(jesus.position.z,Math.max(p.pos.z-3.75,jesus.position.z-dt*8)));
-        move(jesus,1.85*Math.sin((z+22)*.45),z);
-        guards.forEach((m,i)=>move(m,jesus.position.x+(i?1.65:-1.65),z-.4));
-        beam.position.copy(p.pos);beam.position.y+=1.28;
-        beam.rotation.set(-.51,p.facing+.32,.14,'YXZ');beam.translateX(.51);
+        state.lead=p;
+        const route=state.street;
+        route.tick(dt,p);
+        const z=Math.max(-72,Math.min(jesus.position.z,Math.max(p.pos.z-5.4,jesus.position.z-dt*7,route.limit()-5.6)));
+        move(jesus,route.center(z),z);
+        guards.forEach((m,i)=>move(m,jesus.position.x+(i?1.55:-1.55),z-.85));
         governor.visible=false;
-        if(Math.hypot(p.pos.x,p.pos.z+33)<4.6&&z<=-30){
+        if(route.done()&&Math.hypot(p.pos.x,p.pos.z+69)<3.6&&z<=-68){
+          route.finish();
           state.stage=6;state.cast.end();beam.visible=false;
           for(const m of [jesus,...guards])m.visible=false;
           CROSS.friends.forEach(m=>m.visible=true);api.task('carry');
@@ -494,7 +512,176 @@ if(window.SQJourney&&!LEVEL.excursion){
   };
   LEVEL.update=(api,dt)=>CROSS.road.tick(dt);
   LEVEL.objective=api=>{
-    const [x,z]=[[1,-6],[1,-6],[-2,-15],[-2,-15],[2,-21],[0,-33],[0,-33]][CROSS.road.stage];
+    if(CROSS.road.stage===5)return CROSS.road.street.target();
+    const [x,z]=[[1,-6],[1,-6],[-2,-15],[-2,-15],[2,-21],[0,-69],[0,-69]][CROSS.road.stage];
     return [x,api.terrain(x,z)+1,z];
   };
+}
+
+// Luke 23:26–28. The crowd follows Jesus. The donkey, cart and assisting
+// traveler are optional dramatic details of the game, never part of the text.
+function crossStreet(api,r,actor){
+  const T=api.THREE,ground=api.terrain;
+  const center=z=>1.65*Math.sin((z+22)*.195);
+  const road=new T.Group();road.name='Jerusalem street';api.add(road);
+  const piece=(parent,x,y,z,w,h,d,color,tex='wood')=>{
+    const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.texMat(color,tex));
+    m.position.set(x,y,z);parent.add(m);return m;
+  };
+  const path=[-32,-44,-56],cloth=[0x984755,0x436e7d,0xad7938,0x6a637f];
+  const crowd=[];
+  for(let i=0;i<13;i++){
+    const z=-26-i*3;
+    for(const side of [-1,1]){
+      const x=center(z)+side*5.7,y=ground(x,z);
+      piece(road,x,y+.15,z,.46,.31,3.02,0xb99775,'stone').rotation.x=.045;
+      if(i%2===0){
+        const tone=[0xbd956f,0x9f8269,0xc1a185][(i+(side+1))%3];
+        const h=3.5+(i%3)*.55,X=x+side*2.45;
+        piece(road,X,y+h/2-.15,z,4.6,h,6.2,tone,'stone');
+        piece(road,X,y+h-.12,z,4.95,.3,6.36,0xd6ad82,'stone');
+        piece(road,x,y+1.1,z,.32,2.35,1.35,0x573d34);
+        for(const dz of [-1.94,1.94]){
+          piece(road,x,y+2.47,z+dz,.4,.94,.82,0x543c3b);
+          piece(road,x-side*.22,y+2.52,z+dz,.06,.72,.6,0xf1be72,'cloth');
+        }
+        if(i%4===0){
+          for(let j=-3;j<=3;j++)piece(road,x-side*.83,y+2.65,z+j*.56,2.13,.11,.56,j%2?0xe2c599:cloth[(i/4+(side+1))%4],'cloth').rotation.z=side*.22;
+          for(const dz of [-1.85,1.85])piece(road,x-side*1.76,y+1.17,z+dz,.1,2.5,.1,0x755436);
+        }
+      }
+      if(i%2===1){
+        const X=x-side*(i%4===1?1.65:1.24);
+        const m=actor('Witness',X,z,cloth[(i+(side>0?1:0))%4],i%3?0xd8bf93:0xae9b81);
+        m.rotation.y=-side*1.28;crowd.push(m);
+      }
+    }
+  }
+  api.scenery(road);
+  const line=[-2,-1,0,1,2].map((offset,i)=>{
+    const z=path[0]+Math.abs(offset)*.24;
+    return actor('Onlooker',center(z)+offset*1.15,z,cloth[i%4],0xd7b98d);
+  });
+  const donkey=api.animalMesh('donkey');api.add(donkey);
+  const start=center(path[1]),stall=start-3.4;
+  donkey.position.set(start,ground(start,-44),-44);donkey.rotation.y=1.44;
+  const trough=new T.Group();trough.position.set(stall,ground(stall,-42),-46);api.add(trough);
+  piece(trough,0,.33,0,1.52,.62,.85,0x98613c);
+  for(let i=-2;i<=2;i++)piece(trough,i*.27,.67,0,.29,.24,.8,0xdfb14d,'weave').rotation.z=i*.13;
+  const cart=new T.Group(),cx=center(-56);
+  cart.position.set(cx,ground(cx,-56),-56);api.add(cart);
+  piece(cart,0,.66,0,3.72,.22,1.72,0x915332);
+  for(const d of [-1,1]){
+    piece(cart,0,.98,d*.84,3.75,.37,.11,0xac7546);
+    piece(cart,-2.24,.76,d*.53,1.12,.13,.13,0x805038);
+    for(const x of [-1.23,1.23]){
+      const wheel=new T.Mesh(new T.TorusGeometry(.49,.09,7,16),api.texMat(0x543927,'wood'));
+      wheel.position.set(x,.56,d*.97);cart.add(wheel);
+      for(let i=0;i<4;i++)piece(wheel,0,0,0,.061,.97,.075,0xc6905e).rotation.z=i*Math.PI/4;
+    }
+  }
+  for(const x of [-1.1,0,1.1])piece(cart,x,1.18,0,.99,.86,1.28,0xd2a667,'weave');
+  let gate=0,part=0,guide=null,pusher=null,t=0;
+  const ready=i=>r.stage===5&&gate===i;
+  const anchor=(x,z,label,available,use,radius=2.5,priority=47)=>api.interact({x,z,label,available,use,r:radius,priority});
+  const mark=(x,z)=>[x,ground(x,z)+1,z];
+  const target=()=>gate===0?mark(center(-32),-30):gate===1?(guide?mark(stall,-42):mark(start,-43)):gate===2?mark(cx-2.6+part*4,-55):mark(0,-69);
+  const hint=()=>[
+    'Ask the people in the road to make room.',
+    guide?'Walk the donkey to the hay on the left.':'Approach the donkey and take its lead.',
+    pusher?'Walk right to roll the cart aside.':'Take the handles on the left of the cart.',
+    'Follow Jesus uphill to Golgotha.'
+  ][gate];
+  function next(){
+    gate++;part=0;guide=pusher=null;api.refreshHUD();api.toast(hint(),2800);
+  }
+  anchor(center(-32),-30,'Ask the crowd to make room',()=>ready(0)&&part===0,()=>{
+    part=.001;api.narrate('A large crowd followed Jesus. Women mourned for him, and he turned to speak to them.','Luke 23:27–28');
+  },3.3);
+  anchor(start,-43,'Lead the donkey to the hay',()=>ready(1)&&!guide,p=>{
+    guide=p;r.helper=null;api.toast(hint(),2800);api.refreshHUD();
+  },3.15);
+  const handle=anchor(cx-2.6,-55,'Push the cart to the right',p=>ready(2)&&!pusher,p=>{
+    pusher=p;r.helper=null;api.refreshHUD();api.toast(hint(),2600);
+  },2.85);
+  const share=anchor(0,-21,p=>p===r.helper?'Let go of the cross':'Help Simon carry · game only',
+    p=>r.stage===5&&p!==r.lead&&(!r.helper||p===r.helper)&&p!==guide&&p!==pusher,p=>{
+      r.helper=r.helper?null:p;
+      api.toast(r.helper?'Carry together. Stay near Simon or use again to let go.':'Simon carries on.',2600);
+    },2.65,38);
+  const limit=()=>gate<3?path[gate]+1.65:-75;
+  function tick(dt,p){
+    t+=dt;
+    const team=api.players().filter(q=>!q.bubble);
+    const available=q=>team.includes(q)&&!q.carriedBy;
+    if(!available(r.helper)||r.helper===p||r.helper.pos.distanceTo(p.pos)>3.5)r.helper=null;
+    // Anyone can scout ahead. Only the cross needs the street cleared.
+    const floor=Math.max(limit(),r.jesus.position.z+1.15);
+    if(p.pos.z<floor){p.pos.z=floor;p.vel.z=Math.max(0,p.vel.z);p.pos.y=Math.max(ground(p.pos.x,floor),p.pos.y);}
+    for(const q of team){
+      if(q.pos.z>-23||q.pos.z< -63)continue;
+      const mid=center(q.pos.z),edge=4.68;
+      q.pos.x=Math.max(mid-edge,Math.min(mid+edge,q.pos.x));
+    }
+    for(const m of crowd){
+      const d=m.position.z-p.pos.z;m.visible=Math.abs(d)<18;
+      if(m.visible&&Math.abs(d)<8)api.posePerson(m,{dt,expression:'worry',headPitch:.18});
+    }
+    if(gate===0&&part){
+      part=Math.min(1,part+dt*.84);
+      line.forEach((m,i)=>{
+        const x=center(-32)+(i-2)*1.15+(i<2?-1:1)*2.27*part;
+        m.position.x=x;m.position.y=ground(x,m.position.z);m.rotation.y=i<2?1.3:-1.3;
+        api.posePerson(m,{dt,stride:1,expression:'worry'});
+      });
+      if(part===1)next();
+    }
+    if(guide){
+      if(!available(guide)||guide.pos.distanceTo(donkey.position)>7){
+        guide=null;donkey.position.set(start,ground(start,-44),-44);api.refreshHUD();
+      }else{
+        const v=guide.pos,dx=v.x-donkey.position.x,dz=v.z-donkey.position.z,d=Math.hypot(dx,dz);
+        if(d>1){
+          const step=Math.min(d-1,dt*6)/d;
+          donkey.position.x+=dx*step;donkey.position.z+=dz*step;
+          donkey.position.y=ground(donkey.position.x,donkey.position.z);
+          donkey.rotation.y=Math.atan2(dx,dz);
+        }
+        for(const l of donkey.children)if(l.name==='leg')l.rotation.x=d>1.05?.4*Math.sin(t*10+l.userData.phase):0;
+        if(Math.hypot(v.x-stall,v.z+42)<1.75&&donkey.position.x<start-1.8){
+          donkey.rotation.y=Math.atan2(stall-donkey.position.x,-42-donkey.position.z);
+          next();
+        }
+      }
+    }
+    if(pusher){
+      if(!available(pusher)||Math.abs(pusher.pos.z+55)>3.3){pusher=null;api.refreshHUD();}
+      else{
+        const progress=Math.min(1,Math.max(0,(pusher.pos.x-cx+2.6)/4));
+        const old=part;part=Math.max(part,Math.min(part+dt*1.05,progress));
+        cart.position.x=cx+part*4;handle.x=cart.position.x-2.6;
+        for(const m of cart.children)if(m.geometry.type==='TorusGeometry')m.rotation.z-=(part-old)*8;
+        if(part>=.98)next();
+      }
+    }
+    const beam=r.beam,h=r.helper;
+    const yaw=h?Math.atan2(h.pos.x-p.pos.x,h.pos.z-p.pos.z):.2;
+    // Pitch the timber between both shoulders on the uphill stretch.
+    const dist=h?p.pos.distanceTo(h.pos):0;
+    const pitch=h?-Math.asin((h.pos.y-p.pos.y)/Math.max(.01,dist)):.29;
+    beam.rotation.set(pitch,yaw,-.09,'YXZ');
+    beam.position.copy(p.pos);beam.position.y+=1.36;beam.translateX(.38);beam.translateZ(h?dist*.44:.28);
+    if(h){
+      h.mesh.rotation.y=yaw+Math.PI;
+      for(const name of ['armL','armR']){
+        const arm=h.mesh.getObjectByName(name);
+        if(arm)arm.rotation.set(-1.62+pitch,0,name==='armL'?.15:-.36);
+      }
+    }
+    share.x=h?h.pos.x:beam.position.x+.3;share.z=h?h.pos.z:beam.position.z+1.55;share.y=p.pos.y;
+    CROSS.gardenView.yaw=gate===1?.07:gate===2?-.18:.24;
+  }
+  return {open(){api.refreshHUD();},tick,target,hint,limit,center,done:()=>gate===3,
+    get gate(){return gate;},get donkey(){return donkey;},get cart(){return cart;},
+    finish(){r.helper=null;Object.assign(CROSS.gardenView,{yaw:.12,height:7,back:13});}};
 }

@@ -19,7 +19,8 @@ const LEVEL = {
   ],
   tasks: [
     { id: 'ramps', icon: '🪢', label: 'Secure both harbor ramps', total: 2 },
-    { id: 'shore', icon: '👣', label: 'Reach the meeting place on shore', total: 1, lockedUntil: 'ramps' }
+    { id: 'shore', icon: '👣', label: 'Reach the meeting place on shore', total: 1, lockedUntil: 'ramps' },
+    { id:'follow',icon:'👣',label:'Leave the nets and follow Jesus',total:1,lockedUntil:'shore' }
   ],
   memoryVerse: { text: 'And when they had brought their ships to land, they forsook all, and followed him.', ref: 'Luke 5:11' },
   ending: { verse: { text: 'Fear not; from henceforth thou shalt catch men.', ref: 'Luke 5:10' }, message: 'Jesus called sinful people to follow Him. Simon, James and John left everything and followed.' },
@@ -75,7 +76,29 @@ const LEVEL = {
       api.interact({x:cx,z:cz,r:2.3,label:'Secure landing ramp',can:p=>(p.role.strong||api.near(cx,cz,2.8).length>=2)?true:'The Builder locks the ramp alone, or two teammates brace it together.',
         use(p){this.remove();ramp.show(true);wheel.rotation.z+=Math.PI;NETS.opened++;api.task('ramps');api.sfx('rope');api.near(cx,cz,2.8).forEach(q=>{q.workT=.5;api.servant(q,3);});}});
     });
-    const peter=api.person(0x4c668b,0xe4d8b7,1,{beard:true});peter.position.set(-3,0,-29);api.add(peter);
+    // Luke 5:7–11. Both boats are already filled before anyone touches a ramp.
+    NETS.boats.forEach((boat,i)=>{
+      const catchGroup=new T.Group();
+      for(let j=0;j<5;j++){
+        const fish=SQ.riverFish(j%2?0xa0d4eb:0x84abc5,.56);
+        fish.position.set((j%2-.5)*.55,.1+Math.floor(j/2)*.09,(j-2)*.28);fish.rotation.y=j*1.25;
+        catchGroup.add(fish);
+      }
+      catchGroup.position.set(i?1.76:-1.76,.34,-.42);boat.mesh.add(catchGroup);
+    });
+    const teacher=NETS.jesus=api.storyPerson(0xf6edcf,0xc5684a,1.18,{witness:'Jesus',beard:true,register:false});
+    teacher.position.set(0,0,-28.8);api.add(teacher);
+    NETS.net=new T.Group();
+    for(let i=0;i<4;i++){
+      const coil=new T.Mesh(new T.TorusGeometry(.68-i*.08,.064,6,20),api.texMat(0xad783f,'weave'));
+      coil.rotation.x=Math.PI/2;coil.position.y=i*.077;NETS.net.add(coil);
+    }
+    NETS.net.position.set(-2.2,.12,-26);api.add(NETS.net);
+    api.camZone({minX:-7,maxX:7,minZ:-32,maxZ:-22,yaw:-.42,height:4.7,back:7.2,focus:[0,0,-28],pull:.22});
+    NETS.call=0;
+    api.interact({x:-2.2,z:-26,r:2.65,label:'Simon · Leave the nets behind',
+      available:()=>NETS.arrived&&!NETS.call,
+      use(){NETS.call=1;api.sfx('rope');api.toast('Jesus told Simon not to be afraid. From now on he would catch people.',4500);}});
     [[-13,33],[13,-20],[-12,-32]].forEach(([x,z])=>api.box({x,z,w:5,d:5,h:3.2,color:0xd1b993,house:true}));
     api.armor('sandals',0,36);api.armor('helmet',-4,-15);
     // A shoreline net secret, a high boathouse ledge, and an ordinary side-pier walk.
@@ -91,16 +114,46 @@ const LEVEL = {
     api.camZone({minX:7,maxX:16,minZ:26,maxZ:35,yaw:-.3,height:8,back:12,focus:[12,4,29],pull:.3});
     api.camZone({minX:-17,maxX:-10,minZ:23,maxZ:39,yaw:.15,height:9,back:13,focus:[-15,3,29],pull:.25});
   },
-  update(api) {
-    if(NETS.entry&&!NETS.entry.done&&api.players().some(p=>p.pos.z<44)){NETS.entry.done=true;api.checkpoint({x:0,z:42,label:'Harbor shore'});} if(!NETS.arrived&&api.taskDone('ramps')&&api.near(0,-27,4).length){NETS.arrived=true;api.task('shore');} },
+  onPlay(api){
+    NETS.cast=api.storyCast([{name:'Simon Peter',robe:0x37678c,scarf:0xe4d8b7},
+      {name:'James',robe:0x8f4c3d,scarf:0xf1db9b},{name:'John',robe:0x306453,scarf:0xf3dfbf}],{
+      allowSwap:true,
+      companion(i,lead){
+        if(!NETS.arrived)return null;
+        return [(i===1?-1:1)*2.8,NETS.call?Math.max(-32,NETS.jesus.position.z+2):-28.5];
+      },
+      pose(i){return !i&&NETS.arrived&&!NETS.call?{headPitch:.55,expression:'worry'}:{};}
+    });
+  },
+  update(api,dt) {
+    const n=NETS;
+    if(n.entry&&!n.entry.done&&api.players().some(p=>p.pos.z<44)){n.entry.done=true;api.checkpoint({x:0,z:42,label:'Harbor shore'});}
+    if(!n.arrived&&api.taskDone('ramps')&&api.near(0,-27,4).length){
+      n.arrived=true;api.task('shore');
+      api.toast('Simon fell at Jesus’ knees. He knew he was a sinful man.',3600);
+    }
+    if(!n.arrived)return;
+    const m=n.jesus;
+    if(n.call===1){
+      m.position.z=Math.max(-34,m.position.z-dt*2.5);m.rotation.y=Math.PI;
+      if(m.position.z<=-34&&api.near(0,-33,2.9).length){
+        n.call=2;api.task('follow');api.bell(2);
+        api.toast('Simon, James and John left everything and followed Jesus. Luke 5:11',4200);
+      }
+    }
+    if(n.call===2)m.rotation.y=0;
+    api.posePerson(m,{dt,stride:n.call===1&&m.position.z>-34?1:0,talking:!n.call});
+  },
+  playHint(){if(NETS.arrived&&!NETS.call)return 'Leave the coiled nets on shore.';if(NETS.call===1)return 'Follow Jesus up the shore.';},
   objective(api) {
     if(NETS.entry&&!NETS.entry.done)return NETS.entry.open?[0,1,42]:[0,1,50.5];
     if(!NETS.ramps[0].platform.on)return [-5,1,20];
     const lead=api.activePlayers()[0];
     if(!NETS.ramps[1].platform.on)return lead&&lead.pos.z>14?[0,1,14]:lead&&lead.pos.z>4?[-1.2,1,7.5]:lead&&lead.pos.z>-4?[1.2,1,.6]:[5,1,-10];
-    return [0,1,-27];
+    if(NETS.call)return [0,1,-33];
+    return NETS.arrived?[-2.2,1,-26]:[0,1,-27];
   },
-  finale:{message:'Meet Simon and his partners on shore.',beacon:[0,1,-27],inZone:p=>Math.hypot(p.pos.x,p.pos.z+27)<5,
+  finale:{message:'Follow Jesus up the shore.',beacon:[0,1,-33],inZone:p=>Math.hypot(p.pos.x,p.pos.z+33)<5,
     onUpdate(api,t){if(t>.4&&!NETS.told){NETS.told=true;api.story([
       ...(api.shownRef('Luke 5:11')?[]:[{art:'👣',title:'They followed Him',text:'And when they had brought their ships to land, they forsook all, and followed him.',ref:'Luke 5:11'}]),
       {art:'✝️',title:'Called by grace',text:'Peter knew he was sinful. Jesus still called him. Following Jesus is a response to His grace, not a prize earned by fish, teamwork or points.'}

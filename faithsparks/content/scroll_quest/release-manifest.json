@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-22T00:04:41.769Z",
-  "sourceSha256": "b12ede42ce08931d640cc53fbbbdd92e54d50c582c23a472b7bf86272c60df6a",
-  "engineSha256": "faa2325ed3aafa4ac8d599cc251144ba2938eddcab0226f4fc7495eeaf39b268",
+  "builtAt": "2026-12-22T00:28:04.542Z",
+  "sourceSha256": "98cadcc4fefd542d20225f0b3df880f74580e4bf6c6ecee7944caf0a395a8e34",
+  "engineSha256": "27a108fb11c9c41aae7aa528f4050a19f6f7fd7c8f54345f834fdf319e7981b0",
   "edition": "full",
   "version": "0.2.1",
   "levels": 61,
@@ -19,17 +19,17 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "bba65e11926741af244d82228a54b8c7b291b1ca511b5e003fe403b4f21367f1"
+      "sha256": "1b0367b264ec8aa3e01d341a78d8fb53be66e1f44e4c888c1b1d50e67a942b70"
     },
     {
       "file": "engine.js",
-      "bytes": 1282911,
-      "sha256": "faa2325ed3aafa4ac8d599cc251144ba2938eddcab0226f4fc7495eeaf39b268"
+      "bytes": 1286169,
+      "sha256": "27a108fb11c9c41aae7aa528f4050a19f6f7fd7c8f54345f834fdf319e7981b0"
     },
     {
       "file": "files.js",
-      "bytes": 83311,
-      "sha256": "edeacc3971e85b463f67ea89f5a3f0abfa251cf9a058d24fc6a3f5fd8e5793ac"
+      "bytes": 84341,
+      "sha256": "9cab8bb26268f1a1f0beaa3f41e8d966adbdf57e4dfec195e11f11bb75b2aa45"
     },
     {
       "file": "index.html",
@@ -93,8 +93,8 @@
     },
     {
       "file": "level-3-1-reeds.js",
-      "bytes": 16473,
-      "sha256": "23a37643702d4f1760cbbaebb5a11baf307a4ddc0733755c6eb84c52ca64039b"
+      "bytes": 18202,
+      "sha256": "b164a4d76cf62ae8a7a759d09d09fb83730bf7e3e35b015d2a516c1991881419"
     },
     {
       "file": "level-3-2-bush.js",
@@ -223,8 +223,8 @@
     },
     {
       "file": "level-6-4-nets.js",
-      "bytes": 10689,
-      "sha256": "74686d38bf6405dcb06ec7534e140482ce552639ef5ab2199a22b70dd7198912"
+      "bytes": 13241,
+      "sha256": "d8d2f5db3428f2663d146b48641ca1284032a66d4f375a8dec70ea7d6a0e6d28"
     },
     {
       "file": "level-6-5-loaves.js",
@@ -258,8 +258,8 @@
     },
     {
       "file": "level-7-4-cross.js",
-      "bytes": 30974,
-      "sha256": "e916f2c773c0d5900e935056f4935271fcba21825f4884ab6505c62311f8ca3d"
+      "bytes": 40284,
+      "sha256": "c36403b4da52d2d2094865c1509933c8729905ecc3e46649c4ff1d28a35dec93"
     },
     {
       "file": "level-7-5-risen.js",

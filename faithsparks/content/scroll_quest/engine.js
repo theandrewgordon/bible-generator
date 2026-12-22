@@ -1037,7 +1037,7 @@
       const ps=api.walkingParty(),n=ps.filter(p=>p.finishPage).length,m=S.finishMarker;
       if(!S.finaleT){
         const jump=ps.map(p=>touchPrompt(p)?'Jump':p.device==='kb1'?'Space':p.device==='kb2'?'Enter':'A');
-        h+='<div class="row">Finish · '+(n?n+'/'+ps.length+' on the Bible · '+Math.ceil(m.wait)+'s':'Jump onto a Bible page ('+[...new Set(jump)].join(' / ')+')')+'</div>';
+        h+='<div class="row">Finish · '+(n?n+'/'+ps.length+' on the Bible · '+Math.ceil(m.wait)+'s':'Climb pink · Jump on gold to finish ('+[...new Set(jump)].join(' / ')+')')+'</div>';
         if(n&&m.bonus)h+='<div class="small">Team page bonus +'+m.bonus+'</div>';
         const left=S.fragments.length-S.fragCount;
         if(left>0||S.gold&&!S.goldGot)h+='<div class="small">Still to find · '+[left>0?left+(left===1?' scroll piece':' scroll pieces'):'',S.gold&&!S.goldGot?'Golden Scroll':''].filter(Boolean).join(' · ')+'</div>';
@@ -1319,6 +1319,11 @@
   function saveSetup(together=false) {
     try {
       const setup=S.players.map(p=>p.joined?{device:p.device,role:p.roleIdx}:null);
+      if(fileParty.length){
+        for(const [i,b] of bindings.entries())if(b&&setup[i]){
+          setup[i].device=b.device;setup[i].padId=b.id;
+        }
+      }
       sessionStorage.setItem(partyKey('setup'),JSON.stringify(setup));
       if(sessionStorage.getItem(partyKey('chosen'))){
         sessionStorage.setItem(partyKey('chosen'),JSON.stringify([0,1,2,3].map(i=>gpNow[i]?.on?gpNow[i].id:null)));
@@ -1344,28 +1349,68 @@
   }
   // Rebind a remembered team before joining. Browsers may hide a controller
   // until its first button press after navigation. Never let it block entry.
-  let fileParty=[],latePads=[];
+  let fileParty=[],bindings=[];
+  // Reserve exact matches before resolving moved controllers. Identical models
+  // need their original port because Gamepad.id is a model, not a serial number.
+  function resolvePads(){
+    const chosen=bindings.map(()=>null),used=new Set();
+    for(let i=0;i<bindings.length;i++){
+      const b=bindings[i];if(!b)continue;
+      const g=gpNow[padKey(b.device)];
+      if(g?.on&&(!b.id||b.id===g.id)){chosen[i]=b.device;used.add(b.device);}
+    }
+    for(let i=0;i<bindings.length;i++){
+      const b=bindings[i];if(!b?.id||chosen[i]||bindings.some((q,j)=>i!==j&&q?.id===b.id))continue;
+      const matches=['gp0','gp1','gp2','gp3'].filter(d=>!used.has(d)&&gpNow[padKey(d)]?.on&&gpNow[padKey(d)].id===b.id);
+      if(matches.length===1){chosen[i]=matches[0];used.add(chosen[i]);}
+    }
+    return chosen;
+  }
   function prepareFileParty(){
     fileParty=window.SQSave?.party?.()||[];
     if(!fileParty.length)return;
     pollGamepads();
-    const free=['gp0','gp1','gp2','gp3'].filter(d=>gpNow[padKey(d)]?.on).concat('kb1','kb2');
-    const old=sessionStorage.getItem(partyKey('chosen'))?loadSetup():[];
-    // A transient extra join from an older session must not become a saved seat.
-    // Keep live role swaps and handoffs within the team's chosen size.
+    const names=JSON.parse(sessionStorage.getItem(partyKey('chosen'))||'null');
+    const old=Array.isArray(names)?loadSetup():[];
     const list=fileParty.map((role,i)=>old[i]||{role});
+    bindings=list.map(st=>/^gp[0-3]$/.test(st.device)?{device:st.device,id:st.padId??names?.[padKey(st.device)]??''}:null);
+    const pads=resolvePads();
+    const free=['gp0','gp1','gp2','gp3'].filter(d=>gpNow[padKey(d)]?.on&&!pads.includes(d)).concat('kb1','kb2');
     const take=d=>{const i=free.indexOf(d);if(i>=0)return free.splice(i,1)[0];};
-    const devices=list.map(st=>st&&(st.device==='vpt'?'vpt':take(st.device)));
-    latePads=[];
+    const devices=list.map((st,i)=>bindings[i]?pads[i]:st.device==='vpt'?'vpt':take(st.device));
     const result=list.map((st,i)=>{
-      if(!st)return null;
-      const device=devices[i]||free.shift()||'waiting'+i;
-      if(st.device?.startsWith('gp')&&device.startsWith('kb'))latePads.push(i);
+      const device=devices[i]||(bindings[i]?take('kb1')||take('kb2'):free.shift())||'waiting'+i;
+      if(device.startsWith('gp'))bindings[i]={device,id:gpNow[padKey(device)].id};
       return {role:st.role,device};
     });
     while(result.length<4)result.push(null);
+    sessionStorage.removeItem(partyKey('padReturn'));
     sessionStorage.setItem(partyKey('setup'),JSON.stringify(result));
     sessionStorage.setItem(partyKey('chosen'),JSON.stringify([0,1,2,3].map(i=>gpNow[i]?.id??null)));
+  }
+  function reconnectTeam(){
+    if(!bindings.length)return;
+    let changed=false;
+    for(let i=0;i<4;i++)if(gpNow[i]?.on!==gpPrev[i]?.on||gpNow[i]?.id!==gpPrev[i]?.id)changed=true;
+    if(!changed)return;
+    const resolved=resolvePads();
+    // Release all changed assignments first so a simultaneous swap is atomic.
+    bindings.forEach((b,i)=>{
+      const p=S.players[i];
+      if(b&&p?.joined&&p.device?.startsWith('gp')&&p.device!==resolved[i]){
+        p.device='vpaway'+i;p.wasHere=p.device;
+      }
+    });
+    resolved.forEach((d,i)=>{
+      const p=S.players[i];if(!d||!p||deviceInUse(d)||p.device==='vpt')return;
+      if(!p.joined)joinSlot(i,d);
+      p.device=d;p.wasHere=d;p.lostSaid=false;p.promptStr=null;
+      bindings[i]={device:d,id:gpNow[padKey(d)].id};
+      gpPrev[padKey(d)]=gpNow[padKey(d)];
+    });
+  }
+  function rememberDevice(p,d){
+    if(fileParty.length)bindings[p.slot]=d.startsWith('gp')?{device:d,id:gpNow[padKey(d)]?.id||''}:null;
   }
   function restoreSetup() {
     const setup=loadSetup();
@@ -1551,6 +1596,7 @@
     const orphan=orphanPlayer();
     for(let i=0;i<4;i++){
       const d='gp'+i,g=gpNow[i],prev=gpPrev[i]||{ax:[],b:[]};
+      if(fileParty.length>1&&bindings.some((b,j)=>j!==p.slot&&b?.device===d))continue;
       if(!g||!g.on||deviceInUse(d)||(touchUI.gamepad&&touchUI.gamepad!==d)||(orphan&&orphan!==p))continue;
       const button=g.b.some((on,k)=>on&&!prev.b[k]);
       const stick=g.ax.some((v,k)=>Math.abs(v)>.26&&(Math.abs(prev.ax[k]||0)<=.26||Math.abs(v-(prev.ax[k]||0))>.12));
@@ -1687,7 +1733,7 @@
     }
     if(S.level.sideView||S.level.overheadView)for(const el of root.querySelectorAll('.recenter,.look'))el.style.display='none';
     document.body.appendChild(root);UI.canvas.style.touchAction='none';
-    touchUI={root,base:root.querySelector('.base'),knob:root.querySelector('.knob'),mode:root.querySelector('.mode'),action:root.querySelector('.act'),pointers:new Map(),pulses:new Set(),sid:null,cameraId:null,shown:null,slot:0,gamepad:null};
+    touchUI={root,base:root.querySelector('.base'),knob:root.querySelector('.knob'),mode:root.querySelector('.mode'),action:root.querySelector('.act'),pointers:new Map(),pulses:new Set(),sid:null,cameraId:null,shown:null,slot:S.players.find(p=>p.joined&&p.device==='kb1')?.slot??0,gamepad:null};
     const v=vpads.vpt,id=e=>e.pointerId===undefined?1:e.pointerId;
     const setModeIcon=()=>{touchUI.mode.textContent=touchMode()==='tap'?'🕹️':'👆';touchUI.mode.title=touchMode()==='tap'?'Switch to the stick':'Switch to tap to move';};setModeIcon();
     const capture=e=>{try{root.setPointerCapture(id(e));}catch(x){}};
@@ -6648,6 +6694,15 @@
      * When several are in reach, the highest priority wins, then the nearest.
      * Returns handle { remove(), pos }
      */
+    // A story entrance can bring distant players to the traveler who used it.
+    regroupAt(host,range=10){
+      for(const p of api.players()){
+        if(p===host||p.finishPage||p.bubble?.hazard||p.bubble?.crew)continue;
+        if(!p.bubble&&p.pos.distanceTo(host.pos)<=range)continue;
+        if(!p.bubble)enterBubble(p,false);
+        if(p.bubble)p.bubble.to=host;
+      }
+    },
     interact(o) {
       const it = Object.assign({ r: 2.5, vRange: 3, alive: true }, o);
       if (it.y === undefined) it.y = groundAt(it.x, it.z);
@@ -8089,6 +8144,7 @@
   // takes that player over (same character, hearts, equipment and place), instead of adding a new player.
   function orphanPlayer() { return S.players.find((p) => p.joined && isPad(p.device) && p.wasHere === p.device && !present(p)); }   // only a controller that worked and then stopped
   function takeOver(p, device) {
+    rememberDevice(p,device);
     const was = p.device; p.device = device; p.promptStr = null; Audio.init(); Audio.sfx('pickup');
     if (device.indexOf('vpn') === 0) netTell(device);
     toast('🎮 P' + (p.slot + 1) + ' is back, on a ' + (device.indexOf('gp') === 0 ? 'new controller' : device.indexOf('kb') === 0 ? 'keyboard' : device === 'vpt' ? 'touch screen' : 'phone') + '.', 3000);
@@ -8115,6 +8171,7 @@
       }
     }
     if(!device)return;
+    rememberDevice(p,device);
     p.device=device;p.promptStr=null;p.wasHere=device;p.lostSaid=false;
     Audio.init();Audio.sfx('pickup');renderLobby();
     toast(device==='kb1'?'P1 · WASD keys. Press Start on a controller to switch back.':
@@ -8169,7 +8226,7 @@
       if (deviceInUse(d)) continue;
       if(S.phase==='play'&&!(touchUI&&touchUI.gamepad===d)&&!gpPrev[g]?.on){
         toast(touchUI?'Press A to use the controller.':fileParty.length&&nextFreeSlot()<0?
-          (latePads.length||orphanPlayer()?'A · Reconnect your controller':S.players[0].device==='kb1'?'Start / + · Use this controller as P1':'Change players in Family settings.'):
+          (orphanPlayer()?'A · Reconnect your controller':S.players[0].device==='kb1'?'Start / + · Use this controller as P1':'Change players in Family settings.'):
           S.players[0].device==='kb1'?
           'Start / + · Keep playing as P1     A · Add a friend':'A · Add a friend     K · P1 back to free WASD keys',4800);
       }
@@ -8179,12 +8236,10 @@
         const id = gpNow[g].id;
         if (id && idsThisFrame[id]) continue;              // Chrome sometimes lists one controller twice
         idsThisFrame[id] = true;
-        const o = orphanPlayer(); if (o) { takeOver(o, d); continue; }   // a dead controller's player comes back on this one
-        const seat=latePads.find(i=>S.players[i].joined&&S.players[i].device?.startsWith('kb'));
-        if(seat!==undefined){
-          latePads=latePads.filter(i=>i!==seat);
-          takeOver(S.players[seat],d);continue;
+        if(fileParty.length>1&&orphanPlayer()&&bindings[orphanPlayer().slot]){
+          toast('Reconnect the original controller or change players in Family settings.',3000);continue;
         }
+        const o = orphanPlayer(); if (o) { takeOver(o, d); continue; }   // a dead controller's player comes back on this one
         const p1 = S.players[0];
         if (!addFriend && S.phase === 'lobby' && p1.device === 'kb1') {  // first controller in the lobby becomes Player 1
           p1.device = d; Audio.sfx('pickup'); renderLobby();
@@ -8777,7 +8832,7 @@
     if(p.ropeSwing)stepRope(p,dt);
     else {
     // ---- movement ----
-    let speed = p.role.speed;
+    let speed = p.role.speed*(S.level.walkFactor?.(p)??1);
     if (p.armor.sandals) speed *= 1.2;
     let inMud = false;
     for (const m of S.muds) if (inShape(m, p.pos.x, p.pos.z)) inMud = true;
@@ -10062,7 +10117,11 @@
       part.position.set(x,y,z);part.rotation.z=angle;surface.add(part);return part;
     };
     // Stand the spine vertically. Curved sheets turn out of the binding into landing ledges.
-    const pages=[{x:0,w:1.9,h:.78,value:25},{x:-1.98,w:1.8,h:1.69,value:50},{x:1.98,w:1.8,h:2.78,value:100}];
+    const pages=[{x:0,w:1.9,h:.78,value:25},{x:-1.98,w:1.8,h:1.69,value:50},{x:1.98,w:1.8,h:2.78,value:100},
+      {x:0,w:1.92,h:4.75,value:200}];
+    // The rose leaves are a run-up. Only the gilt leaves bank a landing.
+    const front=at.z+2.66<=S.level.bounds.maxZ?1:-1;
+    const steps=Array.from({length:4},(_,i)=>({x:(i-1.5)*1.42,w:1.39,z:front*1.86,d:1.56,h:.68+i*.87,step:true}));
     function sheet(point,c,n=20){
       const vertices=[],tri=[];
       for(let i=0;i<=n;i++){
@@ -10075,33 +10134,34 @@
       const leaf=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));
       leaf.receiveShadow=true;surface.add(leaf);
     }
-    block(0,2.49,-2.38,.47,5,.46,0x802638);
+    block(0,2.49,-2.38,.47,5,.46,0xb11b59);
     for(const side of [-1,1]){
       const curve=(u,v,depth=0)=>[side*u*3.64,.22+v*4.6+.27*Math.sin(Math.PI*u),-2.26+.59*u+.44*Math.sin(Math.PI*u)+depth];
-      for(const [extent,depth,color] of [[1.09,-.42,0x7f2537],[1.065,-.36,0xfeb745],[1.045,-.30,0x963b32],[1.036,-.22,0xe5ad61],[1.02,-.12,0xffde94],[1,0,0xfff2ce]]){
+      for(const [extent,depth,color] of [[1.16,-.42,0xf52782],[1.082,-.36,0xfeb745],[1.055,-.30,0xff5087],[1.036,-.22,0xe5ad61],[1.02,-.12,0xffde94],[1,0,0xfff2ce]]){
         sheet((u,v)=>curve(u*extent,.5+(v-.5)*extent,depth),color);
       }
-      for(let line=0;line<13;line++){
-        if(side===-1&&line<5)continue;
-        const y=.88-line*.062;
+      for(let line=0;line<16;line++){
+        if(side===-1&&line<6)continue;
+        const y=.91-line*.047-Math.floor(line/4)*.034;
         sheet((u,v)=>curve(.12+u*(line%4===3?.52:.76),y+v*(line===0?.031:.012),.014),line===0?0x9b3923:0xa1764b,10);
       }
     }
     for(const [w,h,y] of [[.21,1.52,3.88],[1.1,.2,4.09]])block(-1.8,y,-1.43,w,h,.105,0xbd7622);
-    sheet((u,v)=>[-.11+v*.22+.12*Math.sin(u*5),5.11-u*3.5,-2.03+u*.77],0xb82243);
-    // Low, wide binding, tipped back so the spread reads across the screen.
-    volume.scale.set(.54,.46,.31);
-    volume.rotation.x=-.54;
-    volume.position.set(0,.49,-.54);
+    sheet((u,v)=>[-.11+v*.22+.12*Math.sin(u*5),5.11-u*3.5,-2.03+u*.77],0xe62364);
+    // The book stands behind the jump lane. Its ribbon marks the top page.
+    volume.scale.set(.76,1.15,.52);
+    volume.rotation.x=-.045;
+    volume.position.set(0,.1,front===1?-.94:-2.24);
     const lamp=block(0,5.1,-2.12,.32,.28,.33,0xb4a184);lamp.material=lamp.material.clone();
-    for(const page of pages){
+    for(const page of [...pages,...steps]){
       surface=page.face=new THREE.Group();deck.add(surface);
-      const {x,w,h,value}=page;
+      const {x,w,h,value,z=0,d=1.98}=page;
       // Curled outside corners frame a level, readable landing area.
-      const leaf=(u,v,dy=0)=>[x+(u-.5)*w,h+dy+.21*Math.pow(2*u-1,6)*v-.21*(1-v)**5,-.97+v*1.98];
-      sheet((u,v)=>leaf(u,v,-.075),0xcf8726);
-      sheet((u,v)=>leaf(u,v),0xfff5cb);
-      sheet((u,v)=>leaf(u,1,-.085*v),0xffbd45);
+      const leaf=(u,v,dy=0)=>[x+(u-.5)*w,h+dy+.21*Math.pow(2*u-1,6)*v-.21*(1-v)**5,z+(v-.5)*d];
+      sheet((u,v)=>leaf(u,v,-.075),page.step?0xb01855:0xcf8726);
+      sheet((u,v)=>leaf(u,v),page.step?0xffaec7:0xfff5cb);
+      sheet((u,v)=>leaf(u,1,-.12*v),page.step?0xff3278:0xffbd45);
+      if(page.step)continue;
       for(let n=0;n<5;n++)sheet((u,v)=>leaf(.16+u*(n===4?.46:.68),.29+n*.124+v*.018,.012),0xae7943,10);
       if(!S.level.solemn){
         const badge=worldSign(['+'+value],1.55,true);
@@ -10111,18 +10171,18 @@
     // No sign, geometry or collision during the chapter.
     ring.visible=false;
     const label=worldSign(['FINISH'],2.6,true);
-    if(label){label.layers.set(GUIDE_LAYER);label.position.set(0,3.12,-2);label.visible=false;g.add(label);}
-    S.finishMarker=Object.assign(at,{mesh:g,ring,volume,lamp,label,deck,pages,bonus:0,ready:false});
+    if(label){label.layers.set(GUIDE_LAYER);label.position.set(0,6.55,-2);label.visible=false;g.add(label);}
+    S.finishMarker=Object.assign(at,{mesh:g,ring,volume,lamp,label,deck,pages,steps,bonus:0,ready:false});
   }
   function updateFinishMarker() {
     const m=S.finishMarker;if(!m)return;
     const ready=S.finaleStarted|| (S.level.isComplete?S.level.isComplete(api):allTasksDone());
     if(ready&&!m.ready){
       m.ready=true;m.deck.visible=true;m.ring.visible=true;
-      for(const page of m.pages){
-        const x=m.x+page.x;
-        page.pad=addPlatform(x-page.w/2,x+page.w/2,m.z-.97,m.z+1.01,m.y,m.y+page.h);
-        page.pad.finishPad=true;page.pad.page=page;
+      for(const page of [...m.pages,...m.steps]){
+        const x=m.x+page.x,z=m.z+(page.z||0),half=(page.d||1.98)/2;
+        page.pad=addPlatform(x-page.w/2,x+page.w/2,z-half,z+half,m.y,m.y+page.h);
+        page.pad.finishPad=true;if(!page.step)page.pad.page=page;
       }
       m.pad=m.pages[0].pad;
       if(m.label)m.label.visible=!m.captionHidden;m.ring.material.color.setHex(S.level.solemn?0xe4cc9e:0x86efac);m.lamp.material.color.setHex(0xffda83);m.lamp.material.emissive.setHex(0x916724);renderHUD();}
@@ -16039,6 +16099,7 @@
     S.gentleMotion=setting('gentle')==='1'||!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     updateTouch(dt);
     pollGamepads();
+    reconnectTeam();
     routeTouchDevices();
     switchControls();
     // global keys
@@ -17006,9 +17067,9 @@
         const t=i*.07,dx=x+(eye.x-x)*t-m.x,dz=z+(eye.z-z)*t-m.z;
         if(Math.abs(dx)>3.5||Math.abs(dz)>3.6)continue;
         const low=y+.18+(eye.y-y-.18)*t-m.y,high=low+1.85*(1-t);
-        if(Math.abs(dx)<2.65&&dz<-.48&&dz>-3.35&&low<2.75&&high>0)hide(m.volume);
-        if(Math.abs(dx)<1.95&&Math.abs(dz+2)<.95&&low<3.8&&high>2.4)hide(m.label);
-        for(const page of m.pages)if(Math.abs(dx-page.x)<page.w/2+.43&&Math.abs(dz)<1.55&&low<page.h+.13&&high>page.h-.63)hide(page.face);
+        if(Math.abs(dx)<3.22&&dz<m.volume.position.z-.64&&dz>m.volume.position.z-1.8&&low<6.1&&high>0)hide(m.volume);
+        if(Math.abs(dx)<1.95&&Math.abs(dz+2)<.95&&low<7.15&&high>5.94)hide(m.label);
+        for(const page of [...m.pages,...m.steps])if(Math.abs(dx-page.x)<page.w/2+.43&&Math.abs(dz-(page.z||0))<1.55&&low<page.h+.13&&high>page.h-.63)hide(page.face);
       }
     };
     for(const p of S.players)if(p.joined)clear(p.pos.x,p.pos.y,p.pos.z);
