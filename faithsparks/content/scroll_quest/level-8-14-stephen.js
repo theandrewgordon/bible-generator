@@ -61,8 +61,35 @@ const LEVEL = {
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   const l=LEVEL,build=l.build;
   l.tasks.push({id:'scatter',icon:'📜',label:'Carry the message beyond Jerusalem',lockedUntil:'remember',total:1});
-  l.startMessage='Play Stephen. Jump to the blue stands and use Action to speak.';
+  l.bounds.minZ=-91;
+  l.finale.beacon=[0,2,-84];
+  l.finale.inZone=p=>Math.hypot(p.pos.x,p.pos.z+84)<5.8;
+  l.liveOpening=true;
+  l.startMessage='Stephen was one of the seven. Now false witnesses accuse him.';
+  l.readingShot=(api,page)=>({
+    vision:[-.35,2.64,-32.7,8.3,.09,-.2],
+    coats:[2.56,1.22,-33.45,5.15,.27,.04],
+    road:[-2,1.2,-46,4.25,.18,-.37]
+  })[page.scene];
+  l.storyScene=(api,page)=>{if(l.vision)l.vision.visible=page?.scene==='vision';};
+  l.animateReading=(api,page,t)=>{
+    if(!l.cast||!['vision','coats'].includes(page.scene))return;
+    const stephen=l.cast.actors[0].mesh;
+    const prayer=page.scene==='coats';
+    api.readingPose(stephen,{place:prayer?[1.55,-33.4,.48]:[-1.52,-31.6,1.15],
+      headPitch:prayer?-.26:-.46,expression:prayer?'listen':'wonder',
+      talking:t<3,grip:prayer?[[-.04,1.04,.54],[.04,1.04,.54]]:undefined});
+    if(prayer){
+      // The hem settles around his knees. The reading pose restores the
+      // whole mesh at page turn, also on a skip.
+      stephen.position.y=-.35;
+      stephen.userData.storyActor.body.rotation.x=.09;
+    }
+    for(const m of l.council)api.readingPose(m,{expression:'worry',turn:.05});
+    api.readingPose(l.saul,{expression:'listen',turn:-.2});
+  };
   l.onPlay=api=>{
+    api.narrate('Stephen spoke with wisdom from the Holy Spirit. His opponents brought false witnesses to the council. The high priest asked if their charges were true.','Acts 6:8–7:1');
     l.cast=api.storyCast(['Stephen','Listener 1','Listener 2','Listener 3'].map((name,i)=>({
       name,robe:[0x7c3f2c,0x8a734d,0x405581,0x35654c][i],scarf:0xf1d9ac
     })),{allowSwap:true});
@@ -86,7 +113,17 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
     l.stands.forEach(({x,z,name},i)=>{
       const listener=api.storyPerson(0x665d82,0xe7d5b9,1,{register:false,beard:true});
       listener.position.set(x+1.5,.8,z-1.3);listener.rotation.y=-1;api.add(listener);
-      api.interact({x,z,y:.8,r:2.3,vRange:.4,label:'Speak about '+name,priority:28,
+      // A living picture from Stephen’s speech, separate from the council.
+      const memory=api.storyPerson([0x804231,0xd6ae59,0x854a27][i],0xf8e6bf,1.04,{register:false,age:i===1?'adult':'elder',beard:true});
+      memory.position.set(x-2.8,0,z-.7);memory.rotation.y=1.06;api.add(memory);
+      l.stands[i].memory=memory;
+      if(i===1){
+        for(let k=0;k<3;k++){
+          const sack=new T.Mesh(new T.SphereGeometry(.49,9,6),api.texMat(0xc09556,'weave'));
+          sack.position.set(x-4.2-.42*k,.45,z+k%2);sack.scale.y=1.4;api.add(sack);
+        }
+      }
+      l.stands[i].tell=api.interact({x,z,y:.8,r:2.3,vRange:.4,label:'Speak about '+name,priority:28,
         available:p=>p.onGround&&api.taskCount('remember')===i,
         use(){
           this.remove();api.task('remember');api.bell(i);
@@ -95,24 +132,64 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
         }});
     });
     const saul=api.storyPerson(0x614875,0xdfc9a8,1,{register:false,beard:false});
-    saul.position.set(4,0,-34);api.add(saul);
+    saul.position.set(4,0,-34);saul.rotation.y=-1.1;api.add(saul);l.saul=saul;
+    const light=l.vision=new T.Group();api.add(light);light.visible=false;
+    const jesus=api.storyPerson(0xfffeea,0xefe3cc,1.15,{beard:true,register:false});
+    light.position.set(.25,3.1,-34);light.add(jesus);jesus.rotation.y=-.48;
+    const sun=new T.Mesh(new T.CircleGeometry(1.62,36),new T.MeshBasicMaterial({color:0xffefbb}));
+    sun.position.set(0,1.02,-.62);light.add(sun);
+    const glory=new T.Mesh(new T.RingGeometry(1.75,1.81,36),new T.MeshBasicMaterial({color:0xffdc85}));
+    glory.position.copy(sun.position);light.add(glory);
+    l.council=[];
+    for(const x of [-3.5,-5,7]){
+      const elder=api.storyPerson(0x433e50,0xc9c2aa,.99,{age:'elder',register:false,beard:true});
+      elder.position.set(x,0,-33+x*.15);elder.rotation.y=x<0?1.1:-1.1;api.add(elder);l.council.push(elder);
+    }
     for(let i=0;i<3;i++){
-      const cloak=new T.Mesh(new T.BoxGeometry(1.1,.16,.75),api.texMat([0xb16349,0x395468,0xc2944e][i],'cloth'));
-      cloak.position.set(3,.09+.16*i,-33.6);cloak.rotation.y=i*.52;api.add(cloak);
+      const cloth=api.texMat([0xb16349,0x395468,0xc2944e][i],'cloth');
+      const cloak=new T.Group();
+      for(let k=0;k<3;k++){
+        const fold=new T.Mesh(new T.SphereGeometry(1,12,8),cloth);
+        fold.scale.set(.62-.04*k,.077,.46-.025*k);
+        fold.position.set(0,k*.064,-.05*k);
+        cloak.add(fold);
+      }
+      const stripe=new T.Mesh(new T.TorusGeometry(.265,.02,5,18),api.mat(0xffdda0));
+      stripe.scale.set(2.12,.22,1);stripe.position.set(0,.138,.069);cloak.add(stripe);
+      cloak.position.set(3,.075+.21*i,-33.6);cloak.rotation.y=i*.52;api.add(cloak);
     }
     l.friend=api.storyPerson(0x316b70,0xf2d4ab,1,{register:false});
-    l.friend.position.set(-2,0,-37);api.add(l.friend);
-    api.interact({x:-2,z:-37,r:3,priority:28,label:'Share the good news about Jesus',
+    l.friend.position.set(-2,0,-46);api.add(l.friend);
+    // The scattered church. A sheltered lane goes around the ridge.
+    l.flight=[[-4.6,-50,.94],[-6.9,-54,1.88],[-5.5,-58,2.8],[-2,-61,2.2],[2,-63,2.7],[5,-66,3.24],[5.6,-70,2.06],[3.8,-74,1.22]];
+    for(const a of l.flight){
+      const [x,z,h]=a;
+      a.rock=api.box({x,z,w:2.84,d:2.7,y:0,h,tex:'stone',color:0xcca879,house:false});
+      api.leaves([[x,z,h+1]]);
+    }
+    for(const side of [1,-1])for(let j=0;j<5;j++){
+      const z=-44-j*8;
+      api.tree(side*(11+j%2*3),z,1.18,j%2?0x547335:0x8e973a);
+    }
+    api.leaves([[0,-40],[-2,-46],[2,-50],[4,-55],[8,-60],[9,-66],[8,-72],[4,-78],[0,-84]]);
+    l.receiver=api.storyPerson(0x974131,0xffffcf,1.06,{register:false,beard:true});
+    l.receiver.position.set(1.45,0,-78);l.receiver.rotation.y=-.85;api.add(l.receiver);
+    api.interact({x:-2,z:-46,r:2.5,label:'Listen to the scattered believers',
+      available:()=>l.scattered&&!api.taskDone('scatter'),
+      use(){
+        api.narrate('The apostles stayed in Jerusalem. Other believers went into Judea and Samaria. Take either road to the listener.','Acts 8:1–4');
+      }});
+    api.interact({x:.5,z:-78,r:3,priority:28,label:'Share the good news about Jesus',
       available:()=>l.scattered&&!api.taskDone('scatter'),
       use(){
         this.remove();l.cast.end();l.cast=null;api.task('scatter');
         api.narrate('Scattered believers kept preaching the word. Philip went to a city of Samaria and proclaimed Christ.','Acts 8:4–5');
       }});
   };
-  l.playHint=()=>l.scattered&&l.cast===null?'Jump onto the Bible.':l.scattered?'Beyond the arch · Action to tell the good news':l.confront!==undefined?'Follow the road toward the city gate.':'Jump to the blue stand · Action to speak';
+  l.playHint=()=>l.scattered&&l.cast===null?'Jump onto the Bible.':l.scattered?'Ridge or valley · Action at the far end to share the news':l.confront!==undefined?'Follow the road toward the city gate.':'Jump from the last high step or use Action to speak';
   l.objective=api=>{
     const s=l.stands[api.taskCount('remember')];
-    return s?[s.x,2,s.z]:[-2,2,-37];
+    return s?[s.x,2,s.z]:l.scattered?[1,2,-78]:[0,1,-32];
   };
   l.update=(api,dt)=>{
     const i=api.taskCount('remember');
@@ -124,14 +201,30 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
       l.crossed=(l.crossed||0)+1;
       if(l.crossed===l.trail.length)api.toast('Your team crossed every high step!',2200);
     }
+    const stand=l.stands[i];
+    if(stand&&l.trail[[2,8,14][i]].crossed&&api.activePlayers().some(p=>
+      p.onGround&&Math.abs(p.pos.y-.8)<.2&&Math.hypot(stand.x-p.pos.x,stand.z-p.pos.z)<2.16))
+      stand.tell.use();
+    for(const [n,b] of l.stands.entries()){
+      if(!api.activePlayers().some(p=>Math.abs(p.pos.z-b.z)<13))continue;
+      api.posePerson(b.memory,{dt,expression:'listen',headPitch:n===0?-.46:0,turn:n===2?-.84:0});
+    }
+    if(l.scattered&&l.cast){
+      for(const a of l.flight)if(!a.hit&&api.activePlayers().some(p=>p.onGround&&p.standingOn===a.rock.platform)){
+        a.hit=true;api.puff(a[0],a[2],a[1],0xf8dba5,4);
+        if(l.flight.every(b=>b.hit))api.teamDiscovery('ridge','Ridge road');
+      }
+    }
     if(l.confront===undefined||l.scattered||api.time-l.confront<4)return;
     if(!api.activePlayers().some(p=>p.onGround&&p.pos.z<-28))return;
     api.music(false);
-    api.story([{title:'Stephen spoke the truth',text:'Stephen accused the council of betraying and murdering the Righteous One. They were furious. Filled with the Holy Spirit, Stephen saw Jesus standing at God’s right hand.',retelling:'Acts 7:51–56'},
-      {title:'Outside the city',text:'They dragged Stephen outside and stoned him to death. He asked Jesus to receive his spirit and begged the Lord not to hold this sin against them. Saul watched the coats and approved of his death.',retelling:'Acts 7:57–8:1'},
-      {title:'Scattered',text:'Saul dragged men and women to prison. Take the part of believers who fled and kept telling others about Jesus.',retelling:'Acts 8:1–4'}],()=>{
+    api.story([
+      {scene:'vision',title:'Stephen looked up',text:'Stephen said they had betrayed and murdered the Righteous One. They were furious. Full of the Holy Spirit, he saw Jesus standing at God’s right hand.',retelling:'Acts 7:51–56'},
+      {scene:'coats',title:'Stephen prayed for them',text:'They dragged him outside the city and stoned him. Stephen asked Jesus to receive his spirit. He knelt and prayed that the Lord would forgive them. He died. Saul guarded the coats and approved of his death.',retelling:'Acts 7:57–8:1'},
+      {scene:'road',title:'Scattered',text:'Saul dragged men and women to prison. Take the part of believers who fled and kept telling others about Jesus.',retelling:'Acts 8:1–4'}],()=>{
         l.cast.end();l.scattered=true;
         l.cast=api.storyCast([0x27586b,0x754653,0x8e7136,0x465a39].map((robe,i)=>({name:'Believer '+(i+1),robe,scarf:0xffe6b2})),{allowSwap:true});
+        if(api.canEnterSection())api.enterSection(null,[0,.1,-40],'Outside Jerusalem');
         api.music(true);api.refreshHUD();
       });
   };

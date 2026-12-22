@@ -331,10 +331,10 @@ function crossTableaux(api) {
 if(window.SQJourney&&!LEVEL.excursion){
   LEVEL.liveOpening=true;
   const extra=132;
-  LEVEL.bounds.minZ-=extra;
+  LEVEL.bounds.minZ=-193;
   CROSS.ROCK[1]-=extra;LEVEL.finale.beacon[2]-=extra;
   const shot=LEVEL.readingShot;
-  LEVEL.readingShot=function(api,page){const view=shot(api,page);if(view)view[2]-=extra;return view;};
+  LEVEL.readingShot=function(api,page){if(page.scene==='resting')return [-7,5.35,-182,9,.28];const view=shot(api,page);if(view)view[2]-=extra;return view;};
   const ground=LEVEL.terrain;
   LEVEL.terrain=(x,z)=>ground(x,z)+Math.min(2,Math.max(0,(-z-25)*.049));
   LEVEL.walkFactor=p=>{
@@ -343,15 +343,47 @@ if(window.SQJourney&&!LEVEL.excursion){
     if(p===r.lead||p===r.helper)return r.helper?.66:.47;
     return 1;
   };
-  LEVEL.playHint=()=>CROSS.road?.stage===5?CROSS.road.street.hint():'';
+  LEVEL.playHint=()=>{
+    const r=CROSS.road;
+    if(!r)return '';
+    if(r.stage===5)return r.street.hint();
+    return ['Cross the brook · Join Jesus under the olives','Follow the guards toward the fire',
+      'Go to Peter by the fire','Go toward Pilate · Take the court steps or the road','Action beside Simon’s cross',
+      '',r.watch?'Walk with the women to the garden tomb':'','Jump onto the Bible beyond the garden'][r.stage]||'';
+  };
+  LEVEL.onPlay=api=>{
+    CROSS.road.disciples=api.storyCast(['Disciple','Follower 1','Follower 2','Follower 3'].map((name,i)=>({
+      name,robe:[0x7969a4,0x9f7358,0x537c84,0x674958][i],scarf:0xe1c9a7
+    })),{pose:()=>({expression:'worry'})});
+  };
 
   LEVEL.startMessage='Follow Jesus across the Kidron brook. Jump across the stones.';
   LEVEL.tasks=[
     {id:'watch',label:'Join Jesus among the olives',total:1,icon:'🌙'},
     {id:'trial',label:'Find Peter by the courtyard fire',total:1,icon:'🔥',lockedUntil:'watch'},
-    {id:'carry',label:'As Simon, carry the cross behind Jesus',total:1,icon:'✝',lockedUntil:'trial'}
+    {id:'carry',label:'As Simon, carry the cross behind Jesus',total:1,icon:'✝',lockedUntil:'trial'},
+    {id:'tomb',label:'See where Jesus was buried',total:1,icon:'🌿',lockedUntil:'carry'}
   ];
-  LEVEL.finale.message='Jump onto the Bible together to witness what happened at Golgotha.';
+  // Put the account before the finish. The family can walk to the burial
+  // garden in the women's place. No button or score governs Jesus' death.
+  LEVEL.finale={
+    message:'Jump onto the Bible beyond the garden.',
+    beacon:[7.4,4,-184],
+    inZone:p=>Math.hypot(p.pos.x-7.4,p.pos.z+184)<4.3,
+    onUpdate:(_,t)=>t>.65
+  };
+  const show=LEVEL.storyScene;
+  LEVEL.storyScene=function(api,page){
+    show(api,page);
+    if(!page||page.scene==='resting'){
+      // Camera zones use the extended street coordinates during the live chapter.
+      Object.assign(CROSS.gardenView,{minZ:-192,height:6.6,back:11.65,yaw:0,pull:0,focus:null});
+    }
+    if((!page||page.scene==='resting')&&CROSS.road?.watch){
+      CROSS.burial.visible=true;CROSS.otherCrosses.visible=true;
+      CROSS.horizon.visible=true;CROSS.stone.position.x=CROSS.road.sealed?0:3.2;
+    }
+  };
   const build=LEVEL.build;
   LEVEL.build=function(api){
     build.call(this,api);
@@ -379,6 +411,24 @@ if(window.SQJourney&&!LEVEL.excursion){
       flame.position.set(d*.65,2.52,0);flame.scale.y=1.85;m.add(flame);
       return m;
     });
+    const questioners=[[-4.75,-14.5],[-3,-16.5],[-.45,-16.75]].map(([x,z],i)=>{
+      const m=api.storyPerson([0x997a52,0x734875,0x405772][i],0xcfc593,.99,{register:false,beard:!!i});
+      m.position.set(x,api.terrain(x,z),z);m.rotation.y=Math.atan2(-2-x,-15-z);m.visible=false;api.add(m);return m;
+    });
+    state.paths=[[3,26,.87],[5.4,21.8,1.25],[4.6,17.5,1.5],[2,13.1,.81]].map(([x,z,h])=>{
+      const y=api.terrain(x,z);
+      api.box({x,z,y:y-.42,w:3.3,d:3.4,h:h+.42,color:0x978873,tex:'stone',house:false});
+      const lamp=new T.Mesh(new T.CylinderGeometry(.16,.28,.35,9),api.mat(0xaa7546));
+      lamp.position.set(x+1.12,y+h+.18,z+.84);api.add(lamp);
+      const wick=new T.Mesh(new T.SphereGeometry(.13,7,4),new T.MeshBasicMaterial({color:0xffd894}));
+      wick.position.set(0,.29,0);lamp.add(wick);wick.scale.y=1.75;
+      return {x,z,h:y+h};
+    });
+    // A spectator can cross the two landings to hear about Barabbas.
+    for(const [x,z,h] of [[-5.15,-17.35,.78],[-6.25,-20,1.45]]){
+      api.box({x,z,w:2.65,d:2.55,h,color:0xb49b7a,tex:'stone',house:false});
+    }
+    const prisoner=actor('Barabbas',-5.6,-21,0x885547,0x97754a);prisoner.visible=false;
     const peter=actor('Peter',-2,-15,0x387280,0xe0c898);
     const governor=actor('Pilate',-3.7,-21,0x8b3146,0xe5c77b);
     governor.visible=false;governor.rotation.y=1.12;
@@ -419,6 +469,7 @@ if(window.SQJourney&&!LEVEL.excursion){
     for(const m of [judas,...guards,peter,fire,beam])m.visible=false;
     CROSS.friends.forEach(m=>m.visible=false);
     state.street=crossStreet(api,state,actor);
+    crossWitnesses(api,state,actor);
     const at=(x,z,label,stage,fn)=>api.interact({x,z,r:3,priority:35,label:p=>api.players().some(q=>q!==p&&q.pos.distanceTo(p.pos)>9)?label+' + bring team':label,
       available:()=>state.stage===stage,use(p){
         if(state.stage!==stage)return;
@@ -432,9 +483,11 @@ if(window.SQJourney&&!LEVEL.excursion){
     });
     at(-2,-15,'Join Peter by the fire',2,()=>{
       api.task('trial');
+      questioners.forEach(m=>m.visible=true);
       api.narrate('Peter denied knowing Jesus three times. A rooster crowed. Peter remembered Jesus’ words and wept bitterly.','Luke 22:54–62');
     });
     at(2,-21,'Take up the cross as Simon',4,p=>{
+      prisoner.visible=false;state.disciples.end();
       state.lead=p;
       Object.assign(CROSS.gardenView,{minZ:-171,yaw:.38,height:5.1,back:9.8,focus:null});
       state.street.open();
@@ -465,6 +518,11 @@ if(window.SQJourney&&!LEVEL.excursion){
         api.posePerson(m,{dt,headPitch:.36*slumber,expression:'worry'});
       });
       if(s===0){
+        for(const a of state.paths)if(!a.passed&&ps.some(p=>p.onGround&&Math.abs(p.pos.y-a.h)<.1&&Math.hypot(p.pos.x-a.x,p.pos.z-a.z)<1.8)){
+          a.passed=true;
+          if(a===state.paths[0])api.narrate('After singing a hymn they went out to the Mount of Olives. Jesus told them they would all fall away that night.','Matthew 26:30–31');
+          if(a===state.paths[2])api.narrate('Peter said he would never deny Jesus. Jesus told him he would deny him three times before the rooster crowed.','Matthew 26:33–35');
+        }
         const z=Math.max(-6,Math.min(jesus.position.z,Math.max(front-4,jesus.position.z-dt*9)));
         move(jesus,Math.abs(z-4)<3?Math.cos((z-4)*1.96)*.8:1,z);
         if(Math.abs(z-4)<3)jesus.position.y=api.groundAt(jesus.position.x,z);
@@ -474,20 +532,33 @@ if(window.SQJourney&&!LEVEL.excursion){
         jesus.rotation.y=1.55;api.posePerson(jesus,{dt,headPitch:.35*(1-u),expression:'worry'});
         move(judas,9-7.22*u,-9+3*u);
         guards.forEach((m,i)=>move(m,10-6.7*u,-11+4*u+i*2));
-        if(t>5.5){
+        // Following the guards brings the story forward. A child still at
+        // the olive trees can stay and watch the full approach.
+        if(t>5.5||t>3.05&&front<-10){
           state.stage=2;peter.visible=fire.visible=true;
           api.narrate('Judas betrayed Jesus with a kiss. Jesus stopped the sword and healed the wounded ear. The guards arrested him. Peter followed at a distance.','Matthew 26:48–56 · Luke 22:50–54');
         }
       }else if(s<=4){
         judas.visible=false;
         governor.visible=s>=3;
+        if(s>=3){
+          const spoke=Math.min(2,Math.floor(t/1.13));
+          questioners.forEach((m,i)=>api.posePerson(m,{dt,talking:spoke===i&&s===3,expression:'listen'}));
+          const person=questioners[spoke];
+          peter.rotation.y=Math.atan2(person.position.x+2,person.position.z+15);
+          if(!state.pardon&&ps.some(p=>p.onGround&&p.pos.y>2.74&&Math.hypot(p.pos.x+6.25,p.pos.z+20)<1.78)){
+            state.pardon=true;state.releaseAt=t;prisoner.visible=true;
+            api.narrate('Pilate found no guilt in Jesus. The crowd asked for Barabbas, who had been imprisoned for rebellion and murder. Pilate released him.','Luke 23:13–25');
+          }
+          if(prisoner.visible)move(prisoner,-6.25-Math.min(7,(t-state.releaseAt)*2.45),-20.7);
+        }
         if(governor.visible)api.posePerson(governor,{dt,talking:t>3.6,headPitch:-.06,expression:'worry'});
         const z=Math.max(-22,jesus.position.z-dt*3.5);
         move(jesus,2,z);
         guards.forEach((m,i)=>move(m,i?3.45:.55,z+.45));
         glow.intensity=SQ.state.gentleMotion?1.7:1.76+.16*Math.sin(t*8);
         api.posePerson(peter,{dt,headPitch:s===3?.48:.1,expression:'worry'});
-        if(s===3&&t>5&&z<=-21){
+        if(s===3&&(t>5||t>3.5&&front<-19.4)&&z<=-21){
           state.stage=4;beam.visible=true;
           beam.position.set(2.55,api.terrain(2,-22)+1.29,-22);beam.rotation.x=.48;
           CROSS.horizon.visible=true;
@@ -515,13 +586,19 @@ if(window.SQJourney&&!LEVEL.excursion){
           state.stage=6;state.cast.end();beam.visible=false;
           for(const m of [jesus,...guards])m.visible=false;
           CROSS.friends.forEach(m=>m.visible=true);api.task('carry');
+          state.atHill();
         }
       }
     };
   };
-  LEVEL.update=(api,dt)=>CROSS.road.tick(dt);
+  LEVEL.update=(api,dt)=>{
+    const r=CROSS.road;
+    if(r.stage>=6)return r.observe(dt);
+    r.tick(dt);
+  };
   LEVEL.objective=api=>{
     if(CROSS.road.stage===5)return CROSS.road.street.target();
+    if(CROSS.road.stage>=6)return CROSS.road.sealed?[7.4,5,-184]:[-6,5,-178];
     const [x,z]=[[1,-6],[1,-6],[-2,-15],[-2,-15],[2,-21],[0,-165],[0,-165]][CROSS.road.stage];
     return [x,api.terrain(x,z)+1,z];
   };
@@ -796,4 +873,72 @@ function crossStreet(api,r,actor){
   return {open(){api.refreshHUD();},tick,target,hint,limit,processionLimit:()=>lock()?lock().z+1.54:limit()-5.6,center,locks,done:()=>gate===3+locks.length,
     get gate(){return gate;},get donkey(){return donkey;},get cart(){return cart;},
     finish(){r.helper=null;Object.assign(CROSS.gardenView,{yaw:.12,height:7,back:13});}};
+}
+
+
+// Matthew 27:55–61, John 19:38–42. The women followed and saw the
+// burial. Joseph and Nicodemus care for the body without player input.
+function crossWitnesses(api,r,actor){
+  const T=api.THREE;
+  const joseph=r.joseph=actor('Joseph of Arimathaea',-5,-171,0x5e618b,0xddb268);
+  const nic=actor('Nicodemus',-2.9,-171,0x6d4242,0xead6aa);
+  const wrap=new T.Group(),linen=api.texMat(0xeee3d2,'cloth');
+  for(const [x,w,d] of [[-.77,.28,.3],[.09,.89,.34]]){
+    const cover=new T.Mesh(new T.SphereGeometry(1,14,9),linen);
+    cover.scale.set(w,.27,d);cover.position.x=x;wrap.add(cover);
+  }
+  api.add(wrap);wrap.visible=joseph.visible=nic.visible=false;
+  const tomb=CROSS.burial;tomb.position.set(-7,3.97,-185);
+  const light=new T.PointLight(0xffc591,1.3,8);light.position.set(-7,6,-180);api.add(light);light.visible=false;
+  for(const [x,z,s] of [[-13,-175,1.2],[12,-188,1.15],[12,-178,.9]])crossOlive(api,x,z,s);
+  r.atHill=()=>{
+    CROSS.told=CROSS.gathered=true;
+    LEVEL.hideCheckpoint=true;
+    api.music(false);
+    api.story([
+      {scene:'cross',title:'Golgotha',text:'The soldiers crucified Jesus between two criminals. Jesus asked his Father to forgive those who crucified him. Darkness covered the land.',retelling:'Luke 23:32–34, 44'},
+      {scene:'cross',title:'One criminal turned to Jesus',text:'One mocked him. The other said Jesus had done nothing wrong and asked Jesus to remember him. Jesus promised he would be with him in paradise that day.',retelling:'Luke 23:39–43'},
+      {scene:'cross',title:'Jesus died on the cross',text:'When Jesus therefore had received the vinegar, he said, It is finished: and he bowed his head, and gave up the ghost.',ref:'John 19:30'},
+      {scene:'veil',title:'The curtain tore from top to bottom',text:'The temple curtain tore in two. The earth shook. Jesus, who had never sinned, really died on the cross for our sins.',retelling:'Matthew 27:50–54 · 1 Corinthians 15:3 · Hebrews 4:15'}
+    ],()=>{
+      r.watch=true;
+      if(api.canEnterSection())api.enterSection(null,[0,4.24,-165],'Golgotha');
+      Object.assign(CROSS.gardenView,{minZ:-192,height:6.6,back:11.65,yaw:0,pull:0,focus:null});
+      CROSS.cross.visible=CROSS.otherCrosses.visible=CROSS.horizon.visible=true;
+      tomb.visible=joseph.visible=nic.visible=wrap.visible=light.visible=true;
+      CROSS.stone.position.x=3.2;
+      r.women=api.storyCast(['Mary Magdalene','The other Mary','Woman from Galilee','Another follower'].map((name,i)=>({
+        name,robe:[0x3c6385,0x854536,0x806895,0x467a66][i],scarf:0xdfcba5,look:{beard:false}
+      })),{pose:()=>({headPitch:.18,expression:'worry'}),companion:(i,p)=>i===1?[p.pos.x-1.55,p.pos.z+1.1]:null});
+      api.narrate('Joseph asked Pilate for Jesus’ body. Nicodemus brought spices. The women followed and saw where Jesus was laid.','John 19:38–42 · Luke 23:55');
+    });
+  };
+  r.observe=dt=>{
+    if(!r.watch||r.sealed)return;
+    const ps=api.activePlayers();
+    if(!ps.length)return;
+    // Stop at the doorway until a witness is close enough to see it.
+    const near=ps.some(p=>Math.hypot(p.pos.x+6,p.pos.z+178)<5.3);
+    r.walk=Math.min(1,(r.walk||0)+dt/4.25);
+    const a=r.walk,x=-4.35-2.65*a,z=-169-12.8*a;
+    for(const [i,m] of [joseph,nic].entries()){
+      m.position.set(x+(i?1.39:-1.39),api.terrain(x,z),z);
+      m.rotation.y=Math.PI;
+      api.posePerson(m,{dt,headPitch:.22,expression:'worry',stride:a<1?.61:0,grip:[[-.28,.93,.4],[.28,.93,.4]]});
+    }
+    wrap.position.set(x,api.terrain(x,z)+1.04,z);
+    if(a<1||!near&&r.close===undefined)return;
+    r.close=Math.min(1,(r.close||0)+dt/2.75);
+    const k=r.close;
+    wrap.position.z-=1.5*Math.min(1,k*3);wrap.visible=k<.32;
+    const u=Math.max(0,(k-.32)/.68);
+    CROSS.stone.position.x=3.2*(1-u*u*(3-2*u));CROSS.stone.rotation.y=-CROSS.stone.position.x/1.65;
+    joseph.position.x=x-1.39-u*1.15;nic.position.x=x+1.39+u*1.48;
+    if(k===1){
+      r.sealed=true;r.stage=7;
+      api.story([{scene:'resting',title:'Jesus was buried',text:'Joseph wrapped Jesus’ body in clean linen, laid him in his own new tomb and rolled a great stone over the entrance. Mary Magdalene and the other Mary sat opposite the tomb.',retelling:'Matthew 27:59–61'}],()=>{
+        r.women.end();api.task('tomb');
+      });
+    }
+  };
 }

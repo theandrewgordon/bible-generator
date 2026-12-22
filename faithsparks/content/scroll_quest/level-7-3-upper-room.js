@@ -189,8 +189,10 @@ const LEVEL = {
 
     if(window.SQJourney){
       if(!LEVEL.excursion){
+        LEVEL.procession(api);
         const teacher=ROOM.teacher=api.storyPerson(0xfff8dc,0x903729,1.05,{beard:true,register:false});
-        teacher.position.set(-1.65,ROOM.TOP,-35.5);api.add(teacher);
+        teacher.position.set(-1.65,ROOM.TOP,-35.5);teacher.visible=false;api.add(teacher);
+        LEVEL.friendsAtTable(api);
         ROOM.wash=makeItem('basin');ROOM.wash.visible=false;api.add(ROOM.wash);
         onTable[2].visible=onTable[3].visible=false;
         for(const [kind,x] of [['bread',-1.65],['cup',1.65]]){
@@ -204,9 +206,9 @@ const LEVEL = {
                 ROOM.meal='cup';
                 api.story([{title:'The bread',text:'And he took bread, and gave thanks, and brake it, and gave unto them, saying, This is my body which is given for you: this do in remembrance of me.',ref:'Luke 22:19'}]);
               }else{
-                ROOM.meal='done';ROOM.focus.pull=0;
+                ROOM.meal='signal';
                 api.story([{title:'The cup',text:'Likewise also the cup after supper, saying, This cup is the new testament in my blood, which is shed for you.',ref:'Luke 22:20'}],
-                  ()=>{ROOM.cast?.end();ROOM.cast=null;api.task('supper');});
+                  ()=>api.narrate('Jesus was troubled. One of them would betray him. Peter signaled to the disciple Jesus loved.','John 13:21–24'));
               }
             }});
         }
@@ -218,13 +220,14 @@ const LEVEL = {
           api.toast('Come to the table. Jesus is taking the place of a servant.',3500);
         }});
       api.interact({x:0,z:ROOM.TABLE[1]+1.45,y:ROOM.TOP,r:2.35,label:'Sit at supper',
-        available:()=>api.taskDone('prepare')&&!api.taskDone('lamps'),use(){api.task('lamps');}});
+        available:()=>api.taskDone('prepare')&&!api.taskDone('lamps'),use(){api.task('lamps');if(LEVEL.liveOpening)LEVEL.fieldEvent(api,'lamps');}});
     }
     // --- the man with the water pitcher ---
     const man = person(0x854d0e, 0xf5f5f4, 1, { beard: true });
     const pitcher = new T.Mesh(new T.CylinderGeometry(0.22, 0.3, 0.55, 10), api.mat(0x1d4ed8)); pitcher.position.set(0, 1.9, 0); man.add(pitcher);
     man.position.set(ROOM.path[0][0], api.terrain(ROOM.path[0][0], ROOM.path[0][1]), ROOM.path[0][1]);
     api.add(man);
+    if(ROOM.king)man.visible=false;
     ROOM.guide = { mesh: man, x: ROOM.path[0][0], z: ROOM.path[0][1] };
 
     // --- Golden Scroll challenge course up the side alley ---
@@ -244,29 +247,197 @@ const LEVEL = {
       [8.8, 40.4, 5.8], [-10, -16.5], [-12, -11], [12, -16], [-7, -38, 2.2]]);
   },
 
+  friendsAtTable(api){
+    const r=ROOM;
+    const places=[[-3.12,-39.1],[-4.52,-38.27],[-1.19,-40.4],[.3,-40.6],[1.75,-40.5],[3.25,-39.8],[4.2,-38.35],[4.15,-36.8],[3.42,-35.3],[-4.2,-40.65],[4.58,-40.99]];
+    r.guests=places.map(([x,z],i)=>{
+      const color=[0x468088,0x8b5441,0x92722f,0x507042,0x324d87,0x794971][i%6];
+      const m=i<2?api.storyPerson(color,0xf1d5a1,.96,{beard:!!i,register:false}):api.crowdPerson(i+18,color,0xf0d3a1);
+      m.position.set(x,r.TOP,z);m.rotation.y=Math.atan2(-x,-38-z);m.visible=false;api.add(m);
+      return m;
+    });
+    [r.friend,r.judas]=r.guests;
+    api.interact({x:-2.4,z:-39.85,y:r.TOP,r:2.12,priority:25,label:'Signal to the disciple Jesus loved',
+      available:()=>r.meal==='signal',
+      use(){
+        r.meal='night';r.leftAt=api.time;
+        api.narrate('The disciple asked who it was. Jesus dipped a piece of bread and gave it to Judas Iscariot. Satan entered Judas. He went out into the night.','John 13:25–30');
+        api.darkness(.39);
+      }});
+  },
+  leaving(api,dt){
+    const r=ROOM,t=api.time-r.leftAt,man=r.judas;
+    // Down the real stairs, without leaving the upper room camera.
+    const path=[[-4.52,-38.27],[-4.6,-40.65],[-6.9,-40.4],[-6.9,-36],[-6.9,-32]];
+    const u=Math.max(0,Math.min(3.999,(t-.7)*1.44)),a=path[Math.floor(u)],b=path[Math.ceil(u)||1],k=u%1;
+    const z=a[1]+(b[1]-a[1])*k;
+    man.position.set(a[0]+(b[0]-a[0])*k,u<2?r.TOP:Math.max(0,r.TOP+(Math.min(0,-40-z))*.46),z);
+    man.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+    api.posePerson(man,{dt,stride:t>.7?.81:0,headPitch:.22,expression:'worry'});
+    if(t<3.5)return;
+    man.visible=false;r.meal='done';r.focus.pull=0;r.focus.height=10;r.focus.back=14;
+    r.cast?.end();r.cast=null;api.task('supper');
+    api.narrate('Jesus told them to love one another as he loved them. After singing a hymn they went out to the Mount of Olives.','John 13:34 · Matthew 26:30');
+  },
+  procession(api){
+    const T=api.THREE,r=ROOM;
+    r.entry='colt';
+    // The messengers are not named in the account of the colt. Peter and
+    // John are named later when Jesus sends them to prepare Passover.
+    const actor=(x,z,robe,scarf,beard=true)=>{
+      const m=api.storyPerson(robe,scarf,1,{beard,register:false});
+      m.position.set(x,api.terrain(x,z),z);api.add(m);return m;
+    };
+    const c=r.colt=api.animalMesh('donkey');api.add(c);
+    c.position.set(-7,api.terrain(-7,68),68);c.rotation.y=.9;
+    r.king=actor(1,59,0xfff8dc,0x903729);
+    r.owner=actor(-9.35,67.9,0x547c8b,0xf7cf8c);
+    r.owner.rotation.y=1.25;
+    api.box({x:-11,z:64,w:5,d:4,h:3.4,color:0xeac994});
+    api.box({x:10,z:69,w:5.4,d:6,h:3.2,color:0xd09464});
+    for(const [x,z] of [[-10,77],[8,60],[9,79],[-10,54]])api.tree(x,z,1.16,0x617d51);
+    const tether=r.tether=new T.Mesh(new T.TorusGeometry(.49,.053,7,16),api.texMat(0xe4bf77,'wood'));
+    tether.position.set(-6.95,1.05,68);tether.rotation.x=Math.PI*.5;api.add(tether);
+    r.terraces=[[-2,65,.87],[1.6,63,1.74],[4.4,59,2.5]].map(([x,z,h])=>{
+      api.box({x,z,w:2.9,d:2.9,h,y:0,house:false,color:0xc69963,tex:'stone'});
+      api.leaves([[x,z,h+.83]]);return {x,z,h};
+    });
+    r.procession=[];api.camZone({minX:-6,maxX:6,minZ:40,maxZ:58,height:6.85,back:12.75,yaw:.13});
+    r.palms=[53,47,41].map((z,i)=>{
+      const side=i===1?-1:1,x=side*2.55;
+      api.box({x,z,y:0,w:2.85,d:2.8,h:.72,tex:'stone',house:false,color:0xc3a470});
+      const cloak=new T.Mesh(new T.BoxGeometry(2.4,.08,2.7),api.texMat([0x267e80,0x8c4e9d,0xb43b2c][i],'cloth'));
+      cloak.position.set(0,.13,z);api.add(cloak);cloak.visible=false;
+      const stripe=new T.Mesh(new T.BoxGeometry(2.4,.018,.2),api.mat(0xffd473));
+      stripe.position.set(0,.05,.88);cloak.add(stripe);
+      const disk=new T.Mesh(new T.RingGeometry(.83,1.08,24),api.mat(0xffda55));
+      disk.rotation.x=-Math.PI/2;disk.position.set(x,.75,z);api.add(disk);
+      for(const s of [-1,1]){
+        const m=api.crowdPerson(3*i+(s+1),[0x395f9b,0x853622,0xb59539][i],0xeed4ae);
+        m.position.set(s*4.85,api.terrain(s*4.85,z),z);m.rotation.y=-s*1.2;api.add(m);
+        const palm=new T.Group();
+        palm.position.set(s*3.95,1.1,z+.24);api.add(palm);
+        const stem=new T.Mesh(new T.CylinderGeometry(.027,.036,1.85,5),api.mat(0xbfc64d));
+        stem.position.y=.84;palm.add(stem);
+        for(let k=0;k<5;k++)for(const f of [-1,1]){
+          const blade=new T.Mesh(new T.ConeGeometry(.11,.66-.055*k,4),api.mat(k%2?0x509131:0x75ac46));
+          blade.rotation.z=-f*.86;blade.position.set(f*(.215-.02*k),.66+k*.245,0);palm.add(blade);
+        }
+        r.procession.push({m,palm,s});
+      }
+      return {x,z,cloak,disk};
+    });
+    api.interact({x:-7,z:68,r:2.95,priority:24,label:'Untie the colt',
+      available:()=>r.entry==='colt',
+      use(){
+        r.entry='lead';r.tether.visible=false;
+        api.narrate('The owners asked why they were untying it. The disciples answered, “The Lord hath need of him.”','Luke 19:30–34');
+      }});
+    // A winding high line follows the blue jar. The open street works too.
+    r.channel=[[-2.9,23,1],[-3.3,18.6,1.95],[-3.9,14.15,2.95],[-4.3,9.5,3.25],[-3.25,4.7,2.5],[-.55,.6,1.55],
+      [.8,-3.7,.85],[.9,-8.3,1.66],[.55,-13.1,2.55],[.8,-17.8,3.05],[-1.55,-21.9,2.2],[-3.5,-26,1.35]].map(([x,z,h],i)=>{
+      api.box({x,z,y:h-.35,w:2.94,d:3.24,h:.35,tex:'stone',house:false,color:0x91abb9});
+      api.box({x,z,y:0,w:1.3,d:1.64,h:h-.35,tex:'stone',house:false,color:0xbd9871});
+      const strip=new T.Mesh(new T.BoxGeometry(1.54,.04,3.2),api.mat(i%2?0x2c919d:0x469aba));
+      strip.position.set(x,h+.025,z);api.add(strip);
+      api.leaves([[x,z,h+.98]]);return {x,z,h,strip};
+    });
+  },
   onPlay(api) {
     if (!window.SQJourney || LEVEL.excursion) return;
+    ROOM.cast=api.storyCast(['Disciple 1','Disciple 2','Helper 1','Helper 2'].map((name,i)=>({
+      name,robe:[0x1e3a8a,0x984736,0x587248,0x694b88][i],scarf:0xeee1ca
+    })),{allowSwap:true});
+    api.narrate('Jesus sent two disciples into the village. They would find a young donkey no one had ridden.','Luke 19:29–31');
+  },
+  intoJerusalem(api,dt){
+    const r=ROOM,ps=api.activePlayers(),c=r.colt,k=r.king;
+    const walk=(x,z)=>{
+      const d=Math.hypot(x-c.position.x,z-c.position.z),n=d>.01?Math.min(1,dt*9.5/d):0;
+      if(d>.12)c.rotation.y=Math.atan2(x-c.position.x,z-c.position.z);
+      c.position.x+=(x-c.position.x)*n;c.position.z+=(z-c.position.z)*n;
+      c.position.y=api.terrain(c.position.x,c.position.z);
+      for(const leg of c.children)if(leg.name==='leg'){
+        const a=api.time*13+leg.userData.phase;
+        leg.rotation.x=d>.3?.5*Math.sin(a):0;
+        leg.children[0].rotation.x=d>.3?Math.max(0,Math.cos(a))*.55:0;
+      }
+      return d;
+    };
+    if(!ps.length||r.entry==='colt')return;
+    if(r.entry==='lead'){
+      const lead=ps.reduce((a,b)=>Math.hypot(a.pos.x-1,a.pos.z-59)<Math.hypot(b.pos.x-1,b.pos.z-59)?a:b);
+      const near=Math.hypot(lead.pos.x-1,lead.pos.z-59)<4.4;
+      const d=walk(near?0:lead.pos.x-1.35,near?59:lead.pos.z+1.6);
+      if(near&&d<.65){
+        r.entry='palms';c.rotation.y=Math.PI;
+        api.narrate('They put their cloaks on the colt and set Jesus on it. The crowd praised the King. Jump on the gold stones to spread cloaks along the road.','Luke 19:35–38 · John 12:12–15');
+      }
+      return;
+    }
+    const front=Math.min(...ps.map(p=>p.pos.z));
+    walk(0,Math.max(39,Math.min(c.position.z,front+2.3)));
+    k.position.copy(c.position);k.position.y+=(c.userData.back||1.12)-.14;
+    k.rotation.y=Math.PI;api.posePerson(k,{dt,expression:'listen',headPitch:.1});
+    k.userData.storyActor.feet.forEach(m=>m.visible=false);
+    for(const {m,palm,s} of r.procession)palm.rotation.z=s*(.16+.34*Math.sin(api.time*4+m.position.z));
+    for(const b of r.palms){
+      const jump=ps.some(p=>p.onGround&&Math.abs(p.pos.y-.72)<.14&&Math.hypot(p.pos.x-b.x,p.pos.z-b.z)<1.63);
+      if(jump&&!b.hit){
+        b.hit=true;b.disk.visible=false;api.sfx('chime');
+        if(r.palms.every(t=>t.hit))api.teamDiscovery('palm-street','Three cloaks');
+      }
+      if(jump||c.position.z<b.z+.85)b.cloak.visible=true;
+    }
+    if(front>39.7||c.position.z>39.6||!api.canEnterSection())return;
+    r.entry=null;
+    for(const {m,palm} of r.procession)m.visible=palm.visible=false;
+    r.palms.forEach(b=>b.disk.visible=false);
+    c.visible=false;k.visible=false;r.guide.mesh.visible=true;
+    api.task('gate');
+    LEVEL.preparation(api);
+    api.story([{title:'The King wept over Jerusalem',text:'Jesus saw the city and wept over it. Its enemies would destroy it. Later, he sent Peter and John to get the Passover meal ready. They would meet a man carrying water.',retelling:'Luke 19:41–44 · Luke 22:7–13'}]);
+  },
+  preparation(api){
     ROOM.cast = api.storyCast(['Peter','John','Game helper 1','Game helper 2'].map((name,i) => ({
       name, robe:[0x1e3a8a,0x984736,0x587248,0x694b88][i], scarf:0xeee1ca, look:{beard:i===0}
     })), {allowSwap:true});
   },
   fieldEvent(api,when){
     if(!ROOM.teacher||when!=='lamps')return false;
-    ROOM.meal='basin';ROOM.knelt=api.time;
+    LEVEL.hideCheckpoint=true;ROOM.meal='basin';ROOM.knelt=api.time;
+    const count=12-api.activePlayers().length;
+    ROOM.guests.forEach((m,i)=>{m.visible=i<count;});
+    ROOM.teacher.visible=true;
     ROOM.focus=api.camZone({minX:-5,maxX:5,minZ:-42,maxZ:-33,focus:[0,4.4,-37],height:6,back:9,pull:.83});
     ROOM.wash.visible=true;ROOM.wash.position.set(-.85,ROOM.TOP+.16,-36);
     api.toast('Jesus took a towel and began to wash the disciples’ feet.',3500);
     return true;
   },
   playHint(){
-    return ({basin:'Watch Jesus serve.',bread:'Action by the bread on the left.',cup:'Action by the cup on the right.'})[ROOM.meal]||'';
+    if(ROOM.entry)return ({colt:'Action by the colt on the left',lead:'Lead the colt to Jesus by the steps',palms:'Go to the gate · Jump on the three gold stones to spread cloaks'})[ROOM.entry];
+    if(ROOM.king&&!ROOM.arrived)return 'Follow the water jar · Street or blue ledges';
+    return ({basin:'Watch Jesus serve.',bread:'Action by the bread on the left.',cup:'Action by the cup on the right.',signal:'Go around the table · Signal with Action',night:'Judas leaves the room.'})[ROOM.meal]||'';
   },
   update(api, dt) {
+    if(ROOM.entry)return LEVEL.intoJerusalem(api,dt);
+    if(ROOM.channel&&!ROOM.arrived){
+      for(const b of ROOM.channel)if(!b.lit&&api.near(b.x,b.z,1.8).some(p=>p.onGround&&Math.abs(p.pos.y-b.h)<.1)){
+        b.lit=true;b.strip.material=api.mat(0x78dbb6);
+        if(ROOM.channel.every(t=>t.lit))api.teamDiscovery('jar-path','Twelve blue ledges');
+      }
+    }
     if(ROOM.teacher){
+      if(ROOM.meal==='night')LEVEL.leaving(api,dt);
+      if(ROOM.meal){
+        api.posePerson(ROOM.friend,{dt,expression:'worry',headPitch:ROOM.meal==='night'?.34:.05});
+        if(ROOM.meal!=='night')api.posePerson(ROOM.judas,{dt,expression:'listen'});
+      }
       const m=ROOM.teacher,kneel=ROOM.meal==='basin';
       const a=m.userData.storyActor;
       const stand=ROOM.knelt===undefined?0:Math.min(1,Math.max(0,(api.time-ROOM.knelt-3.4)*1.6));
       m.position.x=-1.65-1.58*stand;
+      m.position.z=-35.5-1.5*stand;
       m.rotation.y=2.15-.97*stand;
       api.posePerson(m,{dt,expression:'listen',headPitch:kneel?.5:0,talking:!!ROOM.meal&&!kneel});
       a.rig.position.y=kneel?-.33:0;
@@ -275,7 +446,7 @@ const LEVEL = {
         a.arms.forEach(arm=>arm.rotation.x=-.8);
         if(api.time-ROOM.knelt>3.4){
           ROOM.meal='bread';
-          api.story([{title:'A servant’s work',text:'Peter objected. Jesus told him that unless he washed him, Peter had no part with him. Jesus set an example of serving one another.',retelling:'John 13:6–15'}]);
+          api.story([{title:'A servant’s work',text:'Peter would never let Jesus wash his feet! Jesus said Peter could have no part with him unless he did. Then Peter asked him to wash his hands and head too. Jesus set an example of serving one another.',retelling:'John 13:6–15'}]);
         }
       }
       for(const kind of ['bread','cup'])ROOM[kind].position.y=ROOM.TOP+.77+(ROOM.meal===kind?.32+.06*Math.sin(api.time*3):0);
@@ -284,12 +455,13 @@ const LEVEL = {
     ROOM.items.forEach((it) => { if (it.got && !it.slot.visible && api.activePlayers().some(inUpperRoom)) { it.slot.visible = true; api.puff(it.slot.position.x, it.slot.position.y, it.slot.position.z, 0xfde68a, 6); } });
     const G = ROOM.guide;
     if (!ROOM.arrived) {
-      const near = api.activePlayers().some((p) => Math.hypot(p.pos.x - G.x, p.pos.z - G.z) < 7);
+      const near = api.activePlayers().some((p) => Math.hypot(p.pos.x - G.x, p.pos.z - G.z) < (ROOM.king?10:7));
       const tgt = ROOM.path[Math.min(ROOM.seg + 1, ROOM.path.length - 1)];
       const dx = tgt[0] - G.x, dz = tgt[1] - G.z, d = Math.hypot(dx, dz);
       if (near && d > 0.05) {
         // The guide keeps pace with a running party but still waits at bends.
-        const pace=ROOM.teacher&&api.activePlayers().some(p=>Math.hypot(p.pos.x-G.x,p.pos.z-G.z)<3.5)?6.4:3.4;
+        const ahead=api.activePlayers().some(p=>p.pos.z<=G.z+1.5&&Math.hypot(p.pos.x-G.x,p.pos.z-G.z)<10);
+        const pace=ROOM.king?(ahead?9.3:6):3.4;
         const step = Math.min(d, pace * dt);
         G.x += dx / d * step; G.z += dz / d * step;
         G.mesh.rotation.y = Math.atan2(dx, dz);
@@ -302,6 +474,7 @@ const LEVEL = {
       if (ROOM.seg >= ROOM.path.length - 2 && d <= 0.05 && near && (!ROOM.teacher||G.z<=-31.5)) {
         ROOM.arrived = true;
         G.mesh.visible = false;
+        if(ROOM.teacher)ROOM.teacher.visible=true;
         api.task('follow');
         api.activePlayers().forEach((p) => api.servant(p, 3));
         api.sfx('door');
@@ -314,9 +487,12 @@ const LEVEL = {
     const ps = api.activePlayers();
     if (!ps.length) return null;
     const G = ROOM.guide;
+    if(ROOM.entry)return ({colt:[-7,2,68],lead:[1,2,59],palms:[0,2,38]})[ROOM.entry];
     if (!ROOM.arrived) return [G.x, api.terrain(G.x, G.z) + 2.6, G.z];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     if(window.SQJourney){
+      if(ROOM.meal==='signal')return [-2.4,ROOM.TOP+1.5,-39.5];
+      if(ROOM.meal==='night'||ROOM.meal==='done')return null;
       if(ROOM.meal==='bread'||ROOM.meal==='cup')return [ROOM[ROOM.meal].position.x,ROOM.TOP+1.5,-38];
       if(!ps.some(inUpperRoom))return [-6.9,2,-36];
       return api.taskDone('prepare')?[0,ROOM.TOP+1,ROOM.TABLE[1]+1.45]:[-3.9,ROOM.TOP+1,-36];
@@ -349,4 +525,9 @@ const LEVEL = {
   }
 };
 
-if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion)LEVEL.tasks.push({id:'supper',label:'Remember the bread and the cup',icon:'🍞',total:1,lockedUntil:'lamps'});
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.liveOpening=true;delete LEVEL.approach;LEVEL.spawn=[0,78];LEVEL.bounds.maxZ=84;
+  LEVEL.tasks[0].lockedUntil='gate';
+  LEVEL.tasks.unshift({id:'gate',label:'Bring the colt and go to Jerusalem',icon:'🌿',total:1});
+  LEVEL.tasks.push({id:'supper',label:'Share the meal and hear the warning',icon:'🍞',total:1,lockedUntil:'lamps'});
+}

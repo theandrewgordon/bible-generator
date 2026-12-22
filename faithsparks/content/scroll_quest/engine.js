@@ -125,7 +125,7 @@
       sun.color.lerp(new THREE.Color(grade[0]),.62);sky.color.lerp(new THREE.Color(grade[1]),.6);
       sky.groundColor.lerp(new THREE.Color(grade[2]),.42);
     }
-    S.daylight={preset,axis,right,up,sky,fill,clock:{value:0},amount:{value:preset.shade},
+    S.daylight={preset,axis,right,up,sky,fill,clock:{value:0},dawn:{value:0},amount:{value:preset.shade},
       edge:{value:new THREE.Color(preset.edge)},strength:{value:1}};
     S.scene.add(sky,fill);
   }
@@ -1081,7 +1081,7 @@
       '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll. Jump during a roll, then jump as you land twice for a high third leap. Trick in the air pounds down. Pound together to stop a charging animal for a moment. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net. With a shield, brace to spring each friend up once. With sandals, aim and press Jump again in the air to dash. Stand beside a friend and cheer for a high five. While riding, use Trick to gallop. Follow close behind to gallop together.<br>Solve supply-cache clues for equipment: one copy per player. Jump onto any Bible page. Your first landing counts. The team has 15 seconds to follow. '+
       (scoreFor(L)&&!L.practice&&L.id!=='7-5'?'<br><b>Build the band.</b> Jump together side by side or chain jumps after a roll. Each new part plays for eight beats.<br>':'')+
       (L.boardHelp?L.boardHelp+' ':L.overheadView?'Fly along paths and jump over swarms. ':L.sideView?'The camera follows the scroll. Move left and right, then jump to bounce on the ink. ':'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. ')+
-      'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</details>' +
+      'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back reads the current line or reopens the last story.</details>' +
       '<div class="sq-tag" style="text-transform:none;letter-spacing:0;margin:8px 0">Adventure: 2 hearts, 5 shared lives + 1 per teammate. Hits use up equipment; pits cost a life. Checkpoints restore hearts. Practice gives unlimited retries.</div>'+
       '<button class="sq-big" data-act="challenge" '+(L.practice?'disabled':'')+'>'+(L.practice||setting('challenge')==='practice'?'🌱 Practice: unlimited retries':'♥ Adventure: hearts and shared lives')+'</button><br>'+
       '<div class="sq-launch"><button class="sq-big" data-act="start">▶ Start (Space / Start)</button> <button class="sq-big" data-act="menu">'+menuLabel(L,'Menu')+'</button></div></div>';
@@ -4146,6 +4146,7 @@
   }
   function inShape(s, x, z) {
     if (s.r !== undefined) return Math.hypot(x - s.x, z - s.z) <= s.r;
+    if(s.oval)return ((x-s.x)*2/s.w)**2+((z-s.z)*2/s.d)**2<=1;
     return Math.abs(x - s.x) <= s.w / 2 && Math.abs(z - s.z) <= s.d / 2;
   }
 
@@ -5253,7 +5254,9 @@
     head.position.fromArray(rest).applyQuaternion(neck.quaternion).add(neck.position);
   }
   function animalMesh(kind, opts) {
-    const a = kind==='horse'&&opts?.flowers?
+    const a = kind==='horse'&&opts?.coat?
+      {...ANIMALS.horse,body:opts.coat[0],head:opts.coat[0],legs:opts.coat[1],mane:opts.coat[2]}:
+      kind==='horse'&&opts?.flowers?
       {...ANIMALS.horse,body:0xd89741,head:0xe2a54e,mane:0xffedc3,legs:0xfff3dc}:ANIMALS[kind] || ANIMALS.sheep;
     const s = a.s;
     const g = new THREE.Group();
@@ -5354,7 +5357,7 @@
     }
     skull.computeVertexNormals();M(skull,headM,0,0,0,head);
 
-    const muzC = { sheep: 0x3f3936, lamb: 0xf6dfd6, goat: 0xe9ddca, lion: 0xf3c787, bear: 0xb98a5c, deer: 0xe6cfae, rabbit: 0xe9e3dd, cow: 0xf2b8b0, donkey: 0xece6df, horse: 0x7a4a2a, ox: 0xe8c9a8, camel: 0xe9cfa0 }[kind] || a.head;
+    const muzC = { sheep: 0x3f3936, lamb: 0xf6dfd6, goat: 0xe9ddca, lion: 0xf3c787, bear: 0xb98a5c, deer: 0xe6cfae, rabbit: 0xe9e3dd, cow: 0xf2b8b0, donkey: 0xece6df, horse: opts?.coat?.[1]??0x7a4a2a, ox: 0xe8c9a8, camel: 0xe9cfa0 }[kind] || a.head;
     const longFace = kind === 'horse' || kind === 'donkey' || kind === 'camel';
     const muz = M(sph(hr * 0.62, 18, 12), charMat(muzC), 0, -hr * 0.35, hr * (longFace ? 0.85 : 0.68), head); muz.scale.set(1.15, 0.8, kind === 'cow' || kind === 'ox' ? 1.05 : longFace ? 1.35 : 0.85);
     if(longFace||kind==='cow'||kind==='ox')for(const sd of [-1,1]){
@@ -5710,11 +5713,11 @@
       David:[0x855032,0x773a21,0xd99b45],Peter:[0x234c63,0x57301d,0xeac082],
       Paul:[0x522e67,0x867364,0xe2b86a],Ruth:[0x9a4635,0x47272a,0xffcb72],
       Joseph:[0x207379,0x452421,0xefba50],Mary:[0x255897,0x382329,0xebcb88],
-      Daniel:[0x2c5479,0x37222a,0xf0bc48],Abraham:[0x884730,0xd4c2a8,0xd5a875]
+      Rahab:[0x972934,0x40211a,0xe7b958],Daniel:[0x2c5479,0x37222a,0xf0bc48],Abraham:[0x884730,0xd4c2a8,0xd5a875]
     };
     if(!Object.hasOwn(wardrobe,id))return;
     const key=id+(customCrown?'-court':'');
-    const [dye,hair,trim]=wardrobe[id],lady=['Esther','Ruth','Mary','Eve','Miriam'].includes(id);
+    const [dye,hair,trim]=wardrobe[id],lady=['Esther','Ruth','Mary','Eve','Miriam','Rahab'].includes(id);
     if(!chapterWardrobe.has(key)){
       const headdress=castPiece('head-'+id,({grid,oval,sweep})=>{
         if(['Moses','John','Abraham','Paul','Peter','Daniel'].includes(id)){
@@ -5732,7 +5735,7 @@
             return [sign*r*Math.sin(a),.43-v*(id==='Ruth'?.61:.51),r*Math.cos(a),u===0||v===1?trim:dye];
           });
         }
-        if(id==='Esther'||id==='Miriam'||id==='Ruth'){
+        if(id==='Esther'||id==='Miriam'||id==='Ruth'||id==='Rahab'){
           for(const sign of [-1,1])for(let k=0;k<6;k++){
             oval(k===5?trim:hair,sign*(.294+.018*Math.sin(k*2)),.325-.086*k,.16-.022*k,.056,.076,.064,k*.23,6);
           }
@@ -6022,7 +6025,9 @@
     a.body.rotation.x=options.lean||0;
     if(options.place){
       const [x,z,yaw]=options.place;
-      g.position.set(x,api.terrain(x,z),z);g.rotation.y=yaw;
+      // A restored quaternion can express a backward turn with X=Z=π.
+      // Set the whole upright pose or the next page mirrors the new yaw.
+      g.position.set(x,api.terrain(x,z),z);g.rotation.set(0,yaw,0);
     }
   }
   function releasePoses(st){
@@ -6175,6 +6180,28 @@
       return new THREE.Mesh(g,m);
     },
     // Shared materials and routes for John's visions. All walkable geometry uses the ordinary platform solver.
+    // John witnesses the visions. Co-op readers share his route; none
+    // of the players takes the place of the Lamb or the enthroned judge.
+    visionReaders(){
+      return api.storyCast(['John','Reader 1','Reader 2','Reader 3'].map((name,i)=>({
+        name,robe:[0x426992,0x874e42,0x418175,0x74408b][i],scarf:0xffefda,
+        look:i?{beard:false}:{age:'elder',beard:true}
+      })),{allowSwap:true});
+    },
+    visionRider(coat,robe,scarf){
+      const group=new THREE.Group(),horse=animalMesh('horse',{coat});
+      const rider=storyPersonMesh(robe,scarf,1.05,{register:false,beard:true});
+      rider.position.set(0,horse.userData.back-.21,-.14);
+      poseStoryPerson(rider,{grip:[[-.38,.82,.52],[.39,.82,.51]],expression:'listen'});
+      const legs=horse.children.filter(c=>c.name==='leg');
+      group.add(horse,rider);
+      return {group,horse,rider,pace(t){
+        const phase=S.gentleMotion?0:t*9;
+        for(const leg of legs)leg.rotation.x=Math.sin(phase+Math.sign(leg.position.z)*1.48+Math.sign(leg.position.x)*.7)*(S.gentleMotion?0:.55);
+        const rise=Math.abs(Math.sin(phase))*.083;
+        horse.position.y=rise;rider.position.y=horse.userData.back-.21+rise*.88;
+      }};
+    },
     visionCourt(stone,trim,side){
       const T=THREE, gold=0xf4bb4d;
       const add=(shape,color,x,y,z)=>{
@@ -6205,7 +6232,7 @@
         }
         for(let k=0;k<3;k++)disk(dir*(5+k*2),.07,-39-k,.8,.14,stone);
       }
-      arch(0,-42,8,5.5);
+      arch(0,-44.6,9,8.5); // Frame the finish from behind, clear of the page scores.
       // Two optional ledges and a hidden low path. Nothing here gates the reading.
       for(const [x,z] of [[-12*side,36],[12*side,-22]]){
         step(x,z+3,.9);step(x,z,1.85);
@@ -6322,7 +6349,7 @@
       if (houseLike(o)) (S.houseBoxes = S.houseBoxes || []).push({ o, mesh, platform });
       if (o.h >= 1.2 && !o.truth && !o.lie && !o.hidden && o.solid !== false && o.ao !== false && Math.min(o.w, o.d) >= 0.6 && Math.abs(y - terrain(o.x, o.z)) < 0.4)
         (S.groundBoxes = S.groundBoxes || []).push({ o, mesh, y });
-      if (o.h > 2.5 && !o.truth && !o.lie)                // tall walls and houses fade when they hide a player
+      if (o.h > 2.5 && !o.truth && !o.lie && o.fade !== false) // walls may fade, the deck under a player must stay solid
         S.fadeables.push({ obj: mesh, x: o.x, y: y + Math.min(o.h, 6) / 2, z: o.z, r: Math.min(4, Math.max(o.w, o.d) * 0.55), a: 1 });
       if (o.truth && platform) { platform.on = false; S.truthBoxes.push(h); }
       if (o.lie) S.lieBoxes.push(h);                      // looks solid, isn't; the Belt of Truth shows it
@@ -6411,6 +6438,30 @@
     /** Darkness over the land (Exodus 10:22): 0 = the level's own light, 1 = very dark. Changes smoothly; every
      *  player carries a small lamp while it is dark. Place your own lamps (THREE.PointLight) to light a path. */
     darkness(k) { S.darkTarget = Math.max(0, Math.min(1, k)); },
+
+    // A chapter may move from night to morning while the family is playing.
+    // Reuse the key, sky and fill lights, including the single shadow map.
+    daybreak(k) {
+      const d=S.daylight;
+      if(!d||!S.sun||!S.timeCfg)return;
+      k=Math.min(1,Math.max(0,k));
+      if(!d.morning){
+        d.morning={
+          key:S.sun.color.clone(),hemi:d.sky.color.clone(),ground:d.sky.groundColor.clone(),
+          edge:d.edge.value.clone(),bg:S.scene.background.clone(),fog:S.scene.fog?.color.clone(),
+          skyI:d.sky.intensity,sunI:S.sun.intensity,warm:new THREE.Color(0xffd08a),base:new THREE.Color(0xbc9469),
+          north:new THREE.Color(0xb9d5fb),horizon:new THREE.Color(0xffdaaa)
+        };
+      }
+      const a=d.morning;
+      S.sun.color.copy(a.key).lerp(a.warm,k);S.sun.intensity=a.sunI+(.95-a.sunI)*k;
+      d.sky.color.copy(a.hemi).lerp(a.north,k);d.sky.intensity=a.skyI+(.79-a.skyI)*k;
+      d.sky.groundColor.copy(a.ground).lerp(a.base,k);d.edge.value.copy(a.edge).lerp(a.warm,k);
+      S.scene.background.copy(a.bg).lerp(a.horizon,k);
+      if(a.fog)S.scene.fog.color.copy(a.fog).lerp(a.horizon,k);
+      if(S.stars)S.stars.visible=k<.4;
+      d.dawn.value=k;
+    },
     hail(o) { const h = Object.assign({ on: true, every: 0.35, near: 0.7, t: 0, stones: [] }, o); (S.hails = S.hails || []).push(h); return h; },
 
     /** Music on/off (e.g. api.music(false) for a quiet, solemn moment). */
@@ -6705,6 +6756,13 @@
         if(p.bubble)p.bubble.to=host;
       }
     },
+    // Optional feats use the same family collection as house scrolls.
+    // They persist only on completion and never change story requirements.
+    teamDiscovery(id,name) {
+      const found=S.fieldPlay?.collect;
+      if(!found||found.some(f=>f.id===id))return false;
+      found.push({id,name});return true;
+    },
     interact(o) {
       const it = Object.assign({ r: 2.5, vRange: 3, alive: true }, o);
       if (it.y === undefined) it.y = groundAt(it.x, it.z);
@@ -6836,7 +6894,8 @@
     mud(shape) {
       S.muds.push(shape);
       // the mud mesh hugs the ground so it works on slopes
-      const geo = shape.r !== undefined ? new THREE.CircleGeometry(shape.r, 24, 0, Math.PI * 2)
+      const geo = shape.oval ? new THREE.RingGeometry(0,1,32,8).scale(shape.w/2,shape.d/2,1)
+        : shape.r !== undefined ? new THREE.CircleGeometry(shape.r, 24, 0, Math.PI * 2)
         : new THREE.PlaneGeometry(shape.w, shape.d, Math.ceil(shape.w / 1.5), Math.ceil(shape.d / 1.5));
       geo.rotateX(-Math.PI / 2);
       const pa = geo.attributes.position;
@@ -8727,7 +8786,7 @@
       p.callT -= dt;
       const k = 1 - p.callT / 0.6;
       p.callRing.position.set(p.pos.x, p.pos.y + 0.1, p.pos.z);
-      p.callRing.scale.setScalar(1 + k * p.role.callRadius * 0.9);
+      p.callRing.scale.setScalar(1 + k * (p.calledRadius||p.role.callRadius) * 0.9);
       p.callRing.material.opacity = (1 - k) * 0.7;
     } else p.callRing.material.opacity = 0;
 
@@ -8837,7 +8896,8 @@
     let speed = p.role.speed*(S.level.walkFactor?.(p)??1);
     if (p.armor.sandals) speed *= 1.2;
     let inMud = false;
-    for (const m of S.muds) if (inShape(m, p.pos.x, p.pos.z)) inMud = true;
+    for (const m of S.muds) if (inShape(m, p.pos.x, p.pos.z) &&
+      (!m.groundOnly || (p.onGround && p.pos.y < terrain(p.pos.x,p.pos.z)+.18))) inMud = true;
     if (inMud && !p.armor.sandals) speed *= 0.55;
     if (dragging) speed *= 0.5;
     if (p.carrying) speed *= 0.8;
@@ -9233,6 +9293,11 @@
     return S.players.find((q) => q !== p && q.joined && !q.bubble && !q.carriedBy && !q.carrying && !q.holding &&
       Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 1.6 && Math.abs(q.pos.y - p.pos.y) < 1);
   }
+  function callReach(p,f){
+    // A child playing a shepherd gets the same call range regardless of
+    // which traveler they chose at the menu. Only the story's sheep qualify.
+    return S.level.storyShepherd?.(p,f)?14:p.role.callRadius;
+  }
   function canLead(p,f){
     return p.role.id==='shepherd'||!Object.hasOwn(ANIMALS,f.kind)||!!S.level.storyShepherd?.(p,f);
   }
@@ -9242,15 +9307,16 @@
       'Switch to Shepherd with '+(touchPrompt(p)?'Role':p.device==='kb1'?'Tab':p.device==='kb2'?'[ or ]':'LB / RB')+' to call animals.';
   }
   function callAnimals(p) {
-    p.callT = 0.6;
+    p.callT = 0.6;p.calledRadius=p.role.callRadius;
     let n = 0, kind = null;
     let refused = null;
     for (const f of S.followers) {
       if (f.state !== 'idle' || f.call === false) continue;
-      if (Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) <= p.role.callRadius) {
+      if (Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) <= callReach(p,f)) {
         if(!canLead(p,f)){refused=refused||shepherdHelp(p);continue;}
         const c = f.callable ? f.callable(p) : true;
         if (c !== true) { refused = c; continue; }
+        p.calledRadius=Math.max(p.calledRadius,callReach(p,f));
         f.state = 'follow'; f.leader = p; n++; kind = f.kind; f.joyT = S.time;   // a happy hop
       }
     }
@@ -9268,7 +9334,7 @@
   }
   // Resolve each action once for both its prompt and its button. Compact devices keep contextual ACTION.
   function animalAction(p) {
-    const nearby=S.followers.filter(ff=>ff.state==='idle'&&ff.call!==false&&Math.hypot(ff.pos.x-p.pos.x,ff.pos.z-p.pos.z)<=p.role.callRadius);
+    const nearby=S.followers.filter(ff=>ff.state==='idle'&&ff.call!==false&&Math.hypot(ff.pos.x-p.pos.x,ff.pos.z-p.pos.z)<=callReach(p,ff));
     const inCall=nearby.filter(f=>canLead(p,f));
     if(nearby.length&&!inCall.length){
       const f=nearby[0],hint=shepherdHelp(p);
@@ -10343,6 +10409,7 @@
     b.lights.forEach(([l, i0]) => { l.intensity = i0 * (1 - k * (l.isHemisphereLight || l.isAmbientLight ? 0.8 : 0.92)); });
     if (b.exp !== undefined && S.renderer) S.renderer.toneMappingExposure = b.exp * (1 - k * 0.25);
     S.scene.background.copy(b.bg).lerp(night, k);
+    if(S.skyDome)S.skyDome.material.color.setRGB(1-.98*k,1-.97*k,1-.78*k);
     if (S.scene.fog) { S.scene.fog.color.copy(b.fog).lerp(night, k); S.scene.fog.far = b.far * (1 - k * 0.6); }
     S.players.forEach((p) => {                                           // a small lamp each (Exodus 10:23: Israel had light)
       let l = p.mesh.getObjectByName('darkLamp');
@@ -11373,10 +11440,10 @@
           }
           leaves(d*2.55,0,z,.68,false);
         }
-        for(let i=0;i<5;i++)portal((5.8+i*6.15)*d,0,-44,9+rand()*5,3);
+        for(let i=0;i<5;i++)portal((5.8+i*6.15)*d,0,B.minZ-2,9+rand()*5,3);
         for(let i=0;i<9;i++){
           const x=(5+i*2.8)*d,h=12+rand()*11;
-          shaft(x,-2,-51,2,h,stone,1.6);shaft(x,h-2,-51,1.65,3.5,gold,.06);
+          shaft(x,-2,B.minZ-9,2,h,stone,1.6);shaft(x,h-2,B.minZ-9,1.65,3.5,gold,.06);
         }
         flecks(3*d,0,-32,9,10,0xfff4bc,40);
       }
@@ -11616,7 +11683,7 @@
           }
         }
         for(let k=0;k<2;k++){
-          const n=k?9:6,z=k?-32:-5;
+          const n=k?9:6,z=k?(L.valley?-64:-32):-5;
           for(let j=0;j<n;j++){
             const x=d*(5+j*1.55),Z=z-.13*j,y=terrain(x,Z)+(k?1:0);
             if(k){
@@ -12493,6 +12560,8 @@
           const z=startZ-(j===0?1.8:j===1?10:21)-(d>0?1.4:0);
           let x=startX+d*(8.36+j*1.5);
           if(L.id==='8-10'&&d<0&&j===1)x=-17.4;
+          // The first east bend carries the horses, riders and camera.
+          if(L.id==='8-3'&&d>0&&j===2)x=16.5;
           if(A?.inPit(z)||(!seaDeck&&Math.abs(x)>Math.max(Math.abs(B.minX),B.maxX)+3))continue;
           if(seaDeck){
             // Ship levels animate their own water, independently of flooded terrain.
@@ -14382,7 +14451,7 @@
     if(S.checkpointFlag){
       const mark=S.checkpointFlag.position;
       const near=r=>S.players.some(p=>p.joined&&Math.hypot(p.pos.x-mark.x,p.pos.z-mark.z)<r);
-      S.checkpointFlag.visible=S.phase!=='celebrate'&&!near(1.88);
+      S.checkpointFlag.visible=S.phase!=='celebrate'&&!S.level.hideCheckpoint&&!near(1.88);
       if(S.checkpointSign)S.checkpointSign.visible=S.phase==='play'&&!near(5.8);
     }
     S.players.forEach((p) => {
@@ -14752,7 +14821,8 @@
       (E.verse ? '<div class="sq-h" style="font-size:22px">“' + esc(E.verse.text) + '”</div><div class="sq-r">— ' + esc(E.verse.ref) + ' (KJV)</div>' : '') +
       (E.message ? '<div class="sq-v">' + esc(E.message) + '</div>' : '') + bibleConnectionHTML(L.bibleConnection) +
       (L.excursion?SQ.outing.finish(L):nextIsland(L)) +
-      (L.stepRecorded?'<div class="sq-v">'+(L.arcadeStep<5?'Next challenge · Stage '+(L.arcadeStep+1)+' of 5':'All five stages mastered!')+'</div>':'') +
+      (L.stepRecorded?'<div class="sq-v">'+(L.arcadeStep<5?'Try stage '+(L.arcadeStep+1)+' of 5':'All five stages mastered!')+'</div>':'') +
+      (L.arcadeStep?outingHighlight(L)+replayCourses(L):'') +
       (L.id==='1-5'&&window.SQ_BUILD?.edition!=='demo'&&!loadProgress().arcade?.scroll?.found?
         '<div class="sq-v">Ask around camp if you want a clue about hidden games.</div>':'')+
       (S.fieldPlay?.hunt?.entered?'<button class="sq-big" data-act="arcade">Visit the Secret Arcade</button>':'')+
@@ -14766,7 +14836,7 @@
       (!L.practice&&!L.solemn&&window.SQ_BUILD?.edition!=='demo'&&loadProgress().levels[L.id]?.done?'<button class="sq-big" data-act="trail">Explore the secret trail</button>':'')+
       (L.practice?'</div>':'')+
       (S.storyRoute?'<button class="sq-big" data-act="explore">Explore in 3D · Find the scrolls</button>':'')+
-      '<div class="sq-result-controls"><button class="sq-big" data-act="next">'+nextText(L)+'</button><button class="sq-big" data-act="again">'+(L.key==='chariot'?'Race latest course':L.outing?.chapters?'Play latest stage':'Play again')+'</button><button class="sq-big" data-act="menu">Menu</button></div></div>';
+      '<div class="sq-result-controls"><button class="sq-big" data-act="next">'+nextText(L)+'</button><button class="sq-big" data-act="again">'+(L.key==='chariot'?'Race latest course':L.arcadeStep?'Play latest stage':'Play again')+'</button><button class="sq-big" data-act="menu">Menu</button></div></div>';
     UI.results.classList.remove('hidden');
     quizState = { q: 0, o: 0, answered: {}, reading:true };
     if(L.practice)UI.results.querySelector(L.nightResult?'[data-act="next"]':'[data-act="again"]').classList.add('sq-focus');
@@ -14774,7 +14844,7 @@
     UI.results.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if(b.dataset.act==='circuit'&&L.excursion==='secret'&&['chariot','locust','scroll','seedburst'].includes(L.key)){
+      if(b.dataset.act==='circuit'&&L.arcadeStep){
         const track=Number(b.dataset.track);
         if(Number.isInteger(track)&&track>=1&&track<=arcadeCourseCount(loadProgress(),L.key)){
           const url=new URL(location.href);url.searchParams.set(L.key==='chariot'?'circuit':'stage',String(track));
@@ -14789,7 +14859,7 @@
       if (b.classList.contains('sq-opt')) answerQuiz(+b.getAttribute('data-q'), +b.getAttribute('data-o'));
       else if (b.getAttribute('data-act') === 'again') {
         saveSetup(true);
-        if(L.key==='chariot'||L.outing?.chapters){const url=new URL(location.href);url.searchParams.delete(L.key==='chariot'?'circuit':'stage');leave(url.href);}
+        if(L.arcadeStep){const url=new URL(location.href);url.searchParams.delete(L.key==='chariot'?'circuit':'stage');leave(url.href);}
         else leave();
       }
       else if (b.getAttribute('data-act') === 'next') goNext();
@@ -15694,10 +15764,25 @@
     const n=save.arcadeSteps?.[key];
     return Number.isInteger(n)?Math.min(5,Math.max(1,n+1)):1;
   }
+  function outingHighlight(L){
+    const o=L.outing;
+    let line='';
+    if(o.skill)line=o.skill.name+' '+o.skill.got+'/3'+(o.skill.links?' · Team handoffs '+o.skill.links:'');
+    else if(o.quills!=null)line='Gold quills '+o.quills+'/'+o.blots.length;
+    else if(o.swoops!=null)line='Flyovers '+o.swoops;
+    else if(o.streamers)line='Team flags '+o.flags+'/6';
+    else if(o.airs!=null)line='Jump catches '+o.airs+'/12 · Team passes '+o.assists;
+    else if(o.showers!=null)line='Splashes '+o.relays+' · Rain showers '+o.showers;
+    else if(o.yard)line='Double smashes '+o.yard.multi+'/6';
+    else if(o.harvest)line='Harvest streak '+o.harvest.best+'/7';
+    else if(o.cast)line='Cast streak '+o.cast.best+'/6';
+    else if(o.hops!=null)line='Gates jumped '+o.hops+'/'+o.goals.filter(g=>g.hop).length;
+    else if(o.rolls!=null)line='Cleared in '+o.rolls+(o.rolls===1?' roll':' rolls');
+    return line?'<div class="sq-v">'+esc(line)+'</div>':'';
+  }
   function replayCourses(L){
     const o=L.outing,available=arcadeCourseCount(loadProgress(),L.key);
-    const labels=o.courses||o.chapters;
-    if(!labels)return '';
+    const labels=o.courses||o.chapters||['Stage 1','Stage 2','Stage 3','Stage 4','Stage 5'];
     return '<div>'+labels.slice(0,available).map((title,i)=>
       '<button class="sq-big" data-act="circuit" data-track="'+(i+1)+'">'+(L.arcadeStep===i+1?'Replay · ':'')+esc(title)+'</button>').join('')+'</div>';
   }
@@ -15727,7 +15812,7 @@
           let saved=false;try{saved=persistProgress(data)!==false;}catch(e){}
           o.award={saved,record};
         }
-        return '<div class="sq-v">'+(o.award.saved?'Flowers in bloom · Best chain ×'+o.award.record.best:'Could not save this win.')+'</div>'+replayCourses(L);
+        return '<div class="sq-v">'+(o.award.saved?'Flowers in bloom · Best chain ×'+o.award.record.best:'Could not save this win.')+'</div>';
       }
       if(!allGames.includes(L.key)||!L.outing?.finished)return '';
       const data=loadProgress(),prior=data.arcade?.[L.key];
@@ -15763,7 +15848,7 @@
         const best=o.track===1?o.award.record.best:o.award.record.times[o.track].best;
         const places=o.places.map(a=>'P'+(a.slot+1)+' '+(a.ms/1000).toFixed(2)+'s').join(' · ');
         return '<div class="sq-v"><b>'+['','Bronze','Silver','Gold'][grade]+' · '+places+'</b><br>'+o.name+' best '+(best/1000).toFixed(2)+'s · Gold '+o.gold+'s'+
-          '<br>'+(o.award.saved?'Racing helmet · Change by the camp chariot.':'Could not save this prize.')+'</div>'+replayCourses(L);
+          '<br>'+(o.award.saved?'Racing helmet · Change by the camp chariot.':'Could not save this prize.')+'</div>';
       }
       const count=garden?o.tagged.size:o.ink.filter(a=>a.got).length;
       const total=garden?o.swarms.length:o.ink.length;
@@ -15780,7 +15865,7 @@
       const prize=garden?'Kingfisher wings · Change by the sunflower at camp.':'Golden sandals · Change them at the camp scroll.';
       return '<div class="sq-v"><b>'+['','Bronze','Silver','Gold'][grade]+' · '+count+' / '+total+
         (garden?' swarms caught':' ink drops')+'</b><br>Best '+o.award.record.best+
-        (o.links?(garden?' · Shared fruit helps ':' · Ink assists ')+o.links:'')+'<br>'+(o.award.saved?prize:'Could not save this prize.')+'</div>'+replayCourses(L);
+        (o.links?(garden?' · Shared fruit helps ':' · Ink assists ')+o.links:'')+'<br>'+(o.award.saved?prize:'Could not save this prize.')+'</div>';
     },
     helmet:on=>changePrize('raceHelmet',on),
     costume:on=>changePrize('gardenSuit',on),
@@ -16000,12 +16085,16 @@
       const entry=list[key]||(list[key]={});
       const seconds=Math.max(.01,Math.round(100*(S.finishTime??S.runTime))/100);
       const players=api.players().length;
-      const best=entry.best||(entry.best={});
+      const overall=entry.best||(entry.best={});
       const record=setting('records')==='1'&&run;
+      const best=record?((entry.courseBest??={})[L.arcadeStep||1]??={}):overall;
       const fresh=record&&(!best[players]||seconds<best[players]);
       if(fresh){
         best[players]=seconds;
+        if(!overall[players]||seconds<overall[players])overall[players]=seconds;
         if(players===1){
+          // Store only the latest solo ghost. Never play it on a different route.
+          entry.paceStage=L.arcadeStep||1;
           delete entry.pace;
           if(L.outing.track?.length>=2&&L.outing.track.length<1500)entry.pace=L.outing.track;
         }
@@ -16021,7 +16110,12 @@
         const prior=Number.isInteger(entry.suns)&&entry.suns>=0&&entry.suns<=8?entry.suns:0;
         entry.suns=Math.max(prior,climb.suns);
       }
-      if(!run&&L.outing.clean&&L.outing.landed===255)entry.ribbon=true;
+      const perfect=!run&&L.outing.clean&&L.outing.landed===(L.outing.mask??255);
+      if(perfect)entry.ribbon=true;
+      if(!run&&L.outing.skill){
+        const medals=entry.skillBest??={};
+        medals[L.arcadeStep]=Math.max(Number(medals[L.arcadeStep])||0,L.outing.skill.got);
+      }
       if(!run&&L.outing.star)entry.teamStar=true;
       if(!run&&L.outing.wind?.lit===3)entry.wind=true;
       const pearl=!run&&key==='3-4'&&L.outing.reef?.pearl;
@@ -16032,7 +16126,7 @@
       try{stored=persistProgress(a)!==false;}catch(e){}
       L.nightResult=stored?stamp:null;
       const reward=race?('Bells '+race.bells+' / 6'+(race.bells===6?' · Singing camel at camp!':'')+(race.relays?' · Team boosts '+race.relays:'')):climb?('☀ '+climb.suns+' / 8 · '+(climb.suns===8?'Perfect climb!':climb.suns>=3?'Sun badge at camp!':'All eight flags raised!')):run?(L.outing.weekly?'Weekly game complete!':'Team challenge complete'):L.keepsake+' · Added to camp'+
-        (L.outing.clean&&L.outing.landed===255?' · Perfect crossing!':'')+(L.outing.star?' · Team star!':'')+(L.outing.wind?.lit===3?' · Wind pin! Kites at the camp dove':'')+(pearl===2?' · Gold pearl!':pearl?' · Pearl!':'');
+        (perfect?' · Perfect crossing!':'')+(L.outing.star?' · Team star!':'')+(L.outing.wind?.lit===3?' · Wind pin! Kites at the camp dove':'')+(pearl===2?' · Gold pearl!':pearl?' · Pearl!':'');
       return SQ.night.ribbon(L.nightResult,true)+'<div class="island-open">'+(stored?esc(reward):'Finished · Could not save')+'</div>'+
         (record?'<p>'+seconds.toFixed(2)+' s · '+players+' playing · '+(fresh?'New best!':'Best '+Number(best[players]).toFixed(2)+' s')+'</p>':'');
     }
@@ -16116,7 +16210,6 @@
       return;
     }
     fieldTick(dt);
-    if(remaining>0&&S.phase==='play'&&caption&&inputs.some(i=>i?.reread))Speech.say(caption.textContent);
     const anyPause = inputs.some((i) => i && i.pause);
     if(anyPause&&S.phase!=='paused')S.pauseOwner=inputs.findIndex(i=>i&&i.pause);
     if(S.homeInterior){
@@ -16140,9 +16233,14 @@
       S.gameOverAge+=dt;
       if(S.gameOverAge>=2||(S.gameOverAge>.6&&inputs.some(i=>i?.jumpP||i?.act)))retryTeam();
     } else if (S.phase === 'play') {
+      // Back / R has one job at a time. Read the visible line without
+      // stopping a sibling's jump. Once it fades, replay the last cards.
+      const readPressed=inputs.some(i=>i?.reread);
+      const liveCaption=remaining>0&&caption&&!caption.hidden;
       if (anyPause) togglePause();
-      else if (inputs.some((i) => i && i.reread)) reread();
+      else if (readPressed&&!liveCaption) reread();
       else {
+        if(readPressed)Speech.say(caption.lastChild.textContent,'Narrator');
         checkJoins();
         if(S.level.crewFloat)updateCrew(dt);
         updateAdventure(dt);
@@ -17227,6 +17325,8 @@
     try{
       function hide(m){if(m?.visible){hidden.push(m);m.visible=false;}}
       hide(S.finishMarker?.mesh);hide(S.beacon);hide(S.checkpointFlag);
+      // Optional game paths can pass between the lens and a close-up.
+      for(const m of S.level.readingObstacles||[])hide(m);
       for(const p of S.players)if(p.joined){hide(p.mesh);hide(p.shadow);}
       for(const item of S.leaves){hide(item.mesh);hide(item.shadow);}
       for(const piece of S.fragments){hide(piece.mesh);hide(piece.shadow);}
@@ -17355,11 +17455,12 @@
         // the sky, and use the same paused clock as the rest of the world.
         S.skyDome.material.onBeforeCompile=sh=>{
           sh.uniforms.sqAir=S.daylight.clock;
+          sh.uniforms.sqDawn=S.daylight.dawn;
           sh.uniforms.sqCloud={value:new THREE.Color(TC.lamps?0x677294:TC===TIMES.storm?0x414862:TC===TIMES.sunset?0xffcc9d:0xfff6e7)};
           sh.vertexShader='varying vec3 sqRaySky;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
             #include <begin_vertex>
             sqRaySky=position;`);
-          sh.fragmentShader='varying vec3 sqRaySky; uniform float sqAir;uniform vec3 sqCloud;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
+          sh.fragmentShader='varying vec3 sqRaySky; uniform float sqAir;uniform float sqDawn;uniform vec3 sqCloud;\n'+sh.fragmentShader.replace('#include <color_fragment>',`
             #include <color_fragment>
             vec3 ray=normalize(sqRaySky);
             vec2 u=ray.xz/(.29+max(ray.y,.0));
@@ -17367,7 +17468,9 @@
             float front=sin(4.*u.x+2.3*u.y+wind)+.66*cos(u.y*5.9-u.x*.93+wind*1.36);
             float wisps=sin(11.*u.x+3.*u.y+wind*2.1+front)+.45*sin(22.*u.y+wind*3.);
             float haze=smoothstep(.23,1.62,front+.29*wisps)*smoothstep(-.08,.23,ray.y);
-            diffuseColor.rgb=mix(diffuseColor.rgb,sqCloud,haze*.46);
+            diffuseColor.rgb=mix(diffuseColor.rgb,sqCloud*diffuse,haze*.46);
+            if(sqDawn>0.)diffuseColor.rgb=mix(diffuseColor.rgb,
+              mix(vec3(1.,.53,.25),vec3(.17,.46,.88),smoothstep(-.15,.67,ray.y)),sqDawn*.92);
           `);
         };
         S.skyDome.renderOrder = -1;
@@ -18006,7 +18109,39 @@
             orb(x,y+(side<0?4.5:.53),z,4.5,.46,1.05,0x93e4ed);
           }
         }else if(g.dive){
-          for(let j=0;j<3;j++)orb(x+j,y+.4,-6,.32,1.2+j*.68,.4,j%2?0xe78378:0x43baa4).rotation.z=.33*j;
+          const bed=group(x,y,-6);
+          orb(0,-.31,0,3.84,.65,2.3,0x1b6478,bed);
+          for(let k=0;k<4;k++){
+            const tint=[0xf49277,0xce6995,0x62d9be,0xf9bc75][(i+k+8)%4];
+            const stem=group(-2.9+k*1.85,.04,k%2*.76,bed);stem.rotation.z=Math.sin(i+k)*.43;
+            const h=1.15+.54*Math.cos(i*3+k);
+            orb(0,h*.62,0,.133,h*.8,.2,tint,stem);
+            for(const d of [-1,1])orb(.27*d,h*.84,d*.07,.113,.56,.145,tint,stem).rotation.z=-.52*d;
+            orb(0,h*1.4,0,.136,.143,.15,0xffd7a1,stem);
+          }
+          for(let j=0;j<6;j++)orb(x+Math.cos(j)*1.72,1.5+j*.68,-6.3,.09,.09,.09,0x71cad1);
+        }else if(g.kind==='sail'||g.kind==='net'){
+          // Leave the foreground open for the player, the boat and its cast.
+          const light=g.kind==='net'?0xfed397:0xfffcdb;
+          for(let n=0;n<7;n++){
+            const z=(n%2===0?-1:1)*(4.71+n*.52),xx=x-3.26+n*1.11;
+            const swell=orb(xx,-.17,z,1.88,.28,.85,g.kind==='net'?0x255e80:0x2486a5);
+            swell.rotation.y=.35;orb(xx,.035,z,1.04,.081,.18,0x8ad2dc).rotation.y=.35;
+          }
+          if(i%3===0){
+            const bank=group(x,.06,-7.9);
+            orb(0,-.38,0,3.9,.88,2.4,0xdfb778,bank);
+            orb(-1.8,.28,-.4,1.37,.91,1.25,0x366570,bank);
+            palm(x,.28,-7.5,.78);
+            if(g.kind==='net'){
+              post(2,.86,.47,.08,1.56,.12,wood,bank);
+              orb(2,1.67,.47,.21,.33,.21,light,bank);
+            }
+          }else{
+            post(x,.51,-5.49,.075,1.18,.075,cream);
+            orb(x,.22,-5.49,.32,.26,.31,0xd64844);
+            box(x+.32,.99,-5.49,.64,.33,.07,light);
+          }
         }else if(g.city){
           box(x,y-4,-7,8.15,8,4,night?0x493653:0xa58362);
           house(x,y,-7,night?0x805777:0xc99970);
@@ -18035,7 +18170,7 @@
       const shadow=post(0,0,0,.58,.032,.58,0x675557);
       const marker=shape('cone',0,2.38,0,.16,.36,.16,color,rig);marker.rotation.z=Math.PI;
       const a={p,rig,hero,shadow,marker,x:0,z:[0,-2,2,1][i],y:0,v:0,vx:0,ground:true,boost:0,stun:0,
-        gear:(g.seed+i)%8,power:0,skill:0,shield:0,grace:0,jumps:0,used:false,help:0};
+        gear:(g.seed+i)%8,power:0,skill:0,shield:0,grace:0,jumps:0,used:false,help:0,fuel:1};
       if(g.mount||g.kind==='herd'){
         a.mount=animal(g.kind==='race'?'camel':g.kind==='herd'?'deer':'horse',0,0,0,rig);
         a.mount.scale.setScalar(.85);a.mount.rotation.y=1.12;
@@ -18048,7 +18183,15 @@
       if(g.kind==='sail'||g.kind==='net'){
         a.boat=group(0,0,0,rig);box(0,.25,0,2.2,.42,.93,wood,a.boat);
         for(const d of [-1,1])box(d,.42,0,.55,.32,.9,wood,a.boat).rotation.z=d*.51;
-        post(-.74,1.25,0,.04,2,.04,wood,a.boat);box(-.77,1.62,0,.06,1.05,.86,cream,a.boat);
+        for(const d of [-1,1])box(0,.43,.49*d,2.08,.12,.07,0xffcd81,a.boat);
+        if(g.kind==='sail'){
+          post(-.88,1.25,-.34,.045,2,.045,wood,a.boat);
+          for(let j=0;j<6;j++)box(-1+Math.sin(j*.6)*.15,2.07-j*.19,-.41,.08,.205,.39+j*.154,j===2?color:cream,a.boat);
+          box(-.67,2.33,-.32,.54,.21,.058,color,a.boat);
+        }else{
+          for(const d of [-1,1])box(-.46,.44,d*.57,1.46,.064,.12,cream,a.boat).rotation.z=.36;
+        }
+        for(const d of [-1,1])orb(-1,.012,d*.48,.91,.063,.116,0xc6fdff,a.boat).rotation.y=d*.22;
       }
       dress(a);return a;
     }
@@ -18057,7 +18200,10 @@
       const m=a.suit=group(0,0,0,a.rig),i=a.gear;
       const c=[cream,0xd68531,0x44d08e,0x58cdfc,0xef695b,0x639347,0xba95fb,gold][i];
       if(i===0||i===6){
-        for(const d of [-1,1])for(let j=0;j<3;j++)orb(-.4,1.14+j*.16,d*(.48+j*.19),.72,.1,.32,c,m).rotation.z=.18;
+        for(const d of [-1,1])for(let j=0;j<3;j++){
+          const feather=orb(-.49-j*.166,1.11-j*.091,d*(.34+j*.143),.46,.095,.239,c,m);
+          feather.rotation.z=.42;feather.rotation.y=d*.42;
+        }
       }else if(i===1||i===4||i===7){
         orb(0,1.66,0,.53,.35,.53,c,m);
         for(const d of [-1,1])shape(i===7?'ring':'cone',0,1.87,d*.44,.2,.32,.19,c,m);
@@ -18068,11 +18214,72 @@
         for(const d of [-1,1])orb(.04,.18,d*.2,.35,.16,.18,c,m);
       }else shape('ring',0,.84,0,.53,.53,.53,c,m).rotation.x=Math.PI/2;
     }
+    // Each row is a playable line, read from left to right. Far, middle,
+    // near. Capitals mark the upper route or a special gate. Course two
+    // approaches from the opposite end, with an extra turn on the return.
+    const chapterLines={
+      '1-1':'mfMnNfm','1-2':'mFnnMfN','1-3':'fnMffNm','1-4':'mfFnMnF','1-5':'fMnFmNf',
+      '2-1':'fmNffMn','2-2':'nMfNfmN','2-3':'mFmnNmF','2-4':'ffMnFmN','2-5':'mnFfMnN','2-6':'nmFnMfF',
+      '3-1':'mNfmFnF','3-2':'nfMmnFf','3-3':'ffNmnFm','3-4':'mnFnMnF','3-5':'nfFmNnm','3-6':'fNnfMmF',
+      '3-7':'nmFfnMf','3-8':'mfNFmfn','3-9':'fnMnFmN',
+      '4-1':'fnMfNnm','4-2':'mmFnNmF','4-3':'mnFnFnM','4-4':'fmNnFfm','4-5':'nnFmMff','4-6':'nFmMnFm',
+      '5-1':'mNmFfnN','5-2':'nmFmNfM','5-3':'mNfMnFn','5-4':'mfNnfMf','5-5':'fmNmnFf','5-6':'ffMnNmF',
+      '5-7':'mfNnMfN','5-8':'mnFnNfM',
+      '6-1':'nmFfMmN','6-2':'nnMfNfM','6-3':'mNfnMnF','6-4':'nfMnFfm','6-5':'fmNfMnm','6-6':'nnFmmNf','6-7':'ffMmFnn',
+      '7-1':'nmFnMfN','7-2':'mFnMfNn','7-3':'mfFmFnN','7-4':'mnMmFnM','7-5':'nnFnnMf','7-6':'mmNfMfn',
+      '8-1':'nnFmNff','8-2':'mfNmFnM','8-3':'fnMfMnF','8-4':'nfMnNmM','8-5':'fmNmFfN','8-6':'mnFmNFm',
+      '8-7':'fnNfmMf','8-8':'nMfFmnM','8-9':'mFnNmFf','8-10':'fnMfNfM','8-11':'nmFmNmf','8-12':'fmNnmFn',
+      '8-13':'mfNmNnF','8-14':'mnFfNmF',summit:'mFfMnNfMnF'
+    };
+    const islandLines=[
+      ['mFnnMf','fMnFmNf','fNnFmMmN','mnFfNnMfM','mNfMnFfNnM'],
+      ['mfNmFn','fmNfnMf','nnFfmMnF','mFfNnFmFn','fnMfFnMmNf'],
+      ['mnFmnF','fnNfmFn','mmFnnFfm','nfMnFmNfn','nFfnMfmNfm'],
+      ['mFnNfm','nfMnFnN','fMnMfFmN','fnMmFfNmF','nMfFnMmNfM'],
+      ['nmFfNn','fnMmnNf','mNfFmNfm','nnFfmNmMf','fNnfMmFnMn'],
+      ['mFfnNm','nmMffNf','ffNnmFmN','fnMfNmFmn','nnFmmNfFmn'],
+      ['mfnmfn','nfmMfnm','ffNmnMfN','mMfNMfMnf','nfMnFMNfMN'],
+      ['fmNmFn','nmFmnFn','fnMnfFnM','mfNmnFffN','nFmNmfFnMf']
+    ];
+    function trialLine(id,tier){
+      if(id.startsWith('secret'))return islandLines[+id.slice(6)-1][tier-1];
+      const line=chapterLines[id];
+      if(tier!==2)return line.slice(0,5+tier);
+      // Invert lanes, leave the first section safe, and add an upper
+      // crossing on section four even when the outward route was low.
+      return Array.from(line).reverse().map((c,i)=>{
+        const side={f:'n',n:'f',m:'m'}[c.toLowerCase()];
+        return i&&(c===c.toUpperCase()||i===3)?side.toUpperCase():side;
+      }).join('');
+    }
+    const lane=c=>({f:-2.35,m:0,n:2.35})[c.toLowerCase()];
+    const upper=c=>c!==c.toLowerCase();
+    const trialTips={
+      herd:'Follow the herd • Leap through the high rings',desert:'Watch the crosswind • Jump the high rings',
+      forest:'Gold lip = jump • A narrow beam goes around',summit:'Climb to the lanterns • Leap from gold',
+      tunnel:'Jump the broken rails or balance on the side rail',roof:'Jump from the striped roof before a gap',
+      descent:'Leap from gold • Catch the ring on your way down',wreck:'Jump the broken timbers or follow the narrow plank',
+      dawn:'Light the lamps • Jump through the raised flames',sling:'Practice on the high rings before the sling',
+      net:'Line up with the shadow • Use to cast',horn:'Reach the horn • Use on the gold pulse',
+      maze:'Follow the arrow to the next opening',race:'Hold Run • Gold gates refill your sprint',
+      sail:'Steer into the current • Green gates refill your gust',courier:'Pass the flags • Jump through raised seals',
+      dive:'Jump to rise • Release to sink',hail:'Reach the cattle or call with Team',
+      rescue:'Reach travelers or call with Team',treasure:'Follow the purple trail to three keys'
+    };
+    function trialMarker(x,y,z,color,up=false){
+      for(const d of [-1,1]){
+        const arrow=box(x,y,z+d*.22,.64,.048,.15,color);
+        arrow.rotation.y=d*.72;
+      }
+      if(up)box(x-.42,y,z,.13,.05,.94,color);
+    }
     function start(id,tier){
       resetScene();mode='play';touch={};cool=.22;
       const [name,kind,lesson]=spec(id);
       const seed=Array.from(id).reduce((v,c)=>v*3+c.charCodeAt(0),tier)%997;
-      const g=game={id,tier,seed,name,kind,lesson,t:0,lead:0,cam:0,length:84+tier*18,
+      const line=trialLine(id,tier);
+      const g=game={id,tier,seed,name,kind,lesson,line,t:0,lead:0,cam:0,length:24+18*line.length,
+        recoveries:0,wind:0,perfect:0,
         city:['roof','treasure','courier','maze','descent','horn','summit'].includes(kind),
         mount:['courier','race'].includes(kind),water:['dive','net','sail','wreck'].includes(kind),
         dive:kind==='dive',tiles:[],items:[],team:0,stars:0,marked:0,seal:false,miss:0,
@@ -18087,18 +18294,35 @@
       }
       if(g.water)box(length/2,-1.8,0,length+32,2.6,27,0x247d9a);
       for(let x=-3;x<length+8;x+=6){
-        const isGap=deck&&x>8&&x<length-6&&((x+3)/6+seed)%(tier>1?3:4)===0;
+        const index=(x-15)/18,beat=Number.isInteger(index)&&line[index];
+        const isGap=!!(deck&&beat&&upper(beat));
+        const beam=isGap?(lane(beat)>0?-2.94:2.94):0;
         const tile=group(x,floor(g,x),0);
         tile.rotation.z=Math.atan(floor(g,1));
-        const mat=deck?((x+3)%12===0?0xae754d:0xcb935a):paint;
+        const mat=deck?((x+3)%12===0?0xae754d:0xcb935a):kind==='net'?0x205e84:paint;
+        if(kind==='net'||kind==='sail'){
+          for(let j=0;j<6;j++){
+            const z=(j%2===0?1:-1)*(1.63+.64*(j%4)),xx=-2.3+j*.86;
+            orb(xx,.027,z,j%3===0?1.1:.58,.021,.055,kind==='net'?0x81b3c7:0x82e4e0,tile);
+          }
+        }
         box(0,-.26,0,6.13,.51,8,mat,tile);
         if(!g.water&&!deck)box(0,-2.12,0,6.13,3.27,7.96,0xa36b50,tile);
         if(deck)for(const d of [-1,1])post(0,-2.9,d*3,.18,5,.18,wood,tile);
         if(isGap){
           tile.visible=false;
           for(const d of [-1,1])box(x+d*3.28,floor(g,x+d*3.28)+.04,0,.52,.075,8,gold);
+          const trim=kind==='wreck'?0xeba45e:kind==='tunnel'?0xdfcfbd:0x49a687;
+          const board=group(x,floor(g,x),beam);board.rotation.z=tile.rotation.z;
+          box(0,-.12,0,6.25,.25,1.36,wood,board);
+          for(const d of [-1,1])box(0,.02,d*.57,6.2,.06,.12,trim,board);
+          for(let k=-2;k<=2;k++)box(k,.012,0,.06,.046,1,trim,board);
+          for(const step of [-6,-4.85])trialMarker(x+step,floor(g,x+step)+.063,lane(beat),gold,true);
+        }else if(beat){
+          const z=lane(beat),lift=upper(beat);
+          for(const step of [-7,-5.5])trialMarker(x+step,floor(g,x+step)+.05,z,lift?gold:cream,lift);
         }
-        g.tiles.push({x,tile,gap:isGap,bridge:0});
+        g.tiles.push({x,tile,gap:isGap,beam,bridge:0});
         if(!isGap){
           for(const z of [-1.22,1.22])box(0,.009,z,4,.018,.036,deck?0xeec791:0xffebb3,tile);
           if(deck)for(const d of [-1,1]){
@@ -18109,6 +18333,13 @@
             const xx=j-2.5,z=(j%2?1:-1)*3.81;
             for(let i=-1;i<=1;i++)shape('cone',xx+i*.1,.23,z,.12,.52,.15,i===0?0x558838:0x73ae42,tile).rotation.z=-i*.4;
             orb(xx,.52,z,.13,.15,.13,j%2?0xf6b146:0xed6387,tile);
+          }
+          if(g.dive){
+            for(let i=0;i<6;i++){
+              const z=(i%2?1:-1)*(3.63+.24*Math.sin(x+i));
+              orb(-2.44+i,.09,z,.27,.13,.23,(x+i)%2?0x65b3b2:0x2e91a6,tile);
+              if(i%2===1)for(const d of [-1,1])orb(-2.53+i+d*.14,.35,z,.075,.49,.12,0x56c8a5,tile).rotation.z=d*.38;
+            }
           }
           if(kind==='tunnel'||kind==='maze'){
             for(const d of [-1,1])box(d*.56,.025,0,.32,.075,7.97,wood,tile);
@@ -18121,7 +18352,10 @@
       batchScenery(g);
       function item(type,x,z=0,h=0){
         const m=group(x,floor(g,x)+h,z);
-        if(h>0)post(x,floor(g,x)+.03,z,.44,.035,.44,type==='key'?0x896299:0x97734c);
+        if(h>0&&!g.tiles.some(b=>b.gap&&b.x===x)){
+          const mat=type==='key'?0x9768aa:type==='seal'?0xf6bb39:type==='fish'?0x185b8a:0xb9854e;
+          post(x,floor(g,x)+.035,z,.46,.042,.46,mat);
+        }
         const obj={type,x,z,h,m};g.items.push(obj);return obj;
       }
       function ring(type,x,z,h,c){
@@ -18131,38 +18365,75 @@
         return o;
       }
       const zones=['courier','race','sail','maze'].includes(kind);
-      for(let n=0;n<5+tier;n++){
-        const x=12+n*15,z=(((seed+n*5)%3)-1)*2.35;
+      for(let n=0;n<line.length;n++){
+        const x=15+n*18,z=lane(line[n]),high=upper(line[n]),chapter=Number(id.split('-')[0])||tier;
         if(zones){
-          const gate=item('gate',x,z);
+          const gate=item('gate',x,z);gate.raised=high&&kind==='courier';gate.special=high;gate.n=n;
+          if(gate.raised){
+            shape('ring',0,3.56,0,.79,.79,.79,0x6cffff,gate.m);
+            box(0,3.56,0,.52,.36,.14,cream,gate.m);
+            post(0,3.55,.17,.09,.08,.09,red,gate.m).rotation.x=1.57;
+          }
           for(const d of [-1,1]){
             post(0,1.4,1.45*d,.095,2.8,.095,wood,gate.m);
-            box(.42,2.52,d*1.45,.86,.54,.09,gold,gate.m);
+            box(.42,2.52,d*1.45,.86,.54,.09,high?0x63f1bc:gold,gate.m);
           }
           box(0,.04,0,.87,.07,2.85,gold,gate.m);
-          if(kind==='maze')for(const l of [-2.35,0,2.35])if(l!==z)box(0,.72,l-z,.65,1.44,1.96,red,gate.m);
+          if(kind==='maze'){
+            for(const l of [-2.35,0,2.35])if(l!==z){
+              box(0,.72,l-z,.65,1.44,1.96,red,gate.m);
+              for(const d of [-1,1])box(0,.72,l-z+d*.47,.71,1.53,.14,cream,gate.m).rotation.x=.36;
+            }
+            for(const d of [-1,1])box(0,3.24,.25*d,.18,.8,.15,0xfff5aa,gate.m).rotation.x=d*.73;
+          }
         }else if(kind==='rescue'||kind==='hail'){
-          const o=item('friend',x,z);o.actor=kind==='hail'?animal('cow',0,0,0,o.m):person(0x643969,0,0,0,o.m,{age:'child'});
+          const o=item('friend',x,z);o.special=high;o.actor=kind==='hail'?animal('cow',0,0,0,o.m):person(0x643969,0,0,0,o.m,{age:'child'});
           shape('ring',0,1.93,0,.32,.32,.32,gold,o.m);
         }else if(kind==='net'){
-          const o=item('fish',x,z,.33);
-          orb(0,0,0,.64,.31,.3,cream,o.m);
-          shape('cone',-.67,0,0,.35,.52,.13,0xe4a447,o.m).rotation.z=-1.57;
-          orb(.38,.08,.23,.07,.07,.06,wood,o.m);
+          const o=item('fish',x,z,.33);o.special=high;o.shadow=post(x,.06,z,.72,.04,.33,0x225e70);
+          o.catch=riverFish(high?0xffc34c:0x84d6f2,1.12);o.m.add(o.catch);
         }else if(kind==='horn'){
-          const o=ring('horn',x,0,1,gold);
+          const o=ring('horn',x,z,1,gold);o.note=chapter+n;o.n=n;
           post(0,.48,0,.07,.96,.07,wood,o.m);
-        }else if(kind!=='treasure')ring('star',x,z,g.dive?1+(n%3)*1.65:1.2,gold);
-        const hx=x+5;
-        if(!g.tiles.some(t=>t.gap&&Math.abs(t.x-hx)<3.75)){
-          const o=item('hazard',hx,-z);
+          shape('cone',.2,1,0,.3,.75,.26,cream,o.m).rotation.z=Math.PI*.5;
+          o.pulse=shape('ring',0,.05,0,.9,.9,.9,cream,o.m);o.pulse.rotation.x=1.57;
+        }else if(kind!=='treasure'){
+          const h=g.dive?(high?4.35:1.1+((chapter+n)%2)*1.15):high?3.65:1.26;
+          const o=ring('star',x,z,h,high?0xffb82e:gold);o.high=high;o.n=n;
+          if(g.dive){
+            orb(0,0,0,.25,.25,.25,cream,o.m);
+            for(let j=1;j<=6;j++){
+              const rise=high?-3.1*(j/6)**2:.18*Math.sin(j);
+              orb(-1.04*j,rise,0,.085,.105,.085,0xc5fafb,o.m);
+            }
+          }else if(kind==='dawn'||kind==='summit'){
+            post(0,.03,0,.18,.42,.18,0xffdf80,o.m);
+            for(let j of [-1,1])post(0,j*.26,0,.23,.1,.23,wood,o.m);
+            if(!deck||!high){
+              o.wick=group(x,floor(g,x),-3.71);
+              post(0,.78,0,.09,1.56,.09,wood,o.wick);post(0,1.6,0,.25,.28,.25,wood,o.wick);
+              o.flame=shape('cone',0,2.05,0,.23,.7,.23,0xffab3b,o.wick);o.flame.visible=false;
+            }
+          }else if(kind==='sling')orb(0,0,0,.31,.31,.31,0x817771,o.m);
+        }
+        const hx=x+(g.dive?8.6:7.2);
+        // No unavoidable obstacle at the landing of a jump.
+        if(!(deck&&high)&&!(g.kind==='treasure'&&n===0)){
+          const o=item('hazard',hx,z===0?(n%2?2.4:-2.4):-z);
           o.moving=tier>1||kind==='sling'||kind==='hail';
           if(id==='5-6'){
             const lion=animal('lion',0,0,0,o.m);
             lion.rotation.y=-1.3;
             post(0,.035,0,1.1,.048,1.1,red,o.m);
             o.moving=true;
-          }else if(kind==='sling'||kind==='hail'||kind==='dive'){
+          }else if(kind==='dive'){
+            orb(0,.42,0,.52,.48,.5,0x923554,o.m);
+            for(let j=-3;j<=3;j++){
+              const r=j*.51;
+              shape('cone',Math.sin(r)*.52,.41+Math.cos(r)*.52,0,.156,.69,.17,0xe45a5a,o.m).rotation.z=-r;
+            }
+            post(0,.035,0,.71,.05,.69,red,o.m);
+          }else if(kind==='sling'||kind==='hail'){
             orb(0,.53,0,.6,.6,.6,kind==='hail'?0xaeeaff:red,o.m);
             post(0,.035,0,.94,.048,.94,red,o.m);
           }else{
@@ -18170,12 +18441,23 @@
             for(const d of [-1,1])box(0,.44,d*.58,.71,.91,.13,cream,o.m).rotation.x=.4;
           }
         }
-        if(n%2===0)ring('gear',x-5,-2.3,1.1,0x72ebfe);
+        if(n%3===0)ring('gear',x-6.95,z>0?-2.56:2.56,1.15,0x72ebfe);
       }
-      for(let i=0;i<3;i++)ring('key',18+24*i,[-2.3,2.3,0][i],1.7,0xe4a5ff);
-      ring('seal',length-12,2.3,g.dive?4.5:2.15,0xffed82);
-      if(['forest','summit','roof'].includes(kind))for(let x=6;x<length;x+=12){
-        const o=item('spring',x,0);post(0,.09,0,.83,.18,.83,0x44c5be,o.m);
+      const vault=kind==='treasure';
+      const keyBeats=[0,Math.floor(line.length/2),line.length-1];
+      for(const [j,n] of keyBeats.entries()){
+        const x=15+n*18+(vault?0:-9.4),z=lane(line[n]);
+        const o=ring('key',x,z,vault&&upper(line[n])?3.62:1.55,0xdc92ff);
+        o.high=o.h>3;
+        if(vault){
+          o.n=j;
+          box(0,-.7,0,.14,.73,.15,0xb266de,o.m);box(-.16,-.98,0,.36,.14,.15,0xc480ec,o.m);
+        }
+      }
+      ring('seal',length-10,2.3,g.dive?3.85:2.6,0xffed82);
+      if(['forest','summit','roof'].includes(kind))for(const tile of g.tiles)if(tile.gap){
+        // Springs sit on the far approach and fire only when the rider jumps.
+        const o=item('spring',tile.x-4.8,-2.86);post(0,.09,0,.83,.18,.83,0x44c5be,o.m);
         post(0,.22,0,.51,.09,.51,cream,o.m);
       }
       g.keys=0;
@@ -18206,6 +18488,17 @@
         g.lesson='Esther 3 • Haman plotted against the Jews. In this game, slip past his lookout when the light turns away.';
       }
       if(id==='3-8')for(let j=0;j<7;j++)g.flags.push(box(length+2,2,j-3,1.5,4,.98,0xc1865a));
+      if(kind==='treasure'){
+        g.chest=group(length-1,0,-2.95);
+        box(0,.59,0,2.4,1.19,1.48,wood,g.chest);
+        g.lid=group(0,1.22,-.73,g.chest);
+        box(0,.21,.73,2.52,.5,1.49,0xc46c3a,g.lid);
+        for(const d of [-1,1]){
+          box(d*.89,.57,0,.24,1.17,1.56,gold,g.chest);
+          box(d*.89,.23,.73,.24,.57,1.55,gold,g.lid);
+        }
+        for(const d of [-1,0,1])orb(d*.54,1.29,0,.37,.38,.42,0xb992ef,g.chest);
+      }
       g.finish=group(length,floor(g,length),0);
       for(const d of [-1,1]){
         post(0,2,d*3.6,.15,4,.15,wood,g.finish);
@@ -18291,7 +18584,11 @@
       if(i.share||i.carry)assist(g,a);
       if(i.swap||i.swapBack){a.gear=(a.gear+(i.swap?1:7))%8;dress(a);say(g,gear[a.gear].join(' • '));}
       if(i.act&&!g.aim){
-        if(g.kind==='sail'||g.kind==='race')a.boost=t+1;
+        if(g.kind==='sail'||g.kind==='race'){
+          if(a.fuel&&!(a.boost>t+.12)){
+            a.fuel--;a.boost=t+(g.kind==='sail'?1.3:1.12);api.bell(1);
+          }else if(!a.fuel&&g.until<t)say(g,'Pass a gate to refill',.66);
+        }
         else if(!['net','horn'].includes(g.kind))power(g,a);
       }
       if(i.jumpP)a.buffer=t+.14;
@@ -18302,11 +18599,14 @@
       a.vx+=clamp((a.stun>t?0:dx*speed)-a.vx,-dt*brake,dt*brake);
       if(a.ground)a.coyote=t+.1;
       if(a.buffer>t&&(a.coyote>t||g.dive||a.gear===2&&a.jumps===1)){
-        a.v=a.launch>t?14:g.dive?6.6:10.9;a.buffer=0;a.coyote=0;a.jumps++;a.ground=false;
+        a.v=a.launch>t?14:a.spring>t?11.95:g.dive?6.6:10.9;a.buffer=0;a.coyote=0;a.jumps++;a.ground=false;
         if(a.launch>t)a.launch=0;
       }
       a.x=clamp(a.x+dt*a.vx,Math.max(-1,g.lead-12),g.length+1);
-      a.z=clamp(a.z+dt*dz*6.6,-3.45,3.45);
+      const gust=a.shield>t?0:g.wind;
+      a.z=clamp(a.z+dt*(dz*6.6+gust),-3.45,3.45);
+      if(g.dive&&i.run&&!i.jumpP)a.v=Math.max(-6,a.v-dt*12);
+      if(g.dive&&a.v<0&&a.y<.4&&a.y>.12)a.v=Math.max(-4.5,a.v);
       if(a.wind>t)a.v=8;
       a.v-=dt*(g.dive?8:19.6);
       if(a.glide>t)a.v=Math.max(-1.7,a.v);
@@ -18315,10 +18615,13 @@
       if(a.gear===2&&i.jumpP&&a.y>.5&&Math.abs(a.z)>2.9){
         a.v=11;a.z*=.8; a.jumps=2;
       }
-      const hole=g.tiles.find(b=>b.gap&&Math.abs(b.x-a.x)<2.82&&b.bridge<t);
+      const over=g.tiles.find(b=>b.gap&&Math.abs(b.x-a.x)<2.82&&b.bridge<t);
+      const hole=over&&Math.abs(over.beam-a.z)>.74;
+      if(over&&!hole&&a.ground&&a.y<.3&&!over.balanced){over.balanced=true;g.balanced=(g.balanced||0)+1;api.bell(1);}
       const land=!hole&&a.y<=0&&a.y>-.4&&a.v<=0;
       if(land){
         if(!a.ground){a.land=t;a.jumps=0;}
+        if(!over)a.bank={x:a.x,z:a.z};
         a.ground=true;a.y=a.v=0;
         if(a.bounce>t)a.v=10;
         if(a.smash){
@@ -18330,8 +18633,14 @@
       if(a.y<-2.8){
         const pal=g.team.find(b=>b!==a&&b.ground&&Math.abs(b.x-a.x)<8);
         if(pal){a.x=pal.x;a.z=pal.z;g.links++;say(g,'Pulled up by a friend!');}
-        else{a.x=hole?hole.x-4:Math.max(0,a.x-4);g.miss++;say(g,'Jump from the gold edge • Try again');}
-        a.y=.1;a.v=9;a.grace=t+1.5;a.vx=0;a.smash=false;
+        else{
+          // Recover on solid ground before takeoff even if the player has
+          // drifted past the open tile. A recovery never launches a second fall.
+          const gap=g.tiles.filter(b=>b.gap&&b.x<=a.x+3.1).at(-1);
+          a.x=gap?gap.x-6:Math.max(0,(a.bank?.x||2)-2);a.z=a.bank?.z||0;
+          g.miss++;say(g,'Jump from gold or take the side beam');
+        }
+        a.y=.05;a.v=0;a.grace=t+1.5;a.vx=0;a.buffer=0;a.smash=false;a.jumps=0;
       }
       if(a.x<g.lead-10.5){
         const leader=g.team.find(b=>b.x>=g.lead-.5&&b.ground);
@@ -18358,6 +18667,7 @@
           friend.boost=Math.max(friend.boost,t+.32);friend.grace=t+.55;
         }
       }
+      else if(a.netTill>t)tether(a,a.netX,.5,a.netZ);
       else if(a.help>t&&a.link)tether(a,a.link.x,a.link.rig.position.y+1,a.link.z);
       if(a.mount&&!S.gentleMotion){
         a.mount.position.y=.066*Math.sin(t*14);gallop(a.mount,t,Math.abs(a.vx));
@@ -18370,54 +18680,103 @@
     }
     function collect(g,o,a){
       o.done=true;o.m.visible=false;
+      if(o.flame)o.flame.visible=true;
+      if(o.shadow)o.shadow.visible=false;
       if(o.type==='seal'){g.seal=true;say(g,'Hidden route found • Visit the campsite after finishing!',2);}
       else if(o.type==='key'){g.keys++;say(g,'Amethyst key '+g.keys+'/3');}
       else if(o.type==='gear'){
         a.gear=(a.gear+1)%8;dress(a);a.power=0;say(g,gear[a.gear].join(' • '));
       }else{
         g.stars++;
-        if(o.type==='friend')say(g,g.kind==='hail'?'Sheltered!':'Travelers together!');
-        if(o.type==='fish')say(g,'In the net!');
-        if(o.type==='gate')say(g,g.id==='5-7'?'Decree delivered!':'Through the gate!',.75);
+        if(o.type==='friend'){
+          o.m.visible=true;o.rescued=g.t;o.toward=o.z>0?1:-1;
+          if(o.m.children[1])o.m.children[1].visible=false;
+          say(g,g.kind==='hail'?'To the shelter!':'Across together!',.78);
+          a.boost=g.t+.56;
+        }
+        if(o.type==='fish'){
+          a.netTill=g.t+.32;a.netX=o.x;a.netZ=o.m.position.z;
+          say(g,o.special?'Silver leap!':'In the net!',.64);
+        }
+        if(o.type==='gate'){
+          if(g.kind==='race'||g.kind==='sail'){
+            for(const b of g.team)b.fuel=Math.min(3,b.fuel+(o.special?2:1));
+            if(o.special){a.boost=Math.max(a.boost,g.t+.55);say(g,'Tailwind • Two bursts',.59);}
+          }else if(o.raised&&a.y>1.25){g.airMail=(g.airMail||0)+1;a.boost=g.t+.95;say(g,'High delivery!',.68);}
+          else say(g,g.id==='5-7'?'Decree delivered!':'Through the gate!',.65);
+        }
+        if(o.type==='horn'&&o.ready){g.perfect++;api.bell((o.note+2)%3,.12);}
+        if(g.lastRider!==undefined&&g.lastRider!==a.p.slot&&g.t-g.lastTime<3.2){
+          g.links++;for(const b of g.team)b.shield=g.t+.98;
+          say(g,'Relay • A shield for everyone',.7);
+        }
+        g.lastRider=a.p.slot;g.lastTime=g.t;
       }
       api.bell(g.stars%3);
     }
     function obstacles(g,dt,inputs){
       for(const tile of g.tiles)if(tile.gap)tile.tile.visible=tile.bridge>=g.t;
       for(const o of g.items){
-        if(o.done){o.m.visible=false;continue;}
+        if(o.done){
+          if(o.rescued&&g.t-o.rescued<1.7){
+            const f=(g.t-o.rescued)/1.7;
+            o.m.position.set(o.x+f*7,.09*Math.abs(Math.sin(f*23)),o.z+(o.toward*3.3-o.z)*f);
+            o.actor.rotation.y=1.55;
+          }else o.m.visible=false;
+          continue;
+        }
         const {x,z,m,type}=o;
         if(type==='hazard'&&o.moving){
           m.position.z=2.5*Math.sin(g.t*1.9+x);
           if(g.kind==='hail')m.children[0].position.y=.45+Math.abs(Math.cos(3*g.t+x))*4;
         }
-        if(type==='fish')m.position.z=2.65*Math.sin(g.t*1.3+x);
+        if(type==='fish'){
+          const t=g.t*(.95+g.tier*.115)+x;
+          m.position.z=clamp(z*.76+Math.sin(t)*(o.special?1.56:1.04),-3.12,3.12);
+          m.position.y=.32+(o.special?1.1:.21)*Math.max(0,Math.sin(t*1.3));
+          m.rotation.z=o.special?.35*Math.cos(t*1.3):0;
+          o.shadow.position.z=m.position.z;
+          if(!S.gentleMotion)o.catch.userData.fin.rotation.y=Math.sin(t*10)*.42;
+        }
         if(type==='seal'){
           if(!S.gentleMotion)m.rotation.y=.77*Math.sin(g.t*2);
           if(g.reveal>g.t)m.scale.setScalar(1.4);
         }
-        if(type==='key')m.visible=g.kind==='treasure'||g.reveal>g.t||Math.abs(g.lead-x)<8;
-        if(type==='horn')m.scale.setScalar(1+.24*Math.cos(g.t*5));
+        if(type==='key'){
+          m.visible=g.kind==='treasure'||g.reveal>g.t||Math.abs(g.lead-x)<8;
+          if(g.chest&&o.high&&o.tries){
+            o.h=Math.max(1.55,o.h-dt*4);m.position.y=o.h;
+            if(o.h===1.55)o.high=false;
+          }
+        }
+        if(type==='horn'){
+          const rhythm=Math.cos(g.t*(3.7+g.tier*.32)+o.note*.77);
+          o.ready=rhythm>.14;o.pulse.scale.setScalar(o.ready?1.34:.82);
+          o.pulse.visible=o.ready;
+        }
         for(const a of g.team){
           const i=inputs[a.p.slot]||{},dx=Math.abs(a.x-x),dz=Math.abs(a.z-m.position.z);
           if(type==='hazard'){
             if(a.guide>g.t&&dx<3){o.done=true;break;}
-            if(dx<.84&&dz<1.43&&a.y<1&&a.y>-.3&&(g.kind!=='hail'||m.children[0].position.y<a.y+1.9)){
+            if(dx<.84&&dz<(g.dive?.87:1.43)&&a.y<(g.dive?.89:1)&&a.y>-.3&&(g.kind!=='hail'||m.children[0].position.y<a.y+1.9)){
               if(a.shield>g.t||a.smash){o.done=true;api.bell(0);break;}
               knock(g,a);
             }
           }else if(type==='spring'){
-            if(dx<.8&&dz<1&&a.ground){a.v=13;api.bell(2);}
+            if(dx<1.02&&dz<1&&a.ground)a.spring=g.t+.16;
           }else if(type==='fish'){
-            if(dx<3.6&&dz<3&&(i.act||a.help>g.t)){collect(g,o,a);break;}
+            if(dx<3.1&&dz<(o.special?1.35:1.74)&&(i.act||a.help>g.t)){collect(g,o,a);break;}
           }else if(type==='horn'){
-            if(dx<3.3&&(i.act||i.jumpP)&&Math.cos(g.t*5)>-.45){collect(g,o,a);break;}
+            if(dx<3.55&&dz<1.75&&(i.act||i.jumpP)){
+              if(o.ready||dx<1.1){collect(g,o,a);break;}
+              if(g.until<g.t)say(g,'Watch for the white ring',.32);
+            }
           }else if(type==='friend'){
-            if(dx<1.45&&dz<1.5||dx<4&&a.help>g.t){collect(g,o,a);break;}
+            if(dx<1.45&&dz<1.5||dx<4&&dz<2.65&&a.help>g.t){collect(g,o,a);break;}
           }else if(type==='gate'){
             if(dx<.83&&dz<1.5){collect(g,o,a);break;}
             if(g.kind==='maze'&&dx<.58&&dz>=1.5&&a.y<1.44&&a.x<x){a.x=x-.62;a.vx=0;}
-          }else if(dx<1&&dz<1.15&&Math.abs(a.y+1-o.h)<1.12){collect(g,o,a);break;}
+          }else if(dx<1.13&&dz<1.2&&Math.abs(a.y+1-o.h)<(g.dive?1.42:1.21)){collect(g,o,a);break;}
         }
       }
     }
@@ -18437,9 +18796,15 @@
       g.motes.forEach((m,i)=>m.position.set(x+(i*7.24+(S.gentleMotion?0:g.t*1.55))%26-13,y+(i*3.63+(S.gentleMotion?0:g.t*.36))%7-2.4,i%7-5));
       for(const [i,b] of g.brigade.entries()){
         if(!S.gentleMotion)gallop(b,g.t+i,9);
-        const px=g.kind==='race'?g.t*(6.8+g.tier*.7)+i:Math.max(3,g.lead+4+i*1.42);
+        const px=g.kind==='race'?g.t*(7.65+g.tier*.76)+i:Math.max(3,g.lead+4+i*1.42);
+        if(g.kind==='herd'){
+          const next=g.items.find(o=>o.type==='star'&&o.x>=px-1);
+          const z=next?next.z*.81:0;
+          b.position.z+=(clamp(z+(i-1)*.86,-3.25,3.25)-b.position.z)*Math.min(1,dt*3.3);
+        }
         b.position.x=px;b.position.y=Math.max(0,Math.sin(g.t*5+i)*.42);
       }
+      if(g.lid&&g.keys===3)g.lid.rotation.x=Math.max(-1.46,g.lid.rotation.x-dt*3);
       if(g.chase){
         const pace=g.kind==='rescue'?8.1:6.8;
         const behind=Math.max(g.lead-8,Math.min(g.lead-1.8,-6+g.t*(pace+g.tier*.55)));
@@ -18507,27 +18872,53 @@
         g.t=0;hint(g.lesson,false);return;
       }
       g.go=true;
+      if(g.kind==='sail'||g.kind==='desert'){
+        const strength=(g.kind==='sail'?.78:.46)+g.tier*.13;
+        g.wind=strength*Math.sin(g.lead*.162+g.seed*.11);
+      }
       for(const a of g.team)motion(g,a,inputs[a.p.slot]||{},dt);
       g.lead=Math.max(...g.team.map(a=>a.x));
       g.cam+=(g.lead-g.cam)*Math.min(1,dt*8);
       obstacles(g,dt,inputs);
       orient(g,dt);
-      const next=g.items.find(o=>!o.done&&o.x>g.lead-1&&['fish','horn','friend','gate','seal'].includes(o.type));
+      const next=g.items.find(o=>!o.done&&o.x>g.lead-1&&['fish','horn','friend','gate','star','seal'].includes(o.type));
       const gap=g.tiles.find(b=>b.gap&&b.x>g.lead&&b.x-g.lead<9&&b.bridge<g.t);
-      const prompts={fish:'Use beside a fish to cast',horn:'Jump on the beat by a horn',friend:'Reach a traveler or use Team nearby',gate:'Steer through the gold flags',seal:'Jump through the gold seal on the near side'};
-      let tip=gap?'Jump from the gold edge!':next&&next.x-g.lead<8?prompts[next.type]:'→ Run • Jump red obstacles or dodge sideways';
-      if(g.kind==='sail')tip='Steer between flags • Use for a gust';
-      if(g.kind==='hail'&&next?.type==='friend')tip='Reach the cattle before the hail';
-      if(g.dive)tip='Tap Jump to swim up • Release to dive';
-      if(g.kind==='treasure')tip='Touch all three purple keys • '+g.keys+'/3';
-      if(g.kind==='race')tip='Hold Run • Use to sprint • Beat the caravan • '+Math.max(0,Math.ceil((g.length-2)/(6.8+g.tier*.7)-g.t))+'s';
+      const tasks={fish:'Use near the fish’s shadow',horn:'Use as the white circle opens',friend:'Move close • Team can reach farther',gate:'Between the flags',seal:'Near lane • Jump for the diamond'};
+      const side=z=>z>1.16?'near':z< -1.16?'far':'middle';
+      let tip=trialTips[g.kind];
+      if(gap)tip='Jump from gold or take the '+side(gap.beam)+' beam';
+      else if(next&&next.x-g.lead<9.7){
+        if(next.raised)tip='Bonus • Jump through the high letter';
+        else if(next.type==='star'&&next.high&&!g.dive)tip='Jump high • '+side(next.z)+' lane';
+        else if(next.type==='gate'&&g.kind==='maze')tip='Open lane • '+side(next.z);
+        else if(next.type==='gate'&&g.kind!=='sail'&&g.kind!=='race'||next.type!=='gate')tip=tasks[next.type]||tip;
+      }
+      if(g.kind==='treasure'){
+        const key=g.items.find(o=>o.type==='key'&&!o.done);
+        if(key)tip=(key.x<g.lead-2?'← Missed a key • ':key.high?'Jump for the key • ':'Purple key • ')+side(key.z)+' lane';
+        else tip='Vault open! Run to the finish';
+      }
+      if(g.dive&&next?.type==='star')tip=next.high?'Jump at the bubbles • Swim through the pearl':'Sink toward the pearl • Dodge the red urchins';
+      if(g.kind==='race')tip='Hold Run • Use a burst • '+Math.max(0,Math.ceil((g.length-2)/(7.65+g.tier*.76)-g.t))+'s';
+      if(g.kind==='hail'&&next?.type==='friend')tip='Call the cattle before the hail • Team';
       if(g.t<2.6)tip=g.lesson;
       if(g.id==='5-6'&&g.t>2.6&&g.t<6)tip='Practice • Dodge the lions on your way to the den';
       if(g.t>2&&g.t<3.8&&g.kind==='rescue')tip='Pharaoh’s army is coming! Run together →';
       if(g.tier>1&&g.t<2.6&&!['treasure','race'].includes(g.kind))tip='Collect '+(g.tier+1)+' targets • '+tip;
       hint(g.until>g.t?g.toast:tip,g.until>g.t);
       if(g.lead>=g.length-.35){
-        if(g.kind==='sling')g.aim=g.t;
+        if(g.kind==='treasure'&&g.keys<3){
+          // A missed key gets another pass, without repeating the entire
+          // course. Keep already collected keys, score and the family together.
+          const target=g.items.find(o=>o.type==='key'&&!o.done);
+          g.recoveries++;target.tries=(target.tries||0)+1;
+          for(const [j,a] of g.team.entries()){
+            a.x=target.x-8;a.y=a.v=a.vx=0;a.z=[0,-2,2,1][j];
+            a.grace=g.t+1.2;a.buffer=a.coyote=0;a.ground=true;a.jumps=0;
+          }
+          g.lead=g.cam=target.x-8;
+          say(g,'One more try • Take the '+side(target.z)+' key!',1.1);
+        }else if(g.kind==='sling')g.aim=g.t;
         else if(g.id==='3-8')g.ending=g.t;
         else finish(g);
       }
@@ -18538,9 +18929,13 @@
         secret||tier>1?g.stars>=target:true;
       const key=g.id,old=book.runs[key]||{},teamKey='time'+tier+'p'+g.team.length,best=old[teamKey];
       const stars=1+Number(g.miss===0)+Number(g.stars>=3||g.keys===3);
+      const mastery=g.kind==='treasure'?g.keys===3&&!g.recoveries&&!g.miss:
+        g.stars===g.line.length&&(g.kind!=='courier'||g.airMail>=1);
+      const medal='medal'+tier;
+      g.mastered=mastery;
       const fresh=ok&&(old.tier||0)<tier;
       if(ok){
-        book.runs[key]={...old,stars:Math.max(stars,old.stars||0),tier:Math.max(tier,old.tier||0),
+        book.runs[key]={...old,[medal]:!!(old[medal]||mastery),stars:Math.max(stars,old.stars||0),tier:Math.max(tier,old.tier||0),
           seal:old.seal||g.seal,[teamKey]:Math.min(best||Infinity,g.t),['time'+tier]:Math.min(old['time'+tier]||Infinity,g.t),plays:(old.plays||0)+1};
         for(const a of g.team)if(a.used)book.mastery[a.p.role.id]=true;
         if(fresh)book.seeds+=1+Number(g.keys===3);
@@ -18550,7 +18945,7 @@
         save();
         for(let i=0;i<3;i++)api.bell(i,.16*i);
       }
-      const result=ok?('★'.repeat(stars)+'   '+g.t.toFixed(1)+'s'+(best&&g.t<best?' • Team best!':'')+(g.seal?' • Secret found!':'')+(fresh?' • Camp seed earned':'')):
+      const result=ok?('★'.repeat(stars)+'   '+g.t.toFixed(1)+'s'+(best&&g.t<best?' • Team best!':'')+(g.seal?' • Secret found!':'')+(fresh?' • Camp seed earned':'')+(mastery?(g.kind==='treasure'?' • Clean vault ◆':' • All targets ◆'):g.kind==='treasure'?' • Try for a clean vault run':g.kind==='courier'?' • ◆ Every gate + a high letter':' • ◆ Reach every target')):
         g.kind==='race'?'Hold Run and use a burst to beat the caravan':g.kind==='treasure'?'Find all three purple keys':'Reach '+target+' targets to finish';
       const rows=[['Play again',()=>start(key,tier)]];
       if(ok&&g.seal&&!secret&&campaign())rows.push(['Open secret island',islands]);
@@ -18568,13 +18963,14 @@
     function hint(text,lit){
       if(ui.tip.textContent!==text)ui.tip.textContent=text;
       ui.tip.classList.toggle('lit',lit);
-      const g=game,a=g.team[0];
+      const g=game;
       const total=g.kind==='treasure'?g.keys:g.stars;
       const goal=g.kind==='treasure'?3:g.kind==='race'?0:g.tier>1||g.id.startsWith('secret')?g.tier+1:0;
       const score=g.name+'   •   '+Math.min(100,Math.floor(g.lead/g.length*100))+'%   •   '+(g.kind==='treasure'?'Keys ': '★ ')+total+(goal?'/'+goal:'')+
         (g.seal?'   ◆':'')+'   '+(g.links?'♥ '+g.links:'');
       if(score!==ui.score.textContent)ui.score.textContent=score;
-      const text2=g.team.map(a=>'P'+(a.p.slot+1)+' '+gear[a.gear][0]).join('   ·   ');
+      const wind=Math.abs(g.wind)>.26?(g.wind>0?' ↓':' ↑'):'';
+      const text2=g.team.map(a=>'P'+(a.p.slot+1)+' '+(g.kind==='race'||g.kind==='sail'?'Burst ×'+a.fuel:gear[a.gear][0])).join('   ·   ')+(wind?' • Drift'+wind:'');
       if(ui.gear.textContent!==text2)ui.gear.textContent=text2;
     }
     function gameUI(){
@@ -18582,10 +18978,11 @@
       root.querySelector('.gtExit').onclick=stopped;
       ui={tip:root.querySelector('.gtTip'),score:root.querySelector('.gtScore'),gear:root.querySelector('.gtGear')};
       const pad=root.querySelector('.gtPad');
-      for(const [name,field] of [['◀','left'],['▶','right'],['▲','up'],['▼','down'],['Team','share'],['Gear','swap'],['Use','act'],['Jump','jumpP']]){
+      for(const [name,field] of [['◀','left'],['▶','right'],['▲','up'],['▼','down'],['Team','share'],
+        game.kind==='race'?['Run','run']:game.dive?['Dive','run']:['Gear','swap'],['Use','act'],['Jump','jumpP']]){
         const b=document.createElement('button');pad.append(b);b.textContent=name;
         b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch[field]=true;};
-        b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{if(['left','right','up','down'].includes(field))touch[field]=false;};
+        b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{if(['left','right','up','down','run'].includes(field))touch[field]=false;};
       }
     }
     function panel(title,desc,rows,index=0){
@@ -18607,7 +19004,7 @@
       releaseScene();scene=null;game=null;
       const id=campaign()?S.level.id:'1-1',w=+id[0];
       const [name,kind]=spec(id),rows=[];
-      if(campaign())rows.push(['▶ '+name+'  '+('★'.repeat(book.runs[id]?.stars||0)),()=>start(id,1)]);
+      if(campaign())rows.push(['▶ '+name+'  '+('★'.repeat(book.runs[id]?.stars||0))+(book.runs[id]?.medal1?' ◆':''),()=>start(id,1)]);
       if(campaign()&&complete(w))rows.push(['Golden Scroll • World '+w,()=>worldMenu(w)]);
       rows.push(['Secret islands • '+secrets.filter((_,i)=>unlocked(i+1)).length+'/8',()=>islands()],
         ['Camp & rewards • '+book.seeds+' seeds',campMenu],['How to play',guide],['Return to game',close]);
@@ -18623,7 +19020,7 @@
     function gameParty(){return S.players.filter(p=>p.joined&&!p.lostSaid);}
     function worldMenu(w){
       panel('Golden Scroll '+w,'Harder routes • Aim for three targets and reach the end. No story interruptions.',
-        ids.filter(i=>+i[0]===w).map(i=>[i+' • '+spec(i)[0]+(book.runs[i]?.tier>=2?'  ✓':''),()=>start(i,2)]).concat([['Back',home]]));
+        ids.filter(i=>+i[0]===w).map(i=>[i+' • '+spec(i)[0]+(book.runs[i]?.tier>=2?'  ✓':'')+(book.runs[i]?.medal2?' ◆':''),()=>start(i,2)]).concat([['Back',home]]));
     }
     function islands(){
       const rows=secrets.map(([name],i)=>{
@@ -18633,11 +19030,11 @@
             panel('Island '+w,'Open a chapter in World '+w+' and choose Family Trails from Pause. Jump through the gold diamond near the finish, then finish the route.',[['Back',islands]]);return;
           }
           const count=Math.min(5,(r?.tier||0)+1);
-          panel(name,secrets[i][2],Array.from({length:count},(_,k)=>['Course '+(k+1)+(r?.tier>k?'  ✓':''),()=>start(key,k+1)]).concat([['Back',islands]]));
+          panel(name,secrets[i][2],Array.from({length:count},(_,k)=>['Course '+(k+1)+(r?.tier>k?'  ✓':'')+(r?.['medal'+(k+1)]?' ◆':''),()=>start(key,k+1)]).concat([['Back',islands]]));
         }];
       });
       for(let w=1;w<=8;w++)if(complete(w))rows.unshift(['Golden Scroll '+w,()=>worldMenu(w)]);
-      if(secrets.every((_,i)=>book.runs['secret'+(i+1)]?.tier===5))rows.unshift(['Lantern summit',()=>start('summit',5)]);
+      if(secrets.every((_,i)=>book.runs['secret'+(i+1)]?.tier===5))rows.unshift(['Lantern summit'+(book.runs.summit?.medal5?' ◆':''),()=>start('summit',5)]);
       rows.push(['Back',home]);panel('Secret islands','Five courses per island. Master all forty to find the lantern summit.',rows);
     }
     const pets=['Lamb','Rabbit','Goat','Deer'];
@@ -18751,6 +19148,7 @@
       const active=inputs[slot]||{};
       if(touch.left||touch.right)active.mx=touch.left?-1:1;
       if(touch.up||touch.down)active.mz=touch.up?-1:1;
+      if(touch.run)active.run=true;
       for(const key of ['jumpP','act','share','swap'])if(touch[key]){active[key]=true;delete touch[key];}
       inputs[slot]=active;
       tickCourse(dt,inputs);
@@ -18758,7 +19156,7 @@
     function install(){
       if(window.SQ_BUILD?.edition==='demo')return;
       const inCamp=S.level.excursion==='camp';
-      const entry={'1-1':[-3.5,59],'1-5':[-3,77],'3-4':[-4,34],'4-3':[-3.5,30],'5-7':[-1.5,17]};
+      const entry={'1-1':[-3.5,59],'1-5':[-3,77],'3-4':[-4,34],'4-3':[-3.5,30],'5-7':[-4.9,26]};
       if(!inCamp&&!entry[S.level.id])return;
       const [x,z]=inCamp?[-5,20]:entry[S.level.id];
       const y=groundAt(x,z);
@@ -18794,7 +19192,7 @@
     const games={
       cistern:['The Hidden Cistern',6,'Turn the brass mirrors with Use. Send the sunbeam to the blue basin, then walk through the arch.'],
       paper:['Parchment Run',10,'Jump the torn pages. Hold Jump to rise higher. Find a secret upper exit or reach the flag.'],
-      race:['The Great Expedition',24,'Steer through the gold gates. Jump red hurdles. Use spends a boost. Share a slipstream to go faster.'],
+      race:['The Great Expedition',24,'Jump red hurdles and green hoops. Tap Jump again to land for orange ribbons. Use spends a boost. Three hoops or ribbons in a row boost everyone.'],
       thunder:['Thunder Valley',5,'Race the sunset! Stay on the winding road. Hit blue pads for speed. Team to share a boost.'],
       herd:['The Great Stampede',5,'Guide the herd through the fence openings. Use rings a bell to turn the closest animal. Team raises a rescue ramp.'],
       splash:['Splash Arena',5,'Aim by moving. Use sprays nearby targets. Jump over waves. Team fills a friend’s tank.'],
@@ -19325,6 +19723,7 @@
       if(id==='race')return regions[Math.floor((n-1)/3)]+' · '+['Daybreak','Twilight','Championship'][(n-1)%3];
       if(id==='stones')return ['First steps','Twin towers','The courtyard','Great gate','Crown wall','Endless workshop'][n-1];
       if(id==='cistern')return aqueducts[n-1][0];
+      if(id==='dark')return shadowRooms[n-1].name;
       if(id==='splash')return waterModes[n-1];
       if(id==='herd')return pastures[n-1][0];
       if(id==='paper')return ['Olive grove','Falling ink','Reed islands','Windmill','Moon bridge','Broken seals','The high orchard','Paper birds','Cliff stairs','The last fold'][n-1];
@@ -19582,15 +19981,31 @@
     }
     function initRace(g){
       g.hard=g.id==='thunder'?g.n:(g.n-1)%3+1;
-      g.length=g.id==='relay'?1050:490+g.hard*102;g.fast=g.id==='thunder';g.cam=0;
-      g.limit=g.length/(g.fast?37+g.hard*3:22+g.hard*3);
+      g.fast=g.id==='thunder';g.cam=0;
+      g.length=g.id==='relay'?1275:g.fast?860+g.hard*121:579+g.hard*127;
+      g.rings=0;g.relayLeg=0;g.ringCount=0;g.line=0;
+      g.limit=g.length/(g.fast?39+g.hard*3.5:g.id==='relay'?33:23+g.hard*3.5);
       g.prompt='Steer • Jump hurdles • Use boosts • Team shares a boost';
       g.links=0;g.gates=0;
       for(let j=0,s=39;s<g.length-14;j++){
         const [pattern,lanes]=raceRoute(g,s),idx=(j+g.hard-1)%pattern.length;
-        const kind=({g:'gate',h:'gate',p:'pad',b:'bar',c:'cut'})[pattern[idx]];
-        const x=lanes[idx]*(.235+g.hard*.018)*(g.hard===2?-1:1);
-        g.items.push({s,x,kind,passed:new Set()});
+        const k=rideType(g,s),lap=Math.floor(j/pattern.length);
+        // An elevated ring and a low wind ribbon reward different lines. Missing
+        // either is safe. The first sibling through each one earns the team bonus.
+        let kind=({g:'gate',h:'ring',p:'pad',b:'bar',c:'cut'})[pattern[idx]];
+        if(kind==='gate'&&(lap+idx+g.n)%2===1)kind='low';
+        if(kind==='pad'&&lap&&k===6)kind=lap%2?'ring':'low';
+        if(kind==='gate'&&k===4)kind='low';
+        if(kind==='bar'&&g.fast&&lap===1&&g.hard>2&&j%2===1)kind='ring';
+        const flip=(g.hard===2?-1:1)*(lap%2?-1:1);
+        let x=lanes[idx]*(.239+g.hard*.018)*flip;
+        if(kind==='ring'||kind==='low'){
+          x=clamp(x+(x<0?-.12:.12)*((g.n+j)%3),-.78,.78);
+          g.ringCount++;
+        }
+        const wide=kind==='bar'&&(g.fast||g.hard>1||lap>0);
+        if(wide)x*=.57;
+        g.items.push({s,x,kind,wide,passed:new Set()});
         s+= (g.fast?45:39)+[5,-4,1,3,-3][(j+g.n)%5]-g.hard;
       }
     }
@@ -19612,7 +20027,10 @@
         a.drafting=together;
         const grip=[2.05,2.45,2.32,1.97,2.19,2.65,2.6,3.8][k];
         a.lane=clamp(a.lane+(steer*grip-turn+(water?.38*Math.sin(g.t*2):0))*dt,-1.16,1.16);
-        if(i.jumpP&&a.jump<=0){a.jumpTime=air?1.25:k===5?.98:.79;a.jump=a.jumpTime;}
+        if(i.jumpP){
+          if(a.jump<=0){a.jumpTime=air?1.25:k===5?.98:.79;a.jump=a.jumpTime;}
+          else if(a.jump<a.jumpTime-.1)a.jump=Math.min(a.jump,.085);
+        }
         a.jump=Math.max(0,a.jump-dt);
         if(i.act&&a.boost>0){a.boost--;a.until=g.t+(a.pet===2?2.4:1.52);}
         const cap=(g.fast?55:34+k*.64)*(a.until>g.t?1.58:1)*(together?1.19:1)*(Math.abs(a.lane)>1?.48:1)*(a.slow>g.t?.48:1);
@@ -19620,15 +20038,29 @@
         for(const o of g.items){
           if(o.passed.has(a.slot)||o.s>a.s)continue;o.passed.add(a.slot);
           if(o.s<=a.prevS)continue; // No pickups or penalties on skipped ground.
-          const hit=Math.abs(o.x-a.lane)<(o.kind==='gate'?.46:.32);
+          const hit=Math.abs(o.x-a.lane)<(o.kind==='gate'?.46:o.wide?.61:.32);
+          if(o.kind==='ring'||o.kind==='low'){
+            const high=o.kind==='ring',good=high?a.jump>0&&a.jump<a.jumpTime-.048:a.jump<=0;
+            if(hit&&good){
+              a.boost=Math.min(3,a.boost+1);
+              if(!o.claimed){
+                o.claimed=true;g.rings++;g.line++;g.score+=2+Math.min(3,g.line);
+                if(g.line%3===0){
+                  for(const b of g.team)b.until=Math.max(b.until||0,g.t+1.15);
+                  burst(g,480,312,mint);note(g,'Three in a row! Team surge',.68);
+                }else api.bell(g.line%3);
+              }
+            }else if(!o.claimed&&!g.team.some(b=>!o.passed.has(b.slot)))g.line=0;
+            continue;
+          }
           if(o.kind==='bar'&&hit&&a.jump<=0){a.slow=g.t+.82;g.miss++;note(g,'Jump red hurdles');}
           if(hit&&o.kind!=='bar'){
             g.score+=o.kind==='cut'?3:1;api.bell(g.score%3);
-            if(o.kind==='cut'){a.s+=16;note(g,'Hidden shortcut!');}
+            if(o.kind==='cut'){a.s+=16;note(g,'Hidden shortcut!',.45);}
             if(o.kind==='pad')a.until=Math.max(a.until||0,g.t+1.4);
             if(o.kind==='gate'){
               a.boost=Math.min(3,a.boost+1);g.gates++;
-              if(together){g.links++;g.score+=2;note(g,'Slipstream gate! +2');}
+              if(together){g.links++;g.score+=2;note(g,'Slipstream gate! +2',.4);}
             }
           }
         }
@@ -19637,9 +20069,16 @@
       g.cam=best;
       for(const a of g.team)if(best-a.s>36){a.s=best-21;a.until=Math.max(a.until||0,g.t+.7);}
       const k=rideType(g,best);
-      g.sub=(g.fast?'Thunder '+g.n:vehicles[k])+'   '+Math.min(100,Math.floor(best/g.length*100))+'%   ·   '+Math.max(0,g.limit-g.t).toFixed(1)+'s left';
+      const leg=Math.min(2,Math.floor(best*3/g.length));
+      if(g.id==='relay'&&leg>g.relayLeg){
+        g.relayLeg=leg;for(const b of g.team)b.boost=Math.min(3,b.boost+1);
+        note(g,(leg===1?'Into the river':'Take flight')+' • Everyone gets a boost',1.15);
+      }
+      g.sub=(g.fast?'Thunder '+g.n:vehicles[k])+'   '+Math.min(100,Math.floor(best/g.length*100))+'%  ·  '+Math.max(0,g.limit-g.t).toFixed(1)+'s  ·  ◇ '+g.rings+'/'+g.ringCount;
       const next=g.items.find(o=>o.s>best);
-      const cue=next&&next.s-best<29?({bar:'Jump red hurdles',pad:'Blue gives speed',gate:'Gold refills',cut:'Purple shortcut'})[next.kind]:g.team.length>1?'Team shares speed':'Use for a burst';
+      const swapping=g.id==='relay'&&leg<2&&(leg+1)*g.length/3-best<62;
+      const cue=swapping?(leg?'Glider ahead • Long jumps':'Raft ahead • Steer into the current'):
+        next&&next.s-best<Math.max(41,g.team[0].speed*.9)?({ring:'Jump through the green hoop',low:'Stay low • Tap Jump again to land',bar:'Jump red hurdles',pad:'Blue gives speed',gate:'Gold refills',cut:'Purple shortcut'})[next.kind]:g.team.length>1?'Team shares speed':'Use for a burst';
       g.prompt=g.team.map(a=>'P'+(a.slot+1)+' ×'+a.boost).join('   ')+'   •   '+cue;
       if(g.t>g.beat){
         const final=best>g.length*.72;g.beat=g.t+(final?.158:.22);
@@ -19760,7 +20199,20 @@
         if(s>190||!g.team.some(a=>a.s<o.s))continue;
         const {x,y,r}=proj(s,o.x);
         c.save();c.translate(x,y);c.scale(r,r);
-        if(o.kind==='gate'){
+        if(o.kind==='ring'){
+          oval(0,-3,98,13,'#02243968');
+          for(let j=0;j<36;j++){
+            const u=j*Math.PI/18;
+            oval(Math.cos(u)*104,-94+Math.sin(u)*66,10,9,j%4===0?ivory:mint);
+          }
+          poly(ivory,-38,-84,0,-118,38,-84,20,-84,0,-101,-20,-84);
+        }else if(o.kind==='low'){
+          rect(-108,-17,216,23,'#ba5726',6);
+          for(const d of [-1,1]){
+            rect(d*106-5,-52,10,50,'#ffb445',2);jewel(d*106,-52,10,gold);
+          }
+          for(const x of [-61,0,61])poly('#fff6ce',x-21,-42,x,-23,x+21,-42,x+9,-42,x,-34,x-9,-42);
+        }else if(o.kind==='gate'){
           for(const d of [-1,1]){
             rect(d*158-6,-94,12,94,'#92522d');rect(d*158-4,-96,8,89,gold);
             jewel(d*158,-98,16,ivory);
@@ -19769,6 +20221,7 @@
         }else if(o.kind==='cut'){
           oval(0,-31,42,43,'#7030b7a8');jewel(0,-31,30,'#d781fc');
         }else if(o.kind==='bar'){
+          if(o.wide)c.scale(1.9,1);
           rect(-111,-37,222,37,'#992635',4);
           for(let b=-105;b<100;b+=40)poly('#ffb99b',b,-33,b+14,-33,b+33,-5,b+19,-5);
           rect(-111,-39,222,7,red,3);
@@ -19843,10 +20296,26 @@
       g.birds=[.16,.43,.68].map(t=>g.pads[Math.floor(t*contour.length)]);
       g.feathers=0;
       const end=g.pads.at(-2);
+      // Keep the last takeoff usable for second chances, even in a group.
+      end.fold=false;end.ink=false;end.spring=false;
       g.exit={x:end.x+end.w*.55,y:end.y-121};
+      g.calls=0;g.saves=0;
       g.team.forEach((a,j)=>{a.x=65+j*42;a.y=390;a.ground=true;a.last=0;});
     }
+    function birdPos(g,p){
+      if(!p.returned)return {x:p.x+p.w*.55,y:p.top-119};
+      const t=g.t-p.returned;
+      return {x:g.exit.x+(S.gentleMotion?0:Math.cos(t*2.6)*55),y:g.exit.y-20-13*Math.sin(t*3)};
+    }
     function paper(g,dt){
+      const doorOpen=g.feathers===3;
+      g.prompt=doorOpen?'Jump into the high door • Or run to the flag':
+        g.team.some(a=>Math.abs(a.x-g.exit.x)<134)?'Use to call a missed bird • Jump to catch it':'Hold Jump for height • Team boosts • Catch three gold birds';
+      for(const q of g.team){
+        if(!q.i.act||Math.abs(q.x-g.exit.x)>134||doorOpen||g.birds.some(p=>p.returned&&!p.caught))continue;
+        const p=g.birds.find(p=>!p.caught);
+        if(p){p.returned=g.t;g.calls++;api.bell(2);note(g,'Jump to catch the returning bird!',.75);}
+      }
       for(const p of g.pads){
         p.top=p.y+(p.float?Math.sin(g.t*2+p.j)*18:0);
         if(p.reset&&p.reset<g.t){p.reset=0;p.fall=0;}
@@ -19856,8 +20325,10 @@
         if(i.jumpP)a.buffer=g.t+.14;
         if(a.ground)a.grace=g.t+.13;
         if(i.team&&a.teamAt<=g.t){
+          const buddy=a.ground&&g.team.find(b=>b!==a&&b.vy>0&&b.y>412);
+          if(buddy){buddy.x=a.x;buddy.y=a.y-16;buddy.vx=buddy.vy=0;buddy.safe=g.t+.9;g.saves++;note(g,'Caught by P'+(a.slot+1)+'!',.8);}
           for(const b of g.team)if(Math.abs(b.x-a.x)<200)b.high=g.t+2;
-          a.teamAt=g.t+2;note(g,'High jump ready!');
+          a.teamAt=g.t+2;if(!buddy)note(g,'High jump ready!',.66);
         }
         if(a.buffer>g.t&&a.grace>g.t){
           a.vy=a.high>g.t?-635:-526;a.high=0;a.grace=a.buffer=0;a.ground=false;api.sfx('jump');
@@ -19872,7 +20343,7 @@
         for(const p of g.pads){
           if(a.x<p.x-7||a.x>p.x+p.w+7||p.reset||old>p.top+2||a.y<p.top-1||a.vy<0)continue;
           a.ground=true;a.floorIndex=p.j;a.spring=false;a.y=p.top;a.vy=0;if(!p.fold)a.last=p.j;
-          if(p.fold&&!p.fall)p.fall=g.t+(g.team.length>1?1.35:.87);
+          if(p.fold&&!p.fall){p.span=g.team.length>1?1.65:.98;p.fall=g.t+p.span;}
           if(p.spring&&(i.jumpP||i.mz<-.4)&&Math.abs(a.x-p.x-p.w*.47)<28){a.vy=-625;a.spring=true;a.ground=false;}
           if(p.ink&&Math.abs(a.x-p.x-p.w*.5)<17&&!(a.safe>g.t)&&!(p.flat>g.t)){
             if(old<p.top-1){p.flat=g.t+2;a.vy=-460;a.ground=false;api.sfx('jump');continue;}
@@ -19880,17 +20351,18 @@
           }
         }
         if(a.y>481){
-          const p=g.pads[a.last||0];g.cam=Math.min(g.cam,Math.max(0,p.x-90));a.x=p.x+21;a.y=p.top-4;a.vx=a.vy=0;g.miss++;
+          const p=g.pads[a.last||0];g.cam=Math.min(g.cam,Math.max(0,p.x-90));a.x=p.x+21;a.y=p.top-4;a.vx=a.vy=0;g.miss++;a.safe=g.t+1.25;a.grace=g.t+.2;a.buffer=0;a.ground=false;
           const b=g.team.find(b=>b!==a&&b.ground);
           if(b){a.x=b.x;a.y=b.y-7;note(g,'Your friend pulled you up!');}else note(g,'Try again from the last page.');
         }
         for(const p of g.birds){
-          if(!p.caught&&Math.abs(a.x-p.x-p.w*.55)<33&&Math.abs(a.y-35-(p.top-119))<42){
+          const pos=birdPos(g,p);
+          if(!p.caught&&Math.abs(a.x-pos.x)<36&&Math.abs(a.y-35-pos.y)<42){
             p.caught=true;g.score+=3;g.feathers++;api.bell(g.feathers*2);
             note(g,g.feathers===3?'The high door is open! Jump through it.':'Gold bird '+g.feathers+' / 3 • Open the high door');
           }
         }
-        if(g.feathers===3&&Math.abs(a.x-g.exit.x)<26&&a.y<g.exit.y+35){g.secret=true;g.score+=15;return finish(g);}
+        if(doorOpen&&Math.abs(a.x-g.exit.x)<33&&a.y<g.exit.y+35){g.secret=true;g.score+=15;return finish(g);}
         for(const p of g.pads)if(!p.got&&Math.abs(a.x-p.x-48)<22&&Math.abs(a.y-p.top+47)<50){p.got=true;g.score++;api.bell(0);}
       }
       for(const p of g.pads)if(p.fall&&p.fall<g.t&&!p.reset)p.reset=g.t+1.4;
@@ -19967,8 +20439,13 @@
           oval(x+w/2,y-4,24,4,'#57374855');oval(x+w/2,y-(flat?3:13),18,flat?4:15,ink);
           if(!flat)for(const d of [-1,1])oval(x+w/2+d*6,y-14,3,4,ivory);
         }
-        if(!p.caught&&g.birds.includes(p)){
+        if(p.float){
+          for(const d of [-1,1])poly('#88ffff',x+w/2-8,y+13,x+w/2,y+13+9*d,x+w/2+8,y+13);
+        }
+        if(p.fall)rect(x,y-4,w*clamp((p.fall-g.t)/p.span,0,1),6,red,3);
+        if(!p.caught&&!p.returned&&g.birds.includes(p)){
           const bx=x+w*.55,by=y-119;
+          for(let k=1;k<=5;k++)oval(bx-20*k,by+Math.pow(k*.2,2)*76,3,3,'#fff2a3');
           oval(bx,by,23,23,'#ffde6355');
           for(const d of [-1,1])poly(ivory,bx,by,bx+d*22,by-12-Math.sin(t*7)*6,bx+d*14,by+4);
           oval(bx,by,11,9,'#af571c');oval(bx,by-2,10,8,gold);
@@ -19978,10 +20455,22 @@
         if(p.fold)for(let i=0;i<3;i++)line(x+w*.5-13+i*12,y+3,x+w*.5-6+i*12,y+21,red,3);
         if(!p.got)jewel(x+48,y-60);
       }
-      const e=g.exit;if(g.team.some(a=>a.pet===1))text('SECRET EXIT',e.x,e.y-57,15,ivory);
+      if(g.n===4){
+        const force=Math.sin(g.t),d=force>0?1:-1;
+        rect(g.cam+406,63,148,27,'#243754ac',14);
+        text((d>0?'Wind →':'← Wind')+' '+Math.round(Math.abs(force)*28),g.cam+480,82,15,ivory);
+      }
+      const e=g.exit;
+      if(g.feathers===3||g.team.some(a=>a.pet===1))text('HIGH DOOR',e.x,e.y-61,15,ivory);
       rect(e.x-24,e.y-45,48,70,g.feathers===3?gold:near,22);
       rect(e.x-20,e.y-41,40,64,ink,18);jewel(e.x,e.y-13,13,g.feathers===3?mint:'#8d9297');
       for(let i=0;i<3;i++)oval(e.x-12+i*12,e.y+10,4,4,i<g.feathers?gold:'#48546a');
+      for(const p of g.birds)if(p.returned&&!p.caught){
+        const {x,y}=birdPos(g,p);
+        stageGlow(x,y,33,'#ffe47099');
+        for(const d of [-1,1])poly(ivory,x,y,x+d*23,y-14-Math.sin(t*7)*5,x+d*14,y+5);
+        oval(x,y,11,9,gold);oval(x+7,y-8,7,7,gold);oval(x+9,y-9,2,2,ink);
+      }
       line(g.length,390,g.length,175,ivory,6);poly(red,g.length,175,g.length+73,201,g.length,222);
       for(const a of g.team)doll(a);
       c.restore();
@@ -19996,10 +20485,16 @@
       ['The long bend','#453964',[[178,232],[178,374],[754,374],[754,126],[352,126],[352,240]]],
       ['Crown reservoir','#224462',[[155,232],[155,125],[571,125],[571,367],[334,367],[334,293],[757,293],[757,178]]]
     ];
+    const shadowRooms=[
+      {name:'Outer gate',gaps:[360,144,360],keys:[[748,365]],exit:240},
+      {name:'North lookout',gaps:[143,362,148],keys:[[316,285],[792,142]],exit:370},
+      {name:'Two courtyards',gaps:[365,352,139],keys:[[322,148],[558,356]],exit:305},
+      {name:'Guard change',gaps:[140,355,350],keys:[[313,335],[549,139],[810,380]],exit:127},
+      {name:'The night watch',gaps:[143,359,139],keys:[[124,118],[318,389],[547,240],[782,369]],exit:135}
+    ];
     function initRoom(g){
       g.team.forEach((a,j)=>{a.x=93;a.y=345-j*38;});
-      g.exit={x:864,y:240};g.key={x:748,y:365};g.decoy=0;
-      g.walls=[{x:214,y:76,w:43,h:210},{x:417,y:229,w:48,h:213},{x:644,y:76,w:45,h:204}];
+      g.exit={x:864,y:240};g.decoy=0;
       if(g.id==='cistern'){
         const [name,tint,route]=aqueducts[g.n-1];
         g.exit.y=route.at(-1)[1];g.tint=tint;g.chamber=name;
@@ -20007,10 +20502,30 @@
         g.mirrors=route.map(([x,y],j)=>{
           const [px,py]=points[j],[nx,ny]=points[j+2];
           const slash=(nx-px)*(ny-py)<0?1:0;
-          return {x,y,slash:slash^(j<g.n+1?1:0),target:slash};
+          return {x,y,slash,target:slash};
         });
-        g.walls=[];g.prompt='Use turns a mirror • Team shows a turn • Reach the arch';ray(g);
-      }else g.prompt='Find the gold key • Hide on blue tiles • Team distracts guards';
+        // Work backwards from the open channel. Later wheels also turn a
+        // downstream mirror. The first wrong mirror is always a safe hint.
+        const [turns,links]=[
+          [[0,1],[]],[[0,2,3],[]],[[0,1,3,5],[[1,4]]],
+          [[0,2,4,5],[[0,2],[2,5]]],[[1,2,3,4],[[1,3],[2,5],[3,4]]],
+          [[0,1,3,4,5,7],[[0,4],[1,3],[3,6],[4,7]]]
+        ][g.n-1];
+        for(const [i,j] of links)g.mirrors[i].linked=g.mirrors[j];
+        for(const i of turns)rotateGlass(g.mirrors[i]);
+        g.walls=[];g.prompt=links.length?'Use turns the wheel and its partner • Team shows the next turn':'Use turns a mirror • Team shows a turn • Reach the arch';
+        ray(g);
+      }else{
+        const layout=shadowRooms[g.n-1];
+        g.walls=layout.gaps.map((y,i)=>({x:[214,417,644][i],y:y>250?76:227,w:[43,48,45][i],h:y>250?210:215}));
+        g.exit.y=layout.exit;
+        g.keys=layout.keys.map(([x,y])=>({x,y,taken:false}));
+        g.hides=layout.gaps.map((y,i)=>({x:[313,550,766][i],y}));
+        g.prompt='Collect '+g.keys.length+(g.keys.length===1?' key':' keys')+' • Hide on blue • Team distracts guards';
+      }
+    }
+    function rotateGlass(m){
+      m.slash^=1;if(m.linked)m.linked.slash^=1;
     }
     function ray(g){
       let x=40,y=232,dx=1,dy=0;g.beam=[[x,y]];g.lit=false;
@@ -20034,35 +20549,53 @@
         if(walls.some(b=>a.x>b.x-14&&a.x<b.x+b.w+14&&a.y>b.y-10&&a.y<b.y+b.h+11))a[dim]=old;
       }
     }
-    const hides=[{x:320,y:345},{x:546,y:141},{x:795,y:323}];
+    // Stop vision and light at the same wall, including near corners.
+    function sightRange(g,b,angle){
+      const dx=Math.cos(angle),dy=Math.sin(angle);
+      let range=data.quiet?77:122;
+      for(const w of g.walls){
+        const x=(w.x-b.x)/(dx||1e-8),X=(w.x+w.w-b.x)/(dx||1e-8);
+        const y=(w.y-b.y)/(dy||1e-8),Y=(w.y+w.h-b.y)/(dy||1e-8);
+        const enter=Math.max(0,Math.min(x,X),Math.min(y,Y));
+        if(enter<=Math.min(Math.max(x,X),Math.max(y,Y)))range=Math.min(range,enter);
+      }
+      return range;
+    }
     function room(g,dt){
       const dark=g.id==='dark';
       if(dark)g.guards=Array.from({length:Math.min(5,g.n+1)},(_,j)=>({
-        x:[151,355,550,773,855][j],y:254+104*Math.sin(g.t*(data.quiet?.55:1.1)+j*2),
+        x:[151,355,550,773,855][j],y:254+104*Math.sin(g.t*(data.quiet?.55:.84+.082*g.n)+j*2+g.n),
         angle:g.decoy>g.t?-Math.PI/2:Math.sin(j+g.t*(data.quiet?.69:1.44))*2.7}));
       for(const a of g.team){
         walk2(a,dt,g.walls);
         if(!dark){
           const near=nearestMirror(a,g);
           if(!g.lit&&near&&a.i.act&&!(near.cd>g.t)){
-            near.cd=g.t+.2;near.slash^=1;ray(g);api.bell(1);
+            near.cd=g.t+.2;rotateGlass(near);ray(g);api.bell(1);
             if(g.lit)note(g,'Water flows! Reach the blue arch.');
           }
           if(a.i.team||a.pet===0)g.flash=g.t+2;
           g.score=g.beam.length-2;g.sub=g.lit?'Arch open':g.chamber+'  ·  '+g.score+(g.score===1?' reflection':' reflections');
         }else{
           if(a.i.team&&a.teamAt<g.t){g.decoy=g.t+2.1;a.teamAt=g.t+6;api.bell(1);note(g,'The guards look away!');}
-          a.hidden=hides.some(m=>dist(a,m)<(a.pet===3?63:44));
-          if(!g.lit&&dist(a,g.key)<35){g.lit=true;g.score++;burst(g,a.x,a.y);note(g,'Key found! Reach the arch.');}
-          for(const b of g.guards){
-            const sight=Math.cos(Math.atan2(a.y-b.y,a.x-b.x)-b.angle);
-            if(!a.hidden&&a.grace<g.t&&dist(a,b)<(data.quiet?77:122)&&sight>.93){
-              a.grace=g.t+2.2;g.miss++;api.sfx('land');note(g,data.quiet?'Seen • Try a blue tile':'Spotted! Try a decoy or hide in blue.');
-              if(!data.quiet){const h=hides.filter(h=>h.x<a.x&&h.x<700).at(-1);a.x=h?.x||93;a.y=h?.y||350;}
+          const hide=g.hides.find(m=>dist(a,m)<(a.pet===3?63:44));
+          a.hidden=!!hide;
+          if(hide)a.lastCover=hide;
+          for(const key of g.keys)if(!key.taken&&dist(a,key)<35){
+            key.taken=true;g.score++;burst(g,a.x,a.y);
+            g.lit=g.keys.every(k=>k.taken);
+            note(g,g.lit?'Keys ready! Reach the arch.':'Key '+g.score+'/'+g.keys.length+' • Look for gold');
+          }
+          if(!a.hidden&&a.grace<g.t&&g.decoy<=g.t)for(const b of g.guards){
+            const angle=Math.atan2(a.y-b.y,a.x-b.x);
+            if(Math.cos(angle-b.angle)>.93&&dist(a,b)<sightRange(g,b,angle)){
+              a.grace=g.t+(g.miss>=2?3.1:2.1);g.miss++;api.sfx('land');
+              note(g,data.quiet?'Seen • Try a blue tile':'Spotted! Use Team to distract guards.');
+              if(!data.quiet){a.x=a.lastCover?.x??93;a.y=a.lastCover?.y??350;}
               break;
             }
           }
-          g.sub=g.lit?'Key found':'Key needed • '+(data.quiet?'Gentle':'Standard');
+          g.sub=g.lit?'Arch open':'Keys '+g.score+'/'+g.keys.length+(data.quiet?' • Gentle':g.decoy>g.t?' • Distracted':'');
         }
         if(g.lit&&dist(a,g.exit)<42)return finish(g);
       }
@@ -20094,10 +20627,20 @@
         }
       }
       if(dark){
-        for(const h of hides){oval(h.x,h.y,44,36,'#2d85bc');text('HIDE',h.x,h.y+4,14);}
-        if(!g.lit){jewel(g.key.x,g.key.y,22);if(g.team.some(a=>a.pet===0))text('KEY',748,330);}
+        for(const h of g.hides){oval(h.x,h.y,44,36,'#2d85bc');text('HIDE',h.x,h.y+4,14);}
+        for(const k of g.keys)if(!k.taken){
+          stageGlow(k.x,k.y,34,'#ffe38788');jewel(k.x,k.y,17);
+          if(g.team.some(a=>a.pet===0))text('KEY',k.x,k.y-23,13);
+        }
         for(const b of g.guards||[]){
-          c.fillStyle='#ffdf7766';c.beginPath();c.moveTo(b.x,b.y);c.arc(b.x,b.y,data.quiet?77:122,b.angle-.38,b.angle+.38);c.fill();
+          if(g.decoy<=g.t){
+            c.fillStyle='#ffdf7766';c.beginPath();c.moveTo(b.x,b.y);
+            for(let i=-12;i<=12;i++){
+              const angle=b.angle+i*.38/12,r=sightRange(g,b,angle);
+              c.lineTo(b.x+Math.cos(angle)*r,b.y+Math.sin(angle)*r);
+            }
+            c.fill();
+          }else text('?',b.x,b.y-48,18,mint);
           doll({...b,color:'#954257'},b.x,b.y,.77,'worry');oval(b.x,b.y,7,7,gold);
         }
       }else{
@@ -20119,6 +20662,12 @@
           for(const k of [-1,1])oval(x+22*k,y,2,2,'#71492a');
           line(x-15,y-d+2,x+15,y+d+2,'#419599',8);
           line(x-15,y-d,x+15,y+d,ivory,5);
+          if(m.linked){
+            const n=g.mirrors.indexOf(m.linked)+1;
+            oval(x-22,y-22,14,12,'#593f80');text('↻'+n,x-22,y-18,12,ivory);
+            if(ready)line(x,y,m.linked.x,m.linked.y,'#c2a6ff94',4);
+          }
+          if(g.n>2)text(String(g.mirrors.indexOf(m)+1),x,y+40,14,ivory);
           if(ready||m===hint){
             const xx=x+(x>760?-65:65);
             rect(xx-29,y-13,58,23,ink,9);text(ready?'USE':'TURN',xx,y+4,14,mint);
@@ -20139,15 +20688,24 @@
       ['River bend',2,[167,346],[310,208,302,184],'#226174','#6bb89c'],
       ['Lantern roundup',3,[143,255,370],[239,139,363,208],'#262443','#69648f']
     ];
-    const splashTips=['Use to water every dry flower bed','Use at the golden fountain • Follow the light','Spray the moving bullseyes • Jump the wave','Use to bounce balloons • Jump for a double','Spray storm clouds before they escape'];
+    const splashTips=['Water each bed twice • Watch for the blue drop','Follow the gold fountain • Use to splash','Hit every target twice • Jump the wave','Pass the balloons • Jump for a double','Spray the clouds • Dark clouds split in two'];
+    const bellRange=[98,96,90,85,83],sprayRange=[124,122,118,108,128];
+    function canRing(g,a,b){
+      return !b.guided&&b.x>=0&&dist(a,b)<bellRange[g.n-1]&&
+        (g.n!==2||(b.x>=190&&b.x<=680))&&(g.n!==4||b.x<665&&Math.abs(b.y-a.y)<57);
+    }
+    function fountain(g){
+      const route=[0,1,3,2,0,3,1,2];
+      g.active=route[++g.serial%route.length];g.swapAt=g.t+3.15;
+    }
     function initArena(g){
       const herd=g.id==='herd',n=g.n;
-      g.target=herd?4+n:5+n;
+      g.target=herd?4+n:[12,8,12,14,16][n-1];
       g.limit=70+n*4;g.ramp=0;g.next=0;g.shots=[];g.wave=-32;g.serial=0;g.links=0;
       g.team.forEach((a,j)=>{a.x=320+j*84;a.y=275;});
       if(herd){
-        g.gates=pastures[n-1][2].slice();
-        g.prompt=['Use near a sheep • Team raises the rescue ramp','Ring with Use when the note turns gold','Use once for each camel • Team saves late runners','Use to guide horses across the moving bridges','Use for each runner • Two players can ring a duet'][n-1];
+        g.gates=pastures[n-1][2].slice();g.rampAt=0;g.saves=0;g.assists=0;
+        g.prompt=['Use near a sheep • Team raises the rescue ramp','Ring with Use when the note turns gold','Use once for each camel • Team saves late runners','Match the horse’s lane • Ring before the river','Use for each runner • Two players can ring a duet'][n-1];
       }else{
         const layouts=[
           [[158,166],[473,139],[806,166],[158,362],[473,389],[806,362]],
@@ -20155,7 +20713,7 @@
           [[154,159],[461,159],[773,159],[177,367],[484,367],[791,367]],
           [[202,235],[480,311],[754,235]],[[125,150],[375,335],[669,196]]
         ];
-        g.points=layouts[n-1].map(([x,y],i)=>({x,y,X:x,Y:y,cd:0,i}));
+        g.points=layouts[n-1].map(([x,y],i)=>({x,y,X:x,Y:y,cd:0,i,hits:0}));g.swapAt=3.15;
         g.active=0;g.prompt=splashTips[n-1];
       }
     }
@@ -20178,7 +20736,7 @@
         else if(n>1)b.y=b.start+Math.sin(b.x*.012+b.lane)*26;
         if(b.x>869){
           if(g.ramp>t||b.guided&&Math.abs(b.y-b.goal)<29){
-            g.score++;burst(g,860,b.y);
+            g.score++;burst(g,860,b.y);if(b.guided)g.saves++;else g.assists++;
           }else{g.miss++;note(g,'Ring the bell earlier or use Team at the fence',1.2);}
         }
       }
@@ -20187,7 +20745,7 @@
     function pools(g,dt){
       const n=g.n,t=g.t;
       g.wave=(t*(68+n*16))%1020-32;
-      if(n===2)g.active=Math.floor(t/3)%4;
+      if(n===2&&t>=g.swapAt)fountain(g);
       if(n===3)for(const p of g.points){
         p.x=p.X+Math.sin(t*1.42+p.i)*104;p.y=p.Y+Math.cos(t+p.i)*38;
       }
@@ -20202,10 +20760,10 @@
       if(n===5){
         if(t>=g.next){
           g.next=t+1.38;
-          g.points.push({x:47,y:132+(g.serial++*113)%249,cd:0});
+          g.points.push({x:47,y:132+(g.serial*113)%249,cd:0,split:g.serial++%3===0});
         }
         for(const p of g.points)if(!p.done){
-          p.x+=dt*109;
+          p.x+=dt*(p.small?139:109);if(p.small)p.y=clamp(p.y+dt*p.dir*22,105,404);
           if(p.x>927){p.done=true;g.miss++;}
         }
         g.points=g.points.filter(p=>!p.done);
@@ -20216,7 +20774,12 @@
       // Apply the team's rescue before a runner crosses or a wave hits any seat.
       for(const a of g.team)if(a.i.team&&a.teamAt<=t){
         a.teamAt=t+5.2;
-        if(herd){g.ramp=t+2.1;note(g,'Ramp up • Every lane is safe!');}
+        if(herd){
+          // One rescue window per team. Waiting for a runner makes it count.
+          if(t<g.rampAt){a.teamAt=g.rampAt;continue;}
+          g.ramp=t+1.55;g.rampAt=t+6.5;for(const b of g.team)b.teamAt=g.rampAt;
+          note(g,'Rescue ramp! Every lane is safe',1);
+        }
         else{g.team.forEach(b=>{b.water=5;b.safe=t+1.6;});note(g,'Tanks full • Shared shield');}
         api.bell(0);
       }
@@ -20225,9 +20788,12 @@
         walk2(a,dt,[],a.slow>t?98:245);
         if(a.i.jumpP&&!(a.air>t))a.air=t+.65;
         if(herd){
-          const b=g.items.filter(b=>b.x>=0&&!b.guided&&dist(a,b)<155).sort((l,r)=>dist(l,a)-dist(r,a))[0];
+          const b=g.items.filter(b=>canRing(g,a,b)).sort((l,r)=>dist(l,a)-dist(r,a))[0];
           if(a.i.act&&b){
             b.guided=true;b.guide=a.slot;burst(g,b.x,b.y,mint);
+            if(g.n===5){g.chain=(t-g.lastBell<2.5?g.chain:0)+1;
+              if(g.chain>=3){g.ramp=Math.max(g.ramp,t+1.1);note(g,'Three quick bells • Lantern rescue!',.85);g.chain=0;}
+            }
             if(g.lastGuide!=null&&g.lastGuide!==a.slot&&t-g.lastBell<2){
               g.links++;g.ramp=Math.max(g.ramp,t+1.2);note(g,'Bell duet • Rescue ramp!',1);
             }
@@ -20240,10 +20806,16 @@
           if(a.i.act&&a.water<1&&g.until<=t)note(g,'Team fills every tank • Or wait for a refill',.85);
           if(a.i.act&&a.cd<t&&a.water>=1){
             const b=g.points.filter((p,j)=>p.cd<=t&&!p.done&&(n!==2||g.active===j)).sort((l,r)=>dist(l,a)-dist(r,a))[0];
-            if(!b||dist(a,b)>226){if(g.until<=t)note(g,'Get closer to a bright target',.55);continue;}
+            if(!b||dist(a,b)>sprayRange[n-1]){if(g.until<=t)note(g,'Get closer to a bright target',.55);continue;}
             a.water--;a.cd=t+.29;g.score++;b.cd=t+2;g.shots.push({x:a.x,y:a.y,X:b.x,Y:b.y,end:t+.25});
-            if(n===1){b.done=true;b.cd=Infinity;}
-            if(n===2)b.cd=(Math.floor(t/3)+1)*3;
+            if(n===1||n===3){
+              b.hits++;
+              b.done=b.hits===2;
+              b.cd=b.done?Infinity:t+(n===1?2.6:1.95);
+              if(b.last!=null&&b.last!==a.slot){g.links++;a.water=Math.min(5,a.water+1);}
+              b.last=a.slot;
+            }
+            if(n===2){b.cd=0;fountain(g);}
             if(n===4){
               const next=g.team[(g.team.indexOf(a)+1)%g.team.length];
               b.X=b.x;b.Y=b.y;b.cd=t+1.32;
@@ -20254,7 +20826,12 @@
               b.last=a.slot;
               if(a.air>t){g.score=Math.min(g.target,g.score+1);note(g,'Jump shot • Double!',.8);}
             }
-            if(n===5)b.done=true;
+            if(n===5){
+              b.done=true;
+              if(b.split)for(const dir of [-1,1]){
+                g.points.push({x:Math.max(38,b.x-65),y:b.y+dir*32,dir,small:true,cd:t+.32});
+              }
+            }
             burst(g,b.x,b.y,'#76deff');
           }
         }
@@ -20290,6 +20867,10 @@
       }
       if(herd){
         const ramp=g.ramp>t;
+        if(n===2)for(const x of [190,680]){
+          for(let y=92;y<425;y+=30)rect(x-2,y,5,18,'#ffeca4a6',2);
+          text('♪',x,106,27,gold);
+        }
         if(n===4){
           for(let y=82;y<430;y+=8){
             const x=657+Math.sin(y*.022)*23;
@@ -20317,7 +20898,7 @@
             oval(b.x+21,y-24,12,13,'#593c37');oval(b.x+24,y-27,2,2,ivory);
             oval(b.x+15,y-34,8,4,'#784847');
           }else beast(b.x,y,.89,b.kind);
-          const ready=!b.guided&&g.team.some(a=>dist(a,b)<155);
+          const ready=g.team.some(a=>canRing(g,a,b));
           oval(b.x,b.y-64,15,14,ready?gold:ink);
           text(b.guided?'✓':'♪',b.x,b.y-57,20,b.guided?colors[b.guide]:ready?ink:gold);
         }
@@ -20355,8 +20936,11 @@
           if(n===1){
             oval(x,y,64,30,'#623735');oval(x,y-6,59,26,'#96603f');
             if(!b.done){
-              line(x,y,x,y-26,'#adab55',5);
-              oval(x-7,y-24,10,4,'#e2a247');jewel(x,y-40,9,'#8ae6ff');
+              line(x,y,x,y-26,b.hits?'#6bb842':'#adab55',5);
+              for(const d of b.hits?[-1,1]:[-1])oval(x+d*9,y-21,11,b.hits?7:4,b.hits?'#85dd4c':'#e2a247');
+              if(on)jewel(x,y-44,11,'#8ae6ff');else{
+                oval(x,y-31,9,11,'#ff9367');rect(x-22,y+13,44*(1-(b.cd-t)/2.6),4,mint);
+              }
             }else for(const d of [-1,0,1]){
               const X=x+d*29,Y=y-39+Math.abs(d)*16;
               line(X,y+4,X,Y,'#426938',4);
@@ -20370,11 +20954,12 @@
                 line(x,y-8,x+d*19,y-47+Math.abs(d)*9,ivory,6);
                 oval(x+d*19,y-47+Math.abs(d)*9,6,8,'#9affee');
               }
-              rect(x-44,y+32,88*(1-t%3/3),5,gold,2);
+              rect(x-44,y+32,88*clamp((g.swapAt-t)/3.15,0,1),5,gold,2);
             }
           }else if(n===3){
             oval(x,y+6,44,10,'#16455799');
             for(const [i,col] of ['#452638','#ff6260',ivory,'#e7364a',gold].entries())oval(x,y-8,35-i*7,33-i*6.6,on?col:'#446073');
+            if(b.hits)text(b.done?'✓':'1',x,y-2,21,b.done?mint:ink);
           }else if(n===4){
             if(!on&&b.to){
               oval(b.to.x,b.to.y,31,11,'#fff7ad80');
@@ -20385,7 +20970,8 @@
             oval(x,y-11,27,31,ink);oval(x,y-12,24,28,[mint,'#ffe158','#ff7197'][j]);
             oval(x-9,y-24,6,9,ivory);
           }else if(!b.done){
-            for(const d of [-1,0,1])oval(x+d*21,y-18+9*Math.abs(d),23,21,d?'#7480ae':'#aaa5d6');
+            for(const d of [-1,0,1])oval(x+d*(b.small?12:21),y-18+9*Math.abs(d),b.small?15:23,b.small?14:21,b.split?'#302949':d?'#7480ae':'#aaa5d6');
+            if(b.split)text('×2',x,y-20,17,ivory);
             poly(gold,x-5,y-7,x+12,y-7,x+2,y+6,x+10,y+6,x-10,y+29,x-4,y+12,x-14,y+12);
           }
         });
@@ -20396,13 +20982,14 @@
       }
       for(const a of g.team){
         if(a.safe>t)oval(a.x,a.y-21,32,37,'#80f6ff55');
+        const reach=herd?bellRange[n-1]:sprayRange[n-1];
+        for(let j=0;j<18;j++)oval(a.x+Math.cos(j*.349)*reach,a.y+Math.sin(j*.349)*reach,2,2,'#fff9d779');
         doll(a,a.x,a.y-(a.air>t?29:0));
         rect(a.x-23,a.y+4,46,6,ink,3);
-        rect(a.x-23,a.y+4,herd?46*clamp(1-(a.teamAt-t)/5.2,0,1):a.water*9.2,6,herd?gold:mint,3);
+        rect(a.x-23,a.y+4,herd?46*clamp(1-(a.teamAt-t)/6.5,0,1):a.water*9.2,6,herd?gold:mint,3);
       }
     }
-    // Construction puzzle: fill an outline with rotatable stone pairs. Each
-    // blueprint is made from adjacent pairs so it is solvable without luck.
+    // Construction puzzle. The preview follows a fixed, solvable order for each blueprint.
     const stoneShapes=[
       [[0,0],[1,0]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[0,1]],[[0,0],[1,0],[0,1],[1,1]]
     ];
@@ -20411,12 +20998,21 @@
     function initStones(g){
       g.turn=0;g.player=0;g.board=0;g.filled=new Set();g.target=new Set();g.history=[];
       g.endless=g.n===6;g.tiles=new Map();g.chain=0;g.clearTime=0;g.rows=[];g.savedBest=data.workshopBest;
-      const heights=[[2,2,2,2],[4,2,2,4],[4,4,2,2,4,4],[6,4,2,2,4,6],[6,4,6,6,4,6]];
+      // The gold silhouettes have exact tilings with corners and lintels.
+      // No hidden piece is required and Undo restores the same next shape.
+      // First steps needs a level ledge for its cap. The narrow tops
+      // of Twin towers introduce turning pieces before the corner puzzles.
+      const heights=[[1,2,4,4,2,1],[6,4,1,1,4,6],[4,3,2,2,3,4],[5,5,2,2,2,2,5,5],[4,5,3,6,6,3,5,4]];
+      g.plan=[[0,0,0,0,0,3],[3,0,3,3,3,0,0],[3,3,3,2,2],
+        [3,3,3,3,1,1,1,1],[3,3,3,3,1,1,0,2,3,2,0]][g.n-1];
       if(!g.endless){
         const h=heights[g.n-1];
         h.forEach((n,j)=>{for(let k=0;k<n;k++)g.target.add(j+Math.floor((8-h.length)/2)+8*k);});
       }
-      g.prompt='Slide • Use rotates • Jump drops • Team undoes'+(g.team.length>1?' • ↑ passes':'');
+      g.prompt='Slide • Use turns • Jump drops • Team undoes'+(g.team.length>1?' • ↑ passes':'');
+      if(g.endless){
+        g.hint='Fill a row to clear it. Press ↓ once to trade with the next stone. Hold ↓ to hurry. If the stone turns red, slide or rotate before time runs out.';
+      }
       newPair(g);
     }
     function shapeAt(g,turn){
@@ -20427,10 +21023,30 @@
       }
       return cells;
     }
-    function newPair(g){
-      g.shape=g.endless?workshopSequence[g.turn%workshopSequence.length]:0;
-      g.cells=shapeAt(g,0);g.rotation=0;g.col=3;g.vertical=false;g.drop=0;g.repeat=0;
+    function newPair(g,retry){
+      if(g.endless){
+        // The stone we traded away is first in line for the next builder.
+        g.shape=retry?.shape??g.next??workshopSequence[0];
+        g.next=retry?.next??workshopSequence[(g.turn+1)%workshopSequence.length];
+        g.swapped=!!retry?.swapped;
+      }else g.shape=g.plan[g.turn]??0;
+      g.cells=shapeAt(g,0);g.rotation=0;g.col=3;g.vertical=false;g.drop=0;g.repeat=0;g.rescueUntil=0;
+      if(!g.endless){
+        // Look one move ahead on a copy, only when a new stone appears.
+        // If no orientation fits, sliding left and right will never help.
+        const probe={filled:g.filled};
+        g.fits=[];
+        for(let r=0;r<4;r++){
+          probe.cells=shapeAt(g,r);
+          const last=7-Math.max(...probe.cells.map(v=>v[0]));
+          g.fits[r]=false;
+          for(probe.col=0;probe.col<=last;probe.col++){
+            if(fitsStones(g,landing(probe))){g.fits[r]=true;break;}
+          }
+        }
+      }
     }
+    function rowWord(n){return n===1?'1 row':n+' rows';}
     function stoneCells(g,y){return g.cells.map(([dx,dy])=>(y+dy)*8+g.col+dx);}
     function landing(g){
       let y=8;
@@ -20442,14 +21058,15 @@
     }
     function workshopResult(g){
       const record=g.score>g.savedBest?'New family best!':'Best '+data.workshopBest;
-      panel('Workshop complete',g.board+' rows • '+g.score+' points • '+record,[
+      panel('Workshop complete',rowWord(g.board)+' • '+g.score+' points • '+record,[
         ['Play again',()=>start('stones',6)],['Choose another',()=>courses('stones')],['Village map',home],['Return to play',close]
       ],home);
     }
     function settleStones(g,pair){
       // Keep one reversible turn in the endless mode. Blueprints can undo all the way.
       if(g.endless)g.history.length=0;
-      g.history.push({tiles:new Map(g.tiles),score:g.score,board:g.board,chain:g.chain,player:g.player});
+      g.history.push({tiles:new Map(g.tiles),score:g.score,board:g.board,chain:g.chain,player:g.player,
+        shape:g.shape,next:g.next,swapped:g.swapped,holdUntil:g.holdUntil});
       for(const k of pair)g.tiles.set(k,g.endless?g.shape:g.turn%4);
       g.filled=new Set(g.tiles.keys());g.turn++;g.player++;api.bell(g.turn%3);
       if(!g.endless){
@@ -20472,23 +21089,37 @@
           if(!full.includes(y))next.set(k-8*full.filter(row=>row<y).length,v);
         }
         g.tiles=next;g.filled=new Set(next.keys());g.rows=full;g.clearTime=g.t+.28;
+        // A double or a chain earns a breath before the next automatic fall.
+        if(full.length>1||g.chain>=2)g.holdUntil=g.t+4;
         for(const y of full)burst(g,480,417-y*40,mint);
         note(g,(full.length>1?'Double clear!':g.chain>1?'Chain ×'+g.chain:'Row cleared!')+' • '+g.score+' points');
         if(g.score>data.workshopBest){data.workshopBest=g.score;if(!save())note(g,'Could not save your score');}
       }
       newPair(g);
     }
+    function stoneHint(g){
+      if(!g.fits.some(Boolean))return 'Team to undo';
+      if(!g.fits[g.rotation])return 'Use to turn';
+      return 'Slide to fit';
+    }
     function stones(g,dt){
       const active=g.team.filter(a=>!S.players[a.slot].lostSaid);
       if(!active.length||g.t<g.clearTime)return;
       const a=active[g.player%active.length],i=a.i;
-      g.sub='P'+(a.slot+1)+' builds   ·   '+(g.endless?g.board+' rows':g.filled.size+'/'+g.target.size);
+      g.sub='P'+(a.slot+1)+' builds   ·   '+(g.endless?rowWord(g.board):g.filled.size+'/'+g.target.size);
       if(i.up&&active.length>1){
         g.player++;note(g,'Passed to P'+(active[g.player%active.length].slot+1));return;
       }
       if(i.team&&g.history.length){
-        Object.assign(g,g.history.pop());g.filled=new Set(g.tiles.keys());
-        g.turn=Math.max(0,g.turn-1);newPair(g);note(g,'Try that stone again');return;
+        const previous=g.history.pop();
+        Object.assign(g,previous);g.filled=new Set(g.tiles.keys());
+        g.turn=Math.max(0,g.turn-1);newPair(g,previous);note(g,'Try that stone again');return;
+      }
+      if(g.endless&&i.down&&!g.swapped&&g.next!==g.shape){
+        [g.shape,g.next]=[g.next,g.shape];g.swapped=true;
+        g.rotation=0;g.vertical=false;g.cells=shapeAt(g,0);
+        g.col=Math.min(g.col,7-Math.max(...g.cells.map(v=>v[0])));
+        api.bell(2);note(g,'Swapped! Your old stone is next.');
       }
       if(i.act){
         g.rotation=(g.rotation+1)%4;g.cells=shapeAt(g,g.rotation);g.vertical=!!(g.rotation%2);
@@ -20497,12 +21128,18 @@
       if(i.left||i.right||Math.abs(i.mx)>.45&&g.repeat<=g.t){
         g.col=clamp(g.col+(i.left||i.mx<0?-1:1),0,7-Math.max(...g.cells.map(v=>v[0])));g.repeat=g.t+.2;
       }
-      if(g.endless)g.drop+=dt*(i.mz>.4?3:1)/Math.max(2,6-g.board*.17);
-      if(i.jumpP||g.drop>=1){
+      if(g.endless&&(!(g.holdUntil>g.t)||i.mz>.4))g.drop+=dt*(i.mz>.4?3:1)/Math.max(2,6-g.board*.17);
+      if(i.jumpP||(g.drop>=1&&g.rescueUntil<=g.t)){
         const pair=landing(g);
         if(!fitsStones(g,pair)){
-          if(g.endless&&g.drop>=1)return workshopResult(g);
-          note(g,g.endless?'No space here • Slide or rotate':'Try a gold column • Use turns the stone');
+          if(g.endless&&g.drop>=1){
+            if(!g.rescueUntil){
+              g.rescueUntil=g.t+3.5;
+              api.bell(0);note(g,'Blocked! Slide or turn the stone.');return;
+            }
+            if(g.rescueUntil<=g.t)return workshopResult(g);
+          }
+          note(g,g.endless?'No space here • Slide or rotate':stoneHint(g));
           if(!g.endless)g.drop=0;return;
         }
         settleStones(g,pair);
@@ -20541,6 +21178,17 @@
       }else{
         const goal=landing(g),ok=fitsStones(g,goal);
         for(const k of goal)if(k<64)stone(k,ok?'#377769':'#783945',ok?mint:red);
+        if(g.endless&&ok){
+          // Make a pending clear readable before the drop, even in muted play.
+          for(const y of new Set(goal.map(k=>Math.floor(k/8)))){
+            let x=0;
+            while(x<8&&(g.filled.has(y*8+x)||goal.includes(y*8+x)))x++;
+            if(x===8){
+              rect(320,398-y*40,318,38,'#8affba47',6);
+              for(const edge of [314,644])jewel(edge,417-y*40,7,mint);
+            }
+          }
+        }
         const top=8-Math.max(...g.cells.map(v=>v[1])),low=Math.floor(goal[0]/8)-g.cells[0][1];
         for(const k of stoneCells(g,Math.round(top+(low-top)*Math.min(1,g.drop))))if(k<72)stone(k,glazes[g.shape],ivory,true);
       }
@@ -20553,16 +21201,29 @@
       text(builder?'P'+(builder.slot+1)+' • Your turn':'',150,178,16,mint);
       text(g.endless?'WORKSHOP':label('stones',g.n),810,151,19,gold);
       if(g.endless){
-        text('Next',810,202,16,ivory);
-        const next=stoneShapes[workshopSequence[(g.turn+1)%workshopSequence.length]];
-        const left=798-13*Math.max(...next.map(v=>v[0]));
-        for(const [x,y] of next)rect(left+x*26,244-y*26,24,24,gold,4);
-        text('Fill a whole row',810,304,17);text('Best '+data.workshopBest,810,338,18,mint);
-        text('Chain ×'+g.chain,810,374,17,gold);
+        const trade=!g.swapped&&g.shape!==g.next;
+        text(trade?'↓  Swap next':g.swapped?'Swapped':'Next',810,190,17,trade?mint:ivory);
+        const next=stoneShapes[g.next],left=798-13*Math.max(...next.map(v=>v[0]));
+        for(const [x,y] of next)rect(left+x*26,227-y*26,24,24,glazes[g.next],4);
+        text('Fill a whole row',810,283,17);text('Best '+data.workshopBest,810,312,17,mint);
+        text(g.holdUntil>g.t?'Rest '+Math.ceil(g.holdUntil-g.t)+'s':'Chain ×'+g.chain,810,341,17,gold);
+        const leftTime=g.rescueUntil?g.rescueUntil-g.t:(1-g.drop)*Math.max(2,6-g.board*.17);
+        const warning=g.rescueUntil>g.t&&!fitsStones(g,landing(g));
+        const color=warning?'#ff9d80':leftTime<1.6?gold:mint;
+        const timer=g.rescueUntil?leftTime/3.5:1-g.drop;
+        text(warning?'Move now!':'Drop',810,373,16,color);
+        rect(742,382,136,9,'#102136',4);
+        rect(742,382,136*clamp(timer,0,1),9,color,4);
       }else{
-        text('Fill the gold spaces',810,234,16);text('Mint means it fits',810,265,16,mint);
-        text('Red means move',810,294,16,red);
-        text(g.filled.size+' / '+g.target.size,810,349,23,gold);
+        const next=stoneShapes[g.plan[g.turn+1]];
+        text(next?'Next stone':'Last stone',810,195,16,gold);
+        if(next){
+          const left=801-10*Math.max(...next.map(v=>v[0]));
+          for(const [x,y] of next)rect(left+x*20,239-y*20,18,18,ivory,3);
+        }
+        text('Fill the gold spaces',810,290,16);text('Mint means it fits',810,319,16,mint);
+        text(stoneHint(g),810,348,16,g.fits[g.rotation]?ivory:gold);
+        text(g.filled.size+' / '+g.target.size,810,393,23,gold);
       }
     }
     // Short reenactments. Supporting gestures are game cues. Player actions
@@ -20660,16 +21321,22 @@
     }
     function crossing(g,actors,dt,age){
       const wave=surf(age);
+      // Loose wood gives a slower swimmer an alternative to a timed jump.
+      if(!g.boards)g.boards=[318,643].map(x=>({x,taken:false}));
       for(const q of actors){
+        if(!q.ashore&&q.i.act)for(const board of g.boards)if(!board.taken&&Math.abs(q.x-board.x)<48){
+          board.taken=true;q.glide=g.t+.64;q.rafting=true;api.bell(1);
+          note(g,'Hold the wood • Ride the next wave',.72);
+        }
         if(q.ashore){q.x=853;q.moving=false;q.jump=0;continue;}
         if(q.x>836||g.landAt&&g.t-g.landAt>7){
-          q.ashore=true;q.x=853;g.landAt??=g.t;api.bell(q.slot);
+          q.ashore=true;q.x=853;g.landAt??=g.t;g.lastSurf??=wave.id;api.bell(q.slot);
           continue;
         }
-        if(!g.landAt&&q.crest!==wave.id&&Math.abs(q.x-wave.x)<25){
+        if((!g.landAt||wave.id===g.lastSurf)&&q.crest!==wave.id&&Math.abs(q.x-wave.x)<25){
           q.crest=wave.id;
-          if(q.jump>.06){
-            q.glide=g.t+.48;g.rides=(g.rides||0)+1;api.bell(1);
+          if(q.jump>.06||q.rafting){
+            q.rafting=false;q.glide=g.t+.48;g.rides=(g.rides||0)+1;api.bell(1);
           }else{
             q.x=Math.max(60,q.x-53);q.splash=g.t+.85;g.miss++;
             note(g,'Jump as the foam approaches',.7);
@@ -20703,7 +21370,7 @@
         }
       }else if(actors.some(q=>q.splash>g.t)&&actors.length>1){
         g.until=0;g.prompt='Use • Help a friend catch the wave!';
-      }else if(g.rides)g.prompt='Jump to ride the foam • Team rides '+g.rides;
+      }else g.prompt=g.rides?'Jump to ride the foam • Team rides '+g.rides:'Jump the wave or Use near wood to float';
     }
     const ridgeRise=x=>clamp((x-164)*.16,0,81);
     function ridge(g,actors,dt,age){
@@ -20763,7 +21430,9 @@
         return;
       }
       const rate=S.gentleMotion?.29:.41;
-      g.left=Math.max(0,g.left-dt*rate);g.right=Math.max(0,g.right-dt*rate);
+      const side=Math.floor(g.work/1.8)%2;
+      g.left=Math.max(0,g.left-dt*rate*(side?.66:1.34));
+      g.right=Math.max(0,g.right-dt*rate*(side?1.34:.66));
       const assist=(q,side)=>{
         if(!pull(q)||q.liftAt>g.t)return;
         q.liftAt=g.t+.32;
@@ -20775,9 +21444,14 @@
       g.supporters??=new Set();
       // The lead covers either side, even after a controller drops out.
       assist(aaron,'left');assist(hur,'right');assist(helper,'both');
-      assist(moses,g.left<=g.right?'left':'right');
+      const selected=moses.i.mx<-.35?'left':moses.i.mx>.35?'right':g.left<=g.right?'left':'right';
+      if(pull(moses)&&!(moses.liftAt>g.t)&&Math.abs(moses.i.mx)>.35&&g[selected]<.47){
+        g.work+=.35;g.catches=(g.catches||0)+1;note(g,'Just in time! Both hands steady',.5);
+        g.left=g.right=1;
+      }
+      assist(moses,selected);
       if(g.left>0&&g.right>0)g.work+=dt;
-      g.prompt=g.left<.3?'Use • Help Aaron lift the left hand':g.right<.3?'Use • Help Hur lift the right hand':'Keep both hands up until sunset • Tap Use';
+      g.prompt=g.left<.3?'Use • Help Aaron lift the left hand':g.right<.3?'Use • Help Hur lift the right hand':'Lean toward the tired hand and Use • Or tap Use';
       if(g.work>=6){g.sunset=g.t;api.bell(2);}
     }
     function storyTick(g,dt){
@@ -20815,8 +21489,13 @@
           if(g.dismissed){
             g.target=null;
             if(help)g.drawTogether=true;
-            g.curtain=clamp((g.t-g.dismissed)/(g.drawTogether?1.05:1.8),0,1);
-            g.prompt=solo?'The attendants are leaving':g.drawTogether?'Closing the curtain together':'Brothers • Use to help draw the curtain';
+            // The first tug dismisses the attendants. Each of the next pulls
+            // moves the fabric, with both sides meeting sooner in co-op.
+            if(actors.some(q=>action(q)||q.i.team)&&!(g.tugAt>g.t)){
+              g.drawTo=Math.min(1,(g.drawTo||0)+(help?.5:.34));g.tugAt=g.t+.48;api.bell(1);
+            }
+            g.curtain=Math.min(g.drawTo||0,(g.curtain||0)+dt*.8);
+            g.prompt=g.drawTo===1?'The attendants are leaving':g.drawTogether?'Pull together • Use to close the curtain':'Use to pull the curtain closed';
             if(g.curtain>=1)return advance(g);
             return;
           }
@@ -20829,13 +21508,19 @@
           }
           if(g.revealed){
             a.x=564;g.target=null;g.prompt='His brothers were too afraid to answer.';
-            if(g.t-g.revealed>2.2)return advance(g);
+            if(g.t-g.revealed>2.2){
+              g.prompt='Joseph • Use to invite your brothers closer';
+              if(action(a)||help){
+                if(Speech.on())Speech.say('Come near to me, please.','Joseph');
+                return advance(g);
+              }
+            }
             return;
           }
         }
         if(j===2){
           if(g.embrace){
-            g.target=null;g.prompt='At last his brothers spoke with him.';
+            g.target=null;g.prompt=g.t-g.embrace<1?'Joseph wept with Benjamin.':'At last his brothers spoke with him.';
             if(g.t-g.embrace>1.85)return advance(g);
             return;
           }
@@ -20851,7 +21536,18 @@
       }
       if(n===2)return ridge(g,actors,dt,age);
       if(n===3){
-        if(j===0&&near(a,727)&&action(a))return advance(g);
+        if(j===0&&near(a,727)&&action(a)){
+          if(!g.hiddenAt){g.hiddenAt=g.t;api.bell(0);}
+        }
+        if(j===0&&g.hiddenAt){
+          if(!near(a,727,75)){g.hiddenAt=0;note(g,'Return to the rock and hide',.7);}
+          else{
+            g.target=null;g.prompt='Keep still behind the rock • Listen for Jonathan';
+            if(a.moving&&age<4)g.hiddenAt=g.t;
+            if(g.t-g.hiddenAt>=1.05)return advance(g);
+            return;
+          }
+        }
         if(j===1){
           g.target=null;lead.x=clamp(lead.x,105,310);
           const boy=actors[2];
@@ -20861,11 +21557,12 @@
             // release an arrow short of the agreed signal.
             if(actors.some(q=>q!==lead&&q.i.team))g.steadied=true;
             if(b)g.prompt='P'+(lead.slot+1)+' • Use on green • Team steadies the shot';
-            g.arrow=S.gentleMotion||g.steadied||age>7?650:450+260*Math.sin(age*2.8);
+            g.arrow=S.gentleMotion||g.steadied||age>7?650:450-260*Math.cos(age*2.8);
+            if(g.drawUntil>g.t){g.prompt='Draw again • Wait for green';return;}
             if(action(lead)||age>7&&actors.some(action)){
               if(g.arrow>550){
                 g.shotAt=g.t;g.from=lead.x+70;g.land=clamp(g.arrow+76,625,776);api.bell(1);
-              }else note(g,'Wait for the green part of the line',.85);
+              }else{g.drawUntil=g.t+.64;note(g,'Wait for the green part of the line',.6);}
             }
           }else{
             if(boy)boy.x=g.runner;
@@ -20908,13 +21605,24 @@
       }
       if(n===4){
         if(j===0&&near(a,390)&&action(a))return advance(g);
-        if(j===1&&near(a,710,68)&&action(a)&&age>=1.5)return advance(g);
+        if(j===1){
+          if(!g.welcomed&&a.x>492){g.welcomed=g.t;api.bell(1);}
+          if(!g.welcomed||g.t-g.welcomed<1.35){
+            a.x=Math.min(551,a.x);g.target=527;g.prompt='Enter the inner court • Wait for the king';
+            return;
+          }
+          if(near(a,710,68)&&action(a))return advance(g);
+        }
         if(j===2&&near(a,326)&&action(a))return advance(g);
         if(j===3){
           if(!g.readAt){
             const pulls=actors.filter(q=>action(q)||age>.23&&q.i.team).length;
-            if(pulls){
-              g.unrolled=Math.min(6,(g.unrolled||0)+pulls);
+            if(pulls&&!(g.pullAt>g.t)){
+              // Alternate the unrolling direction to expose a whole column.
+              const dir=(g.unrolled||0)%2?-1:1;
+              const careful=actors.some(q=>q.i.mx*dir>.3&&(action(q)||q.i.team));
+              g.pullAt=g.t+.39;
+              g.unrolled=Math.min(6,(g.unrolled||0)+pulls+Number(careful));
               api.bell(g.unrolled%3);
               if(g.unrolled===6){
                 g.readAt=g.t;
@@ -20922,7 +21630,7 @@
                 g.hint=g.record;if(Speech.on())Speech.say(g.record);
               }
             }
-            g.prompt='Tap Use together to open the records • '+(g.unrolled||0)+'/6';
+            g.prompt='Pull '+((g.unrolled||0)%2?'left':'right')+' + Use • Team can help • '+(g.unrolled||0)+'/6';
           }else{
             g.prompt='Use • Return to the second banquet';
             if(g.t-g.readAt>2&&actors.some(action))return advance(g);
@@ -20967,20 +21675,28 @@
           api.sfx('block');if(b)b.x=529;
           return advance(g);
         }
-        if(j===1&&near(lead,810)&&action(lead))return advance(g);
+        if(j===1&&near(lead,810)&&action(lead)){
+          if(!g.insisted){g.insisted=g.t;api.bell(1);}
+          else if(g.t-g.insisted>1.4)return advance(g);
+        }
+        if(j===1&&g.insisted){
+          g.prompt='They did not believe Rhoda • Use to insist it is Peter!';
+        }
         if(j===2&&age>.24){
           if(g.opened){
             g.target=null;g.until=0;g.prompt='They saw Peter and were amazed!';
             if(g.t-g.opened>1.6)return advance(g);
             return;
           }
-          if(near(a,430)&&action(a)&&(!g.lastKnock||g.t-g.lastKnock>.27)){
+          const due=(g.lastKnock||g.at)+(!g.knocks?.48:g.knocks===1?.85:1.12);
+          g.knockBeat=clamp(1-(due-g.t)/.85,0,1);
+          if(near(a,430)&&action(a)&&g.t>=due){
             g.knocks++;g.lastKnock=g.t;api.sfx('block');
           }
           const answer=g.knocks&&actors.slice(1).find(q=>near(q,535)&&action(q));
           if(answer||g.knocks>=3){
             g.opened=g.t;g.answered=answer?.slot;api.bell(2);
-          }else if(g.knocks)g.prompt=b?'Friends • Use inside the gate, or Peter can knock again':'Peter • Use to knock again';
+          }else if(g.knocks)g.prompt=b?'Friends • Use inside the gate, or Peter can knock again':'Peter • Use to knock when the ring closes';
         }
       }
       if(n===6){
@@ -21533,6 +22249,9 @@
         }
       }
       if(n===5){
+        if(j===1&&g.insisted){
+          rect(275,102,410,49,'#fff0cf',18);stageLabel('It really is Peter!',480,135,24,'#641937',384,'Georgia');
+        }
         const open=g.opened?clamp((g.t-g.opened)*1.6,0,1):0;
         if(open){
           rect(423,191,114,139,stageWash(420,200,440,330,'#fca749','#fff4bc'),23);
@@ -21552,6 +22271,9 @@
           rect(359,93,242,38,ink,18);stageLabel('Knock! '.repeat(g.knocks),480,119,21,gold,224);
           if(second){oval(540,353,34,8,mint);stageLabel('Answer',555,173,16,ivory,84);}
           const ring=(g.t-g.lastKnock)*86;
+          const r=16+28*(1-(g.knockBeat||0));
+          for(let k=0;k<16;k++)oval(482+Math.sin(k*.393)*r,181+Math.cos(k*.393)*r,3,3,r<17?mint:gold);
+          jewel(482,181,12,r<17?mint:ivory);
           if(!S.gentleMotion&&ring<44)for(const d of [-1,1])for(let k=-1;k<=1;k++)
             line(480+d*(66+ring),234+k*18,480+d*(77+ring),234+k*25,gold,4);
         }
@@ -21590,7 +22312,12 @@
             oval(938,361,938-shore,47,'#edb878');
             for(let k=0;k<landed;k++)oval(shore+48+85*k,350,55,16,'#ffde9c');
           }
-          if(!g.landAt){
+          if(!g.landAt||surf(age).id===g.lastSurf){
+            for(const b of g.boards||[])if(!b.taken){
+              const y=342+Math.sin(t*3)*6;
+              rect(b.x-36,y,72,11,'#814938',4);rect(b.x-34,y,68,5,'#efa96f',2);
+              jewel(b.x,y-22,8,mint);
+            }
             const x=surf(age).x;
             stageLocal(x,350,1,()=>{
               stageShape('M-54 9 Q-38 -77 30 -48 Q-18 -41 51 9Z','#28a8b5','#a6fbef',4);
@@ -21658,8 +22385,10 @@
         const pushing=n===2&&j===1&&(name==='Aaron'||name==='Hur');
         if(n===6&&j===2&&!a?.ashore){
           const plankY=351+(S.gentleMotion?0:Math.sin(t*4+at*.016)*4);
-          rect(at-39,plankY,78,12,'#6e3d33',5);rect(at-37,plankY,74,6,'#efa059',3);
-          for(const d of [-1,1])rect(at+25*d,plankY,4,10,'#f9d782');
+          if(a?.rafting||a?.glide>g.t){
+            rect(at-39,plankY,78,12,'#6e3d33',5);rect(at-37,plankY,74,6,'#efa059',3);
+            for(const d of [-1,1])rect(at+25*d,plankY,4,10,'#f9d782');
+          }else for(const d of [-1,0,1])oval(at+21*d,plankY,22,7,'#a7f5ffbc');
           if(a?.splash>g.t)stageLabel('Help!',at,196,17,ivory,84);
           if(a?.glide>g.t)line(at-47,plankY+12,at+31,plankY+12,mint,4);
         }else oval(at,ground+1,39,8,'#290f2959');
@@ -21736,7 +22465,7 @@
       }
       if(n===4&&j===1){
         const hand=cast.find(a=>a.name==='King').at-36;
-        const x=hand+(702-hand)*clamp(age-.5,0,1);
+        const x=hand+(702-hand)*clamp(g.welcomed?g.t-g.welcomed-.35:0,0,1);
         line(hand,304,x,296,'#7b4027',10);line(hand,302,x,294,gold,6);jewel(x,294,13,gold);
       }
       if(n===4&&j===5&&g.named){

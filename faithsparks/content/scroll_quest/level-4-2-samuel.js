@@ -184,7 +184,7 @@ const LEVEL = {
 
     // --- the upper walkway Samuel takes back (steps up from Eli's side, down by the tent) ---
     api.box({ x: -6.6, z: 6, w: 2.4, d: 10, h: 1.6, color: 0xb8996e, house: false });
-    api.box({ x: -6.6, z: 11.8, w: 2, d: 1.6, h: 0.8, color: 0x8b6b45, house: false });
+    api.box({ x: -6.6, z: SAM.live?11.29:11.8, w: 2, d: SAM.live?.93:1.6, h: 0.8, color: 0x8b6b45, house: false });
     api.box({ x: -6.6, z: 0.2, w: 2, d: 1.6, h: 0.8, color: 0x8b6b45, house: false });
     [[-6.6, 9], [-6.6, 3]].forEach(([x, z]) => { const l = new T.PointLight(0xffb347, 0.6, 7, 2); l.position.set(x + 1.4, 2.6, z); api.add(l); const f = new T.Mesh(new T.SphereGeometry(0.12, 8, 6), new T.MeshBasicMaterial({ color: 0xffc46b })); f.position.copy(l.position); api.add(f); });
 
@@ -357,12 +357,18 @@ function shilohNight(api){
   for(const [x,z] of [[1,2],[-3.6,7.4]]){
     api.box({x,z,w:4,d:.7,h:.8,tex:'wood',house:false,color:0x986537});
   }
+  // Closing the round needn't mean returning to the crate by the well.
+  // The last three awnings span the courtyard from the wood to the gallery.
+  const shortcuts=[[.45,17.38,1.09],[4,16.4,1.93],[7.33,18.6,2.63]];
+  const roofs=shortcuts.map(([x,z,h],i)=>api.box({x,z,y:h-.31,h:.31,d:2.67,w:2.94,hidden:true,
+    tex:'cloth',color:i===1?0xa3554c:0x447999,house:false}));
+  const touched=new Set();
   const lamps=stops.map(([x,z,y])=>{
     const halo=new T.Mesh(new T.RingGeometry(1,1.28,32),new T.MeshBasicMaterial({color:0xffcd56,side:T.DoubleSide}));
     halo.rotation.x=-Math.PI/2;halo.position.set(x,y+.07,z);halo.visible=false;api.add(halo);return halo;
   });
   const night=r.night={
-    index:-1,
+    index:-1,touched,dawn:0,
     start(){
       night.index=0;
       api.checkpoint({x:4,z:1,label:'The lamp at Shiloh'});
@@ -370,7 +376,27 @@ function shilohNight(api){
     },
     target(){const s=stops[night.index];return s?[s[0],s[2]+1,s[1]]:[-13,1,3];},
     tick(dt){
+      if(!night.cross&&r.things[2].got){
+        night.cross=true;
+        for(const a of roofs)a.show(true);
+        api.leaves(shortcuts.map(([x,z,h])=>[x,z,h+.98]));
+        if(!r.things[3].got)api.toast('Jump across the three awnings to the blanket!',3300);
+      }
+      if(night.cross&&touched.size<3)for(const p of api.activePlayers()){
+        const i=roofs.findIndex(a=>a.platform===p.standingOn);
+        if(i<0||touched.has(i)||!p.onGround||p.carriedBy)continue;
+        touched.add(i);api.bell(i);
+        if(touched.size===3)api.teamDiscovery('awning-run','Shiloh by lamplight');
+      }
       lamps.forEach((m,i)=>m.visible=i===night.index);
+      if(night.index>=4&&night.dawn<1){
+        night.dawn=Math.min(1,night.dawn+dt*.26);
+        api.daybreak(night.dawn);
+      }
+      if(night.index===1||night.index===5){
+        const p=api.activePlayers()[0];
+        if(p)r.eli.rotation.y=Math.atan2(p.pos.x-r.eli.position.x,p.pos.z-r.eli.position.z);
+      }
       api.posePerson(r.eli,{dt,expression:night.index===5?'worry':'listen'});
       if(night.index===2&&api.near(-6.6,7,2.4).some(p=>p.onGround&&Math.abs(p.pos.y-1.6)<.35)){
         night.index++;api.toast('Back to Samuel’s mat. Listen for the LORD.',3100);
@@ -392,6 +418,7 @@ function shilohNight(api){
         })),{allowSwap:true});
         api.narrate('The LORD called Samuel. He answered, “Here am I,” and ran to Eli. Our extra helpers are just for the game.','1 Samuel 3:4–5');
       }else if(i===1){
+        r.eli.userData.storyActor.talkUntil=api.time+3.5;
         api.task('calls');
         api.narrate('Eli had not called. Twice more Samuel went to him. The third time, Eli understood. He told Samuel how to answer the LORD.','1 Samuel 3:5–9');
         api.toast('Jump up the west gallery. Follow the gold ring.',3300);
@@ -400,10 +427,10 @@ function shilohNight(api){
         api.story([{title:'Samuel, Samuel!',...LEVEL.memoryVerse},
           {title:'A hard message',text:'God would judge Eli’s house. Eli knew the evil his sons were doing but did not restrain them. Samuel was afraid to tell Eli.',retelling:'1 Samuel 3:11–15'}]);
       }else if(i===4){
-        api.task('morning');api.sfx('rope');
+        r.eli.userData.storyActor.talkUntil=api.time+2.3;api.task('morning');api.sfx('rope');
         api.narrate('In the morning Samuel opened the doors. Eli called him and asked what the LORD had said.','1 Samuel 3:15–17');
       }else{
-        r.stage='spoke';cast.end();r.boy.m.visible=true;r.boy.m.position.set(-11,0,11.5);
+        r.stage='spoke';cast.end();r.boy.m.visible=true;r.boy.m.position.set(-11,0,11.5);r.boy.m.rotation.y=-1.1;r.boy.m.userData.storyActor.talkUntil=api.time+3;
         api.narrate('Samuel hid nothing from Eli. Eli accepted the LORD’s judgment.','1 Samuel 3:18');
         api.task('morning');
       }

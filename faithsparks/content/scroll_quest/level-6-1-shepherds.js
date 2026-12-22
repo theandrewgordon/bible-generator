@@ -125,13 +125,17 @@ const LEVEL = {
     }
     [[-2.4, 10.6], [2.6, 11]].forEach(([x, z], i) => { const m = api.person(i ? 0x78350f : 0x57534e, 0xe7e5e4, 1, { beard: true, age: i ? 'elder' : undefined }); m.position.set(x, api.terrain(x, z), z); api.add(m); });
 
+    SHEP.live=!!window.SQJourney&&!LEVEL.excursion;
     // --- the sheep, scattered on the hills (some on low rocks) ---
     api.box({ x: 7, z: 30, w: 2.2, d: 2.2, h: 1.0, color: 0x8a8178, house: false });
     api.box({ x: 9, z: 18, w: 2.4, d: 2.4, h: 1.4, color: 0x8a8178, house: false });
-    [[-8, 34], [7, 30], [-10, 22], [9, 18], [-3, 15]].forEach(([x, z]) => {
+    [[-8, 34], [7, 30], [-10, 22], [9, 18], [-3, 15]].forEach(([x, z],i) => {
       SHEP.sheep.push(api.follower({ x, z, kind: 'sheep',
         deliverTo: { x: fx, z: fz, r: 3 },
-        parkAt: () => [fx - 1.8 + Math.random() * 3.6, 0, fz - 1.8 + Math.random() * 3.6],
+        // Give each sheep its own resting place. Re-rolling the target
+        // each frame caused a visible jitter in the pen.
+        parkAt: [fx+1.68*Math.cos(i*1.257),0,fz+1.55*Math.sin(i*1.257)],
+        ...(SHEP.live&&i<2?{listenAt:[x,z,0,z-2]}:{}),
         onDeliver(p) { api.task('sheep'); api.servant(p, 3); if (api.taskDone('sheep')) LEVEL._angel(api); } }));
     });
     api.armor('helmet', 0, 38);                      // the helmet of salvation: a Saviour is born
@@ -160,12 +164,11 @@ const LEVEL = {
 
     // --- the gully: a slow log ferry across ---
     api.hazard({ x: 0, z: -15, w: 40, d: 4.6 }, { maxY: -1.4, msg: 'Down in the gully! Ride the log ferry across.' });
-    api.mover({ w: 2.4, h: 0.4, d: 2.2, color: 0x7a5230, path: [[0, -0.4, -11.4], [0, -0.4, -18.6]], speed: 1.6, wait: 1.4 });
+    api.mover({ w: 2.4, h: 0.4, d: 2.2, color: 0x7a5230, path: [[0, -0.4, -11.4], [0, -0.4, -18.6]], speed: SHEP.live?2.56:1.6, wait: SHEP.live?1.05:1.4 });
     api.camZone({ minX: -5, maxX: 5, minZ: -21, maxZ: -9.5, yaw: -0.4, height: 8, back: 12, focus: [0, 0, -18], pull: 0.4 });
 
     // --- Bethlehem: houses, the inn, the stable ---
     [[-10, -27, 6, 6, 3.4], [10, -27, 6, 6, 3.2], [-11, -37, 5, 5, 3], [11, -37, 5, 6, 3.4], [-12, 40, 5, 5, 3]].forEach(([x, z, w, d, h]) => api.box({ x, z, w, d, h, color: 0xd1bb92 }));
-    SHEP.live=!!window.SQJourney&&!LEVEL.excursion;
     SHEP.gateZone = api.zone({ x: SHEP.GATE[0], z: SHEP.GATE[1], r: 3, time: 0.3, color: 0xfde68a, hidden: true,
       onDone(helpers) {
         if(SHEP.live){
@@ -198,6 +201,7 @@ const LEVEL = {
 
     if(SHEP.live){
       SHEP.parents=[mary,joseph];
+      shepherdHaste(api);
       const crib=new T.Group();crib.position.set(sx,0,sz+.42);api.add(crib);
       const piece=(w,h,d,x,y,color)=>{
         const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.mat(color));m.position.set(x,y,0);crib.add(m);return m;
@@ -285,12 +289,12 @@ const LEVEL = {
     });
     return true;
   },
-  playHint(){return SHEP.found&&SHEP.cast?'Climb both terraces and use Action to tell the neighbors.':'';},
   storyShepherd(p,f){return f.kind==='sheep'&&SHEP.cast?.actors.some(a=>a.player===p);},
   playHint(){
     if(!SHEP.cast)return '';
+    if(SHEP.found)return 'Climb both terraces. Press Action to tell the neighbors.';
     if(!SHEP.heard)return 'Each shepherd can call sheep. Lead two to the fold.';
-    return SHEP.entered?'Use Action beside the manger.':'Cross the stream and enter Bethlehem.';
+    return SHEP.entered?'Use Action beside the manger.':'Jump the silver ledges on the left or ride the log to Bethlehem.';
   },
   _angel(api) {
     if (SHEP.heard) return; SHEP.heard = true;
@@ -300,7 +304,10 @@ const LEVEL = {
       SHEP.host.forEach((h) => { h.visible = true; });
       SHEP.hostT = api.time;
       SHEP.gateZone.show(true);
-      api.toast('🏃 "Let us now go even unto Bethlehem" (Luke 2:15)! Hurry down the hill to the town.', 4500);
+      // A fast family can reach the fold while the opening account is still
+      // playing. Move the narration forward with the flock and the action.
+      if(SHEP.live)api.narrate('The shepherds hurried to Bethlehem to see what the Lord had told them. Take the high path or the log across the brook.','Luke 2:15–16');
+      else api.toast('🏃 "Let us now go even unto Bethlehem" (Luke 2:15)! Hurry down the hill to the town.', 4500);
     };
     if(SHEP.live){
       api.story([{title:'Do not be afraid',text:'An angel appeared. The shepherds were terrified! The angel brought good news for everyone. In David’s town a Savior was born, Christ the Lord.',retelling:'Luke 2:8–11'},
@@ -318,6 +325,7 @@ const LEVEL = {
     if(SHEP.entry&&!SHEP.entry.done&&api.activePlayers().some(p=>p.pos.z<46)){
       SHEP.entry.done=true;api.checkpoint({x:0,z:44,label:'Shepherds’ hillside'});api.toast(window.SQJourney?'Bring two sheep into the fold.':'Bring the five sheep into the fold.',2600);
     }
+    SHEP.haste?.tick(dt);
     if(SHEP.homes)for(const h of SHEP.homes)api.posePerson(h.m,{dt,expression:h.told?'wonder':'listen',cheer:h.told});
     // the host shines, then goes back into heaven
     if (SHEP.hostT !== undefined) {
@@ -333,7 +341,8 @@ const LEVEL = {
     if(SHEP.entry&&!SHEP.entry.done){const next=SHEP.entry.route.find(r=>ps[0].pos.z>r[2]+1);return next||[0,api.terrain(0,44)+1,44];}
     const [fx, fz] = SHEP.FOLD;
     if (!api.taskDone('sheep')) {
-      if (SHEP.sheep.some((f) => f.state === 'follow')) return [fx, 1.5, fz];
+      const returning=SHEP.sheep.filter(f=>f.state!=='idle').length;
+      if (SHEP.sheep.some((f) => f.state === 'follow')&&returning>=(SHEP.live?2:5)) return [fx, 1.5, fz];
       const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
       const s = SHEP.sheep.filter((f) => f.state === 'idle').sort((a, b) => Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(b.pos.x - cx, b.pos.z - cz))[0];
       return s ? [s.pos.x, s.pos.y + 1.5, s.pos.z] : [fx, 1.5, fz];
@@ -373,4 +382,45 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   LEVEL.bounds.minZ=-54;
   LEVEL.tasks.push({id:'news',icon:'📣',label:'Tell the two neighbors',total:2,lockedUntil:'town'});
   Object.assign(LEVEL.finale,{message:'Finish beyond the terraces.',beacon:[0,2,-46],inZone:p=>Math.hypot(p.pos.x,p.pos.z+46)<5});
+}
+
+
+// "With haste" (Luke 2:16). A stepping route for confident jumpers.
+// The original log remains available to anyone who prefers to ride.
+function shepherdHaste(api){
+  const T=api.THREE,c=SHEP,h=c.haste={chords:0};
+  const notes=[[-3.46,-11.73,.61],[-5.1,-14.9,1.46],[-3.7,-18.11,.78]].map(([x,z,y])=>{
+    const rock=api.rockBox({x,z,y:-3.6,h:y+3.6,w:2.65,d:2.62,color:0x928e9d});
+    const note=new T.Mesh(new T.RingGeometry(.75,.94,24),new T.MeshBasicMaterial({color:0xffeda3}));
+    note.position.set(x,y+.056,z);note.rotation.x=-Math.PI/2;api.add(note);
+    api.leaves([[x,z,y+.98]]);
+    return {x,z,y,note,top:rock.platform};
+  });
+  const host=api.camZone({minX:-7,maxX:7,minZ:2,maxZ:11,yaw:0,height:7,back:14,focus:[0,2,5],pull:.22});
+  api.camZone({minX:-5.4,maxX:5.4,minZ:-32.8,maxZ:-26.5,yaw:.22,height:4.48,back:8.22,focus:[0,.53,-27.96],pull:.79});
+  // Distinct lights above the fold, with a common pool of light.
+  c.host.forEach((m,i)=>{
+    const angle=(i/(c.host.length-1)-.5)*2.7;
+    m.position.set(Math.sin(angle)*8.3,7.75+1.56*(i%2)+Math.cos(angle)*1.13,-1+Math.cos(angle)*2);
+    m.scale.set(.47,.82,.47);
+    api.addGlow(m,0xfff0bf,3,.64);
+  });
+  api.addGlow(c.angel,0xfff3cb,5.3,.7,1.2);
+  h.tick=dt=>{
+    if(c.hostT!==undefined){
+      const glow=Math.min(1,Math.max(0,(api.time-c.hostT)/.65))*Math.min(1,Math.max(0,6-(api.time-c.hostT)));
+      host.focus[1]=2+2.4*glow;host.pull=.22+.55*glow;
+      if(!h.sang&&glow>.5){h.sang=true;api.bell(0);api.bell(2,.16);api.bell(4,.31);api.bell(7,.49);}
+    }
+    for(const a of notes){
+      if(a.hit||!c.heard||!api.activePlayers().some(p=>p.onGround&&p.standingOn===a.top))continue;
+      a.hit=true;a.note.material.color.setHex(0xa8ffe3);api.puff(a.x,a.y+.29,a.z,0xffeba7,6);
+      api.bell([2,4,7][h.chords++]);
+      if(h.chords===3)api.teamDiscovery('bethlehem-haste','Over the gully');
+    }
+    for(const [i,m] of c.parents.entries()){
+      m.rotation.y=i?-.84:.84;
+      if(m.userData.storyActor)api.posePerson(m,{dt,expression:'calm',headPitch:.26});
+    }
+  };
 }

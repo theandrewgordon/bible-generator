@@ -37,7 +37,15 @@ const JONAH = {
 
 const LEVEL = {
   id: '5-3',
-  playHint(){return JONAH.city?.hint;},
+  playHint(){
+    const r=JONAH.crew;
+    if(r&&!JONAH.calm){
+      if(r.rowing)return 'Row for land · Jump on gold or use Action · '+r.count+'/3';
+      if(r.departing)return 'The sea grew rougher. The sailors prayed to the LORD.';
+      return JONAH.crates.every(c=>c.delivered)?'Wake Jonah at the stern.':'Land on a crate or carry it to the gold ring.';
+    }
+    return JONAH.swim&&!JONAH.swim.done?'Steer through gold. Jump when the ring turns blue!':JONAH.city?.hint;
+  },
   seaHorizon: { side: -1 },
   bibleConnection: {"passage": "Jonah 1–4", "text": "Jonah fled, was thrown into the sea and was swallowed by a great fish God appointed. God sent him again, and Nineveh repented. Our fish ride and city walk explore the story; God’s mercy also challenged Jonah’s anger."},
   world: 'World 5-3',
@@ -120,7 +128,7 @@ const LEVEL = {
     api.hazard({ x: 0, z: -24, w: 50, d: 40 }, { maxY: -0.6, except: (p) => p.role.id === 'fisherman', msg: 'Splash! Into the waves (the Fisherman can swim). A friend can pop your bubble.' });
 
     // --- the ship ---
-    JONAH.deck = api.box({ x: sx, z: sz, w: 10, d: 18, h: D + 2.2, y: -2.2, color: 0x6b4423 });
+    JONAH.deck = api.box({ x: sx, z: sz, w: 10, d: 18, h: D + 2.2, y: -2.2, color: 0x6b4423, house:false, fade:false });
     JONAH.rails = [];
     const rail = (x, z, w, d) => JONAH.rails.push(api.box({ x, z, w, d, h: 1.1, y: D, color: 0x8b5a2b }));
     rail(-5.2, sz, 0.4, 18); rail(0, sz - 9.2, 10.8, 0.4); rail(0, sz + 9.2, 10.8, 0.4);
@@ -275,10 +283,11 @@ const LEVEL = {
     // camera for the swim (switched on when the fish sets off): from behind, looking toward the beach
     JONAH.swimCam = api.camZone({ minX: 0, maxX: 0, minZ: 0, maxZ: 0, yaw: Math.PI, height: 13, back: 16, pull: 0 });
     LEVEL._dress(api);
+    if(JONAH.east)jonahDeck(api,chute);
     // Frame the people at street level while keeping space for a spread-out party.
     api.camZone({minX:-19,maxX:19,minZ:24,maxZ:43,yaw:0,height:9,back:9,pull:0});
     // camera: on the rocking deck, a little higher to see the hatch and the cargo chute
-    api.camZone({ minX: -8, maxX: 8, minZ: JONAH.CHUTE[1] - 10, maxZ: JONAH.CHUTE[1] + 10, yaw: 0, height: 13, back: 11, focus: [0, D, JONAH.CHUTE[1]], pull: 0.3 });
+    JONAH.deckView=api.camZone({ minX: -8, maxX: 8, minZ: JONAH.CHUTE[1] - 10, maxZ: JONAH.CHUTE[1] + 10, yaw: 0, height: 13, back: 11, focus: [0, D, JONAH.CHUTE[1]], pull: 0.3 });
   },
 
   /* ---------- presentation only: nothing here is solid, and no rule changes ---------- */
@@ -337,6 +346,7 @@ const LEVEL = {
 
   // Jonah wakes and tells the truth; cast into the sea; the sea goes calm; God prepares a fish
   _confess(api) {
+    if(JONAH.crew){JONAH.crew.wake();return;}
     if(api.storyPart?.('deep',()=>LEVEL._ride(api)))return;
     LEVEL._ride(api);
   },
@@ -345,7 +355,7 @@ const LEVEL = {
       { art: '🐟', title: 'Jonah said the storm was his fault, and they put him in the sea', text: 'Now the LORD had prepared a great fish to swallow up Jonah. And Jonah was in the belly of the fish three days and three nights.', ref: 'Jonah 1:17' }
       ,{ art: '🎮', title: 'Just for our game', text: "Jonah prayed inside the fish (Jonah 2:1). Our ride on its back is imagined. Steer through the golden rings. God guided the real fish." }
     ], () => { api.toast('🐟 Everyone climb on the fish\'s back. Steer together through the rings. Hold Run for speed!', 4500);
-      JONAH.calm = true; api.rain(false);
+      JONAH.calm = true; api.rain(false);api.refreshHUD();
       JONAH.sleeper.visible = false;
       api.puff(8, 0, -28, 0xbfdbfe, 16); api.sfx('drop');
       JONAH.fishPos = [JONAH.FISH0[0], 0.9, JONAH.FISH0[1]]; JONAH.fishMesh.rotation.y = Math.PI;   // facing out to sea, ready to swim
@@ -364,6 +374,18 @@ const LEVEL = {
     const held = Math.hypot(ix, iz) > 0.25;
     if (held) { let d = Math.atan2(ix, iz) - W.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; W.h += Math.max(-2.4 * dt, Math.min(2.4 * dt, d)); }
     const surge=held&&ps.some(p=>p.inp?.run)&&W.next>0;
+    if(JONAH.crew){
+      if(!W.jumping&&W.next<5&&ps.some(p=>p.inp?.jumpP)){
+        W.jumping=true;W.air=0;api.sfx('splash');
+      }
+      if(W.jumping){
+        W.air=Math.min(1,W.air+dt/1.16);
+        if(W.air>=1){
+          W.jumping=false;api.puff(W.x,.5,W.z,0xbcf5ff,9);api.sfx('splash');
+        }
+      }
+    }
+    const leap=W.jumping?Math.sin(W.air*Math.PI):0;
     W.sp += ((surge?8.7:held ? 6.5 : 3) - W.sp) * Math.min(1, dt * 2);
     W.bumpT = Math.max(0, W.bumpT - dt); W.glT = Math.max(0, (W.glT || 0) - dt);
     let nx = W.x + Math.sin(W.h) * W.sp * dt, nz = W.z + Math.cos(W.h) * W.sp * dt;
@@ -379,7 +401,7 @@ const LEVEL = {
     }
     JONAH.ROCKS.forEach(([rx, rz]) => {
       const dx = nx - rx, dz = nz - rz, d = Math.hypot(dx, dz), min = R + 1.5;
-      if (d < min && d > 1e-4) {
+      if (d < min && d > 1e-4 && leap<.4) {
         const tx = -dz / d, tz = dx / d;                                    // glance off to one side (picked once per bump)
         if (!(W.glT > 0)) W.gl = Math.sign(Math.sin(W.h) * tx + Math.cos(W.h) * tz) || 1; W.glT = 0.5;
         nx = rx + dx / d * min + tx * W.gl * 4 * dt; nz = rz + dz / d * min + tz * W.gl * 4 * dt; bump(true);
@@ -387,22 +409,40 @@ const LEVEL = {
     });
     W.x = nx; W.z = nz;
     (JONAH.seaLeaves || []).forEach((lf) => { if (!lf.got && ps[0] && Math.hypot(lf.x - W.x, lf.z - W.z) < 3) { lf.x = ps[0].pos.x; lf.z = ps[0].pos.z; lf.y = ps[0].pos.y + 1; } });   // the fish swims over it: a rider grabs it
-    JONAH.fishPos = [W.x, 0.9 + Math.sin(api.time * 2.2) * 0.12, W.z];
+    W.height=leap*(SQ.state.gentleMotion?.65:3.2);
+    JONAH.fishPos = [W.x, 0.9 + W.height + Math.sin(api.time * 2.2) * 0.12, W.z];
+    JONAH.fishMesh.rotation.x=!W.jumping||SQ.state.gentleMotion?0:-.17*Math.sin(W.air*Math.PI*2);
     JONAH.fishMesh.children[2].rotation.y = Math.sin(api.time * (4 + W.sp)) * 0.35;
     // rings in order; the next one glows, the rest are dim
     JONAH.ringMeshes.forEach((r, i) => { r.material.opacity = i < W.next ? 0 : i === W.next ? 0.9 : 0.3; r.visible = i >= W.next; r.rotation.z = api.time * 0.8; });
     const nr = JONAH.RINGS[W.next];
+    if(JONAH.crew&&nr){
+      const target=JONAH.ringMeshes[W.next],dist=Math.hypot(W.x-nr[0],W.z-nr[1]);
+      const now=dist<=7.5&&!W.jumping;
+      target.material.color.setHex(now?0xa8fffa:0xfacc15);
+      target.scale.setScalar(now?1.13:1);
+      if(!W.tip&&dist<9){
+        W.tip=true;api.toast('Jump as a ring turns blue for a flying bonus!',3100);
+      }
+    }
     if (nr && Math.hypot(W.x - nr[0], W.z - nr[1]) < 3.2) {
+      if(leap>.26){
+        W.crests=(W.crests||0)+1;api.bell((W.crests-1)%3);
+        if(W.crests===3)api.teamDiscovery('jonah-leap','Crest rider');
+        if(W.crests===5)api.teamDiscovery('jonah-five','Five flying rings');
+        api.toast(W.crests===5?'Five flying rings!':W.crests===3?'Crest rider · Field notes':'Flying ring '+W.crests+' of 5',1600);
+      }
       W.next++; api.sfx('coin'); api.puff(nr[0], 1.6, nr[1], 0xfde68a, 12); ps.forEach((p) => api.servant(p, 1));
       if (W.next === 2 && !JONAH.told.pray) {
         JONAH.told.pray = true;
-        if (api.shownRef('Jonah 2:9')) api.toast('🙏 Inside the fish, Jonah prayed: "Salvation is of the LORD" (Jonah 2:9).', 4000);
+        if(JONAH.crew)api.narrate('Inside the fish, Jonah prayed and gave thanks. “Salvation is of the LORD.”','Jonah 2:1–9');
+        else if (api.shownRef('Jonah 2:9')) api.toast('🙏 Inside the fish, Jonah prayed: "Salvation is of the LORD" (Jonah 2:9).', 4000);
         else api.story([{ art: '🙏', title: 'Inside the fish', text: 'But I will sacrifice unto thee with the voice of thanksgiving; I will pay that that I have vowed. Salvation is of the LORD.', ref: 'Jonah 2:9' }]);
       }
     }
     if (W.next >= JONAH.RINGS.length) { JONAH.fishRing.visible = true; JONAH.fishRing.position.set(JONAH.LAND[0], 0.2, JONAH.LAND[1]); }
     if (W.next >= JONAH.RINGS.length && Math.hypot(W.x - JONAH.LAND[0], W.z - JONAH.LAND[1]) < 3.5) {
-      W.done = true; JONAH.fishRing.visible = false; JONAH.landAt = [W.x, W.z]; Object.assign(JONAH.swimCam, { minX: 0, maxX: 0, minZ: 0, maxZ: 0 });
+      W.done = true; JONAH.fishMesh.rotation.x=0; JONAH.fishRing.visible = false; JONAH.landAt = [W.x, W.z]; Object.assign(JONAH.swimCam, { minX: 0, maxX: 0, minZ: 0, maxZ: 0 });
       ps.forEach((p, i) => { p.seat = null; const bx = JONAH.BEACH[0] - 2 + i * 1.3, bz = JONAH.BEACH[1] + 1.5; p.pos.set(bx, api.terrain(bx, bz) + 0.05, bz); p.vel.set(0, 0, 0); if (p.lastSafe) p.lastSafe.copy(p.pos); });
       api.task('ride'); ps.forEach((p) => api.servant(p, 4));
       const j = JONAH.jonah; j.mesh.visible = true; j.pos.set(JONAH.BEACH[0], api.terrain(JONAH.BEACH[0], JONAH.BEACH[1]), JONAH.BEACH[1]); j.home.copy(j.pos);
@@ -417,12 +457,13 @@ const LEVEL = {
   update(api, dt) {
     const ps = api.activePlayers();
     JONAH.squall();
+    JONAH.crew?.tick(dt,ps);
     // the storm rocks the sea and the ship
     const rough = JONAH.calm ? 0.15 : 1;
     JONAH.sea.position.y = -0.5 + Math.sin(api.time * 1.3) * 0.15 * rough;
     JONAH.hull.rotation.z = Math.sin(api.time * 1.1) * 0.04 * rough;
     JONAH.sail.rotation.y = Math.sin(api.time * 2.3) * 0.2 * rough;
-    LEVEL._poses(api, dt);
+    if(!JONAH.crew?.departing)LEVEL._poses(api, dt);
     if (!JONAH.calm) ps.forEach((p) => { if (p.pos.y > JONAH.DECK - 0.2 && p.pos.z < -21) api.push(p, Math.sin(api.time * 0.9) * 2.2, 0, dt); });
     // the fish waits; when everyone is on its back, it swims to shore
     const f = JONAH.fishPos, top = f[1] + 0.4;
@@ -439,7 +480,7 @@ const LEVEL = {
     JONAH.fishMesh.position.set(JONAH.fishPos[0], JONAH.fishPos[1] - 1.1, JONAH.fishPos[2]);
     if (JONAH.swim) JONAH.fishMesh.rotation.y = JONAH.swim.h;
     JONAH.fishMesh.children[2].rotation.y = Math.sin(api.time * 4) * 0.3;
-    if (JONAH.fishRing.visible) { JONAH.fishRing.position.set(f[0], top + 0.05, f[2]); }
+    if (JONAH.fishRing.visible&&!JONAH.swim) { JONAH.fishRing.position.set(f[0], top + 0.05, f[2]); }
     JONAH.city.tick();
   },
 
@@ -597,6 +638,8 @@ const LEVEL = {
     if (held) return [held.deliverTo.x, JONAH.DECK + 1, held.deliverTo.z];
     if (!api.taskDone('cargo')) { const c = JONAH.crates.find((it) => !it.delivered && !it.holder); return c ? [c.x, c.y + 1, c.z] : null; }
     if (!api.taskDone('wake')) return [2.4, JONAH.DECK + 1.5, JONAH.SHIP[1] + 7.6];
+    if(JONAH.crew?.rowing)return JONAH.crew.target();
+    if(JONAH.crew?.departing)return null;
     if (!api.taskDone('ride')) {
       const W = JONAH.swim;
       if (W && !W.done) { const r = JONAH.RINGS[W.next] || JONAH.LAND; return [r[0], 2.2, r[1]]; }
@@ -632,7 +675,117 @@ const LEVEL = {
 
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   JONAH.east=true;
+  LEVEL.startMessage='Jump down onto the cargo or carry it to the rail. Wake Jonah!';
   LEVEL.bounds.maxX=38;
   LEVEL.tasks.push({id:'shade',icon:'🌱',label:'Climb with Jonah east of Nineveh',total:1,lockedUntil:'preach'});
   Object.assign(LEVEL.finale,{message:'Jump onto a Bible page below the hill.',beacon:[29,2,21],inZone:p=>Math.hypot(p.pos.x-29,p.pos.z-21)<5});
+}
+
+
+// The sailor route keeps the storm and the attempt to row to land on the
+// actual deck. The lot, prayer, casting overboard and calm follow Jonah 1.
+function jonahDeck(api,chute){
+  const T=api.THREE,j=JONAH,D=j.DECK;
+  const row=j.crew={count:0,air:new Set(),flights:[],tosses:0,time:0};
+  const safe=(p)=>!p.bubble&&!p.seat&&!p.riding&&!p.carriedBy;
+  const grips=[[-3.5,-26.6],[3.5,-32.5],[-3.5,-35.2]].map(([x,z],i)=>{
+    const disk=new T.Mesh(new T.RingGeometry(1.04,1.22,20),new T.MeshBasicMaterial({color:0xffdf57}));
+    disk.rotation.x=-Math.PI/2;disk.position.set(x,D+.07,z);api.add(disk);disk.visible=false;
+    const handle=api.interact({x,z,r:1.82,y:D,vRange:1.35,priority:31,label:'Pull the oars',
+      available:()=>row.rowing&&row.count===i,use:p=>stroke(p,i)});
+    return {x,z,disk,handle};
+  });
+  const marks=j.crates.map(c=>{
+    const patch=new T.Mesh(new T.BoxGeometry(.88,.034,.2),api.mat(0xffd356));
+    patch.position.y=.373;patch.rotation.y=.75;c.mesh.add(patch);
+    const cross=patch.clone();cross.rotation.y=-.75;c.mesh.add(cross);
+    return c;
+  });
+  row.target=()=>{const a=grips[row.count];return a?[a.x,D+1,a.z]:null;};
+  row.wake=()=>{
+    row.rowing=true;row.time=0;chute.visible=false;
+    j.sleeper.rotation.set(0,Math.PI,0);j.sleeper.position.set(1,D,-25.6);
+    j.sleeper.userData.storyActor.eyes.scale.y=1;
+    api.narrate('The lot fell on Jonah. He admitted he was fleeing from the LORD and told the sailors to throw him overboard. First they tried hard to row to land.','Jonah 1:7–13');
+    api.toast('Jump onto each gold oar station or use Action to row.',4000);
+    grips[0].disk.visible=true;api.refreshHUD();
+  };
+  function stroke(p,i){
+    if(!row.rowing||row.count!==i||!safe(p))return;
+    row.count++;row.time=0;
+    row.oars=api.time;
+    const a=grips[i];a.disk.visible=false;a.handle.remove();
+    api.sfx('splash');api.puff(Math.sign(a.x)*7.6,.4,a.z,0xc5f4ff,9);
+    if(row.count===3){
+      row.rowing=false;row.departing=true;
+      Object.assign(j.deckView,{focus:[2.8,D,-26],height:12,back:15,pull:.84});
+      api.narrate('They could not reach land. They cried to the LORD, then threw Jonah into the sea. The sea grew calm. The men feared the LORD and offered a sacrifice.','Jonah 1:13–16');
+    }else grips[row.count].disk.visible=true;
+    api.refreshHUD();
+  }
+  function jettison(c,p){
+    c.delivered=true;c.inter.remove();
+    row.tosses++;row.flights.push({c,t:0,x:c.x,z:c.z,dir:Math.sign(c.x)});
+    api.task('cargo');api.servant(p,3);api.sfx('land');
+    if(api.taskDone('cargo'))api.toast('The ship is still in danger. Wake Jonah!',2800);
+    if(row.tosses===4)api.teamDiscovery('jonah-deck','All hands on deck');
+  }
+  row.tick=(dt,ps)=>{
+    if(j.calm)return;
+    row.time+=dt;
+    for(const p of ps){
+      if(!safe(p)||p.holding){row.air.delete(p);continue;}
+      if(!p.onGround){
+        if(p.vel.y>1)row.air.add(p);
+        continue;
+      }
+      if(!row.air.delete(p)||Math.abs(p.pos.y-D)>.25)continue;
+      if(row.rowing){
+        const a=grips[row.count];
+        if(a&&Math.hypot(p.pos.x-a.x,p.pos.z-a.z)<1.53)stroke(p,row.count);
+      }else if(!api.taskDone('cargo')){
+        const c=marks.find(c=>!c.holder&&!c.delivered&&Math.hypot(c.x-p.pos.x,c.z-p.pos.z)<1.23);
+        if(c)jettison(c,p);
+      }
+    }
+    for(const a of row.flights){
+      const k=a.t=Math.min(1,a.t+dt/.87);
+      a.c.mesh.position.set(a.x*(1-k)+a.dir*7*k,(D+.4)*(1-k)+3*Math.sin(k*Math.PI),a.z);
+      a.c.mesh.rotation.z=k*4.4;
+      if(k===1){
+        a.c.mesh.visible=false;api.sfx('splash');api.puff(a.dir*7,0,a.z,0xbbedff,9);
+      }
+    }
+    if(row.flights.length)row.flights=row.flights.filter(a=>a.t<1);
+    if(row.oars!==undefined){
+      const k=Math.min(1,(api.time-row.oars)/.72);
+      for(const m of j.hull.children.slice(5)){
+        if(m.userData.z0===undefined)m.userData.z0=m.position.z;
+        const offset=Math.abs(m.position.x)-5;
+        m.position.z=m.userData.z0+offset*Math.sin(k*2*Math.PI)*.32;
+      }
+    }
+    if(row.rowing)api.posePerson(j.sleeper,{dt,talking:row.count===0,expression:'worry'});
+    if(!row.departing)return;
+    // The sailors pray before throwing Jonah into the sea. This is an
+    // account to witness. The family has no throw-person control.
+    const u=Math.min(1,Math.max(0,(row.time-.67)/1.25)),v=Math.min(1,Math.max(0,(row.time-1.92)/.72));
+    const x=1+3.7*u+2.9*v,z=-25.6-2.4*u;
+    j.sleeper.position.set(x,D*(1-v)+Math.sin(v*Math.PI)*1.3,z);
+    j.sleeper.rotation.y=2.19;
+    api.posePerson(j.sleeper,{dt,stride:u<1?.74:0,expression:'worry'});
+    for(const [index,side] of [[1,-1],[2,1]]){
+      const m=j.sailors[index];
+      if(!m.userData.start)m.userData.start=m.position.clone();
+      const a=m.userData.start;
+      m.position.set(a.x+(3.97-a.x)*u,D,a.z+(-28+side*.83-a.z)*u);
+      m.rotation.y=1.54;
+      api.posePerson(m,{dt,stride:u<1?.8:0,grip:[[-.31,1.06,.39],[.31,1.06,.39]],expression:'worry'});
+    }
+    if(v===1){
+      Object.assign(j.deckView,{focus:[0,D,-30],height:13,back:11,pull:.3});
+      row.departing=false;j.sleeper.visible=false;j.calm=true;api.rain(false);
+      api.puff(x,.2,z,0xa8f3fa,14);api.sfx('splash');LEVEL._ride(api);
+    }
+  };
 }

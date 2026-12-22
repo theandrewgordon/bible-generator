@@ -40,7 +40,7 @@ const LEVEL = {
   artDirection:{checkpointSigns:false},
   playHint(){
     if(MORIAH.ascent?.hint)return MORIAH.ascent.hint;
-    if(MORIAH.cast&&MORIAH.ram.visible)return 'Use Action at the ram caught in the thicket.';
+    if(MORIAH.cast&&MORIAH.ram.visible)return MORIAH.search.open>.64?'Action · Look at the horns':'Find the rustling branches.';
     return MORIAH.hint;
   },
   leafIcon: '🌿',
@@ -215,7 +215,8 @@ const LEVEL = {
     ram.position.set(MORIAH.THICKET[0] - 0.4, H[3], MORIAH.THICKET[1] + 1.2); ram.rotation.y = -1.23; ram.visible = false; api.add(ram); MORIAH.ram = ram;
 
     if(window.SQJourney&&!LEVEL.excursion){
-      api.interact({x:ram.position.x,z:ram.position.z,r:3,priority:14,
+      MORIAH.search=thornCover(api,ram);
+      api.interact({x:ram.position.x,z:ram.position.z,r:2.35,priority:14,
         label:'Look at the ram’s horns',available:()=>ram.visible&&!MORIAH.spotted&&!!MORIAH.cast,
         use(p){
           MORIAH.spotted=true;
@@ -317,7 +318,10 @@ const LEVEL = {
     api.story(MORIAH.cast?pages.slice(0,1):pages, () => {
       MORIAH.ram.visible=true;
       if(MORIAH.ascent)MORIAH.ascent.hint='';
-      if(MORIAH.cast)api.toast('Abraham looked up. What is caught in the thicket?',3700);
+      if(MORIAH.cast){
+        api.sfx('bleat');
+        api.toast('Abraham looked up. What’s moving behind the leaves?',3200);
+      }
       if(!SQ.state.gentleMotion)Object.assign(MORIAH.summit,{height:4.4,back:10.5,yaw:-.18,focus:[1.7,10.85,-32],pull:.68});
       api.music(true);
     });
@@ -340,6 +344,7 @@ const LEVEL = {
     MORIAH.ram.visible=false;
   },
   update(api, dt) {
+    if(MORIAH.cast&&MORIAH.ram.visible)MORIAH.search.update(api.activePlayers(),dt);
     // Abraham and Isaac walk slowly up the path, waiting when nobody is near
     const W = MORIAH.walkers, P = MORIAH.PATH;
     const ps=api.activePlayers();
@@ -398,7 +403,7 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
-    if(MORIAH.cast&&MORIAH.ram.visible)return [MORIAH.ram.position.x,MORIAH.H[3]+1.5,MORIAH.ram.position.z];
+    if(MORIAH.cast&&MORIAH.ram.visible)return MORIAH.search.time>7?[MORIAH.ram.position.x,MORIAH.H[3]+1.5,MORIAH.ram.position.z]:null;
     if(!api.taskDone('altar'))return moriahGoal(api,ps[0]);
     return null;
   },
@@ -595,6 +600,50 @@ if(window.SQJourney&&!LEVEL.excursion){
   LEVEL.bounds.maxZ=82;LEVEL.spawn=[-4,78];
   LEVEL.tasks[0].label='Take the wood and climb three passes';
 }
+// Searching only starts after the angel has spoken. The quiet look
+// through the thorns works without sound, without a timer and with any role.
+function thornCover(api,ram){
+  const T=api.THREE,search={time:0,open:0};
+  const fans=[-1,1].map(side=>{
+    const fan=new T.Group();fan.position.copy(ram.position);
+    fan.position.x+=side*1.46-.45;fan.position.z+=.94;
+    for(let n=0;n<5;n++){
+      const twig=new T.Group(),h=1.2+.25*n;
+      twig.rotation.set(-.21*n,.14*side*n,side*(.92-n*.31));
+      const branch=new T.Mesh(new T.CylinderGeometry(.025,.07,h,6),api.mat(0x6c472e));
+      branch.position.y=h/2;twig.add(branch);
+      for(let j=0;j<4;j++){
+        const leaf=new T.Mesh(new T.DodecahedronGeometry(.37,0),api.mat([0x5c782c,0x758839,0x889c46,0x3d602c][j]));
+        leaf.position.set((j%2?1:-1)*.19,h*(.42+.19*j),0);
+        leaf.scale.set(1.26,.69,.9);leaf.rotation.z=j%2?.48:-.48;twig.add(leaf);
+      }
+      fan.add(twig);
+    }
+    api.scenery(fan);return {fan,side};
+  });
+  search.update=(team,dt)=>{
+    search.time+=dt;
+    const near=team.some(p=>Math.hypot(p.pos.x-ram.position.x,p.pos.z-ram.position.z)<3.88);
+    if(near||search.open){
+      const first=!search.open;
+      search.open=Math.min(1,search.open+(SQ.state.gentleMotion?1:dt*2.7));
+      if(first)api.sfx('bleat');
+      if(!SQ.state.gentleMotion&&search.open<1){
+        Object.assign(MORIAH.summit,{height:3.6,back:8,yaw:-.3,focus:[4,11.7,-33],pull:.56});
+      }
+    }
+    const a=search.open;
+    for(const {fan,side} of fans){
+      const stir=SQ.state.gentleMotion?0:.095*Math.sin(search.time*13)*Math.pow(Math.sin(search.time*1.74),4);
+      fan.rotation.z=stir-side*a*1.04;
+      fan.position.x=ram.position.x+side*(1.46+a*.54)-.45;
+    }
+    if(!search.rustled&&search.time>3.2&&!a){search.rustled=true;api.sfx('bleat');}
+    if(a===1&&!search.seen){search.seen=true;api.refreshHUD();}
+  };
+  return search;
+}
+
 function moriahSaddle(api,woodMesh){
   const m=MORIAH,T=api.THREE,trail={hint:'Use Action beside the donkey to take the wood.'};
   const load=woodMesh(true),wood={x:3.1,z:34,got:false};
@@ -626,6 +675,16 @@ function moriahSaddle(api,woodMesh){
     track.rotation.x=-Math.PI/2;track.position.set(x,api.terrain(x,turn.z)+.12,turn.z);
     api.add(track);turn.ring=track;track.visible=false;
     turn.span=width/2;
+  }
+  // Leave a winding ground path between each pair of climbs. The
+  // striped crags carry a direct line of jumps across the two saddles.
+  for(const [x,z,k,w] of [[5,8,1,3.8],[.8,6.4,1,3.2],[-3.8,5,1,3.4],[-5.4,-10,2,3.6],[-1,-12,2,3],[3.2,-13.6,2,3.6]]){
+    const h=k===1?.85:1.24;
+    api.rockBox({x,z,y:m.H[k]-.18,w,d:2.4,h:h+.18,color:0xa28361});
+    for(let j=-1;j<=1;j++){
+      const s=new T.Mesh(new T.BoxGeometry(.5,.05,.13),api.mat(0xf3da99));
+      s.position.set(x,m.H[k]+h+.04,z+j*.34);crags.add(s);
+    }
   }
   api.scenery(crags);
   const lines=[

@@ -9,7 +9,7 @@
  *                             go to hear the good news.
  *   The temple    (z -6..-20) the lanes meet at the great steps; Peter preaches on a temple porch
  *                             (Acts 2 doesn't say where: the place is our game's choice)
- * God sends the Holy Ghost; the players only help visitors find their way. Jesus is not shown.
+ * God sends the Holy Ghost; the players hear witnesses. The chapter starts with the ascension in Acts 1.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
 
@@ -86,9 +86,12 @@ const LEVEL = {
     for (let i = 0; i < 6; i++) {
       const x = -5 + i * 2, z = 42.6;
       const m = api.person([0x7c2d12, 0x1e3a8a, 0x166534, 0xa16207, 0x6b21a8, 0x9f1239][i], 0xe7e5e4, 1, { beard: i % 2 === 0 });
-      m.position.set(x, 0, z); api.add(m);
+      const live=window.SQJourney&&!LEVEL.excursion;
+      const px=live?(i%2?1:-1)*(3+Math.floor(i/2)*.28):x;
+      const pz=live?39.8-Math.floor(i/2)*1.85:z;
+      m.position.set(px,0,pz);if(live)m.rotation.y=i%2?-1.2:1.2;api.add(m);
       const f = new T.Mesh(new T.ConeGeometry(0.16, 0.42, 8), new T.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.9 }));
-      f.position.set(x, 2.55, z); api.add(f); PENT.flames.push(f);
+      f.position.set(px, 2.35, pz); api.add(f); PENT.flames.push(f);
       f.userData.sqHalo={color:0xffaf55,scale:.85,opacity:.22,pulseSpeed:3};
     }
     api.armor('sword', 0, 37);                       // the sword of the Spirit, which is the word of God
@@ -109,9 +112,15 @@ const LEVEL = {
       if (witness) {
         v.witness = true;
         v.listen = api.interact({ x, y, z, r: 2.6, vRange: 1.8, priority: 12,
-          label: 'Listen to the disciple', available: () => !PENT.listener,
+          label: 'Listen to the disciple', available: () => !PENT.entry&&!v.heard&&!api.taskDone('porch'),
           use(p) {
-            if (PENT.listener) return;
+            if(PENT.listener){
+              v.heard=true;
+              const regions=['people from Mesopotamia','visitors from Egypt','visitors from Rome'];
+              api.narrate('Here too, '+regions[i/2]+' heard God’s wonderful works in their own language.','Acts 2:6–11');
+              if(PENT.visitors.every(q=>!q.witness||q.heard))api.teamDiscovery('every-street','Three streets in Jerusalem');
+              return;
+            }
             PENT.listener = p;
             v.heard = true;
             m.rotation.y = Math.atan2(p.pos.x - x, p.pos.z - z);
@@ -207,6 +216,13 @@ const LEVEL = {
 
   onPlay(api) {
     if (!PENT.chapter) return;
+    PENT.entry='hill';
+    PENT.cast=api.storyCast(['Peter','John','James','Andrew'].map((name,i)=>({
+      name,robe:[0x1e3a8a,0x955126,0x20735b,0x744779][i],scarf:0xffe1a8
+    })),{allowSwap:true});
+    api.narrate('For forty days after he rose, Jesus showed his apostles that he was alive. He told them to wait in Jerusalem for the Father’s promise.','Acts 1:1–5');
+  },
+  travelers(api){
     PENT.cast = api.storyCast(['Egypt','Rome','Crete','Arabia'].map((home,i) => ({
       name: 'Visitor from ' + home, robe: [0x9d4635,0x468644,0x8047a9,0xb46920][i],
       scarf: [0xfef1da,0xe2c987,0xc5edf5,0xf2cead][i], look: { beard: i===1 }
@@ -278,7 +294,13 @@ const LEVEL = {
 // The porch location and raised speaking place are part of the game.
 // Acts 2:14–41 records what Peter said and how the hearers responded.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
-  const r=PENT,build=LEVEL.build,objective=LEVEL.objective;
+  const r=PENT,build=LEVEL.build,objective=LEVEL.objective,update=LEVEL.update;
+  LEVEL.liveOpening=true;delete LEVEL.approach;LEVEL.spawn=[0,83];LEVEL.bounds.maxZ=88;
+  LEVEL.tasks[0].lockedUntil='hill';
+  LEVEL.tasks.unshift({id:'hill',label:'Join the disciples on the Mount of Olives',icon:'🕊',total:1});
+  const ground=LEVEL.terrain,soil=LEVEL.groundColor;
+  LEVEL.terrain=(x,z)=>ground(x,z)+Math.max(0,Math.min(2.2,(z-48)*.26,(84-z)*.1));
+  LEVEL.groundColor=(x,z,h)=>z>50?(Math.abs(x)<2.5?0xdfbe87:0x90ac71):soil(x,z,h);
   LEVEL.tasks.push({id:'speak',icon:'📣',label:'Stand with the eleven',total:1,lockedUntil:'porch'},
     {id:'reply',icon:'💬',label:'Answer the crowd',total:1,lockedUntil:'speak'});
   LEVEL.stand=(api,lead)=>{
@@ -294,6 +316,50 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   };
   LEVEL.build=api=>{
     build(api);
+    const T=api.THREE;
+    r.flames.forEach(f=>f.visible=false);
+    r.breeze=new T.Group();api.add(r.breeze);r.breeze.visible=false;
+    for(let i=0;i<4;i++){
+      const arc=new T.Mesh(new T.TorusGeometry(2.2+i*.65,.025,4,30,2.25),new T.MeshBasicMaterial({
+        color:0xfff1c5,transparent:true,opacity:.45,depthWrite:false
+      }));
+      arc.rotation.x=1.54+i*.07;arc.rotation.z=i*1.44;arc.position.set(0,1.36+i*.35,38);
+      r.breeze.add(arc);
+    }
+    const actor=(x,z,scarf)=>{
+      const m=api.storyPerson(0xfff5dd,scarf,1.1,{register:false,beard:true});
+      m.position.set(x,api.terrain(x,z),z);api.add(m);return m;
+    };
+    r.jesus=actor(0,55,0x914330);
+    r.messengers=[actor(-2,54,0xfffcf0),actor(2,54,0xfffcf0)];r.messengers.forEach(m=>m.visible=false);
+    for(const s of [-1,1])for(const z of [57,64,72,81])api.tree(s*(9+Math.sin(z)*2),z,1.2,0x5e865f);
+    r.path=[[-3.7,78,.86],[-6.3,74,1.68],[-4.4,69.7,2.42],[-6.05,65.3,1.8],[-3.42,61.4,.93]];
+    for(const b of r.path){
+      const [x,z,h]=b;
+      api.rockBox({x,z,w:2.95,d:3.12,h:h+.44,y:api.terrain(x,z)-.44,color:0xc0a17e});
+      b[2]+=api.terrain(x,z);api.leaves([[x,z,b[2]+.92]]);
+    }
+    const cloud=r.cloud=new T.Group();cloud.position.set(0,8.1,54);api.add(cloud);
+    for(let i=-3;i<=3;i++){
+      const m=new T.Mesh(new T.SphereGeometry(1.35,12,7),new T.MeshBasicMaterial({color:i%2?0xfff4d9:0xfffaf2}));
+      m.position.set(i*1.01,.52*Math.cos(i*1.6),Math.abs(i)*.15);m.scale.set(1.3,.71,1.24);cloud.add(m);
+    }
+    r.view=api.camZone({minX:-10,maxX:10,minZ:51,maxZ:62,focus:[0,5.8,55],height:5.8,back:12,pull:.78});
+    api.interact({x:0,z:56.4,r:4.3,priority:32,label:'Hear Jesus’ promise to his witnesses',
+      available:()=>r.entry==='hill',can:()=>api.canEnterSection()||'Come with hands free.',
+      use(){
+        if(!api.enterSection({minX:-7,maxX:7,minZ:56,maxZ:62},[0,2.32,59],'Mount of Olives'))return;
+        r.entry='cloud';r.since=api.time;LEVEL.hideCheckpoint=true;
+        api.narrate('Jesus promised them power when the Holy Spirit came. They would be his witnesses to the ends of the earth. A cloud took him out of their sight.','Acts 1:8–9');
+      }});
+    // Join the raised streets at their existing roof levels.
+    for(const x of [-9,9]){
+      const z=x<0?27.7:25.8,h=x<0?3.2:2.31;
+      api.leaves([[x,z,h+1]]);
+    }
+    for(const [x,z,h] of [[-7.24,27.6,3.02],[-5,25.9,3.21],[4.22,24.9,1.08],[7.36,25.5,1.65]]){
+      api.box({x,z,w:2.07,d:2.15,y:h-.38,h:.38,house:false,color:0x3a988c,tex:'cloth'});
+    }
     r.place=api.box({x:-4,z:-13.5,w:3,d:3,y:3,h:1.3,hidden:true,color:0xc99844,tex:'stone',house:false});
     api.interact({x:-4,y:4.3,z:-13.5,r:2.1,vRange:.6,label:'Tell what happened to Jesus',
       available:p=>api.taskDone('porch')&&!r.spoken&&p.onGround,
@@ -309,8 +375,43 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
           ()=>{r.answered=true;api.task('reply');r.peter.visible=true;});
       }});
   };
-  LEVEL.objective=api=>!api.taskDone('porch')?objective(api):!r.spoken?[-4,5.8,-13.5]:[4.5,4.5,-16.4];
-  LEVEL.playHint=()=>!r.place?.platform.on||r.answered?'':!r.spoken?'Jump to the gold step · Action to speak':'Action by the listeners on the right.';
+  LEVEL.update=(api,dt)=>{
+    if(r.entry==='hill'){
+      api.posePerson(r.jesus,{dt,expression:'listen',talking:true});
+      for(const stone of r.path)if(api.near(stone[0],stone[1],1.64).some(p=>p.onGround&&Math.abs(p.pos.y-stone[2])<.13))stone.hit=true;
+      if(r.path.every(b=>b.hit)&&!r.high){r.high=true;api.teamDiscovery('olivet','Olive ridge');}
+      return;
+    }
+    if(r.entry==='cloud'){
+      const t=api.time-r.since,u=Math.min(1,Math.max(0,(t-.55)/3));
+      r.jesus.position.y=api.terrain(0,55)+5.77*u*u;
+      api.posePerson(r.jesus,{dt,expression:'listen',grip:[[-.74,1.5,.2],[.74,1.5,.2]]});
+      if(t>=3.26&&!r.messengers[0].visible){
+        r.jesus.visible=false;
+        r.messengers.forEach(m=>m.visible=true);
+        api.narrate('Two men in white said Jesus would return in the same way. The apostles went back to Jerusalem and prayed together.','Acts 1:10–14');
+      }
+      if(t>5.55&&api.canEnterSection()){
+        r.since=api.time;
+        r.messengers.forEach(m=>m.visible=false);r.cloud.visible=false;
+        api.enterSection(null,[0,.1,42],'Jerusalem');
+        r.flames.forEach(f=>f.visible=true);
+        api.task('hill');
+        api.narrate('At Pentecost a sound like a mighty wind filled the house. Tongues like fire rested on each one. The Holy Spirit gave them other languages.','Acts 2:1–4');
+        LEVEL.travelers(api);r.entry=null;
+      }
+      return;
+    }
+    if(!api.settings.gentle&&api.time-r.since<3.65){
+      r.breeze.visible=true;r.breeze.children.forEach(m=>m.rotation.z+=dt*1.85);
+    }else r.breeze.visible=false;
+    update(api,dt);
+  };
+  LEVEL.objective=api=>r.entry?[0,4,55]:!api.taskDone('porch')?objective(api):!r.spoken?[-4,5.8,-13.5]:[4.5,4.5,-16.4];
+  LEVEL.playHint=()=>r.entry?r.entry==='hill'?'Action by Jesus · Road or high ridge':'Watch from the hill':
+    !r.place?.platform.on&&r.listener?'Meet Peter on the porch · Or hear the other streets':
+    !r.listener?'Action at a disciple in any street':
+    !r.place?.platform.on||r.answered?'':!r.spoken?'Jump to the gold step · Action to speak':'Action by the listeners on the right.';
   LEVEL.finale.message='Jump onto the Bible on the porch.';
   LEVEL.finale.onUpdate=(api,t)=>{
     if(t>.5&&!r.told){

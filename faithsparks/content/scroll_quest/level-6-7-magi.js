@@ -105,6 +105,20 @@ const LEVEL={
       });
       api.leaves([[-7,48],[-9,45],[-5,42],[3,39],[8,34],[9,30],[5,26],[2,21]]);
       M.rung=0;
+      // A sunken ford is slow to wade through. The windblown silk above
+      // each ford can be caught on camel-back or on foot with the same jump.
+      M.silk=[[-1.25,41],[5,26]].map(([x,z],i)=>{
+        const y=api.terrain(x,z);
+        api.mud({x,z,w:9,d:3.6,groundOnly:true,oval:true});
+        const ford=add(new T.Mesh(new T.SphereGeometry(1,16,6),api.mat(0x9b643d)),x,y-.1,z);
+        ford.scale.set(4.5,.32,1.8);
+        const scarf=add(new T.Group(),x,y+2.8,z);
+        for(let j=0;j<5;j++){
+          const flap=box(-.88+j*.44,Math.sin(j*1.2)*.15,0,.5,.58,.1,j===0||j===4?gold:0x1febe0,scarf);
+          flap.rotation.z=Math.cos(j*1.2)*.26;
+        }
+        return {x,y,z,scarf};
+      });
     }
     // The same crown marks the wrong road after the dream.
     for(const x of [-4.5,4.5]){
@@ -164,6 +178,39 @@ const LEVEL={
       const x=-5+j*2.35,z=-46-j*2.15;
       api.box({x,z,w:3.25,d:3.05,h:1+Math.min(j,5-j)*.92,color:0xca8b59});
     }
+    if(M.live){
+      // Find a route through two forks. Both have a permanent, safe way
+      // back. Guessing wrong never takes a life or resets the previous fork.
+      M.turn=0;M.redirect=0;
+      M.forks=[[-2.65,-48.15,1.92,1],[4.4,-54.6,1.92,-1]].map(([x,z,y,d])=>{
+        const alt=x+5.2*d;
+        api.box({x:alt,z,w:3.12,d:3.05,h:y,color:0xba815d});
+        const lamp=add(new T.Group(),x,y+.13,z);
+        const glow=new T.MeshBasicMaterial({color:0xffeb98});
+        const moon=new T.Mesh(new T.TorusGeometry(.52,.14,6,18,Math.PI*1.54),glow);
+        moon.rotation.z=Math.PI*.73;moon.position.set(0,1.45,-1.16);lamp.add(moon);
+        for(const k of [-1,1])box(k*1.36,.27,-1.21,.26,.74,.32,cream,lamp);
+        const banner=add(new T.Group(),alt,y,z);
+        box(0,.8,-1,.14,1.6,.14,gold,banner);
+        box(0,1.37,-1,1.85,1.35,.15,0x75213b,banner);
+        box(0,1.15,-.85,1,.24,.12,gold,banner);
+        for(const k of [-1,0,1])box(.4*k,1.33,-.85,.2,k?.38:.72,.12,gold,banner);
+        lamp.visible=banner.visible=false;
+        return {x,y,z,alt,lamp,moon,banner};
+      });
+      M.way=()=>{
+        let n=M.turn;
+        const point=M.forks[n];
+        if(!point)return;
+        if(api.near(point.alt,point.z,1.7).some(p=>p.onGround&&p.pos.y>1.6)&&M.redirect<api.time){
+          api.toast('That crown belongs to Herod. Jump across to the moon!',2200);M.redirect=api.time+2.8;
+        }
+        if(api.near(point.x,point.z,1.85).some(p=>p.onGround&&Math.abs(p.pos.y-point.y)<.25)){
+          point.moon.visible=false;M.turn++;api.bell(3+M.turn);api.puff(point.x,point.y+1,point.z,gold,8);
+          if(!n)api.toast('Keep going. Take the next moon path too!',1700);
+        }
+      };
+    }
     for(const [x,z,h] of [[12,44,1.1],[14,41,2.3],[16,38,3.5],[-8,-13,1.2],[-10,-16,2.4],[11,-50,1.2],[13,-53,2.4]])api.box({x,z,w:3,d:3,h,color:clay});
     for(const [x,z,h] of [[16,38,3.5],[-10,-16,2.4],[13,-53,2.4]])api.fragment({x,z,y:api.terrain(x,z)+h+1.2});
     function station(stage,x,z,label,go,available=()=>true){
@@ -206,7 +253,7 @@ const LEVEL={
       if(M.given.size<3)return;
       M.stage=9;
       api.story([{art:'🌙',title:'A warning in a dream',text:'God warned the wise men not to return to Herod. They went home by another road.',retelling:'Matthew 2:12'},
-        {art:'🧭',title:'Which road?',text:'For our game, the purple banners mark Herod’s court. Find the other pass. Look for the golden arch on the left.'}],()=>{
+        {art:'🧭',title:'Which road?',text:'For our game, the purple banners mark Herod’s court. Follow the moons through the hills instead.'}],()=>{
         api.enterSection(null,[0,0,-35],'Another road');LEVEL.sceneActionsOnly=false;
       });
     },()=>!M.given.has(i)));
@@ -219,15 +266,33 @@ const LEVEL={
       if(M.stage===7)return [0,0,-25];
       if(M.stage===8){const c=M.chests.find((_,i)=>!M.given.has(i));return [c.x,.15,c.z];}
       if(M.stage===9)return [-10,0,-41];
-      if(M.stage===10)return [6.75,1,-56.75];
+      if(M.stage===10){
+        const fork=M.forks?.[M.turn];
+        if(fork)return [fork.x,fork.y,fork.z];
+        return [6.75,1,-56.75];
+      }
       return null;
     };
   },
   objective(){const t=MAGI.target();return t&&[t[0],t[1]+1.3,t[2]];},
   update(api,dt){
-    const M=MAGI,t=M.target(),s=M.stage;
+    const M=MAGI,s=M.stage;
+    if(s===10)M.way?.();
+    for(const a of M.forks||[])a.lamp.visible=a.banner.visible=s===9||s===10;
+    const t=M.target();
     const priorHint=M.hint;
     if(M.bells&&s<=3){
+      for(const a of M.silk){
+        if(!a.scarf.visible)continue;
+        a.scarf.position.y=a.y+2.83+.23*Math.sin(api.time*3);
+        a.scarf.rotation.y=.34*Math.sin(api.time*2);
+        const p=api.near(a.x,a.z,1.85).find(p=>!p.onGround&&p.pos.y>a.y+.85);
+        if(!p)continue;
+        a.scarf.visible=false;api.bell(6);api.servant(p,2);api.puff(a.x,a.y+2.5,a.z,0x4de8c9,6);
+        if(M.silk.every(a=>!a.scarf.visible)){
+          api.teamDiscovery('magi-silk','Wind riders');api.toast('Both silks! Wind riders.',1800);
+        }else api.toast('Wind riders · Jump for the other silk!',1800);
+      }
       for(const bell of M.bells){
         if(!bell.visible)continue;
         const p=api.near(bell.position.x,bell.position.z,2)[0];
@@ -250,14 +315,15 @@ const LEVEL={
     if(s===9&&api.near(10,-41,3).length&&!(M.redirect>api.time)){
       M.redirect=api.time+4;api.toast('That road goes to Herod. Try the other arch!',2800);
     }
-    if(near&&(s<3||s>=4&&s<7||s===9||s===10)){
+    if(near&&(s<3||s>=4&&s<7||s===9||(s===10&&(!M.forks||M.turn===2)))){
       M.stage++;api.task(s<3?'trail':s<7?'star':'road');api.sfx('page');SQ.state.objectiveTimer=0;
       if(s===6)api.checkpoint({x:6,z:-23,label:'Bethlehem'});
       if(s===10){M.cast?.end();M.ring.visible=false;api.toast('Your travelers are back. Jump onto the Bible together!',3200);}
     }
     M.hint=M.stage<3?'Ride or walk through the glowing arch.':M.stage===3?'Meet Herod on foot.':M.stage<7?'Jump onto the glowing roof.':M.stage===7?'Go into the house under the star.':M.stage===8?'Open each treasure.':M.stage===9?'Avoid the purple banner. Take the left pass.':M.stage===10?'Climb the pass to the golden circle.':'';
-    if(M.live&&M.stage<3)M.hint='Ride through the arches. Three bells give a team bonus.';
+    if(M.live&&M.stage<3)M.hint='Through the arches! Jump for blue silk over the mud.';
     if(M.live&&M.stage===3&&M.court)M.hint=M.court===1?'Ask the teacher on the left.':'Meet Herod behind the purple banner on the right.';
+    if(M.live&&M.stage===10&&M.turn<2)M.hint='Jump to the moons. Avoid Herod’s crowns. '+M.turn+'/2';
     if(priorHint!==M.hint)api.refreshHUD();
   },
   finale:{message:'Jump onto a Bible page at the end of the pass.',beacon:[7,2,-61],inZone:p=>Math.hypot(p.pos.x-7,p.pos.z+61)<5}

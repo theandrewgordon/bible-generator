@@ -152,7 +152,7 @@ const LEVEL = {
         ring.position.set(fx,family.y+.12,fz);ring.rotation.x=-Math.PI/2;api.add(ring);
         const labels=['Tell the family about the lamb','Show where to mark the door','Tell the family to stay inside'];
         const replies=['We will prepare the Passover lamb.','Both doorposts and the beam above.','We will stay inside until morning.'];
-        api.interact({x:fx,z:fz,y:family.y,vRange:1.6,r:2.5,priority:12,label:labels[i],
+        family.talk=api.interact({x:fx,z:fz,y:family.y,vRange:1.6,r:2.5,priority:12,label:labels[i],
           use(){
             if(family.home)return;
             this.remove();ring.visible=false;family.home=true;family.enter=0;
@@ -240,7 +240,9 @@ const LEVEL = {
   playHint(){
     if(PASS.meal)return PASS.meal.hint;
     if(!PASS.cast)return '';
-    return PASS.ring.visible?'Meet the family at the last house.':'Use Action by each family in a gold ring.';
+    if(PASS.ring.visible)return 'Meet the family at the last house.';
+    if(PASS.families[0].home)return 'Jump to the roof lamps or talk to each family.';
+    return 'Tell the family with the lamb. Look for gold rings.';
   },
   episodeReady(){return !!PASS.inside;},
   fieldEvent(api,when){return PASS.live&&when==='home';},
@@ -251,6 +253,7 @@ const LEVEL = {
     LEVEL._poses(api, dt);
     if(PASS.live){
       PASS.meal?.tick(dt);
+      PASS.street?.(dt);
       for(const f of PASS.families){
         if(!f.home||!f.g.visible)continue;
         f.enter+=dt;
@@ -377,7 +380,8 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
     // Out on the dawn road the whole team can approach the finish on foot.
     const way=[[6,-40,1],[4,-43,2],[1,-46,2.8],[-3,-48,2],[-5,-51,1]];
     for(const [x,z,h] of way)api.rockBox({x,z,y:-.22,w:3,d:3,h:h+.22,color:0xc2925f});
-    api.leaves(way.map(([x,z,h])=>[x,h+.95,z]));
+    api.leaves(way.map(([x,z,h])=>[x,z,h+.95]));
+    PASS.street=passoverStreet(api);
     for(const x of [-1,1]){
       api.tree(x*13,-57,1.5,0x789847);
       api.clothTent({x:x*10,z:-51,color:x<0?0xa24841:0x2b7378});
@@ -388,6 +392,58 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
 
 // A cutaway above a separate stretch of terrain. The household stays
 // together inside through the night, with no timer or failure state.
+function passoverStreet(api){
+  const T=api.THREE,c=PASS;
+  const lamb=api.animalMesh('sheep');
+  lamb.position.set(-10.38,.04,6.1);lamb.scale.setScalar(.82);lamb.rotation.y=.69;api.add(lamb);
+  // The message may be given from the alleys or from the high route.
+  // Jumping to either lamp sends word to that particular household.
+  const roofs=[[2.7,-10.05,.97],[5.4,-11.38,1.98],[7.8,-12.22,3.25],
+    [3.54,-15.7,2.63],[2.18,-18,1.89],[-2.28,-17.4,1.49],[-5.25,-17.35,2.32],[-8.4,-17.52,3.45]];
+  const lamps=[];
+  for(const [i,[x,z,top]] of roofs.entries()){
+    // Platforms on top of houses need only a shallow cap.
+    const house=i===2||i===7;
+    const base=house?2.92:-.18;
+    const b=api.box({x,z,y:base,w:2.46,d:2.24,h:top-base,tex:house?'stone':'wood',color:house?0xe2bb79:0xaa7553,house:false});
+    if(!house)continue;
+    const family=c.families[i===2?1:2];
+    const bowl=new T.Mesh(new T.CylinderGeometry(.32,.15,.35,10),api.texMat(0xa25331,'clay'));
+    bowl.position.set(x,top+.18,z-.68);api.add(bowl);
+    const wick=new T.Mesh(new T.SphereGeometry(.24,8,7),new T.MeshBasicMaterial({color:0xffdf6b}));
+    wick.position.set(x,top+.54,z-.68);wick.scale.y=1.68;api.add(wick);
+    lamps.push({family,wick,deck:b.platform});
+  }
+  api.leaves(roofs.map(([x,z,h])=>[x,z,h+1]));
+  const people=[];
+  for(const [i,f] of c.families.entries()){
+    people.push({f,i,x:[-6.8,6.94,-9.5][i],z:[-46.4,-45.5,-51.7][i]});
+  }
+  let dawn=0;
+  return dt=>{
+    if(c.meal?.phase>=6){
+      dawn+=dt;
+      for(const {f,i,x,z} of people){
+        const t=Math.min(1,Math.max(0,dawn-i*.58)/7.5);
+        f.g.visible=true;f.g.position.set(x+(x>0?-.7:.7)*t,0,z-t*10);
+        for(const a of f.people){a.rotation.y=Math.PI;api.posePerson(a,{dt,stride:t<1?.68:0});}
+      }
+      return;
+    }
+    if(c.inside)return;
+    lamb.visible=!c.families[0].home;
+    for(const l of lamps){
+      const f=l.family;
+      if(f.home){l.wick.visible=false;continue;}
+      const p=api.activePlayers().find(q=>q.onGround&&!q.carriedBy&&q.standingOn===l.deck);
+      if(!p)continue;
+      l.used=true;f.talk.use(p);
+      if(lamps.every(v=>v.used))api.teamDiscovery('family-lamps','Rooftop messenger');
+    }
+  };
+}
+
+// Everyone stays inside through the night. No time limit or failure state.
 function passoverMeal(api){
   const T=api.THREE,c=PASS,Y=5,Z=-312,r={phase:0},room=new T.Group();
   const bounds={minX:-6.7,maxX:6.7,minZ:Z-4.7,maxZ:Z+4.7};
@@ -442,7 +498,15 @@ function passoverMeal(api){
     api.interact({x,y:Y,z:Z+z,r:1.96,vRange:1.2,priority:24,label,available:()=>r.phase===n,use});
   }
   cue(1,0,-3.5,'Action beside the door.','Each family killed a Passover lamb. They used hyssop to put its blood on both doorposts and the beam above.','Exodus 12:6–7, 21–23');
+  const brush=new T.Group();room.add(brush);
+  const twig=new T.Mesh(new T.CylinderGeometry(.035,.052,.82,7),api.mat(0x775330));brush.add(twig);
+  for(let i=-1;i<=1;i++){
+    const leaf=new T.Mesh(new T.SphereGeometry(.11,8,6),api.mat(0x698340));
+    leaf.position.set(.1*i,.37,0);leaf.scale.y=2.35;leaf.rotation.z=-i*.4;brush.add(leaf);
+  }
+  brush.position.set(.7,.44,-3.92);
   at(1,0,-3.5,'Mark the door with hyssop',()=>{
+    r.brush=0;
     marks.concat(c.sign).forEach(m=>m.visible=true);
     cue(2,-2.3,1,'Gather at the low table. Use Action.','No one was to leave until morning. They ate roast lamb, bitter herbs and bread without yeast, ready to travel.','Exodus 12:8–11, 22');
   });
@@ -468,7 +532,19 @@ function passoverMeal(api){
     r.phase=6;r.target=[6.9,1,-37];r.hint='Go right around the house to the dawn road.';
     api.narrate('The Israelites set out from Rameses toward Succoth. A mixed multitude went with them.','Exodus 12:37–39');
   });
-  r.tick=()=>{
+  r.tick=dt=>{
+    if(r.brush!==undefined&&brush.visible){
+      r.brush+=dt;
+      const t=Math.min(1,r.brush/1.25);
+      const path=[[-1.37,1],[-1.37,2.96],[1.37,2.96],[1.37,1.1]];
+      const k=Math.min(2,Math.floor(t*3)),a=path[k],b=path[k+1],u=t*3-k;
+      brush.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,-4.57);
+      for(const [i,m] of marks.entries()){
+        const part=Math.max(.01,Math.min(1,t*3-[0,2,1][i]));
+        if(i===2)m.scale.x=part;else m.scale.y=part;
+      }
+      if(t===1||SQ.state.gentleMotion||r.phase!==2){brush.visible=false;marks.forEach(m=>m.scale.set(1,1,1));}
+    }
     if(r.phase===6&&api.activePlayers().some(p=>p.pos.z< -37)){
       r.phase=7;r.target=[0,1,-61];r.hint='Follow the flocks to the Bible.';
       c.departed=true;api.task('meal');api.refreshHUD();

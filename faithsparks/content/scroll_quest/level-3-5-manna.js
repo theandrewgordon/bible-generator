@@ -73,13 +73,14 @@ const LEVEL = {
       const bowl=new T.Mesh(new T.SphereGeometry(.42,10,7),api.texMat(0xba855d,'clay'));bowl.scale.y=.45;bowl.position.set(x,.25,z);api.add(bowl);
       const food=piece();food.position.set(x,.45,z);food.visible=false;api.add(food);
       const h={x,z,served:false,food};MANNA.households.push(h);
-      api.interact({x,z,r:2,label:'Share at this tent',can:()=>api.taskDone('manna')?true:'Follow the west dune loop first; the six portions are all on the way.',use(p){this.remove();h.served=true;food.visible=true;
+      h.share=api.interact({x,z,r:2,label:MANNA.live?['Share one portion','Share three portions','Share two portions'][i]:'Share at this tent',can:()=>api.taskDone('manna')?true:'Follow the west dune loop first; the six portions are all on the way.',use(p){if(h.served)return;this.remove();h.served=true;food.visible=true;h.finish?.();
         const count=MANNA.households.filter(a=>a.served).length;
         if(MANNA.live&&count<3)api.narrate(count===1?'Some kept manna overnight against Moses’ orders. It bred worms and stank!':'On the sixth day God gave twice as much. This time it kept for the Sabbath. There was none to gather that day.',count===1?'Exodus 16:19–21':'Exodus 16:22–30');
         api.task('share');api.servant(p,4);
         if(!window.SQJourney&&!MANNA.saidRule){MANNA.saidRule=true;api.story([{art:'🗓️',title:'Trust God each day',text:'Some disobeyed and kept ordinary daily manna overnight: it bred worms and stank. God commanded a double portion on the sixth day; that portion kept for the Sabbath. On the seventh day there was none to gather (Exodus 16:19–30). Obedience meant trusting what God actually said.'}]);}
       }});
     });
+    if(MANNA.live)MANNA.sharing=campPortions(api,piece);
     api.armor('sandals',-5,39);
     // A low wind-carved arch detour, a tall ridge, and a camp mat behind the last tent.
     api.box({x:-13,z:28,w:4,d:3,h:.8,color:0xc8ae82,house:false});api.fragment({x:-13,z:28,y:2});
@@ -111,6 +112,7 @@ const LEVEL = {
   update(api,dt){
     MANNA.windTime+=dt;
     MANNA.hillUpdate?.(dt);
+    MANNA.sharing?.(dt);
     for(const s of MANNA.windbreaks){
       if(s.latched&&!s.sheltered){s.turn=Math.min(1,s.turn+dt/.6);s.screen.rotation.y=s.dir*Math.PI/2*s.turn;if(s.turn===1)s.sheltered=true;}
       s.wheel.rotation.z=s.dir*s.work.progress*Math.PI*2;
@@ -154,6 +156,69 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   Object.assign(LEVEL.finale,{message:'Meet beyond the hill at sunset.',beacon:[12,1,77],
     inZone:p=>Math.hypot(p.pos.x-12,p.pos.z-77)<5});
 }
+// Exodus 16:16–18. Six portions for six people, grouped by household.
+// Families can divide the route. The bowl at ground level always works,
+// including if a sibling has already measured part of the family's share.
+function campPortions(api,piece){
+  const T=api.THREE,route=[],measures=[
+    [[6.4,-4,.92]],
+    [[6.2,9,1],[3.7,12.5,2.1],[6.3,15.8,1.45]],
+    [[4.5,26,1.1],[6.7,29.6,2.25]]
+  ];
+  for(const [i,spots] of measures.entries()){
+    const h=MANNA.households[i];
+    const dishes=spots.map(([x,z,y],j)=>{
+      const box=api.box({x,z,w:2.64,d:2.8,h:y,tex:'wood',house:false,color:0xb6773b});
+      const mat=new T.MeshBasicMaterial({color:0xffc354});
+      const hoop=new T.Mesh(new T.TorusGeometry(.84,.075,6,18),mat);
+      hoop.rotation.x=-Math.PI/2;hoop.position.set(x,y+.08,z);api.add(hoop);
+      const pos=[h.x,h.z+(j===2?-1.35:j*1.35)];
+      let bread=h.food;
+      if(j){
+        const child=api.crowdPerson(206+i*3+j,j===2?0xa3433c:0x368873,0xedbc74);
+        child.scale.multiplyScalar(j===1?.78:.66);child.position.set(pos[0]+1.55,0,pos[1]);child.rotation.y=-1.45;api.add(child);
+        const bowl=new T.Mesh(new T.SphereGeometry(.42,10,7),api.texMat(0xba855d,'clay'));
+        bowl.scale.y=.45;bowl.position.set(pos[0],.25,pos[1]);api.add(bowl);
+        bread=piece();bread.position.set(pos[0],.45,pos[1]);api.add(bread);bread.visible=false;
+      }
+      const d={box,x,y,z,mat,bread,pos,h,hit:false,flight:0};
+      route.push(d);return d;
+    });
+    h.finish=()=>{for(const d of dishes){d.mat.color.setHex(0x60d4ae);d.bread.visible=true;}};
+    h.dishes=dishes;
+  }
+  let told=false;
+  return dt=>{
+    if(!api.taskDone('manna'))return;
+    if(!told){
+      told=true;api.toast('One portion each! Land on the gold circles or use Action by a bowl.',4400);
+    }
+    const players=api.activePlayers();
+    for(const d of route){
+      const {h,pos,bread}=d;
+      if(!d.hit&&!h.served){
+        const p=players.find(p=>!p.carriedBy&&p.onGround&&p.standingOn===d.box.platform);
+        if(!p)continue;
+        d.hit=true;d.mat.color.setHex(0x60d4ae);d.flight=1;bread.visible=true;
+        const n=h.dishes.filter(v=>v.hit).length;
+        api.bell(n-1);
+        if(n===h.dishes.length){
+          h.share.use(p);
+          if(route.every(a=>a.hit))api.teamDiscovery('omer','One portion each');
+        }else{
+          h.share.label=n+1===h.dishes.length?'Share the last portion':'Share the last two portions';
+          api.toast(n+' of '+h.dishes.length+' bowls filled for this tent.',1800);
+        }
+      }
+      if(d.flight>0){
+        d.flight=Math.max(0,d.flight-dt*1.65);
+        const t=d.flight;
+        bread.position.set(pos[0]+(d.x-pos[0])*t,.45+(d.y+.33)*t+8*t*(1-t),pos[1]+(d.z-pos[1])*t);
+      }
+    }
+  };
+}
+
 function buildRephidim(api){
   const T=api.THREE,r=MANNA;
   const climb=[[11,47,1],[8,51,2],[11,55,3],[15,58,4],[12,62,5]];

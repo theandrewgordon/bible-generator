@@ -114,7 +114,7 @@ const LEVEL = {
      [-4, -24, 5, 3, 3]].forEach(([x, z, w, d, h]) => house(x, z, w, d, h));
     const lamp = new T.PointLight(0xffd59e, 1.0, 9, 2); lamp.position.set(0, 2.4, 27.5); api.add(lamp);
     EGYPT.live=!!window.SQJourney&&!LEVEL.excursion;
-    if(EGYPT.live)egyptReturn(api);
+
     if(EGYPT.live){
       // In the campaign the family leaves at once. The child stays in Mary's
       // arms throughout, even if another controller connects or goes away.
@@ -129,7 +129,7 @@ const LEVEL = {
       api.interact({x:1,z:26,r:2.45,priority:16,label:'Take Mary and Jesus out by night',
         use(){
           this.remove();ring.visible=false;api.task('pack');
-          api.toast('Go now! Wait in shadow until each lantern turns away. The patrols are just for our game.',4900);
+          api.toast('The patrols are for our game. Jump the gold light or wait in shadow!',4900);
         }});
     }else{
       const joseph = person(0x7c5a3a, 0xe7e5e4, 1, { beard: true, belt: 0x6b4a2b }); joseph.position.set(2.2, 0, 27); api.add(joseph); EGYPT.joseph = joseph;
@@ -174,6 +174,7 @@ const LEVEL = {
       EGYPT.soldiers.push({ m, cone, z, amp, sp, t: i * 2.1, x: 0, dir: 1 });
     });
 
+    if(EGYPT.live)egyptReturn(api);
     // --- fragments ---
     // 1: down the old well (the Fisherman casts a net)
     api.stump(-14, 19, 0.9, 1.1);
@@ -218,7 +219,7 @@ const LEVEL = {
     if(!EGYPT.cast)return '';
     if(EGYPT.stayed)return 'Turn left toward Galilee. Climb to Nazareth.';
     if(EGYPT.depart)return 'Cross the rocky path. Use Action at the shelter in Egypt.';
-    return EGYPT.ring.visible?'Use Action by the house to leave.':'Stay outside the lantern beams. Go to the road beyond town.';
+    return EGYPT.ring.visible?'Use Action by the house to leave.':'Slip behind guards. Jump the moving pools of light.';
   },
   fieldEvent(api,when,done){
     if(!EGYPT.live||when!=='road')return false;
@@ -254,9 +255,24 @@ const LEVEL = {
         seen[p.slot] = s;
       });
     });
+    if(EGYPT.live){
+      const unsafe=api.taskDone('pack')&&!api.taskDone('road');
+      for(const beam of EGYPT.lights){
+        beam.mesh.visible=unsafe;
+        if(!unsafe)continue;
+        const x=beam.x+Math.sin(api.time*beam.rate+beam.phase)*4.8;
+        beam.mesh.position.x=x;
+        for(const p of ps){
+          if(!p.onGround||p.pos.y>.4||Math.abs(p.pos.z-beam.z)>1.13||Math.abs(p.pos.x-x)>3.58)continue;
+          if(api.settings.gentle)seen[p.slot]=beam.guard;
+          else {LEVEL._spotted(api,p);delete seen[p.slot];}
+        }
+      }
+    }
     LEVEL._watch(api, ps, seen, dt);
     if(EGYPT.live&&api.taskDone('pack')&&!api.taskDone('road')&&
       ps.some(p=>Math.hypot(p.pos.x-EGYPT.EXIT[0],p.pos.z-EGYPT.EXIT[1])<3.4)){
+      if(!EGYPT.spotted)api.teamDiscovery('bethlehem-night','Quiet as a shadow');
       api.task('road');
     }
   },
@@ -275,12 +291,18 @@ const LEVEL = {
   },
 
   _spotted(api, p) {
+    if(EGYPT.live){
+      // Give a child time to get through the same sweep on the next try.
+      if(p.shadowUntil>api.time)return;
+      p.shadowUntil=api.time+1.65;
+    }
     const back = EGYPT.CHECKS.filter((c) => c[1] > p.pos.z + 1).sort((a, b) => a[1] - b[1])[0] || EGYPT.CHECKS[0];
     p.pos.set(back[0], api.groundAt(back[0], back[1]), back[1]); p.vel.set(0, 0, 0); p.lastSafe.copy(p.pos);
     const d = EGYPT.donkey;
     if (d?.state === 'follow' && d.leader === p) { d.pos.set(back[0] - 1, api.groundAt(back[0], back[1]), back[1] + 1.6); d.mesh.position.copy(d.pos); }
     EGYPT.spotted++;
     api.sfx('bubble');
+    if(EGYPT.live){api.toast('Back in shadow. Jump over gold or slip round the side.',2000);return;}
     api.toast('🏮 A soldier\'s lantern! You slipped back into the shadows. Wait for him to turn away.', 2600);
   },
 
@@ -325,6 +347,9 @@ const LEVEL = {
 // challenge keeps its platform course and packing route.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   LEVEL.approach=false;
+  LEVEL.startMessage='Joseph, take Mary and Jesus out by night.';
+  LEVEL.tasks[0]={...LEVEL.tasks[0],total:1,label:'Leave the house at night'};
+  LEVEL.tasks[1]={...LEVEL.tasks[1],icon:'🏮',label:'Slip through the shadowed lanes'};
   LEVEL.spawn=[-1.6,26];
   LEVEL.bounds.minZ=-83;
   LEVEL.tasks.push({id:'stay',label:'Find shelter in Egypt',icon:'🏜️',total:1,lockedUntil:'road'},
@@ -335,7 +360,24 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
 
 // The landscape compresses years of travel. No pursuit or timer during the account of the children.
 function egyptReturn(api){
-  const D=EGYPT;
+  const D=EGYPT,T=THREE;
+  // Sentries look across three choke points. The pavement itself shows
+  // the exact footprint. A side alley, a gap in the sweep or one jump works.
+  D.lights=[[.7,20,0,1.05,0],[1,-1,2,1.35,.94],[1.5,-15,3,1.57,1.36]].map(([x,z,n,rate,phase])=>{
+    const mesh=new T.Group();mesh.position.set(x,.14,z);mesh.visible=false;api.add(mesh);
+    const mat=new T.MeshBasicMaterial({color:0xffaf36,transparent:true,opacity:.42,depthWrite:false});
+    const floor=new T.Mesh(new T.BoxGeometry(7.16,.025,2.26),mat);mesh.add(floor);
+    const edge=new T.MeshBasicMaterial({color:0xffe88c});
+    for(const side of [-1,1]){
+      const line=new T.Mesh(new T.BoxGeometry(7.16,.04,.1),edge);
+      line.position.set(0,.01,side*1.08);mesh.add(line);
+    }
+    for(let i=-1;i<=1;i++){
+      const flash=new T.Mesh(new T.OctahedronGeometry(.26),edge);
+      flash.position.set(i*2.25,.16,0);flash.scale.set(1.4,.34,1.9);mesh.add(flash);
+    }
+    return {mesh,x,z,guard:D.soldiers[n],rate,phase};
+  });
   for(const [x,z,h] of [[1,8,1],[-.2,-6,1.2],[3,-19,1.2],[-1,-35,1],[1,-38,2],[4,-41,3],[6,-44,2],
     [5,-48,1],[2,-57,1],[-1,-60,2],[-4,-63,3],[-7,-66,3],[-8,-69,3]]){
     api.rockBox({x,z,y:-.15,w:3.5,d:3.5,h:h+.15,color:z< -54?0x988759:0xbb8558});

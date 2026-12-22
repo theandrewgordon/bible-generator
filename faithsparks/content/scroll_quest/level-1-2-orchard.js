@@ -666,7 +666,28 @@ function orchardLampSong(api){
 // Follow Genesis 3 in order even if a second player races ahead.
 function orchardTrail(api){
   const T=api.THREE, lamps=ORCH.lamps;
-  const trail={stage:0,hint:'Follow the path to the serpent by the tree.'};
+  const trail={stage:0,hint:'Follow the path to the serpent by the tree.',roots:[],hops:0};
+  // A visible, solid tangle grows after the account of the thorns. Each
+  // leaves one shoulder of the real crossing open. No life lost on contact.
+  const spike=new T.ConeGeometry(.108,.42,6),twig=new T.CylinderGeometry(.091,.12,1,7);
+  for(const [i,side] of [-1,1].entries()){
+    const x=-4+side*.75,z=-23.8-i*4.42;
+    const b=api.box({x,z,y:.2,w:1.55,h:.83,d:.72,house:false,hidden:true,color:0x7b492f,tex:'bark'});
+    const group=new T.Group();b.mesh.add(group);
+    for(let j=0;j<4;j++){
+      const stem=new T.Mesh(twig,api.mat(j%2?0x843625:0x96432c));
+      stem.rotation.z=1.29+.55*(j%2);
+      stem.position.set(j%2?-.33:.33,.34,j<2?-.17:.17);group.add(stem);
+      for(const d of [-1,1]){
+        const thorn=new T.Mesh(spike,api.mat(0xffda95));
+        thorn.position.copy(stem.position);thorn.position.x+=d*.2;thorn.position.y+=.21;
+        thorn.rotation.z=-d*.42;group.add(thorn);
+      }
+    }
+    const cue=new T.Mesh(new T.RingGeometry(.26,.4,16),api.mat(0xbdf889));
+    cue.rotation.x=-Math.PI/2;cue.position.set(-4-side*.87,.234,z);api.add(cue);cue.visible=false;
+    trail.roots.push({b,x,z,cue,side});
+  }
   lamps.forEach(l=>{l.zone.vRange=.75;l.zone.show(false);});
   const hint=text=>{if(text!==trail.hint){trail.hint=text;api.refreshHUD();}};
   const leaves=new T.Group(),leaf=new T.SphereGeometry(1,8,5);
@@ -691,6 +712,17 @@ function orchardTrail(api){
       hint('Listen among the trees.');
     }});
   trail.update=dt=>{
+    if(trail.stage===5){
+      for(const r of trail.roots){
+        const clear=api.activePlayers().find(p=>!p.carriedBy&&Math.abs(p.pos.z-r.z)<.64&&
+          Math.abs(p.pos.x+4)<1.6&&(p.pos.y>1.12||Math.abs(p.pos.x-r.x)>1.08));
+        if(!clear||r.passed)continue;
+        r.passed=true;r.cue.visible=false;api.bell(++trail.hops);api.servant(clear,1);
+        api.puff(clear.pos.x,clear.pos.y+.32,r.z,0xbafa91,6);
+        if(trail.hops===2)hint('Follow the path out to the last lamp.');
+        else hint('Next thorns • Jump or take the green gap on the left.');
+      }
+    }
     if(trail.stage===2){
       trail.wait+=dt;
       if(!light.visible&&trail.wait>=4){
@@ -713,12 +745,16 @@ function orchardTrail(api){
   };
   const lines=[
     ['God cursed the serpent. The woman’s offspring would crush its head, and the serpent would strike his heel.','Genesis 3:14–15','Climb the three green steps on the left to the high lamp.'],
-    ['Childbirth would hurt. The ground would grow thorns. Adam would toil for food and return to dust.','Genesis 3:16–19','Drop to the grass. Cross the narrow green bridge to the last lamp.'],
+    ['Childbirth would hurt. The ground would grow thorns. Adam would toil for food and return to dust.','Genesis 3:16–19','Thorns! Jump over them or weave through the green gaps.'],
     ['Adam named his wife Eve. God made clothes of skin for them and sent them out of Eden.','Genesis 3:20–23','Jump onto a page of the Bible beyond the gate.']
   ];
   trail.light=n=>{
     const [words,ref,next]=lines[n-1];trail.stage=3+n;
     api.narrate(words,ref);hint(next);
+    if(n===2)for(const r of trail.roots){
+      r.b.show(true);r.cue.visible=true;api.puff(r.x,.62,r.z,0xc29169,6);
+    }
+    if(n===3)for(const r of trail.roots)r.cue.visible=false;
     if(lamps[n])lamps[n].zone.show(true);
   };
   return trail;

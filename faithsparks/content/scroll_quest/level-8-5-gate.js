@@ -99,9 +99,10 @@ const LEVEL = {
 
     // --- Mary's house with its courtyard wall and gate ---
     const [hx, hz] = GATE.HOUSE;
+    const half=(hz-GATE.GATEPOS[1])/2;
     api.box({ x: hx, z: hz + 6.5, w: 12, d: 4, h: 3.6, color: 0xa89878 });
-    api.box({ x: -6.5, z: hz, w: 1, d: 13, h: 2.6, color: 0x9c8f78 });
-    api.box({ x: 6.5, z: hz, w: 1, d: 13, h: 2.6, color: 0x9c8f78 });
+    api.box({ x: -6.5, z: hz-half+2.8, w: 1, d: 7.4+2*half, h: 2.6, color: 0x9c8f78 });
+    api.box({ x: 6.5, z: hz-half+2.8, w: 1, d: 7.4+2*half, h: 2.6, color: 0x9c8f78 });
     api.box({ x: -4, z: GATE.GATEPOS[1], w: 6, d: 0.8, h: 2.6, color: 0x9c8f78 });
     api.box({ x: 4, z: GATE.GATEPOS[1], w: 6, d: 0.8, h: 2.6, color: 0x9c8f78 });
     GATE.gate = api.box({ x: 0, z: GATE.GATEPOS[1], w: 2, d: 0.5, h: 2.4, color: 0x5c3d22, hidden: true });   // shut for the night later
@@ -113,11 +114,12 @@ const LEVEL = {
     if(GATE.live){
       rhoda.visible=false;
       GATE.gate.show(true);
+      GATE.friends=[];
       for(const x of [-3.6,-2.2,2.2,3.6]){
         const friend=api.storyPerson(x<0?0x826048:0x487369,0xeed1a1,1,{beard:x>0});
         friend.position.set(x,0,hz+1.9);
         friend.rotation.y=x<0?1.9:-1.9;
-        api.add(friend);
+        api.add(friend);GATE.friends.push(friend);
       }
       ring.material.opacity=.92;
       GATE.doorRing=new T.Mesh(new T.RingGeometry(1.2,1.49,32),ring.material);
@@ -138,14 +140,15 @@ const LEVEL = {
           GATE.peterNPC.position.set(0,0,16.7);GATE.peterNPC.rotation.y=0;
           GATE.peterNPC.visible=true;
           GATE.nextKnock=api.time+2.8;
-          GATE.doorRing.position.z=26;
+          GATE.doorRing.position.z=hz+2;
           api.narrate('Rhoda recognized Peter’s voice! She was so glad she ran to tell the others without opening the gate.','Acts 12:13–14');
         }});
-      api.interact({x:0,z:26,r:2.1,priority:30,label:'Tell everyone Peter is here',
+      api.interact({x:0,z:hz+2,r:2.1,priority:30,label:'Tell everyone Peter is here',
         available:()=>api.taskDone('knock')&&!GATE.reported,
         use(){
           this.remove();GATE.reported=true;GATE.doorRing.position.z=20;
-          api.story([{title:'Still knocking!',text:'They thought Rhoda was out of her mind. She insisted it was Peter. They said it must be his angel. But Peter kept knocking!',retelling:'Acts 12:15–16'}],
+          for(const b of GATE.back)b.pad.show(true);
+          api.story([{scene:'friends',title:'Still knocking!',text:'They thought Rhoda was out of her mind. She insisted it was Peter. They said it must be his angel. But Peter kept knocking!',retelling:'Acts 12:15–16'}],
             ()=>{api.sfx('knock');api.toast('Back to the gate! Open it for Peter.',3200);});
         }});
       api.interact({x:0,z:20,r:1.8,priority:30,label:'Open the gate together',
@@ -177,7 +180,7 @@ const LEVEL = {
       GATE.doors.push(api.box({ x: 0, z, w: 2.4, d: 0.5, h: 3.2, color: col }));
     });
     // Peter asleep between two soldiers, chained (they all sleep on)
-    const peter = person(0x92400e, 0xe7e5e4, 1, { beard: 0x57534e }); peter.position.set(0, 0, GATE.CELL[1]); api.add(peter); GATE.peterNPC = peter;
+    const peter = (GATE.live?api.storyPerson:person)(0x92400e, 0xe7e5e4, 1, { beard: 0x57534e }); peter.position.set(0, 0, GATE.CELL[1]); api.add(peter); GATE.peterNPC = peter;
     [-1.2, 1.2].forEach((dx) => { const s = person(0x374151, 0x9ca3af); s.position.set(dx, 0, GATE.CELL[1] - 0.4); s.rotation.z = dx * 0.4; api.add(s); });
     const chains = new T.Mesh(new T.TorusGeometry(0.4, 0.05, 6, 16), api.mat(0x9ca3af)); chains.position.set(0, 0.9, GATE.CELL[1]); api.add(chains); GATE.chains = chains;
     [[-3, -12], [3, -18]].forEach(([x, z]) => { const k = person(0x374151, 0x9ca3af); k.position.set(x, 0, z); k.rotation.x = 0.3; api.add(k); });   // keepers, fast asleep
@@ -238,11 +241,12 @@ const LEVEL = {
   },
   playHint(){
     if(!GATE.live)return '';
+    if(GATE.dressing)return 'Step over to the sandals · Action to dress';
     if(!GATE.lit)return 'Action in the courtyard to join the believers.';
     if(!GATE.free)return 'Follow the angel’s light. The doors open on their own.';
     if(GATE.openT!==undefined)return GATE.entered?'Jump onto a Bible page.':'Peter is coming in!';
-    if(GATE.reported)return 'Action inside the gate · Let Peter in.';
-    if(GATE.nextKnock)return 'Run to the believers · Action to tell them!';
+    if(GATE.reported)return 'Return on the red side · Action inside the gate.';
+    if(GATE.nextKnock)return 'Run to tell them! Try the blue side or take the lane.';
     return !GATE.cast?'Jump onto a Bible page.':'Action by the gold ring to knock.';
   },
   _angel(api) {
@@ -258,6 +262,15 @@ const LEVEL = {
       api.activePlayers().forEach((p, i) => { p.pos.set(-1.5 + i * 1.2, api.groundAt(0, GATE.CELL[1] + 2), GATE.CELL[1] + 2); p.vel.set(0, 0, 0); p.lastSafe.copy(p.pos); });
       if(!GATE.live)GATE.cd = api.countdown({ seconds: 150, label: '🌅 Before dawn', onEnd: () => api.toast('Dawn is coming. Keep going: God is with Peter!', 2600) });
     };
+    if(GATE.live){
+      GATE.halo.position.set(1,2.1,-25.11);GATE.halo.intensity=3.15;
+      GATE.glow.position.set(1.22,1.65,-25.8);GATE.glow.scale.setScalar(.57);GATE.glow.visible=true;
+      api.story([{scene:'cell',title:'Between two soldiers',text:'Peter was asleep, bound with two chains. An angel of the Lord woke him. Light filled the prison and the chains fell from his hands.',retelling:'Acts 12:6–7'}],()=>{
+        resume();GATE.dressing=true;GATE.glowPos=[-3.1,-23.2];GATE.clothes.visible=true;
+        api.narrate('The angel told Peter to put on his sandals and wrap his cloak around him. Then he told Peter to follow.','Acts 12:8');
+      });
+      return;
+    }
     if(api.storyPart("chains",resume))return;
     api.story([
       { art: '✨', text: 'And, behold, the angel of the Lord came upon him, and a light shined in the prison: and he smote Peter on the side, and raised him up, saying, Arise up quickly. And his chains fell off from his hands.', ref: 'Acts 12:7' }
@@ -274,8 +287,14 @@ const LEVEL = {
   update(api, dt) {
     if(GATE.openT!==undefined){
       const k=Math.min(1,(api.time-GATE.openT)/2);
+      if(GATE.entered)return;
       GATE.peterNPC.position.set(1.6*k*k,0,16.7+5*k);
-      if(k===1&&!GATE.entered){GATE.entered=true;api.task('open');}
+      if(k===1&&!GATE.entered){
+        GATE.entered=true;
+        api.enterSection(null,[0,.06,GATE.HOUSE[1]-2.35],'Back at Mary’s house');
+        GATE.peterNPC.position.set(0,.02,GATE.HOUSE[1]+1.7);GATE.peterNPC.rotation.y=Math.PI;
+        api.task('open');
+      }
       return;
     }
     if(GATE.nextKnock && !api.taskDone('open') && api.time>=GATE.nextKnock){
@@ -290,7 +309,7 @@ const LEVEL = {
       Math.hypot(p.pos.x-g[0],p.pos.z-g[1])<7);
     if (near && next) {
       const ahead=GATE.live&&GATE.seg>=3&&ps.every(p=>p.pos.z>g[1]+1);
-      const dx = next[0] - g[0], dz = next[1] - g[1], d = Math.hypot(dx, dz), st = (ahead?9:2.6)*dt;
+      const dx = next[0] - g[0], dz = next[1] - g[1], d = Math.hypot(dx, dz), st = (ahead?9:GATE.live&&ps.every(p=>p.pos.z>g[1]+.6)?5.6:2.6)*dt;
       if (d <= st) {
         g[0] = next[0]; g[1] = next[1]; GATE.seg++;
         const door = GATE.doors[GATE.seg - 1];
@@ -322,8 +341,9 @@ const LEVEL = {
     const ps = api.activePlayers();
     if (!ps.length) return null;
     if(GATE.live){
-      if(!GATE.lit||api.taskDone('open'))return [0,1.5,25];
-      if(GATE.nextKnock)return [0,1.5,GATE.reported?20:26];
+      if(GATE.dressing)return[-3.1,1.7,-23.2];
+      if(!GATE.lit||api.taskDone('open'))return [0,1.5,GATE.HOUSE[1]+1];
+      if(GATE.nextKnock)return [0,1.5,GATE.reported?20:GATE.HOUSE[1]+2];
       return GATE.free?[0,1.5,16.6]:[GATE.glowPos[0],2.5,GATE.glowPos[1]];
     }
     const c = ps[0].pos;
@@ -348,7 +368,7 @@ const LEVEL = {
       if (t > 0.5 && !GATE.done) {
         GATE.done = true;
         if(GATE.live){
-          api.story([{art:'📖',text:LEVEL.ending.verse.text,ref:'Acts 12:17'}],()=>{GATE.endT=api.time;});
+          api.story([{scene:'hush',art:'📖',text:LEVEL.ending.verse.text,ref:'Acts 12:17'}],()=>{GATE.endT=api.time;});
           return false;
         }
         if (GATE.cd && !GATE.cd.over) { GATE.cd.stop(); api.activePlayers().forEach((p) => api.servant(p, 4, 'home before dawn!')); }
@@ -365,5 +385,93 @@ const LEVEL = {
 // The campaign starts inside the praying household. Keep the standalone route intact.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   LEVEL.approach=false;
-  LEVEL.spawn=[0,23.5];
+  const r=GATE,build=LEVEL.build,update=LEVEL.update,play=LEVEL.onPlay;
+  r.HOUSE[1]=46;
+  LEVEL.bounds.maxZ=56;
+  LEVEL.spawn=[0,45];
+  LEVEL.finale.beacon=[0,3,47];
+  LEVEL.liveOpening=true;
+  LEVEL.onPlay=api=>{
+    play(api);
+    if(!r.free)api.narrate('Herod killed James, the brother of John, with a sword. Now Peter was in prison. The church kept praying to God for him.','Acts 12:1–5');
+  };
+  LEVEL.build=api=>{
+    build(api);
+    const T=api.THREE;
+    // Bind on the sandals. The chains are already off before Peter
+    // dresses. No button, race or puzzle releases him.
+    const gear=r.clothes=new T.Group();api.add(gear);gear.visible=false;
+    gear.position.set(-3.1,.17,-23.2);
+    for(const side of [-1,1]){
+      const shoe=new T.Mesh(new T.SphereGeometry(1,11,7),api.mat(0xac673a));
+      shoe.scale.set(.21,.072,.43);shoe.position.x=side*.26;gear.add(shoe);
+      const lace=new T.Mesh(new T.TorusGeometry(.18,.045,5,13,Math.PI),api.mat(0xefc075));
+      lace.position.set(side*.26,.016,.1);gear.add(lace);
+    }
+    const shawl=new T.Mesh(new T.BoxGeometry(1.1,.16,.65),api.texMat(0x447ab6,'cloth'));
+    shawl.position.set(-.03,.01,-.74);gear.add(shawl);
+    api.interact({x:-3.1,z:-23.2,y:0,vRange:1,r:1.73,priority:32,label:'Put on sandals and cloak',
+      available:()=>r.dressing,
+      use(){
+        this.remove();r.dressing=false;gear.visible=false;r.glowPos=[0,-23.8];api.sfx('pickup');
+        api.narrate('Peter followed the angel. He thought he was seeing a vision.','Acts 12:9');
+      }});
+    // Blue leads towards the company at prayer. After Rhoda tells
+    // them, a different run opens on the opposite side of the court.
+    r.lamps=[[3.32,-6,.88],[5.55,-2.4,1.61],[4,1.68,2.31],[6.43,5.32,2.83],
+      [4.35,8.65,2.1],[3.66,12.44,1.07]];
+    r.rush=[[2.74,23,.91],[3.76,26.78,1.83],[1.94,30.48,2.69],[3.62,34.38,2.07],
+      [2.19,38.52,1.44],[3.56,42.3,.93]];
+    r.back=[[-2.18,43.35,.91],[-3.8,39.54,1.83],[-2.03,35.52,2.46],[-3.8,31.6,2.84],
+      [-2.14,27.72,2.09],[-3.41,23.7,1.12]];
+    r.routes=[r.lamps,r.rush,r.back];
+    for(const [i,route] of r.routes.entries())for(const b of route){
+      const [x,z,h]=b;
+      b.pad=api.box({x,z,w:2.23,d:2.42,h:.33,y:h-.33,tex:i?'cloth':'wood',
+        color:[0xbb8135,0x2aa9b4,0xc4443c][i],house:false,hidden:i===2});
+      const trim=new T.Mesh(new T.BoxGeometry(2.16,.075,.07),api.mat(0xffdb7c));
+      trim.position.set(0,.068,i===2?1.2:-1.2);b.pad.mesh.add(trim);
+      if(i===0){
+        const flame=new T.Mesh(new T.SphereGeometry(.144,7,5),new T.MeshBasicMaterial({color:0xffda77}));
+        flame.position.set(.96,.41,0);flame.scale.y=1.68;b.pad.mesh.add(flame);
+      }
+    }
+    // In the center a younger player can jump low stools, or weave
+    // between them. The stairs are optional in both directions.
+    for(const [x,z] of [[-.62,29.25],[.63,34],[-.62,39]]){
+      api.box({x,z,w:1.62,h:.74,y:0,d:1.12,tex:'wood',color:0x95592c,house:false});
+    }
+    api.leaves([[0,23],[.87,29],[-.92,34],[.89,39],[0,44]]);
+    api.camZone({minX:-5,maxX:5,minZ:21,maxZ:44,height:10,back:11,yaw:0});
+    api.camZone({minX:-7,maxX:7,minZ:-32,maxZ:-7,height:12.7,back:5.9,yaw:0});
+  };
+  LEVEL.readingShot=(api,page)=>({
+    cell:[0,1.08,-25.91,4.26,.28],
+    friends:[2.35,1.22,47.44,5.6,.25,Math.PI],
+    hush:[.12,1.34,47.56,5.43,.24,Math.PI]
+  })[page.scene];
+  LEVEL.animateReading=(api,page,t)=>{
+    if(page.scene==='cell')api.readingPose(r.peterNPC,{expression:'wonder',headPitch:-.41});
+    if(page.scene==='friends'||page.scene==='hush'){
+      for(const f of r.friends)api.readingPose(f,{expression:'wonder',turn:.25});
+      if(page.scene==='friends'&&r.cast)api.readingPose(r.cast.actors[0].mesh,{
+        place:[1.04,46.96,1.16],expression:'wonder',talking:t<2});
+      if(page.scene==='hush')api.readingPose(r.peterNPC,{talking:t<3,expression:'listen',grip:[[-.6,1.67,.42],[.48,.94,.32]]});
+    }
+  };
+  LEVEL.update=(api,dt)=>{
+    if(r.dressing){
+      r.glow.position.set(-3.1,1.68,-23.2);r.halo.position.copy(r.glow.position);
+      return;
+    }
+    update(api,dt);
+    if(!r.lit||r.entered)return;
+    const phase=r.reported?2:r.nextKnock?1:0,route=r.routes[phase];
+    for(const b of route){
+      if(b.hit||!api.activePlayers().some(p=>p.onGround&&p.standingOn===b.pad.platform))continue;
+      b.hit=true;api.puff(b[0],b[2],b[1],0xffde83,4);
+      if(route.every(v=>v.hit))api.teamDiscovery(['lanterns','dash','knocks'][phase],
+        ['Six night lanterns','Rhoda’s dash','Back to the gate'][phase]);
+    }
+  };
 }

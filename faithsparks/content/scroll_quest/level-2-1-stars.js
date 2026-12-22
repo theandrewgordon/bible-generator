@@ -285,6 +285,7 @@ const LEVEL = {
   onPlay(api){
     if(!window.SQJourney||LEVEL.excursion)return;
     STARS.lookout=starsLookout(api);
+    STARS.signal=starsCrossing(api);
     STARS.travelAbram.visible=false;
     STARS.travelConversation.remove();
     STARS.cast=api.storyCast([
@@ -299,7 +300,10 @@ const LEVEL = {
           m.rotation.y=Math.PI+(i%2 ? .15 : -.15);
         }
       },
-      companion:(i,p)=>i===1?[p.pos.x+1.15,p.pos.z+.85]:null,
+      companion:(i,p)=>i===1&&Math.abs(p.pos.z)<4.5&&Math.abs(p.pos.x+3)<2.5?
+        [-3,Math.min(4.4,Math.round(p.pos.z/2.3)*2.3+2.3)]:
+        i===1?[p.pos.x+1.15,p.pos.z+.85]:
+        i===2&&STARS.packed?STARS.signal.lot:null,
       pose:(i,p)=>p.holding?{grip:[[-.32,.82,.53],[.32,.82,.53]]}:{}
     });
   },
@@ -318,9 +322,10 @@ const LEVEL = {
       api.story([
         { art: '🚶', text: 'So Abram departed, as the LORD had spoken unto him; and Lot went with him: and Abram was seventy and five years old when he departed out of Haran.', ref: 'Genesis 12:4' }
       ]);
-      api.toast('🐑 Cross between the glowing posts. Ring for the animals left behind.', 4000);
+      api.toast(STARS.signal?'Walk the ford, or jump the three stumps to signal the flock.':'🐑 Cross between the glowing posts. Ring for the animals left behind.',4000);
     }
     if(window.SQJourney&&STARS.packed&&!STARS.crossed){
+      STARS.signal?.update(dt);
       // When siblings split up, the one crossing the ford can bring stragglers.
       const leader=api.activePlayers().filter(p=>!p.bubble&&p.pos.z<24).sort((a,b)=>a.pos.z-b.pos.z)[0];
       if(leader)for(const f of STARS.flock){
@@ -329,7 +334,9 @@ const LEVEL = {
         if(f.state==='idle'||behind){f.state='follow';f.leader=leader;f.joyT=api.time;}
       }
       if(leader&&leader.pos.z<1&&!STARS.entered){
-        STARS.entered=true;api.toast('Abram and Sarai came into Canaan with Lot and their household. Cross the ford!',3600);
+        STARS.entered=true;
+        if(STARS.signal)api.narrate('Abram, Sarai, Lot and their household set out for Canaan.','Genesis 12:4–5');
+        else api.toast('Abram and Sarai came into Canaan with Lot and their household. Cross the ford!',3600);
       }
     }
     if (!STARS.crossed && api.taskDone('flock')) {
@@ -553,8 +560,52 @@ function starsFordBell(api){
 // Use the marked shallows even if a leader jumps the stream or turns around.
 // When the leader reaches the pen, the last pair can walk through the gate
 // instead of waiting behind the player until they climb the back wall.
+function starsCrossing(api){
+  const T=api.THREE,c={lit:0,lot:[4,22]};
+  const lanterns=[2.3,0,-2.3].map((z,i)=>{
+    const g=new T.Group();g.position.set(-4.18,.3,z);
+    const socket=new T.Mesh(new T.CylinderGeometry(.22,.12,.21,8),api.mat(0xbf7640));
+    socket.position.y=.18;g.add(socket);
+    const stake=new T.Mesh(new T.CylinderGeometry(.05,.09,1.66,6),api.mat(0x8e582e));
+    stake.position.y=-.74;g.add(stake);
+    const glass=new T.Mesh(new T.OctahedronGeometry(.3),new T.MeshBasicMaterial({color:0x80b9de}));
+    glass.scale.y=1.38;glass.position.y=.57;g.add(glass);
+    const ring=new T.Mesh(new T.RingGeometry(.56,.71,24),new T.MeshBasicMaterial({color:0xbcedff}));
+    ring.rotation.x=-Math.PI/2;ring.position.set(1.18,.035,0);g.add(ring);api.add(g);
+    return {z,i,glass,ring};
+  });
+  c.update=dt=>{
+    const team=api.activePlayers();
+    for(const l of lanterns){
+      if(l.hit)continue;
+      const p=team.find(p=>p.onGround&&!p.carriedBy&&Math.abs(p.pos.y-.3)<.25&&Math.hypot(p.pos.x+3,p.pos.z-l.z)<1.02);
+      if(!p)continue;
+      l.hit=true;c.lit++;l.glass.material.color.setHex(0xffea83);l.ring.material.color.setHex(0xffca42);
+      api.bell(c.lit*2);api.puff(-4.2,.82,l.z,0xffde74,5);
+      if(c.lit===3){api.teamDiscovery('ford-lights','Three lights at the ford');api.toast('The flock can see the pen! Run ahead to a tent.',2600);api.servant(p,3);}
+    }
+    const [x,z]=c.lot;
+    const lead=team.reduce((v,p)=>Math.min(v,p.pos.z),40);
+    const target=c.lit===3?-33:Math.min(22,lead+1);
+    const nearFord=Math.abs(z)<5;
+    const tx=nearFord?7.9:z< -23?3.5:z< -5?5.4:7.6;
+    const tz=z>4&&x<6.3?Math.max(5,target):target;
+    const d=Math.max(.01,Math.hypot(tx-x,tz-z)),t=Math.min(1,dt*9.2/d);
+    c.lot=[x+(tx-x)*t,z+(tz-z)*t];
+  };
+  return c;
+}
 function starsGuidePair(x,z,side,row){
   const p=this.pos,leader=this.leader.pos,ford=STARS.FORD+side;
+  // Once the lanterns are lit the animals know the route from the
+  // ford to the pen, even if the player takes the path to the tents.
+  if(STARS.signal?.lit===3){
+    if(p.z>=3.2&&Math.abs(p.x-ford)>1.1)return [ford,4.65];
+    if(p.z> -4)return [ford,-4.7];
+    if(p.z> -23)return [4+side,-25];
+    if(p.z> -29.6)return [3+side,-30.9];
+    return [side*1.5,-33];
+  }
   // While the leader pauses in the stream, hold two files in the
   // shallows instead of sending the last row back and forth.
   if(Math.abs(leader.z)<3.4&&Math.abs(p.z)<5.1&&Math.abs(p.x-ford)<1.25){
@@ -637,6 +688,8 @@ function starsWork(api){
     const idle=s.flock.filter(f=>f.state==='idle').length;
     if(s.bell.ready()&&ps.some(p=>p.pos.z<15))hint='Bell by the ford · '+idle+' waiting';
     else if(idle)hint=s.cast?'Walk toward the glowing posts. The flock follows.':'Call the flock · '+idle+' waiting';
+    else if(s.signal?.lit===3)hint='The flock knows the way · Head to a tent';
+    else if(s.signal&&ps.some(p=>Math.abs(p.pos.x+3)<5&&Math.abs(p.pos.z)<12))hint='Light the stump lanterns · '+s.signal.lit+'/3';
     else if(ps.some(p=>p.pos.z<-17&&p.pos.z>-30))hint='Go around the stone to the pen';
     else hint='Lead the flock to the pen';
   }else if(s.crossed&&!api.taskDone('camp')){

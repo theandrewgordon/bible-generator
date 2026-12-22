@@ -107,7 +107,7 @@ const LEVEL = {
   /* ---------- build ---------- */
   build(api) {
     const T = api.THREE;
-    const person = (robe, scarf, s, o) => api.person(robe, scarf, s, o);   // friendly round townsfolk (engine)
+    const person = (robe, scarf, s, o) => (NIGHT.live?api.storyPerson:api.person)(robe, scarf, s, o);   // friendly round townsfolk (engine)
     const stone = 0x6f6857;
 
     // --- the street: houses and the armour of God ---
@@ -181,7 +181,7 @@ const LEVEL = {
           m.position.set(x+side*i*.44,2.6+i*.25,-12);api.add(m);return m;
         });
         NIGHT.song.push({notes,side});
-        api.interact({x,z:-11,r:1.7,priority:5,label:side<0?'Sing with Paul':'Answer with Silas',available:()=>!NIGHT.quake,
+        if(!NIGHT.live)api.interact({x,z:-11,r:1.7,priority:5,label:side<0?'Sing with Paul':'Answer with Silas',available:()=>!NIGHT.quake,
           use(){if(NIGHT.quake)return;const now=api.time;
             const voice=NIGHT.song.find(v=>v.side===side);
             if(now-(voice.at??-2)<.24)return;
@@ -231,7 +231,7 @@ const LEVEL = {
             cloth.position.set(.31,.93,.19);(i?NIGHT.silas:NIGHT.paul).add(cloth);
             api.task('care');api.bell(i?4:2);
             if(NIGHT.basins.every(b=>b.done)){
-              NIGHT.cast?.end();NIGHT.jailer.visible=true;
+              NIGHT.cast?.end();NIGHT.jailer.visible=true;NIGHT.food?.forEach(m=>m.visible=true);
               api.toast('The jailer washed their wounds. Gather at the house.',3300);
             }else api.toast('Now wash '+(i?'Paul':'Silas')+'’s wounds at the other bowl.',3300);
           }});
@@ -275,6 +275,7 @@ const LEVEL = {
 
   // midnight: they pray and sing; then God sends the earthquake
   _midnight(api) {
+    if(NIGHT.live){LEVEL._openDoors(api,false);return;}
     if(api.storyPart?.('hymn',()=>LEVEL._openDoors(api)))return;
     LEVEL._openDoors(api,true);
   },
@@ -307,7 +308,7 @@ const LEVEL = {
       }
     }
     // Hear two alternating voices as the family approaches. The quake has its own trigger.
-    if(!NIGHT.quake&&api.near(0,-11,13).length){
+    if(!NIGHT.live&&!NIGHT.quake&&api.near(0,-11,13).length){
       const beat=Math.floor(api.time*2);
       if(beat!==NIGHT.lastNote){
         NIGHT.lastNote=beat;
@@ -418,34 +419,174 @@ const LEVEL = {
 // Acts 16:25–34. The quake is independent of song input. Paul, not the
 // players, tells the frightened jailer that everyone is still there.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
-  const r=NIGHT,build=LEVEL.build,objective=LEVEL.objective;
+  const r=NIGHT,build=LEVEL.build,objective=LEVEL.objective,update=LEVEL.update;
+  LEVEL.approach=false;LEVEL.bounds.maxZ=85;LEVEL.spawn=[0,79];
+  LEVEL.bibleConnection.passage='Acts 16:11–40';
+  LEVEL.tasks.unshift({id:'street',icon:'📜',label:'Face the owners in the market',total:1});
+  LEVEL.tasks.find(t=>t.id==='listen').lockedUntil='street';
+  LEVEL.onPlay=api=>{
+    r.cast=api.storyCast(['Paul','Silas','Companion 1','Companion 2'].map((name,i)=>({
+      name,robe:[0x7c2d12,0x1e3a8a,0x356a5e,0x954945][i],scarf:0xe7e5e4
+    })),{allowSwap:true,companion:(i,p)=>i===1?[p.pos.x+1.55,p.pos.z+1.07]:null});
+    api.narrate('In Philippi, Lydia sold purple cloth. By the river the Lord opened her heart to Paul’s message. She and her household were baptized.','Acts 16:13–15');
+  };
+  const guide=api=>!r.freed?[-2,2,51]:[1,2,20];
+  const song=[1,3,5,4,5,4,2,1];
+  const respond=(api,p)=>{
+    if(!r.chorus||r.quake||r.turn<0||r.turn>=8||r.replies.has(r.turn))return;
+    const n=r.turn,side=n%2?1:-1,voice=r.song[n%2];
+    r.replies.add(n);voice.at=api.time;api.bell(song[n]);
+    if(r.lastSinger!==undefined&&r.lastSinger!==p.slot)r.harmonies++;
+    r.lastSinger=p.slot;
+    api.puff(side*1.55,2,-13.6,0xfcdb8b,6);
+    if(r.replies.size===8)api.teamDiscovery('hymn','A midnight duet');
+  };
   LEVEL.build=api=>{
-    build(api);
+    r.live=true;build(api);
+    r.food=[];
+    const T=api.THREE;
+    r.listen.show(false);r.paul.visible=r.silas.visible=r.stocks.visible=false;
+    // Bread reaches the table after the wounds have been washed.
+    for(let i=0;i<3;i++){
+      const loaf=new T.Mesh(new T.SphereGeometry(.28,10,6),api.mat(0xe2ab65));
+      loaf.position.set(i*.75-.75,.96,-31.11+.17*(i%2));loaf.scale.set(1.2,.55,.92);
+      loaf.visible=false;api.add(loaf);r.food.push(loaf);
+    }
+    const bystander=(x,z,robe,look={})=>{
+      const m=api.storyPerson(robe,0xffdfb8,1,{register:false,...look});
+      m.position.set(x,api.terrain(x,z),z);api.add(m);return m;
+    };
+    r.lydia=bystander(-4.3,74,0x802185);
+    for(let k=0;k<3;k++){
+      const bolt=new T.Mesh(new T.CylinderGeometry(.24,.24,1.72,9),api.texMat([0x542269,0xa04897,0x77468d][k],'cloth'));
+      bolt.rotation.z=Math.PI/2;bolt.position.set(-5.85,.38+k*.23,73.8+k*.13);api.add(bolt);
+    }
+    r.girl=bystander(-2.7,51,0x668657,{beard:false});
+    r.owners=[bystander(-1.7,22,0x8b572c,{beard:true}),bystander(3.7,22,0x5c4265,{beard:true})];
+    r.judges=[bystander(-.2,18.5,0x8c2e22,{age:'elder'}),bystander(2.2,18.5,0x632c51,{beard:true})];
+    // One sibling can take the high route while another takes the lane.
+    r.bolts=[[-3.12,71,.81],[-1.5,67,1.56],[2.05,64,2.42],[3.42,60,1.72],[.94,56.04,1]];
+    r.stalls=[[-1.4,46.3,.93],[1.7,42.7,1.81],[3.96,39,2.68],[2.02,35.42,1.91],
+      [-1.66,33,2.67],[-3.8,29.3,2.2],[-1.1,25.86,1.17]];
+    for(const lane of [r.bolts,r.stalls])for(const a of lane){
+      const [x,z,h]=a;
+      a.pad=api.box({x,z,w:2.62,d:2.6,y:0,h,tex:lane===r.bolts?'cloth':'wood',color:lane===r.bolts?0x904191:0xa26840,house:false});
+      api.leaves([[x,z,h+1]]);
+    }
+    api.leaves([[-3.4,74],[-6,70],[-6,60],[-5,55],[-2,51],[-5,45],[-5,38],[.33,29],[1,21]]);
+    api.interact({x:-2,z:51,r:3.2,priority:25,label:'Turn to the girl and speak as Paul',
+      available:()=>!r.freed,
+      use(){
+        this.remove();r.freed=true;
+        api.story([{scene:'girl',title:'On the way to prayer',text:'An enslaved girl had followed them for many days. A spirit let her tell fortunes. Paul commanded it to leave her in the name of Jesus Christ. It left that very hour.',retelling:'Acts 16:16–18'}],
+          ()=>api.narrate('Her owners were furious. They had made money from her fortune-telling. They seized Paul and Silas and dragged them into the marketplace.','Acts 16:19'));
+      }});
+    api.interact({x:1,z:20.8,r:3.37,priority:26,label:'Hear the charge',
+      available:()=>r.freed&&!r.trial,
+      can:()=>api.canEnterSection()||'Put down what you are carrying.',
+      use(){
+        r.trial=true;this.remove();
+        api.story([{scene:'court',title:'The crowd joined in',text:'The owners accused Paul and Silas of troubling the city and teaching customs the Romans could not accept. The magistrates ordered them beaten with rods. The jailer put their feet in the stocks.',retelling:'Acts 16:20–24'}],()=>{
+          api.task('street');r.cast.end();r.cast=null;
+          api.enterSection(null,[0,.06,-10.8],'The inner prison');
+          r.paul.visible=r.silas.visible=r.stocks.visible=true;
+          r.chorus=api.time;r.turn=-1;r.replies=new Set();r.harmonies=0;
+          api.narrate('At midnight Paul and Silas prayed and sang to God. The prisoners listened. Tap Action when each note glows.','Acts 16:25');
+        });
+      }});
+    r.ribbon=api.interact({x:-4.3,z:74,r:2.6,priority:22,label:'Unroll a path for the team',
+      available:()=>!r.unrolled&&!r.freed,use(){
+        r.unrolled=true;this.remove();r.bolts.forEach(b=>b.pad.show(false));
+        r.carpet.show(true);api.sfx('bridge');
+      }});
+    r.carpet=api.box({x:.25,z:63.5,w:10.44,d:19.64,h:.14,y:.08,tex:'cloth',color:0x702979,hidden:true,house:false});
+    r.voices=api.interact({x:0,z:-11,r:4.4,priority:35,label:()=>'Answer '+(r.turn%2?'Silas':'Paul'),
+      available:()=>!!r.chorus&&!r.quake,use:p=>respond(api,p)});
+    api.camZone({minX:-6,maxX:6,minZ:-15,maxZ:-8,yaw:0,height:5.6,back:8.8,focus:[0,1,-13],pull:.54});
     r.route=[[3.8,-9,1.15],[4,-12,2.3],[3,-15,3.3],[3,-23.5,2.9],[2,-26.5,1.65]].map(([x,z,h])=>
       api.box({x,z,w:2.65,d:2.55,y:h-.3,h:.3,color:0xb68149,tex:'wood',hidden:true,house:false}));
     api.interact({x:2.5,z:-7,r:2.7,vRange:3.4,priority:28,label:'Ask Paul and Silas about salvation',
       available:()=>!!r.answer,
       use(){
         this.remove();
-        api.story([{title:'The jailer asked',text:'And brought them out, and said, Sirs, what must I do to be saved?',ref:'Acts 16:30'},
-          {title:'Paul and Silas answered',text:'And they said, Believe on the Lord Jesus Christ, and thou shalt be saved, and thy house.',ref:'Acts 16:31'}],()=>{
+        api.story([{scene:'stay',title:'The jailer asked',text:'And brought them out, and said, Sirs, what must I do to be saved?',ref:'Acts 16:30'},
+          {scene:'stay',title:'Paul and Silas answered',text:'And they said, Believe on the Lord Jesus Christ, and thou shalt be saved, and thy house.',ref:'Acts 16:31'}],()=>{
           const done=r.answer;r.answer=null;
           r.route.forEach(p=>p.show(true));done();
         });
       }});
   };
+  LEVEL.update=(api,dt)=>{
+    if(!r.trial){
+      for(const lane of [r.bolts,r.stalls])for(const b of lane){
+        if(b.hit||!api.activePlayers().some(p=>p.onGround&&p.standingOn===b.pad.platform))continue;
+        b.hit=true;api.puff(b[0],b[2],b[1],0xfbe3a9,3);
+        if(lane.every(a=>a.hit))api.teamDiscovery(lane===r.bolts?'purple':'stalls',lane===r.bolts?'Purple cloth':'Market stalls');
+      }
+      if(!r.freed&&api.near(-2,51,15).length&&!r.heard){
+        r.heard=true;
+        api.narrate('Day after day, a girl followed Paul and his companions, calling out. Her owners made money from her.','Acts 16:16–18');
+      }
+    }
+    if(r.chorus&&!r.quake){
+      const age=api.time-r.chorus;
+      const k=Math.floor((age-.76)/.86);
+      if(k>=0&&k!==r.turn&&k<8){r.turn=k;api.bell(song[k]);}
+      if(k>=8){
+        r.voices.remove();api.task('listen');LEVEL._midnight(api);
+        api.narrate('Suddenly an earthquake shook the prison. Every door opened and everyone’s chains came loose. Nobody fled.','Acts 16:26–28');
+      }
+    }
+    update(api,dt);
+    if(r.chorus&&!r.quake){
+      if(!r.warned&&!api.near(0,-11,4.4).length){r.warned=true;api.toast('Return to the music to sing.',1600);}
+      for(const [i,voice] of r.song.entries()){
+        voice.notes.forEach((m,n)=>{
+          const beat=n*2+i;
+          m.material=api.mat(r.replies.has(beat)?0x59dcac:beat===r.turn?0xffdc62:0x8a8498);
+          m.scale.setScalar(beat===r.turn?1.9:.88);
+        });
+        api.posePerson(i?r.silas:r.paul,{dt,expression:'listen',talking:r.turn>=0&&r.turn%2===i});
+      }
+    }
+  };
+  LEVEL.readingShot=(api,page)=>({
+    girl:[-2.1,1.21,51,5.48,.28,.08],court:[.94,1.32,20,7.54,.3,-.19],
+    stay:[1.16,1.08,-7.57,6.11,.28,.18],table:[0,1.06,-31.6,6,.41,.08]
+  })[page.scene];
+  LEVEL.animateReading=(api,page,t)=>{
+    if(page.scene==='table'){
+      api.readingPose(r.jailer,{place:[0,-32.52,0],expression:'wonder'});
+      api.readingPose(r.paul,{expression:'listen',talking:t<2});
+      api.readingPose(r.silas,{expression:'listen'});
+    }
+    if(page.scene==='girl'){
+      if(r.cast)api.readingPose(r.cast.actors[0].mesh,{place:[-1.37,51,-.95],expression:'listen',talking:t<2});
+      api.readingPose(r.girl,{expression:'listen',turn:.46});
+    }
+    if(page.scene==='court'){
+      if(r.cast)r.cast.actors.slice(0,2).forEach((a,i)=>api.readingPose(a.mesh,{place:[i?1.67:.25,21.46,Math.PI],expression:'worry'}));
+      r.owners.forEach((m,i)=>api.readingPose(m,{expression:'worry',place:[i?3.6:-1.5,21.5,i?-1.74:1.74],talking:i===0}));
+    }
+    if(page.scene==='stay'){
+      api.readingPose(r.jailer,{place:[2.14,-7,-1.53],expression:'worry',turn:-.19});
+      api.readingPose(r.paul,{place:[-.15,-7.81,1],expression:'listen',talking:t<3});
+      api.readingPose(r.silas,{place:[-1.65,-8.32,.9],expression:'listen'});
+    }
+  };
   LEVEL.fieldEvent=(api,when,done)=>{
     if(when!=='gather')return false;
     r.jailer.position.set(2.5,0,-7);
     r.jailer.rotation.y=-.88;
-    api.story([{title:'We are all here!',text:'Seeing the open doors, the jailer thought the prisoners had escaped. He was about to take his own life. Paul shouted for him to stop. Everyone was still there!',retelling:'Acts 16:27–28'}],()=>{
+    api.story([{scene:'stay',title:'We are all here!',text:'Seeing the open doors, the jailer thought the prisoners had escaped. He was about to take his own life. Paul shouted for him to stop. Everyone was still there!',retelling:'Acts 16:27–28'}],()=>{
       r.answer=done;
       api.toast('Go to the jailer and use Action to hear his question.',3600);
     });
     return true;
   };
-  LEVEL.playHint=()=>r.answer?'Action beside the jailer.':r.asked&&!r.basins.every(b=>b.done)?'Take the wooden steps or go around the prison. Wash their wounds.':'';
-  LEVEL.objective=api=>r.answer?[2.5,1.6,-7]:objective(api);
+  LEVEL.playHint=()=>!r.trial?r.freed?'Go to the owners near the prison · Action':'Look for the girl in green · Action':
+    !r.quake?'Action on the gold notes · '+(r.replies?.size||0)+' / 8':r.answer?'Action beside the jailer.':r.asked&&!r.basins.every(b=>b.done)?'Take the wooden steps or go around the prison. Wash their wounds.':'';
+  LEVEL.objective=api=>!r.trial?guide(api):r.answer?[2.5,1.6,-7]:objective(api);
   // Keep the landing clear of the house roof.
   LEVEL.finale.beacon=[8,2,-31];
   LEVEL.finale.inZone=p=>p.pos.x>6.4&&Math.hypot(p.pos.x-8,p.pos.z+31)<3.3&&p.pos.y<2;
@@ -453,7 +594,7 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   LEVEL.finale.onUpdate=(api,t)=>{
     if(t>.5&&!r.told){
       r.told=true;
-      api.story([{title:'At the jailer’s house',text:'Paul and Silas spoke the word of the Lord to everyone in the house. The jailer washed their wounds. He and his family were baptized. He gave them food and rejoiced in God.',retelling:'Acts 16:32–34'},
+      api.story([{scene:'table',title:'At the jailer’s house',text:'Paul and Silas spoke the word of the Lord to everyone in the house. The jailer washed their wounds. He and his family were baptized. He gave them food and rejoiced in God.',retelling:'Acts 16:32–34'},
         {title:'The next morning',text:'Paul and Silas were Roman citizens. The magistrates had beaten them without a trial. They came in person to lead them out. Paul and Silas encouraged the believers at Lydia’s house before leaving.',retelling:'Acts 16:35–40'}],()=>{r.endT=api.time;});
     }
     return r.endT!==undefined&&api.time-r.endT>1;

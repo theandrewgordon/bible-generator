@@ -167,6 +167,8 @@ const LEVEL = {
     // --- the way down: three things to clear, each reached from a little ledge ---
     const block = (name, x, z, mk, lx, lz, label, verb) => {
       const m = mk(); m.position.set(x, H(x, z), z); api.add(m);
+      // Leave a riding lane past the stone's side lever.
+      if(ABI.live&&name==='stone')lx-=1.35;
       api.box({ x: lx, z: lz + 1.8, w: 1.6, d: 1.6, h: 1.1, color: 0x9a8f80, house: false });
       api.box({ x: lx, z: lz, w: 2, d: 2, h: 2.2, color: 0x9a8f80, house: false });
       const top = H(lx, lz) + 2.2;
@@ -190,8 +192,9 @@ const LEVEL = {
       b.s = best;
     });
 
+    if(ABI.live)carmelShortcuts(api);
     // --- David and his men below (the meeting) ---
-    const david = ABI.david = api.person(0x3f774c, 0xd59c4b, 1.05, { beard: 0x7c4a1e, band: true }); david.position.set(0, H(0, -35), -35); david.rotation.y = 0; api.add(david);
+    const david = ABI.david = ABI.live?api.storyPerson(0x3f774c,0xd59c4b,1.06,{beard:true,register:false}):api.person(0x3f774c, 0xd59c4b, 1.05, { beard: 0x7c4a1e, band: true }); david.position.set(0, H(0, -35), -35); david.rotation.y = 0; api.add(david);
     for (let i = 0; i < 7; i++) { const m = api.crowdPerson(i + 70, [0x57534e, 0x44403c, 0x78350f][i % 3], 0xd6d3d1); const x = -6 + i * 2, z = -37.5 - (i % 2); m.position.set(x, H(x, z), z); api.add(m); }
 
     // --- fragments ---
@@ -259,13 +262,16 @@ const LEVEL = {
     if(ABI.ring.visible)return 'Use Action in the gold ring to speak to David.';
     if(!ABI.saidReady)return 'Abigail and her servants · Pack the provisions.';
     if(ABI.waiting||ABI.readyToWalk===false)return 'Bring everyone near the donkeys.';
-    return ABI.mount.rider?'Get down with Action to work the levers.':'Walk with the packs or ride the saddled donkey.';
+    const road=ABI.blocks.find(b=>!b.open);
+    if(road&&ABI.s>road.s-10)return road.tip;
+    return ABI.mount.rider?'Ride to the next gold mark. Action gets you down.':'Walk with the packs or ride the saddled donkey.';
   },
   update(api, dt) {
+    if(ABI.live)ABI.highRoad.update(dt);
     if (!ABI.saidReady && api.taskDone('load')) {
       ABI.saidReady = true;
       if(ABI.live){
-        api.toast('Ride the saddled donkey or walk beside the packs. Stop at each ledge.',4500);
+        api.toast('Ride or walk. Jump for the gold rope, or use the lever on the right.',4500);
         api.refreshHUD();
       }else api.toast('🫏 The donkeys are loaded! They wait for the family. Stay beside them while a teammate scouts ahead to clear the way.', 4500);
     }
@@ -379,6 +385,8 @@ function carmelReturn(api){
   let accepted=false,dawn=false;
   a.updateReturn=dt=>{
     api.posePerson(nabal,{dt,headPitch:dawn?0:.36,expression:dawn?'worry':'calm'});
+    api.posePerson(a.david,{dt,expression:accepted?'calm':'listen',talking:accepted&&a.david.position.z> -36.9,
+      headPitch:accepted?.04:.12,stride:accepted&&a.david.position.z> -37?.5:0});
     if(!accepted)return;
     a.david.rotation.y=Math.PI;
     a.david.position.z=Math.max(-37,a.david.position.z-dt);
@@ -387,7 +395,7 @@ function carmelReturn(api){
   a.returnTarget=()=>!accepted?[0,1,-34]:!dawn?[14,5,-23]:[14,5,-19];
   api.interact({x:0,z:-34.5,r:1.9,priority:24,label:'Offer the provisions to David',
     available:()=>!!a.peace&&!accepted,use(){
-      accepted=true;gifts.visible=true;a.loads.forEach(m=>m.visible=false);
+      accepted=true;api.darkness(.53);gifts.visible=true;a.loads.forEach(m=>m.visible=false);
       api.task('peace');api.checkpoint({x:3,z:-32,label:'The road home'});
       api.leaves(route.map(([x,z,y])=>[x,y+1,z]));
       api.narrate('David blessed the LORD for sending Abigail. He accepted her gift and sent her home in peace.','1 Samuel 25:32–35');
@@ -395,7 +403,7 @@ function carmelReturn(api){
   api.interact({x:14,z:-23,y:4,vRange:.95,r:2.1,priority:24,label:'See the feast and wait until morning',
     available:()=>accepted&&!dawn,use(){
       api.story([{title:'Not tonight',text:'Nabal was holding a feast like a king. He was very drunk. Abigail waited until morning to speak to him.',retelling:'1 Samuel 25:36'}],()=>{
-        dawn=true;feast.visible=false;nabal.position.set(15.8,4,-19.7);
+        dawn=true;api.darkness(0);feast.visible=false;nabal.position.set(15.8,4,-19.7);
       });
     }});
   api.interact({x:14,z:-19,y:4,vRange:.95,r:1.9,priority:24,label:'Tell Nabal what happened',
@@ -403,4 +411,72 @@ function carmelReturn(api){
       api.narrate('When the wine had worn off, Abigail told Nabal. His heart failed him and he became like a stone.','1 Samuel 25:37');
       api.task('peace');a.peace();
     }});
+}
+
+
+// Imagined shortcuts for the journey. The original three side levers stay
+// usable in any order, including by a companion while Abigail rides.
+function carmelShortcuts(api){
+  const T=api.THREE,a=ABI,road=a.highRoad={air:new Map(),count:0,mounted:0,age:0};
+  const runner=api.storyPerson(0x456c66,0xe9ce97,1,{beard:true,register:false});
+  runner.name='servant-from-the-flock';api.add(runner);
+  const [gate,stone,bridge]=a.blocks;
+  const gold=new T.MeshBasicMaterial({color:0xffd459});
+  const hoop=new T.Mesh(new T.TorusGeometry(.64,.058,6,24),gold);
+  hoop.position.set(.65,api.terrain(.65,9.4)+2.5,9.4);hoop.rotation.y=.82;api.add(hoop);
+  gate.tip='Jump at the gold rope or lift the latch on the right.';
+  const lever=new T.Group();api.add(lever);
+  const plank=new T.Mesh(new T.BoxGeometry(3.4,.15,1.25),api.texMat(0x87472c,'wood'));
+  lever.position.set(-1.68,api.terrain(-1.68,-3)+.31,-3);lever.add(plank);lever.rotation.z=-.14;
+  const tread=new T.Mesh(new T.BoxGeometry(1.26,.07,1.2),gold);
+  tread.position.set(-1.02,.1,0);lever.add(tread);
+  stone.tip='Land on the gold end to tip the rock, or use the high lever.';
+  const end=new T.Mesh(new T.RingGeometry(.9,1.12,24),gold);
+  end.rotation.x=-Math.PI/2;end.position.set(-1,api.terrain(-1,-15.6)+.18,-15.6);api.add(end);
+  bridge.tip='Leap the gap onto gold or lay the boards from the ledge.';
+  const markers=[hoop,tread,end];
+  const open=(i,p)=>{
+    const b=a.blocks[i];if(b.open)return;
+    b.inter.use(p);road.count++;
+    if(p.riding===a.mount)road.mounted++;
+    markers[i].visible=false;api.bell(i);
+    if(road.count===3){
+      const label=road.mounted===3?'Abigail’s ride':'Three shortcuts';
+      api.teamDiscovery('carmel-crossing',label);api.toast(label+' · Field notes',2100);
+    }
+    api.refreshHUD();
+  };
+  road.update=dt=>{
+    const party=api.activePlayers();
+    if(!road.warned&&party.some(p=>p.pos.z<=44)){
+      road.warned=true;
+      api.narrate('A servant warned Abigail. David’s men had protected the shepherds, but Nabal insulted them. The whole household was in danger.','1 Samuel 25:14–17');
+    }
+    if(road.warned)road.age+=dt;
+    const u=Math.min(1,road.age/1.85),x=3-u*4,z=33+u*7;
+    runner.position.set(x,api.terrain(x,z),z);
+    runner.rotation.y=road.warned?-.51:0;
+    api.posePerson(runner,{dt,stride:road.warned&&u<1?.93:0,expression:'worry',talking:u===1&&road.age<5.4});
+    if(!api.taskDone('load')){markers.forEach(m=>m.visible=false);return;}
+    a.blocks.forEach((b,i)=>{
+      markers[i].visible=!b.open;
+      if(!b.open&&!b.warned&&a.s>b.s-10){
+        b.warned=true;api.toast(b.tip,2800);api.refreshHUD();
+      }
+    });
+    if(stone.open)lever.rotation.z=Math.min(.18,lever.rotation.z+dt);
+    if(bridge.open&&stone.open&&gate.open)return;
+    for(const p of api.players()){
+      if(p.bubble||p.carriedBy||!p.joined||p.seat){road.air.delete(p);continue;}
+      if(!p.onGround){
+        if(p.vel.y>1&&!road.air.has(p))road.air.set(p,p.pos.z);
+        if(road.air.has(p)&&Math.hypot(p.pos.x-.65,p.pos.z-9.4)<1.6&&p.pos.y>api.terrain(p.pos.x,p.pos.z)+.72)open(0,p);
+      }else{
+        const start=road.air.get(p);road.air.delete(p);
+        if(start===undefined)continue;
+        if(Math.hypot(p.pos.x+2.7,p.pos.z+3)<1.5)open(1,p);
+        if(start> -13.45&&Math.hypot(p.pos.x+1,p.pos.z+15.6)<1.58)open(2,p);
+      }
+    }
+  };
 }

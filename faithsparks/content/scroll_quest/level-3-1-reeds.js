@@ -72,6 +72,23 @@ const LEVEL = {
         f.mode='party';f.state='waiting';f.warned=false;api.sfx('rope');
       }
     });
+    if(REEDS.live){
+      // Mooring bells can be struck from the safety of the ferry. The
+      // ride continues even if the whole family misses every one.
+      f.bells=[[-1.72,68.85],[1.72,64.4],[-1.72,59.9]].map(([x,z])=>{
+        const post=new T.Group(),side=Math.sign(x);
+        const pole=new T.Mesh(new T.CylinderGeometry(.08,.15,2.35,8),api.texMat(0x81502c,'wood'));
+        pole.position.set(3.83*side,.68,z);post.add(pole);
+        const arm=new T.Mesh(new T.BoxGeometry(2.35,.12,.12),api.mat(0x90542a));
+        arm.position.set(2.8*side,1.84,z);post.add(arm);
+        const bell=new T.Mesh(new T.CylinderGeometry(.18,.38,.43,10),new T.MeshBasicMaterial({color:0xffcc58}));
+        bell.position.set(x,1.54,z);post.add(bell);
+        const knot=new T.Mesh(new T.SphereGeometry(.1,8,5),api.mat(0x805932));
+        knot.position.set(x,1.26,z);post.add(knot);api.add(post);
+        return {x,z,bell};
+      });
+      f.notes=0;
+    }
     f.calls=[];
     [[2.4,76,f.near],[-2.4,52,f.far]].forEach(([x,z,target])=>{
       const call=new T.Mesh(new T.TorusGeometry(.3,.065,8,16),api.texMat(0x6f5538,'wood'));call.position.set(x,1.25,z);api.add(call);
@@ -134,6 +151,10 @@ const LEVEL = {
     const basket=new T.Mesh(new T.SphereGeometry(.65,14,9),api.texMat(0xb68c52,'weave'));basket.scale.set(1,.5,.8);basket.position.set(-11.4,-.2,-29);api.add(basket);REEDS.basket=basket;
     const cloth=new T.Mesh(new T.SphereGeometry(.49,12,8),api.texMat(0xf2e7cd,'cloth'));cloth.scale.set(1,.18,.8);cloth.position.set(-11.4,.03,-29);api.add(cloth);
     if(REEDS.live){
+      // A sloping shelf under the attendant's feet. The open window
+      // between the reeds leaves the basket visible from the bank.
+      const silt=new T.Mesh(new T.SphereGeometry(1,14,8),api.mat(0x978568));
+      silt.position.set(-10.68,-1.43,-29.9);silt.scale.set(1.72,.53,1.27);api.add(silt);
       // The child remains safely swaddled. The basket is never a vehicle.
       const baby=new T.Group();
       const wrap=new T.Mesh(new T.SphereGeometry(.32,14,9),api.texMat(0xffeecf,'cloth'));
@@ -145,6 +166,11 @@ const LEVEL = {
         eye.position.set(.43,.317,z);baby.add(eye);
       }
       baby.position.set(-11.45,.16,-29);api.add(baby);REEDS.baby=baby;
+      const lid=REEDS.lid=new T.Group();lid.position.set(-11.4,.19,-29.43);api.add(lid);
+      const top=new T.Mesh(new T.SphereGeometry(.7,14,8),api.texMat(0xc68b4c,'weave'));
+      top.scale.set(1,.48,.76);top.position.z=.43;lid.add(top);
+      const edge=new T.Mesh(new T.TorusGeometry(.69,.036,6,22),api.mat(0xf1c376));
+      edge.position.z=.43;edge.rotation.x=Math.PI/2;edge.scale.y=.76;lid.add(edge);
       const rim=new T.Mesh(new T.TorusGeometry(.61,.056,7,24),api.texMat(0xcd994d,'weave'));
       rim.rotation.x=Math.PI/2;rim.scale.y=.82;rim.position.set(-11.4,.065,-29);api.add(rim);
     }
@@ -159,7 +185,7 @@ const LEVEL = {
     const aide=REEDS.aide=woman('Attendant',-8.35,-28.8,0xc97141,0xeee8c7);
     aide.rotation.y=-1.55;
     REEDS.call=0;
-    api.interact({x:-6.9,z:-30,r:2.8,label:'Miriam · Offer to find a nurse',
+    api.interact({x:-7.48,z:-30,r:2.8,label:'Miriam · Offer to find a nurse',
       available:()=>REEDS.watching&&!REEDS.call,
       use(){
         REEDS.call=1;mother.visible=true;mother.rotation.y=-1.3;
@@ -214,6 +240,15 @@ const LEVEL = {
       api.players().filter(f.above).forEach(p=>p.workT=.2);
       if(Math.abs(f.target-f.z)<.001){f.z=f.target;f.ready=f.mode==='empty';f.state='idle';}
     }
+    if(f.bells&&f.state==='moving'&&f.mode==='party'){
+      if(!f.demo){f.demo=true;api.toast('Sway left, right, left to brush the gold bells!',2300);}
+      for(const b of f.bells){
+        if(b.hit||!api.activePlayers().some(p=>f.aboard(p)&&Math.hypot(p.pos.x-b.x,p.pos.z-b.z)<1.18))continue;
+        b.hit=true;b.bell.material.color.setHex(0x63ebce);f.notes++;
+        api.bell(2*f.notes);api.puff(b.x,1.35,b.z,0xffe4a6,5);
+        if(f.notes===3){api.teamDiscovery('reed-bells','River melody');api.toast('River melody · Three bells!',1600);}
+      }
+    }
     f.action.z=f.mover.pos.z;
     const cable=f.rope.geometry.attributes.position;cable.setZ(1,f.mover.pos.z);cable.needsUpdate=true;
     if(!REEDS.dockReached&&api.activePlayers().some(p=>p.onGround&&Math.abs(p.pos.x)<3&&p.pos.z>74&&p.pos.z<77)){
@@ -236,6 +271,24 @@ const LEVEL = {
     }
     if(!REEDS.bridgeOpen&&REEDS.pads.every(s=>s.latched||s.until||api.near(s.x,s.z,1.05).some(p=>Math.abs(p.pos.y)<.6))){REEDS.bridgeOpen=true;REEDS.bridge.show(true);REEDS.pads.forEach(s=>s.pad.show(false));api.sfx('bridge');}
     const r=REEDS;
+    if(r.live&&api.taskDone('bank')){
+      // Fixed basket. The attendant goes to it, the princess looks in,
+      // then Miriam offers to call a nurse. It never becomes a player item.
+      r.seen=(r.seen||0)+dt;
+      const k=Math.min(1,r.seen/1.45),u=Math.max(0,Math.min(1,(r.seen-.67)/1.2));
+      r.aide.position.x=-8.35-2.41*k;
+      r.aide.position.y=-.91*k;
+      r.aide.position.z=-28.8-1.06*k;
+      r.daughter.position.x=-7.6-.66*u;
+      r.daughter.position.z=-31+1.06*u;
+      r.daughter.rotation.y=r.call===3?1.25:-1.08;
+      const open=r.watching?Math.min(1,(r.lift=(r.lift||0)+dt*1.8)):0;
+      r.lid.rotation.x=-open*2.45;
+      r.lid.position.y=.19+Math.sin(open*Math.PI)*.36;
+      r.baby.visible=open>.24;
+      api.posePerson(r.aide,{dt,stride:k<1?.6:0,headPitch:.5,grip:k===1?[[0,.55,.49],[.24,.57,.59]]:null});
+      api.posePerson(r.daughter,{dt,stride:u>0&&u<1?.62:0,headPitch:r.call===3?0:.45,talking:r.call===1,expression:r.call===3?'smile':'worry'});
+    }
     if(!r.watching&&api.taskDone('bank')&&api.near(-5,-29,3).length){
       r.watching=true;api.task('watch');
       api.toast('The baby cried. Pharaoh’s daughter felt sorry for him. Miriam stepped forward.',3800);
@@ -243,24 +296,26 @@ const LEVEL = {
     if(!r.watching)return;
     if(r.live){
       r.baby.position.y=.16+.015*Math.sin(api.time*3);
-      r.aide.position.x=Math.max(-8.95,r.aide.position.x-dt*.65);
-      r.aide.rotation.y=-1.55;
-    }
+
+      r.aide.rotation.y=-.73;
+    }else{
     r.daughter.rotation.y=r.call===3?1.25:.68;
     api.posePerson(r.daughter,{dt,talking:r.call===1,expression:r.call===3?'smile':'worry'});
     api.posePerson(r.aide,{dt,headPitch:.38});
+    }
     if(r.call===2){
       const m=r.mother;
-      m.position.x=Math.max(-5.7,m.position.x-dt*3.4);
+      m.position.x=Math.max(r.live?-7.5:-5.7,m.position.x-dt*4.2);
       m.rotation.y=-1.16;
       api.posePerson(m,{dt,stride:1});
-      if(m.position.x<=-5.7){r.call=3;api.task('nurse');api.bell(2);}
+      if(m.position.x<=(r.live?-7.5:-5.7)){r.call=3;api.task('nurse');api.bell(2);}
     }
   },
   onPlay(api){
     REEDS.cast=api.storyCast([{name:'Miriam',robe:0x31779a,scarf:0xf1dcac,look:{age:'child',beard:false}}],{allowSwap:true});
   },
   playHint(){
+    if(REEDS.ferry.bells&&REEDS.ferry.mode==='party'&&REEDS.ferry.state==='moving')return 'Brush the bells · '+REEDS.ferry.notes+'/3';
     if(REEDS.live&&REEDS.entryCrossed&&!REEDS.markers[0].done)return 'Jump up the rocks on the left to the first lookout.';
     if(REEDS.call===1)return 'Find Mother to the right of the riverbank.';
     if(REEDS.call===2)return 'Follow Mother back to Pharaoh’s daughter.';
@@ -275,7 +330,7 @@ const LEVEL = {
     }
     if(REEDS.live&&!REEDS.markers[0].done&&api.activePlayers().every(p=>p.pos.z>35))return [-2,1.5,37];
     if(REEDS.call===1)return [3,1,-32];
-    if(REEDS.watching&&REEDS.call!==3)return [-6.9,1,-30];
+    if(REEDS.watching&&REEDS.call!==3)return [-7.48,1,-30];
     const z=REEDS.markers.find(s=>!s.done);return z?[z.x,z.y+1,z.z]:[-5,1,-29];},
   finale:{message:'Gather beyond the riverbank.',beacon:[0,1,-35],inZone:p=>Math.hypot(p.pos.x,p.pos.z+35)<4,
     onUpdate(api,t){if(t>.4&&!REEDS.told){REEDS.told=true;api.story([

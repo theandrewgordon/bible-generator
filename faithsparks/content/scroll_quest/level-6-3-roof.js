@@ -122,6 +122,7 @@ const LEVEL = {
 
   /* ---------- build ---------- */
   readingShot(api,page){
+    if(ROOF.inside)return [-.51,.88,-30.75,6.3,.73,.27];
     if(page.ref==='Mark 2:4')return [0,4.4,-30,8,1.12];
     if(page.ref==='Mark 2:12')return [0,1.4,-23,12,.44];
     return null;
@@ -196,7 +197,15 @@ const LEVEL = {
     ROOF.pantryRope=api.ropeAnchor({from:[0,3.3,46],to:[-7,3.3,46],arc:3.5,label:'Swing into the pantry'});
     api.ropeAnchor({from:[-7,3.3,46],to:[0,3.3,46],arc:3.5,label:'Swing back to the rooftops'});
     api.leaves([[-2,72],[-2,69,1.8],[-2,66.5,2.6],[-2,64,3.4],[3,59,5.8],[3,52.5,5.1],[0,46,4.3],[0,40,3.1],[0,37,2]]);
-    ROOF.dash=api.teamTrial({id:'market-dash',start:[3,4.1,52.5],stages:[[0,3.3,46,2.3],[0,2.1,40,2.2],[0,api.terrain(0,34),34,2.3]],seconds:24,label:'Try the optional rooftop dash',available:()=>ROOF.marketLift.latched});
+    // A new record key keeps older, short dash times intact.
+    for(const [x,z,y,c] of [[-4.35,42.5,3.2,0x2c8376],[4.28,44.3,3.45,0xbc5940],[5,40.55,2.25,0x2c8376]]){
+      api.box({x,z,y:y-.34,h:.34,w:3.28,d:3,tex:'cloth',house:false,color:c});
+      for(const side of [-1,1]){const post=new T.Mesh(new T.CylinderGeometry(.08,.09,y,6),api.texMat(0x924c36,'wood'));post.position.set(x+side*1.45,y/2,z-1.15);api.add(post);}
+    }
+    ROOF.dash=api.teamTrial({id:'market-awnings',start:[3,4.1,52.5],
+      stages:[[-3.5,3,50,1.52],[-7,3.3,46,1.92],[-4.35,3.2,42.5,1.55],[0,3.3,46,2],
+        [4.28,3.45,44.3,1.55],[5,2.25,40.55,1.55],[0,2.1,40,1.63],[0,api.terrain(0,34),34,2.25]],
+      seconds:16,label:'Race over eight market roofs',available:()=>ROOF.marketLift.latched});
     api.camZone({minX:-13,maxX:8,minZ:36,maxZ:80,yaw:.55,height:10,back:15,focus:[-1,3,54],pull:.35});
 
     const sand = 0xd6c4a0, roofCol = 0xb8a07a;
@@ -257,12 +266,13 @@ const LEVEL = {
     const H = ROOF.HOUSE;
     const houseBody=api.box({x:H.x,z:H.z,w:H.w,d:H.d,h:ROOF.TOP,color:sand});ROOF.houseBody=houseBody;
     roofHouseTrim(api,houseBody,{x:H.x,z:H.z,w:H.w,d:H.d,h:ROOF.TOP});ROOF.houses.push(houseBody);
-    const parapet = (x, z, w, d) => api.box({ x, z, w, d, h: 0.5, y: ROOF.TOP, color: roofCol });
+    ROOF.outside=[houseBody];
+    const parapet = (x, z, w, d) => ROOF.outside.push(api.box({ x, z, w, d, h: 0.5, y: ROOF.TOP, color: roofCol }));
     parapet(0, H.z - H.d / 2 + 0.15, H.w, 0.3);                        // back
     parapet(-H.w / 2 + 0.15, H.z, 0.3, H.d);                           // left
     parapet(-1.5, H.z + H.d / 2 - 0.15, 7, 0.3);                       // front (gap on the right for the stairs)
     const door = new T.Mesh(new T.BoxGeometry(1.4, 2.2, 0.1), api.mat(0x3f2a16));
-    door.position.set(0, 1.1, H.z + H.d / 2 + 0.02); api.add(door);
+    door.position.set(0, 1.1, H.z + H.d / 2 + 0.02); api.add(door);ROOF.frontDoor=door;
     // outside stairs up the right side
     for (let i = 0; i < 8; i++) {      // 0.53 per step: walkable (friends can't jump); steps 4 and 5 are broken
       const b = api.box({ x: 6.3, z: -22.4 - i * 0.95, w: 1.8, h: (i + 1) * ROOF.TOP / 8, d: 0.95, color: i === 3 || i === 4 ? 0xd9b98a : 0xc2ad84, hidden: i === 3 || i === 4 });
@@ -314,7 +324,7 @@ const LEVEL = {
     });
 
     // roof sections (branches and clay) to carry to the pile in the corner
-    const pile = [];
+    const pile = ROOF.pile = [];
     for (let i = 0; i < 3; i++) {
       const s = new T.Mesh(new T.BoxGeometry(1.5, 0.2, 1.3), api.mat(0x9c7b52));
       s.position.set(ROOF.STACK[0], ROOF.TOP + 0.11 + i * 0.21, ROOF.STACK[1]); s.visible = false; api.add(s);
@@ -368,7 +378,7 @@ const LEVEL = {
       ROOF.crowd.push({ m, blocker, x, z });
     }
     ROOF.witness=api.conversation({person:ROOF.crowd[4].m,speaker:'A listener',label:'Ask about the crowded house',clue(){
-      if(ROOF.walkT!==undefined)return {text:'He is walking with his bed! Glory to God.',at:[0,1,-19]};
+      if(ROOF.walkT!==undefined||ROOF.picked)return {text:'He is walking with his bed! Glory to God.',at:[0,1,-19]};
       return {text:'Jesus is teaching. The doorway is full. Look for the outside stairs.',at:[ROOF.STAIRS[0],1,ROOF.STAIRS[1]]};
     }});
     api.interact({
@@ -542,9 +552,14 @@ function roofTownDetails(api) {
     for(let j=0;j<3;j++){const loaf=new T.Mesh(new T.SphereGeometry(.2,10,8),api.texMat(0xc5a374,'clay'));loaf.scale.set(1.3,.5,.75);loaf.position.set(x-.7+j*.45,1.12,z-.2);g.add(loaf);}
     box(x+.9,1.08,z+.15,.6,.12,.7,i%2?0x978776:0x7e8675,'weave');
   });
-  // Door frame and light remain outside: Jesus is not modeled inside the house.
-  const H=ROOF.HOUSE;for(const x of [-.88,.88])box(x,1.14,H.z+H.d/2+.08,.18,2.28,.16,0xd8c8a4,'stone');
-  box(0,2.32,H.z+H.d/2+.08,1.95,.18,.2,0x826747);
+  // This frame belongs to the exterior, which folds away for the cutaway.
+  const frame=new T.Group(),H=ROOF.HOUSE;ROOF.houseBody.mesh.add(frame);
+  frame.position.set(0,-ROOF.TOP/2,H.d/2+.08);
+  for(const x of [-.88,.88]){
+    const post=new T.Mesh(new T.BoxGeometry(.18,2.28,.16),api.texMat(0xd8c8a4,'stone'));post.position.set(x,1.14,0);frame.add(post);
+  }
+  const lintel=new T.Mesh(new T.BoxGeometry(1.95,.18,.2),api.texMat(0x826747,'wood'));
+  lintel.position.set(0,2.32,0);frame.add(lintel);
   api.scenery(g);
 }
 
@@ -583,7 +598,9 @@ function roofRopeRail(api,handle,w,d) {
 
 // Mark 2:4–12. Opening the roof gives access to the ropes. Jesus heals the man.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
-  LEVEL.tasks.push({id:'walk',icon:'🛏️',label:'Lower the mat and walk out',total:1,lockedUntil:'roof'});
+  LEVEL.tasks.push({id:'walk',icon:'🛏️',label:'Take up the bed and walk home',total:2,lockedUntil:'roof'});
+  const build=LEVEL.build;
+  LEVEL.build=api=>{build(api);roofInside(api);};
   LEVEL.fieldEvent=(api,when,done)=>{
     if(when!=='roof')return false;
     ROOF.ready=done;
@@ -598,13 +615,29 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
     return true;
   };
   const update=LEVEL.update,objective=LEVEL.objective;
-  LEVEL.objective=api=>ROOF.ready?(ROOF.walking?[0,1,-10]:[0,5,-30]):objective(api);
-  LEVEL.playHint=()=>ROOF.walking?'Carry the bed through the crowd toward the market.':ROOF.ready&&ROOF.lowerT===undefined?'Use Action at the opening to lower your friend.':'';
+  LEVEL.objective=api=>{
+    const r=ROOF;
+    if(!r.ready)return objective(api);
+    if(!r.walking)return [0,r.inside?1:5,-30];
+    if(!r.picked)return [0,1,-30.3];
+    return r.inside?[0,1,-26]:[-6.75,1,14.9];
+  };
+  LEVEL.playHint=()=>{
+    const r=ROOF;
+    if(r.walking)return !r.picked?'P'+(r.lead.slot+1)+' · Use Action beside the mat.':r.inside?'Walk between the doorposts.':'Take the bed to the blue door across the market.';
+    if(r.ready&&r.lowerT===undefined)return 'Use Action at the opening to lower your friend.';
+    if(r.onRoof&&!r.ready)return 'Jump onto each clay panel or carry it to the stack.';
+    return '';
+  };
   LEVEL.update=(api,dt)=>{
     update(api,dt);
     const r=ROOF;
+    r.uncover();
+    if(r.inside)r.look(dt);
+    if(r.walking&&!r.inside)for(const w of r.market)if(w.glory)api.posePerson(w.person,{dt,cheer:true,expression:'wonder'});
     if(!r.ready||r.lowerT===undefined||api.time-r.lowerT<3)return;
     if(!r.heard){
+      if(!r.enterHouse())return;
       r.heard=true;
       api.story([{title:'Your sins are forgiven',text:'Seeing their faith, Jesus forgave the man’s sins. The scribes wondered how anyone but God could forgive sins.',retelling:'Mark 2:5–7'},
         {title:'Get up!',text:'To show that the Son of Man has authority on earth to forgive sins, Jesus told the man to get up, take his bed and go home. At once he got up!',retelling:'Mark 2:8–12'}],()=>{r.stood=true;});
@@ -612,26 +645,39 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
     }
     if(!r.stood)return;
     if(!r.walking){
-      if(!api.enterSection(null,[0,.1,-24],'Outside the crowded house'))return;
+      r.resting.visible=false;
       const T=api.THREE,man=api.storyPerson(0xf1e6cf,0xffffff,1,{beard:true,register:false});
       const bed=new T.Mesh(new T.CylinderGeometry(.17,.17,1.24,14),api.texMat(0xcc994d,'weave'));
-      bed.rotation.z=Math.PI/2;bed.position.set(0,1,.42);man.add(bed);
+      bed.rotation.z=Math.PI/2;bed.position.set(0,1,.42);man.add(bed);r.rolled=bed;bed.visible=false;
       r.walking=api.storyCast([{name:'Healed man',model:man},...[1,2,3].map(i=>({name:'Friend '+i,robe:[0,0x326963,0x705790,0x9a4e34][i],scarf:0xe4c291}))],{
         assign(i,party){
           if(!party.includes(r.lead))r.lead=party[0];
           return i?party.filter(q=>q!==r.lead)[i-1]:r.lead;
-        },pose:i=>i?{cheer:true}:{grip:[[-.32,.95,.38],[.32,.95,.38]],expression:'wonder'}
+        },pose:i=>i?{cheer:true}:{grip:r.picked?[[-.32,.95,.38],[.32,.95,.38]]:null,expression:'wonder'}
       });
-      r.crowd.forEach(c=>{c.blocker.show(false);c.m.position.x=c.x+(c.x<0?-2.6:2.6);});
-      for(const view of [r.houseView,r.stairView])if(view)view.pull=0;
       api.music(true);api.refreshHUD();
     }
-    if(r.lead&&r.lead.pos.z>=-11&&!r.lead.bubble){
+    if(!r.picked||!r.lead||r.lead.bubble)return;
+    const p=r.lead.pos;
+    if(r.inside){
+      if(p.z>=-26.9&&Math.abs(p.x)<1.55&&api.enterSection(null,[0,.1,-23.85],'Outside the crowded house')){
+        r.exitHouse();api.refreshHUD();
+      }
+      return;
+    }
+    for(const w of r.market){
+      if(w.glory||Math.hypot(p.x-w.x,p.z-w.z)>6.75)continue;
+      w.glory=true;api.posePerson(w.person,{dt,cheer:true,expression:'wonder'});
+      w.person.rotation.y=Math.atan2(p.x-w.x,p.z-w.z);
+    }
+    if(Math.hypot(p.x+6.75,p.z-14.9)<2.45&&p.y<1.4){
+      r.homeSign.visible=false;
+      api.narrate('He walked out carrying his bed. Everyone was amazed and glorified God!','Mark 2:12');
       r.walking.end();r.walking=null;LEVEL.sceneActionsOnly=false;
       r.ready();r.ready=null;api.task('walk');
     }
   };
-  Object.assign(LEVEL.finale,{message:'Jump onto a page in the street.',beacon:[0,2,-5],inZone:p=>Math.hypot(p.pos.x,p.pos.z+5)<5,
+  Object.assign(LEVEL.finale,{message:'Jump onto a page near the market.',beacon:[-3,2,21],inZone:p=>Math.hypot(p.pos.x+3,p.pos.z-21)<3.7,
     onUpdate(api,t){
       if(!ROOF.told&&t>.5){
         ROOF.told=true;
@@ -639,4 +685,105 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
       }
       return ROOF.endT!==undefined&&api.time-ROOF.endT>.7;
     }});
+}
+
+
+// The same house opens into a walkable room. Its roof stays in the world
+// for the team's return, with exactly the same stairs and stack as before.
+function roofInside(api){
+  const r=ROOF,T=api.THREE;
+  const room=r.room=new T.Group();room.visible=false;api.add(room);
+  const wood=0x764b31,ochre=0xc38a4f;
+  function box(x,y,z,w,h,d,c,texture='wood',parent=room){
+    const b=new T.Mesh(new T.BoxGeometry(w,h,d),api.texMat(c,texture));b.position.set(x,y,z);parent.add(b);return b;
+  }
+  box(0,1.9,-34.32,10,3.8,.3,0xd6b593,'brick');
+  box(0,3.78,-34.14,10,.25,.4,wood);
+  box(0,.06,-29.93,9.82,.08,8.55,0xe5c997,'paving');
+  for(const d of [-1,1]){
+    box(4.87*d,1.26,-30,.26,2.6,8.65,0xd3b283,'brick');
+    box(2.76*d,2.21,-34.06,1.55,1.37,.13,0x487584,'cloth');
+    for(const k of [-1,0,1])box(2.76*d+k*.48,2.24,-33.93,.07,1.45,.17,wood);
+    box(1.83*d,.95,-25.88,.23,1.9,.25,wood);
+    box(1.83*d,1.93,-25.88,.38,.24,.38,ochre);
+    box(3.46*d,.4,-28.22,2.82,.8,1,0xd6b593,'brick');
+  }
+  // Low furniture along the side walls keeps the walk to the door clear.
+  for(const k of [-1,1]){
+    box(k*3.52,.875,-28.22,2.49,.14,.86,k<0?0x436e80:0x913d32,'cloth');
+    for(let j=0;j<3;j++)box(k*(2.7+j*.67),.958,-28.22,.085,.04,.86,0xffd780,'weave');
+    const jug=new T.Mesh(new T.SphereGeometry(.37,12,9),api.texMat(k<0?0xab6140:0xb17844,'clay'));
+    jug.position.set(k*4.14,.51,-33.1);jug.scale.y=1.35;room.add(jug);
+    const lip=new T.Mesh(new T.TorusGeometry(.18,.055,7,12),jug.material);
+    lip.rotation.x=-Math.PI/2;lip.position.set(k*4.14,1,-33.1);room.add(lip);
+  }
+  box(0,3.36,-34.03,9.7,.17,.19,wood);
+  box(0,2.26,-34.02,1.59,1.94,.08,0xab422f,'cloth');
+  for(const y of [1.55,2.97])box(0,y,-33.95,1.6,.08,.06,0xffd287,'weave');
+  const center=box(0,2.24,-33.94,.63,.63,.08,0xffbd55,'weave');center.rotation.z=.785;
+  const rug=r.rug=new T.Group();room.add(rug);
+  box(0,.155,-30.3,1.88,.08,2.48,0x9e5230,'weave',rug);
+  box(0,.22,-30.3,1.72,.06,2.31,0xf0cf8f,'weave',rug);
+  for(const z of [-31.18,-29.42])box(0,.26,z,1.71,.025,.13,0x985135,'cloth',rug);
+  const cast=(x,z,robe,scarf,special=false)=>{
+    const m=api.storyPerson(robe,scarf,special?1.09:.95,{beard:true,register:false,...(special?{witness:'Jesus'}:{})});
+    m.position.set(x,.08,z);m.rotation.y=Math.atan2(-x,-30-z);room.add(m);return m;
+  };
+  const jesus=r.teacher=cast(-1.75,-31.9,0xf8e8c7,0xb74129,true);
+  const patient=r.resting=cast(0,-29.43,0xf1e6cf,0xffffff);
+  patient.rotation.set(-Math.PI/2,0,0);patient.position.y=.54;
+  const scribes=[cast(2.28,-32.34,0x494464,0xf7dea5),cast(3.45,-30.75,0x685146,0xfadba4),cast(-3.54,-30.32,0x597683,0xf6da87)];
+  r.look=dt=>{
+    api.posePerson(jesus,{dt,talking:true,expression:'calm'});
+    for(const m of scribes)api.posePerson(m,{dt,expression:r.stood?'wonder':'listen'});
+  };
+  const outside=v=>{
+    for(const m of [...r.outside,...r.rope])m.show(v);
+    for(const m of [r.frontDoor,r.hole,r.light,r.friends.mesh,...r.pile])m.visible=v;
+    LEVEL.hideCheckpoint=r.inside=room.visible=!v;
+  };
+  const view=r.houseView,prior={...view};
+  r.enterHouse=()=>{
+    if(!api.canEnterSection())return false;
+    outside(false);
+    Object.assign(view,{minX:-6,maxX:6,minZ:-35,maxZ:-25,height:5.4,back:8.8,yaw:.07,focus:[0,1,-30],pull:.88});
+    return api.enterSection({minX:-4.4,maxX:4.4,minZ:-33.2,maxZ:-25.67},[0,.15,-27.6],'Inside the house');
+  };
+  r.exitHouse=()=>{
+    outside(true);r.home.visible=true;
+    Object.assign(view,prior);
+    r.crowd.forEach(c=>{c.blocker.show(false);c.m.position.x=c.x+(c.x<0?-2.6:2.6);});
+    for(const v of [r.houseView,r.stairView])if(v)v.pull=0;
+    for(const w of r.market)w.person.visible=true;
+    api.toast('Go home through the market. Look for the blue door!',3100);
+  };
+  api.interact({x:0,y:.1,z:-30.3,r:1.95,vRange:1.1,priority:47,sceneAction:true,label:'Take up your bed',
+    available:()=>r.walking&&r.inside&&!r.picked,can:p=>p===r.lead||'P'+(r.lead.slot+1)+' is the man Jesus healed.',
+    use(p){
+      if(p!==r.lead||r.picked)return;
+      r.picked=r.rolled.visible=true;r.rug.visible=false;api.sfx('rope');api.task('walk');
+      this.remove();api.refreshHUD();
+    }});
+  r.home=new T.Group();api.add(r.home);r.home.visible=false;
+  box(-8.33,1.16,15,.22,2.33,1.85,0x196d84,'wood',r.home);
+  box(-8.12,2.51,15,.82,.22,2.4,0xffcf67,'wood',r.home);
+  const marker=r.homeSign=new T.Mesh(new T.RingGeometry(1.39,1.63,32),new T.MeshBasicMaterial({color:0xffd756,side:T.DoubleSide}));
+  marker.rotation.x=-Math.PI/2;marker.position.set(-6.75,.145,15);r.home.add(marker);
+  r.market=[[3.2,-16],[-4.5,-13],[2.75,-6],[-3.2,1],[3.56,7],[-6.7,12]].map(([x,z],j)=>{
+    const person=api.crowdPerson(j,[0x456578,0x457255,0xbd7c48][j%3],0xffdd96);
+    person.position.set(x,api.terrain(x,z),z);person.visible=false;api.add(person);return {x,z,person};
+  });
+  // Jumping on a loose panel slides it off. Carrying each panel works too.
+  r.uncover=()=>{
+    if(!r.onRoof||r.ready||api.taskDone('roof'))return;
+    for(const p of api.activePlayers()){
+      if(!p.onGround){p.aboveRoof=p.pos.y>r.TOP+.58||p.aboveRoof;continue;}
+      const landed=p.aboveRoof;p.aboveRoof=false;
+      if(!landed||p.holding||Math.abs(p.pos.y-r.TOP)>.28)continue;
+      const tile=r.tiles.find(t=>!t.delivered&&!t.holder&&Math.hypot(p.pos.x-t.x,p.pos.z-t.z)<.93);
+      if(!tile)continue;
+      tile.delivered=true;tile.mesh.visible=false;tile.inter.remove();tile.onDeliver(p,tile);
+      api.puff(tile.x,r.TOP+.3,tile.z,0xe6bd79,8);
+    }
+  };
 }

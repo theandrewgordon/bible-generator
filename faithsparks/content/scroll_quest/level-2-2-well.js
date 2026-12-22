@@ -257,11 +257,21 @@ const LEVEL = {
   playHint(){
     if(!WELL.cast)return '';
     if(!WELL.sawWell)return 'Go down the ramp. Action at the well.';
+    if(WELL.journey.stage===0&&WELL.onLift)return 'Ride up. Step out to the right.';
     return WELL.journey.hint;
   },
   update(api, dt) {
     if(WELL.live){
       WELL.journey.update(dt);
+      if(WELL.journey.stage===0){
+        // Park below between trips. Walk on with either jar. A sibling
+        // can ride up as well, and nobody is left waiting in the shaft.
+        const l=WELL.lift;
+        const onLift=api.activePlayers().some(p=>p.standingOn===l.platform&&p.onGround&&!p.carriedBy);
+        if(WELL.onLift!==onLift){WELL.onLift=onLift;api.refreshHUD();}
+        if(l.seg===0&&l.segT===0&&!onLift)l.waitT=.32;
+      }
+      WELL.journey.updateRope();
       return;
     }
     // reaching the bottom of the well: Rebekah's kindness
@@ -297,6 +307,7 @@ const LEVEL = {
       }
       const j = WELL.jars.filter((it) => !it.delivered && !it.holder).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
       if (!j) return null;
+      if(WELL.live&&api.taskCount('water')===1&&cz>7&&ps.every(p=>p.pos.y> -1))return [j.x,1,6.4];
       return cz > 6 && ps.every((p) => p.pos.y > -1) ? [-7.8, 1, 7.5] : [j.x, j.y + 1, j.z];
     }
     if (WELL.camels.some((c) => c.state === 'follow' || c.state === 'ridden')) return [WELL.HOUSE[0], 2, WELL.HOUSE[1] + 5];
@@ -343,6 +354,67 @@ function wellCaravan(api){
     trip.hint=hint;SQ.state.objectiveTimer=0;api.refreshHUD();
     if(text)api.narrate(text,ref);
   };
+  // A visible counterweight is a way to read the lift remotely. Stone
+  // shelves offer a running descent back to the well after the first drink.
+  const ropeGroup=new T.Group(),weight=new T.Group(),lift=w.lift;
+  lift.o.speed=3.65;lift.o.wait=1.25;
+  const timber=api.texMat(0x834d32,'wood'),rope=api.mat(0xffe5ad);
+  for(const z of [.05,2.35]){
+    const pole=new T.Mesh(new T.CylinderGeometry(.075,.105,7,6),timber);
+    pole.position.set(7.95,-.5,z);ropeGroup.add(pole);
+  }
+  const beam=new T.Mesh(new T.BoxGeometry(.22,.26,2.78),timber);
+  beam.position.set(7.95,3,1.2);ropeGroup.add(beam);
+  const wheel=new T.Mesh(new T.TorusGeometry(.4,.105,6,16),rope);
+  wheel.position.set(7.9,3,1.2);api.add(wheel);
+  const plumb=new T.Mesh(new T.CylinderGeometry(.19,.3,.52,8),api.mat(0xb97034));
+  weight.add(plumb);weight.position.set(8.32,1.5,1.2);api.add(weight);
+  const lines=[7.5,8.3].map(x=>{
+    const line=new T.Mesh(new T.CylinderGeometry(.036,.036,1,5),rope);
+    api.add(line);line.position.set(x,1,1.2);return line;
+  });
+  trip.updateRope=()=>{
+    const y=lift.platform.top;wheel.rotation.z=-y*2.4;
+    weight.position.y=-2.3-y;
+    for(let i=0;i<2;i++){
+      const v=i?weight.position.y:y;
+      lines[i].position.y=(3+v)/2;lines[i].scale.y=3-v;
+    }
+  };
+  trip.updateRope();
+  for(const [x,z,top] of [[3.6,5.22,-1.32],[2.8,3.3,-2.63]]){
+    api.box({x,z,w:2.5,d:1.65,y:w.FLOOR,h:top-w.FLOOR,color:0xad8862,tex:'stone',house:false});
+    for(const d of [-1,1]){
+      const stripe=new T.Mesh(new T.BoxGeometry(.43,.04,.15),api.mat(0x71ebff));
+      stripe.position.set(x+d*.19,top+.04,z);stripe.rotation.y=-d*.53;ropeGroup.add(stripe);
+    }
+  }
+  api.scenery(ropeGroup);
+  // A rope crossing becomes available AFTER the water trips. Nothing
+  // closes off the well below. The original ramp and left road stay open.
+  const crossing=trip.crossing=[
+    [-.12,7.94,.64],[-1.5,4.02,1.06],[.62,.08,1.46],[-1.41,-3.97,1.03],[.17,-8.08,.57]
+  ].map(([x,z,y],i)=>{
+    const deck=api.box({x,z,y:y-.25,w:3.12,d:2.68,h:.25,color:0xb77e43,tex:'wood',hidden:true,house:false});
+    for(const d of [-1,1]){
+      const band=new T.Mesh(new T.BoxGeometry(.18,.32,2.73),api.mat(0x8ddbf1));
+      band.position.set(d*1.16,.01,0);deck.mesh.add(band);
+      const arrow=new T.Mesh(new T.BoxGeometry(.89,.055,.25),api.mat(0xfde8b6));
+      arrow.position.set(d*.31,.16,.34);arrow.rotation.y=-d*.68;deck.mesh.add(arrow);
+    }
+    return {...deck,x,y,z,i};
+  });
+  const suspension=new T.Group();
+  for(const side of [-1,1]){
+    const points=crossing.map(d=>new T.Vector3(d.x+side*1.16,d.y-.21,d.z));
+    const line=new T.CatmullRomCurve3(points);
+    suspension.add(new T.Mesh(new T.TubeGeometry(line,28,.061,5,false),rope));
+    for(const end of [points[0],points[4]]){
+      const post=new T.Mesh(new T.CylinderGeometry(.11,.14,1.1,7),timber);
+      post.position.set(end.x,.34,end.z);suspension.add(post);
+    }
+  }
+  suspension.visible=false;api.add(suspension);
   const lanes=[];
   for(const side of [-1,1]){
     const x=2.2*side,z=12.5,spout=new T.Group();
@@ -363,8 +435,24 @@ function wellCaravan(api){
         api.puff(x,.82,z,0x7dd3fc,9);
         if(lanes.every(l=>l.open)){
           w.watered=true;trip.stage=2;
-          say('Go through the city gate to Rebekah’s family.','Rebekah kept drawing until all ten camels finished drinking. She told the servant she was Bethuel’s daughter. He bowed and worshiped the LORD.','Genesis 24:19–27');
-          for(const c of w.camels){c.state='follow';c.leader=api.activePlayers()[0];c.rideWhen=()=>trip.stage>=3||'Visit the family first.';}
+          crossing.forEach(d=>d.show(true));suspension.visible=true;
+          say('Jump the blue planks or take the left road to the city gate.','Rebekah kept drawing until all ten camels finished drinking. She told the servant she was Bethuel’s daughter. He bowed and worshiped the LORD.','Genesis 24:19–27');
+          // Keep the caravan on the road, even when a player takes the
+          // rope bridge, doubles back for the scroll, or rejoins a sibling.
+          for(const [i,c] of w.camels.entries()){
+            const side=i%2?.94:-.94,row=Math.floor(i/2);
+            const road=[[-11.6+side,13.9+row*1.7],[-11.6+side,-8.8+row*1.8],
+              [side,-13+row*1.65],[side,-20+row*1.6],[-.5+side,-26+row*2.2]];
+            let at=0;
+            c.state='follow';c.leader=api.activePlayers()[0];c.deliverTo=null;
+            c.guidePair=()=>{
+              const [x,z]=road[at];
+              if(at<road.length-1&&Math.hypot(c.pos.x-x,c.pos.z-z)<1.2&&
+                 api.activePlayers().some(q=>!q.bubble&&q.pos.z<[11,2,-7,-13][at]))at++;
+              return road[at];
+            };
+            c.rideWhen=()=>trip.stage>=3||'Visit the family first.';
+          }
         }else say('Open the other channel. A friend can help.');
       }});
   }
@@ -374,7 +462,7 @@ function wellCaravan(api){
   trip.water=n=>{
     if(n===1){
       for(const j of w.jars)if(!j.delivered)j.deliverTo={x:0,z:12,r:2.8};
-      say('Bring the other jar to the trough. Try the lift on the right.','Rebekah gave him a drink. Then she offered to draw water for his camels too.','Genesis 24:18–19');
+      say('Jump down the blue steps. Ride the lift with the other jar.','Rebekah gave him a drink. Then she offered to draw water for his camels too.','Genesis 24:18–19');
     }else{
       trip.stage=1;w.troughWater.visible=true;
       lanes.forEach(l=>l.ring.visible=true);say('Use Action at both gold rings to tip the channels.');
@@ -394,8 +482,15 @@ function wellCaravan(api){
     available:()=>trip.welcome&&trip.stage===2,
     use(){
       trip.stage=3;marker.visible=false;
-      say('Ride or walk through the striped gates to the field.','Rebekah said, “I will go.” Her family blessed her. She and her young women rode away with the servant.','Genesis 24:58–61');
+      say('Jump the logs or follow the blue gaps to the field.','Rebekah said, “I will go.” Her family blessed her. She and her young women rode away with the servant.','Genesis 24:58–61');
       for(const [i,c] of w.camels.entries()){
+        c.guidePair=null;
+        // An early arrival or a distant sibling must not strand a mount
+        // outside the city when Rebekah sets out with her companions.
+        if(c.pos.z> -20||Math.abs(c.pos.x)>4){
+          const x=i%2?.44:-1.44,z=-26+Math.floor(i/2)*2.2;
+          c.pos.set(x,api.terrain(x,z),z);c.mesh.position.copy(c.pos);
+        }
         c.deliverTo={x:0,z:-94,r:4};
         c.parkAt=[6+i*1.6,0,-94];
         c.state='idle';c.home.copy(c.pos);c.mesh.visible=true;
@@ -403,6 +498,7 @@ function wellCaravan(api){
       api.checkpoint({x:-4,z:-25,label:'Caravan road'});
     }});
   const path=[[0,-39],[-8,-52],[8,-66],[-7,-78],[0,-91]];
+  trip.gates=[];
   const fittings=new T.Group(),box=new T.BoxGeometry(1,1,1);
   const plank=(x,y,z,a,b,c,color)=>{
     const m=new T.Mesh(box,api.mat(color));m.position.set(x,y,z);m.scale.set(a,b,c);fittings.add(m);
@@ -418,6 +514,17 @@ function wellCaravan(api){
       const boulder=new T.Mesh(new T.DodecahedronGeometry(1,0),api.mat(0xb27c50));
       boulder.scale.set(width*.47,2.8,2.3);boulder.position.set((edge+end)/2,.26,z);fittings.add(boulder);
     }
+    // A blue pennant marks the opening. A jump over the fallen trunk
+    // is faster, but a child on foot can still take the side gap.
+    const side=i===2?-1:1,gate={x:x-.94*side,z,hit:false};trip.gates.push(gate);
+    const body=api.box({x:gate.x,z,w:4.12,d:.98,h:.94,y:-.13,color:0x9e6a3e,tex:'wood',house:false});body.mesh.visible=false;
+    const trunk=new T.Mesh(new T.CylinderGeometry(.48,.44,4.15,10),timber);
+    trunk.position.set(gate.x,.34,z);trunk.rotation.z=Math.PI/2;fittings.add(trunk);
+    for(const s of [-1,1]){
+      const ring=new T.Mesh(new T.TorusGeometry(.46,.065,6,12),rope);
+      ring.position.set(gate.x+s*1.62,.34,z);ring.rotation.y=Math.PI/2;fittings.add(ring);
+    }
+    plank(x+side*2.38,.05,z,.93,.09,.72,0x67d6d9);
     api.tree(x+5,z-4,1,0x55804a);
   }
   api.scenery(fittings);
@@ -460,6 +567,10 @@ function wellCaravan(api){
     if(trip.stage===2){
       const lead=ps.reduce((a,b)=>a.pos.z<b.pos.z?a:b).pos;
       if(trip.welcome||lead.z< -16)return [-6,1,-28];
+      if(lead.z> -7&&Math.abs(lead.x)<6&&lead.y>-.65){
+        const next=crossing.find(b=>b.z<lead.z-1);
+        return next?[next.x,next.y+1,next.z]:[0,1,-17];
+      }
       if(lead.z>7&&lead.x> -10)return [-11,1,11];
       if(lead.z> -7)return [-11,1,-8];
       return [0,1,-17];
@@ -475,10 +586,30 @@ function wellCaravan(api){
     const ps=api.activePlayers();
     for(const l of lanes)if(l.open)l.spout.rotation.x=Math.min(.155,l.spout.rotation.x+dt*.4);
     for(const [i,c] of w.resting.entries())if(lanes[i%2].open)c.rotation.x=.065+.03*Math.sin(api.time*2+i);
-    if(trip.stage===2&&api.near(-6,-26,4.8).length)trip.arrive();
+    if(trip.stage===2){
+      for(const c of w.camels)if(!c.leader?.joined||c.state==='idle'){
+        c.state='follow';c.leader=ps[0];
+      }
+      for(const d of crossing)if(!d.landed){
+        const p=ps.find(q=>!q.bubble&&q.onGround&&q.standingOn===d.platform);
+        if(!p)continue;
+        d.landed=true;api.bell(d.i+1);api.puff(d.x,d.y+.1,d.z,0x93ddff,6);
+        if(crossing.every(b=>b.landed)){
+          if(api.teamDiscovery('well-crossing','Five planks over the well'))api.toast('All five blue planks!',1800);
+        }
+      }
+      if(api.near(-6,-26,4.8).length)trip.arrive();
+    }
     if(trip.stage!==3)return;
     const lead=ps.filter(p=>p.pos.z< -32).sort((a,b)=>a.pos.z-b.pos.z)[0];
     if(!lead)return;
+    for(const g of trip.gates)if(!g.hit){
+      const jumper=ps.find(p=>!p.onGround&&p.pos.y>.84&&Math.abs(p.pos.x-g.x)<2.08&&Math.abs(p.pos.z-g.z)<.69);
+      if(!jumper)continue;
+      g.hit=true;const n=trip.gates.filter(g=>g.hit).length;
+      api.puff(g.x,1,g.z,0xffcb73,8);api.bell(n+1);api.servant(jumper,1);
+      if(n===3){api.teamDiscovery('caravan-leaps','Caravan leaps');api.toast('Three clean leaps on the road to Isaac!',2000);}
+    }
     for(const c of w.camels)if(c.state==='idle'){c.state='follow';c.leader=lead;}
     if(lead.pos.z< -90){
       trip.stage=4;

@@ -28,8 +28,10 @@ const LEVEL = {
   terrain(){return 0;},
   groundColor(x,z){return Math.abs(x-2*Math.sin(z*.16))<3.5?0xe0c28c:Math.abs(x)>8?0x8c8176:0xafa07d;},
   build(api){
-    const {gold,disk,step,sign,star}=api.visionCourt(0xdac6a2,0x457e90,1);
-    const john=api.person(0x426992,0xffefda,1,{age:'elder',beard:true});
+    const court=api.visionCourt(0xdac6a2,0x457e90,1);
+    const {gold,disk,step,sign,star}=court;
+    const live=LEVEL.liveOpening;
+    const john=api.storyPerson(0x426992,0xffefda,1,{age:'elder',beard:true});
     john.position.set(-3,0,45);api.add(john);LEVEL.john=john;
     const trail=[];
     LEVEL.stops=[
@@ -48,13 +50,14 @@ const LEVEL = {
         [[3,5],[0,4],[-3,4]],[[-2,6],[1,5],[4,4]],
         [[4,6],[1,5],[-2,4],[-5,4]]
       ][i]:[];
-      route.forEach(([u,d],j)=>{
+      const landings=route.map(([u,d],j)=>{
         const h=(j+1)*1.05;
-        step(u,z+d,h,2.65,2.6);
-        disk(u,h+.035,z+d,.68,.06,gold);
+        const pad=step(u,z+d,h,2.95,2.88);
+        const mark=disk(u,h+.035,z+d,.68,.06,i===2?0xfff8ee:gold);
+        return {x:u,y:h,z:z+d,pad,mark};
       });
       const y=(route.length+1)*1.05;
-      step(x,z,y,5,4);disk(x,y+1,z-1,.16,2,gold);
+      const top=step(x,z,y,5,4);disk(x,y+1,z-1,.16,2,gold);
       for(const h of [.15,1.95])disk(x,y+h,z-1,.62,.25,gold);
       const flame=star(x,y+2.65,z-1,.5,0xffb423);flame.visible=false;
       sign(x,y+3.9,z-1,name,'Revelation '+ref);
@@ -95,39 +98,61 @@ const LEVEL = {
         }]
       ];
       if(window.SQJourney){symbols[i][2]();emblem.visible=false;api.add(emblem);}
-      const lamp={x,y,z,flame,emblem,route};
+      const lamp={x,y,z,flame,emblem,route,top,landings,name,ref,text,i,progress:0};
 
-      api.interact({x,y,z,r:2.1,vRange:.6,label:window.SQJourney?'Write to '+name:'Light lamp · '+name,available:()=>!flame.visible,
-        use(){
-          if(flame.visible)return;
-          // Commit the message only after the family completes its illustration.
-          const write=()=>{
-          flame.visible=true;
-          if(window.SQJourney){
-            emblem.visible=true;
-            const page=new api.THREE.Mesh(new api.THREE.BoxGeometry(1.25,.07,1.66),api.mat(0xffedbc));
-            page.position.set(x,y+.12,z+.82);page.rotation.x=.29;api.add(page);
-            for(let k=-2;k<=2;k++){const ink=new api.THREE.Mesh(new api.THREE.BoxGeometry(.95,.025,.04),api.mat(0x6c4322));ink.position.set(0,.045,k*.21);page.add(ink);}
+      lamp.write=()=>{
+        if(flame.visible)return;
+        flame.visible=true;
+        if(live){
+          emblem.visible=true;
+          const page=new api.THREE.Mesh(new api.THREE.BoxGeometry(1.25,.07,1.66),api.mat(0xffedbc));
+          page.position.set(x,y+.12,z+.82);page.rotation.x=.29;api.add(page);
+          for(let k=-2;k<=2;k++){
+            const ink=new api.THREE.Mesh(new api.THREE.BoxGeometry(.95,.025,.04),api.mat(0x6c4322));
+            ink.position.set(0,.045,k*.21);page.add(ink);
           }
-          api.task('lamps');api.bell(i);
-          if(window.SQJourney)api.toast(name+' · '+text,5200);
-          };
-          if(api.storyPart?.('letter'+i,write))return;
-          write();api.story([{title:name+' · Revelation '+ref,text:window.SQJourney?text+'  •  '+symbols[i][0]+' (Revelation '+symbols[i][1]+')':text}]);}});
+        }
+        api.task('lamps');api.bell(i);
+        if(live){
+          api.puff(x,y+2,z-1,gold,9);
+          if(i===0)api.narrate('Jesus promised the tree of life to those who overcome.','Ephesus · Revelation 2:7');
+          else api.narrate(text,name+' · Revelation '+ref);
+        }else api.story([{title:name+' · Revelation '+ref,text}]);
+      };
+      if(!live||i===0||i===4||i===6)api.interact({x,y,z,r:2.25,vRange:.6,priority:9,
+        label:live?['Begin the first letter','','','','Sound the wake-up call','','Knock at the door'][i]:'Light lamp · '+name,
+        available:p=>!flame.visible&&(!live||(LEVEL.next()===lamp&&p.onGround&&!lamp.returning)),
+        use(){
+          if(!live){lamp.write();return;}
+          if(i===0){
+            lamp.returning=true;LEVEL.first.mark.visible=true;
+            api.narrate('They had left their first love. Jesus told them to remember, repent and do what they did at first.','Ephesus · Revelation 2:4–5');
+            api.toast('Jump back to the glowing heart!',2800);return;
+          }
+          if(i===4){
+            LEVEL.chime=api.time;
+            for(const m of LEVEL.bells)m.visible=true;
+          }
+          if(i===6)LEVEL.doorOpen=api.time;
+          lamp.write();
+        }});
       return lamp;
     });
     api.leaves(trail);
+    if(live)buildLetters(api,court);
   },
   onPlay(api){
     if(!window.SQJourney||LEVEL.excursion)return;
     LEVEL.john.visible=false;
-    LEVEL.cast=api.storyCast(['John','Reader 1','Reader 2','Reader 3'].map((name,i)=>({
-      name,robe:[0x426992,0x874e42,0x418175,0x74408b][i],scarf:0xffefda,
-      look:i?{beard:false}:{age:'elder',beard:true}
-    })),{allowSwap:true});
+    LEVEL.cast=api.visionReaders();
+    api.story([{scene:'among',title:'A voice like a trumpet',text:'On Patmos, John turned and saw seven golden lampstands. Among them stood one like the Son of man. His face shone like the sun. He told John to write to seven churches.',retelling:'Revelation 1:9–16'},
+      {scene:'hand',title:'Do not be afraid',text:'John fell at his feet as if dead. Jesus laid his right hand on John. He had died and was alive forever. The lampstands were the seven churches.',retelling:'Revelation 1:17–20'}],()=>{
+      LEVEL.vision.visible=false;LEVEL.john.visible=false;
+      api.narrate('Jump and write as John. The island paths are for our game. Jesus alone gives the promises.','Revelation 1–3');
+    });
   },
   playHint(){return window.SQJourney&&LEVEL.stops.some(s=>!s.flame.visible)?'Jump on the gold steps. Action at the lamp.':'';},
-  update(api){for(const {flame,z,emblem} of LEVEL.stops)if(flame.visible){flame.scale.y=1.3+.22*Math.sin(6*api.time+z);if(emblem.visible)emblem.rotation.y=.24*Math.sin(api.time+z);}},
+  update(api){if(LEVEL.liveOpening)updateLetters(api);for(const {flame,z,emblem} of LEVEL.stops)if(flame.visible){flame.scale.y=1.3+.22*Math.sin(6*api.time+z);if(emblem.visible)emblem.rotation.y=.24*Math.sin(api.time+z);}},
   objective(){const s=LEVEL.stops.find(s=>!s.flame.visible);return s?[s.x,s.y+1,s.z]:null;},
 
   finale: {
@@ -139,7 +164,6 @@ const LEVEL = {
       if(t>.4&&!this.read){
         this.read=true;
         api.story([
-          { title: 'At His feet', text: 'John fell at Jesus’ feet as though dead. Jesus laid His right hand on John and told him not to fear.' },
           { title: 'Listen to Jesus', text: 'Jesus had died and was alive forever. He called His churches to listen, turn from sin and remain faithful even when it hurt.' },
           { text: 'He that hath an ear, let him hear what the Spirit saith unto the churches.', ref: 'Revelation 3:22' }
         ],()=>{this.returned=api.time;});
@@ -148,3 +172,121 @@ const LEVEL = {
     }
   }
 };
+
+
+// Seven messages on one continuous trail. Landing progress belongs to
+// the team. Another reader can always take the next step after a fall.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.liveOpening=true;LEVEL.props=false;
+  LEVEL.startMessage='';
+  LEVEL.tasks[0].label='Write to the seven churches';
+  LEVEL.next=()=>LEVEL.stops.find(l=>!l.flame.visible);
+  LEVEL.playHint=()=>{
+    const l=LEVEL.next();
+    if(!l)return 'Jump onto the Bible beyond the lamps.';
+    if(l.returning)return 'Ephesus · Jump back to the heart';
+    return l.name+' · '+['Action at the first lamp','Climb to the crown','Choose the white stones','Chase the morning star','Action to sound the bell','Pass through the open door','Action to knock'][l.i];
+  };
+  LEVEL.objective=()=>{
+    const l=LEVEL.next();
+    if(!l)return null;
+    const t=l.returning?LEVEL.first:l.landings[l.progress]||l;
+    return [t.x,t.y+1.2,t.z];
+  };
+  LEVEL.readingShot=(_,page)=>({
+    among:[.19,1.42,45.67,8.14,.31,-.23],hand:[-.32,1.02,45.94,5.91,.25,-.42]
+  })[page.scene];
+  LEVEL.animateReading=(api,page,t)=>{
+    if(!['among','hand'].includes(page.scene))return;
+    const near=page.scene==='hand',vision=LEVEL.vision;
+    vision.visible=true;
+    const m=LEVEL.cast.actors[0].mesh;
+    api.readingPose(m,{place:[near?-1.98:-1.55,near?46.49:46.6,2.01],
+      headPitch:near?.38:-.32,expression:'wonder'});
+    if(near){m.position.y=.44;m.rotateX(1.44);}
+    api.readingPose(LEVEL.voice,{place:[.51,45.53,-.54],talking:true,lean:near?.28:0,grip:near?[[-.65,.74,.54],[.42,1,.31]]:[[-.55,1.45,.38],[.44,1,.28]]});
+  };
+}
+function buildLetters(api,{bar,disk,star,step,gold}){
+  const T=api.THREE,L=LEVEL;
+  const group=L.vision=new T.Group();api.add(group);group.visible=false;
+  const voice=L.voice=api.storyPerson(0xfff8ed,0xfffcf8,1.19,{hair:0xfffdf4,beard:true,register:false});
+  group.add(voice);
+  const band=new T.Mesh(new T.CylinderGeometry(.435,.48,.17,20),api.mat(gold));
+  band.position.y=1.07;voice.add(band);
+  for(let j=0;j<7;j++){
+    const a=(j-3)*.6,x=.5+3.55*Math.sin(a),z=45.45-2.86*Math.cos(a);
+    group.add(disk(x,.82,z,.107,1.64,gold),disk(x,1.63,z,.33,.17,gold),
+      star(x,1.98,z,.26,0xffe693),star(-.36+.15*(j%4),1.68+.2*Math.floor(j/4),46.08,.095,0xffd76d));
+  }
+  const heart=new T.Group();api.add(heart);heart.position.set(-2.1,2.02,42.68);heart.visible=false;
+  for(const dir of [-1,1]){
+    const m=new T.Mesh(new T.SphereGeometry(.34,10,8),api.mat(0xff6174));m.position.set(.24*dir,.17,0);heart.add(m);
+  }
+  const tip=new T.Mesh(new T.ConeGeometry(.59,.73,8),api.mat(0xff6174));tip.rotation.z=Math.PI;tip.position.y=-.14;heart.add(tip);
+  L.first={x:-2.1,y:.86,z:42.68,pad:step(-2.1,42.68,.86,3.14,2.81),mark:heart};
+  const [,,stone,dawn,wake,open,last]=L.stops;
+  const crown=L.stops[1];
+  for(let j=-1;j<=1;j++)bar(5+j*.4,3.42-j*j*.14,crown.z+.66,.16,.39,.16,gold);
+  // The ochre route leads alongside the correct stones and lets a missed
+  // jump recover in place. There is no penalty for choosing it.
+  stone.other=stone.landings.map(p=>{
+    const x=p.x-3.52;
+    const pad=step(x,p.z,p.y,2.95,2.88);disk(x,p.y+.04,p.z,.7,.08,0x9f5634);return pad;
+  });
+  dawn.star=star(0,0,0,.56,0xffea86);
+  L.bells=wake.landings.map(p=>{
+    const m=new T.Mesh(new T.CylinderGeometry(.14,.43,.51,12),api.mat(gold));
+    m.position.set(p.x,p.y+1.14,p.z);api.add(m);m.visible=false;return m;
+  });
+  const gate=open.landings[1];
+  for(const d of [-1,1])bar(gate.x,gate.y+1.51,gate.z+d*1.56,.31,3.02,.24,0x286661);
+  bar(gate.x,gate.y+3.1,gate.z,.5,.35,3.51,gold);
+  const door=L.door=new T.Group();door.position.set(last.x+.12,last.y,last.z-1.67);api.add(door);
+  const wood=new T.Mesh(new T.BoxGeometry(1.63,2.51,.19),api.texMat(0x906044,'wood'));
+  wood.position.set(.81,1.26,0);door.add(wood);
+  door.add(disk(1.35,1.16,.17,.13,.1,gold));
+  L.returnTrail=[[-2.26,-30.22,4.52],[1.36,-32.44,3.82],[4.31,-35.12,2.64],[1.11,-37.83,1.56]].map(([x,z,h])=>{
+    const pad=step(x,z,h,2.78,2.81);star(x,h+.81,z,.28);return pad;
+  });
+}
+function updateLetters(api){
+  const L=LEVEL,l=L.next(),ps=api.activePlayers();
+  const on=pad=>ps.some(p=>p.onGround&&p.standingOn===pad.platform);
+  const dawn=L.stops[3],s=dawn.landings[dawn.progress]||dawn;
+  dawn.star.visible=l===dawn;
+  if(dawn.star.visible)dawn.star.position.set(s.x,s.y+1.21+.13*Math.sin(4*api.time),s.z);
+  if(L.chime!=null)for(const [i,b] of L.bells.entries()){
+    b.rotation.z=Math.sin((api.time-L.chime)*9+i)*Math.max(0,1-.4*(api.time-L.chime));
+  }
+  if(L.doorOpen!=null)L.door.rotation.y=Math.min(1.54,(api.time-L.doorOpen)*2.1);
+  if(!l){
+    for(const b of L.returnTrail)if(!b.hit&&on(b)){
+      b.hit=true;api.bell(2);if(L.returnTrail.every(t=>t.hit))api.teamDiscovery('letters','Seven letters sent');
+    }
+    return;
+  }
+  if(l.returning){
+    if(on(L.first.pad)){L.first.mark.visible=false;l.write();}
+    return;
+  }
+  const next=l.landings[l.progress];
+  if(next&&on(next.pad)){
+    if(!l.progress){
+      const preview=['','Faithful even to death. Jesus promised a crown of life.','Jesus promised a white stone with a new name.','Jesus promised the morning star.','Wake up! Strengthen what remains.','Jesus set an open door before them. No one could shut it.','Jesus said he stood at the door and knocked.'];
+      const refs=['','2:10','2:17','2:28','3:2','3:8','3:20'];
+      api.narrate(preview[l.i],l.name+' · Revelation '+refs[l.i]);
+    }
+    next.mark.material=api.mat(0x56d39d);
+    l.progress++;api.bell(l.progress);
+    api.puff(next.x,next.y,next.z,0x9fffd7,4);
+  }
+  if(l.i===2&&l.other.some(on)&&!l.hint){
+    api.toast('Look for both white stones!',2000);l.hint=true;
+  }
+  if(![1,2,3,5].includes(l.i)||!on(l.top))return;
+  if(l.progress===l.landings.length){l.write();return;}
+  if(!l.reminder||api.time-l.reminder>3){
+    l.reminder=api.time;api.toast('Follow the arrow to the next step first.',2200);
+  }
+}

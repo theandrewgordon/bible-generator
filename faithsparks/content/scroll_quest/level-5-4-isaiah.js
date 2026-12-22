@@ -98,8 +98,9 @@ const LEVEL = {
     api.box({ x: 0, z: 27.5, w: 12, d: 2.2, h: 2.0, color: 0xe7e0cf, house: false });
     api.box({ x: 0, z: 23.4, w: 10, d: 6, h: 3.0, color: 0xe7e0cf, house: false });
     api.box({ x: 0, z: 15.4, w: 12, d: 10, h: 8, color: 0xd6c9a8, house: false, tex: 'stone' });
+    ISA.posts=[];
     [[-2.6, 20.6], [2.6, 20.6]].forEach(([x, z]) => {                    // the two bronze pillars
-      const c = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 4.4, 14), api.mat(0xb87333)); c.position.set(x, 3 + 2.2, z); api.add(c);
+      const c = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 4.4, 14), api.mat(0xb87333)); c.position.set(x, 3 + 2.2, z); api.add(c); ISA.posts.push(c);
     });
     const isaiah = api.person(0x1e3a8a, 0xe7e5e4, 1, { beard: true }); isaiah.position.set(-2.2, 3, 24.6); api.add(isaiah);
     if(ISA.journey){
@@ -122,6 +123,7 @@ const LEVEL = {
           api.story([{title:'The silent lamb',text:'Isaiah pictured the Servant as a lamb led to slaughter. He did not open his mouth. He was cut off from the land of the living for the sins of the people.',retelling:'Isaiah 53:7–8'}],()=>api.task('lamb'));
         }});
     }
+    if(ISA.journey)isaiahCity(api);
     ISA.visionZone = api.zone({
       x: ISA.PORCH[0], z: ISA.PORCH[1] + 1, y: 3, r: 1.8, time: 1.2, color: 0xfde68a,
       onDone(helpers) { api.task('vision'); helpers.forEach((p) => api.servant(p, 3)); LEVEL._vision(api); }
@@ -156,11 +158,16 @@ const LEVEL = {
       const stand = new T.Mesh(new T.CylinderGeometry(0.08, 0.12, 1.1, 6), api.mat(0x6b4a2b)); stand.position.set(x + 0.7, top + 0.55, z); api.add(stand);
       const flame = new T.Mesh(new T.SphereGeometry(0.17, 8, 6), new T.MeshBasicMaterial({ color: 0x57534e })); flame.position.set(x + 0.7, top + 1.2, z); api.add(flame);
       const L = { x, z, lit: false, flame };
-      L.zone = api.zone({ x, z, y: top, r: 1.3, time: 0.8, color: 0xfacc15, onDone(helpers) {
+      L.zone = api.zone({ x, z, y: top, r: 1.3, time: ISA.journey ? .015 : .8, vRange: ISA.journey ? .52 : 2.5, color: 0xfacc15, onDone(helpers) {
         L.lit = true; flame.material.color.setHex(0xffb347);
+        if(ISA.journey){
+          api.addGlow(flame,0xffd27b,3.5,.93);
+          ISA.city.light(i);
+        }else{
         const light = new T.PointLight(0xffb347, 0.9, 8, 2); light.position.set(x + 0.7, top + 1.4, z); api.add(light);
+        }
         api.task('lamps'); helpers.forEach((p) => api.servant(p, 2)); api.sfx('coin');
-        if (api.taskCount('lamps') === 1) api.toast('🪔 "The people that walked in darkness have seen a great light" (Isaiah 9:2).', 3800);
+        if (!ISA.journey&&api.taskCount('lamps') === 1) api.toast('🪔 "The people that walked in darkness have seen a great light" (Isaiah 9:2).', 3800);
       } });
       ISA.lamps.push(L);
     });
@@ -241,7 +248,7 @@ const LEVEL = {
     });
   },
 
-  update(api, dt) {},
+  update(api, dt) { ISA.city?.tick(dt); },
 
   objective(api) {
     const ps = api.activePlayers();
@@ -250,6 +257,13 @@ const LEVEL = {
     if(ISA.journey&&api.taskDone('scroll'))return ps[0].pos.z> -31?[7,2,-32]:[4,4,-40];
     if (!api.taskDone('vision')) return [ISA.PORCH[0], 4.5, ISA.PORCH[1] + 1];
     if (ps.some((p) => p.holding === ISA.scroll)) {
+      if(ISA.journey){
+        const p=ps.find(p=>p.holding===ISA.scroll);
+        if(p.pos.z>19&&p.pos.x> -6)return [-7.9,2,21];
+        if(p.pos.z>2)return [-4.6,2,.6];
+        if(p.pos.z> -3)return [-9,4,-3];
+        if(p.pos.z> -12)return [-9,4,p.pos.z> -7?-7.6:-13.7];
+      }
       const L = !window.SQJourney&&ISA.lamps.find((l) => !l.lit);
       if (L) return [L.x, 4, L.z];
       return [ISA.SCRIBES[0], 1.5, ISA.SCRIBES[1]];
@@ -289,11 +303,71 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   };
   LEVEL.fieldEvent=(api,when,done)=>{
     if(when!=='vision')return false;
+    ISA.city?.vision();
     ISA.answer=done;
     api.story([{title:'Holy, holy, holy',text:'Isaiah saw the Lord on a high throne. The seraphim called out. The doorposts shook and smoke filled the temple. Isaiah feared he would die because his lips were unclean.',retelling:'Isaiah 6:1–5'},
       {title:'Whom shall I send?',text:'A seraph touched Isaiah’s lips with a live coal from the altar. His guilt was gone. Then the Lord asked whom he should send.',retelling:'Isaiah 6:6–8'}],()=>{ISA.coal.visible=true;});
     return true;
   };
-  LEVEL.playHint=()=>ISA.answer?'Use Action by the glowing coal to answer.':ISA.cast&&ISA.scroll?.delivered?'Take the right steps past the scribes. Read by the lamb.':'';
+  LEVEL.playHint=()=>ISA.answer?'Use Action by the glowing coal to answer.':ISA.cast&&ISA.scroll?.delivered?'Take the right steps past the scribes. Read by the lamb.':
+    ISA.scroll?.holder?'To the scribes · Bonus: land at three lamps. Take the gold roofs to the right.':'';
   Object.assign(LEVEL.finale,{message:'Jump onto a Bible page beyond the lamb.',beacon:[0,2,-48],inZone:p=>Math.hypot(p.pos.x,p.pos.z+48)<5});
+}
+
+
+// The street and lanterns illustrate two prophecies. The lamps are an
+// optional team route. The word reaches the scribes on either path.
+function isaiahCity(api){
+  const T=api.THREE,city=ISA.city={count:0};
+  const windows=[];
+  for(const [x,z,y] of [[-10,-2.5,3],[-10,-15.5,3],[6,-22,1.4]]){
+    const mat=new T.MeshBasicMaterial({color:0x624769});
+    for(const side of [-1,1]){
+      const m=new T.Mesh(new T.BoxGeometry(.52,.69,.07),mat);
+      m.position.set(x+(x<0?1:0)+side*(x<0?1.57:.57),y-.76,z+(x<0?2.53:1.14));api.add(m);
+    }
+    windows.push(mat);
+  }
+  for(const [x,z,h] of [[-4.6,-20,2.88],[-1,-21.4,2.48],[2.6,-20.6,2]]){
+    api.box({x,z,w:2.46,d:2.25,h,color:0xddae5b,house:false,tex:'stone'});
+    api.leaves([[x,z,h]]);
+  }
+  city.light=i=>{
+    windows[i].color.setHex(0xffdf8f);
+    const lamp=ISA.lamps[i];api.puff(lamp.x,lamp.zone.y+1.3,lamp.z,0xffdd79,9);
+    if(++city.count===1)api.narrate('The people that walked in darkness have seen a great light.','Isaiah 9:2');
+    if(city.count===2)api.toast('One more lamp! Look for the gold rooftops.',3000);
+    if(city.count===3){
+      api.teamDiscovery('isaiah-light','Light over the rooftops');
+      api.narrate('Isaiah spoke of a child who would reign on David’s throne. He would be called the Prince of Peace.','Isaiah 9:6–7');
+    }
+  };
+  const listeners=[[-9.6,16,0x8e4775],[-6.9,10,0x28858f],[-10.85,-4,0xa9482a]].map(([x,z,c],i)=>{
+    const m=api.storyPerson(c,0xe8cf9e,.95,{beard:i===1});
+    m.position.set(x,i===2?3:0,z);m.rotation.y=i%2?-1:1;api.add(m);
+    return {x,z,m,turned:0,face:m.rotation.y};
+  });
+  city.vision=()=>{
+    city.shake=1.5;
+    for(const c of ISA.posts)api.puff(c.position.x,3.4,c.position.z,0xe5e7eb,10);
+    api.addGlow(ISA.coal,0xffb842,2.4,.78);
+  };
+  city.tick=dt=>{
+    if(city.shake>0){
+      city.shake=Math.max(0,city.shake-dt);
+      for(const c of ISA.posts)c.rotation.z=Math.sin(city.shake*32)*city.shake*.029;
+    }
+    if(!ISA.scroll.holder||ISA.scroll.delivered)return;
+    const q=ISA.scroll.holder.pos;
+    for(const a of listeners){
+      if(a.turned>=1||(!a.turned&&Math.hypot(q.x-a.x,q.z-a.z)>4.2))continue;
+      if(!a.turned&&!city.spoke){
+        city.spoke=true;
+        api.narrate('Isaiah was sent to speak, even when people turned away. How long? Until the cities lay in ruins.','Isaiah 6:9–13');
+      }
+      a.turned=Math.min(1,a.turned+dt*1.47);
+      a.m.rotation.y=a.face+Math.PI*a.turned;
+      api.posePerson(a.m,{dt,expression:'worry',stride:.23});
+    }
+  };
 }

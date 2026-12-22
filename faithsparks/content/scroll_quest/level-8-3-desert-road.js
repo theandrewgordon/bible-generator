@@ -127,13 +127,39 @@ const LEVEL = {
     const deco = new T.Group();
     [[-deck/2-.1, 0], [deck/2+.1, 0]].forEach(([dx]) => { const wl = new T.Mesh(new T.TorusGeometry(0.55, 0.1, 8, 18), api.mat(0x5b3a1e)); wl.rotation.y = Math.PI / 2; wl.position.set(dx, 0.55, 0); deco.add(wl); });
     [[-0.7, 3.2], [0.7, 3.2]].forEach(([dx, dz]) => { const h = api.animalMesh('horse'); h.position.set(dx, 0, dz); deco.add(h); });
-    const man = DESERT.official = api.person(0x6d28d9, 0xfacc15, 1, { skin: 0x6b3f22, band: true }); man.position.set(0, 1.0, 0.7); man.rotation.y = Math.PI; deco.add(man);
+    const man = DESERT.official = (DESERT.live?api.storyPerson:api.person)(0x6d28d9, 0xfacc15, 1, { skin: 0x6b3f22, band: true }); man.position.set(0, 1.0, 0.7); man.rotation.y = Math.PI; deco.add(man);
     const roll = DESERT.roll = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.6, 8), api.mat(0xf5e6c4)); roll.rotation.z = Math.PI / 2; roll.position.set(0, 1.7, 0.3); deco.add(roll);
+    if(!DESERT.live){
     const shade = new T.Mesh(new T.ConeGeometry(1.3, 0.5, 12), api.mat(0xfacc15)); shade.position.set(0, 3.0, 0.8); deco.add(shade);
     const pole = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 2, 6), api.mat(0x5b3a1e)); pole.position.set(0, 1.9, 0.8); deco.add(pole);
+    }else{
+      const dark=api.texMat(0x704023,'wood'),rim=api.texMat(0xd49f4e,'wood');
+      DESERT.wheels=deco.children.slice(0,2);
+      DESERT.pair=deco.children.filter(h=>h.userData.animal==='horse')
+        .map(h=>({h,legs:h.children.filter(c=>c.name==='leg')}));
+      for(const wheel of DESERT.wheels){
+        for(let j=0;j<4;j++){
+          const spoke=new T.Mesh(new T.BoxGeometry(.062,1.1,.07),rim);
+          spoke.rotation.z=j*Math.PI/4;wheel.add(spoke);
+        }
+        const hub=new T.Mesh(new T.SphereGeometry(.16,8,5),dark);wheel.add(hub);
+      }
+      for(const side of [-1,1]){
+        const rail=new T.Mesh(new T.BoxGeometry(.09,.29,3.54),dark);
+        rail.position.set(side*1.75,.97,0);deco.add(rail);
+        const shaft=new T.Mesh(new T.BoxGeometry(.09,.12,2.23),rim);
+        shaft.position.set(side*1.34,.71,2.66);deco.add(shaft);
+      }
+      const paper=new T.Mesh(new T.BoxGeometry(.8,.51,.033),api.mat(0xfff1ce));
+      paper.position.set(0,1.94,.23);paper.rotation.x=.38;deco.add(paper);DESERT.paper=paper;
+      for(let i=0;i<4;i++){
+        const line=new T.Mesh(new T.BoxGeometry(.46+.062*(i%3),.022,.046),api.mat(0x815028));
+        line.position.set(0,i*.094-.15,0);paper.add(line);
+      }
+    }
     api.add(deco); DESERT.deco = deco;
     const q0 = desertAt(0); deco.position.set(q0[0], 0.2, q0[1]);
-    api.camZone({ minX: -12, maxX: 13, minZ: -6, maxZ: 17, yaw: 0.25, height: 9, back: 13, focus: [0, 1, 0], pull: 0.25 });
+    api.camZone({ minX: -12, maxX: 13, minZ: -6, maxZ: 17, yaw: DESERT.live?-.29:.25, height: 9, back: DESERT.live?10.4:13, focus: [0, 1, 0], pull: DESERT.live?.08:.25 });
 
     // --- palms and rocks along the way ---
     [[-6, 18], [14, 8], [-13, -4], [8, -12], [-12, -20], [-6.2, -36], [6.2, -37], [-5.6, -29.8]].forEach(([x, z], i) => api.tree(x, z, 0.9 + (i % 3) * 0.12, 0x4f8a3a));
@@ -178,10 +204,17 @@ const LEVEL = {
 
   onPlay(api){
     if(!DESERT.live)return;
-    DESERT.cast=api.storyCast([{name:'Philip',robe:0x246b75,scarf:0xf9d786,look:{skin:0xa4633d}}],{
+    DESERT.cast=api.storyCast([
+      {name:'Philip',robe:0x246b75,scarf:0xf9d786,look:{skin:0xa4633d}},
+      {name:'Ethiopian official',robe:0x6d28d9,scarf:0xfacc15,look:{skin:0x6b3f22,band:true,beard:false}}
+    ],{
       allowSwap:true,assign(i,party){
         if(!party.includes(DESERT.lead))DESERT.lead=party[0];
-        return DESERT.lead;
+        if(!i)return DESERT.lead;
+        if(DESERT.phase!=='ride')return null;
+        if(!DESERT.riders.has(DESERT.reader)||!party.includes(DESERT.reader)||DESERT.reader===DESERT.lead)
+          DESERT.reader=party.find(p=>p!==DESERT.lead&&p.standingOn===DESERT.chariot.platform);
+        return DESERT.reader;
       }
     });
   },
@@ -213,14 +246,14 @@ const LEVEL = {
     if (D.phase === 'ride') {
       if(D.live)LEVEL.conversation(api,aboard);
       const nextStop=D.live&&D.line<3?D.len-2:D.len;
-      if (aboard.length) D.s = Math.min(nextStop, D.s + dt * (D.live?(D.boostUntil>api.time?6:3.1):2.4));
+      if (aboard.length||D.live&&D.riders.size) D.s = Math.min(nextStop, D.s + dt * (D.live?(D.boostUntil>api.time?6:3.1):2.4));
       if(window.SQJourney&&aboard.length){
-        if(!D.rolling){D.rolling=true;api.toast('Stay aboard! The chariot stops if everyone jumps off.',3200);}
+        if(!D.rolling){D.rolling=true;api.toast('Leap through the blue ribbons! The chariot waits if everyone gets off.',3200);}
         if(!D.sawWater&&D.len-D.s<9){D.sawWater=true;api.toast('Look, water! The official asked to be baptized.',3800);}
       }
       if (D.s >= D.len) { D.phase = 'there';
         if(D.live){
-          D.official.visible=D.roll.visible=false;
+          D.official.visible=D.roll.visible=D.paper.visible=false;
           api.camZone({minX:-3,maxX:4,minZ:-36,maxZ:-26,focus:[0,.1,-33],height:7,back:9,yaw:.87,pull:.85});
           D.traveler.visible=true;
           D.traveler.position.set(2,api.terrain(2,-32),-32);
@@ -229,7 +262,8 @@ const LEVEL = {
     }
     const q = desertAt(D.s);
     D.deco.position.set(ch.pos.x, 0.2, ch.pos.z);
-    D.deco.rotation.y += ((q[2] - D.deco.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 3);
+    const heading=D.live&&D.phase==='there'?-Math.PI/2:q[2];
+    D.deco.rotation.y += ((heading - D.deco.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 3);
   },
 
   objective(api) {
@@ -278,6 +312,27 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   };
   LEVEL.build=api=>{
     build(api);
+    // A jump from this vehicle should land on the deck even around a
+    // bend. Only take riders who launched from here and are still above it.
+    const T=api.THREE,ch=d.chariot,path=ch.o.path;
+    d.riders=new Set();
+    ch.o.path=t=>{
+      const v=path(t);
+      for(const p of d.riders){
+        if(!p.joined||p.bubble||p.carriedBy||p.onGround||p.standingOn===ch.platform)continue;
+        p.pos.x+=v[0]-ch.pos.x;p.pos.z+=v[2]-ch.pos.z;
+      }
+      return v;
+    };
+    d.ribbons=[];
+    for(let i=0;i<6;i++){
+      const hoop=new T.Group();
+      const ribbon=new T.Mesh(new T.TorusGeometry(1.09,.09,7,24),api.mat(0x20c9ea));
+      const edge=new T.Mesh(new T.TorusGeometry(1.217,.034,5,24),api.mat(0xffe1a7));
+      hoop.add(ribbon,edge);hoop.rotation.x=-Math.PI/2;hoop.visible=false;api.add(hoop);
+      d.ribbons.push({hoop,f:[.113,.261,.422,.59,.751,.91][i]});
+    }
+    api.camZone({minX:-14,maxX:13,minZ:-26,maxZ:-7,yaw:-.19,height:7.9,back:11.8});
     d.traveler=api.storyPerson(0x6d28d9,0xfacc15,1,{skin:0x6b3f22,register:false});
     d.traveler.visible=false;api.add(d.traveler);
     d.philip=api.storyPerson(0x246b75,0xf9d786,1,{beard:true,register:false});
@@ -304,18 +359,65 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   };
   const update=LEVEL.update;
   LEVEL.update=(api,dt)=>{
+    const ch=d.chariot;
+    const team=api.activePlayers();
+    d.riders.forEach(p=>{
+      if(!team.includes(p)||p.carriedBy||p.pos.y<ch.platform.top-.25||p.onGround&&p.standingOn!==ch.platform||
+        Math.abs(p.pos.x-ch.pos.x)>d.radius||Math.abs(p.pos.z-ch.pos.z)>d.radius)d.riders.delete(p);
+    });
+    for(const p of team)if(p.onGround&&p.standingOn===ch.platform)d.riders.add(p);
+    const last=d.s;
     update(api,dt);
+    for(const w of d.wheels)w.rotation.z-=(d.s-last)/.61;
+    // Put the team’s hooves on the road even where the oasis slopes.
+    const turn=d.deco.rotation.y,cs=Math.cos(turn),sn=Math.sin(turn);
+    for(const {h,legs} of d.pair){
+      const {x,z}=h.position;
+      const floor=api.terrain(ch.pos.x+x*cs+z*sn,ch.pos.z+z*cs-x*sn);
+      const stride=d.s>last&&!api.settings.gentle?.45:0;
+      h.position.y=Math.max(-.42,floor-.16)+Math.abs(Math.sin(d.s*2.6))*.086*stride;
+      for(const leg of legs)leg.rotation.x=stride*Math.sin(d.s*2.6+leg.userData.phase);
+    }
+    if(d.phase==='ride'&&d.started!==undefined){
+      d.official.visible=!d.cast?.actors[1].player;
+      if(d.reader&&d.cast?.actors[1].player&&d.reader.standingOn===ch.platform){
+        d.paper.position.y=1.24;d.roll.position.y=1.12;
+      }else{d.paper.position.y=1.94;d.roll.position.y=1.7;}
+      api.posePerson(d.official,{dt,expression:'listen',headPitch:.2,grip:[[.35,.97,.42],[-.35,.97,.42]]});
+      const span=d.len-d.started;
+      for(const b of d.ribbons){
+        const ahead=d.started+span*b.f-d.s;
+        b.hoop.visible=!b.hit&&ahead<15&&ahead>-2.5;
+        if(!b.hoop.visible)continue;
+        const at=desertAt(d.started+span*b.f);
+        b.hoop.position.set(at[0],3.92,at[1]);
+        const open=Math.abs(ahead)<2.4;
+        b.hoop.children[0].material=api.mat(open?0xffc433:0x20c9ea);
+        if(!open||!team.some(p=>d.riders.has(p)&&!p.onGround&&p.pos.y>ch.platform.top+.79))continue;
+        b.hit=true;b.hoop.visible=false;
+        api.puff(at[0],3.92,at[1],0xffdf7a,9);
+        const n=d.ribbons.filter(v=>v.hit).length;api.bell(n-1);
+        if(n===6)api.teamDiscovery('carriage','Six desert ribbons');
+      }
+    }
     if(d.phase!=='there')return;
-    d.stopped??=api.time;
+    if(d.stopped===undefined){d.stopped=api.time;d.ribbons.forEach(b=>b.hoop.visible=false);}
     const t=api.time-d.stopped,k=Math.min(1,t/2.4);
     d.philip.visible=true;
-    for(const [m,x] of [[d.traveler,2],[d.philip,.9]]){
-      const z=-30.6-k*3.7;
+    for(const [m,start] of [[d.traveler,2],[d.philip,.9]]){
+      const z=-30.6-k*3.7,x=start-1.41*k;
       m.position.set(x,api.terrain(x,z),z);
-      m.rotation.y=k<1?Math.PI:(x===2?-1:1)*Math.PI/2;
+      m.rotation.y=k<1?Math.PI:(m===d.traveler?-1:1)*Math.PI/2;
       api.posePerson(m,{dt,stride:k<1?.8:0,expression:'listen'});
     }
   };
+  LEVEL.readingShot=(api,page)=>page.ref==='Acts 8:36–37'||page.title==='He believed'?[.04,.19,-34.3,4.26,.31,-2.97]:null;
+  LEVEL.animateReading=(api,page,t)=>{
+    if(page.ref!=='Acts 8:36–37'&&page.title!=='He believed')return;
+    const speaking=page.title!=='He believed';
+    api.readingPose(d.traveler,{expression:'listen',talking:speaking,turn:.12,headPitch:speaking?0:.2});
+    api.readingPose(d.philip,{expression:'listen',grip:speaking?null:[[-.42,.91,.55],[.39,1.05,.59]]});
+  };
   LEVEL.playHint=()=>d.phase==='there'?'Jump onto the Bible on the left bank.':d.phase!=='ride'?'Jump onto the chariot.':
-    d.line<3&&SQ.state.time>=d.next?'Action · '+lines[d.line][0]+' for a faster ride':'Stay aboard to ride to the water.';
+    d.line<3&&SQ.state.time>=d.next?'Action · '+lines[d.line][0]+' for a faster ride':'Jump under a blue ribbon as it turns gold.';
 }

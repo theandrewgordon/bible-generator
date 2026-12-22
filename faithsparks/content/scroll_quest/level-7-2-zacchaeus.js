@@ -36,7 +36,7 @@ const LEVEL = {
   leafShape: 'round',
   spawn: [0, 42],
   bounds: { minX: -18, maxX: 18, minZ: -44, maxZ: 45 },
-  approach: ['stones', 'log', 'crumbles'],   // the way in (engine): a stretch before the level's own start
+  approach: ['stones', 'log', 'crumbles'],   // The original route is retained for the standalone excursion.
   startMessage: 'The streets of Jericho are packed! Find a way to see who is coming.',
 
   intro: [
@@ -220,6 +220,18 @@ const LEVEL = {
 
   _visit(api){
     const z=ZAC,T=api.THREE;
+    // Move with the crowd or skim over their heads on market stalls.
+    z.roofs=[[3.2,36,1],[5.6,32.3,1.84],[4,28.5,2.65],[6.4,24.4,3.1],[4.55,20.3,2.42],[6.6,16,1.5]].map(([x,street,h],i)=>{
+      const roof=api.box({x,z:street,w:3.2,d:3.1,h:.28,y:h-.28,house:false,tex:'cloth',color:i%2?0x288886:0xc86d31});
+      const ledge=new T.Mesh(new T.BoxGeometry(3.23,.1,.5),api.texMat(0xffdf9e,'cloth'));
+      ledge.position.set(x,h-.08,street+1.56);api.add(ledge);
+      for(const side of [-1,1]){
+        const post=new T.Mesh(new T.CylinderGeometry(.075,.12,h,7),api.mat(0x733f24));
+        post.position.set(x+1.39*side,h*.5,street-1.32);api.add(post);
+      }
+      api.leaves([[x,street,h+.89]]);
+      return {x,z:street,h,roof};
+    });
     const guest=api.storyPerson(0xfff4db,0x853d32,1.08,{register:false,beard:true,skin:0xab6c46,hair:0x402418});
     guest.position.set(3.6,api.terrain(3.6,6),6);guest.rotation.y=1.95;api.add(guest);
     const circle=new T.Mesh(new T.RingGeometry(1.35,1.52,32),api.mat(0xffda65));
@@ -234,6 +246,13 @@ const LEVEL = {
     v.tick=dt=>{
       const party=api.activePlayers();
       if(!party.length||z.promised)return;
+      if(!z.climbed){
+        if(party.some(p=>p.pos.z>34))z.hint='Run ahead of the crowd or jump the striped stalls.';
+        for(const r of z.roofs)if(!r.passed&&party.some(p=>p.onGround&&Math.abs(p.pos.y-r.h)<.1&&Math.hypot(p.pos.x-r.x,p.pos.z-r.z)<1.98)){
+          r.passed=true;
+          if(z.roofs.every(s=>s.passed))api.teamDiscovery('jericho-awnings','Six market awnings');
+        }
+      }
       if(v.called||party.some(p=>p.pos.y>=3&&Math.hypot(p.pos.x-z.TREE[0],p.pos.z-z.TREE[1])<7))v.seen=true;
       v.view=v.seen?Math.min(1,v.view+dt*1.5):0;
       v.onlookers.forEach((m,i)=>{
@@ -254,7 +273,7 @@ const LEVEL = {
         });
       }
       if(!v.called){
-        z.hint='P'+(z.lead.slot+1) +(v.seen?' · There’s Jesus! Reach the green circle above.':' plays Zacchaeus · Climb the pale branches or try the crumbling shortcut.');
+        if(!party.some(p=>p.pos.z>34))z.hint='P'+(z.lead.slot+1) +(v.seen?' · There’s Jesus! Reach the green circle above.':' plays Zacchaeus · Climb the pale branches or try the crumbling shortcut.');
         guest.rotation.y=v.seen?Math.atan2(z.TREE[0]-guest.position.x,z.TREE[1]-guest.position.z):1.95;
         api.posePerson(guest,{dt,headPitch:v.seen?-.52:0});return;
       }
@@ -454,25 +473,84 @@ const LEVEL = {
 // A playable example of fourfold repayment. Luke gives no amount or
 // number of people. The gold steps are our illustration of the promise.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  delete LEVEL.approach;
   const update=LEVEL.update,target=LEVEL.objective;
   LEVEL.fieldEvent=(api,when,done)=>{
     if(when!=='prepare')return false;
     const T=api.THREE;
     ZAC.repay=done;
-    ZAC.gold=[[-3.5,-26,.65],[-1.5,-23,1.45],[2,-23,1.45],[4,-26,.65]].map(([x,z,y])=>{
+    // Six rolls of cloth are a game example. Two siblings can split the
+    // work. A wrong answer gives a hint and never undoes another child's move.
+    const z=ZAC;
+    z.shared=0;
+    z.parcels=Array.from({length:6},(_,i)=>{
+      const roll=new T.Group();
+      const bolt=new T.Mesh(new T.CylinderGeometry(.28,.28,.82,10),api.texMat(i%2?0xac3729:0x23798b,'cloth'));
+      const tie=new T.Mesh(new T.CylinderGeometry(.29,.29,.12,10),api.mat(0xfbc766));
+      roll.add(bolt,tie);roll.rotation.z=1.57;api.add(roll);
+      roll.position.set(2.9+i%3,.44+Math.floor(i/3)*.56,-30.5);
+      return roll;
+    });
+    z.choice=[[3.4,-27.4,1],[6.7,-29.5,4],[7.1,-25.9,2]].map(([x,street,value])=>{
+      api.box({x,z:street,w:2.55,d:2.55,h:.74,y:0,color:0x247d93,tex:'wood',house:false});
+      const label=api.worldSign(['+'+value],1.7,true);
+      if(label){label.position.set(x,2.18,street-.8);api.add(label);}
+      const pips=[];
+      for(let i=0;i<value;i++){
+        const pip=new T.Mesh(new T.CylinderGeometry(.2,.2,.06,10),api.mat(0xffe395));
+        pip.position.set(x+(i-(value-1)/2)*.53,.76,street+.59);api.add(pip);pips.push(pip);
+      }
+      return {x,z:street,value,label,pips};
+    });
+    z.hint='Share half of six rolls · Jump on the blue crates';
+    z.gold=[[4,-22,.74],[.3,-19.2,1.6],[-2.5,-22.4,2.15],[-3.2,-26.6,1.1]].map(([x,z,y])=>{
       const tile=api.box({x,z,y:0,w:2.5,d:2.5,h:y,color:0xa46a31,tex:'wood',house:false});
       const coin=new T.Mesh(new T.CylinderGeometry(.65,.65,.16,24),api.mat(0xffc547));
-      coin.position.set(x,y+.75,z);coin.rotation.x=Math.PI/2;api.add(coin);
+      coin.visible=false;coin.position.set(x,y+.75,z);coin.rotation.x=Math.PI/2;api.add(coin);
       return {x,z,y,coin,tile};
     });
     api.story([{title:'A surprising guest',text:'The crowd complained that Jesus had gone to stay with a sinner. Zacchaeus promised half his goods to the poor and four times what he had cheated anyone out of.',retelling:'Luke 19:6–8'}],
-      ()=>api.toast('Just for our game · If he took one coin, how many would he return? Jump onto the gold steps!',4500));
+      ()=>api.toast('Just for our game · Jump on blue crates to share half of six rolls of cloth.',4500));
     return true;
   };
   LEVEL.update=(api,dt)=>{
     update(api,dt);
-    if(!ZAC.repay)return;
+    const r=ZAC;
+    for(const m of r.flying||[]){
+      const t=Math.min(1,(api.time-m.start)/.76);
+      m.coin.position.lerpVectors(m.from,m.to,t);
+      m.coin.position.y+=3*Math.sin(Math.PI*t);
+      m.coin.rotation.y=t*4;
+      if(t===1)m.coin.rotation.x=0;
+    }
+    if(!r.repay)return;
     const team=api.activePlayers();
+    if(r.shared<3){
+      for(const b of r.choice){
+        const here=team.some(p=>p.onGround&&Math.abs(p.pos.y-.74)<.09&&Math.abs(p.pos.x-b.x)<1.48&&Math.abs(p.pos.z-b.z)<1.48);
+        const landing=here&&!b.was;b.was=here;
+        if(!landing||b.used)continue;
+        if(r.shared+b.value>3){
+          api.toast('That would be more than half. Leave three rolls at home.',2500);continue;
+        }
+        b.used=true;if(b.label)b.label.visible=false;
+        b.pips.forEach(m=>m.material=api.mat(0x72f1a1));
+        for(let j=0;j<b.value;j++){
+          const parcel=r.parcels[r.shared];
+          parcel.position.set(9.85,.36+r.shared*.53,-26.8);r.shared++;
+        }
+        api.sfx('chime');
+        if(r.shared===3){
+          for(const c of r.choice)if(c.label)c.label.visible=false;
+          for(const coin of r.gold)coin.coin.visible=true;
+          r.flying=[];
+          api.narrate('Three for the poor, three left. Now imagine one coin taken unfairly. Return four to the neighbor on the west side.','Luke 19:8 · Game example');
+          break;
+        }
+      }
+      r.hint=r.shared===3?'Now jump the four gold crates':'Blue crates · Half of six · '+r.shared+' shared, '+(6-r.shared)+' left';
+      return;
+    }
     for(const b of ZAC.gold){
       if(!b.coin.visible)continue;
       b.coin.rotation.z+=dt*2;
@@ -480,6 +558,9 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
       const p=team.find(q=>q.onGround&&!q.bubble&&Math.abs(q.pos.y-b.y)<.1&&Math.abs(q.pos.x-b.x)<1.5&&Math.abs(q.pos.z-b.z)<1.5);
       if(!p)continue;
       b.coin.visible=false;
+      const coin=b.coin.clone();coin.visible=true;api.add(coin);
+      const spot=r.flying.length;
+      r.flying.push({coin,start:api.time,from:b.coin.position.clone(),to:new api.THREE.Vector3(-9.8,.29+spot*.18,-25.4)});
       api.sfx('coin');api.puff(b.x,b.y+.8,b.z,0xffcf51,12);
       api.servant(p,2,'for showing what fourfold means!');
     }
@@ -493,6 +574,10 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   };
   LEVEL.objective=api=>{
     if(!ZAC.repay)return target(api);
+    if(ZAC.shared<3){
+      const c=ZAC.choice.find(b=>!b.used&&ZAC.shared+b.value<=3);
+      return [c.x,1.8,c.z];
+    }
     const b=ZAC.gold.find(b=>b.coin.visible);
     return b?[b.x,b.y+1,b.z]:null;
   };

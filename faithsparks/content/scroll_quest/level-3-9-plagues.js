@@ -307,6 +307,8 @@ const LEVEL = {
 };
 
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  // Room to land after the last lamp before deliberately jumping to finish.
+  LEVEL.bounds.minZ=-50;
   LEVEL.startMessage='Hop past the frogs as Moses and Aaron. Action at Pharaoh’s gold ring.';
   LEVEL.tasks[1].label='Shelter cattle before the hail';
   LEVEL.tasks[2].label='Weather the storm and reach Goshen';
@@ -327,14 +329,59 @@ function plagueRoad(api){
   at(1,...exit,'Moses prays about the frogs',()=>{
     p.ring.visible=false;r.phase=2;LEVEL._palace(api);
   });
+  // Exodus 9:20. Let the warning change what people do on screen.
+  // Shepherd calls stay available. Anyone can alert the workers, who
+  // gather their own pairs. The hail only starts after the animals are in.
+  r.crews=[[-8,-9,[1,3]],[6,-11,[0,2]]].map(([x,z,ids],i)=>{
+    const adult=api.storyPerson(i?0x763352:0x1e595c,0xffebbf,1,{register:false,beard:true});
+    adult.position.set(x,api.terrain(x,z),z);adult.visible=false;api.add(adult);
+    const worker={adult,x,z,pair:ids.map(j=>p.cows[j])};
+    const flag=new T.Group(),k=new T.Mesh(new T.BoxGeometry(.82,.66,.08),api.mat(0xffce5b));
+    k.position.set(.42,2.66,0);flag.add(k);
+    const pole=new T.Mesh(new T.CylinderGeometry(.056,.061,3,7),api.mat(0x583c28));pole.position.y=1.5;flag.add(pole);
+    flag.position.set(x-.92,0,z);flag.visible=false;api.add(flag);worker.flag=flag;
+    api.interact({x,z,y:api.terrain(x,z),vRange:1.82,r:2.87,priority:25,label:'Warn the worker about hail',
+      available:()=>r.phase===3&&!worker.sent&&worker.pair.some(c=>c.state==='idle'),
+      use(q){
+        worker.sent=true;api.sfx('call');
+        worker.flag.visible=false;
+        for(const [j,cow] of worker.pair.entries()){
+          if(cow.state!=='idle')continue;
+          cow.state='follow';cow.leader=q;cow.joyT=api.time;
+          cow.guidePair=()=>[adult.position.x+(j?.85:-.85),adult.position.z+.18];
+        }
+        api.toast('We’ll bring our cattle in! Get under a roof.',1900);
+      }});
+    return worker;
+  });
+  const bringIn=dt=>{
+    for(const [i,w] of r.crews.entries()){
+      const a=w.adult;
+      if(!a.visible)continue;
+      if(w.sent||r.phase>=4||w.pair.every(c=>c.state!=='idle')){
+        w.flag.visible=false;
+        const x=-12+(i?1.4:-1.4),z=-17.7,dx=x-a.position.x,dz=z-a.position.z;
+        const d=Math.hypot(dx,dz),u=Math.min(1,dt*5.4/Math.max(.1,d));
+        a.position.x+=dx*u;a.position.z+=dz*u;a.position.y=api.terrain(a.position.x,a.position.z);
+        a.rotation.y=d>.2?Math.atan2(dx,dz):0;
+        api.posePerson(a,{dt,stride:Math.min(1,d),expression:'worry'});
+        for(const cow of w.pair)if(cow.guidePair&&cow.state!=='delivered'&&cow.state!=='parked'){
+          if(!cow.leader?.joined||cow.leader.bubble) cow.leader=api.activePlayers()[0]||cow.leader;
+          if(cow.leader?.joined) cow.state='follow';
+        }
+      }else api.posePerson(a,{dt,expression:'listen',cheer:true});
+    }
+  };
   r.warn=()=>{
+    for(const w of r.crews)w.adult.visible=w.flag.visible=true;
     r.phase=3;r.target=null;
     api.checkpoint({x:-9,z:5,label:'West of the palace'});
     for(const c of p.cows)c.state='idle';
-    r.hint='Shepherd, call the cattle. Guide them into the west barn.';
+    r.hint='Warn the workers by the flags or call cattle as Shepherd.';
     api.narrate('Lice, flies, death among livestock and boils came. Still Pharaoh refused. God warned of hail. Those who feared his word brought servants and animals inside.','Exodus 8:16–9:21');
   };
   r.storm=()=>{
+    if(r.crews.every(w=>w.sent))api.teamDiscovery('field-warning','Shelter before the hail');
     p.hail.on=true;api.rain(true);api.sfx('roar');
     api.checkpoint({x:-11,z:-17,y:0,label:'Shelter'});
     next(4,...shelter,'Run between roofs. Action under the far right shelter.','The LORD sent thunder and hail. It struck people, animals and crops left outside. There was no hail in Goshen.','Exodus 9:22–26');
@@ -391,12 +438,20 @@ function plagueRoad(api){
     r.phase=8;r.target=null;p.ring.visible=false;p.cast.end();p.cast=null;
     bar.scale.x=.05;
     api.checkpoint({x:-9,z:5,label:'Lamp road'});
-    r.hint='Left around the palace. Follow the lamps to Goshen.';
+    r.hint='Follow the lamps. Try the high path on the right or walk under the lights.';
     api.narrate('Moses refused to leave even one hoof behind. Pharaoh threatened to kill him if he returned. Moses said he would never see Pharaoh’s face again.','Exodus 10:24–29');
   });
+  const broken=[[5.52,-24.97,.72],[7.9,-27.3,1.58],[5.3,-29.6,1.15],[7.7,-32,1.86],[5.32,-34.5,1.25],[3,-37.5,.86]];
+  r.road=broken.map(([x,z,y])=>api.box({x,z,y:-.3,h:y+.3,w:2.66,d:2.47,color:0x906441,tex:'wood',house:false,hidden:true}));
   r.tick=dt=>{
+    if(r.phase>=3&&r.phase<=5)bringIn(dt);
+    if(r.phase===8&&!r.lit){
+      r.lit=true;
+      for(const deck of r.road)deck.show(true);
+      api.leaves(broken.map(([x,z,y])=>[x,z,y+1]));
+    }
     if(r.phase===3){
-      r.hint=p.cows.some(c=>c.state==='idle')?'Shepherd, call the cattle. Go around the palace on the left.':'Lead the cattle under the large west roof.';
+      r.hint=p.cows.some(c=>c.state==='idle')?'Warn the workers by the flags or call cattle as Shepherd.':'Get under a roof before the hail.';
     }
     if(r.phase===6.5){
       r.wind+=dt;

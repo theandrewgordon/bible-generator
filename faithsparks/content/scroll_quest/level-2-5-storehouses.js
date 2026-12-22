@@ -287,6 +287,7 @@ const LEVEL = {
     if(STORE.open&&STORE.court.sent<2)return 'Jump onto each side platform. Action to lower a sack.';
     if(STORE.open)return 'Meet the buyer in purple. Use Action.';
     if(STORE.famine)return 'Use Action at the blue door.';
+    if(STORE.court.measure.hint)return STORE.court.measure.hint;
     const carrier=STORE.sacks[0].holder;
     if(!carrier)return 'Pick up the blue sack beside the field.';
     if(carrier.pos.z>10)return 'Jump the grain floats or take the left bridge.';
@@ -308,7 +309,7 @@ const LEVEL = {
       STORE.famine = true;
       if(STORE.live){
         const arrive=()=>{
-          STORE.ready=true;STORE.wheat.visible=false;
+          STORE.ready=true;STORE.wheat.visible=false;STORE.court.measure.arrival=0;
           STORE.travellers.forEach(t=>t.visible=true);
           api.narrate('Seven years of plenty ended. Famine came, just as God had shown Joseph. Pharaoh sent the hungry people to Joseph.','Genesis 41:53–55');
         };
@@ -496,7 +497,9 @@ function storeCourt(api,ring,collar,sackMesh){
       available:()=>STORE.open&&!w.used,use(){w.used=true;api.sfx('door');}});
   }
   api.scenery(deco);
+  c.measure=storeMeasure(api,sackMesh);
   c.tick=dt=>{
+    c.measure.tick(dt);
     if(!c.sealed)api.posePerson(king,{dt,expression:'worry',talking:c.heard});
     for(const w of c.winches){
       if(!STORE.open||w.done)continue;
@@ -512,4 +515,72 @@ function storeCourt(api,ring,collar,sackMesh){
     }
   };
   return c;
+}
+
+
+// A fifth of the harvest, shown with real sacks. Either player can
+// weigh a share. Missing the puzzle still leaves the ferry and bridge.
+function storeMeasure(api,sackMesh){
+  const T=api.THREE,m={choices:[],hint:''},samples=[];
+  for(let i=0;i<5;i++){
+    const s=sackMesh(0xc48224,false,'ball');
+    s.position.set(-2.6+1.3*i,.62,-2.1);api.add(s);samples.push(s);
+  }
+  const deck=api.box({x:5.2,z:-8,w:3.6,d:6.63,h:.37,y:.01,color:0xb8814b,tex:'wood',house:false,hidden:true});
+  for(const [x,n] of [[-4.4,3],[0,1],[4.4,2]]){
+    const platform=api.box({x,z:1.36,w:3.2,d:2.5,h:1.04,y:-.1,color:0x996747,tex:'wood',house:false}).platform;
+    const gold=new T.MeshBasicMaterial({color:0xffde87});
+    for(let i=0;i<n;i++){
+      const dot=new T.Mesh(new T.CircleGeometry(.35,16),gold);
+      dot.rotation.x=-Math.PI/2;dot.position.set(x+(i-(n-1)/2)*.87,.97,1.36);api.add(dot);
+    }
+    m.choices.push({n,platform,gold});
+  }
+  const sheaves=new T.InstancedMesh(new T.CylinderGeometry(.045,.07,.93,5),api.mat(0xb99456),180);
+  const matrix=new T.Object3D();
+  for(let i=0;i<180;i++){
+    const x=-18+(i%30)*1.2,z= -18.6+Math.floor(i/30)*1.17;
+    matrix.position.set(x,api.terrain(x,z)+.56,z);matrix.rotation.z=.18*Math.sin(i);matrix.updateMatrix();
+    sheaves.setMatrixAt(i,matrix.matrix);
+  }
+  api.add(sheaves);
+  const f=STORE.travellers.map((a,i)=>({actor:a,pos:a.position.clone(),start:[-12,2,11][i]}));
+  m.tick=dt=>{
+    if(m.arrival!==undefined&&m.arrival<1){
+      m.arrival=Math.min(1,m.arrival+dt*.48);
+      const u=m.arrival;
+      sheaves.scale.y=1-u*.9;sheaves.visible=u<1;
+      for(const {actor,pos,start} of f){
+        if(STORE.sold)break;
+        const t=1-(1-u)**2;
+        actor.position.set(start+(pos.x-start)*t,pos.y+Math.abs(Math.sin(u*Math.PI*5))*(1-u)*.17,-11.9+(pos.z+11.9)*t);
+      }
+    }
+    if(m.solved){
+      m.rise=Math.min(1,m.rise+dt*1.4);
+      const a=samples[2];
+      a.position.x=5.2*m.rise;a.position.z=-2.1-m.rise*2.25;
+      a.position.y=.62+Math.sin(m.rise*Math.PI)*1.35;
+    }
+    const team=api.activePlayers();
+    if(!m.solved&&!STORE.famine&&STORE.sacks[0].holder)for(const tile of m.choices){
+      const p=team.find(p=>p.onGround&&!p.carriedBy&&p.standingOn===tile.platform);
+      if(!p||tile.tried)continue;
+      tile.tried=true;
+      if(tile.n!==1){
+        tile.gold.color.setHex(0xea8350);
+        api.toast('Five equal shares. Which tile shows one share?',2500);
+      }else{
+        tile.gold.color.setHex(0x68ffbc);
+        deck.show(true);m.solved=true;m.rise=0;api.sfx('build');
+        api.teamDiscovery('one-share','One sack in five');
+        api.toast('One of five! The grain bridge is open on the right.',2400);
+        break;
+      }
+    }
+    const hint=team.some(p=>p.pos.z<7&&p.pos.z> -5)&&STORE.sacks[0].holder?
+      (m.solved?'Follow the sack across the new bridge.':'Save a fifth of five sacks. Jump on the dots.'):'';
+    if(m.hint!==hint){m.hint=hint;api.refreshHUD();}
+  };
+  return m;
 }

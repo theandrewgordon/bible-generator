@@ -384,12 +384,12 @@ function babelScaffoldArt(api,route){
 if(window.SQJourney&&!LEVEL.excursion){
   LEVEL.liveOpening=true;
   LEVEL.startMessage='Shinar · One language, one city. Jump along the drying bricks.';
-  LEVEL.introStory=[{title:'One language',text:'People settled in Shinar and baked bricks for a city and tower.',ref:'Genesis 11:1–4'}];
+  LEVEL.introStory=[{title:'One language',text:'And the whole earth was of one language, and of one speech.',ref:'Genesis 11:1'}];
   LEVEL.tasks[1].label='Match two family signs and leave the city';
   LEVEL.onPlay=api=>api.narrate('Everyone spoke the same language. On the plain of Shinar they baked bricks and used bitumen for mortar.','Genesis 11:1–3');
 }
 function babelRoads(api,route){
-  const T=api.THREE,group=new T.Group(),road={count:0,docks:[],active:false};
+  const T=api.THREE,group=new T.Group(),road={count:0,docks:[],active:false,extra:0};
   const paint=[0x166677,0x953947],cream=0xffe7a0;
   const cube=new T.BoxGeometry(1,1,1);
   const box=(x,y,z,w,h,d,c)=>{
@@ -409,13 +409,20 @@ function babelRoads(api,route){
     // A missed turn is a recoverable landing. Both signs are real platforms.
     api.box({x:-x,z,w:4.6,d:4.6,y:y-.3,h:.3,color:0xd4b889,tex:'stone',house:false});
     for(const dx of [-1.9,1.9])box(-x+dx,y/2,z,.25,y,.25,0x704323);
-    const flags=[sign(x,y+.095,z,k,true),sign(-x,y+.095,z,1-k,true),sign(-1.45,y+3.95,z+4,k,false)];
+    const flags=[sign(x,y+.095,z,k,true),sign(-x,y+.095,z,1-k,true),sign(-1.78,y+4.18,z+4,k,false)];
     const traveler=api.storyPerson(paint[k],cream,.95,{register:false});
     traveler.position.set(-1.45,y+1,z+4);api.add(traveler);
     flags.forEach(m=>{m.visible=false;api.add(m);});traveler.visible=false;
     const path=[[-1.45,y+1,z+4],...route.slice(i).map(([px,pz,py])=>[px+(k?1:-1),py,pz])];
     path.push([k?2:-2,0,-33]);
-    return {x,z,y,flags,traveler,dock,path};
+    // An optional second traveler speaks a different language. Either
+    // sibling can signal from the other tile. A single player can do both.
+    const friend=api.storyPerson(paint[1-k],cream,.82,{register:false,beard:false});
+    friend.visible=false;api.add(friend);
+    const marker=sign(1.78,y+3.9,z+4,1-k,false);
+    marker.scale.setScalar(.58);marker.visible=false;api.add(marker);
+    const cross=api.box({x:0,z,w:1.54,d:2.6,y:y-.27,h:.27,color:0xd69d48,tex:'wood',hidden:true,house:false});
+    return {x,z,y,flags,traveler,dock,path,friend,marker,cross};
   });
   api.scenery(group);
   const families=[];
@@ -426,6 +433,8 @@ function babelRoads(api,route){
   const reveal=k=>{
     const turn=turns[k];turn.dock.done=true;
     turn.flags.forEach(m=>m.visible=true);turn.traveler.visible=true;
+    turn.friend.position.set(1.5,turn.y+1,turn.z+4);
+    turn.marker.visible=turn.friend.visible=true;
     SQ.state.objectiveTimer=0;api.refreshHUD();
   };
   road.start=()=>{
@@ -444,12 +453,24 @@ function babelRoads(api,route){
     const lift=BABEL.lifts[3+road.count];
     if(ps.some(p=>babelRide(lift,p)))return 'At the top, step left onto the landing.';
     if(down(ps))return 'Ride the teal lift beside the marked landing.';
-    return road.count?'Jump onto the red circle · 1/2':'Match the family sign · Jump onto the blue diamond.';
+    if(t.sent!==undefined)return road.count?'Cross to the red circle!':'Cross to the blue diamond!';
+    return road.count?'Red circle · Both signs for a bonus':'Blue diamond · Both signs for a bonus';
   };
   road.update=(ps,dt)=>{
     if(!road.active)return;
     // Each guide follows the actual turns, then joins a family leaving town.
     for(const [i,turn] of turns.entries()){
+      if(turn.sent!==undefined){
+        turn.sent+=dt;
+        const u=Math.min(1,turn.sent/.74);
+        const a=turn.friend;
+        a.position.set(1.5+(-turn.x-1.5)*u,turn.y+1-u+1.75*Math.sin(u*Math.PI),turn.z+4-4*u);
+        a.rotation.y=u<1?Math.atan2(-turn.x-1.5,-4):Math.sign(turn.x)*1.5;
+        api.posePerson(a,{dt,stride:u<1?.7:0,cheer:u===1});
+        if(u===1&&!turn.across){
+          turn.across=true;turn.cross.show(true);api.sfx('build');api.puff(0,turn.y,turn.z,cream,7);
+        }
+      }
       if(turn.departed===undefined)continue;
       turn.departed+=dt;
       const step=turn.departed/.63,j=Math.floor(step),u=step-j,actor=turn.traveler;
@@ -469,7 +490,22 @@ function babelRoads(api,route){
       api.posePerson(t.traveler,{dt,expression:'listen',turn:Math.sign(t.x)*.42});
       const landed=ps.find(p=>p.onGround&&!p.carriedBy&&Math.abs(p.pos.y-t.y)<.23&&
         Math.abs(p.pos.x-t.x)<2.31&&Math.abs(p.pos.z-t.z)<2.31);
+      if(t.sent===undefined){
+        api.posePerson(t.friend,{dt,turn:-Math.sign(t.x)*.42,expression:'listen'});
+        const signal=ps.find(p=>p.onGround&&!p.carriedBy&&Math.abs(p.pos.y-t.y)<.23&&
+          Math.abs(p.pos.x+t.x)<2.31&&Math.abs(p.pos.z-t.z)<2.31);
+        if(signal){
+          t.marker.visible=false;t.flags[1].visible=false;t.sent=0;road.extra++;
+          t.flags[2].scale.setScalar(.49);t.flags[2].position.x-=1.2;
+          api.servant(signal,3);api.bell(4);api.puff(-t.x,t.y,t.z,cream,10);
+          if(road.extra===2)api.teamDiscovery('both-signs','Friends across the gap');
+          api.toast(road.extra===2?'Both helpers found a way!':'The other traveler is laying a plank!',1900);
+          api.refreshHUD();
+        }
+      }
       if(!landed)return;
+      t.marker.visible=false;
+      if(t.sent===undefined)t.friend.visible=false;
       api.bell(road.count+1);api.puff(t.x,t.y+.3,t.z,cream,12);
       t.flags.forEach(m=>m.visible=false);t.departed=0;
       if(++road.count===1){

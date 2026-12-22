@@ -149,11 +149,14 @@ const LEVEL = {
     const cover = new T.Mesh(new T.BoxGeometry(6.6, 0.3, 12.6), api.texMat(0x7f1d1d, 'cloth')); cover.position.set(tx, 3.55, tz); cover.visible = false; api.add(cover); TAB.cover = cover;
     const doorHang = new T.Mesh(new T.PlaneGeometry(5.8, 3.2), api.mat(0x6d28d9)); doorHang.position.set(tx, 1.6, tz + 6.03); api.add(doorHang);
     const raised = (i, helpers) => {
+      if(TAB.boards[i].visible)return;
       TAB.boards[i].visible = true;
+      TAB.frame?.raise(i);
       api.task('raise'); helpers.forEach((p) => api.servant(p, 5, 'for helping build!')); api.sfx('build');
       api.puff(TAB.boards[i].position.x, 3, TAB.boards[i].position.z, 0xfde047, 14);
       if (api.taskDone('raise')) TAB.cover.visible = true;
     };
+    if(TAB.live)TAB.frame=joinScaffolds(api,tx,tz);
     // 1. left: a spring up to the scaffold
     const sp = api.spring({ x: -6.5, z: -9.6 });
     const topL = sp.platform.top + 4.0;
@@ -228,7 +231,7 @@ const LEVEL = {
   },
 
   update(api, dt) {
-    if(TAB.live)TAB.loom.tick(dt);
+    if(TAB.live){TAB.loom.tick(dt);TAB.frame.tick(dt);}
     if (!TAB.live && !TAB.saidGifts && api.taskDone('gifts')) {
       TAB.saidGifts = true;
       api.toast('🎁 "The people bring much more than enough" (Exodus 36:5)! Now help raise the gold boards of the tent.', 4500);
@@ -293,6 +296,52 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   LEVEL.tasks.splice(1,0,{id:'weave',icon:'🧵',label:'Jump on all three loom pedals',total:3,lockedUntil:'gifts'});
   Object.assign(LEVEL.tasks[2],{label:'Use Action on each high scaffold',lockedUntil:'weave'});
 }
+// The rear boards open a high route back to the east hoist. Children
+// still learning to jump can always use the original lift under it.
+function joinScaffolds(api,tx,tz){
+  const planks=[[3.06,-19.51,3.74],[5.97,-18.9,4.5],[4.75,-15.7,5.17],[7.38,-14.62,4.36]];
+  const walk=planks.map(([x,z,top])=>api.box({x,z,y:top-.33,h:.33,w:2.48,d:2.22,tex:'wood',color:0xb98455,house:false,hidden:true}));
+  const rising=[0,0,0],used=new Set();
+  let rolled=0;
+  const cast=api.THREE;
+  // The gold seams rise with their boards. The cover unrolls only after
+  // the third wall, and the cloud still follows the reading at the gate.
+  for(const [i,b] of TAB.boards.entries()){
+    for(const u of [-.375,-.125,.125,.375]){
+      const stud=new cast.Mesh(new cast.BoxGeometry(i===2?.09:.16,3.26,i===2?.16:.09),api.mat(0xab7422));
+      stud.position.set(i===2?5.9*u:0,0,i===2?0:11.8*u);b.add(stud);
+    }
+  }
+  return {walk,used,
+    raise(i){
+      const b=TAB.boards[i];b.scale.y=.04;b.position.y=.066;
+      if(i===2){
+        for(const plank of walk)plank.show(true);
+        api.leaves(planks.map(([x,z,y])=>[x,z,y+1]));
+        if(!TAB.boards[1].visible)api.toast('A high path to the last hoist! Jump along the planks to your right.',3600);
+      }
+    },
+    tick(dt){
+      for(const [i,b] of TAB.boards.entries())if(b.visible&&rising[i]<1){
+        const t=rising[i]=Math.min(1,rising[i]+dt*1.25);
+        b.scale.y=.04+.96*(t*t*(3-2*t));b.position.y=1.65*b.scale.y;
+      }
+      if(TAB.cover.visible&&rolled<1){
+        rolled=Math.min(1,rolled+dt);
+        TAB.cover.scale.z=.05+.95*rolled;
+        TAB.cover.position.z=tz-6.3*(1-TAB.cover.scale.z);
+      }
+      if(!TAB.boards[2].visible||used.size===4)return;
+      for(const p of api.activePlayers()){
+        if(!p.onGround||p.carriedBy)continue;
+        const i=walk.findIndex(b=>p.standingOn===b.platform);
+        if(i<0||used.has(i))continue;
+        used.add(i);api.bell(i%3);
+        if(used.size===4)api.teamDiscovery('high-join','High scaffold');
+      }
+    }};
+}
+
 function makeCampLoom(api){
   const T=api.THREE;
   function part(x,y,z,w,h,d,material){
@@ -322,7 +371,7 @@ function makeCampLoom(api){
     for(const a of pedals){
       if(!a.done&&api.activePlayers().some(p=>p.onGround&&Math.abs(p.pos.y-a.top)<.25&&
         Math.abs(p.pos.x-a.x)<1.48&&Math.abs(p.pos.z-a.z)<1.38)){
-        a.done=true;api.task('weave');api.sfx('build');
+        a.done=true;api.bell(pedals.indexOf(a));api.task('weave');api.sfx('build');
         api.puff(a.x,a.top+.25,a.z,0xffe499,9);
         if(api.taskDone('weave')){
           TAB.rings.forEach(m=>m.visible=true);
@@ -331,9 +380,11 @@ function makeCampLoom(api){
         }
       }
       if(a.done&&a.t<1){
+        a.shuttle.position.x=a.x+Math.sin(a.t*Math.PI*4)*.35;
         a.t=Math.min(1,a.t+dt*1.5);
         a.panel.scale.y=.04+.96*a.t;a.panel.position.y=3.15-1.34*a.t;
         a.shuttle.position.y=3.05-2.68*a.t;
+        if(a.t===1)a.shuttle.position.x=a.x;
       }
     }
   }};

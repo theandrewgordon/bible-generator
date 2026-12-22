@@ -567,11 +567,11 @@ const telling=(name)=>[name,...storyReaders];
 const chapter=(id,when,passage,intro,...steps)=>{scripts[id]={when,intro,...part(passage,...steps)};};
 const household=['Mary','Joseph','Reader 1','Reader 2'];
 link('6-1','A child promised','Luke 1:26–38 • Matthew 1:18–25 • Luke 2:1–7',
- sceneLine('town',telling('Mary'),'gabriel','Meet Gabriel in Nazareth','God sent Gabriel to Mary, a virgin pledged to Joseph. His greeting troubled her. Readers help only in our game.'),
- sceneLine('night',telling('Joseph'),'josephDream','Listen in the dream','Mary was expecting a child. Joseph planned to end the marriage agreement quietly. An angel of the Lord appeared to him in a dream.'),
- sceneLine('hill',household,'bethlehemRoad','Follow the road to Bethlehem','Caesar Augustus ordered a registration. Joseph belonged to David’s family. He went from Nazareth to David’s town with Mary.'),
- sceneLine('town',household,'guestRoom','Find the manger','Bethlehem was busy. While they were there, the time came for Mary to give birth.'));
-scripts['6-1'].intro='Nearby, shepherds were watching their sheep at night. They did not yet know who had been born.';
+ sceneLine('town',telling('Mary'),'gabriel','Meet Gabriel in Nazareth','Mary was a virgin. When Gabriel told her she would have a son by the Holy Spirit, she trusted God.'),
+ sceneLine('night',telling('Joseph'),'josephDream','Listen in the dream','Joseph obeyed the angel he saw in a dream and took Mary as his wife.'),
+ sceneLine('hill',household,'bethlehemRoad','Follow the road to Bethlehem','Caesar’s census took them to Bethlehem, the town of Joseph’s ancestor David.'),
+ sceneLine('town',household,'guestRoom','Find the manger','Mary gave birth to Jesus. She wrapped him in cloths and laid him in a manger.'));
+scripts['6-1'].intro='Gabriel told Mary that her son would be the Son of God. An angel told Joseph to name the child Jesus. He would save his people from their sins.';
 insertPart('6-1','hillside','Luke 2:8–15',
  sceneLine('night',four('Shepherd'),'bethlehemWatch','Stand watch','An angel of the Lord appeared. The glory of the Lord shone around the shepherds. They were terrified.'));
 scripts['6-1'].steps[0]=sceneLine('night',four('Shepherd'),'seeChild','Find the sign','The angel had given the shepherds a sign. Could they find the baby wrapped in cloths and lying in a manger?');
@@ -666,8 +666,8 @@ passion.passage='Matthew 26–27 • Luke 22–23 • John 18–19';
 const scene=(kind,place,roles,action,text)=>sceneLine(place,roles,kind,action,text);
 const deckHands=['Sailor','Captain','Deckhand','Lookout'];
 link('5-3','Down to Joppa','Jonah 1:1–6',
- scene('westbound','town',['Jonah','Captain','Deckhand','Lookout'],'Find a ship at Joppa','The LORD sent Jonah to speak against Nineveh’s wickedness. Jonah fled to Joppa instead. In our game, meet the captain there.'),
- scene('looseCargo','sea',deckHands,'Secure the deck','Jonah paid his fare and went aboard. The LORD sent a storm so violent the ship was about to break up. Jump the sliding crates in our game.'));
+ scene('westbound','town',['Jonah','Captain','Deckhand','Lookout'],'Find a ship at Joppa','The LORD sent Jonah to speak against Nineveh’s wickedness. Jonah ran away. At Joppa he paid the fare and boarded a ship for Tarshish.'),
+ scene('looseCargo','sea',deckHands,'Secure the deck','The LORD sent a violent storm. The sailors threw cargo into the sea. In our game, land on a crate or carry it to the gold ring.'));
 scripts['5-3'].intro='The sailors cried out to their gods. Below deck Jonah was fast asleep. The ship was breaking up.';
 insertPart('5-3','deep','Jonah 1:7–2:10',
  scene('lots','sea',['Jonah','Captain','Sailor','Lookout'],'Answer the sailors','The lot fell on you. The sailors know you fled from the LORD. They ask what they should do to calm the sea.'),
@@ -722,7 +722,7 @@ insertPart('8-8','breakers','Acts 27:39–44',
  scene('centurion','sea',shipCrew,'Listen above the surf','The stern broke apart. The soldiers planned to kill the prisoners so none would swim away. The centurion wanted to save Paul.'),
  scene('surf','sea',['Swimmer','Passenger','Sailor','Soldier'],'Swim or cross on planks','The centurion ordered those who could swim to go first. The rest followed on boards or pieces of the ship. Try either way across in our game.'));
 link('4-4','A warning in the field','1 Samuel 20:18–42 and 24:1–4',
- scene('warningArrows','field',['David','Jonathan','Boy','Game helper'],'Read Jonathan’s warning','Saul meant to kill David. Jonathan arranged a signal. If the arrow went beyond the boy, David must flee.'),
+ scene('warningArrows','field',['David','Jonathan','Boy','Game helper'],'Read Jonathan’s warning','Saul meant to kill David. Jonathan shot an arrow beyond the boy. That was the signal to flee. The friends wept as they said goodbye.'),
  scene('caveShadows','cave',['David','Companion 1','Companion 2','Companion 3'],'Cross in the shadows','Later, at En-gedi, Saul took three thousand chosen men to hunt David among the crags of the wild goats. In our game, hide from the patrol on your way to the cave.'));
 const davidBand=['David','Companion 1','Companion 2','Companion 3'];
 scripts['4-4'].steps=[scene('spareSaul','cave',davidBand,'Stand between the men and Saul','David had cut a corner from Saul’s robe. Even that troubled his conscience. His men thought this was his chance to kill Saul.')];
@@ -732,7 +732,7 @@ insertPart('4-4','oath','1 Samuel 24:8–22',
  scene('familyOath','hill',davidBand,'Hear Saul’s request','Saul: “Thou art more righteous than I” (1 Samuel 24:17). David had repaid evil with good. Saul knew David would be king.'));
 link('6-5','A question for Philip','John 6:1–9',
  scene('coinTest','field',['Philip','Andrew','Disciple 1','Disciple 2'],'Look at the hillside','Jesus saw a great crowd coming. He asked Philip where they could buy bread. He was testing Philip. He already knew what he would do.'));
-scripts['6-5'].intro='Andrew knew of a boy with five barley loaves and two small fish. What was that among so many? Help everyone settle on the grass.';
+scripts['6-5'].intro='Jesus asked Philip where they could buy bread for the crowd. Philip said even two hundred denarii would not buy enough! Andrew knew of a boy with five loaves and two fish.';
 scripts['6-5'].steps=[
  scene('littleLunch','field',['Boy','Andrew','Philip','Disciple'],'Bring the lunch','Play the boy Andrew found. John tells us what he had. Carrying it up to Jesus is our way to imagine the story.'),
  scene('fullHillside','field',['Andrew','Philip','Disciple 1','Disciple 2'],'Receive the food','Jesus gave the disciples bread and fish for the people seated on the grass. Everyone could have as much as they wanted.')];
@@ -769,14 +769,13 @@ for(const [i,[city,ref,place,key,words]] of letters.entries()){
 }
 scripts['8-10'].steps[2].text='John was told to write what he saw to seven churches. Each game challenge pictures a message. Jesus alone gives the promises.';
 scripts['8-10'].steps[2].action='Prepare to write';
-// Longer side-view passages use the normal buffered jump and sibling boost.
-// Failure never changes the biblical outcome. A missed landing leaves a lower way through.
+// These transitions are heard over the 3D chapter. Give directions only
+// for places and actions the party can reach on that map.
 function passageRun(style,place,roles,action,text,object){
  return {...sceneLine(place,roles,'path',action,text,object),routeStyle:style};
 }
-acts['5-3'].before.steps.splice(1,0,passageRun('port','sea',deckHands,'Cross the loading pier','An imagined route on the docks. Jump between the moorings as the ship puts out to sea.','boat'));
 acts['8-6'].before.steps.splice(1,0,passageRun('market','town',missionaries,'Cross the marketplace','The girl’s owners seized Paul and Silas. Follow their route to the authorities. The market hurdles are part of our game.','gate'));
-acts['5-7'].before.steps.splice(2,0,passageRun('archive','palace',four('Royal messenger'),'Take the report to the archive','Just for our game, carry a copy of the warning across the palace. The report was recorded in the king’s chronicles.','scroll'));
+acts['5-7'].before.steps.splice(2,0,passageRun('archive','palace',four('Royal messenger'),'Take the report to the archive','Esther warned the king in Mordecai’s name. The two men were executed. The report was written in the king’s records.','scroll'));
 acts['3-4'].before.steps.splice(1,0,passageRun('camp','desert',four('Israelite'),'Hurry down to the camp','Israel saw the approaching army and cried out to the LORD. Follow the families through camp.','tent'));
 scripts['1-5'].steps.push(passageRun('scaffold','town',four('Traveler'),'Descend the outer platforms','The tower is silent. In our game, follow the gold diamonds to the stairs. The safety lifts still work.','house'));
 
@@ -947,11 +946,11 @@ function prepare(L,tasks){
    L.startMessage='Play John on Patmos. Use Action at each lamp. Other players are readers in our game.';
    L.introStory=[{title:'Seven churches',text:'John wrote what Jesus told him. In our game, step inside pictures of the messages and see what they meant.'}];
  }
- if(L.id==='7-3'&&!L.excursion)L.startMessage='Peter and John, follow the man with the water jar. He waits for you. Extra helpers are just for our game.';
+ if(L.id==='7-3'&&!L.excursion)L.startMessage='Play as the disciples. Find the tied colt and use Action. Extra helpers are just for our game.';
  if(L.id==='8-7'&&!L.excursion)L.startMessage='Play believers who chose to give up magic. Take your own bundle to the fire.';
- if(L.id==='8-1'&&!L.excursion)L.startMessage='You’re visitors in Jerusalem. Pick any street. Use Action beside a disciple to listen.';
+ if(L.id==='8-1'&&!L.excursion)L.startMessage='Follow the road or climb the ridge. Use Action to hear Jesus on the Mount of Olives.';
  if(L.id==='1-4'&&!L.excursion)L.startMessage='The ark rested on the mountains of Ararat. Play as Noah’s family. Our jumping route is for the game.';
- if(L.id==='8-4'&&!L.excursion)L.startMessage='As Saul’s companion, use Action by him. Lead him through the gate to Straight Street.';
+ if(L.id==='8-4'&&!L.excursion&&!L.liveOpening)L.startMessage='As Saul’s companion, use Action by him. Lead him through the gate to Straight Street.';
  if(L.id==='8-5'&&!L.excursion)L.startMessage='Play Rhoda. Press Action inside the ring to join the church in prayer.';
  if(L.id==='3-9'&&!L.excursion)L.startMessage='Play as Moses and Aaron. Dodge the frogs and press Action in the gold ring at the palace.';
  if(L.id==='6-2'&&!L.excursion)L.startMessage='Play Joseph and Mary. Use Action at the gold ring. The patrols are just for our game.';
@@ -960,7 +959,7 @@ function prepare(L,tasks){
  if(L.id==='5-1')L.startMessage='Play the widow gathering sticks. Our well, crossings and extra helpers are imagined.';
  if(L.id==='3-3')L.startMessage='Play Moses and the elders. Use Action at each family. Our route is imagined. Supplies are optional.';
  if(L.id==='7-5'&&L.bibleConnection)L.bibleConnection.passage='Luke 24 • John 20–21';
- if(L.id==='8-6')L.startMessage='Go to Paul and Silas. Stand by the music and sing along with Action.';
+ if(L.id==='8-6')L.startMessage='Take the road to prayer as Paul and Silas. Look for the girl in green.';
  if(L.id==='5-5')L.startMessage='Go to the builders’ square. Listen for the music and stand with the friends.';
  if(L.id==='3-4')L.startMessage='Cross the sea! Families will join as you pass. Stay ahead of the chariots.';
  const changes=required[L.id];

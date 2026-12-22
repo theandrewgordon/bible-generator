@@ -109,7 +109,7 @@ const LEVEL = {
     api.hazard({ x: 0, z: 25, w: 60, d: 42 }, { maxY: -0.6, except: (p) => p.role.id === 'fisherman', msg: 'Splash! Into the waves (the Fisherman can swim). A friend can pop your bubble.' });
 
     // --- the ship: deck, rails, mast, sails ---
-    api.box({ x: 0, z: 28, w: 10, d: 28, h: D + 2.2, y: -2.2, color: 0x6b4423 });
+    api.box({ x: 0, z: 28, w: 10, d: 28, h: D + 2.2, y: -2.2, color: 0x6b4423, house:false, fade:false });
     const rail = (x, z, w, d) => api.box({ x, z, w, d, h: 1.2, y: D, color: 0x8b5a2b });
     rail(-5.2, 28, 0.4, 28); rail(5.2, 28, 0.4, 28); rail(0, 42.2, 10.8, 0.4);
     STORM.bow = rail(0, 13.8, 10.8, 0.4);                               // the bow rail (breaks when the ship runs aground)
@@ -122,7 +122,7 @@ const LEVEL = {
     // the armour of God on the deck
     api.armor('breastplate', 1, 40); api.armor('shield', 3.4, 40); api.armor('sandals', 1, 36.5); api.armor('helmet', 3.4, 36.5);
     // Paul by the mast
-    const paul = person(0x7c2d12, 0xe7e5e4, 1, { beard: true }); paul.position.set(STORM.MAST[0] + 1.2, D, STORM.MAST[1]); api.add(paul); STORM.paul = paul;
+    const paul = STORM.live ? api.storyPerson(0x715196,0xe2bc80,1,{beard:true,skin:0x925d42,register:false}) : person(0x7c2d12, 0xe7e5e4, 1, { beard: true }); paul.position.set(STORM.MAST[0] + 1.2, D, STORM.MAST[1]); api.add(paul); STORM.paul = paul;
 
     // --- cargo to throw overboard (Acts 27:18-19) ---
     (STORM.live ? [[-3,31],[2.5,17]] : [[-3, 31], [3, 26], [-3, 20], [2.5, 17]]).forEach(([x, z]) => {
@@ -132,13 +132,23 @@ const LEVEL = {
       STORM.crates.push(api.carryable({ x, z, mesh: g, name: 'cargo', to: 'the side of the ship',
         deliverTo: { x: 4.2, z: 24, r: 1.6, y: D },
         onDeliver(p, it) {
-          api.task('lighten'); api.servant(p, 4, 'for helping save the ship!'); api.sfx('drop');
-          api.puff(5.8, 0, 24, 0xbfdbfe, 10);
+          api.task('lighten'); api.servant(p, 4, 'for lightening the ship!'); api.sfx('drop');
+          if(STORM.live){
+            const sign=Math.sign(it.deliverTo.x);
+            STORM.sides.add(sign);
+            if(STORM.sides.size===2)api.teamDiscovery('rails','Both rails');
+            it.mesh.visible=true;
+            STORM.heaves.push({it,from:it.mesh.position.clone(),sign,t:0});
+          }else api.puff(5.8, 0, 24, 0xbfdbfe, 10);
           // (the task board counts it: no pop-up)
         } }));
     });
     const chute = new T.Mesh(new T.RingGeometry(1.2, 1.5, 24), new T.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.6, side: T.DoubleSide }));
     chute.rotation.x = -Math.PI / 2; chute.position.set(4.2, D + 0.06, 24); api.add(chute);
+    if(STORM.live){
+      const port=chute.clone();port.position.x=-4.2;api.add(port);
+      STORM.chutes=[port,chute];STORM.heaves=[];STORM.sides=new Set();
+    }
 
     // --- the people on board ---
     [[-1, 31], [2.5, 33], [-3.5, 25], [3, 20], [-2, 15.5], [-0.5, 38]].forEach(([x, z], i) => {
@@ -156,7 +166,7 @@ const LEVEL = {
     // --- falling rigging (during gusts; the Shield of Faith blocks it) ---
     for (let i = 0; i < 3; i++) {
       const r = new T.Mesh(new T.BoxGeometry(0.2, 1.2, 0.2), api.mat(0x8b5a2b));
-      const warn = new T.Mesh(new T.RingGeometry(0.4, 0.7, 16), new T.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.6, side: T.DoubleSide }));
+      const warn = new T.Mesh(new T.RingGeometry(0.4, STORM.live?1.2:.7, 16), new T.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.6, side: T.DoubleSide }));
       warn.rotation.x = -Math.PI / 2; r.visible = warn.visible = false; api.add(r); api.add(warn);
       STORM.rigging.push({ r, warn, x: 0, z: 0, y: -1 });
     }
@@ -185,7 +195,7 @@ const LEVEL = {
       if(STORM.live){
         if(STORM.sticks.length>=2)return;
         g.position.set(x,api.terrain(x,z)+.35,z);g.visible=false;api.add(g);
-        STORM.sticks.push({mesh:g,x,z});
+        STORM.sticks.push({mesh:g,x,z,y:g.position.y});
         api.interact({x,z,r:2.7,priority:9,label:'Gather Paul’s bundle',
           available:()=>!!STORM.cast&&!STORM.bundle,
           use(p){
@@ -201,22 +211,32 @@ const LEVEL = {
       STORM.sticks.push(it);
     });
     if(STORM.live)api.interact({x:fx,z:fz,r:3.6,priority:12,label:'Put the sticks on the fire',
-      available:()=>!!STORM.bundle&&!STORM.fireDone,
+      available:p=>!!STORM.bundle&&!STORM.fireDone&&STORM.cast?.actors[0].player===p,
       use(p){
         STORM.lead=p;STORM.cast.tick(0);
         STORM.fireDone=true;STORM.bundle.visible=false;
         STORM.flames.scale.setScalar(1.4);STORM.fireLight.intensity=2.1;
-        const safe=()=>{
-          STORM.cast.end();STORM.cast=null;api.task('sticks');api.servant(p,4);
-        };
-        const snake=STORM.viper;
-        snake.visible=true;snake.position.copy(p.pos);snake.position.y+=1;
-        api.story([{title:'A viper fastened on Paul’s hand',text:'The people expected Paul to die. He shook the snake into the fire and suffered no harm.',retelling:'Acts 28:3–6'}],()=>{
-          snake.visible=false;api.puff(fx,1,fz,0xf97316,10);safe();
+        STORM.viper.visible=true;
+        api.story([{scene:'viper',title:'A viper on his hand',text:'Out of the hot sticks came a viper! It fastened on Paul’s hand. The islanders thought he must be a murderer. Paul shook it into the fire.',retelling:'Acts 28:3–5'},
+          {scene:'unharmed',title:'They watched and waited',text:'They expected Paul to swell up or fall dead. He was unharmed! They changed their minds and called him a god.',retelling:'Acts 28:5–6'}],()=>{
+          STORM.viper.visible=false;api.puff(fx,1,fz,0xf97316,10);
+          STORM.visit=true;api.task('sticks');api.servant(p,4);
+          api.narrate('Publius, the chief man of the island, welcomed the travelers for three days. His father lay very sick.','Acts 28:7–8');
+          api.toast('Go past the terraces to Publius and his father.',3500);
         });
       }});
     const viper = new T.Group();
     for (let k = 0; k < 6; k++) { const seg = new T.Mesh(new T.SphereGeometry(0.12 - k * 0.012, 8, 6), api.mat(k ? 0x3f6212 : 0x365314)); seg.position.set(k * 0.16, 0, Math.sin(k) * 0.08); viper.add(seg); }
+    if(STORM.live){
+      viper.children.forEach((m,k)=>{
+        m.position.set(.055*k,-.134*k,.115*Math.sin(k*1.8));
+        m.scale.set(1,1.15,1);
+      });
+      for(const side of [-1,1]){
+        const eye=new T.Mesh(new T.SphereGeometry(.025,6,4),api.mat(0xffdd62));
+        eye.position.set(.096*side,.035,.066);viper.add(eye);
+      }
+    }
     viper.visible = false; api.add(viper); STORM.viper = viper;
     [[-10, -42], [15, -20], [-16, -38], [15, -42]].forEach(([x, z]) => api.tree(x, z, 1.1, 0x3f6212));
 
@@ -251,6 +271,8 @@ const LEVEL = {
   afterEpisode(){STORM.mealShared=true;},
   _aground(api) {
     STORM.aground = true;
+    STORM.rigging.forEach(g=>g.r.visible=g.warn.visible=false);
+    if(STORM.live)STORM.loaf.visible=false;
     if(window.SQJourney)api.camZone({minX:-10,maxX:10,minZ:1,maxZ:14,yaw:1.3,height:7,back:15,focus:[0,1,7],pull:.18});
     STORM.bow.show(false);
     STORM.boards.forEach((b) => { b.mesh.visible = true; b.platform.on = true; });
@@ -313,10 +335,16 @@ const LEVEL = {
       STORM.gustT += dt;
       const was = STORM.gusting;
       STORM.gusting = STORM.gustT % 6.5 > 4;
-      if (STORM.gusting && !was) api.sfx('hit');
+      if (STORM.gusting && !was) {
+        api.sfx('hit');
+        STORM.rigging.forEach((rg,i)=>rg.delay=i*.68);
+      }
+      // Keep the climbing lane out of the crosswind. Each yard drops
+      // once per gust and its red ring includes the full impact radius.
+      const sheltered=p=>STORM.live&&p.pos.x<-2.23&&p.pos.z>32.34;
       api.activePlayers().forEach((p) => {
         if (!STORM.gusting || p.pos.z < 14 || p.pos.y < D - 0.5) return;
-        api.push(p, 5, 0, dt);
+        if(!sheltered(p))api.push(p, STORM.live?3.2:5, 0, dt);
         if (!STORM.toldGust) { STORM.toldGust = true; api.toast('🌬️ A gust of wind! Hold on: the Breastplate helps you stand firm.', 3800); }
       });
       // nobody goes overboard while the ship is afloat: a gust plus a knock from the rigging could
@@ -329,7 +357,11 @@ const LEVEL = {
       STORM.rigging.forEach((rg, i) => {
         if (!STORM.gusting && rg.y < 0) { rg.r.visible = rg.warn.visible = false; return; }
         if (rg.y < 0) {
-          const ps = api.activePlayers().filter((p) => p.pos.z > 14); if (!ps.length) return;
+          if(STORM.live){
+            if(rg.delay===null||(rg.delay-=dt)>0)return;
+            rg.delay=null;
+          }
+          const ps = api.activePlayers().filter((p) => p.pos.z > 14&&!sheltered(p)); if (!ps.length) return;
           const p = ps[(i + Math.floor(api.time)) % ps.length];
           rg.x = Math.max(-4.5, Math.min(4.5, p.pos.x + (Math.random() - 0.5) * 5)); rg.z = p.pos.z + (Math.random() - 0.5) * 5; rg.y = D + 9;
         }
@@ -338,18 +370,21 @@ const LEVEL = {
         rg.r.position.set(rg.x, rg.y, rg.z); rg.r.rotation.z += dt * 5;
         rg.warn.position.set(rg.x, api.groundAt(rg.x, rg.z) + 0.06, rg.z);
         if (rg.y <= api.groundAt(rg.x, rg.z) + 0.4) {
-          api.near(rg.x, rg.z, 1.2).forEach((p) => api.hit(p, rg.x, rg.z, 'falling', 'Bonk! Falling rigging. The Shield of Faith 🛡️ blocks it.'));
+          api.near(rg.x, rg.z, 1.2).filter(p=>!sheltered(p)).forEach((p) => api.hit(p, rg.x, rg.z, 'falling', 'Bonk! Falling rigging. The Shield of Faith 🛡️ blocks it.'));
           api.puff(rg.x, api.groundAt(rg.x, rg.z), rg.z, 0x8b5a2b, 4);
-          rg.y = -1;
+          rg.y = -1;rg.r.visible=rg.warn.visible=false;
         }
       });
     }
-    if(STORM.live)updateLifeboat(api,dt);
+    if(STORM.live){
+      updateDeck(api,dt);
+      updateLifeboat(api,dt);
+    }
     // everyone gathered with Paul and the ship lightened: bread, then the ship runs aground
     if (!STORM.fed && (!window.SQJourney||STORM.mealShared) && api.taskDone('gather') && api.taskDone('lighten')) {
       STORM.fed = true;
       api.story([
-        ...(STORM.live?[{title:'Bread at dawn',text:'Paul thanked God, broke bread and began to eat. All 276 aboard took courage and ate. They threw the wheat into the sea.',retelling:'Acts 27:33–38'}]:[]),
+        ...(STORM.live?[{scene:'bread',title:'Bread at dawn',text:'Paul thanked God, broke bread and began to eat. All 276 aboard took courage and ate. They threw the wheat into the sea.',retelling:'Acts 27:33–38'}]:[]),
         { art: '😊', title: 'Be of good cheer', text: 'Wherefore, sirs, be of good cheer: for I believe God, that it shall be even as it was told me.', ref: 'Acts 27:25' }
       ], () => LEVEL._aground(api));
     }
@@ -423,10 +458,15 @@ const LEVEL = {
 // Acts 27:27–32. The soldiers cut the lines so the sailors stay aboard.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   const r=STORM,build=LEVEL.build,hint=LEVEL.playHint,objective=LEVEL.objective;
-  r.live=true;
+  r.live=true;LEVEL.props=false;
   LEVEL.tasks.find(t=>t.id==='lighten').total=2;
+  LEVEL.tasks.push({id:'visit',icon:'🏠',label:'Visit Publius and his sick father',total:1,lockedUntil:'sticks'});
+  LEVEL.finale.beacon=[-6,2,-39];
+  LEVEL.finale.message='Jump onto the Bible beyond the courtyard.';
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x+6,p.pos.z+39)<4;
   LEVEL.build=api=>{
     build(api);
+    buildMalta(api);
     const T=api.THREE,boat=r.boat=new T.Group();
     const timber=api.mat(0xa66234);
     for(const [x,y,w,h] of [[0,0,1.6,.23],[-.8,.3,.16,.64],[.8,.3,.16,.64]]){
@@ -458,8 +498,38 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
     r.waitDeck=done;
     return true;
   };
-  LEVEL.playHint=()=>r.cut?'Cut both gold ropes at the left rail with Action.':hint();
-  LEVEL.objective=api=>r.cut?[-4,4,r.lines.find(m=>m.visible).position.z]:objective(api);
+  LEVEL.playHint=()=>r.cut?'Cut both gold ropes at the left rail with Action.':
+    r.visit?'Action at the bedside · Publius’s home':r.bundle&&!r.fireDone?'Paul · Action by the fire':
+    r.fireDone?'Jump onto the Bible behind the house.':
+    !r.aground&&r.crates.some(c=>c.holder)?'Carry to either gold rail':
+    !r.aground&&r.passengers.some(f=>f.state==='idle')?'Call passengers or jump up to the ship’s bell':hint();
+  LEVEL.objective=api=>r.cut?[-4,4,r.lines.find(m=>m.visible).position.z]:
+    r.visit?[3,2,-36]:r.fireDone?null:objective(api);
+  LEVEL.readingShot=(api,page)=>({
+    bread:[2.67,4,28.12,6.1,.36,1.06],viper:[.75,1.51,-24,4.35,.27,.17],unharmed:[.81,1.51,-24,6.3,.38,.23],
+    sick:[3.41,1.54,-36.2,6.21,.33,.03],well:[3.24,1.6,-36,7.02,.33,.1]
+  })[page.scene];
+  LEVEL.animateReading=(api,page,t)=>{
+    if(page.scene==='bread'){
+      api.readingPose(r.paul,{place:[2.81,28,1.06],talking:t<2,headPitch:-.25,grip:[[-.32,1.12,.46],[.32,1.12,.46]]});
+      r.paul.position.y=r.DECK;r.loaf.visible=true;
+    }
+    if(['viper','unharmed'].includes(page.scene)){
+      const actor=r.cast.actors[0].mesh,k=page.scene==='unharmed'?1:Math.max(0,Math.min(1,(t-1.65)*1.6));
+      api.readingPose(actor,{place:[1.42,-24,-.45],expression:k<1?'worry':'listen',
+        grip:[[-.49,1.24-.36*k,.4],[.46,1,.23]]});
+      r.viper.visible=k<1;
+      r.viper.position.set(.83*(1-k),actor.position.y+1.27-.61*k+.35*Math.sin(k*Math.PI),-23.88);
+      r.viper.rotation.z=-k*3;
+    }
+    if(['sick','well'].includes(page.scene)){
+      const well=page.scene==='well';
+      api.readingPose(r.cast.actors[0].mesh,{place:[2.09,-36.41,1.11],lean:well?0:.21,headPitch:well?0:.21,
+        grip:well?undefined:[[-.43,1,.61],[.36,1.17,.54]]});
+      api.readingPose(r.father,{place:[3.4,-35.39,-.69],expression:well?'joy':'worry'});
+      if(!well){r.father.rotation.set(0,0,1.32);r.father.position.set(4.61,1.04,-36.38);}
+    }
+  };
 }
 function updateLifeboat(api,dt){
   const r=STORM;
@@ -477,5 +547,95 @@ function updateLifeboat(api,dt){
     r.boat.position.x=-6.35-2*(r.drift||0);
     r.boat.position.y=.38+.16*Math.sin(api.time*3);
     if(r.drift>10)r.boat.visible=false;
+  }
+}
+
+
+// The bell and routes across the terraces are optional shortcuts for the game.
+// The ship's fate, Paul's safety and the healing never depend on a bonus.
+function buildMalta(api){
+  const r=STORM,T=api.THREE,wood=api.texMat(0x9d673f,'wood');
+  const part=(x,y,z,w,h,d,m)=>{
+    const a=new T.Mesh(new T.BoxGeometry(w,h,d),m);
+    a.position.set(x,y,z);api.add(a);return a;
+  };
+  const bell=r.bell=new T.Mesh(new T.CylinderGeometry(.17,.45,.53,12),api.mat(0xffbd39));
+  bell.position.set(-3.8,8.62,32.79);api.add(bell);
+  part(-3.8,8.33,32.79,.16,.17,.16,wood);
+  part(-3.8,9,32.8,.11,.27,.11,wood);
+  part(-3.8,9.16,32.85,1.51,.14,.16,wood);
+  for(const x of [-4.5,-3.1])part(x,8.27,32.85,.12,1.8,.16,wood);
+  api.interact({x:-3.8,y:7.4,z:33.4,r:1.84,vRange:.72,priority:16,label:'Ring for all hands',
+    available:p=>p.onGround&&!p.holding&&!r.aground&&!api.taskDone('gather'),
+    use(p){
+      if(api.taskDone('gather'))return;
+      r.rang=api.time;api.bell(3);
+      for(const f of r.passengers)if(f.state==='idle'||f.state==='follow'){
+        f.state='delivered';f.leader=null;f.onDeliver(p,f);
+      }
+      api.teamDiscovery('bell','All hands on deck');
+    }});
+  r.loaf=new T.Mesh(new T.SphereGeometry(.32,12,8),api.mat(0xffbf58));
+  r.loaf.scale.set(.8,.48,1.21);r.loaf.position.set(3.21,4.12,28.23);r.loaf.visible=false;api.add(r.loaf);
+
+  // Two approaches from the beach. Walking around the stones is always possible.
+  r.paths=[
+    [[-3.36,-6,1.29],[-6.63,-8.58,2],[-8.75,-12.6,1.41],[-5.21,-15.2,2.39],[-7.19,-19,1.76],[-4.21,-21.9,1.21]],
+    [[3.03,-5.31,1.31],[6.77,-6.45,2.08],[9.72,-9.92,2.92],[10.74,-13.71,1.72],[7.21,-16.42,2.65],[4.4,-19.8,1.71]],
+    [[-2.11,-27.51,1.4],[-4.71,-30.36,2.47],[.01,-29.96,3.26],[4.31,-30.47,2]]
+  ];
+  for(const lane of r.paths)for(const b of lane){
+    const [x,z,h]=b;
+    b.pad=api.box({x,z,w:2.44,d:2.38,h:.52,y:h-.52,tex:'stone',color:0xc1966e,house:false});
+    if(h>1.27)part(x,(h-.52)*.5,z,1.86,h-.52,1.91,api.mat(0xaf7c54));
+    api.leaves([[x,z,h+1]]);
+  }
+  const a=api.texMat(0xe9cca1,'stone');
+  for(const x of [1,6.6]){
+    part(x,2.42,-37.84,.46,4,.46,a);part(x,4.38,-37.84,.72,.39,.78,a);
+  }
+  part(3.8,4.88,-38.4,6.95,.42,2.82,wood);
+  part(3.8,2.42,-39.5,6,4,.35,a);
+  for(const x of [2.52,5.08])for(const z of [-36.94,-35.88])part(x,.54,z,.17,.7,.17,wood);
+  part(3.8,.8,-36.42,2.76,.37,1.18,wood);
+  part(3.8,1.05,-36.42,2.81,.15,1.21,api.mat(0x428189));
+  const person=(x,z,robe,scarf)=>{
+    const m=api.storyPerson(robe,scarf,1,{beard:true,register:false});
+    m.position.set(x,api.terrain(x,z),z);m.rotation.y=-.68;api.add(m);return m;
+  };
+  r.host=person(5.77,-36.9,0x8e2f44,0xf5bc74);
+  r.father=person(4.61,-36.38,0xd7a978,0xffeed3);
+  r.father.rotation.set(0,0,1.32);r.father.position.y=1.04;
+  api.interact({x:3.42,z:-36.03,y:.56,r:3.1,vRange:1.02,priority:15,label:'Visit Publius’s father',
+    available:p=>r.visit&&p.onGround,
+    use(p){
+      if(!r.visit)return;
+      r.visit=false;r.lead=p;r.cast.tick(0);
+      api.story([
+        {scene:'sick',title:'At his bedside',text:'Publius’s father lay sick with fever and a serious illness. Paul went in, prayed and laid his hands on him.',retelling:'Acts 28:7–8'},
+        {scene:'well',title:'He was healed!',text:'Paul healed him. Other sick islanders came and were healed too. Later the islanders gave the travelers what they needed for the voyage.',retelling:'Acts 28:8–10'}
+      ],()=>{
+        r.father.position.set(3.38,api.terrain(3.38,-35.39),-35.39);r.father.rotation.set(0,-.68,0);
+        r.cast.end();r.cast=null;api.task('visit');
+      });
+    }});
+}
+function updateDeck(api,dt){
+  const r=STORM;
+  for(const c of r.crates)if(c.holder)c.deliverTo.x=c.holder.pos.x<0?-4.2:4.2;
+  for(const m of r.chutes)m.visible=!api.taskDone('lighten');
+  for(const a of r.heaves){
+    const u=a.t=Math.min(1,a.t+dt*1.25),m=a.it.mesh;
+    m.position.set(a.from.x+(8.7*a.sign-a.from.x)*u,a.from.y+3.4*Math.sin(Math.PI*u)-(a.from.y+.65)*u,24);
+    m.rotation.z=u*5*a.sign;
+    if(u===1){m.visible=false;api.puff(m.position.x,0,24,0xa6f5ff,12);}
+  }
+  if(r.heaves.length)r.heaves=r.heaves.filter(a=>a.t<1);
+  if(r.rang!==undefined)r.bell.rotation.z=.7*Math.sin((api.time-r.rang)*13)*Math.max(0,1-(api.time-r.rang)/1.5);
+  if(!r.aground)return;
+  for(const [i,lane] of r.paths.entries())for(const b of lane){
+    if(b.hit||!api.activePlayers().some(p=>p.onGround&&p.standingOn===b.pad.platform))continue;
+    b.hit=true;api.puff(b[0],b[2],b[1],0xffd383,3);
+    if(lane.every(a=>a.hit))api.teamDiscovery(['west','east','terraces'][i],['West beach','East beach','Malta terraces'][i]);
   }
 }

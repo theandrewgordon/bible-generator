@@ -93,7 +93,7 @@ const LEVEL = {
     if (h < -1.2 && Math.hypot(x + 15, z - 14) < 3) return 0x1d4f7a;
     if (h < -0.5) return 0x6b5a45;
     // (colour only) a paved street along the lanterns from Daniel's door to the den, a paved palace court, a garden by the pool
-    const route = [[0, 27], [2, 19], [-5, 12], [-10, 4], [-4, -7], [3, -11], [8, -15]];
+    const route = [DEN.live?[1,23]:[0,27], DEN.live?[-1.4,18.65]:[2,19], [-5, 12], [-10, 4], [-4, -7], [3, -11], [8, -15]];
     let d = 99;
     for (let i = 0; i + 1 < route.length; i++) {
       const [ax, az] = route[i], [bx, bz] = route[i + 1], vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)));
@@ -116,26 +116,46 @@ const LEVEL = {
     // --- Daniel's house with the window toward Jerusalem ---
     const [hx, hz] = DEN.HOUSE;
     DEN.house = api.box({ x: hx, z: hz, w: 7, d: 5, h: 4.2, color: 0xa89878 });
-    const shutter = new T.Mesh(new T.BoxGeometry(1.6, 1.2, 0.12), api.mat(0x5c3d22)); shutter.position.set(hx, 3, hz - 2.56); api.add(shutter); DEN.shutter = shutter;
-    const winGlow = new T.PointLight(0xffd59e, 0, 9, 2); winGlow.position.set(hx, 3, hz - 3.4); api.add(winGlow); DEN.winGlow = winGlow;
+    const shutter = new T.Mesh(new T.BoxGeometry(1.6, 1.2, 0.12), api.mat(0x5c3d22)); shutter.position.set(hx, 3, hz + (DEN.live?2.56:-2.56)); api.add(shutter); DEN.shutter = shutter;
+    const winGlow = new T.PointLight(0xffd59e, 0, 9, 2); winGlow.position.set(hx, 3, hz + (DEN.live?3.4:-3.4)); api.add(winGlow); DEN.winGlow = winGlow;
     const daniel = api.storyPerson(0x1e3a8a, 0xfef3c7, 0.85, { beard: true, age: 'elder', register: false });
     daniel.position.set(hx + 0.25, 2.62, hz - 2.3); daniel.rotation.y = Math.PI; daniel.visible = false; api.add(daniel); DEN.daniel = daniel;
+    if(DEN.live){
+      // An open-front upper chamber. Its steps also serve as a short
+      // way back down to the lane when the officials have seen Daniel.
+      api.box({x:hx,z:21.85,y:0,w:5.6,d:3.3,h:2.22,color:0xb99872,tex:'brick',house:false});
+      for(const [x,z,h] of [[1.2,23.5,1.12],[4.3,24.75,1.1]]){
+        api.box({x,z,y:0,w:2.14,d:2.16,h,color:0xe0b16a,tex:'wood',house:false});
+        api.leaves([[x,z,h]]);
+      }
+      for(const side of [-1,1]){
+        const post=new T.Mesh(new T.CylinderGeometry(.12,.18,2.27,10),api.texMat(0x77432c,'wood'));
+        post.position.set(hx+side*2.56,3.34,20.6);api.add(post);
+      }
+      const rug=new T.Mesh(new T.BoxGeometry(3.3,.045,1.94),api.texMat(0x924155,'weave'));
+      rug.position.set(hx,2.26,21.81);api.add(rug);
+    }
     api.interact({
-      x: hx, z: hz - 3.6, r: 2.6, label: 'Open the window toward Jerusalem',
+      x: hx, z: hz + (DEN.live?4:-3.6), r: DEN.live?2.2:2.6,
+      ...(DEN.live?{y:2.22,vRange:.91,priority:33,can:p=>p.onGround||'Land in the upper room.'}:{}),
+      label: DEN.live?'Open the window and pray':'Open the window toward Jerusalem',
       use(p) {
         this.remove(); shutter.rotation.y = 1.3; shutter.position.x += 0.7; winGlow.intensity = 1.4;
         LEVEL._kneel(daniel); daniel.visible = true; if (DEN.windowLit) DEN.windowLit(); api.task('window'); api.servant(p, 4, 'for helping Daniel pray!');
-        LEVEL._arrested(api);
+        if(DEN.live){
+          // The prayer and the accusation come before the sentence.
+          DEN.daniel.visible=false;DEN.road.start();
+        }else LEVEL._arrested(api);
       }
     });
 
     // --- lanterns along the way (house -> palace -> den) ---
-    [[2, 19], [-5, 12], [-10, 4], [-4, -7], [3, -11]].forEach(([x, z]) => {
+    [DEN.live?[-1.4,18.65]:[2, 19], [-5, 12], [-10, 4], [-4, -7], [3, -11]].forEach(([x, z]) => {
       const post = new T.Mesh(new T.CylinderGeometry(0.08, 0.1, 2.2, 6), api.mat(0x3f2a16)); post.position.set(x, api.terrain(x, z) + 1.1, z); api.add(post);
       const lamp = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), new T.MeshLambertMaterial({ color: 0x57534e, emissive: 0x000000 })); lamp.position.set(x, api.terrain(x, z) + 2.3, z); api.add(lamp);
       const light = new T.PointLight(0xffc56b, 0, 10, 2); light.position.copy(lamp.position); api.add(light);
       const L = { x, z, lamp, light, lit: false };
-      if(!DEN.live||z>0)L.inter = api.interact({
+      if(!DEN.live)L.inter = api.interact({
         x, z, r: 2.2, label: 'Light the lantern',
         can: () => (api.taskDone('window') ? true : 'A lantern for the night.'),
         use(p) {
@@ -155,8 +175,9 @@ const LEVEL = {
       deliverTo: { x: DEN.MOUTH[0], z: DEN.MOUTH[1] + 1.4, r: 2.4 },
       parkAt: [DEN.MOUTH[0] - 1.6, 0, DEN.MOUTH[1] + 1.2],
       onDeliver(p) { api.task('king'); api.servant(p, 5, 'for bringing the king!'); LEVEL._opened(api); } });
-    king.callable = () => (api.taskDone('lamps') ? true : 'King Darius is lying awake, fasting. Not yet.');
+    king.callable = () => DEN.live?'Follow the lamps to the palace.':(api.taskDone('lamps') ? true : 'King Darius is lying awake, fasting. Not yet.');
     DEN.king = king;
+    if(DEN.live)king.state='parked';
     // ropes by the palace door
     if(!DEN.live)[[px - 4, pz + 5.2], [px - 2.6, pz + 6]].forEach(([x, z]) => {
       const m = new T.Mesh(new T.TorusGeometry(0.32, 0.1, 8, 16), api.mat(0xc8a46a)); m.rotation.x = Math.PI / 2;
@@ -219,18 +240,12 @@ const LEVEL = {
       { art: '🙏', text: 'Now when Daniel knew that the writing was signed, he went into his house; and his windows being open in his chamber toward Jerusalem, he kneeled upon his knees three times a day, and prayed, and gave thanks before his God, as he did aforetime.', ref: 'Daniel 6:10' },
       { art: '🦁', text: 'Then the king commanded, and they brought Daniel, and cast him into the den of lions. Now the king spake and said unto Daniel, Thy God whom thou servest continually, he will deliver thee.', ref: 'Daniel 6:16' }
     ], () => {
-      if(DEN.cast){DEN.cast.end();DEN.cast=null;}
-      if(DEN.live){
-        api.narrate('A stone sealed the den. Darius went without food and could not sleep.','Daniel 6:17–18');
-      }else api.toast('🏮 A long, dark night. Light the lanterns on the way to the den, ready for the morning.',4000);
+      api.toast('🏮 A long, dark night. Light the lanterns on the way to the den, ready for the morning.',4000);
       DEN.daniel.visible=false;DEN.inDen.visible=true;DEN.angel.intensity=1.2;
     });
   },
 
   _dawn(api) {
-    if(DEN.live)for(const L of DEN.lamps.slice(3)){
-      L.lit=true;L.light.intensity=1.2;L.lamp.material.emissive.setHex(0xffb347);
-    }
     api.story([
       { art: '🌅', text: 'Then the king arose very early in the morning, and went in haste unto the den of lions.', ref: 'Daniel 6:19' }
     ], () => api.toast('👑 The king is at the palace door. Call him and lead him along the lanterns to the den!', 4000));
@@ -282,20 +297,20 @@ const LEVEL = {
     const dark = new T.MeshLambertMaterial({ color: 0x1a120b });
 
     // --- Daniel's house: plastered walls, a door, and an upstairs window bay ---
-    const [hx, hz] = DEN.HOUSE, front = hz - 2.5;
+    const [hx, hz] = DEN.HOUSE, out=DEN.live?1:-1, front = hz + out*2.5;
     DEN.house.mesh.material = clay;
     B(7.3, 0.2, 5.3, clayDark, hx, 4.08, hz);                                    // roof edge
-    B(1.0, 1.95, 0.06, wood, hx - 2.3, 0.98, front - 0.03);                      // the door
-    B(1.3, 0.16, 0.25, wood, hx - 2.3, 2.03, front - 0.1);
-    B(2.6, 0.13, 0.75, wood, hx, 2.37, front - 0.33);                            // the window sill, with posts and a little roof
-    [-1.22, 1.22].forEach((dx) => B(0.12, 1.45, 0.12, wood, hx + dx, 3.1, front - 0.66));
-    B(2.8, 0.14, 0.9, clayDark, hx, 3.88, front - 0.4);
+    B(1.0, 1.95, 0.06, wood, hx - 2.3, 0.98, front + out*0.03);                      // the door
+    B(1.3, 0.16, 0.25, wood, hx - 2.3, 2.03, front + out*0.1);
+    B(2.6, 0.13, 0.75, wood, hx, 2.37, front + out*0.33);                            // the window sill, with posts and a little roof
+    [-1.22, 1.22].forEach((dx) => B(0.12, 1.45, 0.12, wood, hx + dx, 3.1, front + out*0.66));
+    B(2.8, 0.14, 0.9, clayDark, hx, 3.88, front + out*0.4);
     const win = new T.Mesh(new T.PlaneGeometry(1.5, 1.1), new T.MeshLambertMaterial({ color: 0x24170e, emissive: 0x000000 }));
-    win.position.set(hx, 3, front - 0.01); win.rotation.y = Math.PI; win.scale.x = -1; api.add(win);
+    win.position.set(hx, 3, front + out*0.01); win.rotation.y = DEN.live?0:Math.PI; api.add(win);
     DEN.windowLit = () => { win.material.color.setHex(0x8a5a2b); win.material.emissive.setHex(0xc77a2e); };   // warm lamplight inside
     [[-3.0, 0.5], [-1.5, 0.45]].forEach(([dx, r]) => {                           // water jars by the door
       const pts = [[0, 0], [r * 0.7, 0.05], [r, 0.35], [r * 0.85, 0.7], [r * 0.45, 0.85], [r * 0.5, 0.95]].map(([a, b]) => new T.Vector2(a, b));
-      M(new T.LatheGeometry(pts, 14), api.texMat(0xa8603a, 'clay'), hx + dx, api.terrain(hx + dx, front - 0.6), front - 0.6);
+      M(new T.LatheGeometry(pts, 14), api.texMat(0xa8603a, 'clay'), hx + dx, api.terrain(hx + dx, front + out*0.6), front + out*0.6);
     });
 
     // --- the palace: blue glazed bricks with gold lions, a gold doorway, crenellations ---
@@ -344,7 +359,7 @@ const LEVEL = {
     api.scenery(scenery);
 
     // --- palms by the garden pool and the house (soft when they block the view) ---
-    [['PalmTree_1', -20.4, 9.6, 7], ['PalmTree_3', -19.6, 18.6, 6], ['PalmTree_2', -10.6, 18.8, 6.5], ['PalmTree_4', 5.4, 29.6, 6], ['PalmTree_1', -5.6, 31.2, 7], ['PalmTree_3', -20.8, -11, 6.5], ['PalmTree_2', 13.5, 27, 6]]
+    [['PalmTree_1', -20.4, 9.6, 7], ['PalmTree_3', -19.6, 18.6, 6], ['PalmTree_2', -10.6, 18.8, 6.5], ['PalmTree_4', DEN.live?13.5:5.4, DEN.live?12.6:29.6, 6], ['PalmTree_1', -5.6, 31.2, 7], ['PalmTree_3', -20.8, -11, 6.5], ['PalmTree_2', 13.5, 27, 6]]
       .forEach(([name, x, z, h]) => { const m = api.model(name, h); if (!m) return; const g = new T.Group(); g.position.set(x, api.terrain(x, z), z); g.rotation.y = x * 1.7; g.add(m); api.add(g); api.fadeScenery(g, 2.6); });
 
     // --- a palace servant who knows the way (optional; just for our game) ---
@@ -353,11 +368,13 @@ const LEVEL = {
     DEN.servantTalk = api.conversation({
       person: servant, speaker: 'Palace servant', label: 'Talk with the servant',
       clue(api) {
-        if (!api.taskDone('window')) return { text: 'Daniel prays at his upstairs window, three times a day. The new law will not stop him.', at: [DEN.HOUSE[0], 2, DEN.HOUSE[1] - 3.6] };
+        if (!api.taskDone('window')) return { text: 'Daniel prays at his upstairs window, three times a day. The new law will not stop him.', at: [DEN.HOUSE[0], 2, DEN.HOUSE[1] + (DEN.live?3.6:-3.6)] };
         if (!api.taskDone('lamps')) {
+          if(DEN.live)return {text:'The king tried to rescue Daniel until sunset. The officials insisted that the law could not be changed.',at:[-10,2,4]};
           const l = DEN.lamps.find((x) => !x.lit);
           return { text: 'The king cannot sleep. Light the lanterns along the street, ready for the morning.', at: l ? [l.x, 3, l.z] : undefined };
         }
+        if(DEN.race)return {text:'Your Majesty, the den is just past the arches!',at:[8,2,-13.2]};
         if (!api.taskDone('king')) return { text: 'Morning! The king is hurrying out. Walk with him to the den.', at: [DEN.king.pos.x, 2.5, DEN.king.pos.z] };
         if(DEN.live)return {text:'The king called to Daniel in anguish. How would Daniel answer?'};
         if (!api.taskDone('rope')) { const r = DEN.ropes.find((it) => !it.delivered && !it.holder); return { text: 'The ropes are by the palace door. Carry them to the den.', at: r ? [r.x, r.y + 1, r.z] : undefined }; }
@@ -369,18 +386,23 @@ const LEVEL = {
   // Jointed people move gently; the king walks, worries through the night and rejoices in the morning.
   _poses(api, dt) {
     const k = DEN.king;
-    if (k && k.mesh) api.posePerson(k.mesh, { dt, stride: k.walkAmt || 0, expression: DEN.lifted ? 'calm' : DEN.opened ? 'wonder' : 'worry', cheer: DEN.lifted && api.time - DEN.liftT < 6 });
+    if (k && k.mesh&&!DEN.race) api.posePerson(k.mesh, { dt, stride: k.walkAmt || 0, expression: DEN.lifted ? 'calm' : DEN.opened ? 'wonder' : 'worry', cheer: DEN.lifted && api.time - DEN.liftT < 6 });
     if (DEN.inDen && DEN.inDen.visible) api.posePerson(DEN.inDen, { dt, expression: DEN.opened ? 'calm' : 'listen', cheer: DEN.lifted && api.time - DEN.liftT > 3 && api.time - DEN.liftT < 8, headPitch: DEN.opened && !DEN.lifted ? -0.25 : 0 });
     if (DEN.servant) api.posePerson(DEN.servant, { dt, expression: 'calm' });
   },
 
   update(api, dt) {
+    DEN.road?.tick(dt);
     if(DEN.pending&&api.enterSection({minX:4.6,maxX:11.4,minZ:-25.3,maxZ:-18.7},[8,-2.9,-24],'Among the lions')){
-      DEN.pending=false;DEN.inside=true;DEN.inDen.visible=false;LEVEL.sceneActionsOnly=true;
+      DEN.pending=false;DEN.inside=true;DEN.inDen.visible=false;LEVEL.sceneActionsOnly=true;LEVEL.hideCheckpoint=true;
+      DEN.angel.intensity=1.2;DEN.angel.visible=true;
       DEN.cast=api.storyCast(['Daniel','Helper 1','Helper 2','Helper 3'].map((name,i)=>({
         name,robe:[0x22478a,0x846d42,0x326666,0x994040][i],scarf:0xf3deaf,age:i?'adult':'elder',beard:i===0
       })));
-      api.toast('Only Daniel was in the den. Extra helpers are for our game. Go to the stone and answer!',4500);
+      if(DEN.night){
+        api.narrate('The stone was sealed. God sent his angel and shut the lions’ mouths. They could not hurt Daniel.','Daniel 6:17, 22');
+        api.toast('Look around the den. Step to the stone for daybreak. Extra helpers are for our game.',4500);
+      }else api.toast('Only Daniel was in the den. Extra helpers are for our game. Go to the stone and answer!',4500);
     }
     // the lions lie quietly, breathing; now and then one yawns (God has shut their mouths: no harm)
     DEN.lions.forEach((l) => {
@@ -405,11 +427,14 @@ const LEVEL = {
     if (!ps.length) return null;
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 2, held.deliverTo.z];
-    if(DEN.live&&api.taskDone('king'))return DEN.lifted?null:[8,-1,-19];
-    if (!api.taskDone('window')) return [DEN.HOUSE[0], 2, DEN.HOUSE[1] - 3.6];
+    if(DEN.inside)return [8,-3.18,-17.88];
+    if(DEN.race)return [8,2,-13.2];
+    if(DEN.live&&api.taskDone('king'))return null;
+    if (!api.taskDone('window')) return DEN.live?[4.3,3.28,21.72]:[DEN.HOUSE[0],2,DEN.HOUSE[1]-3.6];
     const c = ps[0].pos;
     if (!api.taskDone('lamps')) {
-      const l = DEN.lamps.filter((x) => !x.lit&&(!DEN.live||x.z>0)).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0];
+      if(DEN.live){const lamp=DEN.lamps[api.taskCount('lamps')];return [lamp.x,2,lamp.z];}
+      const l = DEN.lamps.filter((x) => !x.lit).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0];
       return l ? [l.x, 3, l.z] : null;
     }
     const k = DEN.king;
@@ -440,11 +465,23 @@ const LEVEL = {
 
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   DEN.live=true;
-  LEVEL.onPlay=api=>{DEN.cast=api.storyCast([{name:'Daniel',robe:0x22478a,scarf:0xf3deaf,beard:true,age:'elder'}],{allowSwap:true});};
-  Object.assign(LEVEL.tasks[1],{total:3,label:'Light the road to the palace'});
+  // Face the open window toward the arriving family.
+  DEN.HOUSE=[4.3,17.7];
+  LEVEL.props=false;
+  LEVEL.startMessage='Play Daniel. Jump up the gold steps and open the upstairs window.';
+  LEVEL.tasks[0].label='Climb into the upper room and pray';
+  LEVEL.onPlay=api=>{DEN.cast=api.storyCast([{name:'Daniel',robe:0x22478a,scarf:0xf3deaf,look:{beard:true,age:'elder'}}],{
+    allowSwap:true,
+    pose:()=>DEN.road.prayer>0?{headPitch:.39,grip:[[-.19,1.02,.56],[.19,1.02,.56]]}:null
+  });};
+  Object.assign(LEVEL.tasks[1],{total:3,label:'Follow the accusation to the palace'});
+  LEVEL.tasks[2].label='Spend the night in the den, then run as Darius';
   Object.assign(LEVEL.tasks[3],{total:1,label:'Answer Darius from the den'});
   LEVEL.bibleConnection.text='Daniel kept praying. God sent his angel and shut the lions’ mouths. The road, lanterns and extra helpers are imagined for our game.';
-  LEVEL.playHint=()=>DEN.inside?'Use Action near the stone to answer Darius.':DEN.pending?'Set down anything you’re carrying to enter the den.':'';
+  LEVEL.playHint=()=>!DEN.road?.started?'Jump up the steps. Press Action at the upstairs window.':DEN.pending?'Set down anything you’re carrying to enter the den.':
+    DEN.night?'Action at the stone to see Darius at dawn. Bonus: look at the five quiet lions.':
+    DEN.race?'As Darius, hurry to the den! Take the street or jump the gold arches.':
+    DEN.road?.begun?'Follow the lights to the king. Jump onto the lit steps or run beside them.':DEN.inside?'Use Action near the stone to answer Darius.':'';
   Object.assign(LEVEL.finale,{message:'Join Daniel on the west side of the den.',beacon:[-4,2,-23],inZone:p=>Math.hypot(p.pos.x+4,p.pos.z+23)<5});
 }
 
@@ -453,14 +490,123 @@ function danielNight(api){
     api.rockBox({x,z,y:0,w:2.6,d:2.6,h,color:0x937454});
     api.leaves([[x,z,h]]);
   }
-  api.camZone({minX:4,maxX:12,minZ:-26,maxZ:-18,height:11,back:8,yaw:.15,pull:.64,focus:[8,-2,-21]});
+  api.camZone({minX:.58,maxX:7.8,minZ:19.45,maxZ:25.2,height:6.03,back:10.66,yaw:0,pull:.79,focus:[4.22,1.33,22.96]});
+  DEN.view=api.camZone({minX:4,maxX:12,minZ:-26,maxZ:-18,height:10.4,back:9.3,yaw:0,pull:.93,focus:[8,-2.3,-20.36]});
+  danielRoad(api);
   api.interact({x:8,z:-19,y:-3,r:2,priority:36,sceneAction:true,label:'Answer Darius',
-    available:()=>DEN.inside,use(){
+    available:()=>DEN.inside&&!DEN.night,use(){
       if(!api.enterSection(null,[8,.1,-11],'Daniel rescued'))return;
-      this.remove();DEN.cast.end();DEN.cast=null;DEN.inside=false;LEVEL.sceneActionsOnly=false;
+      this.remove();DEN.cast.end();DEN.cast=null;DEN.inside=false;LEVEL.sceneActionsOnly=false;LEVEL.hideCheckpoint=false;
       DEN.slab.show(false);DEN.seal.visible=false;DEN.opened=true;DEN.inDen.visible=true;
       api.story([{title:'Daniel answered',text:'My God hath sent his angel, and hath shut the lions’ mouths, that they have not hurt me: forasmuch as before him innocency was found in me; and also before thee, O king, have I done no hurt.',ref:'Daniel 6:22'}],()=>{
         api.task('rope');LEVEL._lift(api);
       });
     }});
+}
+
+
+// Play both sides of the sealed stone. Looking at each lion is optional.
+// Nothing the family collects or presses shuts the lions’ mouths.
+function danielRoad(api){
+  const T=api.THREE,d=DEN,road=d.road={prayer:0,seen:new Set(),arches:0};
+  const officials=[[-.4,21.16,0x924329],[8.26,21.25,0x853655]].map(([x,z,robe])=>{
+    const m=api.storyPerson(robe,0xe0ba6a,1,{beard:true,register:false});
+    m.position.set(x,0,z);m.rotation.y=Math.atan2(4.3-x,21.3-z);api.add(m);return m;
+  });
+  api.jars([[11,18],[-12,8],[5,6]],'basket');
+  const route=[[-8.4,-1.25,.84],[-5.6,-4,1.94],[-2.2,-6.8,2.83],[1.1,-9.2,2.62],[4.77,-11,1.46]];
+  const arches=route.map(([x,z,h])=>{
+    api.box({x,z,w:2.58,d:2.44,h,color:0xcaa160,tex:'stone',house:false});
+    api.leaves([[x,z,h]]);
+    const plate=new T.Mesh(new T.RingGeometry(.67,.9,24),new T.MeshBasicMaterial({color:0xffe083}));
+    plate.rotation.x=-Math.PI/2;plate.position.set(x,h+.058,z);api.add(plate);plate.visible=false;
+    return {plate,x,z,h};
+  });
+  // The seal belongs to the king and his nobles, never to a player.
+  const seal=d.seal;seal.visible=false;
+  // The light represents the unseen angel Daniel told the king about.
+  // Its presence does not depend on reaching the optional lion views.
+  api.addGlow(d.angel,0xffebb5,4.6,.46);
+  d.angel.visible=false;
+  const lamps=d.lamps;
+  function light(L){
+    L.lit=true;L.light.intensity=1.38;L.lamp.material.emissive.setHex(0xffb347);
+    api.addGlow(L.lamp,0xffc470,2.46,.74);
+  }
+  road.start=()=>{
+    road.begun=true;road.started=true;road.prayer=1.25;LEVEL.hideCheckpoint=true;
+    const actor=d.cast.actors[0],a=actor.mesh.userData.storyActor;
+    if(actor.player)actor.player.facing=Math.PI;
+    if(a&&actor.player&&actor.player.pos.y>1.9){
+      road.kneeling=a;LEVEL._kneel(d.cast.actors[0].mesh);
+      a.rig.position.y=-.24;
+    }
+    api.narrate('Even with the new law, Daniel knelt at his open windows three times a day to pray and give thanks. The officials found him there.','Daniel 6:10–11');
+    light(lamps[0]);
+  };
+  const reach=i=>{
+    api.task('lamps');api.bell(i+1);
+    if(i<2)light(lamps[i+1]);
+    if(i===0)api.narrate('The men accused Daniel of ignoring the king’s law.','Daniel 6:12–13');
+    if(i===1)api.narrate('Darius tried until sunset to save Daniel. The men insisted that the law could not be changed.','Daniel 6:14–15');
+    if(i!==2)return;
+    road.begun=false;
+    api.story([{title:'Thrown to the lions',text:'Then the king commanded, and they brought Daniel, and cast him into the den of lions. Now the king spake and said unto Daniel, Thy God whom thou servest continually, he will deliver thee.',ref:'Daniel 6:16'}],()=>{
+      d.night=true;d.pending=true;seal.visible=true;
+    });
+  };
+  api.interact({x:8,z:-19,y:-3,r:2,vRange:2,priority:38,sceneAction:true,label:'See Darius at first light',
+    available:()=>d.night&&d.inside,use(){
+      if(!api.enterSection(null,[-12,.15,1],'The king’s sleepless night'))return;
+      this.remove();d.cast.end();d.inside=false;d.night=false;d.inDen.visible=true;LEVEL.hideCheckpoint=false;
+      d.race=true;road.sunrise=0;d.king.state='parked';
+      d.cast=api.storyCast([{name:'Darius',model:d.king.mesh}]);
+      arches.forEach(a=>a.plate.visible=true);
+      lamps.slice(3).forEach(light);
+      api.narrate('Darius went without food and could not sleep. At the first light of morning he hurried to the den.','Daniel 6:18–19');
+      api.toast('Play Darius! Run to the stone or try all five golden rooftops.',3700);
+      api.refreshHUD();
+    }});
+  road.tick=dt=>{
+    const party=api.activePlayers();
+    if(road.begun){
+      road.prayer=Math.max(0,road.prayer-dt);
+      if(road.kneeling&&(road.prayer===0||!party[0]?.onGround||Math.hypot(party[0].pos.x-4.3,party[0].pos.z-21.3)>2.6)){
+        const a=road.kneeling;road.kneeling=null;
+        a.praying=false;a.rig.position.y=0;a.feet.forEach(f=>f.visible=true);
+        road.prayer=0;LEVEL.hideCheckpoint=false;
+      }
+      const i=api.taskCount('lamps'),a=lamps[i];
+      officials.forEach((m,n)=>{
+        if(road.prayer>0){api.posePerson(m,{dt,expression:'listen'});return;}
+        const dx=a.x+(n?1.47:-1.47)-m.position.x,dz=a.z-1.33-m.position.z,dist=Math.hypot(dx,dz);
+        const k=Math.min(1,dt*6.5/(dist||1));
+        m.position.x+=dx*k;m.position.z+=dz*k;
+        m.rotation.y=dist>.2?Math.atan2(dx,dz):n?-.8:.8;
+        api.posePerson(m,{dt,expression:'worry',talking:dist<.2,stride:dist>.2?.9:0});
+      });
+      if(party.some(p=>Math.hypot(p.pos.x-a.x,p.pos.z-a.z)<2.34))reach(i);
+    }
+    if(d.night&&d.inside){
+      for(const l of d.lions){
+        const v=l.m.position;
+        if(road.seen.has(l)||!party.some(p=>Math.hypot(p.pos.x-v.x,p.pos.z-v.z)<1.74))continue;
+        road.seen.add(l);api.addGlow(l.head||l.m,0xffeba9,1.12,.54,.27);
+        if(road.seen.size===5)api.teamDiscovery('lions-watch','Five quiet lions');
+        else api.toast('Watching the lions · '+road.seen.size+' of 5',1350);
+      }
+    }
+    if(road.sunrise!==undefined&&road.sunrise<1){road.sunrise=Math.min(1,road.sunrise+dt*.19);api.daybreak(road.sunrise);}
+    if(!d.race)return;
+    for(const a of arches){
+      if(a.landed||!party.some(p=>p.onGround&&Math.abs(p.pos.y-a.h)<.2&&Math.hypot(p.pos.x-a.x,p.pos.z-a.z)<1.36))continue;
+      a.landed=true;a.plate.material.color.setHex(0xa1ffee);
+      api.bell(++road.arches);
+      if(road.arches===5)api.teamDiscovery('darius-dawn','First light over the palace');
+    }
+    if(!party.some(p=>Math.hypot(p.pos.x-8,p.pos.z+13.2)<2.25&&p.onGround))return;
+    d.race=false;d.cast.end();d.cast=null;
+    d.king.pos.set(6.4,0,-13.4);d.king.mesh.visible=true;d.king.mesh.position.copy(d.king.pos);d.king.mesh.rotation.y=Math.PI;
+    api.task('king');LEVEL._opened(api);
+  };
 }

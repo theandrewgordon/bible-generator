@@ -36,7 +36,7 @@ function loafThanks(api) {
   LOAF.baskets.forEach((b) => { b.mesh.visible = true; b.inter.alive = true; b.blocked = null; });
   api.sfx('fanfare');
   if(window.SQJourney){
-    api.toast('Everyone can take a basket. Bring the food to each seated group!',4000);
+    api.toast('Take a basket. Give bread to a disciple or walk to a family.',3600);
     return;
   }
   api.story([
@@ -311,30 +311,40 @@ const LEVEL = {
 
   onPlay(api){
     if(!LOAF.teacher)return;
+    loafRidge(api);
     LOAF.cast=api.storyCast([
       {name:'Andrew',robe:0x0e7490,scarf:0xf5f5f4},
       {name:'Philip',robe:0x92400e,scarf:0xf5f5f4},
       {name:'Disciple 1',robe:0x476a32,scarf:0xf4b868},
-      {name:'Disciple 2',robe:0x7e478f,scarf:0xd8b9ef}
+      {name:'Disciple 2',robe:0x7e478f,scarf:0xd8b9ef},
+      {name:'Boy',model:LOAF.young}
     ],{allowSwap:true,assign(i,party){
+      if(LOAF.carrier){
+        if(!party.includes(LOAF.carrier)&&party.length)LOAF.carrier=party[0];
+        return i===4?LOAF.carrier:party.filter(q=>q!==LOAF.carrier)[i];
+      }
       if(!party.includes(LOAF.andrew))LOAF.andrew=party[0];
       return i<party.length?party[(party.indexOf(LOAF.andrew)+i)%party.length]:undefined;
     },pose:(i,p)=>({expression:LOAF.thanked?'wonder':'listen',
-      grip:LOAF.baskets.includes(p.holding)?[[-.37,.92,.42],[.37,.92,.42]]:null})});
+      grip:i===4?[[-.32,.82,.44],[.32,.82,.44]]:LOAF.baskets.includes(p.holding)?[[-.37,.92,.42],[.37,.92,.42]]:null})});
   },
   playHint(){
     if(!LOAF.cast)return '';
-    if(!LOAF.thanked)return 'As disciples, bring the boy and seat the families.';
-    return LOAF.gatherOpen?LOAF.hoops ? `Uphill · Jump through gold hoops for a team bonus ${LOAF.leaps}/4` : 'Return uphill with the leftovers.':'Take a basket downhill · Look for groups without bread.';
+    if(LOAF.carrier)return 'Take the lunch uphill! Jump for flags or run to the groups.';
+    if(LOAF.serveReady)return 'Use Action by Jesus to receive the bread and fish.';
+    if(!LOAF.thanked)return LOAF.boy.state==='idle'?'Meet the boy on the right. Call him to play as him.':'Jump for a flag or run to the group.';
+    return LOAF.gatherOpen?LOAF.hoops ? `Uphill · Jump through gold hoops for a team bonus ${LOAF.leaps}/4` : 'Return uphill with the leftovers.':'Carry a basket · Use Action by a disciple or visit a family.';
   },
   update(api, dt) {
+    LOAF.walkHills?.(dt);
+    LOAF.distribute?.(dt);
     for(const basket of LOAF.baskets)if(basket.refillAt!==undefined){
       const t=api.time-basket.refillAt;
       basket.mesh.children.slice(1).forEach((m,i)=>m.visible=t>.08+i*.09);
       if(t>1){basket.mesh.children.slice(1).forEach(m=>m.visible=true);delete basket.refillAt;}
     }
     if(LOAF.teacher){
-      api.posePerson(LOAF.teacher,{dt,expression:'listen',headPitch:.09,grip:LOAF.thanked?[[-.32,.84,.44],[.32,.84,.44]]:null});
+      api.posePerson(LOAF.teacher,{dt,expression:'listen',headPitch:LOAF.serveReady?.25:.09,grip:LOAF.thanked||LOAF.serveReady?[[-.32,.84,.44],[.32,.84,.44]]:null});
       api.posePerson(LOAF.boy.mesh,{dt,stride:LOAF.boy.state==='follow'?.65:0,expression:LOAF.thanked?'wonder':'listen'});
     }else LOAF.glow.material.opacity = 0.18 + Math.sin(api.time * 1.5) * 0.05;
     // run through a family's ring: they come in and sit down on the grass
@@ -349,26 +359,8 @@ const LEVEL = {
       api.activePlayers().forEach((p) => {
         if (!p.holding || LOAF.baskets.indexOf(p.holding) < 0) return;
         LOAF.clearings.forEach((c) => {
-          if (c.fed || !c.seated || Math.hypot(p.pos.x - c.x, p.pos.z - c.z) > 3.6) return;
-          c.fed = true;
-          if(window.SQJourney){
-            c.ring.material.color.setHex(0x91ff97);c.ring.material.opacity=.85;
-            const T=api.THREE,meal=new T.Group();
-            meal.position.set(c.x,c.y+.1,c.z+1.27);
-            const mat=new T.Mesh(new T.BoxGeometry(2,.04,1),api.mat(0xe5d09d));meal.add(mat);
-            for(let j=-1;j<=1;j++){
-              const loaf=new T.Mesh(new T.SphereGeometry(.26,10,7),api.mat(0xca803a));
-              loaf.position.set(j*.6,.14,0);loaf.scale.set(1,.56,.78);meal.add(loaf);
-            }
-            api.scenery(meal);
-            const basket=p.holding;
-            basket.refillAt=api.time;
-            basket.mesh.children.slice(1).forEach(m=>m.visible=false);
-          }
-          api.task('serve'); api.servant(p, 6, 'for serving food!'); api.sfx('coin');
-          api.puff(c.x, c.y + 1, c.z, 0xe8b86d, 14);
-          if (api.taskCount('serve') === 1) api.toast('🧺 Everyone in that group eats, and the basket is still full!', 3000);   // (said once: the miracle)
-          if (api.taskDone('serve')) loafGather(api);
+          if (c.fed || c.runner || !c.seated || Math.hypot(p.pos.x - c.x, p.pos.z - c.z) > 3.6) return;
+          feedFamily(api,c,p,p.holding);
         });
       });
     }
@@ -430,11 +422,22 @@ const LEVEL = {
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - cx, a[2] - cz) - Math.hypot(b[0] - cx, b[2] - cz))[0];
     const hill = [LOAF.HILL[0], 9.5, LOAF.HILL[1]];
     const holder = ps.find((p) => p.holding && LOAF.baskets.indexOf(p.holding) >= 0);
-    if (holder && !api.taskDone('serve')) { const c = LOAF.clearings.filter((k) => !k.fed).map((k) => [k.x, k.y + 1, k.z]); if (c.length) return near(c); }
+    if (holder && !api.taskDone('serve')) {
+      const rows=LOAF.clearings.filter(c=>!c.fed&&!c.runner);
+      const targets=rows.map(c=>[c.x,c.y+1,c.z]);
+      for(const c of rows)if(c.helper)targets.push([c.helper.x,c.helper.y+1,c.helper.z]);
+      if(targets.length)return near(targets);
+      return null;
+    }
     const b = LOAF.boy;
+    if(LOAF.serveReady)return hill;
     if (b.state === 'idle') return [b.pos.x, b.pos.y + 1.5, b.pos.z];
     const rings = LOAF.clearings.filter((c) => !c.seated);
     const ahead = rings.filter((c) => c.z < cz + 3).map((c) => [c.x, c.y + 1, c.z]);   // the next ring on the way up
+    if(LOAF.carrier){
+      const flag=LOAF.flags.find(a=>!a.c.seated&&a.z<LOAF.carrier.pos.z+2);
+      return flag?[flag.x,flag.y+1,flag.z]:hill;
+    }
     if (b.state === 'follow') return ahead.length ? near(ahead) : hill;
     if (rings.length) return near(rings.map((c) => [c.x, c.y + 1, c.z]));
     if (LOAF.thanked && !api.taskDone('serve')) {
@@ -456,7 +459,11 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !LOAF.told) {
         LOAF.told = true;
-        if(api.storyPart?.('mountain',()=>{LOAF.endT=api.time;LOAF.teacher.visible=LOAF.glow.visible=false;}))return false;
+        if(LOAF.teacher){
+          LOAF.teacher.visible=LOAF.glow.visible=false;
+          api.story([{title:'Alone on the mountain',text:'The people wanted to take Jesus by force and make Him king. He went off again, alone on the mountain.',retelling:'John 6:14–15'}],()=>{LOAF.endT=api.time;});
+          return false;
+        }
         api.sfx('win');
         api.story([
           { art: '🧺', title: 'Twelve baskets left over', text: 'Therefore they gathered them together, and filled twelve baskets with the fragments of the five barley loaves, which remained over and above unto them that had eaten.', ref: 'John 6:13' },
@@ -468,3 +475,169 @@ const LEVEL = {
     }
   }
 };
+
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.tasks[0].label='Bring the boy’s lunch up the hill';
+  LEVEL.tasks.find(t=>t.id==='serve').label='Serve five groups with the disciples';
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='seat')return false;
+    LOAF.serveReady=done;LOAF.lunch.visible=false;
+    LOAF.teacher.userData.storyActor.rig.add(LOAF.tray);LOAF.tray.position.set(0,.94,.46);
+    api.narrate('Jesus took the loaves and gave thanks. The disciples received bread and fish to serve the people.','John 6:11');
+    api.refreshHUD();
+    return true;
+  };
+}
+
+// The flag route is optional. A family can split between the flags and
+// the grass. Neither route creates food or affects the amount Jesus gives.
+function loafRidge(api){
+  const r=LOAF,T=api.THREE;
+  const boy=r.young=api.storyPerson(0x65a30d,0xfef3c7,1.08,{age:'child',beard:false,register:false});
+  const lunch=r.tray=new T.Group();boy.userData.storyActor.rig.add(lunch);lunch.position.set(0,.77,.55);lunch.scale.setScalar(.79);
+  const tray=new T.Mesh(new T.CylinderGeometry(.53,.37,.26,16),api.texMat(0xb6713b,'weave'));lunch.add(tray);
+  for(let j=0;j<5;j++){
+    const angle=j*Math.PI*.4;
+    const loaf=new T.Mesh(new T.SphereGeometry(.175,9,6),api.mat(0xf2bd63));loaf.scale.y=.66;
+    loaf.position.set(.31*Math.cos(angle),.16,.31*Math.sin(angle));lunch.add(loaf);
+  }
+  for(const side of [-1,1]){
+    const fish=SQ.riverFish(0x86c0dd,.43);fish.position.set(0,.33,side*.14);lunch.add(fish);
+  }
+  r.flags=[[-3,14],[3,6],[-3,-7],[3,-16],[1.9,-23.6]].map(([x,z],i)=>{
+    const c=r.clearings[i],y=api.terrain(x,z)+1;
+    const sign=new T.Group();sign.position.set(x,y+.68,z);api.add(sign);
+    const disk=new T.Mesh(new T.TorusGeometry(1,.082,7,20),api.mat(c.color));
+    disk.position.set(0,.42,0);sign.add(disk);
+    const pole=new T.Mesh(new T.CylinderGeometry(.05,.05,1.65,6),api.mat(0x805636));pole.position.set(0,.36,0);sign.add(pole);
+    const banner=new T.Mesh(new T.BoxGeometry(.84,.57,.08),api.mat(c.color));
+    banner.position.set(c.x>x?.42:-.42,.68,.01);sign.add(banner);
+    return {x,y,z,c,sign};
+  });
+  loafDisciples(api);
+  r.walkHills=dt=>{
+    if(LEVEL.excursion)return;
+    if(r.boy.state==='follow'&&!r.carrier){
+      r.boy.state='parked';r.boy.mesh.visible=false;
+      r.carrier=r.boy.leader||api.activePlayers()[0];r.andrew=r.carrier;
+      api.narrate('Andrew found a boy with five barley loaves and two fish. In our game you can take his lunch up the hill.','John 6:8–9');
+      api.refreshHUD();
+    }
+    if(r.carrier&&!r.carrier.bubble&&Math.hypot(r.carrier.pos.x,r.carrier.pos.z+38)<4.15){
+      const p=r.carrier;r.carrier=null;
+      r.boy.mesh.visible=true;r.boy.state='delivered';
+      r.boy.pos.set(-1,8.4,-39.2);r.boy.mesh.position.copy(r.boy.pos);
+      r.boy.onDeliver(p);api.refreshHUD();
+    }
+    for(const a of r.flags){
+      const {c,sign}=a;
+      if(c.seated){sign.visible=false;continue;}
+      const p=api.near(a.x,a.z,1.55).find(p=>!p.onGround&&p.pos.y>a.y-.33);
+      if(!p)continue;
+      const f=r.families[c.i];
+      f.state='delivered';f.onDeliver(p);sign.visible=false;
+      api.bell(c.i+1);api.puff(a.x,a.y+.36,a.z,c.color,6);
+    }
+  };
+  api.interact({x:0,z:-38,y:8.4,r:4.8,priority:32,sceneAction:true,
+    label:'Receive the food from Jesus',available:()=>!!r.serveReady,
+    use(p){
+      if(!r.serveReady)return;
+      const next=r.serveReady;r.serveReady=null;r.tray.visible=false;this.remove();r.andrew=p;
+      next();api.refreshHUD();
+    }});
+  api.camZone({minX:-1,maxX:14,minZ:23,maxZ:35,height:6.85,back:11.4,yaw:.19,focus:[5,1.8,29],pull:.32});
+  api.camZone({minX:-6,maxX:6,minZ:-42,maxZ:-34,height:5.8,back:9.4,yaw:.29,focus:[0,9.1,-39],pull:.5});
+}
+
+// The food has already been given. The relay only changes how it gets
+// to the five groups. A handoff reserves one family until the runner arrives.
+function feedFamily(api,c,p,basket){
+  if(c.fed||!c.seated||!LOAF.thanked)return;
+  if(c.helper){
+    c.helper.mat.visible=false;c.helper.inter.remove();
+    if(!c.runner)c.helper.person.visible=false;
+  }
+  c.fed = true;
+  if(window.SQJourney){
+    c.ring.material.color.setHex(0x91ff97);c.ring.material.opacity=.85;
+    const T=api.THREE,meal=new T.Group();
+    meal.position.set(c.x,c.y+.1,c.z+1.27);
+    const mat=new T.Mesh(new T.BoxGeometry(2,.04,1),api.mat(0xe5d09d));meal.add(mat);
+    for(let j=-1;j<=1;j++){
+      const loaf=new T.Mesh(new T.SphereGeometry(.26,10,7),api.mat(0xca803a));
+      loaf.position.set(j*.6,.14,0);loaf.scale.set(1,.56,.78);meal.add(loaf);
+    }
+    api.scenery(meal);
+    basket.refillAt=api.time;
+    basket.mesh.children.slice(1).forEach(m=>m.visible=false);
+  }
+  api.task('serve'); api.servant(p, 6, 'for serving food!'); api.sfx('coin');
+  api.puff(c.x, c.y + 1, c.z, 0xe8b86d, 14);
+  if (api.taskCount('serve') === 1) api.toast('🧺 Everyone in that group eats, and the basket is still full!', 3000);   // (said once: the miracle)
+  if (api.taskDone('serve')) loafGather(api);
+}
+
+function loafDisciples(api){
+  const r=LOAF,T=api.THREE;
+  const cloth=new T.PlaneGeometry(2.65,2.08);
+  const bread=new T.SphereGeometry(.26,9,6);
+  const hand=[[-.23,.95,.44],[.23,.95,.44]];
+  r.helpers=r.clearings.map(c=>{
+    // Room for four abreast without a sibling accidentally crossing the top family’s ring.
+    const x=c.i===4?3.7:Math.sign(c.x)*1.72,z=c.z,y=api.terrain(x,z);
+    const person=api.storyPerson(c.color,0xffedbf,.96,{beard:c.i%2===0,skin:c.i%2?0xb47c4a:0x945535,register:false});
+    // Leave the cloth clear for the carrier, including at the narrow top group.
+    const startX=x+Math.sign(c.x-x)*1.65,startZ=z+(c.i===4?1.52:.55);
+    person.position.set(startX,api.terrain(startX,startZ),startZ);
+    person.rotation.y=Math.atan2(x-startX,-2.15);
+    const loaf=new T.Mesh(bread,api.mat(0xd6984d));loaf.scale.set(1,.62,.91);
+    loaf.position.set(0,1.02,.56);person.userData.storyActor.rig.add(loaf);
+    const mat=new T.Mesh(cloth,api.texMat(c.color,'cloth'));
+    mat.position.set(x,y+.085,z);mat.rotation.x=-Math.PI/2+Math.atan(.12);
+    for(const side of [-1,1]){
+      const edge=new T.Mesh(new T.PlaneGeometry(2.6,.117),api.mat(0xffecac));
+      edge.position.set(0,side*.76,.012);mat.add(edge);
+    }
+    person.visible=mat.visible=loaf.visible=false;api.add(mat);api.add(person);
+    const h=c.helper={x,y,z,startX,startZ,person,mat,c,loaf};
+    h.inter=api.interact({x,y,z,r:2.95,vRange:2.9,priority:24,whileHolding:true,
+      label:'Pass bread to the disciple',
+      available:p=>r.thanked&&c.seated&&!c.fed&&!c.runner&&r.baskets.includes(p.holding),
+      use(p){
+        if(!this.available(p))return;
+        c.runner={p,basket:p.holding,start:api.time};
+        h.mat.visible=false;loaf.visible=true;
+        api.bell(c.i+1);api.puff(x,y+1,z,c.color,6);
+      }});
+    return h;
+  });
+  r.distribute=dt=>{
+    if(!r.thanked)return;
+    for(const h of r.helpers){
+      const {person,mat,c,x,z,startX,startZ}=h;
+      if(c.fed)continue;
+      const run=c.runner;
+      mat.visible=!run;
+      person.visible=!!run||api.near(x,z,26).length>0;
+      if(!person.visible)continue;
+      if(!run){
+        api.posePerson(person,{dt,expression:'listen',grip:hand});
+        continue;
+      }
+      const t=Math.min(1,(api.time-run.start)/.95);
+      const dst=c.x-Math.sign(c.x-x)*1.8;
+      person.position.x=startX+(dst-startX)*t;
+      person.position.z=startZ+(z+.64-startZ)*t;
+      person.position.y=api.terrain(person.position.x,person.position.z);
+      person.rotation.y=Math.atan2(dst-startX,z+.64-startZ);
+      api.posePerson(person,{dt,expression:'joy',stride:t<1?.88:0,grip:hand});
+      if(t===1){
+        h.loaf.visible=false;
+        feedFamily(api,c,run.p,run.basket);
+        c.runner=null;
+      }
+    }
+  };
+}

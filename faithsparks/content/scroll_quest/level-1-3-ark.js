@@ -92,7 +92,12 @@ const LEVEL = {
     if(!ARK.storm)arkStorm(api);
     ARK.swell.visible=ARK.storm.root.visible=true;
     ARK.storm.frozen=false;
-
+    // The reading can start before the guides finish their walk. The shot
+    // begins with everyone on board, even on a fast or resumed finish.
+    ARK.boarding=1;ARK.relay?.aboard();
+    for(const [j,m] of ARK.family.slice(0,2).entries()){
+      m.position.set(j?-4.5:4.5,ARK.DECK,-78);m.rotation.y=j?.6:-.6;
+    }
     for(const pane of ARK.windows)pane.material.emissive.setHex(0xffb956);
     const set=new Set([ARK.upper,...ARK.family,...ARK.timbers,...api.players().flatMap(p=>[p.mesh,p.shadow]),...SQ.state.followers.filter(f=>f.pos.z<-75).map(f=>f.mesh)]);
     // Keep the timed obstacle course, checkpoint and hillside out of the flood shot.
@@ -287,6 +292,32 @@ const LEVEL = {
       const rope = new T.Mesh(new T.BoxGeometry(13.5, 0.06, 0.06), api.mat(0xd6b07a));
       rope.position.set(s * 10.5, P + 0.85, -35.4); api.add(rope);
     });
+    // Only a sheep that has already joined the flock and bolted from a log
+    // can hear this bell. It still has to walk up the slope and cross the bridge.
+    const perch=ARK.perch=new T.Group();
+    perch.position.set(5,P,-32);api.add(perch);perch.visible=false;
+    const beam=new T.Mesh(new T.CylinderGeometry(.09,.12,2.75,7),api.texMat(0x774329,'wood'));
+    beam.position.set(.75,1.35,0);perch.add(beam);
+    const arm=new T.Mesh(new T.BoxGeometry(1.32,.14,.15),beam.material);
+    arm.position.set(.3,2.6,0);perch.add(arm);
+    const bell=new T.Mesh(new T.CylinderGeometry(.16,.38,.54,12),api.mat(0xffb128));
+    bell.position.set(0,2.22,0);perch.add(bell);
+    const clapper=new T.Mesh(new T.SphereGeometry(.125,8,6),api.mat(0x955122));
+    clapper.position.set(0,1.91,0);perch.add(clapper);
+    const mark=new T.Mesh(new T.RingGeometry(1.33,1.49,24),api.mat(0xffd054));
+    mark.rotation.x=-Math.PI/2;mark.position.y=.05;perch.add(mark);
+    const stray=f=>f.scattered&&f.state==='idle';
+    api.interact({x:5,z:-32,y:P,r:2.92,priority:6,label:'Ring for the lost sheep',
+      available:()=>ARK.sheep.some(stray),
+      can:p=>p.role.id==='shepherd'||'Switch to Shepherd to ring for the flock.',
+      use(p){
+        if(p.role.id!=='shepherd'||!ARK.sheep.some(stray))return;
+        for(const f of ARK.sheep.filter(stray)){
+          f.state='follow';f.leader=p;f.joyT=api.time;f.calm=7;f.scattered=false;f.scaredT=0;
+        }
+        api.puff(5,P+2,-32,0xffd255,9);api.bell(4);api.bell(2,.3);api.sfx('bleat');
+        api.toast('Here they come! Lead them over the bridge.',2300);
+      }});
     ARK.stakes = api.interact({
       x: 0, z: -34.5, r: 4, label: 'Build bridge',
       can(p) {
@@ -396,6 +427,7 @@ const LEVEL = {
     if(ARK.hatch)ARK.hatch(dt);
     LEVEL._habits(api, dt);
     LEVEL._poses(api, dt);
+    ARK.relay?.tick(team,dt);
   },
 
   // made-up animal habits (gameplay only, not part of the Bible account)
@@ -413,19 +445,21 @@ const LEVEL = {
         if (f.leader && Math.abs(f.leader.pos.x - L.x) > 3.2) continue;   // the family walks beside the lane, not in it: the tail of the parade stays calm too
         if (Math.abs(f.pos.x - L.x) < 2.4 && Math.abs(f.pos.z - L.z) < 1.2) {
           f.state = 'idle'; f.leader = null; f.home.copy(f.pos); f.home.x += f.pos.x < L.x ? -2.5 : 2.5; f.calm = 4;
-          f.scaredT = 2.5;   // calm for a moment after being called back
+          f.scattered=true;f.scaredT = 2.5;   // calm for a moment after being called back
           api.puff(f.pos.x, f.pos.y, f.pos.z, 0xffffff, 6); api.sfx('bleat');
-          once('sheep', '🐑 A rolling log scared the sheep! Call them again. Cross the log lanes at the bottom or the top of the slope, where the logs don\'t roll.');
+          once('sheep', '🐑 Logs scattered the flock! Call nearby or ring the gold bell above the slope.');
           break;
         }
       }
     });
     ARK.sheep.forEach((f) => {
+      if(f.state!=='idle')f.scattered=false;
       if (!f.bang) f.bang = ARK.icons.bang();
       if (f.scaredT > 0) f.scaredT -= dt;
       f.bang.visible = f.scaredT > 0 && f.state === 'idle';
       if (f.bang.visible) f.bang.position.set(f.pos.x, f.pos.y + 1.6 + Math.abs(Math.sin(api.time * 8)) * 0.15, f.pos.z);
     });
+    ARK.perch.visible=ARK.sheep.some(f=>f.scattered&&f.state==='idle');
     ARK.SHELVES.forEach((sh) => { sh.spot.visible = ARK.goats.some((g) => g.shelf === sh && g.state === 'idle'); sh.spot.material.opacity = 0.55 + Math.sin(api.time * 4) * 0.3; });
     // goats: they only come if you climb up onto their rock to call them; they stay on it otherwise
     ARK.goats.forEach((f) => {
@@ -461,14 +495,14 @@ const LEVEL = {
         const L = f.leader;
         const nearArk = Math.hypot(f.pos.x, f.pos.z + 70) < 14;              // almost home: they keep going
         const gap=L?Math.hypot(L.pos.x-f.pos.x,L.pos.z-f.pos.z):0;
-        if(!nearArk&&gap>9){
+        if(!nearArk&&gap>9&&!f.relay){
           const alongside=helpers.some(p=>p!==L&&p.onGround&&Math.abs(p.pos.y-f.pos.y)<2&&
             Math.hypot(p.pos.x-f.pos.x,p.pos.z-f.pos.z)<4);
           if(alongside)f.escortUntil=api.time+2;
           if(!ARK.paradeHint)ARK.paradeHint=f.escortUntil>api.time?'A friend is keeping the bear awake!':
             helpers.length>1?'Walk beside the bear to keep it awake.':'Slow down so the bear can keep up.';
         }
-        if (!nearArk && gap>14 && !(f.escortUntil>api.time)) {
+        if (!nearArk && gap>14 && !f.relay && !(f.escortUntil>api.time)) {
           f.state = 'idle'; f.leader = null; f.home.copy(f.pos); f.sat = true;
           once('bears', '🐻 The sleepy bear sat down for a rest. Go back, call it, and walk a little slower.');
         }
@@ -672,6 +706,7 @@ const ARK_DELIVER = {
   deliverTo: { x: 0, z: -70, r: 4.5 },
   guidePair(x,z,side,row){
     const p=this.pos,l=this.leader.pos;
+    if(this.relay&&p.z<-46.9)return [this.lane,-70];
     // Row ten trails by 14.4 m, beyond the bears’ 14 m rest limit.
     // Walk beside the shepherd on the plateau, clear of the two center files.
     if(!this.invited&&!(Math.abs(l.x)<3&&l.z<=-69)&&this.kind==='bear'&&p.z<-46.9&&l.z<-47){
@@ -916,6 +951,64 @@ function buildGangway(api){
   });
 }
 
+// The household went aboard together. This optional handoff and the sleepy
+// animals are play details. It works with either chapter and never calls
+// an idle animal or counts a pair before the animals reach the gangway.
+function arkBearRelay(api){
+  const T=api.THREE,actor=ARK.family[2],home=actor.position.clone(),x=4.6,z=-55.4;
+  const relay=ARK.relay={away:false,taken:false,done:false};
+  const posts=new T.Group();posts.position.set(x,ARK.PLATEAU,z);api.add(posts);
+  const wood=api.texMat(0x83583b,'wood'),mint=api.mat(0x238568);
+  for(const d of [-1,1]){
+    const pole=new T.Mesh(new T.CylinderGeometry(.06,.08,2.58,7),wood);
+    pole.position.set(d*1.68,1.29,0);posts.add(pole);
+    const flag=new T.Mesh(new T.BoxGeometry(.78,.5,.06),mint);
+    flag.position.set(d*1.32,2.2,0);posts.add(flag);
+    for(let j=0;j<4;j++){
+      const paw=new T.Mesh(new T.SphereGeometry(j?.051:.117,8,6),api.mat(0xffecbf));
+      paw.position.set(flag.position.x+(j?j-2:0)*.123,j?2.29:2.12,.046);posts.add(paw);
+    }
+  }
+  const ring=new T.Mesh(new T.RingGeometry(1.24,1.43,24),api.mat(0xffca65));
+  ring.rotation.x=-Math.PI/2;ring.position.y=.04;posts.add(ring);posts.visible=false;
+  const pair=()=>ARK.bears.every(f=>f.state==='follow'&&!f.invited&&f.pos.z< -46.9&&Math.hypot(f.pos.x-x,f.pos.z-z)<10);
+  const available=()=>relay.away&&!relay.taken&&relay.step>=1&&pair();
+  api.interact({x,z,y:ARK.PLATEAU,r:2.86,priority:7,label:'Hand the bears to Noah’s son',available,
+    use(p){
+      if(!available())return;
+      relay.taken=true;relay.step=0;
+      for(const f of ARK.bears){f.invited=true;f.relay=true;}
+      api.bell(2);api.bell(4,.18);api.servant(p,3);
+      api.toast('He’ll walk the bears up. Look for the lions and rabbit!',2600);
+    }});
+  relay.aboard=()=>{
+    relay.done=true;posts.visible=false;actor.position.copy(home);actor.rotation.y=-.3;
+  };
+  // Descend the real stairs and return along them. Stay outside the
+  // queue so the two rows of animals remain visible.
+  const path=[[home.x,home.y,home.z],[1.4,ARK.DECK,-77],[1.6,ARK.PLATEAU,-72.4],[x+1.22,ARK.PLATEAU,z-.44]];
+  relay.tick=(team,dt)=>{
+    if(relay.done)return;
+    if(!relay.away){
+      if(!ARK.bridgeBuilt||!team.some(p=>p.pos.z<-34))return;
+      relay.step=0;relay.away=true;
+    }
+    if(!relay.taken&&ARK.bears.every(f=>f.invited||f.state==='parked'||f.state==='delivered')){
+      relay.taken=true;relay.step=1-relay.step;
+    }
+    relay.step=Math.min(1,relay.step+dt/(relay.taken?3.9:3.4));
+    if(relay.taken&&(relay.step===1||ARK.boarding>=1)){relay.aboard();return;}
+    const u=(relay.taken?1-relay.step:relay.step)*3,k=Math.min(2,Math.floor(u)),f=u-k;
+    const a=path[k],b=path[k+1];
+    actor.position.set(...a.map((v,i)=>v+(b[i]-v)*f));
+    actor.rotation.y=relay.step>=1?-1.36:Math.atan2(b[0]-a[0],b[2]-a[2])+(relay.taken?Math.PI:0);
+    api.posePerson(actor,{dt,stride:relay.step===1?0:.83,cheer:available(),expression:'joy'});
+    posts.visible=!relay.taken;ring.visible=available();
+    if(!relay.taken&&pair()&&team.some(p=>p.pos.z<-46)&&!ARK.paradeHint)
+      ARK.paradeHint='In our game • Use Action at the green paw flags to pass the bears to Noah’s son.';
+  };
+}
+
 /* ---------- the ark itself ---------- */
 function buildArk(api) {
   const T = api.THREE;
@@ -989,6 +1082,7 @@ function buildArk(api) {
   api.fragment({ x: -12 + 4 * 1.7, z: -86.5, y: D + 6 + 1.4 });
   LEVEL._dress(api);
   buildGangway(api);
+  arkBearRelay(api);
 }
 
 // The extended route shares the original campaign ID, animal count, quiz and ending.

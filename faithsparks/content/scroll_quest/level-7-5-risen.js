@@ -532,6 +532,15 @@ function risenClaudeDetails(api) {
 // The player hears the news and carries it, never causes the resurrection.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   const r=RISEN,build=LEVEL.build,update=LEVEL.update;
+  LEVEL.bounds.minZ=-209;
+  const terrain=LEVEL.terrain,soil=LEVEL.groundColor;
+  LEVEL.terrain=(x,z)=>{
+    if(z>-48)return terrain(x,z);
+    if(z<=-145)return -.73+1.23*Math.max(0,Math.min(1,(-z-181)/3));
+    return 0;
+  };
+  LEVEL.groundColor=(x,z,h)=>z>-48?soil(x,z,h):z<-181?0xd8bc82:z<-145?0x1b7c9e:
+    z<-118?0xa48966:Math.abs(x)<2.4?0xdbb583:0x899d51;
   LEVEL.build=api=>{
     build(api);
     const m=r.teacher=api.storyPerson(0xfff4dd,0x8f4532,1.1,{beard:true,register:false});
@@ -545,34 +554,39 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
           api.narrate('Jesus said, “Mary!” She turned and called him Rabboni, which means Teacher.','John 20:16');
         });
       }});
-    api.interact({x:2.5,z:-35,r:2.3,priority:35,label:'See his hands and feet',
-      available:()=>api.taskDone('tell')&&!r.peace,
-      use(){
-        r.peace=true;
-        api.story([{title:'Peace be with you',text:'The disciples thought they saw a spirit. Jesus showed them his hands and feet. He even ate fish in front of them!',retelling:'Luke 24:36–43'},
-          {title:'Eight days later',text:'Thomas had missed that meeting. When Jesus came again and invited him to see his wounds, Thomas answered, “My Lord and my God!”',retelling:'John 20:24–29'}],
-          ()=>api.task('peace'));
-      }});
+    risenJourneys(api);
     api.interact({x:0,z:-34.8,r:2.8,priority:35,label:'Tell the disciples what Mary saw',
       available:()=>r.report&&!api.taskDone('tell'),
+      can:()=>api.canEnterSection()||'Set things down first.',
       use(p){
-        api.regroupAt(p,9);api.task('tell');api.servant(p,6,'for sharing the news!');
+        api.task('tell');api.servant(p,6,'for sharing the news!');
         api.narrate('Mary Magdalene told the disciples she had seen the Lord and told them what Jesus had said.','John 20:18');
       }});
   };
   LEVEL.fieldEvent=(api,when,done)=>{
     if(when!=='tell')return false;
     done();
-    r.teacher.position.set(2.5,api.terrain(2.5,-35),-35);
-    api.toast('That evening Jesus stood among the disciples. Go to him.',3800);
+    r.journey.part='news';
+    r.journey.since=api.time;
+    r.teacher.visible=false;
     return true;
   };
-  LEVEL.tasks.push({id:'peace',label:'Meet the risen Jesus',icon:'🕊',total:1,lockedUntil:'tell'});
+  LEVEL.tasks.push(
+    {id:'emmaus',label:'Walk to Emmaus with a stranger',icon:'🍞',total:1,lockedUntil:'tell'},
+    {id:'peace',label:'Meet Jesus behind closed doors',icon:'🕊',total:1,lockedUntil:'emmaus'},
+    {id:'shore',label:'Follow Peter to breakfast',icon:'🐟',total:1,lockedUntil:'peace'}
+  );
   const objective=LEVEL.objective;
-  LEVEL.objective=api=>api.taskDone('tell')?[2.5,3,-35]:objective(api);
-  LEVEL.playHint=()=>!r.readNews?'':!r.called?'Action by the man near the garden.':!r.report?'Listen for Mary’s name.':!r.cast?(r.peace?'Jump onto the Bible beside the house.':'Action by Jesus · See his hands and feet.'):'Run to the door · Action to share the news.';
+  LEVEL.objective=api=>api.taskDone('tell')?r.journey.target():objective(api);
+  LEVEL.playHint=()=>r.journey?.part!=='garden'?r.journey?.hint()||'':!r.readNews?'':!r.called?'Action by the man near the garden.':!r.report?'Listen for Mary’s name.':'Run to the door · Action to share the news.';
   LEVEL.update=(api,dt)=>{
     update(api,dt);
+    const j=r.journey;
+    if(j.part==='news'){
+      if(api.time-j.since>=2.45)j.depart();
+      return;
+    }
+    if(j.part!=='garden')return j.tick(dt);
     if(!r.teacher.visible)return;
     const p=api.activePlayers()[0];
     if(p)r.teacher.rotation.y=Math.atan2(p.pos.x-r.teacher.position.x,p.pos.z-r.teacher.position.z);
@@ -582,8 +596,365 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
       api.toast('Jesus sent Mary to his brothers. Run to the house and use Action!',4000);
     }
   };
-  // The old marker was on the four-metre roof, with no stairs.
-  LEVEL.finale.message='Jump onto the Bible beside the house.';
-  LEVEL.finale.beacon=[8,3,-35];
-  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x-8,p.pos.z+35)<3.5&&p.pos.x>=6.5&&p.pos.y<4;
+  LEVEL.finale.message='Jump onto the Bible beside the shore.';
+  LEVEL.finale.beacon=[8,1,-197];
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x-8,p.pos.z+197)<3.7&&p.pos.x>=6.5&&p.pos.y<4;
+}
+
+
+// Luke 24 and John 20–21 tell of different meetings. Each group plays
+// its own part. The paths and optional high lines are imagined for play.
+function risenJourneys(api){
+  const r=RISEN,T=api.THREE,j=r.journey={part:'garden'},teacher=r.teacher;
+  const emmaus={minX:-14.8,maxX:14.8,minZ:-109,maxZ:-56};
+  const indoors={minX:-6.5,maxX:6.5,minZ:-137,maxZ:-123};
+  const deck={minX:-5,maxX:5,minZ:-162,maxZ:-154};
+  const lake={minX:-14,maxX:14,minZ:-202,maxZ:-154};
+  const view=(b,xyz,h,back,pull)=>api.camZone({...b,focus:xyz,height:h,back,pull});
+  const box=(x,z,h,w,d,tex='stone',color=0xcfa477,y=0)=>{
+    return api.box({x,z,w,d,y,h,color,tex,house:false});
+  };
+  const actor=(x,z,i)=>{
+    const m=api.crowdPerson(i+19,[0x875942,0x91566d,0x635395,0x648842][i%4],0xe5c28b);
+    m.position.set(x,api.terrain(x,z),z);api.add(m);return m;
+  };
+  const decor=new T.Group();
+  const trim=(x,y,z,w,h,d,color,tex='wood')=>{
+    const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.texMat(color,tex));
+    m.position.set(x,y,z);decor.add(m);return m;
+  };
+  const cast=(names,options={})=>{
+    j.team=api.storyCast(names.map((name,i)=>({
+      name,robe:[0x365b96,0x984d37,0x456b4a,0x874364][i],scarf:[0xe7cf97,0xecd5bc,0xcca876,0xc8bce4][i],look:{beard:i!==1}
+    })),{pose:()=>({expression:'wonder'}),allowSwap:true,...options});
+  };
+  const step=(id,x,z,label,fn,rad=2.4)=>api.interact({x,z,r:rad,priority:38,label,
+    available:()=>j.part===id,can:()=>api.canEnterSection()||'Put things down. Everyone can come.',
+    use(p){if(j.part===id)fn(p);}
+  });
+  const house=(x,z,w,h,color)=>{
+    box(x,z,h,w,5,'clay',color);
+    trim(x,h+.09,z,w+.3,.27,5.35,0xa66d44);
+    trim(x,1.25,z+2.52,1.45,2.5,.14,0x5c3426);
+    for(const s of [-1,1]){
+      trim(x+s*w*.31,2,z+2.52,.77,1,.09,0x66432b);
+      trim(x+s*w*.31,1.5,z+2.65,1.04,.15,.35,0xf1d6a3);
+    }
+  };
+  // A continuous rear wall closes the original courtyard. Keep the Bible,
+  // first door, fragments and free exploration on the Jerusalem side.
+  for(const [z,h] of [[-49,7],[-115,6],[-142,6]])box(0,z,h,36,5,'stone',0xbc9670);
+  for(const s of [-1,1]){
+    house(s*12,-101,6,4,0xddb680);house(s*12,-69,5,4.75,0xf1d1a4);
+    for(const z of [-59,-78,-86,-95,-108])api.tree(s*(11+(z%3)),z,.9,0x70894a);
+  }
+  // High gardens out to Emmaus, low road beside them. The companion and
+  // traveler keep up with the lead, even if someone takes the street.
+  const out=j.out=[[-3,-63,1],[-6.6,-66.5,1.8],[-6,-71.3,2.8],[-3.3,-75.4,3.5],
+    [-5.4,-79.8,2.67],[-6.2,-84.5,1.74],[-3.3,-88.5,2.5],[-3,-93,1.46]];
+  const back=j.back=[[3,-94,.86],[6.4,-90.6,1.53],[7.1,-86,2.42],[4,-82.1,3.2],
+    [3.2,-77.4,2.28],[6.3,-73.8,1.34],[6.8,-69,2.04],[4,-64.7,1.23]];
+  for(const lane of [out,back])for(const [x,z,h] of lane){
+    box(x,z,h,3.1,3, lane===out?'stone':'wood',lane===out?0xc89e72:0xb37337);
+    trim(x,h+.02,z,2.9,.05,1.35,lane===out?0x317d83:0xe9a741,'cloth');api.leaves([[x,z,h+.86]]);
+  }
+  // A real table, two halves to the loaf and an empty place after recognition.
+  house(-1,-107.2,9,4.6,0xe2be90);
+  trim(-1,.68,-101.4,4.5,.18,1.75,0x9a5631);
+  for(const x of [-2.6,.6])trim(x,.31,-101.4,.28,.62,1.33,0x743d29);
+  j.bread=[-1,1].map(s=>{
+    const loaf=new T.Mesh(new T.SphereGeometry(.51,14,8,0,Math.PI),api.texMat(0xe4ae64,'wood'));
+    loaf.scale.y=.48;loaf.rotation.y=-s*1.57;loaf.position.set(-1,.96,-101.4);
+    api.add(loaf);return {loaf,s};
+  });
+  const supper=view({minX:-8,maxX:7,minZ:-109,maxZ:-96},[-1,1,-100],4.4,8.3,.64);
+  const reverse=view({minX:-1,maxX:10,minZ:-95,maxZ:-60},[4,1,-74],9.5,13,0);
+  j.depart=()=>{
+    if(!api.enterSection(emmaus,[-.75,.05,-59],'The road to Emmaus'))return false;
+    j.part='road';j.heard=0;LEVEL.hideCheckpoint=true;
+    teacher.position.set(2,0,-64);teacher.rotation.y=0;teacher.visible=true;
+    cast(['Cleopas','Traveling companion','Game helper 1','Game helper 2'],{
+      companion:(i,p)=>i===1?[p.pos.x+1.45,p.pos.z+1]:null
+    });
+    api.narrate('That same day two disciples were going to Emmaus. Now play as Cleopas and his companion. A stranger joined them. Who was he?','Luke 24:13–18');
+    return true;
+  };
+  step('road',-1,-99.4,'Invite the stranger to stay',()=>{
+    if(!api.enterSection(emmaus,[-1,.08,-99.35],'Emmaus'))return;
+    teacher.position.set(-1,0,-102.6);teacher.rotation.y=0;
+    j.part='supper';j.since=api.time;
+    api.narrate('They urged him to stay. At supper he took bread, blessed it, broke it and gave it to them.','Luke 24:28–30');
+  },3.3);
+  function listen(ps,dt){
+    const z=Math.min(...ps.map(p=>p.pos.z)),m=teacher;
+    if(j.part==='return'){
+      reverse.focus[2]=Math.min(-58,z+8);reverse.focus[0]=ps[0].pos.x;
+    }
+    if(j.part==='road'){
+      const lines=[
+        [-65,'They had hoped Jesus would redeem Israel, but he had been condemned and crucified.'],
+        [-77,'The women had found the tomb empty. They said angels told them Jesus was alive!'],
+        [-89,'Their companion explained from Moses and the prophets why the Christ had to suffer and enter his glory.']
+      ];
+      if(j.heard<3&&z<lines[j.heard][0]){
+        api.narrate(lines[j.heard][1],'Luke 24:19–27');j.heard++;
+      }
+      const d=Math.max(-102.6,z-3.3)-m.position.z;
+      m.position.z+=Math.sign(d)*Math.min(Math.abs(d),dt*10);
+      m.position.x=1-2*Math.min(1,Math.max(0,(-m.position.z-98)*.26));
+      m.rotation.y=d<-.16?Math.PI:0;
+      api.posePerson(m,{dt,expression:'listen',stride:Math.min(.95,Math.abs(d)),talking:true});
+    }
+    if(j.part==='supper'){
+      const t=api.time-j.since;
+      api.posePerson(m,{dt,headPitch:.19,grip:[[-.35,1,.61],[.35,1,.61]]});
+      for(const {loaf,s} of j.bread){
+        loaf.position.y=.96+.38*Math.sin(Math.PI*Math.min(t/1.86,1));
+        loaf.position.x=-1+s*.48*Math.min(1,Math.max(0,t-1.1));
+      }
+      if(t>2.5){
+        teacher.visible=false;j.part='return';
+        api.narrate('It was Jesus! They recognized him, and he vanished from their sight. That same hour they hurried back to Jerusalem.','Luke 24:31–35');
+        api.task('emmaus');supper.pull=.06;reverse.pull=.5;
+      }
+    }
+  }
+  // The house is an open-sided set. The door remains barred. Walk
+  // inside from the evening meeting to Thomas's encounter eight days later.
+  view(indoors,[0,1,-130.1],6,10,.62);
+  trim(0,-.14,-130,17,.28,18,0xc89666,'wood');
+  trim(0,2.3,-137.5,16,4.6,.45,0xe6c18a,'clay');
+  trim(0,1.55,-137.16,3,3.1,.38,0x6d4127);
+  trim(0,1.58,-136.89,3.4,.18,.22,0x412a18);
+  for(const s of [-1,1]){
+    trim(7.5*s,1.6,-130,.41,3.2,15,0xc49461,'clay');
+    trim(s*4.35,2.68,-137.22,2.1,1.7,.15,0xe09a4d);
+    for(const dx of [-.6,0,.6])trim(s*4.35+dx,2.68,-137.05,.12,1.8,.15,0x573e32);
+    trim(s*4.7,.42,-133,3.5,.17,1.6,0x70462a);
+    for(const x of [-1.32,1.32])trim(s*4.7+x,.21,-133,.27,.42,1.21,0x603818);
+  }
+  trim(0,.03,-130.5,5,.06,10.9,0x754454,'cloth');
+  for(const x of [-2.22,2.22])trim(x,.068,-130.5,.12,.03,10.83,0xdca451,'cloth');
+  for(const s of [-1,1]){
+    for(let i=0;i<3;i++){
+      const x=6.95*s,z=-136+i*5;
+      trim(x,1.93,z,.42,3.84,.55,0x744126);
+      trim(x,3.94,z,.68,.2,.71,0xefcb85);
+      trim(x-.27*s,2.19,z,.41,.43,.38,0xf9cd6d);
+    }
+    trim(7.34*s,3.38,-130,.65,.4,15.2,0x794528);
+    for(const z of [-129,-134.9])trim(s*5,.054,z,2.6,.078,1.6,0xb37238,'cloth');
+  }
+  for(const x of [-3.9,0,3.9])trim(x,4.28,-137.1,3.73,.14,.48,0x74452a);
+  const company=Array.from({length:8},(_,i)=>actor((i%2?-1:1)*(i<4?5.2:3.2),-126.2-(i>>1)*2.7,i));
+  company.forEach(m=>m.visible=false);
+  function enterRoom(){
+    if(!api.enterSection(indoors,[0,.05,-125],'Behind closed doors'))return;
+    api.darkness(.27);
+    cast(['Peter','John','Cleopas','Traveling companion']);
+    teacher.position.set(0,0,-132);teacher.rotation.y=0;teacher.visible=true;
+    company.forEach((m,i)=>{
+      m.visible=i<10-api.activePlayers().length;
+      m.rotation.y=Math.atan2(-m.position.x,-132-m.position.z);
+    });
+    j.part='peace';
+    api.narrate('The two told how they had recognized Jesus. Though the doors were shut, Jesus stood among them. He told them to be at peace.','Luke 24:33–39 · John 20:19');
+  }
+  step('return',3,-59.4,'Tell the others in Jerusalem',enterRoom,4);
+  const fishDish=new T.Group();
+  const fillet=new T.Mesh(new T.SphereGeometry(.24,10,7),api.mat(0xdca66e));
+  fillet.scale.set(1.68,.72,1);fishDish.add(fillet);
+  const plate=new T.Mesh(new T.CylinderGeometry(.5,.41,.1,16),api.mat(0xf2bc77));
+  plate.position.y=-.12;fishDish.add(plate);api.add(fishDish);fishDish.position.set(4.75,.68,-133);
+  step('peace',0,-132,'See Jesus’ hands and feet',()=>{
+    j.part='fish';
+    api.narrate('They thought they saw a spirit. Jesus showed them his hands and feet. He asked if they had any food.','Luke 24:36–41');
+  });
+  step('fish',4.75,-133,'Offer Jesus the broiled fish',()=>{
+    j.part='eat';j.since=api.time;
+    api.narrate('They gave him some broiled fish. He ate it in front of them. Thomas was away when Jesus came.','Luke 24:42–43 · John 20:24');
+  });
+  step('thomas',-2.5,-131,'Come near as Thomas',()=>{
+    j.part='believe';
+    api.story([{title:'My Lord and my God!',text:'Eight days later Jesus came again with the doors shut. He invited Thomas to look at his hands and reach out to his side. Thomas believed and called him Lord and God.',retelling:'John 20:24–29'}],
+      ()=>{api.task('peace');j.part='boat';api.toast('Use Action at the door. Next stop, the Sea of Galilee.',3500);});
+  });
+  function room(dt){
+    const t=api.time-j.since;
+    api.posePerson(teacher,{dt,headPitch:j.part==='eat'?.35:0,expression:'listen',talking:j.part!=='eat',
+      grip:j.part==='eat'?[[.3,1,.36],[-.3,1,.36]]:[[.62,1.2,.39],[-.62,1.2,.39]]});
+    if(j.part==='eat'){
+      const u=Math.min(1,t/.94);
+      fishDish.position.set(4.75*(1-u),.68+.48*u,-133+1.64*u);
+      if(t>1.26)fillet.visible=false;
+      if(t>2.58&&api.enterSection(indoors,[-.1,.08,-125.6],'Eight days later')){
+        j.part='thomas';teacher.position.set(-3.46,0,-131.95);
+        teacher.rotation.y=.37;
+        fishDish.visible=false;
+        cast(['Thomas','Peter','John','Disciple']);
+        api.narrate('Thomas had said he would not believe without seeing Jesus’ wounds. Eight days later they were together again.','John 20:24–26');
+      }
+    }
+  }
+  // John 21. A child can go ahead like Peter. The moving fishing boat
+  // carries anyone who stays with the others. The shallows always lead out.
+  const water=new T.Mesh(new T.PlaneGeometry(36,40),new T.MeshPhongMaterial({
+    color:0x308fb2,transparent:true,opacity:.82,depthWrite:false,shininess:40
+  }));
+  water.position.set(0,0,-163);water.rotation.x=-Math.PI/2;api.add(water);
+  const boat=j.boat=api.mover({w:10.7,d:8.85,h:.45,color:0x97613a,speed:1,
+    path:t=>[0,.56+.06*Math.sin(t*.95),-158-20*(j.sail||0)]});
+  const timber=api.texMat(0x784529,'wood');
+  const hull=new T.Mesh(new T.SphereGeometry(1,18,9),timber);
+  hull.scale.set(5.65,1.19,4.69);hull.position.y=-1.23;boat.mesh.add(hull);
+  const rails=new T.Group();
+  for(let i=-4;i<=4;i++){
+    const line=new T.Mesh(new T.BoxGeometry(10.52,.036,.028),timber);
+    line.position.set(0,.24,i+.22);rails.add(line);
+  }
+  for(const s of [-1,1]){
+    const bench=new T.Mesh(new T.BoxGeometry(8.92,.18,.66),timber);bench.position.set(0,.44,s*3.7);rails.add(bench);
+    const oar=new T.Mesh(new T.CylinderGeometry(.07,.075,3.45,7),timber);oar.position.set(s*6.04,.31,1.48);
+    oar.rotation.z=-s*1.84;rails.add(oar);
+    const blade=new T.Mesh(new T.BoxGeometry(.78,.11,.45),timber);blade.position.set(s*7.85,-.17,1.48);blade.rotation.z=oar.rotation.z+s*1.57;rails.add(blade);
+    for(const z of [-4,-2,0,2,4]){
+      const brass=new T.Mesh(new T.BoxGeometry(.29,.1,.28),api.mat(0xe1ba6c));
+      brass.position.set(s*5.18,.57,z);rails.add(brass);
+    }
+  }
+  api.scenery(rails);boat.mesh.add(rails);
+  for(const side of [-1,1]){
+    const edge=new T.Mesh(new T.BoxGeometry(.26,.62,8.8),timber);
+    edge.position.set(side*5.18,.24,0);boat.mesh.add(edge);
+    const rope=new T.Mesh(new T.TorusGeometry(.75,.11,6,22),api.texMat(0xddb66a,'weave'));
+    rope.position.set(side*3.94,.37,0);rope.rotation.x=Math.PI/2;boat.mesh.add(rope);
+  }
+  const fishing=j.net=new T.Group();
+  for(let i=0;i<11;i++){
+    const fish=SQ.riverFish(i%3===2?0xa5d0d4:0x829fbb,.96);
+    fish.position.set(.86*Math.cos(i*1.9),.21+(i%3)*.13,1.34*Math.sin(i*1.9));
+    fish.rotation.y=i*1.6;fishing.add(fish);
+  }
+  const mesh=new T.Mesh(new T.SphereGeometry(1,11,9),new T.MeshLambertMaterial({color:0xf5d291,wireframe:true}));
+  mesh.scale.set(1.52,.75,1.99);mesh.position.y=.21;fishing.add(mesh);
+  fishing.visible=false;api.add(fishing);
+  const helpers=Array.from({length:6},(_,i)=>{
+    const m=api.crowdPerson(i+9,0x707c92+i*0xc0005,0xefe6da);
+    m.position.set((i%3-1)*2,.25,i<3?2.66:-2.64);m.visible=false;
+    m.rotation.y=i%2?1.6:-1.7;boat.mesh.add(m);return m;
+  });
+  view({minX:-14,maxX:14,minZ:-179,maxZ:-150},[0,.5,-168],9,13,.09);
+  const fire=new T.Group();api.add(fire);fire.position.set(-3.6,.5,-187);
+  for(let i=0;i<12;i++){
+    const coal=new T.Mesh(new T.DodecahedronGeometry(.33,0),api.mat(i%2?0x8f3c26:0x483533));
+    coal.position.set(Math.sin(i*2.55)*.84,.13,Math.cos(i*2.55)*.84);fire.add(coal);
+  }
+  const flame=new T.PointLight(0xff8939,1.29,4);flame.position.y=1.15;fire.add(flame);
+  const broiled=SQ.riverFish(0xbb7941,1.2);broiled.position.y=.51;fire.add(broiled);
+  const loaf=new T.Mesh(new T.SphereGeometry(.45,10,6),api.mat(0xeaa452));
+  loaf.position.set(-4.65,.71,-186.4);loaf.scale.y=.56;api.add(loaf);
+  for(const s of [-1,1]){
+    for(const z of [-186,-196,-201])api.tree(11.8*s,z,.86,0x788854);
+    for(let i=0;i<6;i++)api.rock(12.5*s,-184+i*5.6,1+(i%3)*.52);
+  }
+  // Mooring stones on one side, shallow water on the other. The crew can
+  // jump off the boat at any time after the catch without losing the net.
+  j.stones=[[-7.45,-163.8,.59],[-9.24,-168,.9],[-7.45,-172.3,1.35],[-9.3,-176.46,.86],[-7.4,-181,.56]];
+  for(const [x,z,h] of j.stones)api.rockBox({x,z,w:2.95,d:2.9,h:h+1.6,y:-1.6,color:0x9a8378});
+  step('boat',0,-136,'Later · Join the fishing crew',()=>{
+    if(!api.enterSection(deck,[0,.9,-158],'Sea of Galilee'))return;
+    j.part='net';api.darkness(.09);
+    cast(['Peter','Disciple Jesus loved','Thomas','Nathanael']);
+    helpers.forEach((m,i)=>m.visible=i<7-api.activePlayers().length);
+    teacher.position.set(-.15,.5,-186.6);teacher.rotation.y=0;
+    api.narrate('Seven disciples had fished all night and caught nothing. At dawn a man on shore told them to cast the net on the right side.','John 21:1–6');
+  });
+  step('net',-4,-158,'Check the left rope',()=>api.toast('The man said the right side. Cross to the other rope.',3200),2);
+  step('net',4,-158,'Cast off the right side',()=>{
+    j.part='catch';j.since=api.time;
+    api.narrate('There were so many fish they could not pull in the net. The disciple Jesus loved told Peter, “It is the Lord.”','John 21:6–7');
+  },2);
+  step('fire',-3.65,-186.6,'Come to breakfast',()=>{
+    j.part='peter';j.question=0;
+    teacher.position.set(0,.5,-189.6);teacher.rotation.y=.01;
+    api.narrate('Jesus gave them bread and fish. After breakfast he asked Peter three times if he loved him. Walk with him by the water.','John 21:12–17');
+  },3.2);
+  const stops=j.stops=[[0,-189.6],[5.3,-192.35],[2.2,-198.8]];
+  const feed=['Feed my lambs.','Feed my sheep.','Feed my sheep.'];
+  function breakfast(ps,dt){
+    const t=api.time-j.since;
+    if(j.part==='catch'){
+      j.net.visible=true;j.net.position.set(4.1+2.88*Math.min(1,t*1.6),Math.max(.05,.85-.68*t),-158);
+      if(t>2.2&&api.enterSection(lake,[0,.84,-158.6],'The full net')){
+        j.leftAt=api.time;j.part='ashore';api.darkness(0);
+        api.toast('Peter went into the water. Ride with the crew or jump ahead. The stepping stones are for our game.',4400);
+      }
+    }
+    if(j.part==='ashore'){
+      j.sail=Math.min(1,(api.time-j.leftAt)/6.3);
+      j.net.position.set(7-4*j.sail,.06+.48*j.sail,-158-25.3*j.sail);
+      for(const b of j.stones)if(ps.some(p=>p.onGround&&Math.abs(p.pos.y-b[2])<.1&&Math.hypot(p.pos.x-b[0],p.pos.z-b[1])<1.71))b.hit=true;
+      if(j.sail===1&&ps.some(p=>p.pos.z<-181.9)){
+        j.part='fire';
+        if(j.stones.every(b=>b.hit))api.teamDiscovery('dawn-stones','Skimming the shallows');
+        api.narrate('Peter drew the net ashore. It held 153 large fish and had not torn. Jesus had a charcoal fire ready with fish and bread.','John 21:8–12');
+      }
+    }
+    if(j.part==='peter'){
+      const [x,z]=stops[j.question],m=teacher;
+      const d=Math.hypot(x-m.position.x,z-m.position.z),u=Math.min(1,dt*2.25/(d||1));
+      m.position.x+=(x-m.position.x)*u;m.position.z+=(z-m.position.z)*u;
+      m.rotation.y=d>.1?Math.atan2(x-m.position.x,z-m.position.z):0;
+      api.posePerson(m,{dt,expression:'listen',stride:d>.1?.6:0,talking:d<.1});
+      if(d<.12&&ps.some(p=>Math.hypot(p.pos.x-x,p.pos.z-z)<2.9)){
+        const n=j.question++;
+        if(n<2)api.narrate('Peter said Jesus knew he loved him. Jesus answered, “'+feed[n]+'”','John 21:'+(15+n));
+        else{
+          j.part='follow';
+          api.story([{title:'Follow me',text:'Peter was grieved at the third question. He said Jesus knew everything and knew he loved him. Jesus told him to feed his sheep, spoke of the death by which Peter would glorify God and told him to follow.',retelling:'John 21:17–19'}],
+            ()=>{j.team.end();api.task('shore');j.part='end';api.toast('Jump onto the Bible near the shore.',3100);});
+        }
+      }
+    }else api.posePerson(teacher,{dt,expression:'listen',talking:j.part==='net'});
+  }
+  for(let i=0;i<24;i++){
+    const x=Math.sin(i*33.1)*14.5,z=-153-i*1.13;
+    const ripple=new T.Mesh(new T.BoxGeometry(1.48+(i%3)*.29,.018,.085),api.mat(i%2?0x77ccdf:0x99d4dc));
+    ripple.position.set(x,.05,z);ripple.rotation.y=Math.sin(i)*.17;decor.add(ripple);
+  }
+  for(let i=0;i<=10;i++){
+    const x=-15+i*3;
+    trim(x,6.15,-115,2.9,.38,5.28,0x855537);
+    trim(x,6.61,-115,1.6,.6,4.6,0xca9e69,'stone');
+    if(i%2)trim(x,2.85,-112.34,.52,5.76,.4,0xdebc84,'stone');
+  }
+  for(const x of [-2.55,.55]){
+    const cup=new T.Mesh(new T.CylinderGeometry(.17,.12,.35,12),api.mat(0xb66e36));
+    cup.position.set(x,.95,-101.4);decor.add(cup);
+    trim(x,2.39,-104.56,1.12,1.04,.12,0xffdf94);
+  }
+  for(let i=0;i<5;i++)trim(-1+(i-2)*1.48,3.8,-103.26,1.48,.12,3,i%2?0xe7c79e:0x90614a,'cloth');
+  for(const x of [-4.55,2.55])trim(x,1.87,-101.98,.13,3.74,.13,0x6e4331);
+  api.scenery(decor);
+  j.tick=dt=>{
+    const team=api.activePlayers();if(!team.length)return;
+    if(['road','supper','return'].includes(j.part)){
+      listen(team,dt);
+      const lane=j.part==='road'?out:j.part==='return'?back:[];
+      for(const b of lane)if(team.some(p=>p.onGround&&Math.abs(p.pos.y-b[2])<.09&&Math.hypot(p.pos.x-b[0],p.pos.z-b[1])<1.75))b.hit=true;
+      if(j.part==='return'&&!j.high&&out.every(b=>b.hit)&&back.every(b=>b.hit)){
+        j.high=true;api.teamDiscovery('emmaus','The high road both ways');
+      }
+    }else if(['peace','fish','eat','thomas','believe','boat'].includes(j.part))room(dt);
+    else breakfast(team,dt);
+  };
+  j.target=()=>{
+    if(j.part==='peter'){const [x,z]=stops[j.question];return [x,2,z];}
+    return ({road:[-1,1.6,-99.4],return:[3,1.6,-59.4],peace:[0,2,-132],fish:[4.75,1.3,-133],thomas:[-2.5,2,-131],
+      boat:[0,2,-136],net:[4,2,-158],ashore:[0,2,-186],fire:[-3.65,2,-186.6],end:[8,2,-199]})[j.part]||null;
+  };
+  j.hint=()=>({road:'Go with the stranger · Road or blue steps',supper:'Watch him break the bread',return:'Hurry back · Follow the gold steps to Jerusalem',
+    peace:'Action beside Jesus',fish:'Action by the fish on the right',eat:'Watch Jesus eat',thomas:'Go to Jesus as Thomas',boat:'Action by the barred door',
+    net:'Take the right rope',catch:'Look toward the shore',ashore:'Ride the boat or jump into the shallows',fire:'Action beside the charcoal fire',peter:'Walk with Jesus · '+(j.question+1)+' of 3',
+    end:'Jump onto the Bible by the shore'})[j.part]||'';
 }

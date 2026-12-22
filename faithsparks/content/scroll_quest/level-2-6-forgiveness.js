@@ -225,6 +225,7 @@ const LEVEL = {
   playHint(){
     if(!CARAVAN.cast)return '';
     if(CARAVAN.road.hint)return CARAVAN.road.hint;
+    if(CARAVAN.road.travelHint)return CARAVAN.road.travelHint;
     return CARAVAN.brothers.some(b=>b.state==='idle')?'Call each brother. Go around the pool.':'Lead the family to Joseph’s house.';
   },
   update(api, dt) {
@@ -293,13 +294,71 @@ const LEVEL = {
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   LEVEL.approach=false;
   LEVEL.tasks.push({id:'stand',icon:'🤝',label:'Stand by Benjamin',total:1,lockedUntil:'brothers'});
-  LEVEL.startMessage='Play Judah. Call the brothers on the way to Egypt. The desert obstacles are for our game.';
+  LEVEL.startMessage='Play Judah. Promise Jacob you’ll bring Benjamin back. The desert course is for our game.';
 }
 
 // The siblings can divide the road work. One Action at each story turning
 // point is enough even when a player is still catching up.
 function judahRoad(api){
   const T=api.THREE,C=CARAVAN,r={phase:0};
+  // Judah's promise (Genesis 43:8–10) gives the trip and the later
+  // offer a reason. Two shortcuts, entirely optional, let the team
+  // lead the group without calling five people one at a time.
+  const father=api.storyPerson(0x754e8b,0xefe6cb,1,{age:'elder',beard:true,cane:true,register:false});
+  father.position.set(-2.6,api.terrain(-2.6,35.4),35.4);father.rotation.y=.6;api.add(father);
+  const join=(p,list)=>{
+    for(const i of list){
+      const b=C.brothers[i];if(b.state!=='idle')continue;
+      b.leader=p;b.joyT=api.time;b.state='follow';
+    }
+  };
+  api.interact({x:-2.6,z:35.4,r:2.8,priority:16,label:'Judah · Promise to bring Benjamin back',
+    available:()=>r.phase===0&&!r.promise,
+    use(p){
+      r.promise=true;join(p,[0,1]);api.sfx('call');
+      api.narrate('The grain was gone. Judah made himself responsible for Benjamin. Jacob sent them with gifts and twice the money.','Genesis 43:1–15');
+    }});
+  const paths=[
+    [[.3,23,.46],[-2.2,19.5,.51],[-.7,16.1,1.84],[1.45,12.6,1.58],[.2,9.2,1.1]],
+    [[2.5,5.5,.48],[4.6,2.3,.55],[6.5,-1,1.78],[8,-4,2.39],[6,-7.4,1.79],[3,-10.4,.46]]
+  ];
+  const roads=paths.map((path,i)=>{
+    const row=path.map(([x,z,y],j)=>{
+      const tag=j===path.length-1,base=api.terrain(x,z)-.3;
+      const pad=api.box({x,z,y:base,w:tag?3.2:2.82,d:2.84,h:y-base,color:tag?0xbc692e:0xcda977,tex:'stone',house:false});
+      if(tag){
+        const g=new T.Group();g.position.set(x-1.15,y,z-.8);
+        const pole=new T.Mesh(new T.CylinderGeometry(.06,.08,2.4,6),api.mat(0x734129));
+        pole.position.y=1.2;g.add(pole);
+        const cloth=new T.Mesh(new T.BoxGeometry(1.4,.83,.07),api.mat(0x276981));
+        cloth.position.set(.74,1.98,0);g.add(cloth);
+        const band=new T.Mesh(new T.BoxGeometry(.16,.85,.09),api.mat(0xffdf83));
+        band.position.set(1,1.98,0);g.add(band);api.add(g);
+        pad.banner=g;
+      }
+      return pad;
+    });
+    api.leaves(path.slice(0,-1).map(([x,z,y])=>[x,z,y+1]));
+    return {exit:row.at(-1),i};
+  });
+  r.travel=dt=>{
+    const ps=api.activePlayers();
+    api.posePerson(father,{dt,expression:r.promise?'worry':'listen',headPitch:r.promise?.24:0});
+    for(const lane of roads){
+      if(lane.done)continue;
+      const p=ps.find(p=>p.onGround&&!p.carriedBy&&p.standingOn===lane.exit.platform);
+      if(!p)continue;
+      lane.done=true;lane.exit.banner.rotation.z=1.27;
+      join(p,lane.i?[4]:[2,3]);api.bell(lane.i?4:2);
+      api.toast(lane.i?'Benjamin is with you!':'Two more brothers saw the flag!',2000);
+      if(roads.every(o=>o.done))api.teamDiscovery('desert-flags','Two desert signals');
+    }
+    let hint='';
+    if(ps.some(p=>p.pos.z>32)&&!r.promise)hint='Action beside Jacob in purple';
+    else if(r.promise&&!roads[0].done)hint='Jump to the first blue flag or call the brothers';
+    else if(roads[0].done&&!roads[1].done)hint='Cross the pool to the next blue flag';
+    if(r.travelHint!==hint){r.travelHint=hint;api.refreshHUD();}
+  };
   const steward=api.storyPerson(0x214779,0xffdb77,1,{beard:true});
   steward.position.set(10,api.terrain(10,-18),-18);steward.visible=false;api.add(steward);
   const signal=new T.Mesh(new T.RingGeometry(1.34,1.62,32),new T.MeshBasicMaterial({color:0xffc43b,side:T.DoubleSide}));
@@ -366,8 +425,9 @@ function judahRoad(api){
     r.reveal=0;r.hint='Joseph and Benjamin weep together.';
   });
   r.tick=dt=>{
-    if(!r.checkpoint&&C.brothers.slice(0,2).every(b=>b.state!=='idle')){
-      r.checkpoint=true;api.checkpoint({x:1,z:22,label:'Sandstorm'});
+    if(!r.phase)r.travel(dt);
+    if(!r.checkpoint&&api.activePlayers().some(p=>p.pos.z<26)&&C.brothers.slice(0,2).every(b=>b.state!=='idle')){
+      r.checkpoint=true;api.checkpoint({x:2.95,z:22,label:'Sandstorm'});
     }
     if(r.phase===3){
       r.search+=dt;

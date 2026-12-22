@@ -210,7 +210,7 @@ const LEVEL = {
 
     api.leaves([[0, 26], [-8, 26], [2, 17], [-5, 16], [5, 6], [-2, 2], [-18, 12], [14, 14], [-4, 21.4, 1.9],
       [s0[0], s0[1] + 5, 2.0], [s0[0], s0[1] + 2.8, 3.1], [s1[0], s1[1] + 1.6, 5.6], [s2[0], s2[1] + 3.4, 2.4], [20.4, 9.8, 2.9]]);
-    // (no challenge corner: building and keeping watch is the whole level)
+    if(window.SQJourney&&!LEVEL.excursion)wallPatrol(api);
   },
 
   onPlay(api){
@@ -218,14 +218,16 @@ const LEVEL = {
     WALL.nehemiah.visible=false;
     WALL.envoy=api.storyPerson(0x853938,0xe9b174,1,{register:false});
     WALL.envoy.position.set(2,0,-1);api.add(WALL.envoy);WALL.envoy.visible=false;
-    api.interact({x:2,z:-1,r:2.5,priority:25,label:'Send word · I cannot come down',
+    const reply=api.interact({x:2,z:-1,r:2.5,priority:25,label:'Send word · I cannot come down',
       available:()=>WALL.envoy.visible,use(){
         WALL.envoy.visible=false;this.remove();
         WALL.cast.end();WALL.cast=null;WALL.nehemiah.visible=true;
         api.story([{title:'A great work',text:'Four times Nehemiah refused to leave the work. Then Sanballat sent an open letter accusing him of rebellion. Nehemiah denied the lie and prayed for strength.',retelling:'Nehemiah 6:3–9'}],()=>api.task('reply'));
       }});
+    api.interact({x:2,z:WALL.Z,y:4.8,vRange:1.1,r:2.4,priority:26,label:'Answer from the tower',
+      available:()=>WALL.envoy.visible,use:p=>reply.use(p)});
     for(const sec of WALL.sections){
-      api.interact({x:sec.x,z:WALL.Z+1.6,r:3,priority:23,label:'Sound the trumpet · Rally the builders',
+      sec.rally=api.interact({x:sec.x,z:WALL.Z+1.6,r:3,vRange:4.66,priority:23,label:'Sound the trumpet · Rally the builders',
         available:p=>sec.state==='fresh'&&!sec.signaled&&p.onGround&&!p.holding,
         use(p){
           if(sec.signaled)return;
@@ -240,7 +242,7 @@ const LEVEL = {
     WALL.cast=api.storyCast(['Nehemiah','Trumpeter','Builder','Guard'].map((name,i)=>({
       name,robe:[0x1e40af,0x845634,0x487c69,0x803945][i],scarf:0xfde68a
     })),{allowSwap:true,pose:(i,p)=>p.holding?{grip:[[-.46,.93,.67],[.46,.93,.67]]}:{expression:'listen'}});
-    LEVEL.startMessage='Build as Nehemiah. Carry each stone to its gap. Stay and guard the fresh wall.';
+    LEVEL.startMessage='Look at Jerusalem by night. Ride or walk through the broken gate.';
   },
   _mocking(api) {
     api.story([
@@ -276,6 +278,8 @@ const LEVEL = {
 
   update(api, dt) {
     const ps = api.activePlayers();
+    if(WALL.survey)WALL.survey.tick(ps,dt);
+    if(WALL.watch)WALL.watch.tick(ps,dt);
     for(const it of WALL.stones)if(it.pass){
       const p=it.holder;
       if(!p||p!==it.offer||api.time>=it.offerUntil)it.offer=null;
@@ -333,9 +337,9 @@ const LEVEL = {
       const dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz);
       if (mk.state === 'go') {
         if (mk.target.state !== 'fresh') { mk.state = 'back'; mk.target = null; }
-        else if (watched) {
+        else if (watched||mk.target.posted) {
           mk.state = 'back'; mk.target = null;
-          api.servant(watched, 3, 'for keeping watch!');
+          if(watched)api.servant(watched, 3, 'for keeping watch!');
           if (!WALL.told.watch) { WALL.told.watch = true; api.toast('👀 They saw a watchman and turned back!', 2400); }
         } else if (d < 0.4) { LEVEL._knock(api, mk.target, mk); mk.state = 'back'; mk.target = null; }
       }
@@ -350,6 +354,7 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(WALL.survey&&!WALL.survey.home&&ps.every(p=>p.pos.z>32))return WALL.survey.target();
     const outside=ps.find(p=>p.pos.z<WALL.Z-1&&p.pos.y<3.55);
     if(outside){
       const x=outside.pos.x<0?-18:16;
@@ -358,7 +363,7 @@ const LEVEL = {
     }
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 2, held.deliverTo.z];
-    if(WALL.envoy?.visible)return [2,2,-1];
+    if(WALL.envoy?.visible)return ps.some(p=>p.pos.y>3&&p.pos.z<0)?[2,6,WALL.Z]:[2,2,-1];
     const going = WALL.mockers.find((m) => m.state === 'go');
     if (going) return [going.target.x, 2.5, WALL.Z + 1.5];
     const cx = ps[0].pos.x, cz = ps[0].pos.z;
@@ -390,11 +395,136 @@ const LEVEL = {
 
 
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.approach=false;LEVEL.time='night';LEVEL.spawn=[0,70];LEVEL.bounds.maxZ=75;
+  LEVEL.bibleConnection.text='Nehemiah inspected Jerusalem at night. The people prayed, set a guard and rebuilt the wall despite threats. We picture his mount as a donkey. The jumps, shortcuts and falling stones are for our game.';
+  LEVEL.introStory=[{title:'After dark',text:'Nehemiah came to Jerusalem. Before telling the rulers his plan, he went out with a few men to look at the broken walls.',retelling:'Nehemiah 2:11–13'}];
   LEVEL.tasks.push({id:'reply',label:'Answer the messenger at the wall',icon:'📜',total:1,lockedUntil:'repair'});
   LEVEL.playHint=()=>{
+    if(WALL.survey&&!WALL.survey.home)return WALL.survey.mount.rider?'Ride to the King’s Pool. Jump the fallen beams!':'Follow the lamps to the King’s Pool. You can ride the donkey.';
     if(WALL.envoy?.visible)return 'Stay at the wall. Use Action to send your answer.';
-    if(WALL.sections.some(s=>s.state==='fresh'&&!s.signaled))return 'Use Action by the new stone to call the builders!';
+    if(WALL.sections.some(s=>s.state==='fresh'&&!s.signaled))return 'Jump on top to post a guard, or use Action below!';
+    if(WALL.stones.some(s=>s.holder))return 'Take the gold planks across to your gap or carry the stone down.';
     return '';
   };
   Object.assign(LEVEL.finale,{beacon:[2,2,10],inZone:p=>Math.hypot(p.pos.x-2,p.pos.z-10)<5});
+}
+
+
+// Nehemiah 4:16–20. One line of planks links the three builders' towers.
+// A runner can post the guards from above while a sibling works below.
+function wallPatrol(api){
+  wallSurvey(api);
+  const T=api.THREE,W=WALL,watch=W.watch={count:0};
+  const beams=[[-16.1,-.54,3.51],[-11.28,-.54,3.94],[-6.98,-.54,4.03],
+    [9.92,-.54,3.87],[5.61,-.54,4.3],[8.21,2.55,3.12]];
+  for(const [x,z,h] of beams){
+    const a=api.box({x,z,w:2.45,d:2.23,y:h-.27,h:.27,color:0xdba442,tex:'wood',house:false});
+    for(const side of [-1,1]){
+      const pole=new T.Mesh(new T.CylinderGeometry(.07,.087,h-.27,6),api.texMat(0x79492a,'wood'));
+      pole.position.set(side*1.05,-h*.5,-.94);a.mesh.add(pole);
+    }
+    api.leaves([[x,z,h]]);
+  }
+  for(const [j,s] of W.sections.entries()){
+    const mark=s.mark=new T.Mesh(new T.RingGeometry(.42,.61,24),new T.MeshBasicMaterial({color:0xffdc69}));
+    mark.position.set(s.x,3.67,W.Z);mark.rotation.x=-Math.PI/2;mark.visible=false;api.add(mark);
+    const guard=s.guard=api.storyPerson([0x2b5d8d,0x693f7d,0x1e6165][j],0xffcf7c,.85,{register:false});
+    const pole=new T.Mesh(new T.CylinderGeometry(.04,.05,2.48,6),api.texMat(0x6d4726,'wood'));
+    const spear=new T.Mesh(new T.ConeGeometry(.12,.46,6),api.mat(0xbbcbd2));
+    spear.position.y=1.39;pole.add(spear);
+    pole.position.y=.44;guard.userData.storyActor.hands[1].add(pole);
+    guard.position.set(s.x+1.28,3.6,W.Z);guard.rotation.y=Math.PI;guard.visible=false;api.add(guard);
+  }
+  watch.tick=(ps,dt)=>{
+    for(const s of W.sections){
+      if(s.guard.visible){
+        api.posePerson(s.guard,{dt,expression:'listen',turn:Math.sin(api.time*.73)*.21,grip:[null,[.36,.89,.25]]});
+      }
+      s.mark.visible=s.state==='fresh'&&!s.posted;
+      if(!s.mark.visible)continue;
+      const p=ps.find(p=>p.onGround&&!p.holding&&p.standingOn===s.box.platform);
+      if(!p)continue;
+      s.posted=true;s.guard.visible=true;s.mark.visible=false;
+      if(!s.signaled)s.rally.use(p);
+      s.t=Math.max(s.t,W.SET_TIME-.55);
+      api.puff(s.x,4,W.Z,0xffda5d,10);api.bell(2*(++watch.count));
+      if(watch.count===1)api.narrate('Half worked on the wall. The others stood guard with spears, shields and bows. The builders wore swords.','Nehemiah 4:16–18');
+      if(watch.count===3)api.teamDiscovery('jerusalem-watch','Watch on the wall');
+    }
+  };
+}
+
+
+// Nehemiah 2:11–18. The return through the same valley gate is compressed
+// into the bend at the brook. Only one animal went out with the party.
+function wallSurvey(api){
+  const T=api.THREE,s=WALL.survey={seen:0,home:false,lights:[],dawn:0};
+  const bronze=api.texMat(0xd78e3a,'bronze'),ash=api.texMat(0x493533,'wood');
+  const mount=s.mount=api.follower({kind:'donkey',x:-2.4,z:67,ride:true,rideSpeed:1.27,call:false,waitForRider:true});
+  mount.mesh.rotation.y=Math.PI;
+  for(const [x,z,w,h] of [[-9,61,11,4.2],[8,61,9,3.7],[8,53,6,1.6],[-16,52,6,2.4],[-2,44,8,3.2],[-17,42,4,2.1]]){
+    api.box({x,z,w,h,d:1.7,tex:'stone',color:0x8b705c,house:false});
+    for(let i=0;i<Math.floor(w/2);i++){
+      const rock=new T.Mesh(new T.DodecahedronGeometry(.65,0),api.texMat(0x9d8468,'stone'));
+      rock.position.set(x-w*.5+1+i*1.88,h+.11,z);rock.scale.set(1.6,.64+(i%3)*.31,.8);
+      rock.rotation.y=i;api.add(rock);
+    }
+  }
+  for(const side of [-1,1]){
+    const post=new T.Mesh(new T.BoxGeometry(.52,4.9,.51),ash);
+    post.position.set(side*3.02,2.27,61);post.rotation.z=side*.1;api.add(post);
+    const broken=new T.Mesh(new T.BoxGeometry(2.36,.44,.53),ash);
+    broken.position.set(side*1.85,4.2,61);broken.rotation.z=side*.42;api.add(broken);
+  }
+  for(const [x,z,h] of [[-.7,57,.77],[-5.6,50,.84],[-10.65,42,.97]]){
+    const log=api.box({x,z,w:4.91,d:.67,y:0,h,color:0x6e4433,tex:'wood',house:false});
+    for(const side of [-1,1]){
+      const band=new T.Mesh(new T.BoxGeometry(.18,h+.05,.71),bronze);
+      band.position.x=side*1.63;log.mesh.add(band);
+    }
+    const wick=new T.Mesh(new T.OctahedronGeometry(.2),new T.MeshBasicMaterial({color:0xffcc67}));
+    wick.position.set(x,h+1.41,z);wick.scale.y=1.69;api.add(wick);api.addGlow(wick,0xffa63f,2.45,.88);
+    s.lights.push({x,z,wick,h});
+    api.leaves([[x,z+2,.83],[x,z-1.61,.83]]);
+  }
+  const rim=new T.Mesh(new T.TorusGeometry(1.5,.24,6,20),api.texMat(0xbfa383,'stone'));
+  rim.rotation.x=Math.PI/2;rim.position.set(-8.24,.82,55.02);api.add(rim);
+  const well=new T.Mesh(new T.CylinderGeometry(1.58,1.6,.92,16,1,true),api.texMat(0xad8b6b,'stone'));
+  well.position.set(-8.24,.46,55.02);api.add(well);
+  const water=new T.Mesh(new T.CircleGeometry(1.5,16),api.mat(0x287188));
+  water.rotation.x=-Math.PI/2;water.position.set(-8.24,.44,55.02);api.add(water);
+  for(const [msg,x,z] of [['Valley Gate',0,61.27],['Dragon Well',-8.24,55],['King’s Pool',-12.88,31.61]]){
+    const sign=api.worldSign([msg],3.5);
+    if(sign){sign.position.set(x,msg==='Valley Gate'?5.26:2.49,z);api.add(sign);}
+  }
+  api.camZone({minX:-18,maxX:14,minZ:37,maxZ:72.1,height:9.2,back:13.4,yaw:.04});
+  s.target=()=>{
+    const a=s.lights.find(a=>!a.passed&&api.activePlayers().every(p=>p.pos.z>a.z-1));
+    return a?[a.x,2,a.z]:[-12.5,1.6,33];
+  };
+  s.tick=(ps,dt)=>{
+    if(!ps.length)return;
+    if(s.home){
+      if(s.dawn<1){s.dawn=Math.min(1,s.dawn+dt*.17);api.daybreak(s.dawn);}
+      return;
+    }
+    if(!s.well&&ps.some(p=>p.pos.z<55)){
+      s.well=true;api.narrate('Nehemiah saw the walls broken down and the gates burned with fire. He had not yet told the rulers his plan.','Nehemiah 2:13–16');
+    }
+    for(const a of s.lights){
+      if(a.passed||!ps.some(p=>p.pos.y>a.h-.13&&Math.hypot(p.pos.x-a.x,p.pos.z-a.z)<1.42))continue;
+      a.passed=true;a.wick.visible=false;api.bell(2*++s.seen);
+      api.puff(a.x,1.8,a.z,0xffddb6,6);
+      if(s.seen===3)api.teamDiscovery('valley-gate','Night survey');
+    }
+    if(!ps.some(p=>p.pos.z<31.28||Math.hypot(p.pos.x+13,p.pos.z-33)<3.61))return;
+    s.home=true;
+    if(mount.rider)SQ._dismount(mount.rider);
+    mount.rideInter.remove();mount.state='parked';
+    if(mount.pos.z<44){mount.pos.set(-15.32,0,34.42);mount.mesh.position.copy(mount.pos);}
+    api.checkpoint({x:-7.45,z:31.46,label:'Valley Gate'});
+    api.narrate('At the King’s Pool his animal could go no farther. Nehemiah inspected the wall by the brook and returned through the Valley Gate. The people agreed to rebuild.','Nehemiah 2:14–18');
+    api.toast('Carry a stone to a gap. Jump on top to post a guard or sound the trumpet below.',3900);
+    api.refreshHUD();
+  };
 }

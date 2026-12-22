@@ -170,6 +170,7 @@ const LEVEL = {
       api.toast(['Wash your clothes. Get ready for the third day.','The mountain has a boundary. Tell the families to stay below it.','Listen! The trumpet is growing louder. Gather at the foot of Sinai.'][n-1],3200);
       if(n===3)api.sfx('horn');
     }})));
+    if(SINAI.live)SINAI.laundry=sinaiLines(api);
     // The optional crossing is a people-made camp device, far below the boundary.
     SINAI.side=api.box({x:10,z:20,w:3,d:4,h:1.2,hidden:true,color:0x9e7c53,tex:'wood',house:false});
     api.teamPads({pads:[[6,25],[10,25]],onOpen(players){SINAI.side.show(true);api.sfx('bridge');players.forEach(p=>api.servant(p,3));}});
@@ -197,10 +198,12 @@ const LEVEL = {
   playHint(){
     if(!SINAI.cast)return '';
     if(SINAI.assembled)return SINAI.renewal.hint();
+    if(SINAI.laundry.active)return 'Jump beside the three ropes to hang clothes. Or go warn the family.';
     return SINAI.markers.every(m=>m.done)?'Lead the people to the foot of Sinai.':'Action in each gold ring. Stay on the camp side.';
   },
   update(api,dt){
     sinaiAnimate(api,dt);
+    SINAI.laundry?.tick(dt);
     if(SINAI.live)for(const m of SINAI.markers){
       if(!m.done)continue;
       m.villager.rotation.y=Math.PI;
@@ -233,6 +236,48 @@ const LEVEL = {
       if(SINAI.live||!api.storyPart?.('renewal',resume))resume();
     });}return SINAI.end!==undefined&&api.time-SINAI.end>1.5;}}
 };
+
+// Between washing and warning the families, help hang their clean clothes
+// on a line. Stay well south of the rope marking the holy boundary.
+function sinaiLines(api){
+  const T=api.THREE,work={active:false,hung:0};
+  const lines=[[-4.6,28,1],[-7.65,25,1.94],[-6.8,21.1,2.89]].map(([x,z,y],i)=>{
+    const block=api.box({x,z,h:y,w:2.7,d:2.7,tex:'wood',color:0xab7947,house:false});
+    const line=new T.Group();
+    for(const k of [-1,1]){
+      const post=new T.Mesh(new T.CylinderGeometry(.066,.09,y+1.8,6),api.texMat(0x95623d,'wood'));
+      post.position.set(x-1.51,(y+1.8)*.5,z+k*1.36);line.add(post);
+    }
+    const beam=new T.Mesh(new T.BoxGeometry(.08,.08,2.78),api.texMat(0xdfbb6f,'wood'));
+    beam.position.set(x-1.51,y+1.55,z);line.add(beam);api.scenery(line);
+    const sheet=new T.Group();sheet.position.copy(beam.position);api.add(sheet);
+    const fabric=new T.Mesh(new T.BoxGeometry(.065,1.41,1.84),api.texMat([0xe0c698,0x3d888c,0xb94d4f][i],'cloth'));
+    fabric.position.y=-.65;sheet.add(fabric);
+    const stripe=new T.Mesh(new T.BoxGeometry(.083,.115,1.87),api.mat(0xf7e9bd));
+    stripe.position.y=-1.11;sheet.add(stripe);
+    sheet.visible=false;
+    return {x,y,z,sheet,block};
+  });
+  api.leaves(lines.map(l=>[l.x,l.z,l.y+.95]));
+  work.tick=()=>{
+    if(!SINAI.markers[0].done)return;
+    work.active=!SINAI.markers[1].done&&work.hung<3;
+    for(const {x,z,y,sheet,block} of lines){
+      if(!sheet.visible&&!SINAI.assembled&&api.activePlayers().some(p=>p.onGround&&!p.carriedBy&&p.standingOn===block.platform)){
+        sheet.visible=true;
+        api.bell(work.hung++);
+        api.puff(x-1.2,y+1,z,0xffecb5,5);
+        if(work.hung===3){
+          api.teamDiscovery('sinai-clothes','Ready for the third day');
+          api.toast('All three are drying. Warn the family on the ridge.',2800);
+          work.active=false;
+        }
+      }
+      if(sheet.visible&&!SQ.state.gentleMotion)sheet.rotation.z=-.2+.16*Math.sin(api.time*2.5+z);
+    }
+  };
+  return work;
+}
 
 // Keep every player and every reward on the camp side. The two quarries
 // and teammates assisting Moses are imagined, not additional biblical sites.

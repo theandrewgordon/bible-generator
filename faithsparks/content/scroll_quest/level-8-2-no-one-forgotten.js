@@ -71,7 +71,7 @@ const LEVEL = {
           return next?{text:'The ledger still lists '+next.name+'. Take a packed basket to that doorway.',at:[next.x,next.y+1.5,next.z]}:{text:'Every household has food. Check the list with the helpers.',at:[0,1.5,-34.5]};
         }}:undefined
       });
-      const resident=api.person(color,0xe7e5d4,.95,{age:'elder'});resident.position.set(x-1.4,y,z-.7);api.add(resident);
+      const resident=(window.SQJourney&&!LEVEL.excursion?api.storyPerson:api.person)(color,0xe7e5d4,.95,{age:'elder'});resident.position.set(x-1.4,y,z-.7);api.add(resident);home.resident=resident;
       const pole=new T.Mesh(new T.CylinderGeometry(.045,.05,2.5,8),api.texMat(0x795736,'wood'));pole.position.set(x+1.9,y+1.25,z);api.add(pole);
       const sign=new T.Mesh(new T.BoxGeometry(.8,.55,.08),api.mat(color));sign.position.set(x+1.9,y+2.3,z);api.add(sign);home.sign=sign;
       const ring=new T.Mesh(new T.RingGeometry(1.5,1.65,28),new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,opacity:.75}));ring.rotation.x=-Math.PI/2;ring.position.set(x,y+.045,z);api.add(ring);home.ring=ring;
@@ -84,7 +84,7 @@ const LEVEL = {
         use(p){
           // Two players pressing together must not spend two portions or count one household twice.
           const basket=p.holding;if(home.served||!CARE.baskets.includes(basket)||basket.portions<=0||Math.abs(p.pos.y-y)>.75)return;
-          home.served=true;basket.portions--;basket.loaves[basket.portions].visible=false;
+          home.served=true;home.servedAt=api.time;basket.portions--;basket.loaves[basket.portions].visible=false;
           basket.to='share at the marked doors — '+basket.portions+' portions';this.remove();plate.visible=true;
           ring.material.color.setHex(0x4ade80);sign.material.color.setHex(0x4ade80);api.task('homes');api.servant(p,4,'for remembering this household!');api.sfx('pickup');
         }
@@ -222,8 +222,45 @@ const LEVEL = {
 // Acts 6:1–7 names the seven. Our particular doors and the shortcut are invented.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   const r=CARE,build=LEVEL.build,update=LEVEL.update;
+  LEVEL.liveOpening=true;
+  LEVEL.playHint=()=>!r.packed?'Pick up a basket · Six portions':
+    r.ready?'Meet at the list':'Land in a ring or use Action to share · Try the awnings';
+  LEVEL.startMessage='Some widows were missing their daily food. Can we reach every home?';
   LEVEL.build=api=>{
     build(api);
+    const T=api.THREE;
+    // The road and the stone stairs are always open. Two chains of market
+    // stalls link the same families from above for a more challenging run.
+    r.awnings=[[-4.8,43.1,1.12],[-1.1,42.26,2.18],[1.26,38.67,2.88],[3.15,34.27,3.14],
+      [3.66,27,2.42],[.2,25.3,3.22],[-3.14,23.42,3.96],[-5.35,20.04,3.55]];
+    const top=new T.BoxGeometry(2.58,.22,.18),post=new T.CylinderGeometry(.063,.081,1,6);
+    for(const [i,[x,z,h]] of r.awnings.entries()){
+      api.box({x,z,w:2.59,d:2.64,h:.26,y:h-.26,tex:'cloth',color:i<4?0xbc4931:0x337f8a,house:false});
+      const hem=new T.Mesh(top,api.texMat(0xfce2a2,'cloth'));
+      hem.position.set(x,h-.19,z+1.29);api.add(hem);
+      for(const dx of [-1.16,1.16]){
+        const leg=new T.Mesh(post,api.texMat(0x714c28,'wood'));
+        leg.scale.y=h;leg.position.set(x+dx,h*.5,z-.97);api.add(leg);
+      }
+    }
+    for(const home of r.homes){
+      // The same empty plate the family holds at first fills when served.
+      home.plate.visible=true;
+      home.plate.children.slice(1).forEach(loaf=>loaf.visible=false);
+      home.plate.position.set(home.x-.96,home.y+.85,home.z-.2);
+      home.resident.rotation.y=.51;
+      // A second press just after landing (or another sibling's simultaneous
+      // press) would otherwise drop the packed basket on compact controls.
+      api.interact({x:home.x,z:home.z,y:home.y,r:2.18,vRange:.76,whileHolding:true,
+        label:'Check the next home',priority:2,
+        available:p=>home.served&&r.baskets.includes(p.holding)&&api.time-home.servedAt<1,
+        use(){
+          const next=r.homes.find(h=>!h.served);
+          api.toast(next?'Next home · '+next.name:'Everyone has food. Check the list.',1600);
+        }});
+
+    }
+    r.airborne=new Set();
     r.shortcut=[[9.9,-15.1,1.9],[7.9,-18.8,2.8],[5.7,-22,1.5]].map(([x,z,h])=>{
       const plank=api.box({x,z,w:2.65,d:2.6,y:h-.3,h:.3,color:0xb57946,tex:'wood',hidden:true,house:false});
       return {x,z,h,plank};
@@ -233,13 +270,44 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
     r.cast=api.storyCast(['Stephen','Philip','Prochorus','Nicanor'].map((name,i)=>({
       name,robe:[0x7c3f2c,0x1e6386,0x516d32,0x8b6536][i],scarf:0xe7e5d4,look:{beard:i%2===0}
     })),{allowSwap:true});
-    api.narrate('The apostles prayed and laid their hands on the seven. In our game, take their part and see that no one is missed.','Acts 6:5–6');
+    api.narrate('In Jerusalem the Greek-speaking believers spoke up. Their widows were being left out when food was shared each day.','Acts 6:1');
   };
   LEVEL.update=(api,dt)=>{
     update(api,dt);
     if(r.cast){
       const ps=api.activePlayers();
       r.seven.forEach((m,i)=>m.visible=i>=ps.length);
+      for(const p of ps){
+        const carrying=r.baskets.includes(p.holding)&&p.holding.portions>0;
+        if(carrying&&!r.packed){
+          r.packed=true;
+          api.narrate('The church chose seven men full of the Holy Spirit and wisdom. The apostles prayed and laid hands on them. In our game, serve these six homes.','Acts 6:2–6');
+        }
+        if(!p.onGround){
+          if(carrying&&p.vel.y>1)r.airborne.add(p);
+          continue;
+        }
+        if(!r.airborne.delete(p)||!carrying)continue;
+        const home=r.homes.find(h=>!h.served&&Math.abs(h.y-p.pos.y)<.15&&Math.hypot(h.x-p.pos.x,h.z-p.pos.z)<1.65);
+        if(home)home.inter.use(p);
+      }
+      for(const b of r.awnings)if(!b.hit&&ps.some(p=>p.onGround&&Math.abs(p.pos.y-b[2])<.12&&
+          Math.abs(p.pos.x-b[0])<1.49&&Math.abs(p.pos.z-b[1])<1.49)){
+        b.hit=true;api.puff(b[0],b[2],b[1],0xffdfa3,3);
+        if(r.awnings.every(a=>a.hit))api.teamDiscovery('awnings','Eight market awnings');
+      }
+      for(const h of r.homes){
+        if(h.served&&h.received===undefined){
+          h.received=api.time;
+          h.plate.children.slice(1).forEach(loaf=>loaf.visible=true);
+          api.puff(h.x-.96,h.y+.93,h.z-.2,0xf8d780,6);
+        }
+        if(!ps.some(p=>Math.hypot(h.x-p.pos.x,h.z-p.pos.z)<12))continue;
+        const t=h.served?Math.min(1,(api.time-h.received)*1.8):0;
+        h.plate.position.y=h.y+.85+t*.12;
+        api.posePerson(h.resident,{dt,expression:h.served?'wonder':'worry',headPitch:h.served?.02:-.13,
+          grip:[[-.3,.79+t*.12,.56],[.3,.79+t*.12,.56]]});
+      }
       if(api.taskDone('check')){
         r.cast.end();r.cast=null;
         r.seven.forEach(m=>m.visible=true);
@@ -248,7 +316,7 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
     }
     if(r.homes[3].served&&!r.homes[4].served&&!r.missing){
       r.missing=true;
-      api.narrate('The Greek-speaking believers spoke up for widows who were being missed. Look for the barred courtyard ahead.','Acts 6:1');
+      api.narrate('There’s another household behind the barred gate. Take the side street.','Just for our game');
     }
     if(r.homes[4].served&&!r.bridge){
       r.bridge=true;

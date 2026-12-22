@@ -46,7 +46,7 @@ function caveAct(api,dt){
   if(CAVE.depart){const w=CAVE.depart;w.t=Math.min(2,w.t+dt);const a=w.t/2;saul.position.set(w.from.x*(1-a),api.terrain(w.from.x*(1-a),w.from.z+(-14-w.from.z)*a),w.from.z+(-14-w.from.z)*a);saul.rotation.y=Math.atan2(-w.from.x,-14-w.from.z);if(a===1)saul.rotation.y=Math.PI;}
   if(CAVE.davidWalk){const w=CAVE.davidWalk;w.t=Math.min(2.2,w.t+dt);const a=w.t/2.2,first=a<.6,u=first?a/.6:(a-.6)/.4,x=first?w.from.x*(1-u):-2.4*u,z=first?w.from.z+(-22.7-w.from.z)*u:-22.7+3.7*u;david.position.set(x,api.terrain(x,z),z);david.rotation.y=first?Math.atan2(-w.from.x,-22.7-w.from.z):Math.atan2(-2.4,3.7);CAVE.davidOutside=a===1;if(a===1)david.rotation.y=Math.atan2(saul.position.x-david.position.x,saul.position.z-david.position.z);}
   if(!CAVE.live)api.posePerson(david,{dt,stride:CAVE.davidWalk&&!CAVE.davidOutside?.65:0,expression:CAVE.cut&&!CAVE.out?'worry':'listen',headPitch:CAVE.cut&&!CAVE.out?.18:0,grip:CAVE.cut?[null,[.3,.53,.25]]:null});
-  api.posePerson(saul,{dt,stride:CAVE.depart&&CAVE.depart.t<2?.8:0,expression:CAVE.out?'worry':'calm',headPitch:CAVE.out?.16:0});
+  api.posePerson(saul,{dt,stride:CAVE.approaching||CAVE.depart&&CAVE.depart.t<2?.8:0,expression:CAVE.out?'worry':'calm',headPitch:CAVE.out?.16:0});
   CAVE.men.forEach(f=>api.posePerson(f.mesh,{dt,stride:f.state==='follow'?.55:f.state==='delivered'?.25:0,expression:api.taskDone('men')?'worry':'listen',headPitch:api.taskDone('men')?.08:0}));
 }
 
@@ -155,6 +155,7 @@ const LEVEL = {
     entry.discovery=api.discovery({id:'engedi-shelter',name:'The wild-goat shelter',x:-9.5,z:58,y:sy,r:1.5,vRange:.65});
     api.leaves([[0,68],[0,65,api.terrain(0,65)+1.7],[-4,60,api.terrain(-4,60)+2.1],[0,55,api.terrain(0,55)+1.7],[4,49,api.terrain(4,49)+2.1],[0,42],[-7,63,api.terrain(-7,63)+1.6],[-10,58,sy+1]]);
     api.trail([[0,70],[0,65],[-4,60],[0,55],[0,51.8],[4,49],[0,42],[0,34]],2.3);
+    if(window.SQJourney&&!LEVEL.excursion)api.camZone({minX:-8,maxX:9,minZ:54,maxZ:69,height:7.2,back:10,focus:[0,1,59.4],pull:.25});
     api.camZone({minX:-16,maxX:16,minZ:37,maxZ:73,yaw:.2,height:12,back:18,focus:[0,1,55],pull:.12});
 
     // --- big rocks: cover to hide behind ---
@@ -165,7 +166,11 @@ const LEVEL = {
     // --- the cliff and the cave ---
     const [mx, mz] = CAVE.MOUTH;
     // Uneven rock shoulders keep a clear four-metre mouth and solid, matching tops.
-    [-1,1].forEach(side=>[6.6,7,6.3,5.3,4.4].forEach((h,i)=>api.rockBox({x:side*(3.9+i*3.8),z:mz,w:3.8,d:1.6,h,color:i%2?0x8c7c66:0x857660})));
+    CAVE.pillars=[];
+    [-1,1].forEach(side=>[6.6,7,6.3,5.3,4.4].forEach((h,i)=>{
+      const rock=api.rockBox({x:side*(3.9+i*3.8),z:mz,w:3.8,d:1.6,h,color:i%2?0x8c7c66:0x857660});
+      if(!i)CAVE.pillars.push(rock.mesh);
+    }));
     CAVE.frontRoof=api.rockBox({ x: 0, z: mz, w: 4, d: 1.6, h: 3.4, y: 3.6, color: 0x857660 });          // above the mouth
     api.rockBox({ x: -4.5, z: -29, w: 1, d: 9, h: 4, color: 0x6f6350 });
     api.rockBox({ x: 4.5, z: -29, w: 1, d: 9, h: 4, color: 0x6f6350 });
@@ -176,7 +181,10 @@ const LEVEL = {
     const dark=new T.PointLight(0xa6b9ce,.65,11,2);dark.position.set(0,2.6,-29);api.add(dark);
     const daylight=new T.PointLight(0xffd9a0,1.25,11,2);daylight.position.set(0,3.1,-23);api.add(daylight);CAVE.daylight=daylight;
     CAVE.live=!!window.SQJourney&&!LEVEL.excursion;
-    if(CAVE.live)engediStronghold(api);
+    if(CAVE.live){
+      engediStronghold(api);
+      engediSignal(api);
+    }
     // Saul resting inside (appears when the men are in)
     const saul=api.storyPerson(0x6e567f,0xd7bd75,1.08,{beard:true}); saul.position.set(2.6, 0, -26.4); saul.rotation.y = -Math.PI / 2; saul.visible = false; api.add(saul); CAVE.saul = saul;
     const corner=new T.Mesh(new T.PlaneGeometry(.36,.32,3,3),api.texMat(0x6e567f,'cloth',{side:T.DoubleSide})); corner.position.set(2.2, 0.15, -26.1); corner.visible = false; api.add(corner); CAVE.corner = corner;
@@ -211,7 +219,7 @@ const LEVEL = {
 
     // --- David's men, hiding among the rocks ---
     [[-14, 22], [14, 20], [-13, 7], [13, 1]].forEach(([x, z], i) => {
-      CAVE.men.push(api.follower({ x, z, kind:'man',noSquash:true,mesh:api.storyPerson([0x57534e,0x4d7c0f,0x9a3412,0x1e3a8a][i],0xd6d3d1,1,{register:false,beard:i%2===0}),
+      CAVE.men.push(api.follower({ x, z, kind:'man',noSquash:true,listenAt:CAVE.live?[x,z,0,z+2]:null,mesh:api.storyPerson([0x57534e,0x4d7c0f,0x9a3412,0x1e3a8a][i],0xd6d3d1,1,{register:false,beard:i%2===0}),
         deliverTo: { x: CAVE.INSIDE[0], z: CAVE.INSIDE[1], r: 3 },
         parkAt: (f) => { const k = CAVE.men.indexOf(f); return [-3.4, 0, -31 + k * 1.3]; },
         onDeliver(p) {
@@ -226,6 +234,7 @@ const LEVEL = {
       CAVE.conversation=api.conversation({person:lookout,label:'Whisper with the lookout',speaker:'Lookout',clue(){
         if(!api.taskDone('men'))return {text:'The patrol is outside. Bring our friends through the opening here.',at:[0,1,-29]};
         if(!CAVE.cut)return {text:'Saul is here! You can reach the edge of his robe on the right.',at:[2.2,1,-26.4]};
+        if(!CAVE.depart)return {text:'Stand between our men and Saul. Hold them back!',at:[-.9,1,-29]};
         return {text:'Saul has gone outside. Call to him from the gold ring.',at:[0,1,-20]};
       }});
     }else{
@@ -241,6 +250,7 @@ const LEVEL = {
     CAVE.insideView=api.camZone({minX:-4,maxX:4,minZ:-33,maxZ:-24,yaw:.15,height:7.5,back:13,focus:[0,1,-28],pull:.24});
     CAVE.endView=api.camZone({minX:-7,maxX:7,minZ:-24,maxZ:-12,yaw:.65,height:8,back:18,focus:[0,1,-17],pull:.3});
 
+    if(CAVE.live)Object.assign(CAVE.insideView,{yaw:0,height:6,back:8.1,focus:[0,.52,-26],pull:.52});
     // --- Saul's soldiers on patrol, with eyes like a yellow cone ---
     [[22, 13, 2.4], [8, 11, 2.0], [-7, 13, 2.6], [-19, 12, 2.2]].forEach(([z, amp, sp], i) => {
       const m = person(0x374151, 0x9ca3af); api.add(m);
@@ -287,18 +297,21 @@ const LEVEL = {
     ],{allowSwap:true,assign(i,party){
       if(!party.includes(c.lead))c.lead=party[0];
       return i?party.filter(p=>p!==c.lead)[i-1]:c.lead;
-    },pose:i=>({expression:c.cut?'worry':'listen',headPitch:c.cut?.17:0,
-      grip:!i&&c.cut?[null,[.3,.72,.25]]:null})});
+    },pose:i=>({expression:c.cut&&!c.climb?'worry':'listen',headPitch:c.cut&&!c.climb?.17:0,
+      grip:!i&&c.cut&&!c.climb?[null,[.3,.72,.25]]:null})});
     c.beDavid=p=>{c.lead=p;c.cast.tick(0);api.refreshHUD();};
     c.robeI.label='Be David · Cut only the corner';
+    api.narrate('Earlier, David hid in a field. Jonathan promised to warn him with an arrow if King Saul planned to kill him.','1 Samuel 20:18–23');
     LEVEL.finale.message='Jump onto a Bible page to finish together.';
   },
   playHint(){
+    if(CAVE.signal&&!CAVE.entry.done)return CAVE.signal.hint();
     if(CAVE.climb&&!CAVE.done)return 'Climb the terraces on the right to the stronghold.';
     if(!CAVE.cast)return '';
     if(CAVE.cut&&!CAVE.depart)return 'Stand between Saul and the men. Use Action to stop them.';
     if(CAVE.depart)return 'Call to Saul from the gold ring outside.';
-    return CAVE.saul.visible?'Use Action beside the robe to be David.':'Play David and his men · Hide from the patrol.';
+    if(CAVE.saul.visible)return CAVE.approaching?'Keep quiet as Saul walks in.':'Use Action beside the robe to be David.';
+    return CAVE.men.some(f=>f.state==='idle')?'Land on the striped lookouts or call the men directly.':'Slip through the patrol to the cave.';
   },
   fieldEvent(api,when,done){
     if(!CAVE.live||when!=='robe')return false;
@@ -331,7 +344,7 @@ const LEVEL = {
         api.narrate('David bowed to the ground. He showed the piece of robe. He could have killed Saul, but he spared him.','1 Samuel 24:8–12');
         api.story([{title:'The king wept',text:'Saul wept. David had paid back evil with good. Saul knew David would be king and asked him to spare his descendants.',retelling:'1 Samuel 24:16–21'},
           {title:'A promise',text:'David swore to Saul. Saul went home and David and his men went up to the stronghold.',retelling:'1 Samuel 24:22'}],()=>{
-          c.cast.end();c.cast=null;c.corner.visible=false;c.saul.visible=false;
+          c.corner.visible=false;c.saul.visible=false;
           c.endT=api.time;api.task('call');api.refreshHUD();
           c.depart=null;c.climb=true;
           api.checkpoint({x:2,z:-18,label:'Road to the stronghold'});
@@ -346,20 +359,54 @@ const LEVEL = {
       { art: '⛰️', text: 'And he came to the sheepcotes by the way, where was a cave; and Saul went in to cover his feet: and David and his men remained in the sides of the cave.', ref: '1 Samuel 24:3' }
     ], () => {
       api.toast('Saul entered the cave. David will not kill him.',3500);
-      CAVE.saul.visible = true; CAVE.robeI.alive = true;
+      CAVE.saul.visible = true; CAVE.robeI.alive = !CAVE.live;
+      if(CAVE.live){
+        CAVE.approaching={t:0};
+        CAVE.saul.position.set(0,api.terrain(0,-18),-18);
+        if(!CAVE.spotted)api.teamDiscovery('engedi-shadow','Through the patrol');
+      }
       CAVE.soldiers.forEach((s) => { s.m.visible = false; s.cone.visible = false; s.off = true; });
     });
   },
 
   update(api, dt) {
+    if(CAVE.live){
+      CAVE.signal.update(dt);
+      // Cut the near face away from the play area. Keep the silhouette at
+      // ground level and leave collision and players on the roof intact.
+      const crew=api.activePlayers();
+      const inside=crew.some(p=>p.pos.z< -24&&p.pos.y<3.8&&Math.abs(p.pos.x)<4)
+        &&!crew.some(p=>p.pos.z< -22.5&&p.pos.y>=3.8&&Math.abs(p.pos.x)<6);
+      if(inside!==CAVE.cutaway){
+        CAVE.cutaway=inside;
+        CAVE.roof.mesh.visible=CAVE.frontRoof.mesh.visible=CAVE.rim.visible=!inside;
+        for(const m of CAVE.pillars){
+          if(m.userData.floor===undefined)m.userData.floor=m.position.y-3.3;
+          m.scale.y=inside?.07:1;m.position.y=m.userData.floor+3.3*m.scale.y;
+        }
+      }
+      if(CAVE.approaching){
+        const a=Math.min(1,(CAVE.approaching.t+=dt)/2.3);
+        const z=-18-8.4*a,x=2.6*Math.max(0,(a-.76)/.24);
+        CAVE.saul.position.set(x,api.terrain(x,z),z);CAVE.saul.rotation.y=a<.76?Math.PI:2.35;
+        if(a===1){CAVE.approaching=null;CAVE.saul.rotation.y=-Math.PI/2;CAVE.robeI.alive=true;}
+      }
+      if(CAVE.cut&&!CAVE.depart&&!CAVE.climb){
+        for(const [i,f] of CAVE.men.entries()){
+          if(f.state!=='parked'||i===3)continue;
+          f.pos.x=Math.min(-1.7,f.pos.x+dt*(.8+i*.12));
+          f.mesh.position.copy(f.pos);f.mesh.rotation.y=Math.atan2(2.6-f.pos.x,-26.4-f.pos.z);
+        }
+      }
+    }
     caveAct(api,dt);
     if(CAVE.climb&&!CAVE.done&&api.near(14,-17,2.8).some(p=>p.onGround&&Math.abs(p.pos.y-4)<.35)){
-      CAVE.done=true;api.task('refuge');
+      CAVE.done=true;CAVE.cast?.end();CAVE.cast=null;api.task('refuge');api.refreshHUD();
     }
     const ps = api.activePlayers();
     if(CAVE.entry&&!CAVE.entry.done&&ps.some(p=>p.pos.z<35)){
       CAVE.entry.done=true;api.checkpoint({x:0,z:33,label:'En-gedi rocks'});
-      api.toast('Saul’s soldiers patrol ahead. Hide behind rocks and bring David’s men to the cave.',4000);
+      api.toast('Later at En-gedi · Dodge the patrol. Leap onto striped rocks to signal pairs.',4000);
     }
     if(CAVE.entry&&CAVE.entry.goat)CAVE.entry.goat.rotation.y=.7+Math.sin(api.time*.55)*.12;
     const seen = {};
@@ -408,6 +455,7 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(CAVE.signal&&!CAVE.signal.closed&&CAVE.signal.time>0&&!CAVE.signal.parted)return null;
     if(CAVE.entry&&!CAVE.entry.done){const p=ps[0],next=CAVE.entry.route.find(r=>p.pos.z>r[2]+1);return next||[0,api.terrain(0,33)+1,33];}
     const c = ps[0].pos;
     if (!api.taskDone('men')) {
@@ -415,7 +463,7 @@ const LEVEL = {
       const idle = CAVE.men.filter((f) => f.state === 'idle').sort((a, b) => Math.hypot(a.pos.x - c.x, a.pos.z - c.z) - Math.hypot(b.pos.x - c.x, b.pos.z - c.z))[0];
       return idle ? [idle.pos.x, idle.pos.y + 2, idle.pos.z] : null;
     }
-    if (!api.taskDone('robe')) return [2.2, 1.5, -26.4];
+    if (!api.taskDone('robe')) return CAVE.cutaway?null:[2.2, 1.5, -26.4];
     if(CAVE.cut&&CAVE.live&&!CAVE.depart&&!CAVE.out)return [-.9,1,-29];
     if(CAVE.climb)return CAVE.ridgeTarget();
     if (!api.taskDone('call')) return [0, 1.5, -20];
@@ -454,11 +502,102 @@ function engediStronghold(api){
     const wide=y===4;
     api.rockBox({x,z,y:-.5,h:y+.5,w:wide?7:3.5,d:wide?7:3.6,color:0xb8986b});
   }
-  api.leaves(route.map(([x,z,y])=>[x,y+1,z]));
+  api.leaves(route.map(([x,z,y])=>[x,z,y+1]));
   CAVE.ridgeTarget=()=>{
     let h=0;
     for(const p of api.activePlayers())if(p.onGround&&p.pos.x>=3&&p.pos.z< -14)h=Math.max(h,p.pos.y);
     const [x,z,y]=route[Math.max(0,Math.min(3,Math.floor(h+.1)))];
     return [x,y+1,z];
+  };
+}
+
+
+// The opening is a memory from Jonathan's field. David is the listener.
+// The boy goes back to the city before the friends say goodbye (1 Samuel 20).
+function engediSignal(api){
+  const T=api.THREE,c=CAVE,s=c.signal={time:0,hidden:false,beyond:false,parted:false};
+  // The back wall and edges stay in view after the cutaway.
+  const vein=new T.Group(),geo=new T.DodecahedronGeometry(1,0);
+  const limestone=[0x88745e,0x6a6154,0x9d886d].map(color=>api.texMat(color,'stone'));
+  for(let i=0;i<22;i++){
+    const x=-4+(i%11)*.8,y=i<11?.32:3.28+.25*Math.sin(i*4),m=new T.Mesh(geo,limestone[i%3]);
+    m.position.set(x,y,-33.06);m.scale.set(.71,i<11?.36:.89,.57);m.rotation.z=i*1.4;vein.add(m);
+  }
+  for(const side of [-1,1])for(let j=0;j<7;j++){
+    const m=new T.Mesh(geo,limestone[j%3]);m.position.set(side*4.25,2.84+j%2*.42,-26.2-j);
+    m.scale.set(.62,1.4,1.11);m.rotation.z=side*.26;vein.add(m);
+  }
+  api.scenery(vein);
+  const friend=api.storyPerson(0x335679,0xebbc61,1,{register:false,beard:true});
+  const boy=api.storyPerson(0x83976e,0xe6d19f,.73,{register:false,beard:false});
+  const at=(m,x,z)=>m.position.set(x,api.terrain(x,z),z);
+  at(friend,-3,55);friend.rotation.y=.65;api.add(friend);api.add(boy);at(boy,-1,57);
+  const bow=new T.Mesh(new T.TorusGeometry(.58,.035,6,16,Math.PI),api.mat(0x7c4624));
+  bow.rotation.z=-Math.PI/2;bow.position.set(.52,.89,.36);friend.add(bow);
+  const arrow=new T.Group();api.add(arrow);arrow.visible=false;
+  arrow.add(new T.Mesh(new T.CylinderGeometry(.045,.04,1.6,6),api.mat(0xeab659)));
+  const head=new T.Mesh(new T.ConeGeometry(.13,.28,5),api.mat(0x564839));
+  head.position.y=.9;arrow.add(head);
+  const feathers=new T.Mesh(new T.BoxGeometry(.24,.35,.04),api.mat(0xf0f5ff));
+  feathers.position.y=-.65;arrow.add(feathers);
+  const lookouts=[[-6.9,21.5,0],[5.35,6.7,1]].map(([x,z,n])=>{
+    const block=api.rockBox({x,z,w:3,d:3,h:1.28,color:0x8b785c});
+    const mat=api.texMat(0xffc65a,'cloth');
+    for(const stripe of [-.54,.54]){
+      const strip=new T.Mesh(new T.BoxGeometry(.42,.045,2.9),mat);
+      strip.position.set(x+stripe,block.platform.top+.018,z);api.add(strip);
+    }
+    return {block,n,mat,hit:false};
+  });
+  s.lookouts=lookouts;
+  s.hint=()=>s.parted?'Go through the rocks to En-gedi.':s.gone?'Meet Jonathan by the blue robe.':'Hide by the left ledge. Watch Jonathan’s arrow.';
+  s.update=dt=>{
+    if(!s.closed){
+      const ps=api.activePlayers(),near=ps.some(p=>p.pos.z<66);
+      if(near||s.time)s.time+=dt;
+      const t=s.time,k=Math.min(1,Math.max(0,(t-.38)/1.24));
+      if(!s.gone&&ps.some(p=>p.pos.x< -2&&p.pos.z<64&&p.pos.z>57))s.hidden=true;
+      const z=55.4+7.9*k,x=-2.6+5*k;
+      if(near){
+        arrow.visible=t>.38&&t<2.05;
+        arrow.position.set(x,api.terrain(x,z)+1.1*(1-k)+Math.sin(k*Math.PI)*2.1+.19,z);
+        arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(5,Math.cos(k*Math.PI)*6.6-1,7.9).normalize());
+      }
+      if(t>1.53&&!s.beyond){
+        s.beyond=true;api.narrate('The arrow went beyond the boy. Jonathan called for him to hurry! Only David and Jonathan knew what it meant.','1 Samuel 20:35–39');
+      }
+      let bx,bz;
+      if(t<2.05){bx=-1+3.4*t/2.05;bz=57+6.3*t/2.05;boy.rotation.y=.53;}
+      else if(t<3.6){
+        const a=(t-2.05)/1.55;bx=2.4-4.8*a;bz=63.3-7.4*a;boy.rotation.y=-2.57;
+      }else{
+        if(!s.sent){
+          s.sent=true;boy.add(bow);bow.position.set(.33,.79,0);
+        }
+        bx=-2.4+7*(t-3.6);bz=55.9;boy.rotation.y=1.57;
+      }
+      at(boy,bx,bz);s.gone=t>=5;boy.visible=!s.gone;
+      api.posePerson(boy,{dt,stride:t>0?.9:0});
+      api.posePerson(friend,{dt,talking:t>1.53&&t<3,expression:'worry',grip:t<1.7?[null,[.39,1.25,.4]]:null});
+      if(s.gone&&!s.parted&&ps.some(p=>Math.hypot(p.pos.x+3,p.pos.z-55)<4.4)){
+        s.parted=true;friend.rotation.y=1.57;
+        api.narrate('The boy took the weapons to the city. David bowed three times. The friends kissed and wept. Jonathan sent David away in peace, trusting their promise before the LORD.','1 Samuel 20:40–42');
+        if(s.hidden)api.teamDiscovery('jonathan-field','Jonathan’s signal');
+      }
+      if(c.entry.done||ps.every(p=>p.pos.z<43)){
+        s.closed=true;friend.visible=boy.visible=arrow.visible=false;
+      }
+    }
+    for(const a of lookouts){
+      if(a.hit)continue;
+      const p=api.activePlayers().find(p=>p.onGround&&p.standingOn===a.block.platform);
+      if(!p)continue;
+      const pair=c.men.slice(2*a.n,2*a.n+2).filter(f=>f.state==='idle');
+      a.hit=true;
+      if(!pair.length)continue;
+      for(const f of pair){f.state='follow';f.leader=p;f.joyT=api.time;}
+      api.bell(a.n);api.puff(p.pos.x,p.pos.y+.2,p.pos.z,0xffcf71,6);
+      api.toast(pair.length===2?'Both men saw your signal!':'He saw your signal!',1800);
+    }
   };
 }

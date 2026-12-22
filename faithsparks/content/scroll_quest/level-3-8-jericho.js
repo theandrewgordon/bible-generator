@@ -207,7 +207,7 @@ const LEVEL = {
     const win = new T.Mesh(new T.BoxGeometry(0.1, 0.7, 0.8), api.mat(0x3f2a16)); win.position.set(cx - H - 1.32, wallH + 1.0, cz + 6); api.add(win);
     const cord = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, wallH + 0.8, 6), new T.MeshLambertMaterial({ color: 0xdc2626, emissive: 0x5a0a0a }));
     cord.position.set(cx - H - 1.4, (wallH + 0.8) / 2, cz + 6); api.add(cord);
-    const rahab = api.storyPerson(0x9d4b42, 0xe5d5b1,1,{beard:false}); rahab.position.set(cx - H - 0.6, wallH, cz + 6); rahab.rotation.y = -Math.PI / 2; api.add(rahab); JER.rahab = rahab;
+    const rahab = api.storyPerson(0x9d4b42, 0xe5d5b1,1,{beard:false,witness:'Rahab'}); rahab.position.set(cx - H - 0.6, wallH, cz + 6); rahab.rotation.y = -Math.PI / 2; api.add(rahab); JER.rahab = rahab;
     const ring = new T.Mesh(new T.RingGeometry(2.2, 2.5, 28), new T.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.55, side: T.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(JER.RAHAB[0], api.terrain(JER.RAHAB[0], JER.RAHAB[1]) + 0.06, JER.RAHAB[1]); api.add(ring);
 
@@ -250,6 +250,7 @@ const LEVEL = {
     }
     if(window.SQJourney&&!LEVEL.excursion){
       buildJerichoRescue(api);
+      JER.roof=jerichoHouse(api,cord,ring);
       JER.parts=Array.from({length:4},(_,i)=>({name:'Priest '+(i+1),model:priest()}));
       JER.notes=JER.parts.map(({model})=>{
         const wave=new T.Mesh(new T.TorusGeometry(.31,.045,6,18),api.mat(0xffd453));
@@ -305,7 +306,9 @@ const LEVEL = {
     });
 
     // This is a story abbreviation, not a different biblical count or a new run binding.
-    JER.quickMarch=api.interact({x:0,z:0,r:4.5,vRange:2,priority:0,label:'See the remaining circuits',
+    // The march already tests whether everyone is beside the procession.
+    // Someone beside the lead priest or at the rear need not chase the ark.
+    JER.quickMarch=api.interact({x:0,z:0,r:JER.parts?21.5:4.5,vRange:2,priority:0,label:'See the remaining circuits',
       available:p=>JER.marching&&api.taskCount('march')>=1&&!JER.shortened&&!p.riding&&!p.seat&&!p.carrying&&!p.carriedBy,
       can:()=>JER.waiting||api.players().some(p=>p.bubble)?'Let everyone catch up to the procession first.':true,
       use(){if(!JER.marching||api.taskCount('march')<1||JER.shortened)return;JER.shortened=true;JER.marching=false;this.remove();
@@ -342,6 +345,13 @@ const LEVEL = {
       [cx - L, cz - 12], [cx - L, cz + 4], [-20, 22], [14, 18], [-17, -24], [13, -25], [cx - 8, bot + 0.4, 1.4]]);
     // camera: frame Rahab's house on the wall, with the scarlet cord
     api.camZone({ minX: -18, maxX: -8, minZ: -6, maxZ: 6, yaw: -0.7, height: 9, back: 12, focus: [JER.RAHAB[0], 3, JER.RAHAB[1]], pull: 0.4 });
+  },
+
+  onPlay(api){JER.roof?.begin();},
+  playHint(){
+    if(JER.roof&&!JER.roof.open)return JER.roof.hint();
+    if(JER.roof&&!JER.marching&&!JER.settled&&JER.family.some(f=>f.state==='idle'))return 'Call both pairs. Lead them to the red cord on the west wall.';
+    return '';
   },
 
   // place everyone in the march along the loop
@@ -395,6 +405,7 @@ const LEVEL = {
 
   update(api, dt) {
     jerAnimate(api,dt);
+    JER.roof?.tick(dt);
     JER.rescue?.tick(dt);
     if(JER.cast){
       const ark=JER.ark.mesh.position;
@@ -479,6 +490,7 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(JER.roof&&!JER.roof.open)return JER.roof.target();
     const inside=ps.find(LEVEL._inside);if(inside){const route=inside.pos.z> -1.5?JER.escapeNorth:JER.escapeSteps;const st=route.find(s=>inside.pos.y<s.top-.45);return st?[st.x,st.top+1,st.z]:[6.6,4.8,3];}
     if (!api.taskDone('family')) {
       if (JER.family.some((f) => f.state === 'follow')) return [JER.RAHAB[0], 1.5, JER.RAHAB[1]];
@@ -525,10 +537,181 @@ const LEVEL = {
 
 // The two spies keep their promise. The path outside the camp is imagined.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  // Play Joshua 2 in a close view of the rooftop before returning to the city.
+  LEVEL.approach=false;LEVEL.time='sunset';
+  LEVEL.bounds.maxZ=84;LEVEL.spawn=[0,80];
+  LEVEL.tasks[0].lockedUntil='roof';
+  LEVEL.tasks.unshift({id:'roof',icon:'🌾',label:'Hide both spies, then lower them by rope',total:3});
+  LEVEL.introStory[0]={title:'A knock at the door',text:'Joshua sent two spies to Jericho. They went to Rahab’s house on the wall. The king sent men to demand the spies. Rahab hid them on her roof.',retelling:'Joshua 2:1–6'};
+  LEVEL.startMessage='You’re Rahab! Jump onto both bundles of flax. Extra helpers are for our game.';
   LEVEL.tasks.push({id:'rescue',icon:'🟥',label:'Call at the cord, then lead everyone west',total:1,lockedUntil:'shout'});
   Object.assign(LEVEL.finale,{message:'Meet outside the camp.',beacon:[-21,1,-6],
     inZone:p=>Math.hypot(p.pos.x+21,p.pos.z+6)<5});
 }
+// The roof is a close view of the same house on the west wall. The extra
+// family helpers, paired paths and jumping on sheaves are staging. The rope
+// the spies use to escape is distinct from the scarlet cord marking the house.
+function jerichoHouse(api,scarlet,home){
+  const T=api.THREE,roof=3.5;
+  const r={open:false,hidden:0,time:0,leaving:false};
+  const make=(x,y,z,w,h,d,color,tex='stone')=>api.box({x,y,z,w,h,d,tex,color,house:false});
+  const straw=api.texMat(0xd7aa58,'wood'),wheat=api.mat(0xf2d482);
+  const arch=new T.Group();api.add(arch);
+  function beam(x,y,z,w,h,d,color,g=arch){
+    const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.texMat(color,'wood'));
+    m.position.set(x,y,z);g.add(m);return m;
+  }
+  // Four broad approaches. A missed jump always lands on the street.
+  make(0,-.36,64,18,roof+.36,12,0xce9f73);
+  for(const k of [-1,1]){
+    for(const [x,z,h] of [[2.4,76,1.1],[5.2,72.5,2.22],[3.7,55.6,2.24],[6,52.5,1.12]]){
+      make(k*x,-.33,z,3.82,h+.33,3.42,0xc29266);
+      api.leaves([[k*x,z,h+.91]]);
+    }
+    for(const [x,z,h] of [[13,65,3.85],[13,71,2.76],[17.6,59,5.9],[20,68,4.1]]){
+      if(k>0&&x===13)continue; // keep the rope and both climbers in view
+      api.box({x:k*x,z,w:4.4,d:5.1,h,color:0xc5a376,tex:'stone',house:true});
+    }
+    const wall=make(k*15.48,-3,42,23,11,2,0xb08355);
+    jerStoneWall(api,{x:k*15.48,z:42,w:23,d:2.18,box:wall});
+    for(let j=0;j<10;j++)beam(k*(5.2+j*2.24),8.43,42,1.3,.98,1.98,0xc79a71);
+    for(const x of [5.51,16.7]){
+      beam(k*x,4.86,43.31,2.42,9.85,1.52,0xc99c79);
+      beam(k*x,9.95,43.33,3.13,.55,1.87,0x90603e);
+      beam(k*x,7.78,44.12,1.45,3.93,.14,0x9f3028);
+      for(const y of [6.15,6.47])beam(k*x,y,44.22,1.44,.145,.05,0xfac263);
+    }
+    // Woven runners draw the eye along the two halves of the roof.
+    beam(k*5.65,roof+.023,65.15,4.2,.035,7.97,0x82393e);
+    for(const x of [3.86,7.45])beam(k*x,roof+.052,65.15,.19,.022,7.92,0xd5923a);
+    for(const z of [61.58,61.86,68.39,68.67])beam(k*5.65,roof+.052,z,4.19,.031,.12,0xebc86b);
+    // Low ledges framing the opening never cover the front steps.
+    for(const z of [60.3,63.1,66,68.73])if(k<0||z>64)beam(k*8.84,roof+.25,z,.3,.54,2.68,0x9f7541);
+    beam(8.77,4.61,62.4+k*1.84,.22,2.24,.28,0x674122);
+  }
+  beam(8.77,5.79,62.4,.33,.27,4.07,0x75402c);
+  beam(8.89,3.6,62.4,.43,.22,4.07,0x885335);
+  api.scenery(arch);
+  const door=make(0,-.4,42,8,8.4,1.6,0x734935,'wood');
+  for(const y of [2.2,5.6])beam(0,y-3.8,.88,7.92,.24,.18,0xc9a167,door.mesh);
+  const rope=new T.Mesh(new T.CylinderGeometry(.07,.07,roof+.44,8),api.texMat(0xf7ce83,'wood'));
+  rope.visible=false;rope.position.set(9.18,roof/2,62.4);api.add(rope);
+  scarlet.visible=JER.rahab.visible=home.visible=false;
+  // Keep both pairs outside the closed city. Nobody has to double back
+  // around the whole perimeter after calling the first two.
+  for(const [i,f] of JER.family.entries()){
+    const x=[-17,14,-15,11][i],z=[22,18,14,22][i];
+    f.pos.set(x,api.terrain(x,z),z);f.home.x=x;f.home.z=z;
+    f.mesh.position.copy(f.pos);f.listenAt=[x,z,0,30];
+  }
+  const spies=[-1,1].map((side,i)=>{
+    const x=side*5.8,z=65;
+    const spy=api.storyPerson(i?0x925328:0x3e6e62,0xffdfb8,1,{beard:true,register:false});
+    spy.position.set(x,roof,z-1.62);api.add(spy);
+    const hay=new T.Group();hay.position.set(x,roof,z-1.66);api.add(hay);
+    // Stack the bundled stems over each hiding place.
+    for(let j=0;j<13;j++){
+      const stalk=new T.Mesh(new T.CylinderGeometry(.108,.138,2.32+(j%3)*.18,6),j%3?straw:wheat);
+      stalk.rotation.x=Math.PI/2;stalk.rotation.z=.04*Math.cos(j);
+      stalk.position.set((j%5-2)*.21,.14+Math.floor(j/5)*.2,(j%3)*.073);
+      hay.add(stalk);
+    }
+    hay.scale.y=.28;
+    const mat=new T.MeshBasicMaterial({color:0xffcc45});
+    const pad=make(x,roof,z+.5,2.82,.66,2.32,0xb48340,'wood');
+    const ring=new T.Mesh(new T.TorusGeometry(.86,.086,6,20),mat);
+    ring.position.set(x,roof+.72,z+.5);ring.rotation.x=-Math.PI/2;api.add(ring);
+    const guard=api.storyPerson(0x762c2b,0xd9a04e,1,{register:false,beard:true});
+    guard.position.set(side*2.6,0,47);guard.rotation.y=0;api.add(guard);
+    return {spy,hay,x,z,side,pad,guard,mat,covered:false,v:0};
+  });
+  r.spies=spies;
+  const gold=new T.Mesh(new T.TorusGeometry(1.55,.09,6,28),api.mat(0xffbd23));
+  gold.position.set(7.54,roof+.11,62.4);gold.rotation.x=-Math.PI/2;gold.visible=false;api.add(gold);
+  api.interact({x:7.54,y:roof,z:62.4,vRange:1.28,r:2.4,priority:30,
+    label:'Lower the spies from the window',available:()=>gold.visible,
+    use(){
+      if(!gold.visible)return;
+      gold.visible=false;r.leaving=true;rope.visible=true;
+      api.narrate('Rahab let them down by a rope. She told them to hide in the hills for three days.','Joshua 2:15–16');
+    }});
+  r.begin=()=>{
+    r.cast=api.storyCast(['Rahab','Helper 1','Helper 2','Helper 3'].map((name,i)=>({
+      name,robe:[0x9d4b42,0x426a95,0x27857b,0x9c6826][i],scarf:0xe5d5b1,look:{beard:false}
+    })),{allowSwap:true});
+  };
+  r.hint=()=>r.leaving?'Follow the spies down the steps.':r.hidden===2?'Use Action by the window.':'Jump on the two gold flax bundles up on the roof.';
+  r.target=()=>{
+    if(r.leaving)return [0,1,43];
+    if(r.hidden===2)return [7.54,roof+1,62.4];
+    const a=spies.find(s=>!s.covered);
+    return [a.x,roof+1.5,a.z+.5];
+  };
+  const view=api.camZone({minX:-11,maxX:11,minZ:55,maxZ:72,yaw:.06,height:8.65,back:13,focus:[0,3,62],pull:.22});
+  r.tick=dt=>{
+    if(r.open){
+      if(JER.marching||JER.settled)return;
+      for(const [i,f] of JER.family.entries()){
+        if(f.state!=='follow')continue;
+        const other=JER.family[(i+2)%4];
+        if(other.state==='idle'){
+          other.state='follow';other.leader=f.leader;other.joyT=api.time;
+          api.toast('They’re together! Lead them to the scarlet cord.',2600);
+        }
+      }
+      return;
+    }
+    const team=api.activePlayers();
+    for(const s of spies){
+      if(!s.covered&&team.some(p=>p.onGround&&!p.carriedBy&&p.standingOn===s.pad.platform)){
+        s.covered=true;s.mat.color.setHex(0x60d8a8);api.bell(r.hidden);
+        api.task('roof');r.hidden++;
+        if(r.hidden===2){
+          gold.visible=true;
+          api.narrate('The king’s men went out in pursuit. The spies promised to spare Rahab’s family if they stayed in her house.','Joshua 2:7–14, 17–21');
+        }else api.toast('One spy hidden under the flax. Jump on the other bundle!',3200);
+      }
+      const {spy,guard,hay,side}=s;
+      if(s.covered){
+        s.v=Math.min(1,s.v+dt*3.2);
+        hay.scale.y=.28+1.49*s.v;
+        spy.scale.y=1-.78*s.v;spy.visible=s.v<1;
+      }
+      // The search is real, but never sets a time limit on a young player.
+      if(r.hidden<2)guard.position.z=Math.min(50.5,guard.position.z+dt*1.5);
+      else{
+        guard.rotation.y=side*Math.PI/2;guard.position.x+=side*dt*6.4;
+        if(Math.abs(guard.position.x)>19)guard.visible=false;
+      }
+      if(guard.visible)api.posePerson(guard,{dt,stride:r.hidden===2||guard.position.z<50.5?.78:0,expression:'worry'});
+      if(!r.leaving){if(spy.visible)api.posePerson(spy,{dt,expression:'worry'});continue;}
+      const t=Math.max(0,r.time-(side>0?.85:0)),u=Math.min(1,t/1.2);
+      spy.visible=t>0&&t<3.71;spy.scale.y=1;
+      spy.position.set(s.x*(1-u)+9.26*u+side*.6*Math.max(0,t-2.26),
+        roof*Math.max(0,1-Math.max(0,t-1.2)/1.06),
+        s.z-1.62+(62.4-s.z+1.62)*u-6.15*Math.max(0,t-2.26));
+      spy.rotation.y=t<1.2?1.74:t<2.26?-1.57:3.1;
+      api.posePerson(spy,{dt,stride:t>1.2&&t<2.26?.25:.93,expression:'worry'});
+    }
+    if(!r.leaving)return;
+    r.time+=dt;
+    if(!SQ.state.gentleMotion&&team.every(p=>p.pos.x>1&&p.pos.z<68)){
+      const mix=Math.min(1,r.time,Math.max(0,4.6-r.time));
+      view.yaw=.06+.79*mix;view.focus=[8.45,1.25,63.6];view.pull=.22+.44*mix;
+      view.height=8.65-2.8*mix;view.back=13-3.3*mix;
+    }
+    if(r.time<4.6)return;
+    view.yaw=.06;view.focus=[0,3,62];view.pull=.22;view.height=8.65;view.back=13;
+    r.open=true;r.cast?.end();
+    door.show(false);
+    rope.material=api.mat(0xe12524);rope.position.z=63.68;
+    JER.rahab.visible=scarlet.visible=home.visible=true;
+    api.task('roof');api.checkpoint({x:0,z:46,label:'The scarlet cord'});
+    api.narrate('Rahab tied the scarlet cord in the window. Just for our game, call her family in two pairs.','Joshua 2:18–21');
+  };
+  return r;
+}
+
 function buildJerichoRescue(api){
   const T=api.THREE;
   const line=new T.Group();api.add(line);line.visible=false;

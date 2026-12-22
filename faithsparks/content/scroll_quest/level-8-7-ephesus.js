@@ -165,6 +165,8 @@ const LEVEL = {
         parkAt: (fo) => [hx - 1.2 + EPH.friends.indexOf(fo) * 2.4, 0, hz - 1],
         onDeliver(p) { api.task('friends'); api.servant(p, 6, 'for bringing ' + name + ' to safety!'); } });
       if (EPH.chapter) {
+        // Waiting friends stay at their prompts even after a long walk around the city.
+        f.listenAt=[tx+dx,tz,tx,tz+5];
         api.interact({x:tx+dx,z:tz,r:2.2,priority:4,label:'Join '+name+' in the crowd',
           available:()=>EPH.paulStopped&&!api.taskDone('friends'),
           use(p){
@@ -262,6 +264,11 @@ const LEVEL = {
     EPH.friends.forEach(f => f.safe = true);
   },
   _uproar(api) {
+    if(EPH.chapter){
+      api.story([{scene:'silver',title:'A threat to the silver trade',text:'Later, Demetrius gathered the craftsmen. They sold silver shrines of Diana. Paul taught that gods made by human hands were no gods at all. What would happen to their trade?',retelling:'Acts 19:23–27'}],
+        ()=>{LEVEL._riot(api);api.narrate('People rushed into the theater, dragging Gaius and Aristarchus with them. The disciples would not let Paul go in.','Acts 19:28–31');});
+      return;
+    }
     if(api.storyPart?.('silver',()=>LEVEL._riot(api)))return;
     api.story([
       { art: '🔥', text: 'Many of them also which used curious arts brought their books together, and burned them before all men: and they counted the price of them, and found it fifty thousand pieces of silver.', ref: 'Acts 19:19' },
@@ -306,7 +313,7 @@ const LEVEL = {
       c.x = x;
       c.g.position.set(x, Math.abs(Math.sin(api.time * 8)) * 0.08, c.z); c.g.rotation.y = c.v > 0 ? 0 : Math.PI;
       ps.forEach((p) => {
-        if (Math.abs(p.pos.x - x) < 2.6 && Math.abs(p.pos.z - c.z) < 1.8) api.push(p, Math.sign(c.v || 1) * 6, (p.pos.z > c.z ? 1 : -1) * 1.5, dt);
+        if ((!EPH.chapter||p.pos.y<1.47)&&Math.abs(p.pos.x - x) < 2.6 && Math.abs(p.pos.z - c.z) < 1.8) api.push(p, Math.sign(c.v || 1) * 6, (p.pos.z > c.z ? 1 : -1) * 1.5, dt);
       });
     });
     if (!EPH.chapter && !EPH.toldShout && ps.some((p) => EPH.crowds.some((c) => Math.abs(p.pos.x - c.x) < 3 && Math.abs(p.pos.z - c.z) < 2))) {
@@ -359,23 +366,110 @@ const LEVEL = {
 
 // Acts 19:33–41. The rostrum climb is staging for the game.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
-  const r=EPH,build=LEVEL.build,objective=LEVEL.objective;
+  const r=EPH,build=LEVEL.build,objective=LEVEL.objective,update=LEVEL.update,play=LEVEL.onPlay;
+  LEVEL.approach=false;LEVEL.bounds.maxZ=70;LEVEL.spawn=[-4,64];
+  LEVEL.onPlay=api=>{
+    play(api);api.narrate('For two years Paul taught in Ephesus. Many who believed confessed what they had done. Those who practiced magic brought their own books to burn.','Acts 19:9–10,18–20');
+  };
+  // Present the clerk’s argument in order. No timer, no attack on
+  // the crowd. A continuous ledge follows the curve of the theater.
+  const points=[[9,-23,4],[.02,-27.5,2.2],[-8.7,-23,1.12]];
+  LEVEL.readingShot=(api,page)=>({
+    silver:[7.39,1.42,17,6.72,.34,1.19],seats:[.5,1.62,-25.63,10,.46,.1],
+    quiet:[8.75,4.95,-23,6,.33,-.25],riot:[-8.4,2.13,-23,6,.36,.26]
+  })[page.scene];
+  LEVEL.animateReading=(api,page,t)=>{
+    if(page.scene==='silver'){
+      api.readingPose(r.dem,{talking:true,expression:'worry',turn:.23,grip:[[-.4,.92,.17],[.58,1.24,.26]]});
+    }
+    if(['quiet','law','riot'].includes(page.scene)&&r.cast){
+      const n=['quiet','law','riot'].indexOf(page.scene),[x,z,h]=points[n];
+      const speaker=r.cast.actors[0].mesh;
+      api.readingPose(speaker,{place:[x,z,0],talking:t<3,expression:'listen',
+        grip:[[-.58,n?1.43:1.72,.27],[.55,1.48,.28]]});
+      speaker.position.y=h;
+    }
+  };
+  LEVEL.update=(api,dt)=>{
+    update(api,dt);
+    for(const lane of [r.desks,r.bridges])for(const a of lane){
+      if(a.hit||!api.activePlayers().some(p=>p.onGround&&p.standingOn===a.box.platform))continue;
+      a.hit=true;api.puff(a[0],a[2],a[1],0xffdb65,4);
+      if(lane.every(b=>b.hit))api.teamDiscovery(lane===r.desks?'school':'street',lane===r.desks?'Through the school':'Above the uproar');
+    }
+    if(r.chapter){
+      const seats=api.activePlayers().length;
+      for(const [i,f] of r.friends.entries())if(r.speak||r.dismissed){
+        f.mesh.visible=r.dismissed||i+1>=seats;
+      }
+    }
+  };
   const steps=[[3,-20,1],[6,-18,2],[9,-20,3],[9,-23,4]];
   LEVEL.build=api=>{
     build(api);
-    r.stairs=steps.map(([x,z,h])=>api.box({x,z,h,w:2.6,d:2.6,color:0xe4c698,hidden:true,house:false}));
-    api.interact({x:9,y:4,z:-23,r:2,priority:12,label:'Address the assembly',
-      available:p=>!!r.speak&&p.pos.y>=3.9,
-      use(){
-        if(!r.speak)return;
-        const done=r.speak;r.speak=null;
-        api.story([{title:'The town clerk quieted the crowd',text:'These men have not robbed temples or spoken against our goddess. If Demetrius has a charge, the courts are open. We could be charged with rioting!',retelling:'Acts 19:35–40'}],done);
-      }});
+    r.stairs=steps.map(([x,z,h])=>api.box({x,z,h,w:3.86,d:2.92,color:0xe4c698,hidden:true,house:false}));
+    const T=api.THREE;
+    r.dem=api.storyPerson(0x78362f,0xede2c1,1.06,{beard:true,register:false});api.add(r.dem);
+    r.dem.position.set(7.64,0,17.12);r.dem.rotation.y=1.08;
+    for(const [x,z] of [[9.22,16.4],[8.76,14.99],[10.26,17.68]]){
+      const man=api.storyPerson(0x71584d,0xcebeda,1,{beard:true,register:false});
+      man.position.set(x,0,z);man.rotation.y=Math.atan2(7.6-x,17.1-z);api.add(man);
+    }
+    const shop=new T.Group();shop.position.set(6.85,0,18.44);shop.rotation.y=1.27;api.add(shop);
+    const metal=api.mat(0xc0d8e9),wood=api.texMat(0x7f4c2e,'wood');
+    const part=(x,y,z,w,h,d,m=metal)=>{const a=new T.Mesh(new T.BoxGeometry(w,h,d),m);a.position.set(x,y,z);shop.add(a);return a;};
+    part(0,.79,0,2,.14,.95,wood);
+    for(const side of [-1,1])part(side*.74,.38,0,.2,.78,.75,wood);
+    for(const x of [-.5,.5]){
+      part(x,.92,0,.81,.1,.56);
+      for(const u of [-.28,0,.28])part(x+u,1.19,0,.095,.51,.38);
+      for(const side of [-1,1])part(x+side*.207,1.53,0,.52,.12,.56).rotation.z=-side*.42;
+    }
+    // School benches and a raised route above the crowd. The lane beside
+    // the columns stays open to anyone running between the surges.
+    r.desks=[[-3.7,58.7,.86],[-.36,55,1.67],[3.37,52.1,2.3],[4.84,48,1.44],[2,44.17,2.46],[-1.58,40.91,1.81],[.08,36.55,1]];
+    r.bridges=[[-3.53,14,1.17],[-3.11,10,2.32],[-1.81,5.9,2.83],[1.16,2.4,2.14],[2.56,-1.73,2.86],
+      [.07,-5.25,3.4],[-3.26,-8.24,2.53],[-2.52,-12.22,2.01],[-.62,-16.4,1.2]];
+    for(const lane of [r.desks,r.bridges])for(const b of lane){
+      const [x,z,h]=b,high=lane===r.bridges;
+      b.box=api.box({x,z,w:2.61,d:2.74,h:.4,y:h-.4,tex:high?'cloth':'wood',color:high?0x327687:0x986134,house:false});
+      for(const side of [-1,1]){
+        const leg=new T.Mesh(new T.BoxGeometry(.13,h-.39,2.04),wood);
+        leg.position.set(x+.93*side,(h-.39)/2,z);api.add(leg);
+      }
+      api.leaves([[x,z,h+1]]);
+    }
+    r.address=0;
+    const walks=[[6,-25.2,3.25],[3,-26.7,2.73],points[1],[-3.22,-26.4,1.8],[-6.06,-25,1.4],points[2]];
+    r.aisle=walks.map(([x,z,h])=>api.box({x,z,w:3.86,d:3.2,h,y:0,color:0xe4c698,hidden:true,house:false}));
+    const lines=[
+      ['Quiet the crowd','quiet','The clerk quieted the crowd','He told the Ephesians to be calm. Gaius and Aristarchus had neither robbed temples nor spoken against their goddess.','Acts 19:35–37'],
+      ['Point to the courts','law','A lawful hearing','If Demetrius and the craftsmen had a case, the courts were open. Other matters belonged in a lawful assembly.','Acts 19:38–39'],
+      ['Dismiss the assembly','riot','The danger of a riot','They could be charged with rioting. They had no good explanation for the uproar. The town clerk dismissed the assembly.','Acts 19:40–41']
+    ];
+    for(const [i,[x,z,y]] of points.entries()){
+      const [label,scene,title,text,retelling]=lines[i];
+      api.interact({x,z,y,r:2.1,vRange:.47,priority:12,label,
+        available:p=>!!r.speak&&r.address===i&&p.onGround,
+        use(){
+          if(!r.speak||i!==r.address)return;
+          this.remove();r.address++;
+          const carryOn=()=>{
+            if(i===2){const done=r.speak;r.speak=null;done();}
+            else{
+              for(const b of r.aisle.slice(3*i,3*i+3))b.show(true);
+              api.toast((i?'Left side · ':'Center · ')+lines[i+1][0],2500);
+            }
+          };
+          if(i===1){api.narrate(text,retelling);carryOn();}
+          else api.story([{scene,title,text,retelling}],carryOn);
+        }});
+    }
   };
   LEVEL.fieldEvent=(api,when,done)=>{
     if(when!=='friends')return false;
     r.cast?.end();
-    api.story([{title:'Two hours of shouting',text:'Most people did not even know why they had gathered. When Alexander tried to speak, they shouted about Diana for about two hours.',retelling:'Acts 19:32–34'}],()=>{
+    api.story([{scene:'seats',title:'Two hours of shouting',text:'Most people did not even know why they had gathered. When Alexander tried to speak, they shouted about Diana for about two hours.',retelling:'Acts 19:32–34'}],()=>{
       r.cast=api.storyCast(['Town clerk','Gaius','Aristarchus','Witness'].map((name,i)=>({
         name,robe:[0x194e81,0x875537,0x358367,0x954978][i],scarf:0xffdf9d
       })),{allowSwap:true});
@@ -386,11 +480,15 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
     return true;
   };
   LEVEL.isComplete=()=>!!r.dismissed;
-  LEVEL.playHint=()=>r.speak?'Climb to the podium on the right. Action to speak.':'';
-  LEVEL.objective=api=>r.speak?[9,5,-23]:objective(api);
-  LEVEL.finale.beacon=[14,2,-18];
+  LEVEL.playHint=()=>r.speak?['Climb the right steps · Action to speak','Action in the center · Point to the courts','Action on the left · Dismiss the crowd'][r.address]||'':
+    r.rioting&&!r.paulStopped?'Warn Paul with Action':r.paulStopped&&!r.dismissed?'High walk or street · Action at a friend':'';
+  LEVEL.objective=api=>{
+    if(!r.speak)return objective(api);
+    const [x,z,y]=points[Math.min(r.address,2)];return [x,y+1.5,z];
+  };
+  LEVEL.finale.beacon=[-14,2,-18];
   LEVEL.finale.message='Jump onto the Bible outside the theater.';
-  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x-14,p.pos.z+18)<3.6;
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x+14,p.pos.z+18)<3.6;
   LEVEL.finale.onUpdate=(api,t)=>{
     if(t>.5&&!r.done){
       r.done=true;

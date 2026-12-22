@@ -85,6 +85,14 @@ const LEVEL = {
     const glow=new T.PointLight(0xffbc61,1,9,2);glow.position.set(-7,8,-27);api.add(glow);BUSH.glow=glow;
     if(BUSH.live){
       BUSH.road=horebRoad(api);
+      // A turn in the path, before the call. Stay outside the bush.
+      const trace=[[-3.7,-13.4,6.62],[-5.6,-16.9,7.42],[-3.2,-20.22,6.86]];
+      for(const [x,z,y] of trace){
+        const ground=api.terrain(x,z)-.14;
+        api.rockBox({x,z,y:ground,h:y-ground,w:3.02,d:2.96,color:0xac7152});
+      }
+      api.leaves(trace.map(([x,z,y])=>[x,z,y+1]));
+      BUSH.turn=api.camZone({minX:-7,maxX:2,minZ:-26,maxZ:-13,focus:[-5.4,7.85,-25.2],pull:.68,height:5.2,back:9.5,yaw:.16});
       // One Moses. The normal party keeps its abilities for the optional trails.
       const ring=BUSH.overlook=new T.Mesh(new T.RingGeometry(1.55,1.72,40),api.mat(0xffd264));
       ring.position.set(0,6.04,-24);ring.rotation.x=-Math.PI/2;ring.visible=false;api.add(ring);
@@ -125,7 +133,13 @@ const LEVEL = {
         if(!party.includes(BUSH.lead))BUSH.lead=party[0];
         return BUSH.lead;
       },
-      pose:()=>({expression:BUSH.called?'wonder':'listen',headPitch:BUSH.called?-.16:0})
+      afterPose(m){
+        const r=BUSH.road;
+        if(BUSH.called&&r.phase<3){
+          m.rotation.y=Math.atan2(-7-m.position.x,-27-m.position.z);
+        }
+      },
+      pose:()=>({expression:BUSH.called?'wonder':'listen',headPitch:BUSH.called?(BUSH.road.phase===2?.43:-.16):0})
     });
   },
   episodeReady(){return BUSH.listening;},
@@ -142,6 +156,10 @@ const LEVEL = {
     BUSH.flames.forEach((f,i)=>{f.scale.y=f.userData.height*(SQ.state.gentleMotion?1:1+Math.sin(api.time*3+i)*.09);});
     if(BUSH.overlook){
       BUSH.road.tick(dt);
+      if(!BUSH.called&&!BUSH.aside&&api.near(-5.6,-16.9,1.72).some(p=>p.onGround&&p.pos.y>7)){
+        BUSH.aside=true;
+        api.toast('The bush is still green! Look from the gold ring.',2100);
+      }
       if(!BUSH.listening&&api.taskDone('ridge')){
         BUSH.overlook.visible=true;
         if(!BUSH.called&&api.near(0,-24,3.5).some(p=>p.onGround&&p.pos.y>5)){
@@ -196,9 +214,9 @@ function horebRoad(api){
     m.position.set(x,6,-73);api.add(m);return m;
   });
   // The trail is an imagined transition. The sign is never an enemy.
-  const pass=[[6,-32,7],[9,-35,8],[11,-38,7.1],[8,-47,7],[5,-50,8.15],[1,-52,9],[-3,-55,8],[-5,-59,7]];
+  const pass=[[6,-32,7],[9,-35,8],[11,-38,7.1],[8,-47,7],[5,-50,8.15],[1,-52,9],[-3,-55,8],[-5,-59,7],[-1.6,-61,7.72],[2.2,-63.3,8.56],[3.3,-67,7.6]];
   for(const [x,z,y] of pass)api.rockBox({x,z,w:3,d:3,h:y-5.7,y:5.7,color:0xc4885b});
-  api.leaves(pass.map(([x,z,y])=>[x,y+1,z]));
+  api.leaves(pass.map(([x,z,y])=>[x,z,y+1]));
   for(const [x,z] of [[-10,-46],[-14,-58],[13,-60],[-11,-73],[10,-76]])api.tree(x,z,1.2,0x648039);
   for(const x of [-8,8])api.clothTent({x,z:-71,color:x<0?0xbb6345:0x436d82});
   api.camZone({minX:-3,maxX:13,minZ:-32,maxZ:-21,focus:[4,6,-25],pull:.24,height:8,back:11,yaw:0});
@@ -224,9 +242,12 @@ function horebRoad(api){
     r.rod=model.arms[1].children.filter(m=>m.geometry?.type==='CylinderGeometry'||m.geometry?.type==='TorusGeometry');
     cue(2,0,-24,'Action to ask who sent Moses.','God had seen Israel suffering. He sent Moses to Pharaoh and promised to be with him.','Exodus 3:7–12');
   });
-  action(2,0,-24,'Ask about God’s name',()=>{
+  const askName=()=>{
+    if(r.phase!==2)return;
     cue(3,4,-24,'Go right. Action to lay down the staff.','God said, “I AM THAT I AM.” Moses wondered whether Israel would believe him. God asked what he held in his hand.','Exodus 3:13–15; 4:1–2');
-  });
+    b.turn.maxX=-100;
+  };
+  action(2,0,-24,'Ask about God’s name',askName);
   action(3,4,-24,'Lay down the staff',()=>{
     serpent.visible=true;r.rod.forEach(m=>m.visible=false);
     cue(3.5,1,-22,'Move back to the ring. This sign was for Moses alone.','God turned the staff into a serpent. Moses fled. At God’s command Moses was to take it by the tail.','Exodus 4:3–4');
@@ -236,7 +257,18 @@ function horebRoad(api){
     cue(5,10,-42,'Cross the ridge to Aaron in blue.','It became a staff again. Moses said he was slow of speech. God promised to help him speak. When Moses still resisted, God was angry and appointed Aaron to speak.','Exodus 4:4–17');
   });
   action(5,10,-42,'Greet Aaron on the mountain',()=>{
-    r.travel=true;api.checkpoint({x:9,z:-42,label:'With Aaron'});
+    r.travel=true;
+    const moses=b.cast.actors[0].mesh;
+    b.cast=api.storyCast([{name:'Moses',model:moses},{name:'Aaron',model:aaron}],{
+      allowSwap:true,
+      assign(i,party){
+        if(!party.includes(b.lead))b.lead=party[0];
+        return i===0?b.lead:party.find(p=>p!==b.lead);
+      },
+      companion:(i,p)=>i!==1?null:r.phase>=7?[2,-71]:[p.pos.x+1.35,p.pos.z+1],
+      pose:(i,p)=>({expression:'listen',talking:i===1&&r.phase===7}),
+    });
+    api.checkpoint({x:9,z:-42,label:'With Aaron'});
     cue(6,0,-71,'Travel together to the elders in Egypt.','The LORD sent Aaron to meet Moses. Aaron kissed him. Moses told Aaron what God had said and showed him the signs.','Exodus 4:27–28');
   });
   action(6,0,-71,'Show the signs before the elders',()=>{
@@ -244,6 +276,9 @@ function horebRoad(api){
     api.narrate('Aaron spoke the words of the LORD. The people saw the signs and believed. They bowed and worshiped.','Exodus 4:29–31');
   });
   r.tick=dt=>{
+    // Leave time to hear the call without expecting another press
+    // at the exact same spot. Action still moves on immediately.
+    if(r.phase===2&&(r.quiet=(r.quiet||0)+dt)>4.3)askName();
     if(r.phase===3.5&&api.near(1,-22,1.85).some(p=>p.onGround)){
       r.phase=4;r.target=[4.2,7,-25.25];r.hint='Return to the gold ring and use Action.';
       mark.position.set(4.2,6.06,-25.25);
@@ -252,16 +287,9 @@ function horebRoad(api){
     if(r.phase===5&&sandals.visible&&api.activePlayers().some(p=>p.pos.z< -30)){
       sandals.visible=false;r.feet.forEach(({shoe,bare})=>{shoe.visible=true;bare.visible=false;});
     }
-    if(r.travel&&r.phase<8){
-      const lead=b.lead||api.activePlayers()[0];
-      if(lead){
-        const x=r.phase>=7?2:lead.pos.x+1.35,z=r.phase>=7?-71:lead.pos.z+1;
-        const dx=x-aaron.position.x,dz=z-aaron.position.z,k=Math.min(1,dt*4);
-        aaron.position.x+=dx*k;aaron.position.z+=dz*k;
-        aaron.rotation.y=Math.atan2(dx,dz);
-        aaron.position.y=api.groundAt(aaron.position.x,aaron.position.z);
-        api.posePerson(aaron,{dt,stride:Math.min(1,Math.hypot(dx,dz)),talking:r.phase===7});
-      }
+    if(r.travel&&r.phase===6&&!r.signs&&api.activePlayers().some(p=>p.pos.z< -50)){
+      r.signs=true;
+      api.narrate('God also gave Moses a sign with his hand. It became diseased, white as snow, and God made it well again.','Exodus 4:6–8');
     }
     if(r.phase===7){
       r.bow+=dt;

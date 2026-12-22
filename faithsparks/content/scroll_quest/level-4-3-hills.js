@@ -5,7 +5,7 @@
  *   Jesse's house and the sheepfold (z 34..22)
  *   A stream (z 18) with stepping stones; the pasture beyond (z 16..4): gather the sheep
  *   The road down to the valley of Elah (z 2..-30): Israel's camp, the brook, and far across the
- *   valley the giant Goliath (scenery only).
+ *   valley the giant Goliath. In the campaign David runs out to meet him (z -28..-53).
  * Tasks: sheep into the fold; carry the food Jesse sends to the brothers; choose five smooth stones.
  * A lion (pasture) and a bear (road down) charge at anyone nearby: dodge at the red sign or climb a rock (1 Samuel 17:34).
  * The campaign plays the sling encounter. The original excursion uses story cards.
@@ -249,7 +249,10 @@ const LEVEL = {
   groundColor(x, z, h) {
     if (Math.abs(z - HILLS.STREAM) < 1.6) return 0x3b82c4;
     if (Math.abs(z + 14) < 1.3) return 0x9fb7c9;
-    if (z < -26) return 0xb59d73;
+    if (z < -26) {
+      if(LEVEL.valley&&Math.abs(x-3*Math.sin((z+29)*.46))<2.4)return 0xcab085;
+      return 0xb59d73;
+    }
     if (Math.abs(x)>20) return 0x91a551;
     if (Math.abs(x)>17) return Math.sin(z*.65+x*.43)>.12?0xa9956b:0x8a815b;
     // A quiet worn path links the left crossing, pasture and camp; the brook remains distinct.
@@ -327,11 +330,12 @@ const LEVEL = {
     [[-6, -20], [-2, -24], [5, -21], [9, -24], [-10, -24]].forEach(([x, z],i)=>hillsTent(api,x,z,i%2?0x9b8768:0xb9a583,false));
     HILLS.brothers=[];
     [[-2, -19.4, 0x934e37], [1.6, -19.6, 0x4d6479], [3.4, -18.6, 0x657249]].forEach(([x, z, r]) => { const b = person(r, 0xd6c9ad, 1, { beard: true }); b.position.set(x, api.terrain(x, z), z); b.userData.hillsActor.brother=true; api.add(b);HILLS.brothers.push(b); });
-    [[-8, -33], [6, -33], [14, -33]].forEach(([x,z])=>hillsTent(api,x,z,0x81544a,true));
+    [[-8, -33], [6, -33], [14, -33]].forEach(([x,z])=>hillsTent(api,x,LEVEL.valley?-66:z,0x81544a,true));
     const giant=hillsChampion(api);HILLS.giant=giant;
     HILLS.flight=new api.THREE.Mesh(new api.THREE.SphereGeometry(.18,10,8),api.mat(0xc1ae89));
     HILLS.flight.visible=false;api.add(HILLS.flight);
-    api.rockBox({ x: 0, z: -28.5, w: 42, d: 0.8, h: 1.2, color: 0x9c8b6e });  // the edge of the valley floor (stay on Israel's side)
+    if(LEVEL.valley)hillsValley(api);
+    else api.rockBox({ x: 0, z: -28.5, w: 42, d: 0.8, h: 1.2, color: 0x9c8b6e });  // the edge of the valley floor (stay on Israel's side)
     // five smooth stones in the brook (shown after the giant's challenge)
     [[-8, -14], [-4, -13.6], [0, -14.3], [4, -13.8], [8, -14.2]].forEach(([x, z]) => {
       const m = new T.Mesh(new T.SphereGeometry(.285, 16, 12), new T.MeshPhongMaterial({color:0xffda89,specular:0xfff9ca,shininess:23})); m.scale.set(1,.68,.87); m.position.set(x, api.terrain(x, z) + .205, z); m.visible = false; api.add(m);
@@ -442,7 +446,8 @@ const LEVEL = {
         if(!ps.includes(HILLS.runner))HILLS.runner=ps[0];
         return HILLS.runner;
       },
-      pose:(i,p)=>p.holding?{grip:[[-.37,1,.7],[.37,1,.7]]}:{expression:'listen'}
+      pose:(i,p)=>p.holding?{grip:[[-.37,1,.7],[.37,1,.7]]}:
+        HILLS.charge?.sling.visible?{grip:[null,[.65,1.35,.18]],expression:'listen'}:{expression:'listen'}
     });
   },
   _brookLeap(api) {
@@ -471,15 +476,21 @@ const LEVEL = {
   },
   update(api,dt) {
     // Keep the distant challenge grounded rather than using a friendly passerby’s greeting hop.
-    HILLS.giant.position.y=api.terrain(1,-31);
+    if(!HILLS.charge)HILLS.giant.position.y=api.terrain(1,-31);
     HILLS.giant.rotation.y = Math.sin(api.time * 0.4) * 0.12;
     const champion=HILLS.giant.userData.champion.actor;
     champion.body.position.y=Math.sin(api.time*1.4)*.008;
     champion.head.rotation.y=Math.sin(api.time*.35)*.035;
     if(HILLS.errand&&api.taskDone('sheep')&&!api.taskDone('food')){
       const carrier=HILLS.food[0].holder;
-      if(carrier)HILLS.runner=carrier;
+      if(carrier){
+        HILLS.runner=carrier;HILLS.basketAway=false;
+      }else if(HILLS.sent&&!HILLS.basketAway){
+        HILLS.basketAway=true;
+        api.toast('You dropped the basket! Follow the gold arrow to pick it up.',3800);
+      }
       if(!HILLS.sent&&(carrier||api.near(...HILLS.HOUSE,5).length)){
+        HILLS.basketAway=!carrier;
         HILLS.sent=true;
         const message='Take this grain and ten loaves to your brothers. Give the cheeses to their commander. Find out how your brothers are.';
         api.toast('Jesse · '+message+' (1 Samuel 17:17–18, retold)',5700);
@@ -497,7 +508,7 @@ const LEVEL = {
     HILLS.shepherdDavid.visible=!HILLS.errand&&!api.taskDone('sheep');
     if(HILLS.shoutAt!==undefined&&HILLS.giant.visible){
       const time=api.time-HILLS.shoutAt,advance=Math.min(1,time/1.6);
-      HILLS.giant.position.z=-31+advance*1.55;
+      if(!HILLS.council?.ready)HILLS.giant.position.z=-31+advance*1.55;
       HILLS.giant.position.y=api.terrain(1,HILLS.giant.position.z);
       champion.mouthOpen.visible=time<2.5;
       champion.arms[1].rotation.x=-.05-.78*Math.sin(Math.min(1,time/2.5)*Math.PI);
@@ -507,6 +518,7 @@ const LEVEL = {
     HILLS.run.update(dt);
     HILLS.flockUpdate();
     HILLS.brook.update();
+    HILLS.charge?.tick(dt);
     LEVEL.duelTick(api,dt);
     HILLS.music?.update();
   },
@@ -602,15 +614,19 @@ const LEVEL = {
     if(when!=='stones')return false;
     const T=api.THREE,giant=HILLS.giant;
     const duel=HILLS.duel={age:0,done,stage:'aim'};
-    api.narrate('David trusted the LORD. Go to the front of the camp. Use Action when the sling glows gold.','1 Samuel 17:45–49');
+    api.narrate('With his shield bearer ahead of him, Goliath drew near. David trusted the LORD and ran to meet him.','1 Samuel 17:41–48');
+    api.toast('Run into the valley. Leap the three ledges or take the bends!',4000);
+    const line=duel.line=LEVEL.valley?-52:-25;
     const tag=duel.sign=new T.Mesh(new T.TorusGeometry(.85,.075,6,28),new T.MeshBasicMaterial({color:0xffcc40}));
-    tag.position.set(1,api.terrain(1,-25)+.17,-25);tag.rotation.x=Math.PI/2;api.add(tag);
+    tag.position.set(1,api.terrain(1,line)+.17,line);tag.rotation.x=Math.PI/2;api.add(tag);
     duel.ranks=[];
     for(const d of [-1,1])for(let i=0;i<3;i++){
       const m=api.storyPerson(0x90452c,0x69463b,1,{register:false,beard:true});
-      m.position.set(1+d*(3+i*1.54),api.terrain(1,-33-i),-33-i);api.add(m);duel.ranks.push(m);
+      const z=line-10-i,x=1+d*(3+i*1.54);
+      m.position.set(x,api.terrain(x,z),z);api.add(m);duel.ranks.push(m);
     }
-    duel.use=api.interact({x:1,z:-25,r:3,priority:35,label:'Release David’s sling',
+    duel.use=api.interact({x:1,z:line,r:3,priority:35,label:()=>duel.ready?'Release David’s sling':'Wait for gold',
+      available:()=>!HILLS.runner||api.near(1,line,4).includes(HILLS.runner),
       use(p){
         if(duel.stage!=='aim')return;
         if(!duel.ready&&duel.attempts!==2){
@@ -619,6 +635,7 @@ const LEVEL = {
         }
         duel.stage='flight';duel.age=0;duel.use.remove();tag.visible=false;
         duel.from=(HILLS.runner?.pos||p.pos).clone();duel.from.y+=1.45;
+        if(HILLS.charge?.sling.visible)HILLS.charge.sling.children[1].getWorldPosition(duel.from);
         HILLS.flight.visible=true;
         duel.to=giant.position.clone();duel.to.y+=3.45;
       }});
@@ -632,6 +649,11 @@ const LEVEL = {
       duel.ready=quiet||duel.attempts===2||Math.cos(t*3.7)>.08;
       duel.sign.material.color.setHex(duel.ready?0xffd237:0x66666b);
       duel.sign.scale.setScalar(duel.ready?1.25:.86);
+      const near=api.near(1,duel.line,10);
+      if(near.length&&!duel.hint){
+        duel.hint=true;
+        api.toast('David · At the ring, use Action when the sling shines gold!',3800);
+      }
       return;
     }
     const f=Math.min(1,t/.63),drop=Math.min(1,Math.max(0,(t-.63)/.92));
@@ -675,7 +697,10 @@ const LEVEL = {
     if(HILLS.deliveryBridge&&!api.taskDone('food')&&c.x< -7&&c.z>26.7)return [-6,1.6,25.8];
     if (!api.taskDone('food')) return near(HILLS.food.filter((it) => !it.delivered && !it.holder).map((it) => [it.x, it.y + 1, it.z])) || null;
     if(HILLS.council?.ready&&!HILLS.atBrook)return HILLS.council.target();
-    if(HILLS.duel?.stage==='aim')return [1,api.terrain(1,-25)+1,-25];
+    if(HILLS.duel?.stage==='aim'){
+      if(api.near(1,HILLS.duel.line,12).includes(HILLS.runner))return null;
+      return [1,api.terrain(1,HILLS.duel.line)+1,HILLS.duel.line];
+    }
     return near(HILLS.stones.filter((s) => !s.got).map((s) => [s.x, 1.5, s.z])) || null;
   },
 
@@ -697,6 +722,87 @@ const LEVEL = {
     }
   }
 };
+
+// The campaign continues beyond the camp. Retain the original excursion's boundary.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.valley=true;LEVEL.bounds.minZ=-71;
+  Object.assign(LEVEL.finale,{beacon:[0,0,-57],inZone:p=>Math.hypot(p.pos.x,p.pos.z+57)<4.5});
+}
+function hillsValley(api){
+  const T=api.THREE,H=HILLS,g=H.giant;
+  const man=api.storyPerson(0x935340,0x76604b,1.14,{register:false,beard:true});
+  man.name='champion-shield-bearer';api.add(man);
+  const metal=api.texMat(0xb58340,'bronze');
+  const disk=new T.Mesh(new T.CylinderGeometry(.67,.67,.12,20),metal);
+  disk.rotation.x=Math.PI/2;disk.position.set(-.16,.96,.43);man.add(disk);
+  const boss=new T.Mesh(new T.SphereGeometry(.22,10,7),api.mat(0x674f3a));
+  boss.position.y=.05;disk.add(boss);
+  const gates=[[-4,-30,1.06],[4,-37,1.42],[-4,-44,1.16]].map(([x,z,h],i)=>{
+    const rock=api.rockBox({x,z,w:10.8,d:2.8,h,color:0xa6835f});
+    const marker=new T.Mesh(new T.RingGeometry(.51,.68,14),new T.MeshBasicMaterial({color:0xffde84}));
+    marker.position.set(x*.45,rock.platform.top+.03,z);marker.rotation.x=-Math.PI/2;marker.visible=false;api.add(marker);
+    // The outcrops leave a continuous, fully walkable path around either flank.
+    for(const side of [-1,1]){
+      const X=side*(16.1+i%2*.7);
+      api.rockBox({x:X,z:z-1.9,w:3+i*.55,d:3.6,h:2.7+i*.4,color:0x947558});
+    }
+    return {platform:rock.platform,marker,hit:false};
+  });
+  api.camZone({minX:-14,maxX:14,minZ:-55,maxZ:-29,height:7.2,back:12.2,focus:[1,0,-56],pull:.115});
+  const sling=new T.Group();api.add(sling);sling.visible=false;
+  const thread=new T.Mesh(new T.CylinderGeometry(.02,.02,.93,6),api.mat(0x653716));
+  thread.position.x=.46;thread.rotation.z=Math.PI/2;sling.add(thread);
+  const pouch=new T.Mesh(new T.SphereGeometry(.15,10,6),new T.MeshBasicMaterial({color:0xffbf57}));
+  pouch.position.x=.93;sling.add(pouch);
+  const v=H.charge={man,gates,sling,marks:0};
+  v.tick=dt=>{
+    const d=H.duel,aim=d?.stage==='aim',quiet=SQ.state.gentleMotion;
+    sling.visible=false;man.visible=g.visible;
+    for(const gate of gates){
+      gate.marker.visible=aim;
+      if(!aim||gate.hit||!api.activePlayers().some(p=>p.onGround&&p.standingOn===gate.platform))continue;
+      gate.hit=true;gate.marker.material.color.setHex(0x52ecc4);api.bell(v.marks++);
+      if(v.marks===3&&api.teamDiscovery('valley-leaps','Three valley leaps'))api.toast('Three valley leaps! · Field notes',1650);
+    }
+    if(!man.visible)return;
+    if(d&&!aim){
+      man.rotation.y=-2.6;man.position.x-=dt*2.8;man.position.z-=dt*3.4;
+      api.posePerson(man,{dt,stride:1,expression:'worry'});
+    }else{
+      const old=g.position.z;
+      if(H.council?.ready&&!d)g.position.z=Math.max(-63,old-dt*5.6);
+      if(aim){
+        const p=H.runner;
+        if(!d.closing&&p&&p.pos.z< -26){
+          d.closing=true;g.userData.champion.actor.mouthOpen.visible=true;
+          api.narrate('David told Goliath that he came in the name of the LORD. The battle belongs to the LORD.','1 Samuel 17:45–47');
+        }
+        if(d.closing)g.position.z=Math.min(-58,old+dt*1.66);
+        g.userData.champion.actor.mouthOpen.visible=d.closing&&d.age<4;
+        if(p&&!p.bubble&&p.pos.z< -39){
+          sling.visible=true;
+          const actor=H.errand.actors[0].mesh.userData.storyActor;
+          actor.hands[1].getWorldPosition(sling.position);
+          sling.rotation.set(quiet?0:d.age*7.4,0,2.08,'XYZ');
+          pouch.material.color.setHex(d.ready?0xffd448:0x6e4830);
+        }
+      }
+      const moving=Math.abs(old-g.position.z)>.001;
+      g.position.y=api.terrain(1,g.position.z);
+      if(moving&&!quiet){
+        const beat=Math.floor(api.time*2.5);
+        g.position.y+=Math.abs(Math.sin(api.time*2.5*Math.PI))*.095;
+        if(beat!==v.beat){
+          v.beat=beat;
+          api.puff(1+(beat%2?.42:-.42),g.position.y+.05,g.position.z,0xd9ba89,5);
+        }
+      }
+      man.position.set(-.85,0,g.position.z+1.8);
+      api.posePerson(man,{dt,stride:moving?1:0,expression:'listen'});
+    }
+    man.position.y=api.terrain(man.position.x,man.position.z);
+  };
+}
 
 // A game-only encore after the account. It never changes the Bible finish or the five stones.
 function brookMusic(api){
@@ -736,7 +842,7 @@ function brookMusic(api){
       mat.color.setHex(i===now?0xffbb00:0x009de8);
       note.visible=i===now;
     });
-    if(run.playing)run.clock.label='Jump on gold · '+(run.index+1)+'/'+tune().length;
+    if(run.playing)run.clock.label='Jump on gold · '+(run.index+1)+'/'+tune().length+' · '+Math.round([14,16,19][run.round])+'s star';
   }
   const center=stones[2];
   run.start=api.interact({x:center.x,y:center.m.position.y,z:center.z,r:2.4,priority:5,
@@ -745,7 +851,7 @@ function brookMusic(api){
     use(){
       if(run.playing||finished())return;
       run.playing=true;run.index=0;run.air.clear();run.started=api.time;
-      run.clock=api.countdown({seconds:[24,23,22][run.round],label:'Brook song',onEnd(){
+      run.clock=api.countdown({seconds:[19,21,22][run.round],label:'Brook song',onEnd(){
         run.playing=false;display();api.toast('Try the gold note again, or jump on the Bible.',2700);
       }});
       display();api.toast('Jump onto gold. Blue is next. Take turns or play solo!',3300,'brook');
@@ -772,11 +878,13 @@ function brookMusic(api){
     if(++run.index===tune().length){
       const r=run.round,elapsed=api.time-run.started;
       run.best[r]=Math.min(run.best[r]??Infinity,elapsed);
+      const star=elapsed<=[14,16,19][r];
+      if(star)api.teamDiscovery('brook-quick-'+r,'Swift song · '+names[r]);
       run.playing=false;run.clock.stop();
       run.round=(r+1)%rounds.length;
       const award=r===2&&!S.fieldPlay.collect.some(c=>c.id==='brook-song');
       if(award)S.fieldPlay.collect.push({id:'brook-song',name:'Brook musicians'});
-      api.toast('Team '+elapsed.toFixed(1)+'s · Best '+run.best[r].toFixed(1)+'s · '+(award?'Brook musicians!':'Next: '+names[run.round]),3900);
+      api.toast((star?'★ ':'')+'Team '+elapsed.toFixed(1)+'s · Best '+run.best[r].toFixed(1)+'s · '+(award?'Brook musicians!':'Next: '+names[run.round]),3900);
       api.bell(1,.12);api.bell(2,.24);
     }
     display();
@@ -851,6 +959,12 @@ function hillsFishRun(api,landings) {
   function hit(tile,p){
     tile.lit=true;tile.face.color.setHex(0xd67d04);tile.border.geometry=seal;
     tile.player=p.slot;tile.at=api.time;run.count++;
+    const three=run.tiles.filter(t=>t.side===tile.side&&t.lit);
+    if(LEVEL.valley&&three.length===3&&api.time-Math.min(...three.map(t=>t.at))<3.4){
+      run.sweeps=(run.sweeps||0)+1;
+      if(run.sweeps===2)api.teamDiscovery('hills-double','Double fish rush');
+      else api.toast('Fast crossing! Try all three in a row on the other bank.',2600);
+    }
     const other=run.tiles.find(t=>t.side!==tile.side&&t.row===tile.row);
     const pair=other.lit&&other.player!==p.slot&&api.time-other.at<1.6;
     if(pair)run.duets++;
@@ -862,10 +976,10 @@ function hillsFishRun(api,landings) {
     if(run.count===6){
       run.finish=.95;
       S.fieldPlay.collect.push({id:'hills-fish',name:'Leaping fish'});
-      api.toast('All six! Leaping fish · Field notes',2800);
+      api.toast(run.sweeps===2?'Leaping fish + Double fish rush!':'All six! Leaping fish · Field notes',2800);
     }else if(run.count===1)api.toast('Fish Run · Jump on all 6 fish stones for a secret!',3100);
     else if(pair&&run.duets===1)api.toast('Twin leap! '+run.count+' of 6',1800);
-    else if(run.count===3&&run.tiles.filter(t=>t.lit).every(t=>t.side===tile.side))api.toast('3 of 6 · Try the other crossing too!',2000);
+    else if(run.count===3&&!run.sweeps&&run.tiles.filter(t=>t.lit).every(t=>t.side===tile.side))api.toast('3 of 6 · Try the other crossing too!',2000);
   }
   run.update=dt=>{
     if(S.phase!=='play')return;

@@ -431,6 +431,10 @@ const LEVEL = {
       if(EDEN.route?.stage===2)m.rotation.y=-1.1;
       if(lead.pos.z< -107||lead.finishPage){
         m.position.set(4.35,api.terrain(4.35,-114),-114);m.rotation.y=-1.15;
+      }else if(EDEN.route?.bloomAt&&!api.taskDone('cross')&&lead.pos.y>3.4&&lead.pos.z<-58){
+        // Eve points the way from the other bank without claiming a landing.
+        const bloom=EDEN.route.flowers.find(f=>!f.lit);
+        if(bloom){m.position.set(bloom.x+Math.sign(bloom.x)*1.08,bloom.y,bloom.z+.37);m.rotation.y=-Math.sign(bloom.x)*1.38;}
       }else if(lead.pos.z< -52){
         m.position.y=lead.pos.y;
       }
@@ -1015,7 +1019,7 @@ function gardenJourney(api){
       api.narrate('God caused the man to sleep deeply. From one of his ribs God made a woman.','Genesis 2:21–22');
       api.refreshHUD();
     }});
-  // Both paths stay open. A sibling can take the other bank while a solo player loops around.
+  // Take opposite banks together, or grow a high crossing from either side.
   const gardenColor=[0xf97698,0xa68cff];
   for(const side of [-1,1]){
     const x=side*8;
@@ -1029,6 +1033,26 @@ function gardenJourney(api){
     }
     trail([[0,-49],[side*4,-53]],gardenColor[side===1?1:0]);
   }
+  // Only the first bloom creates this path. It never lights either flower
+  // for a player. The main bridge still needs two real landings.
+  const petals=route.petals=[];
+  for(const side of [-1,1]){
+    const x=side*1.85,z=-61.1,y=5.45;
+    const tile=api.box({x,y:y-.28,z,w:2.9,d:2.66,h:.28,tex:'wood',color:0x72ad57,hidden:true,house:false});
+    for(let j=0;j<7;j++){
+      const a=j*Math.PI*2/7;
+      piece(tile.mesh,gem,j%2?0xfcd7c2:0xfff8cf,Math.sin(a)*.7,.16,Math.cos(a)*.7,.34,.09,.65).rotation.y=a;
+    }
+    piece(tile.mesh,gem,0xffc543,0,.19,0,.47,.15,.47);
+    petals.push({tile,x,y,z});
+  }
+  const bridgeAcross=()=>{
+    if(route.bloomAt)return;
+    route.bloomAt=route.time;
+    for(const p of petals){
+      p.tile.show(true);api.puff(p.x,p.y+.14,p.z,0xffe7af,9);
+    }
+  };
   const bridges=[];
   for(let i=0;i<5;i++){
     const x=i===0?0:(i%2?1:-1)*1.48,z=-65-i*3.55,y=4.54+i*.59;
@@ -1165,7 +1189,14 @@ function gardenJourney(api){
     if(api.activePlayers().some(p=>p.pos.z< -80&&p.pos.z> -95&&p.pos.y<3)&&!route.inside)
       return ['Look behind the falling water.',pos(0,-92.6)];
     const a=route.flowers.find(f=>!f.lit);
-    if(a)return ['Jump up both banks. Land on each big flower.',pos(a.x,a.z,a.y)];
+    if(a){
+      const nearBank=route.flowers.find(f=>f.lit&&api.activePlayers().some(p=>near(p,f.x,f.z,2.7)));
+      if(nearBank){
+        const p=petals.find(p=>p.x*nearBank.x>0);
+        return ['Jump across the two white petals to the other flower.',pos(p.x,p.z,p.y)];
+      }
+      return [route.bloomAt?'Land on the other big flower.':'Climb both banks or jump across the flowers.',pos(a.x,a.z,a.y)];
+    }
     if(!api.taskDone('spring')){
       const team=api.activePlayers();
       if(team.some(p=>p.pos.z<-64&&p.pos.y<2))return ['Missed? Climb the green steps on the left.',pos(-8.9,-61,.87)];
@@ -1230,17 +1261,27 @@ function gardenJourney(api){
       }
       if(route.sleep>7.2){
         route.stage=3;Object.assign(E.finalView,{height:10,back:15,focus:null,pull:.1});
-        api.toast('For our game • Split up or climb both flower paths yourself.',4000);
+        api.toast('Split up, or grow a way across from either flower.',3400);
       }
     }
     if(route.stage>=2){
       for(const a of route.flowers)if(!a.lit&&team.some(p=>p.standingOn===a.b.platform&&p.onGround)){
+        bridgeAcross();
         a.lit=true;a.heart.material.emissive.setHex(0x38bf86);
         api.task('cross');api.bell(3);api.puff(a.x,a.y+.3,a.z,0xffc645,12);
         if(api.taskDone('cross')){
           bridges.forEach(b=>{b.show(true);b.leaves.visible=true;});api.checkpoint({x:a.x,z:a.z,y:a.y,label:'Flower bridge'});
           api.toast('The bridge grew! Bounce from the last leaf.',2900);
-        }else api.toast('One flower open! The other bank stays ready.',2700);
+        }else api.toast('Two white petals! Jump across to the other flower.',2700);
+      }
+      for(const p of petals){
+        if(!route.bloomAt)continue;
+        if(!SQ.state.gentleMotion)p.tile.mesh.scale.y=Math.min(1,.5+(t-route.bloomAt)*2);
+        const rider=team.find(q=>q.onGround&&q.standingOn===p.tile.platform);
+        if(!rider||p.played)continue;
+        p.played=true;api.bell(route.chord?4:2);api.puff(p.x,p.y+.19,p.z,0xffcbc4,8);
+        if(route.chord){route.duet=true;api.servant(rider,3);api.toast('Orchid duet!',1200);}
+        route.chord=true;
       }
     }
     if(api.taskDone('cross')&&!api.taskDone('spring')){

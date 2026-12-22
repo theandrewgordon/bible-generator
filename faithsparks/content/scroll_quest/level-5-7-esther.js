@@ -77,7 +77,8 @@ const LEVEL = {
     const b=ESTHER.feast,c=ESTHER.court;
     if(ESTHER.plot?.step===0)return 'Listen to the two officers by the gate. Use Action.';
     if(ESTHER.plot?.step===1)return 'Through the middle gate, then left. Warn Esther!';
-    if(ESTHER.plot&&ESTHER.people.some(f=>f.state==='idle'))return 'Call people on foot. They run to Mordecai. Riders wait for letters.';
+    if(ESTHER.plot&&ESTHER.people.some(f=>f.state==='idle'))return 'Jump on the three gold roofs to call families, or call them on foot.';
+    if(b?.procession)return 'P'+(b.procession.lead.slot+1)+' · Mordecai · Follow Haman! '+b.procession.next+'/5 banners · Jump for a bonus.';
     if(c?.lead&&!b?.line)return 'P'+(c.lead.slot+1)+' plays Esther · '+c.hint;
     if(b?.order?.visible){
       const who=b.writer();
@@ -153,6 +154,7 @@ const LEVEL = {
       can:()=>api.taskDone('gather')||'Gather the people for the fast first.',
       use(p){
         if(c.lead)return;
+        ESTHER.plot?.streets.close();
         c.lead=p;
         c.cast=api.storyCast([{name:'Esther',model:est},
           ...[0x326456,0x525a91,0x993959].map((robe,i)=>({name:'Attendant '+(i+1),robe,scarf:0xffde91,look:{beard:false}}))],{
@@ -323,7 +325,7 @@ const LEVEL = {
   _banquet(api) {
     const E=ESTHER,T=api.THREE;
     const b=E.feast={phase:'waiting',served:new Set(),spots:[],age:0};
-    const hall=new T.Group();hall.name='Esther’s banquets';hall.visible=false;api.add(hall);
+    const hall=b.hall=new T.Group();hall.name='Esther’s banquets';hall.visible=false;api.add(hall);
     const gold=0xf6c44b,cream=0xffe9b3,red=0x932b49;
     function part(parent,geo,c,x,y,z){
       const m=new T.Mesh(geo,api.mat(c));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
@@ -501,10 +503,10 @@ const LEVEL = {
         use(p){if(available()&&b.age>=.4)run(p);}});
       b.spots.push(spot);
     }
-    b.target=()=>b.spots.find(s=>s.available());
+    b.target=()=>b.procession?b.procession.target():b.spots.find(s=>s.available());
     station('enter',0,-25.4,'Enter the banquet',p=>{
       if(!api.enterSection(bounds,[0,.2,-24.25],'Esther’s banquet'))return api.toast('Put down what you’re carrying and gather your friends.',2400);
-      SQ.state.level.sceneActionsOnly=true;hall.visible=true;E.king.visible=false;E.court.cast?.end();E.court.lead=null;E.esther.mesh.visible=false;
+      SQ.state.level.sceneActionsOnly=true;LEVEL.hideCheckpoint=true;hall.visible=true;E.king.visible=false;E.court.cast?.end();E.court.lead=null;E.esther.mesh.visible=false;
       b.first=p;role(p);
       E.view.yaw=0;E.view.height=5.6;E.view.back=9;E.view.pull=.84;E.view.focus=[0,1,-26.5];
       act('prepare','The king and Haman are coming. Serve bread on the left and fruit on the right.','Esther 5:4–5');
@@ -528,8 +530,16 @@ const LEVEL = {
     });
     station('record',-3.85,-25.6,'Read the royal records',p=>{
       if(LEVEL.liveOpening){
-        b.parade=p;
-        act('honor','Mordecai saved the king! Haman had to lead him on the royal horse. Walk beside them to the right.','Esther 6:1–11');
+        if(!api.enterSection({minX:-6,maxX:6,minZ:-7.7,maxZ:32.8},[0,.1,29],'The royal horse'))return;
+        act('honor','The king remembered Mordecai! Haman had to lead him through the city on the king’s horse.','Esther 6:1–11');
+        b.procession=estherRide(api,p,()=>{
+          if(!api.enterSection(bounds,[0,.2,-24.25],'The second banquet'))return false;
+          b.procession=null;
+          hall.add(haman);hall.visible=true;
+          act('plead','King · Queen Esther, what is your request?','Esther 7:1–2');
+          api.narrate('Haman returned home in shame. The king’s officials came to hurry him to Esther’s second banquet.','Esther 6:12–14');
+          return true;
+        });
         return;
       }
       if(api.storyPart?.('honorRide',()=>act('honor','Haman returned in shame. The king’s attendants came to hurry him to Esther’s second banquet.','Esther 6:12–14')))return;
@@ -563,7 +573,7 @@ const LEVEL = {
     station('stamp',0,-24.8,'Press the king’s ring',stamp);
     station('dispatch',3.85,-24.8,'Send Mordecai’s new decree',()=>{
       if(!api.enterSection(null,[0,.1,-24.4],'The king’s letters'))return api.toast('Put down what you’re carrying first.',2000);
-      role(null);SQ.state.level.sceneActionsOnly=false;hall.visible=false;b.phase='sent';b.line=null;
+      role(null);SQ.state.level.sceneActionsOnly=false;LEVEL.hideCheckpoint=false;hall.visible=false;b.phase='sent';b.line=null;
       E.view.height=9;E.view.back=11;E.view.pull=.4;E.view.focus=[0,1,-29];
       E.king.visible=true;E.esther.mesh.visible=true;E.esther.mesh.position.set(-1.52,.1,-27);
       api.task('banquet');
@@ -577,9 +587,10 @@ const LEVEL = {
         E.cd=api.countdown({seconds:100,label:'Royal riders',onEnd:()=>api.toast('Keep going! The letters still matter.',2200)});
       });
     });
-    const beats={plot:4,threat:5,question:4,verdict:4};
+    const beats={plot:3.32,threat:4.65,question:3.4,verdict:3.48};
     b.tick=dt=>{
       b.age+=dt;
+      if(b.procession){b.procession.tick(dt);return;}
       if(!hall.visible)return;
       if(LEVEL.liveOpening){
         // Let the exchange play while players move. Action can still advance it.
@@ -674,7 +685,7 @@ const LEVEL = {
     }
     ESTHER.courierTip=null;
     ESTHER.riders.forEach((r) => {
-      const nearby=r.go===undefined&&api.near(r.x,r.z,7).length>0;
+      const nearby=!ESTHER.feast.procession&&r.go===undefined&&api.near(r.x,r.z,7).length>0;
       const stage=ESTHER.satchel.got?2:ESTHER.satchel.hidden?0:1;
       if(nearby)ESTHER.courierTip=[
         'Call people on foot. Riders wait for letters.',
@@ -700,6 +711,8 @@ const LEVEL = {
     const c = ps[0].pos;
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - c.x, a[2] - c.z) - Math.hypot(b[0] - c.x, b[2] - c.z))[0];
     if (!api.taskDone('gather')) {
+      const nextRoof=plot?.streets.next(c);
+      if(nextRoof)return nextRoof;
       if (ESTHER.people.some((f) => f.state === 'follow')&&(!plot||!ESTHER.people.some(f=>f.state==='idle'))) return [ESTHER.MORDECAI[0], 1.5, ESTHER.MORDECAI[1]];
       return near(ESTHER.people.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 2, f.pos.z])) || null;
     }
@@ -763,6 +776,7 @@ if(window.SQJourney&&!LEVEL.excursion){
       m.position.set(x+d*1.54,api.terrain(x+d*1.54,gateZ),gateZ);
       m.rotation.y=-d*1.1;api.add(m);return m;
     };
+    plot.streets=estherStreets(api);
     const officers=[guard(-1),guard(1)];
     const queen=ESTHER.esther.mesh;
     const clerk=api.storyPerson(0x2b6573,0xffd789,1,{beard:true,register:false});
@@ -790,7 +804,7 @@ if(window.SQJourney&&!LEVEL.excursion){
       api.narrate('Esther warned the king in Mordecai’s name. The plot was investigated and both men were put to death. The record was kept in the royal chronicles.','Esther 2:22–23');
       officers.forEach(m=>m.visible=false);
       ESTHER.gateMord.visible=true;
-      plot.at=api.time;api.task('warn');
+      plot.at=api.time;api.task('warn');plot.streets.begin();
     });
     plot.update=dt=>{
       if(plot.step===0){
@@ -802,10 +816,11 @@ if(window.SQJourney&&!LEVEL.excursion){
       }else if(plot.step===1){
         officers.forEach((m,i)=>m.rotation.y=(i?1:-1)*Math.min(1,api.time-plot.at));
         api.posePerson(queen,{dt,headPitch:-.09,expression:'worry'});
-      }else if(plot.step===2&&api.time-plot.at>8){
+      }else if(plot.step===2&&api.time-plot.at>4.4){
         plot.step++;
-        api.narrate('Later, Mordecai refused to bow to Haman. Haman wanted all the Jews killed. Esther asked for a three-day fast. Call each person. They run back on their own.','Esther 3–4');
+        api.narrate('Mordecai would not bow to Haman. Haman got the king’s permission to destroy all the Jews. Esther asked them to fast with her for three days.','Esther 3–4');
       }
+      plot.streets.tick(dt);
       api.posePerson(clerk,{dt,headPitch:.36,expression:'listen'});
     };
   };
@@ -813,4 +828,167 @@ if(window.SQJourney&&!LEVEL.excursion){
     ESTHER.gateMord.visible=false;
     ESTHER.plot.cast=api.storyCast([{name:'Mordecai',robe:0x21416d,scarf:0xdbb978,look:{beard:true,age:'elder'}}],{allowSwap:true});
   };
+}
+
+
+// The call from the rooftops is an alternative to finding each family on
+// foot. The same five people travel their own streets on either route.
+function estherStreets(api){
+  const T=api.THREE,e=ESTHER,b=e.feast,plot=e.plot;
+  const city={signals:0};
+  const path=[[-3.52,5.7,1.15],[-6.71,8.23,2.05,[2,0]],[-7.9,11.96,2.91],
+    [-5.4,15.42,3.12],[-2.26,17.45,2.44,[4]],[1.3,16.39,2.94],
+    [4.63,15.1,2.19],[7.68,12.52,1.78,[1,3]],[8.65,8.63,.84]];
+  city.roofs=path.map(([x,z,h,group])=>{
+    const floor=api.box({x,z,y:h-.38,h:.38,w:2.88,d:2.76,hidden:true,
+      tex:'weave',house:false,color:group?0xfcd269:0x9f3d77});
+    for(const side of [-1,1]){
+      const post=new T.Mesh(new T.CylinderGeometry(.06,.082,h-.38,6),api.texMat(0x72382a,'wood'));
+      post.position.set(side*1.32,-h*.5,-1.25);floor.mesh.add(post);
+    }
+    const target={x,z,h,group,floor};
+    if(!group)return target;
+    const signal=new T.Mesh(new T.RingGeometry(.78,1.04,24),new T.MeshBasicMaterial({color:0xfff5a2}));
+    signal.rotation.x=-Math.PI/2;signal.position.y=.23;floor.mesh.add(signal);
+    target.signal=signal;
+    const label=api.worldSign(['Call families'],3.56);
+    if(label){label.position.set(0,2.15,-.98);floor.mesh.add(label);target.label=label;}
+    return target;
+  });
+  const wanted=a=>a.group?.some(i=>e.people[i].state==='idle');
+  city.next=p=>{
+    if(!city.on||p.x< -10||p.x>10||p.z>20)return null;
+    if(wanted(city.roofs[1])&&p.z<5.5)return [-3.52,2,5.7];
+    const top=city.roofs.find(wanted);
+    return top?[top.x,top.h+1,top.z]:null;
+  };
+  city.begin=()=>{
+    city.on=true;
+    for(const a of city.roofs)a.floor.show(true);
+    api.add(b.haman);
+    b.haman.visible=true;b.haman.position.set(1.6,0,-4);
+    b.haman.rotation.y=.03;
+    api.toast('Gold rooftops call a whole street. You can still call people on foot.',3800);
+  };
+  city.close=()=>{
+    city.on=false;
+    for(const a of city.roofs)a.floor.show(false);
+    b.hall.add(b.haman);b.haman.visible=false;
+    b.haman.position.set(3.38,.16,-27.65);b.haman.rotation.y=-.65;
+  };
+  const jumping=new Set();
+  city.tick=dt=>{
+    if(!city.on)return;
+    const age=api.time-plot.at;
+    const u=Math.min(1,age/3.65);
+    b.haman.position.z=-4+8.6*u;
+    api.posePerson(b.haman,{dt,stride:u<1?.67:0,expression:'worry',talking:u===1&&age<7});
+    for(const p of api.activePlayers()){
+      if(!p.onGround){
+        if(p.vel.y>1)jumping.add(p);
+        continue;
+      }
+      if(!jumping.delete(p))continue;
+      const a=city.roofs.find(a=>wanted(a)&&Math.abs(a.h-p.pos.y)<.16&&Math.hypot(a.x-p.pos.x,a.z-p.pos.z)<1.52);
+      if(!a)continue;
+      for(const i of a.group){
+        const f=e.people[i];if(f.state!=='idle')continue;
+        f.state='follow';f.leader=p;f.joyT=api.time;
+        api.puff(f.pos.x,f.pos.y+1,f.pos.z,0xffed93,8);
+      }
+      p.callT=.6;api.sfx('call');api.bell(2*++city.signals);
+      api.puff(a.x,a.h+.27,a.z,0xffcf58,8);
+      if(city.signals===3)api.teamDiscovery('shushan-voices','Call across Shushan');
+    }
+    for(const a of city.roofs)if(a.signal&&!wanted(a)){
+      a.signal.material.color.setHex(0x83ffcf);
+      if(a.label)a.label.visible=false;
+    }
+  };
+  return city;
+}
+
+
+// Esther 6. The official who asked for Mordecai’s death is now made
+// to lead him in honor. The banner jumps are only a game challenge.
+function estherRide(api,first,returnToHall){
+  const T=api.THREE,e=ESTHER,b=e.feast;
+  const route=[[-2.32,22.9],[2.15,16.37],[-2.14,10.24],[2.42,3],[0,-4.42]];
+  const ride={lead:first,next:0,leaps:0};
+  const view=api.camZone({minX:-6.2,maxX:6.2,minZ:-7,maxZ:33,yaw:.02,back:12.8,height:8.15});
+  b.hall.visible=false;
+  e.gateMord.visible=false;
+  api.add(b.haman);b.haman.visible=true;b.haman.rotation.set(0,Math.PI,0);
+  b.haman.position.set(0,0,26.6);
+  const gates=route.map(([x,z],i)=>{
+    const g=new T.Group();g.position.set(x,0,z);api.add(g);
+    const mat=new T.MeshBasicMaterial({color:i?0xffbd5b:0xffe395});
+    const light=new T.Mesh(new T.RingGeometry(1.43,1.65,32),mat);
+    light.position.y=.17;light.rotation.x=-Math.PI/2;g.add(light);
+    for(const side of [-1,1]){
+      const pole=new T.Mesh(new T.CylinderGeometry(.052,.083,2.86,6),api.texMat(0x692437,'wood'));
+      pole.position.set(side*1.81,1.45,0);g.add(pole);
+      const flag=new T.Mesh(new T.BoxGeometry(.47,1.26,.062),api.texMat(side>0?0x652969:0xb13e6e,'weave'));
+      flag.position.set(side*2.03,1.99,0);g.add(flag);
+      const top=new T.Mesh(new T.OctahedronGeometry(.18),mat);top.position.set(side*1.81,2.96,0);g.add(top);
+    }
+    return {x,z,g,mat,light};
+  });
+  const f=ride.horse=api.follower({x:first.pos.x,z:first.pos.z,kind:'horse',ride:true,
+    rideSpeed:1.18,call:false,waitForRider:true,seat:1.45});
+  f.rideInter.remove();
+  function saddle(p){
+    f.pos.copy(p.pos);f.mesh.rotation.y=Math.PI;
+    SQ._mount(p,f);
+  }
+  saddle(first);
+  const royal=api.storyCast([
+    {name:'Mordecai',robe:0x27438f,scarf:0xffda68,look:{beard:true,age:'elder'}},
+    ...['Herald','Royal attendant','City messenger'].map((name,i)=>({name,robe:[0x504671,0x236663,0x8a4264][i],scarf:0xfae6b7}))
+  ],{assign:(i,party)=>i?party.filter(q=>q!==ride.lead)[i-1]:ride.lead,
+    pose:i=>i?{}:{grip:[[-.22,.82,.32],[.22,.82,.32]],expression:'wonder'}});
+  const send=()=>{
+    if(f.rider)SQ._dismount(f.rider);
+    if(!api.canEnterSection())return;
+    royal.end();f.state='parked';f.mesh.visible=false;view.minX=10;
+    gates.forEach(a=>a.g.visible=false);e.gateMord.visible=true;
+    b.banners=ride.leaps;
+    returnToHall();
+  };
+  api.narrate('Haman wanted to hang Mordecai. Instead the king made Haman lead him on the royal horse and announce his honor!','Esther 6:4–11');
+  api.toast('Follow Haman to the palace. Jump between the gold banners for a bonus!',4200);
+  ride.target=()=>gates[Math.min(route.length-1,ride.next)];
+  ride.tick=dt=>{
+    const ps=api.walkingParty().filter(p=>!p.bubble);
+    if(ride.next===route.length){send();return;}
+    if(!ps.length)return;
+    if(!ps.includes(ride.lead)){
+      if(f.rider)SQ._dismount(f.rider);
+      ride.lead=ps[0];saddle(ride.lead);
+    }else if(!ride.lead.riding)saddle(ride.lead);
+    const p=ride.lead,t=ride.target();
+    const next=gates[ride.next+1];
+    // Haman reaches each pair of banners slightly ahead of the horse.
+    const v=b.haman.position,motion=Math.hypot(p.pos.x-v.x,p.pos.z-v.z);
+    if(!t.leading&&motion<2.6&&next&&Math.hypot(t.x-v.x,t.z-v.z)<1.9)t.leading=true;
+    const aim=t.leading?next:t;
+    const dx=aim.x-v.x,dz=aim.z-v.z,d=Math.hypot(dx,dz);
+    const step=Math.min(dt*(p.pos.z<v.z?15:10.3)/(d||1),1);
+    if(motion<4.8||p.pos.z<v.z){
+      v.x+=dx*step;v.z+=dz*step;v.y=api.terrain(v.x,v.z);
+      if(d>.17)b.haman.rotation.y=Math.atan2(dx,dz);
+    }
+    api.posePerson(b.haman,{dt,stride:d>.36&&motion<5?.88:0,talking:ride.next%2===0,expression:'worry'});
+    t.mat.color.setHex(0xfffabc);t.light.scale.setScalar(1+.06*Math.sin(api.time*5));
+    if(!t.air&&ps.some(q=>q.pos.y>.56&&!q.onGround&&Math.hypot(q.pos.x-t.x,q.pos.z-t.z)<1.74))t.air=true;
+    if(Math.hypot(p.pos.x-t.x,p.pos.z-t.z)>1.71)return;
+    t.g.visible=false;api.puff(t.x,.7,t.z,0xffce72,9);api.bell(ride.next+1);
+    if(t.air)ride.leaps++;
+    ride.next++;SQ.state.objectiveTimer=0;
+    if(ride.next===route.length){
+      if(ride.leaps>=3)api.teamDiscovery('royal-banners','Through the royal banners');
+      send();
+    }
+  };
+  return ride;
 }

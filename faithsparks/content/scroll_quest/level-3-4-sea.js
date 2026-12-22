@@ -254,6 +254,7 @@ const LEVEL = {
         api.rockBox({x,z,w,d:1.55,y:SEA.BED-.45,h:h+.45,color:0x967967});
         api.leaves([[x<0?3.3:-3.3,z,SEA.BED+.95],[0,z,SEA.BED+h+.95]]);
       }
+      SEA.relay=seaRelay(api);
       SEA.search=[parent,child].map((f,i)=>{
         f.listenAt=[f.pos.x,f.pos.z,0,-4];
         f.pos.y=api.terrain(f.pos.x,f.pos.z);
@@ -467,8 +468,9 @@ const LEVEL = {
     moses.position.set(-3.4, api.terrain(-3.4, 33.2), 33.2); moses.rotation.y = Math.PI; api.add(moses); SEA.moses = moses;
     // Miriam and the women wait on the far shore with timbrels (Exodus 15:20)
     SEA.women = [[-5.5, -72.5, 0x9d174d], [-3.8, -73.4, 0x0e7490], [-7.2, -73.6, 0xb45309]].map(([x, z, robe], i) => {
-      const w = api.storyPerson(robe, 0xf3e7c8, 0.96, { register: false }); w.position.set(x, api.terrain(x, z), z); w.rotation.y = 0.2; api.add(w);
-      if (i === 0) { const t = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.06, 14), api.texMat(0xc9a46a, 'wood')); t.rotation.x = Math.PI / 2; t.position.set(0, -0.05, 0.12); w.userData.storyActor.hands[1].add(t); }
+      const w = api.storyPerson(robe, 0xf3e7c8, 0.96, { register: false, beard:false }); w.position.set(x, api.terrain(x, z), z); w.rotation.y = 0.2; api.add(w);
+      const t=seaTimbrel(api);
+      t.position.set(0,-.05,.12);w.userData.storyActor.hands[1].add(t);
       return w;
     });
     // a family elder who knows what to do (optional; just for our game)
@@ -530,6 +532,10 @@ const LEVEL = {
           const t=Math.abs(z-gap)/3.15;
           if(t>=1||gap===-16&&(Math.abs(x-5)<1.32||SEA.bridgeReady&&Math.abs(x+4.7)<1.54))continue;
           if(gap===-42&&Math.abs(x+5)<1.3&&api.groundAt(x,z,SEA.BED+.3)>SEA.BED-1)continue;
+          if(gap===-42&&SEA.relay.open&&Math.abs(x)<1.8){
+            f.pos.y=f.mesh.position.y=SEA.BED+.18;
+            continue;
+          }
           const y=SEA.BED+1.12*(1-t*t);
           f.pos.y=Math.max(f.pos.y,y);f.mesh.position.y=Math.max(f.mesh.position.y,y);
         }
@@ -543,6 +549,7 @@ const LEVEL = {
       // Whole households join on the way past. No one has to backtrack for livestock.
       const players=api.activePlayers();
       if(SEA.search){
+        SEA.relay.update(players);
         if(SEA.cast)SEA.women[0].visible=!SEA.cast.actors[1].player;
         const z=Math.min(Infinity,...players.map(p=>p.pos.z));
         // Calling a traveler normally also counts, even if a sibling used the other ring.
@@ -580,7 +587,8 @@ const LEVEL = {
             SEA.lookedBack=true;
             if(!SEA.search)api.story([{scene:'behind',title:'Look behind you',text:'Pharaoh’s horses and chariots followed Israel into the sea. The LORD threw the army into confusion and troubled their wheels. (Exodus 14:23–25)'}]);
           }
-          if(i!==1||!SEA.reunited)LEVEL._call(api,['A family is crossing with you!','Chariots behind us! Take the rock bridge on the right.','Jump the gap or ride the stone on the left!','The last family is with you. Reach the shore!'][i],'Miriam');
+          if(i===2&&SEA.relay)api.toast(SEA.relay.open?'The center bridge is down!':'The left stone moves. Or jump the gap!',2600);
+          else if(i!==1||!SEA.reunited)LEVEL._call(api,['A family is crossing with you!','Chariots behind us! Take the rock bridge on the right.','Jump the gap or ride the stone on the left!','The last family is with you. Reach the shore!'][i],'Miriam');
         }
       }
     }
@@ -718,9 +726,9 @@ const LEVEL = {
       const front=Math.min(...ps.map(p=>p.pos.z));
       if(front> -12)return SEA.bridgeReady?[-4.7,-2,-13]:[5,-2,-12.6];
       if(front> -19)return [SEA.bridgeReady?-4.7:5,-2,-20];
-      const rib=SEA.ribs.find(([,z])=>z<front-.5);
+      const rib=SEA.ribs.slice(0,3).find(([,z])=>z<front-.5);
       if(rib)return [rib[0]<0?3.3:-3.3,-2,rib[1]];
-      if(front> -39)return [-5,-2,-38];
+      if(front> -39)return [SEA.relay.open?0:-5,-2,-38];
       if(front> -46)return [0,-2,-47];
     }
     if(window.SQJourney)return [0,4,-69];
@@ -755,6 +763,78 @@ const LEVEL = {
     }
   }
 };
+
+function seaTimbrel(api){
+  const T=api.THREE;
+  const shell=new T.Mesh(new T.CylinderGeometry(.26,.26,.08,16),api.texMat(0xecbe77,'wood'));
+  shell.rotation.x=Math.PI/2;
+  const rim=new T.Mesh(new T.TorusGeometry(.25,.036,5,16),api.mat(0xaf5535));
+  rim.rotation.x=Math.PI/2;rim.position.y=-.035;shell.add(rim);
+  return shell;
+}
+
+// A crossing puzzle invented for this game. Someone can go ahead to lower
+// the planks while a sibling leads the families. A solo runner can do both.
+// The stone ferry and the running jump are always available.
+function seaRelay(api){
+  const T=api.THREE,B=SEA.BED;
+  const rail={open:false,n:0};
+  const way=SEA.ribs.map(([_,z,h],i)=>{
+    const x=[-3.1,2.65,-2.8][i],top=B+h;
+    const mat=new T.MeshBasicMaterial({color:0xffd254});
+    const loop=new T.Mesh(new T.TorusGeometry(.77,.095,6,21),mat);
+    loop.position.set(x,top+.09,z);loop.rotation.x=-Math.PI/2;api.add(loop);
+    const pin=new T.Mesh(new T.BoxGeometry(.68,.16,.66),api.texMat(0x926145,'wood'));
+    pin.position.set(x,top+.12,z);api.add(pin);
+    return {x,z,top,mat,pin,hit:false};
+  });
+  const boards=Array.from({length:7},(_,i)=>api.box({x:0,z:-38.91-1.03*i,y:B-.27,
+    w:3.65,d:1.05,h:.45,hidden:true,tex:'wood',color:i%2?0xbf8a3c:0xe3aa58}));
+  const stones=[[-3.89,-49,1.1],[-5.97,-52.3,2.24],[-3.4,-55.9,3.33],[-5.7,-59,4.64],[-3.25,-62.2,5.54]];
+  for(const [x,z,h] of stones){
+    const y=api.terrain(x,z)-.4;
+    api.rockBox({x,z,y,w:2.62,h:B+h-y,d:2.58,color:0x986e69});
+    SEA.ribs.push([x,z,h,2.62]);
+  }
+  api.leaves(stones.map(([x,z,h])=>[x,z,B+h+1.04]));
+  const drum=seaTimbrel(api);
+  drum.position.set(-5.7,B+5.64,-59);drum.scale.setScalar(2.2);api.add(drum);
+  rail.update=team=>{
+    if(SEA.closing>=0)return;
+    const front=Math.min(Infinity,...team.map(p=>p.pos.z));
+    if(!rail.told&&front<=-16&&front>-25){
+      rail.told=true;
+      api.toast('Just for our game · Land on two gold switches to lay a bridge for the families.',3600);
+    }
+    for(const s of way){
+      if(s.hit||!team.some(p=>p.onGround&&!p.carriedBy&&Math.abs(p.pos.y-s.top)<.24&&Math.hypot(p.pos.x-s.x,p.pos.z-s.z)<1.03))continue;
+      s.hit=true;s.mat.color.setHex(0x62ecb4);s.pin.position.y=s.top;
+      api.puff(s.x,s.top+.25,s.z,0xfde68a,7);api.bell(rail.n++);
+      if(rail.n===2){
+        rail.open=true;
+        for(const b of boards){b.show(true);api.puff(0,B+.3,b.mesh.position.z,0xf7deaf,3);}
+        api.toast('The bridge is down! Lead everyone through the middle.',2900);
+      }else if(rail.n===1)api.toast('One more switch! Anyone can land on it.',2200);
+      else api.teamDiscovery('sea-relay','Pathfinder of the sea');
+    }
+    if(!rail.sawDrum&&front<=-43&&front>-53){
+      rail.sawDrum=true;api.toast('Bonus · Jump along the left ridge to bring a timbrel to shore.',3000);
+    }
+    if(!rail.found){
+      drum.rotation.y=SQ.state.gentleMotion?0:Math.sin(api.time*2)*.53;
+      if(team.some(p=>Math.hypot(p.pos.x+5.7,p.pos.z+59,p.pos.y-B-4.64)<1.34)){
+        rail.found=true;drum.visible=false;
+        api.puff(-5.7,B+5.64,-59,0xffeba3,10);
+        api.teamDiscovery('sea-timbrel','Timbrel for the shore');
+        // Take the game prop to the far bank. Miriam already has her own.
+        drum.scale.setScalar(1);drum.position.set(0,0,.11);
+        SEA.travellers[5].mesh.userData.storyActor.hands[1].add(drum);
+        drum.visible=true;
+      }
+    }
+  };
+  return rail;
+}
 
 // The same walls the family walked between fold back into the sea.
 // Only the safe-shore reading advances this shot. The controls never cause it.

@@ -87,7 +87,8 @@ const LEVEL = {
   terrain(x, z) {
     const d = Math.abs(x - roadX(z));
     let h = roadBase(z) + Math.sin(x * 0.5) * Math.cos(z * 0.4) * 0.15;
-    if (d > 5) h += (d - 5) * 1.4;                                     // rocky hills either side of the road
+    const shoulder=LEVEL.liveOpening?5+5*Math.min(1,Math.max(0,(z-53)/6)):5;
+    if (d > shoulder) h += (d - shoulder) * 1.4;                                     // rocky hills either side of the road
     if (Math.abs(z - 16) < 1.8 && x > 7.6 && x < 15) h = roadBase(z) - 3;   // a dry wadi (Builder's bridge)
     return h;
   },
@@ -135,7 +136,7 @@ const LEVEL = {
             api.toast('Use Action by the donkey to help him up. Anyone can lead.',3400);
           }
       }
-      api.interact({x:mx,z:mz,r:2.9,priority:4,available:()=>!api.taskDone('care'),
+      api.interact({x:mx,z:mz,r:2.9,priority:4,available:()=>ROAD.began&&!api.taskDone('care'),
         label:()=>['Pour on oil','Clean the wounds with wine','Bind the wounds'][api.taskCount('care')],
         use(p){ROAD.tend(p);}
       });
@@ -178,7 +179,7 @@ const LEVEL = {
       parkAt: [ROAD.INN[0] + 2.5, api.terrain(ROAD.INN[0] + 2.5, ROAD.INN[1] + 3), ROAD.INN[1] + 3],
       onDeliver(p) {
         if(ROAD.live){
-          ROAD.arrived=true;
+          ROAD.arrived=true;ROAD.atInn=api.time;
           api.toast('You cared for him overnight. Now go to the innkeeper.',3600);
           return;
         }
@@ -250,14 +251,14 @@ const LEVEL = {
         use(p){
           ROAD.manMesh.visible=false;ROAD.rider.visible=true;
           ROAD.donkey.state='follow';ROAD.donkey.leader=p;
-          api.toast('Walk down the road to the inn. He will follow you.',3400);
+          api.toast('Help him reach the inn. Jump on the two planks to clear the road.',3600);
         }});
       api.interact({x:ix-2,z:iz-1,r:3.4,priority:12,label:'Pay the innkeeper',
         available:()=>ROAD.arrived&&!ROAD.paid,
         use(p){
           ROAD.lead=p;ROAD.cast.tick(0);
           const paid=()=>{
-            ROAD.paid=true;ROAD.cast.end();ROAD.cast=null;
+            ROAD.paid=true;ROAD.cast.end();ROAD.cast=null;api.daybreak(1);
             api.task('inn');api.servant(p,10,'for bringing him to safety!');
           };
           api.story([{title:'Two silver coins',text:'The next day the Samaritan gave the innkeeper two denarii. He asked him to take care of the man and promised to repay any extra cost when he returned.',retelling:'Luke 10:35'}],paid);
@@ -267,6 +268,9 @@ const LEVEL = {
 
   onPlay(api){
     if(!ROAD.live)return;
+    LEVEL.hideCheckpoint=true;roadQuestion(api);
+  },
+  _walkRoad(api){
     ROAD.cast=api.storyCast([{name:'Samaritan',model:ROAD.samaritan}],{
       allowSwap:true,assign(i,party){
         if(!party.includes(ROAD.lead))ROAD.lead=party[0];
@@ -284,14 +288,18 @@ const LEVEL = {
     });
   },
   playHint(){
-    if(!ROAD.cast)return '';
+    if(!ROAD.live||!ROAD.cast)return '';
+    if(!ROAD.began)return 'Ask Jesus the question beside the two stone seats.';
+    if(ROAD.rider.visible&&ROAD.obstacles.some(o=>!o.open))return 'Clear the trail. Jump on the short beams or use Action.';
     if(ROAD.arrived)return 'Action by the innkeeper to pay for his care.';
     if(ROAD.rider.visible)return 'Lead the donkey to the inn.';
     if(ROAD.cared)return 'Action by the donkey to lift him up.';
     return ROAD.sawMan?(ROAD.nextCare?'Stay beside him, or use Action to help.':'Use Action beside the wounded man.'):'Find the wounded man on the road.';
   },
   update(api, dt) {
-    if(ROAD.live&&ROAD.rider.visible&&!ROAD.arrived){
+    ROAD.journey?.(dt);
+    if(ROAD.live&&!ROAD.began)return;
+    if(ROAD.live&&ROAD.rider.visible&&!ROAD.arrived&&!ROAD.waiting){
       const f=ROAD.donkey;
       if(f.state==='idle'||!f.leader?.joined||f.leader.bubble){
         const p=api.activePlayers().find(p=>!p.bubble);
@@ -301,7 +309,7 @@ const LEVEL = {
     if(ROAD.live){
       if(!ROAD.passed&&api.activePlayers().some(p=>p.pos.z<25)){
         ROAD.passed=true;
-        ROAD.walkers.forEach((w,i)=>{w.delay=i*1.15;w.t=0;});
+        ROAD.walkers.forEach((w,i)=>{w.delay=i*.82;w.t=0;});
         api.toast('A priest passed by. A Levite looked, but he passed by too.',3300);
       }
       // Stay to tend the wounds with one press. A sibling can take over any step.
@@ -348,11 +356,11 @@ const LEVEL = {
       }
       const k = Math.max(0, w.t - w.delay) / (ROAD.live?8:14);
       if (k >= 1) { w.mesh.visible = false; return; }
-      const z = ROAD.MAN[1] - (ROAD.live?3:10) + k * 34;
+      const z = ROAD.live ? 5-k*28 : ROAD.MAN[1]-10+k*34;
       const x = roadX(z) - 3.2;                                        // the other side of the road
       w.mesh.position.set(x, api.terrain(x, z), z);
-      w.mesh.rotation.y = 0;
-      const a = w.mesh.userData.storyActor; if (a) { api.posePerson(w.mesh, { dt, stride: 0.8, expression: 'calm' }); a.head.rotation.y = -0.5; }   // looking away as he passes
+      w.mesh.rotation.y = ROAD.live?Math.PI:0;
+      const a = w.mesh.userData.storyActor; if (a) { api.posePerson(w.mesh, { dt, stride: 0.8, expression: 'calm' }); a.head.rotation.y = ROAD.live&&w===ROAD.walkers[1]&&Math.abs(z-ROAD.MAN[1])<2?-.83:.5; }   // looking away as he passes
     });
     // cared for: he is set on the donkey
     if (!ROAD.cared && api.taskDone('care')) {
@@ -430,6 +438,11 @@ const LEVEL = {
     if (!ps.length) return null;
     if (ps.some((p) => p.holding && ROAD.supplies.indexOf(p.holding) >= 0)) return [ROAD.MAN[0], api.terrain(ROAD.MAN[0], ROAD.MAN[1]) + 1.5, ROAD.MAN[1]];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
+    if(ROAD.live&&!ROAD.began)return [2,11.5,59];
+    if(ROAD.live&&ROAD.rider.visible){
+      const a=ROAD.obstacles.find(o=>!o.open);
+      if(a)return [a.x,a.y+1.3,a.z];
+    }
     if(window.SQJourney&&!api.taskDone('care'))return [ROAD.MAN[0],api.terrain(...ROAD.MAN)+1.4,ROAD.MAN[1]];
     const s = ROAD.supplies.filter((it) => !it.delivered && !it.holder).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     if (s) return [s.x, s.y + 1, s.z];
@@ -457,3 +470,106 @@ const LEVEL = {
     }
   }
 };
+
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.liveOpening=true;LEVEL.approach=false;LEVEL.spawn=[4.3,65];
+  LEVEL.bounds.maxZ=69;
+  LEVEL.tasks.unshift({id:'ask',label:'Ask Jesus about your neighbor',icon:'📜',total:1});
+  LEVEL.tasks.splice(2,0,{id:'road',label:'Clear the way to the inn',icon:'🪵',total:2,lockedUntil:'care'});
+  LEVEL.startMessage='An expert in the law asked Jesus how to inherit eternal life. Go to Jesus.';
+}
+
+function roadQuestion(api){
+  const T=api.THREE,r=ROAD;
+  const teacher=api.storyPerson(0xfff6e3,0x9a4533,1.09,{beard:true,witness:'Jesus',register:false});
+  teacher.position.set(1.06,api.terrain(1.06,59),59);teacher.rotation.y=.85;api.add(teacher);
+  const scholar=api.storyPerson(0x6e3f5a,0xffdda8,1,{beard:true,register:false});
+  const book=new T.Group();book.position.set(0,.98,.52);book.rotation.x=-.35;scholar.userData.storyActor.rig.add(book);
+  const sheet=new T.Mesh(new T.BoxGeometry(.64,.51,.04),api.texMat(0xffdaa1,'weave'));book.add(sheet);
+  for(const d of [-1,1]){
+    const roll=new T.Mesh(new T.CylinderGeometry(.084,.084,.68,8),api.mat(0xefbd73));roll.position.x=d*.32;book.add(roll);
+  }
+  r.cast=api.storyCast([{name:'Teacher of the law',model:scholar}],{allowSwap:true,pose:()=>({grip:[[-.32,.91,.52],[.32,.91,.52]]})});
+  for(const d of [-1,1]){
+    const x=1.7+d*3.3;
+    api.box({x,z:59,w:1.3,d:4.4,h:.67,color:0xe2be8b,tex:'stone',house:false});
+    for(const z of [57.6,60.4]){
+      const m=api.storyPerson(d>0?0x407773:0x92704e,0xe8d6b1,.85,{beard:z>58,register:false});
+      m.position.set(x,api.terrain(x,59)+.68,z);m.rotation.y=-d*Math.PI/2;api.add(m);
+    }
+  }
+  api.interact({x:2,z:59,r:2.78,priority:31,label:'Ask who your neighbor is',
+    use(p){
+      this.remove();r.began=true;r.lead=p;api.task('ask');
+      api.story([{title:'Who is my neighbor?',text:'The expert answered that we must love God with all our heart, soul, strength and mind, and love our neighbor as ourselves. But who was his neighbor?',retelling:'Luke 10:25–29'},
+        {title:'A parable',text:'Jesus told of a man going down from Jerusalem to Jericho. Robbers stripped him, beat him and left him half dead.',retelling:'Luke 10:30'}],()=>{
+          LEVEL.hideCheckpoint=false;LEVEL._walkRoad(api);
+          api.toast('Play the Samaritan. The cliff paths and blocked road are for our game.',3800);
+        });
+    }});
+  api.camZone({minX:-6,maxX:10,minZ:56,maxZ:69,height:6.9,back:10.2,yaw:.24,pull:.44,focus:[1.9,11,59.2]});
+  // A folded mantle and broken pottery lead down the ravine. The stone
+  // ridge above them crosses the road, with room for a slower path below.
+  const path=[[.5,54],[-3,50],[-5.27,46],[-3.35,42],[-6,37.6]];
+  r.ridge=path.map(([x,z],j)=>{
+    const h=[.96,1.57,2.25,1.78,1.22][j],y=api.terrain(x,z)+h;
+    const b=api.rockBox({x,z,w:3.36,d:3.1,y:y-h-.3,h:h+.3,color:0xba8b63});
+    const lamp=new T.Mesh(new T.OctahedronGeometry(.27),new T.MeshBasicMaterial({color:0xffd176}));lamp.position.set(x,y+.96,z);api.add(lamp);
+    return {x,z,y,b,lamp};
+  });
+  for(const [z,d] of [[32,-1],[19,1],[9,-1]]){
+    const x=roadX(z)+2.33*d;
+    for(let j=-1;j<=1;j++){
+      const jar=new T.Mesh(new T.CylinderGeometry(.16,.23,.25,7,1,true,1.1*j,2.75),api.texMat(0xa45330,'clay'));
+      jar.rotation.set(.53+j,j*.83,.5*j);jar.position.set(x+j*.36,api.terrain(x,z)+.16,z+j*.25);api.add(jar);
+    }
+  }
+  const cloak=new T.Mesh(new T.BoxGeometry(1.26,.068,1.56),api.texMat(0x864c47,'cloth'));
+  cloak.position.set(roadX(9)-1.08,api.terrain(roadX(9)-1,9)+.08,9);cloak.rotation.y=.59;api.add(cloak);
+  // An easy lever by the timber, or jump on the counterweight. The donkey
+  // waits on level ground until a path is clear and can never walk through it.
+  r.obstacles=[[-12,1],[-23,-1]].map(([z,side])=>{
+    const center=roadX(z),x=center+side*2.34,y=api.terrain(x,z);
+    const bar=api.box({x:center-side*.63,z,w:4.35,d:1.1,y:roadBase(z)-.31,h:1.48,tex:'wood',color:0xaf7342,house:false});
+    for(let i=-1;i<=1;i++){
+      const log=new T.Mesh(new T.CylinderGeometry(.29,.32,4.65,9),api.texMat(0x845d3b,'bark'));log.rotation.z=Math.PI/2;
+      log.position.set(0,.44+i*.24,.38*i);bar.mesh.add(log);
+    }
+    const pad=api.box({x,z:z+.34,w:2.35,d:2.24,h:1.1,y:y-.18,tex:'wood',color:0x2f9384,house:false});
+    const a={x,y,z:z+.34,bar,pad,open:false};
+    a.go=p=>{
+      if(a.open||!r.rider.visible)return;
+      a.open=true;a.bar.show(false);a.pad.show(false);a.inter.remove();
+      api.task('road');api.puff(center,y+1,z,0xc99a62,12);api.sfx('build');
+      if(r.waiting===a){r.waiting=null;r.donkey.state='follow';r.donkey.leader=p;}
+      api.toast(api.taskDone('road')?'The road to the inn is clear.':'One more pile of timber around the bend!',1900);
+    };
+    a.inter=api.interact({x,z:a.z,r:3.62,vRange:1.65,priority:19,label:'Lever the timber aside',
+      available:()=>r.rider.visible&&!a.open,use:a.go});
+    return a;
+  });
+  r.journey=dt=>{
+    if(!r.began){api.posePerson(teacher,{dt,talking:true});return;}
+    const team=api.activePlayers();
+    for(const a of r.ridge){
+      if(!a.lamp.visible||!team.some(p=>p.onGround&&Math.abs(p.pos.y-a.y)<.3&&Math.hypot(p.pos.x-a.x,p.pos.z-a.z)<1.84))continue;
+      a.lamp.visible=false;api.bell(3);
+      if(r.ridge.every(b=>!b.lamp.visible))api.teamDiscovery('jericho-ridge','Cliff path');
+    }
+    const f=r.donkey;
+    if(r.rider.visible&&!r.arrived){
+      for(const a of r.obstacles){
+        if(a.open)continue;
+        const p=team.find(p=>p.onGround&&p.standingOn===a.pad.platform);
+        if(p)a.go(p);
+      }
+      const next=r.obstacles.find(a=>!a.open);
+      if(next&&f.pos.z<=next.z+2.27&&!r.waiting){
+        r.waiting=next;f.state='parked';f.pos.set(roadX(next.z+2.33),roadBase(next.z+2.33),next.z+2.33);
+        f.mesh.position.copy(f.pos);
+      }
+    }
+    if(r.atInn&&!r.paid)api.daybreak(Math.min(1,(api.time-r.atInn)*.56));
+  };
+}

@@ -129,7 +129,7 @@ const LEVEL = {
     VOICE.live=!!window.SQJourney&&!LEVEL.excursion;
     const eli=api.storyPerson(0x886248,0xb29570,1,{age:'elder',beard:true,register:!VOICE.live});
     const mantle=new T.Mesh(new T.CylinderGeometry(.34,.5,.72,20,1,true,.65,Math.PI*2-1.3),api.texMat(0x68675d,'cloth',{side:T.DoubleSide}));mantle.position.set(0,.78,-.03);eli.userData.storyActor.body.add(mantle);VOICE.mantle=mantle;
-    if(VOICE.live){VOICE.prophet=eli;horebJourney(api);}
+    if(VOICE.live){VOICE.prophet=eli;horebJourney(api);flightToBeersheba(api);}
     else VOICE.elijah = api.follower({ x: 0, z: 30, kind:'Elijah',noSquash:true,mesh:eli,
       deliverTo: { x: VOICE.TREE[0], z: VOICE.TREE[1], r: 2.6 },
       parkAt: [VOICE.TREE[0] + 0.8, api.terrain(0, 6), VOICE.TREE[1] - 0.6],
@@ -245,6 +245,7 @@ const LEVEL = {
 
   onPlay(api){
     if(!VOICE.live)return;
+    api.narrate('Jezebel sent a messenger. She threatened to kill Elijah by the next day. He fled for his life.','1 Kings 19:1–3');
     VOICE.cast=api.storyCast([{name:'Elijah',model:VOICE.prophet}],{
       allowSwap:true,assign(i,party){
         if(!party.includes(VOICE.lead))VOICE.lead=party[0];
@@ -255,6 +256,7 @@ const LEVEL = {
   fieldEvent(api,when,done){
     if(!VOICE.live||when!=='tree')return false;
     VOICE.meals=done;VOICE.provisions.visible=true;
+    VOICE.flight.angel.visible=true;VOICE.flight.touched=api.time;
     api.narrate('Elijah was afraid and asked to die. He fell asleep. An angel touched him and told him to get up and eat.','1 Kings 19:3–6');
     return true;
   },
@@ -265,6 +267,7 @@ const LEVEL = {
   },
   playHint(){
     if(!VOICE.cast)return '';
+    if(VOICE.flight&&!VOICE.flight.left&&!VOICE.meals)return 'Escape through a gap or take the high road. Meet the servant at the well.';
     if(VOICE.heard)return 'Go right around the cave. Find Elisha beside the oxen.';
     if(VOICE.meals&&!VOICE.climbing)return 'Eat and drink twice near the tree. Use Action.';
     if(!VOICE.climbing)return 'Dodge the riders. Use Action by the tree.';
@@ -283,6 +286,7 @@ const LEVEL = {
 
   update(api, dt) {
     if(!VOICE.live)voiceAct(api,dt);
+    else VOICE.flight.tick(dt);
     const ps = api.activePlayers();
     // messengers ride back and forth
     VOICE.riders.forEach((r) => {
@@ -338,6 +342,7 @@ const LEVEL = {
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 1.5, held.deliverTo.z];
     if(VOICE.live&&VOICE.heard)return ps[0].pos.z> -40?[7,11,-39]:[3,11,-54];
+    if(VOICE.live&&!VOICE.flight.left&&!VOICE.meals)return [0,1,43];
     if(VOICE.live&&!VOICE.climbing)return VOICE.meals?[3,1,6]:[0,1.5,8];
     const e = VOICE.elijah;
     if (!api.taskDone('tree')) return e.state === 'follow' ? [VOICE.TREE[0], 1.5, VOICE.TREE[1]] : [e.pos.x, e.pos.y + 2, e.pos.z];
@@ -375,6 +380,7 @@ const LEVEL = {
 // Time and distance are compressed between Horeb and the plowed field.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   VOICE.journey=true;
+  LEVEL.approach=false;LEVEL.spawn=[0,72];LEVEL.bounds.maxZ=77;
   LEVEL.tasks[0].label='Rest under the tree';
   LEVEL.tasks[1].label='Eat and drink twice';
   LEVEL.startMessage='Jezebel threatened to kill Elijah. Run to the tree and rest.';
@@ -394,11 +400,12 @@ function horebJourney(api){
     available:()=>!!r.meals&&!r.climbing,use(){
       api.task('food');
       if(!api.taskDone('food')){
+        VOICE.flight.touched=api.time;
         this.label='Eat and drink a second time';
         api.narrate('He ate and drank and lay down. The angel of the LORD touched him a second time. The journey was too much for him.','1 Kings 19:6–7');
         return;
       }
-      this.remove();food.visible=false;r.meals();
+      this.remove();food.visible=false;r.flight.angel.visible=false;r.meals();
       api.narrate('Strengthened by that food, Elijah traveled forty days and forty nights to Horeb.','1 Kings 19:8');
     }});
   for(const [x,z] of [[-1,-9],[3,-14],[-1,-19],[1,-23]]){
@@ -422,7 +429,120 @@ function horebJourney(api){
   api.interact({x:3,z:-54,y:10,r:2.5,priority:22,label:'Cast Elijah’s mantle over Elisha',
     available:()=>r.heard&&!!r.cast,use(){
       this.remove();elisha.userData.storyActor.body.add(r.mantle);
-      api.narrate('Elisha was plowing with the last of twelve pairs of oxen. Elijah cast his mantle over him. Elisha left the oxen, followed Elijah and served him.','1 Kings 19:19–21');
+      r.flight.called=elisha;
+      api.narrate('Elisha was plowing with the last of twelve pairs of oxen. Elijah cast his mantle over him. Elisha later slaughtered the oxen, fed the people and went with Elijah to serve him.','1 Kings 19:19–21');
       r.cast.end();r.cast=null;api.task('mantle');
     }});
+}
+
+
+// A compressed flight from Jezebel to Beersheba (1 Kings 19:1–4).
+// The two city routes, ribbons and riders are parts of the game.
+function flightToBeersheba(api){
+  const T=api.THREE,v=VOICE;
+  const person=(name,x,z,robe,scarf)=>{
+    const actor=api.storyPerson(robe,scarf,1,{beard:true,register:false});
+    actor.name=name;actor.position.set(x,api.terrain(x,z),z);api.add(actor);return actor;
+  };
+  const messenger=person('Jezebel’s messenger',2.5,68,0x762728,0x302e42);
+  const servant=person('Elijah’s servant',-1.8,69,0x3f6c70,0xe6d097);
+  const angel=person('Messenger under the tree',1.91,6.68,0xfff7d6,0xefcd7f);
+  angel.visible=false;angel.rotation.y=-.98;
+  const s=v.flight={angel,servant,route:[],left:false,marks:0};
+  const high=[[-3,66,1.1],[-5,61,2.05],[-3.5,56.1,2.8],[0,51.4,2.1],[2.9,47.4,1.05]];
+  // Two gatehouses have walkable openings offset in opposite directions.
+  for(const [i,[z,hole]] of [[61,3.5],[51.4,-5.4]].entries()){
+    for(const [l,r] of [[-19,hole-2.55],[hole+2.55,19]]){
+      // Break the wall where the raised road passes through it.
+      const roof=high[1+2*i][0];
+      for(const [lo,hi] of [[l,Math.min(r,roof-2)],[Math.max(l,roof+2),r]]){
+        if(hi-lo<.1)continue;
+        // Split long walls into short sections so one child behind the
+        // parapet fades only that section, including on the west path.
+        const count=Math.ceil((hi-lo)/4.6),w=(hi-lo)/count;
+        for(let k=0;k<count;k++){
+          const wall=api.rockBox({x:lo+(k+.5)*w,z,w,d:2.3,h:4.3,color:i?0xc19361:0xbb8555});
+          api.fadeScenery(wall.mesh,Math.hypot(w/2,2.16));
+        }
+      }
+    }
+    for(const side of [-1,1]){
+      const x=hole+side*3.6;
+      const tower=api.box({x,z,w:2,d:3.4,h:5.3,house:false,color:0xc39967,tex:'stone'});api.fadeScenery(tower.mesh,2.8);
+      const flag=new T.Mesh(new T.BoxGeometry(1.1,2.8,.09),api.texMat(i?0x287472:0x873a29,'cloth'));
+      flag.position.set(x,3.56,z+1.76);api.add(flag);api.fadeScenery(flag,2);
+    }
+  }
+  for(const [i,[x,z,h]] of high.entries()){
+    const ledge=api.rockBox({x,z,w:4,d:3.3,h,color:0xd5af75});
+    const runner=new T.Mesh(new T.BoxGeometry(2.85,.048,3.2),api.texMat(0x397e80,'cloth'));
+    runner.position.set(x,ledge.platform.top+.026,z);api.add(runner);
+    const strip=new T.Mesh(new T.BoxGeometry(2.85,.026,.17),api.mat(0xffde8a));
+    strip.position.set(x,ledge.platform.top+.058,z+1.13);api.add(strip);
+    s.route.push({i,ledge,strip});
+    api.leaves([[x,z,ledge.platform.top+1]]);
+  }
+  for(const [x,z] of [[3.5,64],[3.5,59],[0,58.6],[-7,58.6],[-7,54.1],[-5.4,49],[0,43]])api.leaves([[x,z,api.terrain(x,z)+1]]);
+  const well=new T.Mesh(new T.CylinderGeometry(1.22,1.37,1.07,16,1,true),api.texMat(0x996b3d,'stone',{side:T.DoubleSide}));
+  well.position.set(-2.6,.52,42);api.add(well);
+  const lip=new T.Mesh(new T.TorusGeometry(1.22,.13,6,16),api.texMat(0xd2b48c,'stone'));
+  lip.position.set(-2.6,1.08,42);lip.rotation.x=Math.PI/2;api.add(lip);
+  api.camZone({minX:-14,maxX:14,minZ:44,maxZ:74,height:13.6,back:11.5,yaw:.04,focus:[0,.4,55],pull:.05});
+  api.camZone({minX:-8,maxX:9,minZ:-57,maxZ:-46,height:6.5,back:9.2,yaw:.37,focus:[1,10.5,-53],pull:.23});
+  const wind=[];
+  for(let j=0;j<3;j++){
+    const g=new T.Group();
+    for(let i=0;i<4;i++){
+      const sliver=new T.Mesh(new T.BoxGeometry(1.6+.2*i,.048,.066),api.mat(0xdad9c9));
+      sliver.position.set(i*.54,i*.24,0);g.add(sliver);
+    }
+    api.add(g);wind.push(g);g.visible=false;
+  }
+  s.tick=dt=>{
+    const party=api.activePlayers();
+    if(!party.length)return;
+    const p=party.find(p=>p===v.lead)||party[0];
+    if(!s.left){
+      const z=Math.max(41.8,Math.min(69,p.pos.z+2));
+      const x=z>56?3.5:z>48?-5.4:-1;
+      const k=Math.min(1,dt*3.7);
+      servant.position.x+=(x-servant.position.x)*k;servant.position.z+=(z-servant.position.z)*k;
+      servant.position.y=api.terrain(servant.position.x,servant.position.z);
+      servant.rotation.y=Math.PI;
+      api.posePerson(servant,{dt,stride:p.pos.z>45?.88:.3,expression:'worry'});
+      if(p.pos.z<42.5){
+        s.left=true;messenger.visible=false;servant.rotation.y=.07;
+        api.narrate('Elijah left his servant in Beersheba. He went another day into the wilderness alone.','1 Kings 19:3–4');
+        api.refreshHUD();
+      }
+    }
+    for(const a of s.route){
+      if(a.mark||!party.some(q=>q.onGround&&q.standingOn===a.ledge.platform))continue;
+      a.mark=true;a.strip.material=api.mat(0x80ffbb);s.marks++;api.bell(a.i%3);
+      if(s.marks===5&&api.teamDiscovery('beersheba','The high road'))api.toast('Beersheba · All five rooftops!',1900);
+    }
+    if(angel.visible){
+      const h=Math.max(0,1-(api.time-s.touched)/1.45);
+      angel.rotation.y=Math.atan2(p.pos.x-angel.position.x,p.pos.z-angel.position.z);
+      api.posePerson(angel,{dt,talking:h>0,grip:h>0?[null,[.16,1,.65]]:null});
+    }
+    wind.forEach((g,i)=>{
+      g.visible=v.climbing&&!v.passed.wind&&v.gustT%5<2;
+      if(g.visible){
+        const z=-8-i*3.25,x=api.settings.gentle?-4:((api.time*11+i*4)%19)-10;
+        g.position.set(x,api.terrain(x,z)+1,z);
+      }
+    });
+    if(s.called){
+      const m=s.called,dx=p.pos.x-m.position.x,dz=p.pos.z-m.position.z,d=Math.hypot(dx,dz);
+      if(d<1.35&&p.pos.z< -52){
+        const x=p.pos.x-1.78,z=p.pos.z-.18;
+        m.position.set(x,api.terrain(x,z),z);m.rotation.y=1.24;
+      }else if(d>1.92&&p.pos.z< -52){
+        const f=Math.min(d-1.88,dt*4)/d;
+        m.position.x+=dx*f;m.position.z+=dz*f;m.position.y=api.terrain(m.position.x,m.position.z);
+        m.rotation.y=Math.atan2(dx,dz);api.posePerson(m,{dt,stride:.8});
+      }else api.posePerson(m,{dt,expression:'listen'});
+    }
+  };
 }

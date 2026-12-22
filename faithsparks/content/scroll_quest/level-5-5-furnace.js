@@ -110,10 +110,15 @@ const LEVEL = {
         use(){this.remove();F.answer();F.answer=null;}});
       api.interact({x:7,z:-10,r:3,priority:41,sceneAction:true,label:'Show the officials your clothes',
         available:()=>F.out&&!F.checked,use(){F.checked=true;this.remove();}});
+      F.beats=[];
       // The musicians' steps give a route over the moving guards.
       for(const [x,z,h] of [[-9,6,1],[-7,3,1.65],[-4,1,1.2],[-2,-2,1.4]]){
         api.rockBox({x,z,y:0,w:2.5,d:2.4,h,color:0xd99654});
         api.leaves([[x,z,h]]);
+        const pad=new T.Mesh(new T.RingGeometry(.68,.86,24),new T.MeshBasicMaterial({color:0xffe88f}));
+        pad.position.set(x,h+.065,z);pad.rotation.x=-Math.PI/2;api.add(pad);
+        F.beats.push({pad,x,z,h});
+
       }
     }
 
@@ -340,7 +345,7 @@ const LEVEL = {
     }
     for(const x of [-4.55,6.25]){
       block(x,.36,0,.24,.8,8,trim);
-      for(const z of [-3,3])block(x,1.2,z,.5,2.5,.54);
+      for(const z of [-3,3])if(x<0||z<0||!F.journey)block(x,1.2,z,.5,2.5,.54);
     }
     // A broad lit doorway at the right opens only after the king calls.
     for(const z of [-1.7,1.7])block(6,1.95,z,.57,3.9,.54,trim);
@@ -384,6 +389,34 @@ const LEVEL = {
     const ring=F.mark=new T.Mesh(new T.TorusGeometry(1,.095,8,40),new T.MeshBasicMaterial({color:0xffef9a}));
     ring.rotation.x=Math.PI/2;room.add(ring);
     F.path=[[-.25,25.2],[4.1,27.6],[7.6,26]];
+    if(F.journey){
+      // From the dropped bindings across the live flames, to the mouth.
+      // Only three went in. The fourth is present before the first input.
+      F.path=[[-.6,24.65],[5.95,27.65],[2.65,24.65],[7.62,26]];
+      ring.visible=false;
+      F.bonds=[];
+      for(const actor of F.three){
+        const pair=new T.Group();actor.add(pair);
+        for(const y of [.69,.81]){
+          const loop=new T.Mesh(new T.TorusGeometry(.52,.055,5,18,Math.PI*1.82),api.texMat(0x86532c,'wood'));
+          loop.rotation.x=Math.PI/2;loop.position.y=y;pair.add(loop);
+        }
+        pair.visible=false;F.bonds.push(pair);
+      }
+      F.coals=[];
+      for(let j=0;j<3;j++)for(let i=0;i<5;i++){
+        const tip=new T.Mesh(geo,mats[(i+j)%3]);room.add(tip);
+        tip.position.set(-2.88+j*3.17,0,-1.04+i*.83);
+        F.coals.push(tip);
+      }
+      // Warm light follows the figure across the furnace.
+      api.addGlow(F.fourth,0xffdd6e,3.1,.72);
+      F.fourth.material.color.setHex(0xffefbd);
+      F.fourth.scale.set(1.36,1.38,1.36);
+      F.lead=new T.Vector2(2.4,25.5);
+      F.kingWalk=0;
+      block(6.9,.06,0,1.5,.16,3.36,trim);
+    }
     F.view=api.camZone({minX:-5,maxX:8.8,minZ:22,maxZ:30,height:8,back:13,yaw:0,focus:[2.4,1,26],pull:0});
     F.witness=api.storyPerson(0x7043ab,0xf4cb56,1,{register:false});F.witness.visible=false;api.add(F.witness);
     api.interact({x:-3.6,z:24,y:0,r:1.55,priority:40,sceneAction:true,label:'Tell the king what you see',
@@ -402,7 +435,7 @@ const LEVEL = {
         return F.inside?[Math.max(-1.5,Math.min(7.7,x)),Math.min(28.7,p.pos.z+1.2)]:[x,p.pos.z+1.15];
       }
     });
-    F.hint='Stay standing in the circle. The crowd is bowing to the image.';
+    F.hint=F.journey?'Stay upright before the image. Bonus: jump across all four musical steps.':'Stay standing in the circle. The crowd is bowing to the image.';
     F.standZone.show(true);api.refreshHUD();
   },
   _enter(api){
@@ -410,16 +443,20 @@ const LEVEL = {
     if(!api.enterSection({minX:-4.55,maxX:8.05,minZ:23.85,maxZ:28.85},[2.4,.12,28],'Inside the furnace')){
       F.pending=true;return;
     }
-    F.pending=false;F.inside=true;F.inFire.visible=true;F.inFireT=api.time;F.point=0;
+    F.pending=false;F.inside=true;F.inFire.visible=true;F.inFireT=api.time;F.point=0;LEVEL.hideCheckpoint=true;
     F.hidden=[];
     for(const j of SQ.state.jars)if(j.x>-5&&j.x<9&&j.z>21&&j.z<31){
       j.inBackstage=true;
       for(const mesh of [j.mesh,j.blob])if(mesh?.visible){mesh.visible=false;F.hidden.push(mesh);}
     }
     F.view.pull=.94;F.view.height=7;F.view.back=12;
+    if(F.journey){
+      for(const pair of F.bonds)pair.visible=true;
+      F.view.height=6.65;F.view.back=11.03;
+    }
     F.crowd.forEach(m=>{m.rotation.x=0;m.position.y=0;});
-    F.hint='Walk to the golden circles. God has kept the friends safe.';
-    api.toast(api.players().length===4?'P4 · Walk the outside gallery and tell the king.':'The ropes are gone. Walk freely together!',3600);
+    F.hint=F.journey?'Walk through the fire with the fourth figure. The flames cannot hurt you.':'Walk to the golden circles. God has kept the friends safe.';
+    api.toast(api.players().length===4?'P4 · Walk the outside gallery and tell the king.':'Look at the ropes! The three friends are walking free.',3600);
     api.refreshHUD();LEVEL._walk(api);
   },
   _walk(api){
@@ -428,10 +465,10 @@ const LEVEL = {
       m.scale.y=1.4+.6*Math.sin(6*t+i)+.31*(i%5);
       m.position.y=m.scale.y*.5;m.rotation.z=Math.sin(i+4*t)*.15;
     });
-    F.fourth.position.set(.5+Math.sin(t*.86)*1.5,1.3,-1.7);
+    if(!F.journey)F.fourth.position.set(.5+Math.sin(t*.86)*1.5,1.3,-1.7);
     const clock=SQ.state.gentleMotion?0:t;
     F.fourth.material.opacity=.14+.055*Math.sin(3*clock);
-    F.fourth.rotation.y=1.04*Math.cos(clock*.86);
+    if(!F.journey)F.fourth.rotation.y=1.04*Math.cos(clock*.86);
     F.lightSteps.forEach((limb,i)=>limb.rotation.x=(i===0||i===3?1:-1)*.46*Math.sin(clock*4.3));
     const sparks=F.embers.geometry.attributes.position;
     for(let j=0;j<sparks.count;j++){
@@ -440,6 +477,7 @@ const LEVEL = {
     }
     sparks.needsUpdate=true;
     const [x,z]=F.path[F.point];F.mark.position.set(x-2.4,.17,z-26);
+    if(F.journey)LEVEL._firelight(api,t,clock,x,z);
     const group=api.players().filter(p=>!p.bubble?.crew);
     for(let i=0;i<group.length;i++){
       const p=group[i];
@@ -447,15 +485,29 @@ const LEVEL = {
       p.shadow.position.x=p.pos.x;
     }
     if(F.calling||!group.slice(0,3).some(p=>!p.bubble&&p.onGround&&Math.hypot(p.pos.x-x,p.pos.z-z)<1.22))return;
+    if(F.journey&&F.point===0){
+      api.task('walk');F.point++;F.hint='Cross the flames. Look for the king beyond the door.';
+      api.narrate('Nebuchadnezzar jumped up in amazement. Hadn’t they tied up three men and thrown them into the fire? His counselors said yes.','Daniel 3:24');
+      api.refreshHUD();return;
+    }
+    if(F.journey&&F.point===1){
+      F.point++;F.hint='Four walking free! Stay with the figure of light until the king calls.';
+      api.narrate('The king saw four men walking in the fire, loose and unharmed.','Daniel 3:25');
+      api.refreshHUD();return;
+    }
     if(F.point===0){
       api.task('walk');F.point++;api.sfx('page');F.hint='Three were thrown in. How many does the king see? Walk to the next circle.';api.refreshHUD();
-    }else if(F.point===1){
+    }else if(F.point===F.path.length-2){
       api.task('walk');F.calling=true;
       api.story([{art:'👑',title:'Come out!',text:'Shadrach, Meshach, and Abed-nego, ye servants of the most high God, come forth, and come hither.',ref:'Daniel 3:26'}],()=>{
-        F.point=2;F.calling=false;F.door.visible=true;F.hint='The king has called. Walk to the bright door on the right.';api.refreshHUD();
+        F.point=F.path.length-1;F.calling=false;F.door.visible=true;F.hint='The king has called. Walk to the bright door on the right.';api.refreshHUD();
       });
     }else if(api.enterSection(null,[7,.1,-5.2],'Outside the furnace')){
-      api.task('walk');F.inside=false;F.out=true;F.inFire.visible=false;F.view.pull=0;F.hint='';
+      api.task('walk');F.inside=false;F.out=true;F.inFire.visible=false;F.view.pull=0;LEVEL.hideCheckpoint=false;F.hint='';
+      if(F.journey){
+        for(const pair of F.bonds)pair.visible=false;
+        F.king.position.set(8.6,0,-11.6);F.king.rotation.y=.35;
+      }
       F.hidden.forEach(m=>m.visible=true);
       for(const j of SQ.state.jars)delete j.inBackstage;
       if(window.SQJourney){
@@ -471,6 +523,43 @@ const LEVEL = {
       F.three.forEach((m,i)=>{m.visible=true;m.position.set(9.8,0,-9.4+i*1.4);m.rotation.y=-Math.PI/2;});
       F.hint='Daniel 3:27 · Their hair and coats did not burn. They did not even smell of smoke!';
       api.refreshHUD();api.toast('Back as travelers! Call the officials to see the three friends.',3400);
+    }
+  },
+
+  _firelight(api,t,clock,x,z){
+    const F=FURN;
+    // Bindings drop without any player condition, even if nobody moves.
+    const fall=Math.max(0,Math.min(1,(t-.32)/.84));
+    for(const pair of F.bonds){
+      if(fall===1&&pair.parent!==F.inFire){
+        F.inFire.attach(pair);
+        pair.position.y=-.55;pair.rotation.set(.04,Math.random()*3,.03);
+      }else if(fall<1){
+        pair.scale.setScalar(1+.24*fall);
+        pair.position.y=-.6*fall*fall;
+      }
+    }
+    for(const [i,m] of F.coals.entries()){
+      const k=.5+.5*Math.sin(i*.83+clock*3.33);
+      m.scale.set(.47,.63+1.02*k,.49);
+      m.rotation.z=.18*Math.sin(clock*4+i);
+      m.position.y=.5*m.scale.y;
+    }
+    const dt=Math.min(.08,Math.max(0,t-(F.clock||0)));F.clock=t;
+    if(F.point===F.path.length-1){x=5.5;z=24.4;}
+    const dx=x-F.lead.x,dz=z-F.lead.y,d=Math.hypot(dx,dz);
+    const k=Math.min(1,dt*4.25/(d||1));
+    F.lead.x+=dx*k;F.lead.y+=dz*k;
+    F.fourth.position.set(F.lead.x-2.4,1.12+.04*Math.sin(clock*3),F.lead.y-26-.51);
+    F.fourth.rotation.y=d>.14?Math.atan2(dx,dz):.25;
+    if(F.point>0){
+      F.kingWalk=Math.min(1,F.kingWalk+dt*.63);
+      const w=F.kingWalk;
+      F.king.position.set(10.27-.69*w,.13,24.4+3.93*w);
+      F.king.rotation.y=-1.55-.45*w;
+      api.posePerson(F.king,{dt,expression:'wonder',stride:w<1?.72:0,talking:F.point>1,
+        grip:w===1?[[.26,1.27,.49],[-.26,1.27,.49]]:null});
+      F.view.focus[0]=2.4+.63*w;F.view.back=11.03+.95*w;
     }
   },
 
@@ -497,6 +586,9 @@ const LEVEL = {
     ];
     const enter=()=>LEVEL._enter(api);
     if(FURN.journey){
+      // Let the family see the fourth figure before hearing the count.
+      pages[2]={title:'Seven times hotter! The fire killed the soldiers who threw them in.',
+        text:'The king ordered his strongest men to tie up the three friends. Still bound and fully dressed, the friends fell into the fire.',retelling:'Daniel 3:19–23'};
       FURN.answer=()=>api.story(pages,enter);
       FURN.hint='Go to the king in purple. Use Action to answer as the friends.';
       api.narrate('The three friends were accused. Furious, Nebuchadnezzar gave them one more chance to bow or face the furnace.','Daniel 3:8–15');
@@ -532,6 +624,19 @@ const LEVEL = {
     if (Math.random() < 0.15) api.puff(FURN.FURNACE[0] + 2, 5.2, FURN.FURNACE[1], 0x9ca3af, 3);
     if(FURN.waiting)LEVEL._takeParts(api);
     if(FURN.pending)LEVEL._enter(api);
+    if(FURN.journey&&FURN.bowed&&!api.taskDone('stand')){
+      const F=FURN;
+      for(const [i,b] of F.beats.entries()){
+        if(b.heard)continue;
+        if(!api.near(b.x,b.z,1.33).some(p=>p.onGround&&Math.abs(p.pos.y-b.h)<.26))continue;
+        b.heard=true;b.pad.material.color.setHex(0xb5ffeb);
+        api.bell([0,2,4,7][i]);api.puff(b.x,b.h+.25,b.z,0xffdd83,6);
+        if(F.beats.every(v=>v.heard)){
+          api.teamDiscovery('dura-music','Above the music');
+          api.bell(4,.14);api.bell(7,.32);
+        }
+      }
+    }
     if(FURN.inside)LEVEL._walk(api);
   },
 

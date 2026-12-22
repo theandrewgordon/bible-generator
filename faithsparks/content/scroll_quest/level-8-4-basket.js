@@ -122,14 +122,14 @@ const LEVEL = {
     const ananias = person(0x1e3a8a, 0xf5f5f4, 1, { age: 'elder', beard: true }); ananias.position.set(sx + 1.5, 0, sz - 1); ananias.visible = false; api.add(ananias); W.ananias = ananias;
 
     // --- Saul (blind at first) ---
-    const saul = person(0x7c2d12, 0xe7e5e4, 1, { beard: true });
+    const saul = (W.live?api.storyPerson:person)(0x7c2d12, 0xe7e5e4, 1, { beard: true });
     const band = new T.Mesh(new T.TorusGeometry(0.24, 0.05, 6, 16), api.mat(0x111827)); band.rotation.x = Math.PI / 2; band.position.set(0, 1.4, 0); saul.add(band); W.band = band;
     W.saul = api.follower({ x: 0, z: 27, kind: 'Saul', mesh: saul,
       deliverTo: { x: sx, z: sz, r: 2.4 },
       parkAt: [sx, 0, sz - 0.4],
       onDeliver(p) { api.task('lead'); api.servant(p, 6, 'for helping Saul!'); LEVEL._ananias(api); } });
     if(W.live)W.hand=api.interact({x:0,z:27,r:2.8,priority:16,label:'Take Saul by the hand',
-      available:()=>W.saul.state==='idle',
+      available:()=>!W.onRoad&&W.saul.state==='idle',
       use(p){
         W.saul.state='follow';W.saul.leader=p;
         api.toast('Guide Saul to Straight Street. Keep him close.',2800);
@@ -156,8 +156,8 @@ const LEVEL = {
         available:()=>!!W.help,
         use(){
           this.remove();
-          api.story([{title:'Brother Saul',text:'Ananias laid his hands on Saul. Jesus had sent him so Saul could see again and be filled with the Holy Spirit. Saul regained his sight and was baptized.',retelling:'Acts 9:17–18'},
-            {title:'The watched gates',text:'Saul preached that Jesus is the Son of God. Many days later his enemies watched the gates day and night to kill him. The disciples planned an escape.',retelling:'Acts 9:20–25'}],
+          api.story([{scene:'house',title:'Brother Saul',text:'Ananias laid his hands on Saul. Jesus had sent him so Saul could see again and be filled with the Holy Spirit. Saul regained his sight and was baptized.',retelling:'Acts 9:17–18'},
+            {scene:'gates',title:'The watched gates',text:'Saul preached that Jesus is the Son of God. Many days later his enemies watched the gates day and night to kill him. The disciples planned an escape.',retelling:'Acts 9:20–25'}],
             ()=>{
               const resume=W.help;W.help=null;W.cast.end();W.ananias.visible=true;
               resume();api.refreshHUD();
@@ -214,6 +214,7 @@ const LEVEL = {
   playHint(){
     const W=WALLBASKET;
     if(!W.live||!W.cast)return '';
+    if(W.onRoad)return 'Head for Damascus · Road or high pass';
     if(W.help)return 'Action by Saul · Welcome him as Brother Saul.';
     if(W.saul.state==='idle')return 'Action by Saul to lead him.';
     if(W.saul.state==='follow')return 'Lead Saul through the open gate.';
@@ -233,6 +234,7 @@ const LEVEL = {
       }
       W.band.visible = false;
       W.gate.show(true);
+      W.lookouts?.forEach(m=>m.visible=true);
       W.saul.state = 'parked';
       W.saul.pos.set(W.WALLX, W.TOP, W.WINDOW[1] + 1.6); W.saul.mesh.position.copy(W.saul.pos);
     };
@@ -241,7 +243,7 @@ const LEVEL = {
       W.cast.end();
       W.ananias.visible=false;
       W.cast=api.storyCast([{name:'Ananias',robe:0x1e3a8a,scarf:0xf5f5f4,look:{beard:true}}],{allowSwap:true});
-      api.narrate('Ananias had heard how Saul hurt believers. The Lord sent him to Saul anyway.','Acts 9:10–17');
+      api.narrate('For three days Saul could not see. He ate and drank nothing. Ananias feared him, but the Lord sent him to Saul.','Acts 9:9–17');
       api.refreshHUD();return;
     }
     if(api.storyPart("sight",resume))return;
@@ -256,8 +258,8 @@ const LEVEL = {
     const W = WALLBASKET;
     if(W.hand){W.hand.x=W.saul.pos.x;W.hand.z=W.saul.pos.z;}
     if (W.beam.material.opacity > 0) {
-      W.beam.material.opacity = Math.max(0, 0.25 - api.time * 0.01);
-      W.light.intensity = Math.max(0, 2.5 - api.time * 0.1);
+      W.beam.material.opacity = Math.max(0, 0.25 - (api.time-(W.since||0)) * .06);
+      W.light.intensity = Math.max(0, 2.5 - (api.time-(W.since||0)) * .6);
     }
     if (W.lowerT !== undefined) {
       const k = Math.min(1, (api.time - W.lowerT) / 4);
@@ -306,8 +308,100 @@ const LEVEL = {
   }
 };
 
-// Continue directly from the vision to the companions taking Saul by hand.
+// Play the journey, never the arrests. Jesus stops Saul regardless of
+// which path the family took. The stones are part of our game.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const W=WALLBASKET,build=LEVEL.build,play=LEVEL.onPlay,update=LEVEL.update,aim=LEVEL.objective;
   LEVEL.approach=false;
-  LEVEL.spawn=[1.3,28];
+  LEVEL.liveOpening=true;
+  LEVEL.startMessage='Play Saul on the road to Damascus.';
+  LEVEL.bounds.maxZ=77;
+  LEVEL.tasks[0].lockedUntil='road';
+  LEVEL.tasks.unshift({id:'road',icon:'☀️',label:'Take the road to Damascus',total:1});
+  LEVEL.build=api=>{
+    build(api);
+    W.onRoad=true;W.light.visible=W.beam.visible=W.saul.mesh.visible=false;
+    W.saul.state='parked';
+    W.pass=[[-4.25,64,.92],[-7,60,1.84],[-5.12,56.36,2.68],[-1.23,54.52,3.27],
+      [2.68,52.08,2.4],[5.35,48.48,3.11],[6.4,44.46,2.55],[4.5,40.4,1.45],[1.17,37,.8]];
+    for(const [i,b] of W.pass.entries()){
+      const [x,z,h]=b;
+      b.pad=api.box({x,z,y:0,w:2.94,d:2.8,h,tex:'stone',color:i<5?0xb47641:0xd4af75,house:false});
+      api.leaves([[x,z,h+.97]]);
+    }
+    for(const side of [-1,1])for(let i=0;i<5;i++){
+      api.rock(side*(11+i%2*2),66-i*6.6,.9+i%3*.22);
+      if(i%2)api.tree(side*14,69-i*6.6,1,0x879036);
+    }
+    api.leaves([[0,66],[1,62],[3,58],[6,56],[9,52],[10,47],[10,41],[7,36],[4,33],[0,30]]);
+    W.lookouts=[-1,1].map(side=>{
+      const m=api.storyPerson(0x70412b,0xad7d51,.98,{beard:true,register:false});
+      m.position.set(side*1.28,0,8.6);m.rotation.y=side*2.68;
+      m.visible=false;api.add(m);return m;
+    });
+    W.saul.guidePair=(x,z,side)=>{
+      const p=W.saul.leader;if(!p)return[x,z];
+      // Stay beside the hand of the volunteer, with room for two in the gate.
+      return [p.pos.x+Math.cos(p.facing)*side*1.54-Math.sin(p.facing)*.4,
+        p.pos.z-Math.sin(p.facing)*side*1.54-Math.cos(p.facing)*.4];
+    };
+  };
+  LEVEL.onPlay=api=>{
+    W.cast=api.storyCast(['Saul','Companion 1','Companion 2','Companion 3'].map((name,i)=>({
+      name,robe:[0x7c2d12,0x537249,0x395675,0x834729][i],scarf:0xe7e5e4
+    })),{allowSwap:true});
+    api.narrate('Saul asked the high priest for letters. He meant to arrest men and women who followed Jesus and take them back to Jerusalem.','Acts 9:1–2');
+  };
+  LEVEL.readingShot=(api,page)=>({
+    light:[.1,1.1,27,5.8,.27,-.28],house:[5.62,1,-10,5.35,.27,.32],gates:[0,1.42,9.14,4.44,.19,Math.PI]
+  })[page.scene];
+  LEVEL.storyScene=(api,page)=>{
+    if(page?.scene==='gates'){W.gate.show(true);W.lookouts.forEach(m=>m.visible=true);}
+  };
+  LEVEL.animateReading=(api,page,t)=>{
+    if(page.scene==='light'&&W.cast){
+      const m=W.cast.actors[0].mesh;
+      api.readingPose(m,{place:[0,27,.64],expression:'worry',headPitch:.28,lean:.28,grip:[[-.26,.74,.57],[.3,.7,.55]]});
+      m.position.y=-.39;
+    }
+    if(page.scene==='house'&&W.cast){
+      api.readingPose(W.cast.actors[0].mesh,{place:[4.92,-10,1.22],expression:'listen',talking:t<2,
+        grip:[[-.32,1.17,.67],[.32,1.17,.67]]});
+      api.readingPose(W.saul.mesh,{place:[6.15,-10,-1.18],headPitch:.24,expression:'listen'});
+    }
+    if(page.scene==='gates')for(const m of W.lookouts)api.readingPose(m,{expression:'worry'});
+  };
+  LEVEL.update=(api,dt)=>{
+    if(W.onRoad){
+      const team=api.activePlayers();
+      for(const b of W.pass)if(!b.hit&&team.some(p=>p.onGround&&p.standingOn===b.pad.platform)){
+        b.hit=true;api.puff(b[0],b[2],b[1],0xffda8c,4);
+        if(W.pass.every(v=>v.hit))api.teamDiscovery('pass','Damascus high pass');
+      }
+      if(!team.some(p=>p.pos.z<32.2))return;
+      if(!api.canEnterSection()){api.toast('Set things down to travel together.',1600);return;}
+      if(!api.enterSection(null,[0,.1,27],'The Damascus road'))return;
+      W.light.visible=W.beam.visible=true;
+      api.story([
+        {scene:'light',title:'A light from heaven',text:'As Saul neared Damascus, a light from heaven shone around him. He fell to the ground. Why was he persecuting Jesus?',retelling:'Acts 9:3–4'},
+        {scene:'light',title:'Who was speaking?',text:'And he said, Who art thou, Lord? And the Lord said, I am Jesus whom thou persecutest: it is hard for thee to kick against the pricks.',ref:'Acts 9:5'}
+      ],()=>{
+        W.onRoad=false;W.since=api.time;
+        W.cast.end();W.saul.state='idle';W.saul.waitForRider=true;W.saul.mesh.visible=true;
+        api.enterSection(null,[1.3,.1,28],'With Saul');
+        play(api);api.task('road');
+        api.narrate('Jesus told Saul to enter the city. Saul opened his eyes and could see nothing. His companions led him by the hand.','Acts 9:6–8');
+      });
+      return;
+    }
+    update(api,dt);
+    const lead=W.saul.leader;
+    if(W.saul.state==='follow'&&lead){
+      api.posePerson(W.saul.mesh,{dt,expression:'worry',stride:Math.min(1,Math.hypot(lead.vel.x,lead.vel.z)/6),
+        grip:[[-.41,.82,.28],[.61,1,.38]]});
+    }
+    if(W.gate.platform.on)for(const m of W.lookouts)api.posePerson(m,{dt,turn:Math.sin(api.time*.87)*.61,expression:'worry'});
+  };
+  LEVEL.objective=api=>W.onRoad?[0,1.6,30]:W.help?[6,1.4,-10]:aim(api);
+  LEVEL.spawn=[-1,70];
 }

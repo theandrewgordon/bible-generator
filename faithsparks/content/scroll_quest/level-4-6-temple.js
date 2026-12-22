@@ -256,7 +256,7 @@ const LEVEL = {
       const x = -12 + (i % 7) * 4, z = -1 - Math.floor(i / 7) * 2.6;
       const m = api.crowdPerson(i + 90, [0x7c2d12, 0x1e3a8a, 0x166534, 0xa16207, 0x6b21a8, 0x9f1239, 0x57534e][i % 7], 0xe7e5e4); m.position.set(x, 0, z); m.rotation.y = Math.PI; m.visible = false; api.add(m); TEMPLE.crowd.push(m);
     }
-    if(TEMPLE.live)templeSong(api);
+    if(TEMPLE.live){templeSong(api);templeWork(api,sc);}
     const cloud = new T.Group();
     for (let i = 0; i < 9; i++) { const c = new T.Mesh(new T.SphereGeometry(2 + (i % 3) * 0.6, 12, 10), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, fog: false })); c.position.set(Math.cos(i * 0.8) * 3.5, (i % 2) * 1, Math.sin(i * 0.8) * 6); cloud.add(c); }
     cloud.position.set(0,34,-20); cloud.visible = false; api.add(cloud); TEMPLE.cloud = cloud;
@@ -363,6 +363,7 @@ const LEVEL = {
       ], () => {
         TEMPLE.scaffold.forEach((b) => { if (b.show) b.show(false); else if (b.mesh) b.mesh.visible = false; });
         TEMPLE.lift.mesh.visible = false; TEMPLE.lift.platform.on = false;
+        TEMPLE.procession?.start();
         TEMPLE.gold.visible = true; TEMPLE.crowd.forEach((m) => { m.visible = true; });
         api.players().forEach((p, i) => { p.pos.set(-2 + i * 1.4, 0, 2); p.vel.set(0, 0, 0); p.lastSafe.copy(p.pos); });   // the scaffolds are gone: everyone is in the court
         TEMPLE.courtZone.show(true);
@@ -370,6 +371,7 @@ const LEVEL = {
         api.toast('🏛️ The house is finished! Climb the great steps; the people gather in the court.', 4000);
       });
     }
+    TEMPLE.procession?.update(dt);
     TEMPLE.song?.tick(dt);
     if (TEMPLE.cloudT >= 0) {
       const k = Math.min(1, (api.time - TEMPLE.cloudT) / 4);
@@ -425,7 +427,10 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
 function templeSong(api){
   const r=TEMPLE,T=api.THREE;
   const view=api.camZone({minX:-13,maxX:13,minZ:-12,maxZ:2,yaw:0,height:10,back:20,focus:[0,4,-10],pull:0});
-  let cast,age=0;
+  let cast,age=0,prayerAt=-1,prayer;
+  // 2 Chronicles 6:13. Leave a clear approach around the bronze platform.
+  const dais=api.box({x:2.6,z:.96,y:0,w:2.32,d:2.32,h:1.37,house:false,tex:'bronze',color:0x9a6436,hidden:true});
+  const prayerView=api.camZone({minX:-3.6,maxX:5,minZ:2.01,maxZ:6,yaw:0,height:10,back:16,pull:0,focus:[2.6,1.4,1]});
   const jumping=new Set();
   const pads=[[-6,-3.6,0x236795],[0,-3,0x8554a1],[6,-3.6,0x287653]].map(([x,z,color],i)=>{
     const pad=new T.Group();api.add(pad);pad.visible=false;pad.position.set(x,.06,z);
@@ -445,6 +450,7 @@ function templeSong(api){
   for(const i of [3,10])r.crowd[i].position.x=-2;
   const song=r.song={
     begin(){
+      r.procession?.inside();
       r.cloudT=api.time;r.cloud.visible=true;
       pads.forEach(a=>a.pad.visible=true);
       api.narrate('The priests came out. Trumpets and singers praised the LORD together. His glory filled the house.','2 Chronicles 5:11–14');
@@ -456,11 +462,26 @@ function templeSong(api){
     },
     tick(dt){
       if(r.cloudT<0)return;
+      if(prayer){
+        const a=prayer.userData.storyActor,t=api.time-prayerAt;
+        const u=api.settings.gentle?1:Math.min(1,t*2);
+        a.rig.position.y=-.31*u;
+        a.feet.forEach(f=>f.visible=u<.5);
+        api.posePerson(prayer,{dt,headPitch:-.19*u,grip:[[-.71,1.45,.22],[.71,1.45,.22]],expression:'listen',talking:t<3.5});
+        if(t>5){prayer.visible=false;prayer=null;}
+        for(const z of [view,prayerView]){
+          const k=api.settings.gentle?0:Math.min(1,t*1.4,Math.max(0,(5-t)/1.7));
+          z.height=10-5.2*k;z.back=16-7.5*k;z.yaw=-.49*k;
+          z.pull=.52*k;z.focus=[2.3,1.1,2.6];
+        }
+      }
       const players=api.activePlayers();
       for(const p of players)if(!p.onGround&&p.vel.y>2)jumping.add(p);
       age+=dt;
-      view.pull=api.settings.gentle?0:.57*Math.max(0,Math.min(1,age/2,(8-age)/2));
-      view.focus[1]=5;
+      if(!r.prayed){
+        view.pull=api.settings.gentle?0:.57*Math.max(0,Math.min(1,age/2,(8-age)/2));
+        view.focus[1]=5;
+      }
       for(const a of pads){
         if(a.played)continue;
         a.note.position.y=1+(api.settings.gentle?0:.16*Math.sin(age*4+a.i));
@@ -478,13 +499,79 @@ function templeSong(api){
         cast=api.storyCast(['Solomon','Elder','Singer','Trumpeter'].map((name,i)=>({
           name,robe:[0x762749,0x395182,0xf4edcf,0xe9debf][i],scarf:0xe9ba56,look:{beard:i<2}
         })),{allowSwap:true});
+        dais.show(true);
         api.toast('As Solomon, use Action before the people on the center aisle.',4000);
       }
     }
   };
-  api.interact({x:0,z:2,y:0,r:2.2,vRange:1,priority:23,label:'Hear Solomon’s prayer',
+  api.interact({x:0,z:2,y:0,r:2.2,vRange:1,priority:23,label:'Kneel in prayer as Solomon',
     available:()=>!!cast,use(){
-      r.prayed=true;cast.end();cast=null;api.task('song');
+      // Solomon remains visibly in prayer while the party leaves the court.
+      r.prayed=true;prayerAt=api.time;prayer=cast.actors[0].mesh;
+      cast.end();cast=null;prayer.visible=true;prayer.rotation.y=Math.PI;
+      prayer.position.set(2.6,1.37,.96);api.task('song');
       api.narrate('Solomon knelt before the people, spread his hands toward heaven and prayed. He asked God to hear and forgive.','2 Chronicles 6:12–21');
     }});
+}
+
+
+// A narrow high timber route connects the cedar yard to the first scaffold.
+// The ordinary stairs remain open. The Ark is carried by priests only.
+function templeWork(api,sc){
+  const t=TEMPLE,T=api.THREE,walk=[],stages=new Set();
+  for(const [x,z,h] of [[1.6,27.4,3.1],[-2.4,24.5,3.6],[-7.6,23,3.25]]){
+    const deck=sc({x,z,y:h-.33,h:.33,w:2.35,d:2.7,tex:'wood'});
+    for(const sd of [-1,1]){
+      const log=new T.Mesh(new T.CylinderGeometry(.12,.17,h,7),api.texMat(0x6f4931,'bark'));
+      log.position.set(x+sd*.83,h/2,z+.53*sd);api.add(log);t.scaffold.push({mesh:log,pole:true});
+      const stripe=new T.Mesh(new T.BoxGeometry(.15,.036,2.66),api.mat(0xe2b35e));
+      stripe.position.set(sd*.96,.165,0);deck.mesh.add(stripe);
+    }
+    api.leaves([[x,z,h+1]]);
+    walk.push(deck.platform);
+  }
+  const group=new T.Group();api.add(group);group.name='covenant-procession';group.visible=false;
+  const gold=api.texMat(0xe5ac40,'gold'),cedar=api.texMat(0x995127,'wood');
+  const part=(x,y,z,w,h,d,m)=>{
+    const box=new T.Mesh(new T.BoxGeometry(w,h,d),m);box.position.set(x,y,z);
+    group.add(box);return box;
+  };
+  part(0,1.23,0,.92,.72,1.55,gold);part(0,1.63,0,1.02,.12,1.67,gold);
+  const priests=[];
+  for(const sd of [-1,1]){
+    part(.55*sd,1.1,0,.085,.09,3.94,cedar);
+    for(const end of [-1,1]){
+      const man=api.storyPerson(0xe7e1cb,0xfff2ca,.94,{beard:true,register:false});
+      man.position.set(sd*.85,0,end*1.38);man.rotation.y=Math.PI;
+      priests.push(man);group.add(man);
+    }
+    part(.065*sd,1.8,sd*.55,.18,.25,.24,gold);
+    part(0,1.98,sd*.31,.87,.08,.52,gold).rotation.x=sd*.25;
+  }
+  const screen=part(0,0,0,4.12,4.86,.05,api.mat(0x37251e));
+  group.remove(screen);screen.position.set(0,5.48,-10.58);api.add(screen);screen.visible=false;
+  let age=-1;
+  const work=t.procession={walk,stages,group,
+    start(){group.visible=screen.visible=true;age=0;},
+    inside(){age=-2;group.visible=screen.visible=false;},
+    update(dt){
+      if(age===-2)return;
+      if(age<0){
+        for(const p of api.activePlayers()){
+          if(!p.onGround||!walk.includes(p.standingOn)||stages.has(p.standingOn))continue;
+          api.bell(stages.size);stages.add(p.standingOn);
+          if(stages.size===3&&api.teamDiscovery('cedar-run','High cedar run'))api.toast('High cedar run! · Field notes',2100);
+        }
+        return;
+      }
+      age+=dt;
+      if(age>3.15){work.inside();return;}
+      const k=age/3.15,z=-1.8-10.8*k;
+      group.position.set(0,Math.min(3,Math.max(0,(-z-4.6)*.57)),z);
+      for(const man of priests){
+        man.visible=z+man.position.z> -10.68;
+        api.posePerson(man,{dt,stride:.82,grip:[[-.37,1.06,.15],[.37,1.06,.15]],expression:'listen'});
+      }
+    }
+  };
 }

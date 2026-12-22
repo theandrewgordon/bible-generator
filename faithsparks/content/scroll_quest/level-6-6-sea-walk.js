@@ -135,16 +135,17 @@ const LEVEL = {
       WAVES.ties.push(Tt);
     };
     tie(0, 64, D, 'barrels');
-    api.box({ x: -2.4, z: 0.6, w: 2.6, d: 2.6, y: D, h: 1.0, color: 0x6b4f2a, tex: 'wood', house: false });   // the cargo hatch
+    WAVES.hatch=api.box({ x: -2.4, z: 0.6, w: 2.6, d: 2.6, y: D, h: 1.0, color: 0x6b4f2a, tex: 'wood', house: false });   // the cargo hatch
     api.box({ x: -0.6, z: 2.6, w: 1.4, d: 1.2, y: D, h: 0.5, color: 0x8b6b45, house: false });
     tie(0, 39.5, D + 1.1, 'sail');
     tie(0, -8.6, D, 'nets');
     // the shelter in the middle of the bow deck
-    const roof = new T.Mesh(new T.BoxGeometry(4, 0.15, 3), api.texMat(0xd6cfc0, 'cloth')); roof.position.set(WAVES.SHELTER[0] + 1.6, D + 2.4, WAVES.SHELTER[1] - 2.4); api.add(roof);
+    const roof = WAVES.canopy = new T.Mesh(new T.BoxGeometry(4, 0.15, 3), api.texMat(0xd6cfc0, 'cloth')); roof.position.set(WAVES.SHELTER[0] + 1.6, D + 2.4, WAVES.SHELTER[1] - 2.4); api.add(roof);
     WAVES.shelterZone = api.zone({ x: WAVES.SHELTER[0] + 1.6, z: WAVES.SHELTER[1] - 2.4, y: D, r: 1.6, time: 0.4, color: 0xfde68a, hidden: true,
       onDone(helpers) { api.task('shelter'); helpers.forEach((p) => api.servant(p, 2)); } });
     // the disciples aboard
-    [[-2.6, 20], [2.6, 16], [-2, -6], [2.6, -4]].forEach(([x, z], i) => { const m = api.crowdPerson(i + 150, [0x7c2d12, 0x166534, 0x1e3a8a, 0x57534e][i], 0xe7e5e4); m.position.set(x, D, z); api.add(m); });
+    WAVES.crew=[];
+    [[-2.6, 20], [2.6, 16], [-2, -6], [2.6, -4]].forEach(([x, z], i) => { const m = api.crowdPerson(i + 150, [0x7c2d12, 0x166534, 0x1e3a8a, 0x57534e][i], 0xe7e5e4); m.position.set(x, D, z); api.add(m);WAVES.crew.push(m); });
     // a far light on the waves (shown only in the finale)
     const L = new T.Mesh(new T.SphereGeometry(0.9, 14, 10), new T.MeshBasicMaterial({ color: 0xfffbe6, transparent: true, opacity: 0.85, fog: false }));
     L.position.set(-14, 0.8, -26); L.visible = false; api.add(L); WAVES.light = L;
@@ -184,7 +185,7 @@ const LEVEL = {
       if (WAVES.gustOn > 0) {
         WAVES.gustOn -= dt;
         api.activePlayers().forEach((p) => { const working = WAVES.ties.some((t) => !t.done && Math.hypot(p.pos.x - t.x, p.pos.z - t.z) < 1.8 && Math.abs(p.pos.y - t.top) < 0.6);
-          if (p.pos.y > WAVES.DECK - 0.3 && !working && !(WAVES.watch && p.pos.z < -5)) api.push(p, -2.4, 0, dt); });
+          if (p.pos.y > WAVES.DECK - 0.3 && !(WAVES.oars&&p.standingOn===WAVES.plank.platform) && !working && !(WAVES.watch && p.pos.z < -5)) api.push(p, -2.4, 0, dt); });
       }
       const warning = WAVES.gustT > 3.7 && WAVES.gustOn <= 0;
       WAVES.flag.material.color.setHex(warning ? 0xfbbf24 : 0x92c1d1);
@@ -238,17 +239,38 @@ const LEVEL = {
 // nor the rescue depends on a player input, timing window or score.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   const r=WAVES,update=LEVEL.update,objective=LEVEL.objective;
+  LEVEL.bibleConnection.text='Jesus walked on the sea and immediately caught Peter when he cried for help. Our deck, oars and cargo are for the game. The disciples worshipped Jesus as the Son of God.';
+  LEVEL.startMessage='Tie the loads. Jump on the blue oar benches or use Action beside them.';
+  LEVEL.tasks.splice(1,0,{id:'row',label:'Pull the three oars',icon:'🛶',total:3});
   LEVEL.tasks.push({id:'watch',icon:'🌊',label:'Look out from the bow',total:1,lockedUntil:'shelter'});
-  LEVEL.objective=api=>r.jesus&&!r.calm?null:r.watch&&!r.calm?[0,r.DECK+1,-8]:objective(api);
-  LEVEL.playHint=()=>r.watch&&!r.calm?(r.jesus?'Watch the sea beyond the bow.':'Action at the nets · Look out to sea'):'';
+  LEVEL.onPlay=api=>stormOars(api);
+  LEVEL.objective=api=>{
+    if(r.jesus&&!r.calm)return null;
+    if(r.watch&&!r.calm)return [0,r.DECK+1,-8];
+    const next=r.oars?.find(o=>!o.pulled);
+    if(next&&r.ties[1].done)return [next.x,r.DECK+1.8,next.z];
+    return objective(api);
+  };
+  LEVEL.playHint=()=>{
+    if(r.watch&&!r.calm)return r.jesus?'Look beyond the bow.':'Action at the nets · Look out to sea';
+    if(r.calm)return 'Jump onto the Bible in the middle of the deck.';
+    if(r.ties[1].done&&r.oars?.some(o=>!o.pulled))return 'Land on a blue bench or use Action to row.';
+    if(!r.ties[1].done)return 'Jump the cargo or weave through. Look out for spray!';
+    if(!r.ties[2].done)return 'Ride the moving plank or jump along the right side.';
+    return '';
+  };
+  // Center the finish away from the open hatch and the lookout.
+  Object.assign(LEVEL.finale,{beacon:[-.72,3.2,-4.26],inZone:p=>!!p.finishPage||Math.hypot(p.pos.x+.72,p.pos.z+4.26)<.85&&Math.abs(p.pos.y-r.DECK)<.3,
+    message:'Jump onto a Bible page in the middle of the deck.'});
   LEVEL.update=(api,dt)=>{
-    update(api,dt);
-    if(!api.taskDone('shelter')||r.calm)return;
+    update(api,dt);r.stroke?.(dt);
+    if(!api.taskDone('shelter')||!api.taskDone('row')||r.calm)return;
     if(!r.watch){
       r.watch=api.interact({x:0,y:r.DECK,z:-8,r:2.4,label:'Look out to sea',
-        can:p=>p.onGround||'Stand on deck.',
+        priority:39,can:p=>p.onGround&&api.canEnterSection()||'Stand on deck and put down anything you are carrying.',
         use(){
-          this.remove();
+          if(!api.enterSection(null,[0,r.DECK,-6.94],'At the bow'))return;
+          this.remove();r.canopy.visible=false;
           r.watchT=api.time;
           r.jesus=api.storyPerson(0xfffaf0,0xecd8bd,1.22,{beard:true,register:false});
           r.peter=api.storyPerson(0x2477a3,0xe8b754,1.12,{beard:true,register:false});
@@ -259,7 +281,7 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
       api.toast('Someone is out on the waves! Look from the nets.',3300);
     }
     if(!r.jesus)return;
-    const t=api.time-r.watchT;
+    const t=(api.time-r.watchT)*1.23;
     const part=(at,len)=>Math.min(1,Math.max(0,(t-at)/len));
     const approach=part(0,5),walk=part(7,3),sink=part(10,1)-part(11,1),board=part(13,3);
     const water=r.water.position.y+.09;
@@ -276,10 +298,15 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
     r.line??=0;
     if(t>=lines[r.line]?.[0])api.toast(lines[r.line++][1],2700);
     if(t<16)return;
-    r.calm=true;r.endT=api.time;r.view.pull=0;r.glow.intensity=0;
+    r.calm=true;r.endT=api.time;Object.assign(r.view,{pull:0,height:9.2,back:13});r.glow.intensity=0;
+    r.hatch.show(false);r.crew[3].position.set(3.53,r.DECK,-8.53);
+    r.crew[2].position.set(-3.53,r.DECK,-8.53);
+    r.view.focus=[0,r.DECK,-4.26];
+    for(const m of r.crew.slice(2))api.posePerson(m,{dt,headPitch:.56,expression:'wonder'});
+    r.cast.end();
     r.flag.rotation.y=0;r.flag.material.color.setHex(0x92c1d1);
     api.task('watch');api.sfx('win');
-    api.toast('They climbed aboard. The wind stopped!',3200);
+    api.toast('They climbed aboard. The wind stopped. The disciples worshipped Jesus!',3300);
   };
   LEVEL.finale.onUpdate=(api,t)=>{
     if(t>.4&&!r.told){
@@ -287,5 +314,80 @@ if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
       api.story([{title:'The Son of God',text:'And when they were come into the ship, the wind ceased. Then they that were in the ship came and worshipped him, saying, Of a truth thou art the Son of God.',ref:'Matthew 14:32–33'}],()=>{r.worship=api.time;});
     }
     return r.worship!==undefined&&api.time-r.worship>.8;
+  };
+}
+
+
+// Movement, a deck relay and a choice of crossings precede the rescue.
+// Peter and Jesus always complete their part of the story on their own.
+function stormOars(api){
+  const r=WAVES,D=r.DECK,T=api.THREE;
+  r.cast=api.storyCast([0x3981a4,0x9c6549,0x45765b,0x665593].map((robe,i)=>({
+    name:'Disciple '+(i+1),robe,scarf:[0xeee3c4,0xe8bb61,0xd7dccc,0xf7dbc6][i]
+  })),{allowSwap:true,pose:(i,p)=>({expression:r.jesus?'wonder':'listen',grip:p.pullingUntil>api.time?[[-.35,.93,.55],[.35,.91,.55]]:null})});
+  const beam=(parent,w,h,d,x,y,z,mat)=>{
+    const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m;
+  };
+  const oak=api.texMat(0x835533,'wood'),brass=api.mat(0xd6b555);
+  r.oars=[[-1.87,31],[1.87,26],[-1.87,21.4]].map(([x,z],i)=>{
+    const sign=Math.sign(x),seat=api.box({x,z,w:3.24,d:2.95,y:D,h:.81,color:0x298f9e,tex:'wood',house:false});
+    const g=new T.Group();g.position.set(sign*4,D+.89,z);g.rotation.z=-sign*.28;api.add(g);
+    beam(g,7.25,.15,.16,sign*1.72,0,0,oak);
+    beam(g,2.15,.38,.52,sign*5.41,0,0,oak);
+    beam(g,.38,.3,.3,-sign*1.84,0,0,brass);
+    const marker=new T.Mesh(new T.RingGeometry(.75,.93,20),new T.MeshBasicMaterial({color:0xffcc53,side:T.DoubleSide}));
+    marker.rotation.x=-Math.PI/2;marker.position.set(x,D+.85,z);api.add(marker);
+    const a={x,z,g,seat,sign};
+    a.pull=p=>{
+      if(a.pulled)return;
+      a.pulled=true;a.t=api.time;p.pullingUntil=api.time+.52;marker.visible=false;
+      a.use.remove();api.sfx('rope');api.task('row');
+      if(api.taskDone('row'))api.toast('The wind is against us! Cross to the nets at the bow.',2900);
+    };
+    a.use=api.interact({x,z,y:D+.41,r:3.32,vRange:.95,priority:32,label:'Pull the oar',can:p=>p.onGround||'Land first.',use:a.pull});
+    return a;
+  });
+  // A faster, higher line along the starboard edge of the gap.
+  r.high=[[5.61,12.1,1.14],[6.86,8.2,1.93],[5.64,4.56,1.12]].map(([x,z,h])=>{
+    const block=api.box({x,z,w:2.28,d:2.44,h:.32,y:D+h-.32,tex:'wood',color:0xba8757,house:false});
+    const light=new T.Mesh(new T.OctahedronGeometry(.28),new T.MeshBasicMaterial({color:0xffdd66}));light.position.set(x,D+h+1,z);api.add(light);
+    return {block,light};
+  });
+  // Whitecaps break across just one lane at a time. A missed jump only
+  // costs momentum, and a child can take the other side around them.
+  const foam=new T.MeshBasicMaterial({color:0xd1f6fc,transparent:true,opacity:.76});
+  r.spray=[[2.82,57],[-2.82,50],[0,35.6]].map(([x,z])=>{
+    const g=new T.Group();api.add(g);g.position.set(x,D+.15,z);
+    for(let j=-2;j<=2;j++){
+      const crest=new T.Mesh(new T.SphereGeometry(.47,7,5),foam);
+      crest.position.set(j*.51,j%2?.03:.19,.13*Math.sin(j));crest.scale.y=.79;g.add(crest);
+    }
+    return {g,x,z};
+  });
+  r.stroke=dt=>{
+    if(r.calm)return;
+    const team=api.activePlayers();
+    for(const a of r.oars){
+      if(!a.pulled){
+        const p=team.find(p=>p.onGround&&p.standingOn===a.seat.platform);
+        if(p)a.pull(p);
+      }
+      if(!a.pulled)continue;
+      const t=Math.min(1,(api.time-a.t)*1.33);
+      a.g.rotation.y=a.sign*(.24-.64*Math.sin(t*Math.PI));
+      a.g.rotation.z=-a.sign*(.26+.16*Math.sin(t*Math.PI));
+    }
+    for(const [j,w] of r.spray.entries()){
+      const h=.56+.43*Math.sin(2.85*api.time+j*2.1);
+      w.g.scale.y=h;w.g.visible=!r.watch;
+      if(!w.g.visible||h<.45)continue;
+      for(const p of team)if(p.onGround&&Math.abs(p.pos.x-w.x)<1.42&&Math.abs(p.pos.z-w.z)<.61)api.push(p,0,3.4,dt);
+    }
+    for(const a of r.high){
+      if(!a.light.visible)continue;
+      if(!team.some(p=>p.onGround&&p.standingOn===a.block.platform))continue;
+      a.light.visible=false;api.bell(4);
+      if(r.high.every(q=>!q.light.visible))api.teamDiscovery('bow-spray','Spray runners');
+    }
   };
 }

@@ -10,7 +10,7 @@ const MEAL = {
 };
 
 const LEVEL = {
-  id: '5-1', world: 'World 5-1', title: 'The Last Little Meal', town: true,
+  id: '5-1', world: 'World 5-1', title: 'The Last Little Meal', town: true, artDirection:{checkpointSigns:false},
   leafIcon: '🌾', leafColor: 0xe9bc65,
   spawn: [0, 66], bounds: { minX: -20, maxX: 20, minZ: -58, maxZ: 70 },
   teamPads: false,
@@ -158,7 +158,7 @@ const LEVEL = {
     const flour=new T.Mesh(new T.CircleGeometry(.44,18),api.mat(0xf2dfb6));flour.rotation.x=-Math.PI/2;flour.position.set(4.8,.91,-50);api.add(flour);
     const oil=new T.Mesh(new T.SphereGeometry(.33,12,10),api.texMat(0x9c5a31,'clay'));oil.scale.y=1.2;oil.position.set(5.7,.4,-50);api.add(oil);
     const bread=new T.Mesh(new T.CylinderGeometry(.35,.4,.15,16),api.texMat(0xe0b16e,'clay'));bread.position.set(0,.97,-48.8);api.add(bread);MEAL.bread=bread;bread.visible=!MEAL.live;
-    if(MEAL.live)zarephathHouse(api);
+    if(MEAL.live){zarephathHouse(api);zarephathWind(api);}
     MEAL.table=api.zone({x:0,z:-46.5,y:0,r:2.3,vRange:.8,time:2,hidden:true,action:'Help set the household table',
       onDone(helpers){this.show(false);api.task('table');helpers.forEach(p=>api.servant(p,3));}
     });
@@ -195,6 +195,7 @@ const LEVEL = {
     if(!MEAL.wellReady)return 'As the widow, find two sticks.';
     if(!MEAL.spoken)return 'Use Action at the gold circle near the well.';
     if(!MEAL.waterDrawn)return 'Work the crank beside the well.';
+    if(!MEAL.jug.delivered&&MEAL.dryRoad.warned)return MEAL.jug.holder?'Dodge or jump the rolling brush on the way home.':'Follow the arrow and pick up the pitcher.';
     return '';
   },
   fieldEvent(api,when){
@@ -208,7 +209,7 @@ const LEVEL = {
     MEAL.cast?.end();MEAL.cast=null;MEAL.bread.visible=true;api.refreshHUD();
   },
   update(api,dt) {
-    MEAL.homeWalk?.(dt);
+    MEAL.dryRoad?.tick(dt);MEAL.homeWalk?.(dt);
     if(api.taskDone('sticks')&&!MEAL.wellReady){MEAL.wellReady=true;
       if(MEAL.live){MEAL.ring.visible=true;api.refreshHUD();api.toast('Elijah asks for water. Answer him by the well.',3600);}
       else{MEAL.well.show(true);api.toast('Both sticks gathered. Use the well crank, then bring the water home.',3000);}}
@@ -275,38 +276,129 @@ function zarephathHouse(api){
   mother.position.set(-2.4,0,-49.3);api.add(mother);mother.visible=false;
   const child=api.storyPerson(0x417d91,0xe7e5d3,1,{age:'child',register:false});
   child.position.set(-1.5,3.59,-54);api.add(child);child.visible=false;
-  let progress=0;
+  // The boy stays in Elijah's arms. This is a story pose, never a droppable
+  // item. No button, timer or score determines whether the LORD gives life.
+  const face=child.userData.storyActor;
+  const cradle=new T.Group();cradle.name='zarephath-child';r.cradle=cradle;
+  const shawl=new T.Mesh(new T.SphereGeometry(.29,12,8),api.texMat(0x307186,'cloth'));
+  shawl.scale.set(.83,1.17,.81);shawl.position.set(0,.32,0);cradle.add(shawl);
+  r.son=child;r.mother=mother;
+  function carry(){
+    const arms=r.elijah.actors[0].mesh.userData.storyActor.body;
+    cradle.visible=true;arms.add(cradle);cradle.position.set(.33,.86,.5);cradle.rotation.set(0,0,1.4);
+    cradle.add(child);child.position.set(0,0,0);child.scale.setScalar(.96);
+    child.rotation.set(0,0,0);child.visible=true;
+    face.eyes.visible=face.smile.visible=!!r.alive;
+    face.head.rotation.x=r.alive?-.16:.08;
+    face.feet.forEach(f=>f.visible=false);
+  }
   r.homeWalk=dt=>{
-    if(!r.alive||r.reunited)return;
-    const lead=r.elijah.actors[0].player;
-    if(lead&&lead.pos.y<3&&lead.pos.z> -52)progress=Math.min(1,progress+dt/1.2);
-    if(!progress)return;
-    child.position.set(-1.5-2*progress,3.59*(1-Math.max(0,(progress-.5)*2)),-54+5*progress);
-    api.posePerson(child,{dt,stride:progress<1?.6:0});
+    if(!r.elijah)return;
+    api.posePerson(mother,{dt,expression:r.reunited?'calm':'worry',turn:-.31,
+      grip:r.reunited?[[-.44,.78,.31],[.44,.78,.31]]:null});
+    if(r.reunited){
+      api.posePerson(child,{dt,expression:'calm',headPitch:-.2});
+      return;
+    }
+    if(r.alive&&r.onBed){
+      const p=r.elijah.actors[0].player;
+      if(p&&Math.hypot(p.pos.x,p.pos.z+54)>1.32){r.onBed=false;carry();}
+    }
   };
+  api.camZone({minX:-5.5,maxX:9.2,minZ:-57,maxZ:-44,height:5.95,back:9.56,
+    yaw:.32,focus:[.4,.44,-48.2],pull:.08});
   r.houseTarget=()=>r.reunited?[-13,1,-41]:r.alive?[-2.4,1,-48]:r.elijah?[0,4.5,-54]:[4.8,1,-50];
-  r.houseHint=()=>r.reunited?'Jump to the Bible in the courtyard.':r.alive?'Go back to the widow.':r.elijah?'Climb the outside steps to Elijah’s room.':'Use Action beside the flour and oil.';
+  r.houseHint=()=>r.reunited?'Jump to the Bible in the courtyard.':r.alive?'Carry her son back to his mother.':r.elijah?'As Elijah, carry the boy up to the bed.':'Use Action beside the flour and oil.';
   api.interact({x:4.8,z:-50,r:2.2,y:0,vRange:.9,label:'Look in the flour barrel',
-    available:()=>r.upstairs&&!r.elijah,use(){
+    available:()=>r.upstairs&&!r.elijah,use(p){
       api.story([{title:'Later, her son died',text:'The widow’s son fell ill and died. His mother grieved. Elijah took the boy from her arms and carried him up to his room.',retelling:'1 Kings 17:17–19'}],()=>{
         mother.visible=true;
+        let lead=p;
         r.elijah=api.storyCast(['Elijah','Helper 1','Helper 2','Helper 3'].map((name,i)=>({
           name,robe:[0x79452c,0x436585,0x648451,0x986238][i],scarf:0xe7e5d3,look:{beard:i===0}
-        })),{allowSwap:true});
+        })),{allowSwap:true,
+          assign(i,party){
+            if(!party.includes(lead))lead=party[0];
+            return i?party.filter(q=>q!==lead)[i-1]:lead;
+          },
+          pose:i=>i||r.onBed?{expression:'listen'}:{expression:r.alive?'calm':'worry',headPitch:.21,grip:[[-.36,.89,.5],[.33,.84,.5]]}
+        });
+        carry();
         api.leaves([[7.5,-48,2.1],[7,-51,3.3],[6,-54,4.4]]);
-        api.toast('Follow Elijah upstairs. The helpers and stairs are for our game.',3500);
+        api.toast('Carry her son up the steps. Our game adds helpers and steps.',3500);
       });
     }});
-  api.interact({x:0,z:-54,y:3.4,r:2.1,vRange:.9,priority:20,label:'Hear what happened upstairs',
-    available:()=>!!r.elijah&&!r.alive,use(){
+  api.interact({x:0,z:-54,y:3.4,r:2.1,vRange:.9,priority:20,label:'Lay him on the bed',
+    available:()=>!!r.elijah&&!r.alive,
+    can:()=>api.near(0,-54,2.4).includes(r.elijah.actors[0].player)&&r.elijah.actors[0].player.pos.y>2.8||'Bring Elijah up the steps to the bed.',
+    use(){
+      r.onBed=true;api.add(cradle);cradle.position.set(-1.5,3.98,-53.48);cradle.rotation.set(-Math.PI/2,0,0);
       api.story([{title:'Elijah cried out',text:'Elijah laid the boy on his bed. He stretched himself over the child three times and begged the LORD to give him life again. The LORD heard him. The boy lived!',retelling:'1 Kings 17:19–22'}],()=>{
-        r.alive=true;child.visible=true;
+        r.alive=true;cradle.remove(child);api.add(child);cradle.visible=false;
+        child.position.set(-1.5,3.59,-54);child.rotation.set(0,.98,0);child.scale.setScalar(1.04);
+        face.eyes.visible=face.smile.visible=true;face.feet.forEach(f=>f.visible=true);
+        api.toast('Her son is alive! Bring him down to his mother.',3200);
       });
     }});
   api.interact({x:-2.4,z:-48,y:0,r:2.1,vRange:1,label:'Return to his mother',
-    available:()=>r.alive&&!r.reunited,use(){
-      r.reunited=true;r.elijah.end();child.position.set(-3.5,0,-49);
+    available:()=>r.alive&&!r.reunited,
+    can:()=>api.near(-2.4,-48,2.55).includes(r.elijah.actors[0].player)&&r.elijah.actors[0].player.pos.y<1.25||'Meet Elijah by the widow first.',
+    use(){
+      r.reunited=true;r.elijah.end();api.add(child);child.position.set(-4.46,0,-49.8);mother.position.set(-3.38,0,-50.12);child.rotation.set(0,1.8,0);
+      child.scale.setScalar(1.04);mother.rotation.y=-1.3;face.feet.forEach(f=>f.visible=true);
       api.narrate('Elijah brought her son downstairs alive. The widow knew that the word of the LORD in Elijah’s mouth was true.','1 Kings 17:23–24');
       api.task('household');
     }});
+}
+
+
+// Wind-blown brush is an optional game challenge on the way to Zarephath.
+// A friend can hop on it to scatter it. No spill makes the family start over.
+function zarephathWind(api){
+  const T=api.THREE,r=MEAL,trail=r.dryRoad={passed:0,spills:0,rows:[],warned:false};
+  const wood=api.mat(0x91602e),fiber=api.mat(0xc9974e),twig=new T.TorusGeometry(.67,.045,4,8);
+  for(const [i,z] of [5,-3,-21,-34].entries()){
+    const ball=new T.Group();
+    for(let j=0;j<9;j++){
+      const branch=new T.Mesh(twig,j%2?wood:fiber);
+      branch.rotation.set(j*.73,j*.54,j*.27);branch.scale.x=.69+.34*Math.cos(j*2.1);ball.add(branch);
+    }
+    ball.name='rolling-brush';api.add(ball);
+    const shade=new T.Mesh(new T.CircleGeometry(.8,12),new T.MeshBasicMaterial({color:0x654424,transparent:true,opacity:.29,depthWrite:false}));
+    shade.rotation.x=-Math.PI/2;api.add(shade);
+    trail.rows.push({ball,shade,i,z,t:0,passed:false,hit:false});
+  }
+  trail.tick=dt=>{
+    const p=r.jug.holder,players=api.activePlayers();
+    if(!trail.warned&&p&&p.pos.z<13){
+      trail.warned=true;api.toast('Jump or dodge the brush. Keep the pitcher steady!',3100);
+    }
+    for(const row of trail.rows){
+      if(row.passed)continue;
+      const {i,z,ball,shade}=row;
+      if(p&&p.pos.z<z+11)row.rolling=true;
+      if(row.rolling)row.t+=dt;
+      const x=(i%2?-1:1)*7*Math.cos(row.t*(i===1?1.67:1.33)+.31),y=api.terrain(x,z);
+      ball.position.set(x,y+.72,z);shade.position.set(x,y+.11,z);
+      if(!api.settings.gentle)ball.rotation.z=-x*1.5;
+      if(!row.hit&&row.rolling)for(const q of players){
+        if(Math.hypot(q.pos.x-x,q.pos.z-z)>1.09)continue;
+        const h=q.pos.y-y;
+        if(h>1.16||h<-.4)continue;
+        if(q.vel.y< -1&&!q.onGround){
+          ball.visible=shade.visible=false;row.hit=true;api.puff(x,y+.46,z,0xdca867,7);api.bell(i%3);break;
+        }
+        if(q===p&&q.onGround){
+          row.hit=true;trail.spills++;api.puff(x,y+1,z,0xa3d9e7,7);
+          api.toast('A splash! You still have enough. Keep going.',1500);break;
+        }
+      }
+      if(p&&p.pos.z<z-1.28){
+        row.passed=true;trail.passed++;
+        if(trail.passed===4&&!trail.spills){
+          api.teamDiscovery('steady-pitcher','Steady pitcher');api.toast('Steady pitcher · Not a drop spilled!',2300);
+        }
+      }
+    }
+  };
 }

@@ -111,7 +111,7 @@ const LEVEL = {
   /* ---------- build ---------- */
   playHint(){
     if(RAIN.lookout?.active)return RAIN.lookout.hint;
-    return RAIN.liftHint||RAIN.shelters?.hint||
+    return RAIN.bank?.hint||RAIN.liftHint||RAIN.shelters?.hint||
       (RAIN.chapter&&!RAIN.stones[0]?.delivered?'Follow the ridge down. Take one stone to the altar.':'');
   },
   teamContribution(p){
@@ -195,6 +195,7 @@ const LEVEL = {
       pile.push(s);
     }
     RAIN.chapter = !!window.SQJourney && !LEVEL.excursion;
+    RAIN.bank=null;
     if (RAIN.chapter) {
       RAIN.buildZone = api.zone({
         x: ax, z: az, r: 3.4, time: 1.8, hidden: true,
@@ -383,6 +384,10 @@ const LEVEL = {
     RAIN.gust = blow ? side * 2.2 : 0;   // 2.2 × 1.2 s ≈ 2.6 units: from the middle you stay on
     if(!RAIN.trailArt)rainbowTrailArt(api);
     const team=api.activePlayers();
+    if(RAIN.chapter&&team.some(p=>p.pos.z<0&&p.pos.z>-65)){
+      if(!RAIN.bank)RAIN.bank=dryBank(api);
+      RAIN.bank.tick(team,dt);
+    }
     const high=RAIN.crystals[5],lift=RAIN.lift;
     // Park the empty lift at the loading mark. The first rider starts a
     // short boarding window. Nobody has to hold a switch or wait upstairs.
@@ -493,6 +498,58 @@ const LEVEL = {
 
 // Optional ridge equipment. A traveler can raise each pair of cloth screens
 // once. They shelter only the marked stretch, for everyone who follows.
+// A little game on the way to the altar (Genesis 8:18–20).
+// The animals leave in their own time, and nobody has to chase or catch them.
+// The low route always works with a stone, even after a missed jump.
+function dryBank(api){
+  const T=api.THREE,bank={hit:0,hint:''},nodes=[[-6,-12],[-5,-16],[-2.8,-20],[-4,-24],[-1.9,-28],[0,-32]];
+  api.mud({x:-2.75,z:-22,w:13.7,d:17.6,groundOnly:true,oval:true});
+  const timber=api.texMat(0x946542,'wood'),bark=api.texMat(0x654630,'wood');
+  const tracks=nodes.slice(1,-1).map(([x,z],i)=>{
+    const top=api.terrain(x,z)+.91,b=api.box({x,z,w:3.5,d:2.38,y:top-.68,h:.68,house:false});
+    b.mesh.visible=false;
+    const raft=new T.Group();raft.position.set(x,top,z);
+    for(let j=-1;j<=1;j++){
+      const m=new T.Mesh(new T.CylinderGeometry(.39,.38,3.65+.24*Math.sin(i*3+j),9),j===0?bark:timber);
+      m.position.set(0,-.36,.78*j);m.rotation.z=Math.PI/2;raft.add(m);
+    }
+    for(const d of [-1,1]){
+      const m=new T.Mesh(new T.BoxGeometry(.16,.2,2.32),api.mat(0xf9d599));
+      m.position.set(1.28*d,-.025,0);raft.add(m);
+    }
+    api.scenery(raft);
+    const bud=api.animalMesh('rabbit');bud.scale.multiplyScalar(.86);
+    bud.position.set(x+.74*(i%2?1:-1),top+.08,z);bud.rotation.y=Math.PI;api.add(bud);
+    return {x,z,top,platform:b.platform,bud,side:i%2?1:-1};
+  });
+  bank.tick=(team,dt)=>{
+    let hint='';
+    const carrier=RAIN.stones[0]?.holder;
+    if(carrier&&carrier.pos.z>-32&&carrier.pos.z<-8)
+      hint=bank.hit===4?'Four dry landings!':'Jump across the logs · '+bank.hit+'/4';
+    if(hint!==bank.hint){bank.hint=hint;api.refreshHUD();}
+    for(const t of tracks){
+      if(!t.hit&&carrier){
+        const landed=team.find(p=>p.onGround&&!p.carriedBy&&p.standingOn===t.platform);
+        if(landed){
+          t.hit=true;bank.hit++;api.bell(bank.hit);api.puff(t.x,t.top+.18,t.z,0xffdd7f,6);
+          if(bank.hit===4){
+            api.teamDiscovery('dry-paws','Dry paws');api.servant(landed,3);api.toast('Dry paws! The rabbits are off into the grass.',1900);
+          }
+        }
+      }
+      const a=t.bud;
+      if(t.run===undefined&&team.some(p=>Math.hypot(p.pos.x-t.x,p.pos.z-t.z)<3.4))t.run=0;
+      if(t.run===undefined||t.run>=1)continue;
+      const u=t.run=Math.min(1,t.run+dt/1.38),s=t.side;
+      const x=t.x+s*(.74+4.4*u),z=t.z-3.1*u;
+      a.position.set(x,api.terrain(x,z)+.06+Math.max(0,1-3*u)*.96+Math.abs(Math.sin(u*Math.PI*3))*.91,z);
+      a.rotation.y=s*2.22;
+    }
+  };
+  return bank;
+}
+
 function ridgeShelters(api){
   const T=api.THREE,S=SQ.state;
   const kit=RAIN.shelters={bays:[],owners:[0,0,0,0],count:0,phase:'calm',hint:''};
@@ -776,7 +833,7 @@ function ridgeBanks(api){
 if(window.SQJourney&&!LEVEL.excursion){
   LEVEL.liveOpening=true;
   LEVEL.approach=false;
-  LEVEL.introStory=[{title:'The mountains of Ararat',text:'The ark came to rest. Noah opened the window to look out over the waters.',ref:'Genesis 8:4–6'}];
+  LEVEL.introStory=[{title:'The mountains of Ararat',text:'And it came to pass at the end of forty days, that Noah opened the window of the ark which he had made:',ref:'Genesis 8:6'}];
   LEVEL.bibleConnection.passage='Genesis 8:1–22; 9:8–17';
 }
 

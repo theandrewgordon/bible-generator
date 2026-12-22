@@ -27,11 +27,13 @@ const LEVEL = {
   id: '4-1',
   playHint(){
     const g=RUTH.gate;
+    if(RUTH.road&&!RUTH.road.arrived)return 'Travel to Bethlehem together. Climb the ridge or take the lower path.';
+    if(g&&RUTH.ephah?.delivered&&!g.promise)return RUTH.reply||'Turn left at Naomi’s house. Climb to Boaz beside the barley.';
     if(!g||!RUTH.ephah?.delivered||g.done)return RUTH.reply;
-    if(!g.cast)return RUTH.reply||'Go around either side of Naomi’s house. Meet Boaz behind it.';
+    if(!g.cast)return 'Meet Boaz behind the house before the elders gather.';
     return g.asked?'Cross the platform. Use Action to tell the witnesses.':'Jump up either stair. Speak to the closer relative.';
   },
-  bibleConnection: {"passage": "Ruth 2–4", "text": "Ruth gleaned to feed Naomi, and Boaz showed kindness and later acted as a redeemer. Their family line led to David and Jesus. Our field crossings and harvest bridge are imagined ways to explore that care."},
+  bibleConnection: {"passage": "Ruth 1–4", "text": "Ruth gleaned to feed Naomi, and Boaz showed kindness and later acted as a redeemer. Their family line led to David and Jesus. Our field crossings and harvest bridge are imagined ways to explore that care."},
   world: 'World 4-1',
   title: 'Ruth\'s Harvest',
   town: true,
@@ -185,7 +187,11 @@ const LEVEL = {
     api.ropeAnchor({from:[12,1.2,29],to:[6,api.terrain(6,30),30],arc:3.4,label:'Swing back to the field'});
     api.leaves([[12,31,2.2],[12,29,2.2],[11.3,28,2.2]]);
 
-    RUTH.dash=api.teamTrial({id:'harvest-dash',start:[-4,api.terrain(-4,31),31],stages:[[0,api.terrain(0,25),25,2.4],[0,api.terrain(0,17),17,2.4],[0,api.terrain(0,10),10,2.4]],seconds:24,label:'Try the optional harvest dash'});
+    // Keep the short sprint record in saved games under its original key.
+    const dash=RUTH.live?[[-6,26],[-3,22.5],[-3,17],[2,15],[-7,9],[0,2.8],[-2,-4,2],[6,-6,2],[-5,-12,2]]:[[0,25],[0,17],[0,10]];
+    RUTH.dash=api.teamTrial({id:RUTH.live?'harvest-slalom':'harvest-dash',start:[-4,api.terrain(-4,31),31],
+      stages:dash.map(([x,z,h])=>[x,h??api.terrain(x,z),z,2.4]),seconds:RUTH.live?19:24,
+      label:'Try the optional harvest dash'});
 
     // --- fragments ---
     // 2: a stone granary by the field (only the Scribe jumps that high)
@@ -257,6 +263,7 @@ const LEVEL = {
     };
     R.takePart=p=>{
       if(R.cast||api.taskDone('home'))return;
+      R.road?.finish();
       R.lead=p;
       R.ruth.userData.storyActor.body.rotation.x=0;
       R.cast=api.storyCast([{name:'Ruth',model:R.ruth},
@@ -280,7 +287,10 @@ const LEVEL = {
         R.boaz.userData.storyActor.talkUntil=api.time+4;
         R.say('Boaz invited Ruth to eat. She ate until she was full and kept some roasted grain for Naomi. · Ruth 2:14');
       }});
-    if(R.live)buildBethlehemGate(api);
+    if(R.live){
+      R.road=bethlehemRoad(api);
+      buildBethlehemGate(api);
+    }
     R.homecoming=()=>{
       R.cast?.end();R.cast=null;
       R.station=3;R.ruth.visible=true;
@@ -292,6 +302,7 @@ const LEVEL = {
     };
   },
 
+  onPlay(api){RUTH.road?.begin();},
   afterEpisode(api){
     // The same bowl travels home even if the party bypassed the canal meeting.
     const R=RUTH;
@@ -302,6 +313,8 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    RUTH.road?.tick(dt);
+    RUTH.gate?.tick(dt);
     if(api.time>RUTH.until)RUTH.reply='';
     if(api.time>=RUTH.answerAt){
       RUTH.answerAt=undefined;
@@ -425,7 +438,7 @@ const LEVEL = {
     });
     const R = RUTH.ruth; if (!R) return;
     const ps = api.activePlayers();
-    if(!RUTH.cast){
+    if(!RUTH.cast&&!RUTH.gate?.request){
       if (RUTH.station < 2 && ps.length && ps.every((p) => p.pos.z < RUTH.stations[RUTH.station][1] - 12)) RUTH.station++;   // well behind everyone (off screen): she goes on ahead
       if (RUTH.station < 3 && api.taskDone('glean') && ps.length && ps.every((p) => p.pos.z < -18)) RUTH.station = 3;     // home with Naomi
       const [sx, sz] = RUTH.stations[RUTH.station];
@@ -443,6 +456,7 @@ const LEVEL = {
   },
 
   objective(api) {
+    if(RUTH.road&&!RUTH.road.arrived)return RUTH.road.target();
     const ps = api.activePlayers();
     if (!ps.length) return null;
     if (!api.taskDone('glean')) {
@@ -483,11 +497,67 @@ const LEVEL = {
 // The sandal is the relative's public confirmation, never payment for Ruth.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   RUTH.live=true;
-  LEVEL.bounds.minZ=-61;
-  LEVEL.tasks.push({id:'gate',icon:'👡',label:'Boaz and the witnesses at the town gate',total:2,lockedUntil:'home'});
+  LEVEL.bounds.minZ=-61;LEVEL.bounds.maxZ=85;LEVEL.spawn=[0,81];LEVEL.approach=false;
+  LEVEL.introStory[0]={title:'The road from Moab',text:'Naomi’s husband and both sons had died. When she set out for Bethlehem, she told her daughters-in-law to go back to their families. Orpah kissed her goodbye. Ruth stayed.',retelling:'Ruth 1:3–14'};
+  LEVEL.startMessage='Go with Naomi. Extra travelers and the rocky trail are for our game.';
+  LEVEL.tasks.push({id:'promise',icon:'🌾',label:'Ruth’s request at the threshing floor',total:1,lockedUntil:'home'});
+  LEVEL.tasks.push({id:'gate',icon:'👡',label:'Boaz and the witnesses at the town gate',total:2,lockedUntil:'promise'});
   Object.assign(LEVEL.finale,{message:'Meet beyond the town gate.',beacon:[0,1,-54],
     inZone:p=>Math.hypot(p.pos.x,p.pos.z+54)<5});
 }
+// Ruth 1. Move together from Moab. Children can split between the higher,
+// crumbling ridge and a longer, level strip by the edge of the barley.
+function bethlehemRoad(api){
+  const r={arrived:false,bridges:0},R=RUTH;
+  const path=[[-2,77,1],[-5,74,2],[-3,70,2.92],[.5,67,2.28],[4,64,1.5],[6,60,2.53],[4,56,3.67],[.4,53,3],[-3,50,2.35],[-2,46,1.3]];
+  const posts=[];
+  for(const [i,[x,z,h]] of path.entries()){
+    if(i===3||i===7)api.crumble({x,z,top:h});
+    else{
+      const step=api.box({x,z,w:3.2,d:3.08,y:-.19,h:h+.19,color:0xc9a376,tex:'stone',house:false});
+      if([2,6,9].includes(i))posts.push(step.platform);
+    }
+  }
+  api.mud({x:0,z:63,w:18,d:24,oval:true,groundOnly:true});
+  api.leaves(path.map(([x,z,h])=>[x,z,h+1]));
+  api.trail([[-1,81],[-9.4,76],[-11,66],[-11,55],[-7,46],[-2,39]],2.65);
+  for(const [x,z,h] of [[-13,77,5.5],[-15,61,6.8],[12,52,5],[10,73,3.8],[-12,47,3.7]]){
+    const tree=api.model('CommonTree_1',h);
+    if(tree){tree.position.set(x,api.terrain(x,z),z);api.add(tree);api.fadeScenery(tree,2.45);}
+  }
+  const orpah=api.storyPerson(0x984a45,0xe7b377,1,{beard:false,register:false});
+  orpah.position.set(2,.02,78);orpah.rotation.y=-.89;api.add(orpah);
+  r.begin=()=>{
+    r.cast=api.storyCast(['Ruth','Naomi','Traveler 1','Traveler 2'].map((name,i)=>({
+      name,robe:[0x8a4b6b,0x6b21a8,0x437b5b,0x975e30][i],scarf:0xf0d9b9,look:{beard:false,age:i===1?'elder':undefined}
+    })),{allowSwap:true,companion:(i,p)=>i===1?[p.pos.x-1.12,p.pos.z+.92]:null});
+  };
+  r.target=()=>{const z=Math.min(...api.activePlayers().map(p=>p.pos.z));
+    const a=path.find(a=>a[1]<z-1);return a?[a[0],a[2]+1,a[1]]:[-2,1,36];};
+  r.finish=()=>{
+    if(r.arrived)return;
+    r.arrived=true;r.cast?.end();orpah.visible=false;
+    if(!api.taskCount('glean'))api.narrate('They came to Bethlehem as the barley harvest began. Ruth went to glean the grain left by the reapers.','Ruth 1:22 and 2:2–3');
+  };
+  r.tick=dt=>{
+    if(r.arrived)return;
+    const ps=api.activePlayers(),z=Math.min(...ps.map(p=>p.pos.z));
+    if(z<77){
+      orpah.rotation.y=1.12;orpah.position.x+=dt*2.55;orpah.position.z+=dt*1.1;
+      if(orpah.position.z>83)orpah.visible=false;
+    }
+    if(orpah.visible)api.posePerson(orpah,{dt,stride:z<77?.7:0,expression:'worry'});
+    for(const p of ps){
+      const a=posts.find(v=>p.standingOn===v);
+      if(!a||!p.onGround||a.crossed)continue;
+      a.crossed=true;api.bell(r.bridges++);
+      if(r.bridges===3)api.teamDiscovery('bethlehem-ridge','Together to Bethlehem');
+    }
+    if(z<=43.8)r.finish();
+  };
+  return r;
+}
+
 function buildBethlehemGate(api){
   const T=api.THREE,R=RUTH;
   for(const sign of [-1,1]){
@@ -499,23 +569,95 @@ function buildBethlehemGate(api){
     api.rockBox({x:sign*5.7,z:-46,w:4.4,d:4.3,h:3,color:0xcda675});
   }
   api.rockBox({x:0,z:-46,w:7,d:4,h:3,color:0xd6b282});
+  const council=[];
   for(let i=0;i<10;i++){
     const elder=api.crowdPerson(175+i, i%2?0x896344:0x4f7176,0xffe6ba);
     const sign=i<5?-1:1,k=i%5;
     elder.position.set(sign*(4.4+(k%3)*1.3),3,-47.25+Math.floor(k/3)*1.6);
     elder.rotation.y=-sign*1.16;
-    api.add(elder);
+    elder.visible=false;council.push(elder);api.add(elder);
   }
   const kin=api.storyPerson(0x864331,0xfdeac6,1,{beard:true,register:false});
-  kin.position.set(2,3,-47);api.add(kin);
+  kin.position.set(2,3,-47);kin.visible=false;council.push(kin);api.add(kin);
   const shoe=new T.Group();
   const sole=new T.Mesh(new T.BoxGeometry(.38,.1,.73),api.mat(0x582e19));
   const strap=new T.Mesh(new T.BoxGeometry(.42,.13,.15),api.mat(0xf5ae51));
   strap.position.y=.1;shoe.add(sole,strap);shoe.visible=false;api.add(shoe);
   const gate=R.gate={target:p=>!gate.cast&&p.pos.z> -37.7?[p.pos.x<0?-6:6,1,p.pos.z> -32?-31:-37.7]:gate.done?[0,1,-54]:gate.cast?[gate.asked?-2:2,4,-46]:[0,1,-38.8]};
+  // Later at the threshing floor. Show the request, Boaz's promise to ask
+  // the nearer kinsman, and six measures sent home before the gate hearing.
+  const original=gate.target;
+  gate.target=p=>gate.promise?original(p):p.pos.z> -36?[-6,1,-34]:[-11.76,3.3,-41.6];
+  const steps=[[-7.3,-37.85,1],[-10.4,-39.1,2],[-12.3,-42.15,2.2]];
+  for(const [i,[x,z,h]] of steps.entries())api.box({x,z,w:i===2?5.6:3,d:i===2?4.6:2.91,h,tex:'wood',house:false,color:0xbd874b});
+  api.leaves(steps.map(([x,z,h])=>[x,z,h+1]));
+  const cloak=new T.Mesh(new T.BoxGeometry(1.88,.045,1.43),api.texMat(0x7b345e,'cloth'));
+  cloak.position.set(-13.64,2.3,-41.6);api.add(cloak);
+  const loads=Array.from({length:6},(_,i)=>{
+    const grain=new T.Mesh(new T.SphereGeometry(.28,9,6),api.mat(0xedbd57));
+    grain.position.set(-14.2+(i%3)*.56,2.4,-41.92+Math.floor(i/3)*.61);grain.scale.y=.68;grain.visible=false;api.add(grain);
+    return grain;
+  });
+  const storehouse=new T.Group();
+  function timber(x,y,z,w,h,d,c){
+    const a=new T.Mesh(new T.BoxGeometry(w,h,d),api.texMat(c,'wood'));
+    a.position.set(x,y,z);storehouse.add(a);
+  }
+  for(const x of [-14.7,-13.24,-11.78,-10.32]){
+    const sheaf=new T.Mesh(new T.CylinderGeometry(.31,.52,1.32,8),api.texMat(0xe5b150,'weave'));
+    sheaf.position.set(x,2.86,-44.12);storehouse.add(sheaf);
+    const band=new T.Mesh(new T.TorusGeometry(.415,.045,6,12),api.mat(0x7b4618));
+    band.position.set(x,2.86,-44.12);band.rotation.x=Math.PI/2;storehouse.add(band);
+  }
+  for(const x of [-15,-9.58])timber(x,3.86,-44.33,.15,3.3,.14,0x824122);
+  timber(-12.3,5.45,-44.33,5.8,.16,.19,0x945737);
+  for(let i=0;i<5;i++)timber(-12.3,5.45-i*.055,-44.45+i*.39,5.99,.09,.42,i%2?0x813342:0xab5942);
+  for(const x of [-14.4,-12.88])timber(x,2.33,-41.6,.067,.022,1.43,0xe0af66);
+  api.scenery(storehouse);api.add(storehouse);
+  const light=new T.Mesh(new T.TorusGeometry(1,.09,6,24),api.mat(0xffc52e));
+  light.rotation.x=-Math.PI/2;light.position.set(-11.6,2.31,-41.6);light.visible=false;api.add(light);
+  const lamp=new T.Mesh(new T.SphereGeometry(.19,9,7),new T.MeshBasicMaterial({color:0xffe192}));
+  lamp.position.set(-14.09,3.28,-43.78);lamp.scale.y=1.54;
+  api.addGlow(lamp,0xffaf38,3.4,.54);api.add(lamp);
+  api.box({x:-14.09,z:-43.78,w:.53,d:.55,y:2.2,h:.88,color:0x744b31,house:false,solid:false});
+  const lightPool=new T.PointLight(0xffc77b,0,7,2);
+  lightPool.position.set(-13,4.56,-43.2);api.add(lightPool);
+  lamp.visible=lightPool.visible=false;
+  api.camZone({minX:-15.6,maxX:-8,minZ:-44,maxZ:-37,yaw:-.52,height:5.22,back:8.1,focus:[-11,2.2,-41.5],pull:.36});
+  gate.tick=dt=>{
+    if(!R.ephah.delivered)return;
+    if(gate.promise){
+      const t=api.time-gate.when;
+      loads.forEach((grain,i)=>grain.visible=t>i*.19);
+      if(t>1.83&&lamp.visible){
+        api.darkness(0);lamp.visible=lightPool.visible=false;
+      }
+      return;
+    }
+    if(!gate.request&&api.activePlayers().some(p=>p.pos.z< -35)){
+      R.reply='';R.answerAt=undefined;api.darkness(.68);
+      lamp.visible=lightPool.visible=true;lightPool.intensity=3.12;
+      R.ruth.visible=false;R.boaz.visible=true;
+      R.boaz.position.set(-12.1,2.22,-43.1);R.boaz.rotation.y=.15;
+      light.visible=true;
+      gate.request=api.storyCast(['Ruth','Helper 1','Helper 2','Helper 3'].map((name,i)=>({
+        name,robe:i?0x436376:0x8a4b6b,scarf:0xead6a8,look:{beard:false}
+      })),{allowSwap:true});
+      api.narrate('After the harvest, Naomi sent Ruth to Boaz at the threshing floor. Ruth went at night. Our helpers are for the game.','Ruth 3:1–8');
+    }
+  };
+  api.interact({x:-11.6,z:-41.6,y:2.2,r:2.19,vRange:.75,priority:28,label:'Ask Boaz to spread his covering over you',
+    available:()=>!!gate.request&&!gate.promise,
+    use(){
+      if(gate.promise)return;
+      gate.promise=true;light.visible=false;gate.when=api.time;
+      gate.request.end();gate.request=null;api.task('promise');R.ruth.visible=true;
+      api.narrate('Ruth asked Boaz to be her redeemer. He promised to ask a nearer relative first. Before dawn, he gave her six measures of barley.','Ruth 3:9–18');
+    }});
   api.interact({x:0,z:-38.8,r:3,priority:24,label:'Take the part of Boaz',
-    available:()=>api.taskDone('home')&&!gate.cast,use(){
-      R.boaz.visible=false;
+    available:()=>gate.promise&&!gate.cast,use(){
+      api.darkness(0);lamp.visible=lightPool.visible=R.boaz.visible=false;
+      for(const person of council)person.visible=true;
       R.answerAt=undefined;R.reply='';
       gate.cast=api.storyCast(['Boaz','Witness 1','Witness 2','Witness 3'].map((name,i)=>({
         name,robe:[0x1e3a8a,0x8a4824,0x4e6641,0x6d3978][i],scarf:0xffedcd,look:{beard:true}

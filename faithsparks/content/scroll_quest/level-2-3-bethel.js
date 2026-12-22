@@ -117,13 +117,31 @@ const LEVEL = {
     ledge(12, -13.2, ground(12, -10.6) + 0.35 + 4.2, 2.4, 2.4);
     [['skin', -10, 22], ['bread', 10.4, 8.4], ['blanket', -14, -5], ['staff', 12, -13.2]].forEach(([kind, x, z]) => {
       // picked up where it lies (climb to it), then keep going up the hill: no trips back and forth
-      BETH.supplies.push(api.gatherable({ x, z, mesh: item(kind), task: 'supplies', onGet(p) { if(BETH.live){
+      BETH.supplies.push(api.gatherable({ x, z, mesh: item(kind), task: BETH.live?null:'supplies', onGet(p) { if(BETH.live){
+        const side=kind==='skin'||kind==='bread'?0:1;
+        BETH.chosen||=[false,false];
+        if(!BETH.chosen[side]){BETH.chosen[side]=true;api.task('supplies');}
         const n=BETH.supplies.filter(it=>it.got).length;
-        api.darkness(n*.085);
-        if(n===2)api.narrate('Isaac had blessed Jacob and sent him to find a wife among Laban’s daughters.','Genesis 28:1–5');
+        if(n===4){api.teamDiscovery('two-tracks','Both sunset paths');api.toast('Both sunset paths explored!',1700);}
+        if(!BETH.restShown)api.darkness(api.taskCount('supplies')*.10);
+        if(n===1)api.narrate('Isaac had blessed Jacob and sent him to find a wife among Laban’s daughters.','Genesis 28:1–5');
       }else api.servant(p, 4, 'for helping a traveller!'); } }));
     });
 
+    // The two sides are alternatives. A high trail on the west skips
+    // the bread and spring, and the east route skips the crumbling shelf.
+    if(BETH.live){
+      const ridge=[[-8.2,18],[-6,14.3],[-7.3,10.5],[-5.4,6.7],[-6.8,3],[-6.8,.5],
+        [-12,-8.6],[-9,-12],[-7.4,-16.1],[-5.4,-19.7],[-3,-23.4],
+        [5.2,26.4],[7.7,22.7],[6.5,19],[9,15.5],[9.5,12.7],[10.2,4.4],[11.7,.5],[10.1,-3.7],[11,-7.5]];
+      const lights=[];
+      for(const [i,[x,z]] of ridge.entries()){
+        const top=ground(x,z)+(i===6?2.3:i===7?1.8:[5,15,19].includes(i)?.29:i===11?.85:i===12?.56:1.12+.31*Math.sin(i*2));
+        api.rockBox({x,z,w:2.54,d:2.6,y:ground(x,z)-.35,h:top-ground(x,z)+.35,color:i<11?0x996d58:0xbf8155});
+        lights.push([x,z,top+1.04]);
+      }
+      api.leaves(lights);
+    }
     // --- the resting place on the hilltop ---
     const [rx, rz] = BETH.REST;
     const stones = new T.Group();
@@ -160,6 +178,7 @@ const LEVEL = {
       [-1, 1].forEach((sd) => { const w = new T.Mesh(new T.SphereGeometry(0.3, 8, 6), angelMat); w.scale.set(0.25, 0.9, 0.55); w.position.set(sd * 0.28, 0.12, -0.08); w.rotation.z = sd * 0.35; a.add(w); });
       ladder.add(a); BETH.angels.push({ mesh: a, k: i / 8, dir: i % 2 ? 1 : -1 });
     }
+    if(BETH.live)bethelLight(api,ladder);
     const halo = new T.Mesh(new T.CylinderGeometry(1.8, 2.4, 1.6, 20, 1, true), new T.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide })); halo.position.y = 0.8; ladder.add(halo); BETH.halo = halo;
     ladder.position.set(rx, ground(rx, rz), rz - 1.5); ladder.visible = false; api.add(ladder);
     BETH.ladder = ladder; BETH.stepMat = stepMat; BETH.angelMat = angelMat;
@@ -243,6 +262,7 @@ const LEVEL = {
     api.camZone({ minX: 10, maxX: 18, minZ: 18, maxZ: 31, yaw: -0.6, height: 10, back: 11, focus: [15.2, f2 + 2, 22], pull: 0.45 });
     LEVEL._dress(api);
     if(BETH.live){
+      BETH.chosen=[false,false];
       // Upper trail from the spring. A lower path stays open for missed jumps.
       const crest=[[9,-16,10.5],[5.5,-18,11.3],[2,-20,11.8],[-1,-23,10.8],[-2,-26,9.5]];
       for(const [x,z,y] of crest)api.rockBox({x,z,y:ground(x,z)-.3,w:2.6,d:2.4,h:y-ground(x,z)+.3,color:0xb78055});
@@ -288,7 +308,7 @@ const LEVEL = {
     if(BETH.dreamed)return BETH.stone.holder?'Carry the stone to the gold ring.':'Pick up the stone beside the mat.';
     if(BETH.dreamT>=0)return 'Watch the angels in Jacob’s dream.';
     if(BETH.restShown)return 'Action at the blue ring to rest.';
-    return 'Climb the ledges. Bounce to reach the staff.';
+    return !BETH.chosen[0]?'Choose water on the left or bread on the right.':'Choose the blanket ledges or bounce for the staff.';
   },
   _dress(api) {
     const T = api.THREE, g = new T.Group(), [rx, rz] = BETH.REST, ground = (x, z) => api.terrain(x, z);
@@ -342,6 +362,7 @@ const LEVEL = {
     BETH.ladder.visible = true; BETH.dreamT = 0; api.darkness(0.72);                 // night falls for the dream (presentation)
     if(BETH.live){
       BETH.view=api.camZone({minX:-7,maxX:7,minZ:-38,maxZ:-24,height:6,back:15,focus:[0,13,-31],pull:.94,yaw:.16});
+      BETH.view.height=4.7;BETH.view.back=14.5;BETH.view.yaw=.42;
       api.narrate('In his dream Jacob saw a ladder reaching heaven. Angels went up and down.','Genesis 28:12');
       return;
     }
@@ -386,9 +407,10 @@ const LEVEL = {
       BETH.angelMat.opacity = BETH.stepMat.opacity;
       if (BETH.halo) BETH.halo.material.opacity = BETH.stepMat.opacity * 0.22;
       if (BETH.stars) BETH.stars.material.opacity = BETH.stepMat.opacity;
+      if(BETH.live)BETH.light(BETH.stepMat.opacity);
       BETH.angels.forEach((a) => {
         a.k = (a.k + a.dir * dt * 0.05 + 1) % 1;
-        a.mesh.position.set(Math.sin(a.k * 40) * 0.5, 1.4 + a.k * 25 * 2.2, -a.k * 25 * 1.6);
+        a.mesh.position.set(BETH.live?a.dir*.68:Math.sin(a.k * 40) * 0.5, 1.4 + a.k * 25 * 2.2, -a.k * 25 * 1.6);
         a.mesh.rotation.x = a.dir > 0 ? 0 : Math.PI * 0.08;
       });
       if (BETH.fadeOut && BETH.stepMat.opacity < 0.02) BETH.ladder.visible = false;
@@ -401,7 +423,7 @@ const LEVEL = {
     const [rx, rz] = BETH.REST;
     if (!api.taskDone('supplies')) {
       const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
-      const s = BETH.supplies.filter((it) => !it.got).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
+      const s = BETH.supplies.filter((it,i) => !it.got&&(!BETH.live||Math.floor(i/2)===(BETH.chosen[0]?1:0))).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
       return s ? [s.x, s.y + 1, s.z] : null;
     }
     if (!api.taskDone('rest')) return [rx, api.terrain(rx, rz) + 1.5, rz];
@@ -431,9 +453,46 @@ const LEVEL = {
 };
 
 
+function bethelLight(api,ladder){
+  const T=api.THREE;
+  // Three overlapping fans of light in world space. No post-processing
+  // dependency, and no additional shadow-casting lights on mobile.
+  const points=[],colors=[];
+  for(const d of [-1,1])for(let i=0;i<9;i++){
+    const t=i/9,a=(i+1)/9;
+    const ray=u=>[d*(1.45+u*7),-.6,-1+u*.6];
+    points.push(...ray(t),d*1.05,23,-16,...ray(a));
+    for(const k of [1-t,.08,1-a])colors.push(.87*k,.60*k,.28*k);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const sun=new T.MeshBasicMaterial({vertexColors:true,blending:T.AdditiveBlending,transparent:true,side:T.DoubleSide,depthWrite:false,fog:false});
+  const rays=new T.Mesh(geo,sun);ladder.add(rays);
+  const trims=new T.InstancedMesh(new T.BoxGeometry(2.8,.3,.77),sun,24);
+  for(let k=0;k<24;k++)trims.setMatrixAt(k,new T.Matrix4().makeTranslation(0,k*1.1+1,-.8*k));
+  ladder.add(trims);
+  // Keep the small ascending and descending figures distinct against the sky.
+  const halo=new T.MeshBasicMaterial({transparent:true,color:0xffcf74,depthWrite:false,side:T.DoubleSide,fog:false});
+  for(const a of BETH.angels){
+    a.mesh.scale.setScalar(1.28);
+    const rim=new T.Mesh(new T.RingGeometry(.23,.27,18),halo);rim.position.set(0,.48,-.055);a.mesh.add(rim);
+    for(const d of [-1,1]){
+      const arm=new T.Mesh(new T.CylinderGeometry(.11,.085,.59,7),a.mesh.children[0].material);
+      arm.position.set(.33*d,.23,0);arm.rotation.z=d*1.3;a.mesh.add(arm);
+    }
+  }
+  const light=new T.PointLight(0xffe19e,0,9);light.position.set(.3,3.4,1.8);ladder.add(light);
+  BETH.light=value=>{
+    sun.opacity=value*.31;halo.opacity=value;light.intensity=value*2.6;
+    if(!SQ.state.gentleMotion&&BETH.view)BETH.view.focus[1]=13.2+Math.min(1,BETH.dreamT/5)*3.5;
+  };
+}
+
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   LEVEL.approach=false;
   LEVEL.introStory=[{title:'Leaving home · Genesis 27:41–45',text:'Jacob deceived his father. Esau planned to kill him. Rebekah warned Jacob to flee to Haran. The supply jumps and extra helpers are just for our game.'}];
-  LEVEL.startMessage='Play Jacob. Hear Rebekah by the tent, then climb for the water skin.';
+  LEVEL.startMessage='Leave home as Jacob. Take the rocky ridge or the spring path.';
+  LEVEL.tasks[0].total=2;
+  LEVEL.tasks[0].label='Water or bread, then blanket or staff';
   LEVEL.tasks[2].label='Raise the stone and pour oil';
 }
