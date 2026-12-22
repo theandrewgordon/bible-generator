@@ -63,3 +63,18 @@ test("either arm or high knee launches one apple per opponent",()=>{
     assert.equal(appleMove(lane,p,6.5),true);
   }
 });
+import {sampleJump,jumpArc} from "../src/engine/petRun.js";
+test("a two-foot jump lifts the pet even from rest and lands once",()=>{
+  const lane={};
+  sampleJump(lane,pose(0),100);
+  sampleJump(lane,pose(1),200);
+  assert.equal(jumpArc(lane,300),0);
+  const jump=pose(0);
+  for(const p of jump)p.y-=.075;
+  sampleJump(lane,jump,400);
+  assert.equal(jumpArc(lane,660),1);
+  sampleJump(lane,jump,900);
+  assert.equal(jumpArc(lane,930),0);
+  sampleJump(lane,pose(0),1000);sampleJump(lane,jump,1200);
+  assert.equal(jumpArc(lane,1460),1);
+});

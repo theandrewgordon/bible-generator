@@ -1,4 +1,4 @@
-import {swimmers} from "./petRun.js";
+import {swimmers,jumpArc} from "./petRun.js";
 
 const ink="#241942",milk="#fff7e8";
 function oval(c,x,y,w,h,color,tilt=0){
@@ -170,8 +170,9 @@ export function park(c,w,h,time,name,hint,calm,runner){
     if(i%2===0)bloom(c,x,h*(.95+.032*Math.cos(i)),u*.012,i%4?"#fff":"#ff86aa");
   }
   const size=Math.min(w*.48,h*.51);
-  oval(c,w*.46,h*.84,size*.39,size*.043,"#94503162");
-  drawFriend(c,name,w*.46,h*.84,size,t);
+  const jump=jumpArc(runner,performance.now());
+  oval(c,w*.46,h*.84,size*(.39-.13*jump),size*.043,"#94503162");
+  drawFriend(c,name,w*.46,h*.84-u*.21*jump,size,t);
   encounter(c,w,h,time,runner);
   if(hint){
     c.font="bold "+Math.min(w*.054,h*.04)+"px sans-serif";

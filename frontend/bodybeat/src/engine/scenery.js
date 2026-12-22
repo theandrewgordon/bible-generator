@@ -948,7 +948,7 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerso
     if(id===petWorld){
       const run=g.run;
       const clock=run?.seconds??time;
-      const hint=run&&(run.hint||(clock%5>=1&&clock%5<4.45&&run.lanes[i]?.wave!==Math.floor(clock/5)?"Throw high or lift a knee":""));
+      const hint=run&&(run.hint?(run.last-run.missingSince>650?run.hint:""):(clock%5>=1&&clock%5<4.45&&run.lanes[i]?.wave!==Math.floor(clock/5)?"Throw high or lift a knee":""));
       park(c,width,h,clock,friend||"Love",hint,calm,run?.lanes[i]);
     }
     else if(id===7)patrolView(c,width,h,time,g.players[i],events,calm,trackingW);

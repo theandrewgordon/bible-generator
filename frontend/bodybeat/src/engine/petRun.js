@@ -47,6 +47,8 @@ export function runFrame(run,poses,indices,ms){
   const elapsed=ms-run.last;
   run.last=ms;
   const missing=hints.findIndex(Boolean);
+  if(missing<0)run.missingSince=null;
+  else run.missingSince??=ms;
   run.hint=missing<0?"":(indices.length>1?"P"+(indices[missing]+1)+" · ":"")+hints[missing];
   if(!run.hint&&elapsed>0&&elapsed<=260)run.seconds+=elapsed/1000;
 }
@@ -63,4 +65,29 @@ export function appleMove(lane,lm,time){
   if(!launch)return false;
   lane.wave=wave;lane.shot=time;
   return true;
+}
+
+// Both feet and the torso rise together. A knee lift or an arm swing alone
+// cannot launch a jump. The arc has its own clock even when the trail stops.
+export function sampleJump(lane,lm,ms,body){
+  if(!fullBody(lm))return;
+  const feet=Math.max(lm[27].y,lm[28].y);
+  const shoulders=(lm[11].y+lm[12].y)/2;
+  lane.floor??=body?.footY??feet;
+  lane.restY??=body?.y??shoulders;
+  const height=Math.max(.22,lane.floor-lane.restY);
+  const lift=(lane.floor-feet)/height;
+  if(lift<.055){
+    lane.airborne=false;
+    lane.floor+=(feet-lane.floor)*.12;
+    lane.restY+=(shoulders-lane.restY)*.09;
+  }else if(!lane.airborne&&lift>.11&&lane.restY-shoulders>.075*height&&ms-(lane.takeoff??-1000)>410){
+    lane.takeoff=ms;
+    lane.airborne=true;
+  }
+}
+export function jumpArc(lane,ms){
+  if(lane?.takeoff==null)return 0;
+  const phase=Math.max(0,Math.min(1,(ms-lane.takeoff)/520));
+  return 4*phase*(1-phase);
 }

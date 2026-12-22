@@ -1,4 +1,4 @@
-import {petIndex,petWorld,runFrame,fullBody,appleMove} from "./petRun.js";
+import {petIndex,petWorld,runFrame,fullBody,appleMove,sampleJump} from "./petRun.js";
 import {adaptBody,displayPoint,lockPlayer} from "./motion.js";
 import {framingAdvice} from "./motionQuality.js";
 import {cameraFeed,openWorker} from "./motionFeed.js";
@@ -1986,6 +1986,9 @@ export function useVolcanoEngine({
           if(g.run&&g.isPlaying&&!paused){
             const run=g.run;
             runFrame(run,g.identityAmbiguous?[]:assigned,g.activePlayerIndices,nowMs);
+            if(!g.identityAmbiguous)for(const idx of g.activePlayerIndices){
+              sampleJump(run.lanes[idx],assigned[idx],nowMs,g.players[idx].body);
+            }
             if(!run.hint)for(const idx of g.activePlayerIndices){
               if(appleMove(run.lanes[idx],assigned[idx],run.seconds))
                 addScore(idx,25,w*.7,h*.53,"Apple!","#ffec76",Math.floor(run.seconds/2)*4);
@@ -2041,7 +2044,9 @@ export function useVolcanoEngine({
               }
               if (!clockRef.current.isPaused) {
                 if (!g.noPlayerSinceMs) g.noPlayerSinceMs = nowMs;
-                if (nowMs - g.noPlayerSinceMs >= 550) {
+                // Pet Run already freezes on the first incomplete sample.
+                // Stay on the trail through brief occlusions and jumps.
+                if (nowMs - g.noPlayerSinceMs >= (g.run?5000:1350)) {
                   pauseGame("tracking");
                 }
               }
