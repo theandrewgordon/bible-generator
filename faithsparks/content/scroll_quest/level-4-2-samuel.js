@@ -188,6 +188,7 @@ const LEVEL = {
     api.box({ x: -6.6, z: 0.2, w: 2, d: 1.6, h: 0.8, color: 0x8b6b45, house: false });
     [[-6.6, 9], [-6.6, 3]].forEach(([x, z]) => { const l = new T.PointLight(0xffb347, 0.6, 7, 2); l.position.set(x + 1.4, 2.6, z); api.add(l); const f = new T.Mesh(new T.SphereGeometry(0.12, 8, 6), new T.MeshBasicMaterial({ color: 0xffc46b })); f.position.copy(l.position); api.add(f); });
 
+    if(SAM.live)shilohNight(api);
     SAM.placeZone = api.zone({ x: SAM.PLACE[0], z: SAM.PLACE[1] + 1.8, r: 2, time: 0.8, color: 0xfde68a, hidden: true, onDone() { LEVEL._call(api); } });
 
     // --- fragments ---
@@ -257,9 +258,12 @@ const LEVEL = {
     }
     if (!SAM.lamps[1].lit && SAM.lampFragment.shadow) SAM.lampFragment.shadow.visible = false;
     if (SAM.stage === 'round' && api.taskDone('round')) {
-      SAM.stage = 'wait'; SAM.placeZone.show(true);
+      SAM.stage = 'wait';
+      if(SAM.live){SAM.night.start();return;}
+      SAM.placeZone.show(true);
       api.toast('🌙 Night. "Samuel was laid down to sleep" near the lamp of God (1 Samuel 3:3). Sit by him.', 4000);
     }
+    if(SAM.live){SAM.night.tick(dt);return;}
     // Samuel walks only while someone is near him (the group stays together)
     api.posePerson(SAM.eli,{dt,expression:SAM.stage==='back'?'listen':'worry'});
     const walking=SAM.walking && api.near(SAM.boy.x,SAM.boy.z,4.5).length>0;
@@ -305,6 +309,7 @@ const LEVEL = {
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const t = SAM.things.filter((it) => !it.got).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     if (t) return [t.x, t.y + 1, t.z];
+    if(SAM.live)return SAM.night.target();
     if (SAM.stage === 'wait') return [SAM.PLACE[0], 1.5, SAM.PLACE[1] + 1.8];
     if (SAM.walking) return [SAM.boy.x, SAM.boy.m.position.y + 2, SAM.boy.z];
     return [0, 1.5, -6.6];
@@ -313,13 +318,13 @@ const LEVEL = {
   finale: {
     message: '🌅 Morning: everyone gather at the doors of the house of the LORD.',
     beacon: [0, 3, -6],
-    inZone(p) { return Math.hypot(p.pos.x, p.pos.z + 6) < 4.5; },
+    inZone(p) { return Math.hypot(p.pos.x, p.pos.z + 6) < 4.5 && p.pos.z> -7 && p.pos.y<1; },
     onUpdate(api, t) {
       if (t > 0.5 && !SAM.told) {
         SAM.told = true;
-        SAM.curtains.forEach(panel=>{panel.scale.x=.22;panel.position.x*=1.78;});
+        if(!SAM.live)SAM.curtains.forEach(panel=>{panel.scale.x=.22;panel.position.x*=1.78;});
         api.story([
-          { scene: 'morning', art: '🌅', title: 'A hard message', text: 'Samuel opened the doors. He was afraid. God would judge Eli’s family because his sons did evil and Eli did not stop them. Samuel told Eli everything (1 Samuel 3:13–18).' },
+          ...(SAM.live?[]:[{ scene: 'morning', art: '🌅', title: 'A hard message', text: 'Samuel opened the doors. He was afraid. God would judge Eli’s family because his sons did evil and Eli did not stop them. Samuel told Eli everything (1 Samuel 3:13–18).' }]),
           { art: '🌱', title: 'Samuel grew', text: 'And Samuel grew, and the LORD was with him, and did let none of his words fall to the ground.', ref: '1 Samuel 3:19' }
         ], () => { SAM.endT = api.time; api.sfx('win'); });
       }
@@ -327,3 +332,81 @@ const LEVEL = {
     }
   }
 };
+
+// The calls belong to the LORD. The game compresses the repeated trips
+// and lets players take the upper gallery back instead of trailing an NPC.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  SAM.live=true;
+  Object.assign(LEVEL.tasks[1],{label:'Answer Eli, then return by the gallery'});
+  LEVEL.tasks.push({id:'morning',label:'Open the doors and tell Eli everything',icon:'🌅',total:2,lockedUntil:'calls'});
+  Object.assign(LEVEL.finale,{message:'Jump to the Bible in the morning courtyard.',beacon:[-13,1,3],
+    inZone:p=>p.pos.y<1&&Math.hypot(p.pos.x+13,p.pos.z-3)<4});
+}
+function shilohNight(api){
+  const r=SAM,T=api.THREE;
+  let cast,open=0;
+  const stops=[
+    [4,-3,0,'Lie down near the lamp'],
+    [-11.6,12.4,0,'Answer Eli: Here I am'],
+    [-6.6,7,1.6,'gallery'],
+    [4,-3,0,'Listen and answer'],
+    [0,-6.5,0,'Open the doors at dawn'],
+    [-11.6,12.4,0,'Tell Eli the whole message']
+  ];
+  // The two low rail crossings have room for a solo jump or a team detour.
+  for(const [x,z] of [[1,2],[-3.6,7.4]]){
+    api.box({x,z,w:4,d:.7,h:.8,tex:'wood',house:false,color:0x986537});
+  }
+  const lamps=stops.map(([x,z,y])=>{
+    const halo=new T.Mesh(new T.RingGeometry(1,1.28,32),new T.MeshBasicMaterial({color:0xffcd56,side:T.DoubleSide}));
+    halo.rotation.x=-Math.PI/2;halo.position.set(x,y+.07,z);halo.visible=false;api.add(halo);return halo;
+  });
+  const night=r.night={
+    index:-1,
+    start(){
+      night.index=0;
+      api.checkpoint({x:4,z:1,label:'The lamp at Shiloh'});
+      api.toast('Night has come. Go to Samuel’s mat by the lamp.',3400);
+    },
+    target(){const s=stops[night.index];return s?[s[0],s[2]+1,s[1]]:[-13,1,3];},
+    tick(dt){
+      lamps.forEach((m,i)=>m.visible=i===night.index);
+      api.posePerson(r.eli,{dt,expression:night.index===5?'worry':'listen'});
+      if(night.index===2&&api.near(-6.6,7,2.4).some(p=>p.onGround&&Math.abs(p.pos.y-1.6)<.35)){
+        night.index++;api.toast('Back to Samuel’s mat. Listen for the LORD.',3100);
+      }
+      if(night.index>=5&&open<1){
+        open=Math.min(1,open+dt*1.9);
+        r.curtains.forEach((m,i)=>{m.scale.x=1-.78*open;m.position.x=(i?1:-1)*(1+.78*open);});
+      }
+    }
+  };
+  stops.forEach(([x,z,y,label],i)=>{
+    if(i===2)return;
+    api.interact({x,z,y,r:2.4,vRange:1,priority:24,label,available:()=>night.index===i,use(){
+      night.index++;
+      if(i===0){
+        r.boy.m.visible=false;
+        cast=api.storyCast(['Samuel','Helper 1','Helper 2','Helper 3'].map((name,k)=>({
+          name,robe:[0x1d4ed8,0x985023,0x56458b,0x338074][k],scarf:0xf5f5f4,look:{age:'child'}
+        })),{allowSwap:true});
+        api.narrate('The LORD called Samuel. He answered, “Here am I,” and ran to Eli. Our extra helpers are just for the game.','1 Samuel 3:4–5');
+      }else if(i===1){
+        api.task('calls');
+        api.narrate('Eli had not called. Twice more Samuel went to him. The third time, Eli understood. He told Samuel how to answer the LORD.','1 Samuel 3:5–9');
+        api.toast('Jump up the west gallery. Follow the gold ring.',3300);
+      }else if(i===3){
+        api.task('calls');
+        api.story([{title:'Samuel, Samuel!',...LEVEL.memoryVerse},
+          {title:'A hard message',text:'God would judge Eli’s house. Eli knew the evil his sons were doing but did not restrain them. Samuel was afraid to tell Eli.',retelling:'1 Samuel 3:11–15'}]);
+      }else if(i===4){
+        api.task('morning');api.sfx('rope');
+        api.narrate('In the morning Samuel opened the doors. Eli called him and asked what the LORD had said.','1 Samuel 3:15–17');
+      }else{
+        r.stage='spoke';cast.end();r.boy.m.visible=true;r.boy.m.position.set(-11,0,11.5);
+        api.narrate('Samuel hid nothing from Eli. Eli accepted the LORD’s judgment.','1 Samuel 3:18');
+        api.task('morning');
+      }
+    }});
+  });
+}

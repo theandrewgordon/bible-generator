@@ -13,6 +13,7 @@
  * ===================================================================== */
 
 const LIFE = {
+  crossings:[36,24,12,0,-12,-20],
   marks: [],
   steps: [],
   boat: null,
@@ -73,7 +74,14 @@ const LEVEL = {
   terrain(x, z) {
     let h = Math.sin(x * 0.25) * Math.cos(z * 0.2) * 0.12;
     const r = Math.abs(x);
-    if (r < 2) h -= 0.55 * Math.min(1, (2 - r) / 0.6);                  // shallow everywhere: wade across
+    if (r < 2) {
+      // Let a wading player walk up to a crossing instead of hitting its vertical edge.
+      let edge=Infinity;
+      for(const v of LIFE.crossings)edge=Math.min(edge,Math.abs(z-v));
+      const depth=LIFE.live?Math.max(0,Math.min(1,(edge-1.8)/2)):1;
+      h-=.55*depth*Math.min(1,(2-r)/.6);
+      if(LIFE.live&&edge<2)h=Math.max(0,h);
+    }                  // shallow everywhere: wade across
     return h;
   },
 
@@ -88,7 +96,7 @@ const LEVEL = {
     const water = new T.Mesh(new T.PlaneGeometry(3.6, 96), new T.MeshLambertMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.7 }));
     water.rotation.x = -Math.PI / 2; water.position.set(0, -0.32, 2); water.userData.chapterWater={SQ_RIVER:1}; api.add(water);
     // broad stepping stones and little bridges across the river, everywhere (no need to wade)
-    [36, 24, 12, 0, -12, -20].forEach((z) => api.box({ x: 0, z, w: 4.4, d: 2.2, h: 0.3, y: -0.05, color: 0xe7e0cf, house: false }));
+    LIFE.crossings.forEach((z) => api.box({ x: 0, z, w: 4.4, d: 2.2, h: 0.3, y: -0.05, color: 0xe7e0cf, house: false }));
 
     const mark = (x, z, r, minY, name) => { LIFE.marks.push({ x, z, r, minY, name, seen: false }); };
 
@@ -132,7 +140,7 @@ const LEVEL = {
     [[-3.2, -1], [3.2, 1]].forEach(([x, s]) => { const d = new T.Mesh(new T.BoxGeometry(0.2, 4.2, 3), api.mat(0xeab308)); d.position.set(gx + x, 2.1, gz - 1.6); d.rotation.y = s * 0.15; api.add(d); });
     [[-17, gz, 26], [17, gz, 26]].forEach(([x, z, w]) => api.box({ x: x > 0 ? 11.5 : -11.5, z, w: 13.4, d: 1, h: 2.2, color: 0xfef3c7, house: false }));
     LIFE.gateZone = api.zone({ x: gx, z: gz - 1, r: 3, time: 0.3, color: 0xfde68a, hidden: true,
-      onDone(helpers) { api.task('gate'); helpers.forEach((p) => api.servant(p, 3)); } });
+      onDone(helpers) { LEVEL.gatePassed=true;api.task('gate'); helpers.forEach((p) => api.servant(p, 3)); } });
 
     // --- the tree of life, on either side of the river; light from the throne beyond ---
     const [tx, tz] = LIFE.TREE;
@@ -204,12 +212,12 @@ const LEVEL = {
     ]);
 
     [[-14, 40], [14, 42], [-15, 8], [14, -4], [-15, -30], [14, -32], [-6, 42], [6, 26]].forEach(([x, z], i) => api.tree(x, z, 1 + (i % 3) * 0.15, [0x4ade80, 0xf9a8d4, 0x86efac][i % 3]));
-    api.leaves([[0, 40], [-3, 36], [-6, 32], [-7.6, 23.4, 0.8], [-7.6, 21.4, 1.6], [-11, 24, 2.4], [-3, 18], [6, 15], [3, 8], [-9, 2, 0.8],
+    api.leaves([...(LIFE.live?[[6,37]]:[]),[0, 40], [-3, 36], [-6, 32], [-7.6, 23.4, 0.8], [-7.6, 21.4, 1.6], [-11, 24, 2.4], [-3, 18], [6, 15], [3, 8], [-9, 2, 0.8],
       [-10.6, 0.4, 1.6], [0, -2], [0, -8, 0.5], [-5, -12], [0, -18], [0, -22], [-2, -28], [2, -28]]);
   },
 
   update(api, dt) {
-    if(!LIFE.descent&&api.activePlayers().some(p=>p.pos.z<2)){
+    if(!LIFE.live&&!LIFE.descent&&api.activePlayers().some(p=>p.pos.z<2)){
       LIFE.descent=.001;
       api.narrate('John saw the holy city, New Jerusalem, coming down from God out of heaven.','Revelation 21:2');
     }
@@ -225,9 +233,11 @@ const LEVEL = {
       m.seen = true;
       api.task('marks'); api.servant(p, 3); api.sfx('coin');
       api.puff(m.x, (m.minY > 0 ? m.minY : 0) + 1.5, m.z, 0xfde68a, 16);
-      if (api.taskCount('marks') === 1) api.toast('🗺️ Remember? God kept every promise, all the way through the Bible.', 3800);
+      if(LIFE.live){
+        const [text,ref]=LIFE.memories[m.name];api.narrate(text,ref);
+      }else if (api.taskCount('marks') === 1) api.toast('🗺️ Remember? God kept every promise, all the way through the Bible.', 3800);
     });
-    if (!LIFE.sawGate && api.near(LIFE.GATE[0], LIFE.GATE[1] + 5, 4).length) {
+    if ((!LIFE.live||LIFE.shown===3) && !LIFE.sawGate && (api.near(LIFE.GATE[0], LIFE.GATE[1] + 5, 4).length || (LIFE.live&&api.near(0,-25,3.5).length))) {
       LIFE.sawGate = true;
       LIFE.gateZone.show(true);
       api.story([
@@ -265,3 +275,63 @@ const LEVEL = {
     }
   }
 };
+
+
+// Revelation 21:9–10. The island trail and memory stops are our game's staging.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const r=LIFE,build=LEVEL.build,objective=LEVEL.objective;
+  r.live=true;r.shown=0;
+  r.memories={
+    rainbow:['God promised never again to flood the whole earth.','Genesis 9:11–16'],
+    ark:['God remembered Noah and the animals in the ark.','Genesis 8:1'],
+    well:['Rebekah drew water even for the camels.','Genesis 24:19–20'],
+    Jericho:['The wall fell. Rahab and her family were spared.','Joshua 6:20–25'],
+    boat:['Jesus called fishermen to follow Him.','Matthew 4:18–22'],
+    tomb:['The tomb was empty. Jesus had risen!','Luke 24:5–6']
+  };
+  LEVEL.tasks.splice(1,0,{id:'vision',icon:'🌅',label:'Follow the angel to three views',total:3});
+  LEVEL.startMessage='Play John. Meet the angel near the rainbow. Extra readers and the trail are for our game.';
+  LEVEL.onPlay=api=>{
+    r.cast=api.storyCast(['John','Reader 1','Reader 2','Reader 3'].map((name,i)=>({
+      name,robe:[0x426992,0x9c4f37,0x186b70,0x734995][i],scarf:0xffefda,look:i?{}:{age:'elder',beard:true}
+    })),{allowSwap:true});
+  };
+  LEVEL.build=api=>{
+    build(api);
+    r.guide=api.storyPerson(0xfffbed,0xe3b956,1.2,{register:false});api.add(r.guide);
+    r.route=[[3,16,1],[5,13,2],[6,10,3],[4,7,4],[2,4,5]];
+    for(const [x,z,h] of r.route){
+      api.box({x,z,h,w:3.1,d:3.1,color:0xf6e0ab,tex:'stone',house:false});
+    }
+    for(const [x,z] of [[-3,-4],[-5,-7],[-4,-10],[-3,-13]]){
+      api.mover({w:2.7,d:2.6,h:.26,color:0xf3d586,path:t=>[x+.45*Math.sin(t+z),.69+.18*Math.sin(2*t),z],speed:1});
+    }
+    r.views=[[-3.5,0,30,'Listen to the angel'],[2,5,4,'Look toward the city'],[-4,0,-16,'Look at the gates']];
+    const guide=()=>{
+      r.guide.visible=r.shown<3;
+      if(!r.guide.visible)return;
+      const [x,y,z]=r.views[r.shown];
+      r.guide.position.set(r.shown?x:x-1.45,y,z-.85);
+    };
+    guide();
+    r.views.forEach(([x,y,z,label],i)=>{
+      api.interact({x,y,z,label,r:2.1,vRange:.7,priority:9,available:()=>r.shown===i,
+        use(){
+          if(r.shown!==i)return;
+          r.shown++;api.task('vision');api.bell(i+2);guide();
+          if(i===0)api.narrate('An angel carried John in the Spirit to a great, high mountain to show him the holy city.','Revelation 21:9–10');
+          if(i===1){
+            r.descent=.001;
+            api.narrate('John saw the holy city, New Jerusalem, coming down from God out of heaven.','Revelation 21:2');
+          }
+          if(i===2)api.narrate('Each gate was a single pearl. The gates never close. The glory of God lights the city, and the Lamb is its lamp.','Revelation 21:21–25');
+        }});
+    });
+  };
+  LEVEL.playHint=()=>LEVEL.gatePassed?'Jump on the Bible beside the tree.':['Action by the angel under the rainbow.','Climb the five steps on the right. Use Action at the top.','Cross by the floating stones or walk the bank. Action by the angel.','Go through the open gate.'][r.shown];
+  LEVEL.objective=api=>{
+    if(r.shown>=3)return objective(api);
+    const [x,y,z]=r.views[r.shown];return [x,y+2,z];
+  };
+  LEVEL.finale.onStart=()=>r.cast?.end();
+}

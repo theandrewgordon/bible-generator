@@ -132,8 +132,7 @@ const LEVEL = {
         use(){
           if(PLAG.heard)return;
           PLAG.heard=true;ring.visible=false;
-          const finish=()=>{api.task('lead');LEVEL._palace(api);};
-          if(!api.storyPart('plea',finish))finish();
+          api.task('lead');PLAG.route.leave();
         }});
     }
 
@@ -168,7 +167,8 @@ const LEVEL = {
 
     // --- the fields: shelters from the hail, the barn, the God-fearing servant (Exodus 9:20) ---
     const shelter = (x, z, w, d, top) => {
-      api.box({ x, z, w, d, h: 0.4, y: top, color: 0x8b6b45, house: false });
+      const roof=api.box({ x, z, w, d, h: 0.4, y: top, color: 0x8b6b45, house: false });
+      if(PLAG.playBrothers)api.fadeScenery(roof.mesh,w*.68);
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const post = new T.Mesh(new T.CylinderGeometry(0.12, 0.14, top, 8), api.texMat(0x6b4a2b, 'wood')); post.position.set(x + sx * (w / 2 - 0.25), top / 2, z + sz * (d / 2 - 0.25)); api.add(post); });
     };
     [[7, -9, 4, 4], [-3, -12, 4, 4], [10, -21, 4, 4], [-14, -7, 4, 4]].forEach(([x, z, w, d]) => shelter(x, z, w, d, 2.7));
@@ -176,18 +176,19 @@ const LEVEL = {
     shelter(bx, bz, 8, 6, 3.2);
     [[bx, bz - 3.1, 8, 0.4], [bx - 4.1, bz, 0.4, 6.4]].forEach(([x, z, w, d]) => api.box({ x, z, w, d, h: 3.2, color: 0xa47b4f, house: false }));   // back and side walls
     const servant = person(0xd6d3d1, 0x0e7490, 1, { beard: 0x57534e }); servant.position.set(bx + 3.5, 0, bz + 3.6); api.add(servant);
-    api.spring({ x: bx + 5.6, z: bz + 1 });
+    api.spring({ x: bx + 5.6, z: bz + (PLAG.playBrothers?-3:1) });
     api.fragment({ x: bx, z: bz, y: 3.6 + 1.3 });
     [[13, -4.5], [-7, -9], [14, -15], [3, -20]].forEach(([x, z]) => {
       const f = api.follower({ x, z, kind: 'cow',
         deliverTo: { x: bx, z: bz, r: 3.4 },
         parkAt: (ff) => { const k = PLAG.cows.indexOf(ff); return [bx - 2.4 + k * 1.6, api.terrain(bx, bz), bz - 1]; },
-        onDeliver(p) { api.task('cattle'); api.servant(p, 3, 'for sheltering the cattle!'); if (api.taskDone('cattle')) LEVEL._darkness(api); } });
+        onDeliver(p) { api.task('cattle'); api.servant(p, 3, 'for sheltering the cattle!'); if(api.taskDone('cattle')){if(PLAG.playBrothers)PLAG.route.storm();else LEVEL._darkness(api);} } });
       f.state = 'parked';
       PLAG.cows.push(f);
     });
     PLAG.hail = api.hail({ minX: -19, maxX: 19, minZ: -26, maxZ: -3, every: 0.4, near: 0.6, msg: 'Hail! Watch for the growing shadows, or shelter under a roof.' });
     PLAG.hail.on = false;
+    if(PLAG.playBrothers)PLAG.route=plagueRoad(api);
 
     // --- the dark road and Goshen: lamps light the way (Exodus 10:23) ---
     [[-3, -27], [3, -30], [-2.5, -33], [2.5, -36]].forEach(([x, z], i) => {
@@ -214,6 +215,9 @@ const LEVEL = {
 
   onPlay(api){
     if(!PLAG.playBrothers)return;
+    LEVEL._brothers(api);
+  },
+  _brothers(api){
     PLAG.cast=api.storyCast([
       {name:'Moses',robe:0x7c2d12,scarf:0xe7e5e4,look:{age:'elder',beard:0xe7e5e4,cane:true}},
       {name:'Aaron',robe:0x1e3a8a,scarf:0xf5f5f4,look:{age:'elder',beard:0x98918a}},
@@ -231,7 +235,8 @@ const LEVEL = {
       { art: '👑', text: 'But when Pharaoh saw that there was respite, he hardened his heart, and hearkened not unto them; as the LORD had said.', ref: 'Exodus 8:15' }
     ], () => {
       PLAG.frogs.forEach((f) => { f.off = true; });
-      if(!api.storyPart?.('fields',()=>LEVEL._hailStart(api)))LEVEL._hailStart(api);
+      if(PLAG.playBrothers)PLAG.route.warn();
+      else if(!api.storyPart?.('fields',()=>LEVEL._hailStart(api)))LEVEL._hailStart(api);
     });
   },
   _hailStart(api) {
@@ -255,15 +260,18 @@ const LEVEL = {
       api.toast('🏮 Follow the lamps to Goshen: God\'s people had light in their homes (Exodus 10:23).', 4000);
   },
 
+  playHint(){return PLAG.route?.hint||'';},
   update(api, dt) {
+    PLAG.route?.tick(dt);
     if (PLAG.pharaoh) PLAG.pharaoh.rotation.y = Math.sin(api.time * 0.5) * 0.25;
     if (PLAG.dark) PLAG.lamps.forEach((l, i) => { l.base = Math.min(1.6, (l.base || 0) + dt); l.intensity = l.base * (0.92 + Math.sin(api.time * 7 + i) * 0.08); });   // the lamps glow up and flicker
-    if (api.taskDone('cattle') && !api.taskDone('home') && PLAG.dark && api.near(PLAG.GOSHEN[0], PLAG.GOSHEN[1], 5).length) api.task('home');
+    if (api.taskDone('cattle') && !api.taskDone('home') && PLAG.dark && (!PLAG.route||PLAG.route.phase===8) && api.near(PLAG.GOSHEN[0], PLAG.GOSHEN[1], 5).length) api.task('home');
   },
 
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(PLAG.route?.target)return PLAG.route.target;
     const c = ps[0].pos;
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - c.x, a[2] - c.z) - Math.hypot(b[0] - c.x, b[2] - c.z))[0];
     if (!api.taskDone('lead')) {
@@ -273,6 +281,7 @@ const LEVEL = {
       return [PLAG.GATE[0], 2, PLAG.GATE[1]];
     }
     if (!api.taskDone('cattle')) {
+      if(PLAG.route&&PLAG.cows.some(f=>f.state==='idle'))return near(PLAG.cows.filter(f=>f.state==='idle').map(f=>[f.pos.x,2,f.pos.z]));
       if (PLAG.cows.some((f) => f.state === 'follow' || f.state === 'ridden')) return [PLAG.BARN[0], 2, PLAG.BARN[1]];
       return near(PLAG.cows.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 2, f.pos.z])) || null;
     }
@@ -296,3 +305,120 @@ const LEVEL = {
     }
   }
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.startMessage='Hop past the frogs as Moses and Aaron. Action at Pharaoh’s gold ring.';
+  LEVEL.tasks[1].label='Shelter cattle before the hail';
+  LEVEL.tasks[2].label='Weather the storm and reach Goshen';
+}
+function plagueRoad(api){
+  const T=api.THREE,p=PLAG,r={phase:0,hint:'Jump the frogs. Action at the palace.'};
+  const shelter=[10,-21],exit=[-9,6];
+  function next(phase,x,z,hint,text,ref){
+    r.phase=phase;r.hint=hint;r.target=[x,1,z];
+    p.ring.position.set(x,.12,z);p.ring.visible=true;
+    api.narrate(text,ref);
+  }
+  function at(n,x,z,label,use){
+    api.interact({x,z,y:0,vRange:1.8,r:2.75,priority:26,label,available:()=>r.phase===n,use});
+  }
+  // Leave by the open west lane; the stairs on the east climb to a scroll.
+  r.leave=()=>next(1,...exit,'Left of the palace. Action to pray.','Pharaoh promised to let Israel go if Moses would pray for the frogs to leave. Moses and Aaron went out.','Exodus 8:8–12');
+  at(1,...exit,'Moses prays about the frogs',()=>{
+    p.ring.visible=false;r.phase=2;LEVEL._palace(api);
+  });
+  r.warn=()=>{
+    r.phase=3;r.target=null;
+    api.checkpoint({x:-9,z:5,label:'West of the palace'});
+    for(const c of p.cows)c.state='idle';
+    r.hint='Shepherd, call the cattle. Guide them into the west barn.';
+    api.narrate('Lice, flies, death among livestock and boils came. Still Pharaoh refused. God warned of hail. Those who feared his word brought servants and animals inside.','Exodus 8:16–9:21');
+  };
+  r.storm=()=>{
+    p.hail.on=true;api.rain(true);api.sfx('roar');
+    api.checkpoint({x:-11,z:-17,y:0,label:'Shelter'});
+    next(4,...shelter,'Run between roofs. Action under the far right shelter.','The LORD sent thunder and hail. It struck people, animals and crops left outside. There was no hail in Goshen.','Exodus 9:22–26');
+  };
+  // Three moving bands sweep across the return path. Their only penalty
+  // is a brief push. Darkness, locusts and hail never overlap in play.
+  const bands=[];
+  const gate=new T.Group();
+  for(const side of [-1,1]){
+    const sheep=api.animalMesh('sheep');sheep.position.set(1.75*side,0,-.55);gate.add(sheep);
+    const post=new T.Mesh(new T.BoxGeometry(.21,1.35,.21),api.mat(0x855638));
+    post.position.set(1.1*side,.67,0);gate.add(post);
+  }
+  const bar=new T.Mesh(new T.BoxGeometry(2.2,.18,.22),api.mat(0xd99a46));
+  bar.position.set(0,.85,0);gate.add(bar);
+  gate.position.set(-6.2,0,7.7);gate.visible=false;api.add(gate);
+  r.gate=gate;r.bar=bar;r.leaps=0;
+  for(const [index,z] of [-15,-9,-4].entries()){
+    const swarm=new T.Group(),body=new T.InstancedMesh(new T.OctahedronGeometry(1),api.mat(0x494018),44);
+    const wings=new T.InstancedMesh(new T.OctahedronGeometry(1),api.mat(0xb2a053),88);
+    const part=new T.Object3D();
+    for(let i=0;i<44;i++){
+      part.position.set((i%15-7)*.89,.37+.21*Math.sin(i*2),Math.cos(i*7)*.66);
+      part.rotation.set(0,0,.22);part.scale.set(.27,.087,.1);
+      part.updateMatrix();body.setMatrixAt(i,part.matrix);
+      for(let j=0;j<2;j++){
+        part.rotation.set(0,(j?1:-1)*.48,-.36);
+        part.scale.set(.21,.044,.09);
+        part.position.y+=.055;part.updateMatrix();wings.setMatrixAt(i*2+j,part.matrix);
+      }
+    }
+    swarm.add(body,wings);swarm.visible=false;swarm.position.z=z;
+    api.add(swarm);bands.push(swarm);
+  }
+  r.bands=bands;
+  at(4,...shelter,'Hear what happened after the storm',()=>{
+    p.hail.on=false;api.rain(false);LEVEL._brothers(api);
+    next(5,0,7.6,'Jump low swarms. Go around the palace on the left.','Moses prayed. The hail stopped. Pharaoh broke his word again. An east wind brought locusts that ate what the hail had left.','Exodus 9:27–10:15');
+    bands.forEach(m=>m.visible=true);
+  });
+  at(5,0,7.6,'Hear Pharaoh plead for relief',()=>{
+    next(6,...exit,'Leave by the west lane. Action to pray.','Pharaoh admitted his sin and asked Moses and Aaron to plead with the LORD to take away this deadly plague.','Exodus 10:16–17');
+  });
+  at(6,...exit,'Moses prays for relief',()=>{
+    r.phase=6.5;r.wind=0;r.hint='Watch the west wind carry the locusts away.';
+    p.ring.visible=false;
+    api.narrate('The LORD sent a powerful west wind. It swept the locusts into the Red Sea. Pharaoh still refused.','Exodus 10:18–20');
+  });
+  at(7,0,7.6,'Answer Pharaoh about the flocks',()=>{
+    gate.visible=true;
+    next(7.5,-6.2,8.5,'Go to the flock. Use Action to answer as Moses.','Pharaoh told them they could go and worship, but had to leave their flocks and herds behind.','Exodus 10:24');
+  });
+  at(7.5,-6.2,8.5,'Refuse to leave the animals',()=>{
+    r.phase=8;r.target=null;p.ring.visible=false;p.cast.end();p.cast=null;
+    bar.scale.x=.05;
+    api.checkpoint({x:-9,z:5,label:'Lamp road'});
+    r.hint='Left around the palace. Follow the lamps to Goshen.';
+    api.narrate('Moses refused to leave even one hoof behind. Pharaoh threatened to kill him if he returned. Moses said he would never see Pharaoh’s face again.','Exodus 10:24–29');
+  });
+  r.tick=dt=>{
+    if(r.phase===3){
+      r.hint=p.cows.some(c=>c.state==='idle')?'Shepherd, call the cattle. Go around the palace on the left.':'Lead the cattle under the large west roof.';
+    }
+    if(r.phase===6.5){
+      r.wind+=dt;
+      for(const m of bands)m.position.x+=dt*14;
+      if(r.wind>=3.4){
+        for(const m of bands)m.visible=false;
+        api.darkness(.85);p.dark=true;
+        next(7,0,7.6,'Return to Pharaoh after the darkness.','Darkness covered Egypt for three days. Israel had light in their homes. Pharaoh summoned Moses.','Exodus 10:21–24');
+      }
+      return;
+    }
+    if(r.phase!==5&&r.phase!==6)return;
+    bands.forEach((m,i)=>{
+      m.position.x=Math.sin(api.time*.82+i*2.1)*9;
+      m.position.y=SQ.state.gentleMotion?0:Math.sin(api.time*8+i)*.08;
+      const near=api.activePlayers().filter(q=>Math.abs(q.pos.x-m.position.x)<6.4&&Math.abs(q.pos.z-m.position.z)<.85);
+      if(!m.userData.cleared&&near.some(q=>!q.onGround&&q.pos.y>.8)){
+        m.userData.cleared=true;r.leaps++;api.bell(r.leaps);
+      }
+      if(m.userData.cleared)m.position.y=2.8;
+      else for(const q of near)if(q.pos.y<.64)api.push(q,0,-6.5,dt);
+    });
+  };
+  return r;
+}

@@ -9,7 +9,7 @@ const LEVEL = {
   startMessage: 'Follow the palms and listen. Who are the people in white?',
   intro: [{ text: 'And cried with a loud voice, saying, Salvation to our God which sitteth upon the throne, and unto the Lamb.', ref: 'Revelation 7:10' }],
   introStory: [
-    { title: 'In our game', text: 'Turn the channels to guide water through three gardens. The streams remind us of the living waters in John’s vision.' }
+    { title: 'In our game', text: 'Jump on the gold stones to turn the channels. Listen by the palms. The streams remind us of the living waters in John’s vision.' }
   ],
   tasks: [
     { id: 'water', icon: '💧', label: 'Fill three palm gardens', total: 3 }
@@ -28,7 +28,7 @@ const LEVEL = {
   terrain(){return 0;},
   groundColor(x,z){return Math.abs(x-2*Math.sin(z*.16))<3.5?0xe1c998:0x64a980;},
   build(api){
-    const {bar,disk,sign,gold}=api.visionCourt(0xd3bb85,0x479766,1);
+    const {bar,disk,sign,gold,step}=api.visionCourt(0xd3bb85,0x479766,1);
     // The loose stone follows the first eligible leaf. Keep its sign beside the path.
     const trail=[[-9,43]],blue=0x44d9fc;
     LEVEL.gardens=[34,6,-22].map((z,i)=>{
@@ -49,10 +49,19 @@ const LEVEL = {
           ['The elder’s question','An elder asked who they were. John answered that the elder knew. These people had come out of great tribulation. Their robes were washed white in the blood of the Lamb.'],
           ['The Lamb will shepherd them','They will never hunger or thirst again. The Lamb will lead them to living water. God will wipe away every tear.']
         ];
-        const [title,text]=lines[i];sign(0,3,z-3,title,'Walk to the palms');
+        const [title,text]=lines[i];sign(0,3,z-3,title,'Jump on the gold stones');
         garden.x=7*dir;
+        // The model stream illustrates the promise. The game cannot change the vision.
+        garden.stones=[[-3,3],[0,3],[3,3]].slice(0,i+1).map(([u,d],j)=>{
+          const x=(u+1.5*(2-i))*dir,v=z+d+(j===1&&i===2?2:0),h=.9+j*.95;
+          step(x,v,h,2.6,2.6);
+          const top=disk(x,h+.04,v,1.14,.08,gold);
+          const gate=bar(x,.2,z,2.9,.2,.45,0x774921);
+          gate.rotation.y=Math.PI/2;
+          return {x,z:v,h,gate,top,open:false};
+        });
         api.interact({x:garden.x,z,r:2.65,priority:4,label:i===1?'Answer the elder':'Listen · '+title,
-          available:()=>!garden.full&&api.taskCount('water')===i,
+          available:()=>!garden.full&&api.taskCount('water')===i&&garden.stones.every(s=>s.open),
           use(){if(garden.full)return;garden.full=true;pool.material=stream.material=api.mat(blue);
             api.task('water');api.story([{art:'🌿',title,text}]);}});
         trail.push([garden.x,z]);return garden;
@@ -81,7 +90,24 @@ const LEVEL = {
     });
     api.leaves(trail);
   },
-  objective(){if(window.SQJourney){const g=LEVEL.gardens.find(v=>!v.full);return g?[g.x,1,g.z]:null;}const w=LEVEL.gardens.find(g=>!g.full)?.wheels.find(w=>w.pipe.rotation.y);return w?[w.x,1,w.z]:null;},
+  update(api){
+    if(!window.SQJourney)return;
+    const g=LEVEL.gardens.find(v=>!v.full);
+    if(!g)return;
+    for(const s of g.stones){
+      if(s.open||!api.activePlayers().some(p=>p.onGround&&Math.abs(p.pos.y-s.h)<.2&&Math.hypot(p.pos.x-s.x,p.pos.z-s.z)<1.45))continue;
+      s.open=true;s.gate.rotation.y=0;
+      s.gate.material=s.top.material=api.mat(0x44d9fc);
+      api.bell(2+g.stones.indexOf(s));api.puff(s.x,s.h+.2,s.z,0x44d9fc,10);
+    }
+  },
+  playHint(){
+    const g=LEVEL.gardens?.find(v=>!v.full);
+    if(!g?.stones)return '';
+    return g.stones.some(s=>!s.open)?'Jump on each gold stone to turn the channels.':'Action beside the people in white.';
+  },
+  objective(){if(window.SQJourney){const g=LEVEL.gardens.find(v=>!v.full);
+    const s=g?.stones.find(s=>!s.open);return s?[s.x,s.h+1,s.z]:g?[g.x,1,g.z]:null;}const w=LEVEL.gardens.find(g=>!g.full)?.wheels.find(w=>w.pipe.rotation.y);return w?[w.x,1,w.z]:null;},
 
   finale: {
     beacon:[0,2,-38],

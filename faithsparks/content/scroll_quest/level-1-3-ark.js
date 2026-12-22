@@ -298,6 +298,7 @@ const LEVEL = {
       use(p) {
         ARK.bridgeBuilt = true;
         bridge.show(true);trestle.visible=true;
+        api.narrate('God told Noah to bring his whole family into the ark. The animals came to Noah in pairs.', 'Genesis 7:1, 8–9');
         if(!api.taskCount('sheep')&&!api.taskCount('goats')&&!api.taskCount('pairs')){
           api.checkpoint({x:-4.4,y:P,z:-33.6,label:'Ravine bridge'});
         }
@@ -557,6 +558,7 @@ const LEVEL = {
       const m = api.storyPerson(robe, scarf, 1, o), [x, y, z, r] = spots[i];
       m.position.set(x, y, z); m.rotation.y = r; api.add(m); return m;
     });
+    ARK.boarding=0;
     ARK.noah = ARK.family[0];
     ARK.noahTalk = api.conversation({
       person: ARK.noah, speaker: 'Noah', label: 'Talk with Noah',
@@ -586,7 +588,21 @@ const LEVEL = {
   },
 
   _poses(api, dt) {
-    (ARK.family || []).forEach((m, i) => api.posePerson(m, { dt, expression: ARK.floodStart !== null ? 'wonder' : 'calm', cheer: ARK.paradeCheer && i > 1 && api.time % 9 < 1.5 }));
+    // The two guides take the stairs with the last animals in either version.
+    const ready=api.taskDone('sheep')&&api.taskDone('goats')&&api.taskDone('pairs');
+    if(ready&&!ARK.boarding)api.narrate('Noah, his wife, his sons and their wives went into the ark. Eight people were aboard.', 'Genesis 7:13 • 1 Peter 3:20');
+    if(ready)ARK.boarding=Math.min(1,ARK.boarding+dt/2.6);
+    (ARK.family || []).forEach((m,i)=>{
+      const walking=i<2&&ready&&ARK.boarding<1;
+      if(i<2&&ready){
+        const t=ARK.boarding,side=i?-1:1;
+        const x=t<.27?5.4-3.85*t/.27:t<.77?1.55:1.55+2.95*(t-.77)/.23;
+        const z=-72.4-Math.max(0,t-.27)*5.6/.73;
+        m.position.set(side*x,ARK.PLATEAU+Math.min(2,(-z-72.4)/2.05),z);
+        m.rotation.y=walking?Math.atan2(side*(t<.27?-2:t<.77?0:1.8),-1):-side*.6;
+      }
+      api.posePerson(m,{dt,stride:walking ? .8 : 0,expression:ARK.floodStart!==null?'wonder':'calm',cheer:ARK.paradeCheer&&i>1&&api.time%9<1.5});
+    });
   },
 
   /* ---------- golden arrow: where should the kids go next? ---------- */
@@ -619,9 +635,6 @@ const LEVEL = {
     message: '🌧️ The rain begins! Everyone get onto the ark deck!',
     beacon: [0, 11, -80],
     onStart(api) {
-      // Bring the two guides in from the yard before the door closes.
-      ARK.family[0].position.set(4.5,ARK.DECK,-78);
-      ARK.family[1].position.set(-4.5,ARK.DECK,-78);
       api.rain(true);api.sfx('thunder');
       ARK.floodStart = api.time;                                        // (the rain and the rising water tell it: no card here)
     },
@@ -630,7 +643,7 @@ const LEVEL = {
     },
     onUpdate(api, t) {
       // Let the last pair clear the stairs before the outer door starts to swing.
-      if(ARK.gangway.animals.some(f=>f.state==='delivered'&&f.pos.z>-77.4)){
+      if(ARK.boarding<1||ARK.gangway.animals.some(f=>f.state==='delivered'&&f.pos.z>-77.4)){
         ARK.boardWait=t;return false;
       }
       t-=ARK.boardWait||0;
@@ -659,6 +672,12 @@ const ARK_DELIVER = {
   deliverTo: { x: 0, z: -70, r: 4.5 },
   guidePair(x,z,side,row){
     const p=this.pos,l=this.leader.pos;
+    // Row ten trails by 14.4 m, beyond the bears’ 14 m rest limit.
+    // Walk beside the shepherd on the plateau, clear of the two center files.
+    if(!this.invited&&!(Math.abs(l.x)<3&&l.z<=-69)&&this.kind==='bear'&&p.z<-46.9&&l.z<-47){
+      const flank=side<0?-2.45:2.45;
+      return [Math.max(-14,Math.min(14,l.x+flank)),Math.min(-47.5,l.z+2.1)];
+    }
     // Keep both files on the planks even when the leader turns on the opposite bank.
     if(!ARK.bridgeBuilt){
       if(p.z>=-36&&z<-35)return [x,-35];

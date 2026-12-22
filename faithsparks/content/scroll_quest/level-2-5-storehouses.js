@@ -189,6 +189,7 @@ const LEVEL = {
     if(STORE.live){
       const ring=new T.Mesh(new T.TorusGeometry(.118,.045,8,18),api.mat(0xffbf20));
       joseph.userData.storyActor.hands[1].add(ring);
+      STORE.court=storeCourt(api,ring,collar,sackMesh);
       const grain=STORE.grain=sackMesh(0x1d4ed8,false,'triangle');
       grain.position.set(.35,.9,.46);grain.visible=false;STORE.travellers[0].add(grain);
       api.interact({x:0,z:-23.5,r:3,priority:10,label:'Use the seal to open the stores',
@@ -196,11 +197,11 @@ const LEVEL = {
         use(p){
           STORE.lead=p;STORE.cast.tick(0);
           STORE.open=true;STORE.openAt=api.time;api.sfx('door');
-          api.toast('People came to buy grain. Meet the traveler in purple.',3300);
+          api.narrate('Joseph opened the storehouses and sold grain. In our game, jump up to the two winches to send sacks down.','Genesis 41:56–57');
         }});
       const [x,z]=STORE.TRAVELLERS[0];
       api.interact({x,z,r:2.8,priority:10,label:'Sell grain to the traveler',
-        available:()=>STORE.open&&!STORE.sold,
+        available:()=>STORE.open&&STORE.court.sent===2&&!STORE.sold,
         use(p){
           STORE.lead=p;STORE.cast.tick(0);
           const finish=()=>{
@@ -262,7 +263,7 @@ const LEVEL = {
       return { x, z, top: ctop, kind };
     }));
 
-    [[-17, 40], [17, 14], [-17, -2], [17, 0], [-17, -20], [17, -38], [-6, -16], [6, -16]].forEach(([x, z]) => api.tree(x, z, 1.0, 0x4d7c0f));
+    [[-17, 40], [17, 14], [-17, -2], [17, 0], [-17, -20], [17, -38], [STORE.live?-17:-6, -16], [STORE.live?17:6, -16]].forEach(([x, z]) => api.tree(x, z, 1.0, 0x4d7c0f));
     api.leaves([[0, 32], [-8, 28], [6, 28], [0, 20], [-10, 13.4], [-10, 6.6], [8, 10, 1.2], [0, 0], [0, -8, 0.9], [-15, -8, 1.2], [0, -16], [-10, -21], [10, -21],
       [-11.8, 0, 3.1], [12.6, -6.8, 2.5]]);
     // camera: frame the broken bridge and the obelisk steps
@@ -282,10 +283,17 @@ const LEVEL = {
   },
   playHint(){
     if(!STORE.cast)return '';
+    if(!STORE.court.sealed)return STORE.court.hint;
+    if(STORE.open&&STORE.court.sent<2)return 'Jump onto each side platform. Action to lower a sack.';
     if(STORE.open)return 'Meet the buyer in purple. Use Action.';
-    return STORE.famine?'Use Action at the blue door.':'Bring one sack to the blue triangle.';
+    if(STORE.famine)return 'Use Action at the blue door.';
+    const carrier=STORE.sacks[0].holder;
+    if(!carrier)return 'Pick up the blue sack beside the field.';
+    if(carrier.pos.z>10)return 'Jump the grain floats or take the left bridge.';
+    return carrier.pos.z> -8?'Ride the barge or use the far left bridge.':'Follow the blue triangle.';
   },
   update(api, dt) {
+    if(STORE.live)STORE.court.tick(dt);
     if(STORE.open){
       const lift=Math.min(1,(api.time-STORE.openAt)*1.3);
       STORE.doors.forEach(d=>{d.scale.y=1-.95*lift;d.position.y=1.2+1.14*lift;});
@@ -302,9 +310,9 @@ const LEVEL = {
         const arrive=()=>{
           STORE.ready=true;STORE.wheat.visible=false;
           STORE.travellers.forEach(t=>t.visible=true);
-          api.toast('In our game, use Joseph’s seal at the blue door.',3500);
+          api.narrate('Seven years of plenty ended. Famine came, just as God had shown Joseph. Pharaoh sent the hungry people to Joseph.','Genesis 41:53–55');
         };
-        if(!api.storyPart('seasons',arrive))arrive();
+        arrive();
         return;
       }
       STORE.wheat.visible = false;
@@ -348,8 +356,8 @@ const LEVEL = {
     STORE.overseerTalk = api.conversation({
       person: overseer, speaker: 'Overseer', label: 'Talk with the overseer',
       clue(api) {
+        if(STORE.live)return {text:LEVEL.playHint()||'Joseph sold grain to people from many lands.',at:LEVEL.objective(api)};
         if (!api.taskDone('store')) { const sk = STORE.sacks.find((x) => !x.delivered && !x.holder); return { text: 'Each sack has a colour and a sign. Carry it to the storehouse with the same colour and sign. Cross by a bridge or the barge.', at: sk ? [sk.x, sk.y + 1, sk.z] : undefined }; }
-        if(STORE.live)return {text:'Joseph opened the stores and sold grain. Find the buyer in purple.',at:[-7,1,-16]};
         if (!api.taskDone('share')) { const b = STORE.breads.find((x) => !x.delivered && !x.holder); return { text: 'The famine has come. People from far away are hungry. Carry bread from the storehouse doors to them.', at: b ? [b.x, b.y + 1, b.z] : undefined }; }
         return { text: 'There was bread in Egypt for everyone who came.' };
       }
@@ -361,13 +369,18 @@ const LEVEL = {
     if (STORE.joseph&&!STORE.live) api.posePerson(STORE.joseph, { dt, expression: 'calm', talking: STORE.famine && t % 5 < 2 });
     if (STORE.scribe) { const a = STORE.scribe.userData.storyActor; api.posePerson(STORE.scribe, { dt, expression: 'listen', headPitch: 0.35 }); a.arms[1].rotation.x = -0.9 + Math.sin(t * 4) * 0.08; }   // writing
     if (STORE.overseer) api.posePerson(STORE.overseer, { dt, expression: 'calm' });
-    STORE.travellers.forEach((m, i) => { if (m.visible) { const fed=STORE.live?i===0&&STORE.sold:STORE.breads[i]?.delivered; api.posePerson(m, { dt, expression: fed ? 'wonder' : 'worry', stride:fed&&STORE.live&&t-STORE.sold<4?.6:0, cheer: !STORE.live&&fed&&t%6<1.8 }); } });
+    STORE.travellers.forEach((m, i) => { if (m.visible) { const fed=STORE.live?(i===0?STORE.sold:STORE.court.winches[i-1].done):STORE.breads[i]?.delivered; api.posePerson(m, { dt, expression: fed ? 'wonder' : 'worry', stride:i===0&&fed&&STORE.live&&t-STORE.sold<4?.6:0, cheer: !STORE.live&&fed&&t%6<1.8 }); } });
   },
 
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
     const held = ps.map((p) => p.holding).find((h) => h && (STORE.sacks.indexOf(h) >= 0 || STORE.breads.indexOf(h) >= 0));
+    if(STORE.live&&!STORE.court.sealed)return STORE.court.target;
+    if(STORE.live&&STORE.open&&STORE.court.sent<2){
+      const next=STORE.court.winches.find(w=>!w.used);
+      return next?[next.x,3,next.z]:null;
+    }
     if (held) return [held.deliverTo.x, 2.5, held.deliverTo.z];
     if(STORE.live&&STORE.famine)return STORE.sold?[0,1,-20]:STORE.open?[-7,1,-16]:[0,1,-23.5];
     const list = STORE.famine ? STORE.breads : STORE.sacks;
@@ -393,3 +406,110 @@ const LEVEL = {
     }
   }
 };
+
+// The dream platforms, canal floats and winches are game devices.
+// Joseph credits God for the interpretation before Pharaoh appoints him.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  STORE.TRAVELLERS=[[-7,-16],[-14,-16],[14,-16]];
+  LEVEL.spawn=[0,65];LEVEL.bounds.maxZ=70;LEVEL.approach=false;
+  LEVEL.introStory=[{title:'From prison to Pharaoh · Genesis 37–41',text:'Joseph’s brothers sold him. In Egypt he was falsely accused and imprisoned. Now Pharaoh needed someone to explain his dreams. The jumping puzzle and winches are for our game.'}];
+}
+function storeCourt(api,ring,collar,sackMesh){
+  const T=api.THREE,c={hint:'Action beside Pharaoh to hear his dreams.',target:[0,1,59],sent:0,winches:[]};
+  const sack=STORE.sacks[0];
+  ring.visible=collar.visible=false;
+  sack.blocked=()=>c.sealed||'Explain Pharaoh’s dreams first.';
+  const king=api.storyPerson(0x1d5672,0xfad058,1.15,{beard:true});
+  king.position.set(0,api.terrain(0,58),58);api.add(king);
+  const deco=new T.Group();
+  function piece(shape,color,x,y,z){
+    const m=new T.Mesh(shape,api.mat(color));m.position.set(x,y,z);deco.add(m);return m;
+  }
+  const crown=new T.Mesh(new T.CylinderGeometry(.48,.42,.44,12),api.mat(0xeab338));
+  crown.position.y=1.98;king.add(crown);
+  const seat=new T.BoxGeometry(2.8,3,.45);
+  piece(seat,0xb98832,0,1.5,57.2);
+  piece(new T.BoxGeometry(2.4,2.6,.48),0x21466d,0,1.48,57.2);
+  for(const side of [-1,1])for(const z of [64,57,47]){
+    const x=side*10;
+    piece(new T.CylinderGeometry(.52,.74,5,10),0xe3bb81,x,2.5,z);
+    for(const y of [.3,4.65])piece(new T.CylinderGeometry(.88,.88,.45,10),0x206984,x,y,z);
+  }
+
+  for(const [i,x] of [-5,5].entries()){
+    const z=52,top=1.15;
+    api.box({x,z,y:-.3,w:4,d:4,h:top+.3,color:i?0xa16a50:0xe7b537});
+    for(let k=-3;k<=3;k++){
+      piece(new T.CylinderGeometry(.04,.06,1.5,5),0x9b6429,x+k*.46,top+.75,z-1.6);
+      const ear=piece(new T.OctahedronGeometry(i?.1:.24),i?0x764635:0xffde75,x+k*.46,top+1.64,z-1.6);
+      ear.scale.y=2.6;
+    }
+    const mark=new T.Mesh(new T.RingGeometry(1.18,1.4,28),new T.MeshBasicMaterial({color:0xfff2ad,side:T.DoubleSide}));
+    mark.position.set(x,top+.05,z);mark.rotation.x=-Math.PI/2;api.add(mark);
+    api.interact({x,z,y:top,r:1.95,vRange:.65,priority:14,label:i?'Seven years of famine':'Seven years of plenty',
+      available:()=>c.heard&&!c.sealed&&(!c.plenty||i===1),
+      use(){
+        if(i&&!c.plenty){
+          api.toast('The good ears grew first. Jump onto the gold platform.',3000);return;
+        }
+        mark.material.color.setHex(0x52ee89);api.sfx('build');
+        if(!i){
+          c.plenty=true;c.hint='What follows plenty? Jump to the thin ears. Use Action.';c.target=[5,2,52];
+          api.narrate('Joseph said God had shown Pharaoh what would happen. Seven years of great plenty would come first.','Genesis 41:25–29');
+        }else{
+          ring.visible=collar.visible=c.sealed=true;
+          api.narrate('Then seven years of famine. Joseph advised storing a fifth of the harvest. Pharaoh gave him his ring and put him in charge.','Genesis 41:30–44');
+          api.checkpoint({x:3,z:46,label:'Seven good years'});
+        }
+      }});
+  }
+  api.interact({x:0,z:59,r:3,priority:20,label:'Hear Pharaoh’s dreams',available:()=>!c.heard,
+    use(){
+      c.heard=true;c.target=[-5,2,52];c.hint='Which comes first? Jump onto a platform and use Action.';
+      api.narrate('Seven thin cows ate seven fat cows. Seven thin ears swallowed seven full ears. Joseph said God would give the answer.','Genesis 41:14–24');
+    }});
+  for(const [x,z,y] of [[-1.9,51,1.55],[1.9,52,1.55]])api.box({x,z,y:-.2,w:1.8,d:2.2,h:y+.2,color:0xd69e55});
+  api.leaves([[-2,51,2.4],[2,52,2.4],[5,46],[4,42],[4,38]]);
+  // A quicker crossing for a player carrying grain. Both old bridges remain.
+  for(const [x,z,y] of [[1,12,.55],[-.8,10,1.2],[1,8,.65]]){
+    api.box({x,z,y:-.4,w:2.3,d:2.1,h:y+.4,color:0x976438});
+    for(const dx of [-.86,.86])piece(new T.BoxGeometry(.15,.06,2.1),0xf8d881,x+dx,y+.02,z);
+  }
+  for(const [i,x] of [-10,10].entries()){
+    const z=-22,buyer=STORE.travellers[i+1];
+    const w={x,z,buyer,t:0,bag:sackMesh(STORE.HOUSES[i*2][2],false,STORE.HOUSES[i*2][4])};
+    c.winches.push(w);api.add(w.bag);w.bag.visible=false;
+    api.box({x:x-Math.sign(x)*2.6,z:z+1,y:-.25,w:2.3,d:2.4,h:1.35,color:0xc59860});
+    api.box({x,z,y:-.25,w:2.9,d:2.9,h:2.35,color:0x975935});
+    w.wheel=new T.Group();w.wheel.position.set(x,3.22,z-1.12);api.add(w.wheel);
+    w.wheel.add(new T.Mesh(new T.TorusGeometry(.73,.12,6,20),api.mat(0xf1b73c)));
+    for(const a of [0,Math.PI/2]){
+      const spoke=new T.Mesh(new T.BoxGeometry(1.45,.11,.12),api.mat(0xf9df8f));
+      spoke.rotation.z=a;w.wheel.add(spoke);
+    }
+    const start=new T.Vector3(x,3.3,z),end=buyer.position.clone();end.y+=1.25;end.z-=.62;
+    const d=end.clone().sub(start);
+    const cable=piece(new T.CylinderGeometry(.035,.035,d.length(),5),0x59391a,...start.clone().lerp(end,.5).toArray());
+    cable.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+    w.start=start;w.end=end;
+    api.interact({x,z,y:2.1,r:1.7,vRange:.7,priority:16,label:'Send grain down the line',
+      available:()=>STORE.open&&!w.used,use(){w.used=true;api.sfx('door');}});
+  }
+  api.scenery(deco);
+  c.tick=dt=>{
+    if(!c.sealed)api.posePerson(king,{dt,expression:'worry',talking:c.heard});
+    for(const w of c.winches){
+      if(!STORE.open||w.done)continue;
+      w.bag.visible=true;
+      if(w.used){
+        w.t=Math.min(1,w.t+dt*.72);w.wheel.rotation.z=w.t*6.28;
+        if(w.t===1){
+          w.done=true;c.sent++;api.sfx('build');
+          if(c.sent===2)api.toast('Last sale! Use Action by the buyer in purple.',3000);
+        }
+      }
+      w.bag.position.copy(w.start).lerp(w.end,w.t);w.bag.position.y-=.42;
+    }
+  };
+  return c;
+}

@@ -141,6 +141,7 @@ const LEVEL = {
     { const pack = ABI.loads[2]; ABI.loads.push(pack); }               // (the fourth load goes on the last donkey too)
     ABI.live=!!window.SQJourney&&!LEVEL.excursion;
     if(ABI.live){
+      carmelReturn(api);
       const f=ABI.mount=api.follower({x:-2,z:24,kind:'donkey',ride:true,call:false,waitForRider:true,
         rideWhen:()=>api.taskDone('load')||'Pack the food first.'});
       const ride=f.rideInter.use;
@@ -242,12 +243,19 @@ const LEVEL = {
     LEVEL.finale.message='Jump onto a Bible page to finish together.';
   },
   episodeReady(){return !!ABI.meeting;},
+  fieldEvent(api,when,done){
+    if(when!=='way'||!ABI.live)return false;
+    ABI.peace=done;
+    api.narrate('Abigail bowed and asked David to spare the household. She warned him against the guilt of needless bloodshed.','1 Samuel 25:23–31');
+    return true;
+  },
   afterEpisode(api){
     ABI.finished=true;ABI.cast?.end();ABI.cast=null;
     ABI.david.visible=false;api.refreshHUD();
   },
   playHint(){
     if(!ABI.cast)return '';
+    if(ABI.peace)return ABI.returnHint();
     if(ABI.ring.visible)return 'Use Action in the gold ring to speak to David.';
     if(!ABI.saidReady)return 'Abigail and her servants · Pack the provisions.';
     if(ABI.waiting||ABI.readyToWalk===false)return 'Bring everyone near the donkeys.';
@@ -280,9 +288,10 @@ const LEVEL = {
         api.refreshHUD();
       }
       const stop = ABI.blocks.filter((b) => !b.open && b.s > ABI.s - 0.01).reduce((m, b) => Math.min(m, b.s - 2.2), ABI.len);
-      if (near && !ABI.waiting && ABI.s < stop) ABI.s = Math.min(stop, ABI.s + dt * 2.6);
+      if (near && !ABI.waiting && ABI.s < stop) ABI.s = Math.min(stop, ABI.s + dt * (ABI.live?4.5:2.6));
       LEVEL._place(api);
     }
+    if(ABI.live)ABI.updateReturn(dt);
     if(ABI.live&&!ABI.meeting&&api.taskDone('way')&&ABI.s>=ABI.len-.1){
       if(!ABI.ring.visible){
         ABI.ring.visible=true;ABI.waiting=false;
@@ -299,6 +308,7 @@ const LEVEL = {
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const g = ABI.goods.filter((it) => !it.got).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
     if (g) return [g.x, g.y + 1, g.z];
+    if(ABI.peace)return ABI.returnTarget();
     if(ABI.live&&ABI.s<ABI.len-.1&&(!ABI.readyToWalk||ABI.waiting)){
       const q=abiAt(ABI.s);return [q[0],api.terrain(q[0],q[1])+1.8,q[1]];
     }
@@ -317,7 +327,11 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !ABI.told) {
         ABI.told = true;
-        if(window.SQJourney){ABI.endT=api.time;api.sfx('win');return false;}
+        if(ABI.live){
+          api.story([{title:'About ten days later',text:'The LORD struck Nabal and he died. Later David sent for Abigail, and she became his wife.',retelling:'1 Samuel 25:38–42'},
+            {title:'Peacemakers',...LEVEL.memoryVerse}],()=>{ABI.endT=api.time;api.sfx('win');});
+          return false;
+        }
         api.story([
           { art: '🙇', title: 'Abigail asks for peace', text: 'Abigail got down, bowed before David and spoke humbly. She asked him to forgive, and reminded him that the LORD would make him king one day. She begged him not to take revenge and shed blood (1 Samuel 25:23–31).' },
           { art: '🕊️', title: 'Kept from revenge', text: 'And David said to Abigail, Blessed be the LORD God of Israel, which sent thee this day to meet me: And blessed be thy advice, and blessed be thou, which hast kept me this day from coming to shed blood, and from avenging myself with mine own hand.', ref: '1 Samuel 25:32–33' },
@@ -328,3 +342,65 @@ const LEVEL = {
     }
   }
 };
+
+// A compressed return route so the family does not have to retrace the convoy.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.tasks.push({id:'peace',icon:'🕊️',label:'Offer peace, then tell Nabal at dawn',total:2,lockedUntil:'way'});
+  Object.assign(LEVEL.finale,{beacon:[14,2,-9],inZone:p=>Math.hypot(p.pos.x-14,p.pos.z+9)<3.8&&p.pos.y<2});
+}
+function carmelReturn(api){
+  const a=ABI,T=api.THREE;
+  const route=[[5,-30,1],[9,-32,2],[12,-29,3],[14,-25,4]];
+  for(const [x,z,h] of route)api.rockBox({x,z,y:-.2,w:3.8,d:3.8,h:h+.2,color:0xb88658});
+  api.rockBox({x:14,z:-20,w:8,d:8,h:4.2,y:-.2,color:0xc7965e});
+  api.box({x:14,z:-20.6,w:5,d:1.2,h:.8,y:4,tex:'wood',color:0x8c4928,house:false});
+  const nabal=api.storyPerson(0x663649,0xe5a44b,1.1,{beard:true,register:false});
+  nabal.position.set(15.7,4,-21.8);api.add(nabal);
+  const feast=new T.Group();api.add(feast);
+  const mat=new T.Mesh(new T.BoxGeometry(6.8,.04,5.3),api.texMat(0x94374d,'cloth'));
+  mat.position.set(14,4.025,-20.5);api.add(mat);
+  for(const x of [10.5,17.5]){
+    const pillar=new T.Mesh(new T.CylinderGeometry(.12,.16,2.4,8),api.texMat(0x81532e,'wood'));
+    pillar.position.set(x,5.2,-23.3);api.add(pillar);
+    const light=new T.Mesh(new T.SphereGeometry(.23,8,6),new T.MeshBasicMaterial({color:0xffdb82}));
+    light.position.set(x,6.46,-23.3);feast.add(light);
+    api.addGlow(light,0xffbb58,2,.55);
+    const guest=api.crowdPerson(x<14?173:174,0x75644c,0xf0d58e);
+    guest.position.set(x<14?11.4:17.1,4,-21.7);feast.add(guest);
+  }
+  for(let i=0;i<7;i++){
+    const fruit=new T.Mesh(new T.SphereGeometry(.25,9,7),api.mat([0xe9a649,0x8b394f,0x72ab5a][i%3]));
+    fruit.position.set(12.2+i*.6,5,-20.6);feast.add(fruit);
+  }
+  const gifts=new T.Group();api.add(gifts);gifts.visible=false;
+  for(const [i,m] of a.loads.slice(0,3).entries()){
+    const gift=m.clone();gift.visible=true;gift.position.set(1+i*.95,api.terrain(1+i*.95,-33)+.25,-33);gifts.add(gift);
+  }
+  let accepted=false,dawn=false;
+  a.updateReturn=dt=>{
+    api.posePerson(nabal,{dt,headPitch:dawn?0:.36,expression:dawn?'worry':'calm'});
+    if(!accepted)return;
+    a.david.rotation.y=Math.PI;
+    a.david.position.z=Math.max(-37,a.david.position.z-dt);
+  };
+  a.returnHint=()=>!accepted?'Bring the gift to David.':!dawn?'Jump up the east ridge to Nabal’s feast.':'Speak to Nabal in the morning.';
+  a.returnTarget=()=>!accepted?[0,1,-34]:!dawn?[14,5,-23]:[14,5,-19];
+  api.interact({x:0,z:-34.5,r:1.9,priority:24,label:'Offer the provisions to David',
+    available:()=>!!a.peace&&!accepted,use(){
+      accepted=true;gifts.visible=true;a.loads.forEach(m=>m.visible=false);
+      api.task('peace');api.checkpoint({x:3,z:-32,label:'The road home'});
+      api.leaves(route.map(([x,z,y])=>[x,y+1,z]));
+      api.narrate('David blessed the LORD for sending Abigail. He accepted her gift and sent her home in peace.','1 Samuel 25:32–35');
+    }});
+  api.interact({x:14,z:-23,y:4,vRange:.95,r:2.1,priority:24,label:'See the feast and wait until morning',
+    available:()=>accepted&&!dawn,use(){
+      api.story([{title:'Not tonight',text:'Nabal was holding a feast like a king. He was very drunk. Abigail waited until morning to speak to him.',retelling:'1 Samuel 25:36'}],()=>{
+        dawn=true;feast.visible=false;nabal.position.set(15.8,4,-19.7);
+      });
+    }});
+  api.interact({x:14,z:-19,y:4,vRange:.95,r:1.9,priority:24,label:'Tell Nabal what happened',
+    available:()=>dawn&&!a.finished,use(){
+      api.narrate('When the wine had worn off, Abigail told Nabal. His heart failed him and he became like a stone.','1 Samuel 25:37');
+      api.task('peace');a.peace();
+    }});
+}

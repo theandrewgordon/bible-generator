@@ -123,6 +123,7 @@ const LEVEL = {
       return {text:next&&SINAI.live?'Use Action at the gold ring by each family. Follow the pale ledges.':next?'Follow the pale ledges to the next camp marker. Stay on our side of the mountain rope.':'We are gathering below the rope. God brought us out of slavery in Egypt.',at:next?[next.x,next.y+1,next.z]:[0,1,-14]};
     }});
     SINAI.live=!!window.SQJourney&&!LEVEL.excursion;
+    if(SINAI.live)buildSinaiRenewal(api);
     if(!SINAI.live){
     const moses=api.storyPerson(0x8d7d63,0xdacdb1,1.12,{age:'elder',beard:true,staff:true,skin:0xb98259});moses.position.set(-5.5,0,-12.5);api.add(moses);SINAI.moses=moses;
     SINAI.mosesClue=api.conversation({person:moses,label:'Talk with Moses',speaker:'Moses',clue(){return {text:SINAI.end===undefined?'God rescued us from Egypt before He gave His commands. Stay below the mountain rope.':'God’s law shows our sin. We need the Saviour; we cannot earn forgiveness.',at:[0,1,-14]};}});
@@ -195,7 +196,8 @@ const LEVEL = {
   },
   playHint(){
     if(!SINAI.cast)return '';
-    return SINAI.markers.every(m=>m.done)?'Jump on a Bible page below the rope.':'Action in each gold ring. Stay on the camp side.';
+    if(SINAI.assembled)return SINAI.renewal.hint();
+    return SINAI.markers.every(m=>m.done)?'Lead the people to the foot of Sinai.':'Action in each gold ring. Stay on the camp side.';
   },
   update(api,dt){
     sinaiAnimate(api,dt);
@@ -207,8 +209,12 @@ const LEVEL = {
         m.cloth.rotation.x=Math.max(-1.4,m.cloth.rotation.x-dt*4);
       }
     }
-    if(!SINAI.assembled&&api.taskDone('route')&&api.near(0,-14,3).length){SINAI.assembled=true;api.task('assembly');}},
-  objective(api){const z=SINAI.markers.find(s=>!s.done);return z?[z.x,z.y+1,z.z]:[0,1,-14];},
+    if(!SINAI.assembled&&api.taskDone('route')&&api.near(0,-14,3).length){SINAI.assembled=true;api.task('assembly');
+      SINAI.renewal?.begin();
+    }
+    SINAI.renewal?.tick(dt);
+  },
+  objective(api){if(SINAI.assembled&&SINAI.renewal)return SINAI.renewal.target();const z=SINAI.markers.find(s=>!s.done);return z?[z.x,z.y+1,z.z]:[0,1,-14];},
   finale:{message:'Gather below the boundary to hear God\'s commandments.',beacon:[0,1,-14],inZone:p=>Math.hypot(p.pos.x,p.pos.z+14)<4&&p.pos.z>-18,
     onUpdate(api,t){
       if(!SINAI.gathered){
@@ -217,12 +223,98 @@ const LEVEL = {
         Object.assign(SINAI.gatherView,{height:8,back:42,focus:[0,10,-35],pull:.28});
       }
       if(SINAI.elapsed-SINAI.gatherAt>1.1&&!SINAI.told){SINAI.told=true;api.story([
+      ...(SINAI.live?[{art:'📜',title:'The covenant renewed',text:'Moses went back up as God commanded. The LORD proclaimed His mercy and justice and renewed His covenant. Moses came down with the tablets, his face shining.',retelling:'Exodus 34:1–10, 27–35'}]:[
       {art:'⛰️',title:'The people trembled',text:'And mount Sinai was altogether on a smoke, because the LORD descended upon it in fire: and the smoke thereof ascended as the smoke of a furnace, and the whole mount quaked greatly.',ref:'Exodus 19:18'},
       {art:'📜',title:'The God who rescued Israel',text:'I am the LORD thy God, which have brought thee out of the land of Egypt, out of the house of bondage. Thou shalt have no other gods before me.',ref:'Exodus 20:2–3'},
-      {art:'📜',title:'The Ten Commandments',text:'God commanded: worship no other gods; make no idols; do not misuse His name; keep the Sabbath; honour father and mother; do not murder, commit adultery, steal, bear false witness, or covet. This is a summary: read His full words in Exodus 20:1–17 together.'},
+      {art:'📜',title:'The Ten Commandments',text:'God commanded: worship no other gods; make no idols; do not misuse His name; keep the Sabbath; honour father and mother; do not murder, commit adultery, steal, bear false witness, or covet. This is a summary: read His full words in Exodus 20:1–17 together.'}]),
       ...(api.shownRef('Romans 3:20')?[]:[{art:'✝️',title:'Why we need a Saviour',text:'Therefore by the deeds of the law there shall no flesh be justified in his sight: for by the law is the knowledge of sin.',ref:'Romans 3:20'}])
     ],()=>{
       const resume=()=>{SINAI.cast?.end();SINAI.cast=null;SINAI.end=api.time;api.music(true);};
-      if(!api.storyPart?.('renewal',resume))resume();
+      if(SINAI.live||!api.storyPart?.('renewal',resume))resume();
     });}return SINAI.end!==undefined&&api.time-SINAI.end>1.5;}}
 };
+
+// Keep every player and every reward on the camp side. The two quarries
+// and teammates assisting Moses are imagined, not additional biblical sites.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.tasks.push({id:'stones',icon:'🪨',label:'Help Moses cut two new tablets',total:2,lockedUntil:'assembly'});
+  LEVEL.bibleConnection.passage='Exodus 19–20, 32–34';
+  LEVEL.finale.message='Return with the two stones. Jump to the Bible.';
+}
+function buildSinaiRenewal(api){
+  const T=api.THREE,calf=new T.Group(),gold=api.mat(0xffb42d);
+  api.add(calf);calf.position.set(1.35,0,-7);calf.visible=false;
+  const form=(x,y,z,w,h,d)=>{
+    const m=new T.Mesh(new T.SphereGeometry(1,10,8),gold);
+    m.position.set(x,y,z);m.scale.set(w,h,d);calf.add(m);return m;
+  };
+  form(0,1,0,1,.56,.5);form(.85,1.53,0,.48,.49,.46);
+  form(1.18,1.39,.24,.37,.24,.32);
+  for(const sign of [-1,1]){
+    form(.8,1.92,sign*.33,.095,.29,.1).rotation.x=sign*.55;
+    for(const x of [-.63,.63])form(x,.48,sign*.27,.13,.49,.12);
+  }
+  let broken=false,elapsed=0;
+  const shards=Array.from({length:8},(_,i)=>{
+    const stone=new T.Mesh(new T.BoxGeometry(.53,.14,.45),api.mat(0xab8d6d));
+    stone.visible=false;api.add(stone);return stone;
+  });
+  const slabs=[-1,1].map(sign=>{
+    const x=sign*9,z=-12;
+    for(const [u,v,h] of [[4,-8,1],[7,-9,2],[9,-12,3]]){
+      api.rockBox({x:u*sign,z:v,w:3.3,d:3.3,h,color:0x998371});
+    }
+    const block=new T.Mesh(new T.BoxGeometry(1.2,1.65,.48),api.texMat(0xf0dab2,'stone'));
+    block.position.set(x,3.84,z-.8);api.add(block);block.visible=false;
+    const slab={x,z,block,home:new T.Vector3(sign*1.3,.83,-13)};
+    api.interact({x,z,y:3,r:1.95,vRange:.85,label:'Cut a new stone tablet',priority:24,
+      available:()=>broken&&!slab.cut,use(){
+        slab.cut=true;api.sfx('bridge');api.task('stones');
+        if(api.taskDone('stones'))api.narrate('The LORD told Moses to come up alone in the morning. Our game helpers stay in camp.','Exodus 34:2–4');
+        else api.toast('One cut! Jump across the camp for the other stone.',3200);
+      }});
+    return slab;
+  });
+  api.interact({x:0,z:-7,y:0,r:2.5,vRange:1.2,label:'See what Moses found',priority:24,
+    available:()=>calf.visible&&!broken,use(){
+      broken=true;calf.visible=false;
+      for(const s of slabs)s.block.visible=true;
+      api.narrate('In anger Moses broke the tablets and destroyed the calf. The Levites killed about 3,000 men. Moses pleaded for forgiveness. The LORD sent a plague.','Exodus 32:19–35');
+      api.narrate('The LORD told Moses to cut two stone tablets like the ones he broke. God would write on them again.','Exodus 34:1');
+      api.checkpoint({x:0,z:-6,label:'Two new stones'});
+    }});
+  SINAI.renewal={
+    begin(){
+      api.story([
+        {art:'📜',title:'God spoke to Israel',text:'He had freed them from Egypt. Worship no other gods. Make no idols. Honour His name and keep the Sabbath holy.',retelling:'Exodus 20:1–11'},
+        {art:'📜',title:'Love your neighbour',text:'Honour your parents. Do not murder, commit adultery, steal, bear false witness or covet. The people trembled and stood far off.',retelling:'Exodus 20:12–21'}
+      ],()=>{
+        calf.visible=true;
+        api.narrate('Later, God gave Moses two tablets on the mountain. Below, the people demanded gods and Aaron made a gold calf. Moses pleaded for Israel.','Exodus 31:18 and 32:1–14');
+      });
+    },
+    hint(){
+      if(!broken)return 'Return to camp. Look for the golden calf.';
+      return api.taskDone('stones')?'Jump on a Bible page below the rope.':'Jump the stone steps. Use Action beside each slab.';
+    },
+    target(){
+      if(!broken)return [0,1,-7];
+      const s=slabs.find(s=>!s.cut);
+      return s?[s.x,5,s.z]:[0,1,-14];
+    },
+    tick(dt){
+      if(!broken)return;
+      if(elapsed<1){
+        elapsed=Math.min(1,elapsed+dt);
+        const t=api.settings.gentle?1:elapsed;
+        shards.forEach((m,i)=>{
+          m.visible=true;m.rotation.y=i*2;
+          m.position.set(Math.cos(i*2)*t*1.8,.08+2*(1-t*t),-7+Math.sin(i*2)*t*1.3);
+        });
+      }
+      for(const s of slabs)if(s.cut&&s.block.position.y>1){
+        s.block.position.lerp(s.home,Math.min(1,dt*5));
+      }
+    }
+  };
+}

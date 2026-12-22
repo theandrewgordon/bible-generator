@@ -73,9 +73,33 @@ const LEVEL = {
       const ramp=api.box({x,z,w:3.6,d:3.4,h:.22,y:.15,hidden:true,color:0xc79658,tex:'wood',house:false}); NETS.ramps.push(ramp);
       const wheel=new T.Mesh(new T.TorusGeometry(.5,.09,8,16),api.texMat(0xa78349,'bronze'));wheel.position.set(cx,1.1,cz);api.add(wheel);NETS.wheels.push(wheel);
       const post=new T.Mesh(new T.BoxGeometry(.25,1.4,.3),api.texMat(0x705137,'wood'));post.position.set(cx,.7,cz-.2);api.add(post);
-      api.interact({x:cx,z:cz,r:2.3,label:'Secure landing ramp',can:p=>(p.role.strong||api.near(cx,cz,2.8).length>=2)?true:'The Builder locks the ramp alone, or two teammates brace it together.',
+      api.interact({x:cx,z:cz,r:2.3,label:'Secure landing ramp',can:p=>(NETS.live||p.role.strong||api.near(cx,cz,2.8).length>=2)?true:'The Builder locks the ramp alone, or two teammates brace it together.',
         use(p){this.remove();ramp.show(true);wheel.rotation.z+=Math.PI;NETS.opened++;api.task('ramps');api.sfx('rope');api.near(cx,cz,2.8).forEach(q=>{q.workT=.5;api.servant(q,3);});}});
     });
+    if(NETS.live){
+      for(const [i,boat] of NETS.boats.entries()){
+        const marker=new T.Mesh(new T.RingGeometry(.8,1,24),api.mat(0xffd15a));
+        marker.rotation.x=-Math.PI/2;marker.position.y=.275;boat.mesh.add(marker);
+        marker.visible=false;NETS.signals.push(marker);
+        api.interact({x:boat.pos.x,z:boat.pos.z,y:.3,vRange:1,r:2.45,priority:26,
+          label:i?'Help the first boat':'Signal the other boat',
+          available:p=>NETS.ramps[0].platform.on&&NETS.helped===i&&p.onGround,
+          use(){
+            this.remove();marker.visible=false;NETS.helped++;api.task('crew');
+            if(!i){
+              api.ramHorn(1,true);
+              api.narrate('The nets were breaking! Simon and the others signaled their partners in the other boat for help.','Luke 5:6–7');
+            }else{
+              api.narrate('The partners came. Jesus had given them so many fish that both boats began to sink.','Luke 5:7');
+              api.checkpoint({x:0,z:14,label:'Harbor'});
+            }
+          }});
+      }
+      for(const [x,z,h] of [[3,-36,1],[5,-39,2],[4,-42,2.5],[2,-45,1.5]]){
+        api.rockBox({x,z,w:3,d:3,y:0,h,color:0xc69565});
+        api.leaves([[x,z,h]]);
+      }
+    }
     // Luke 5:7–11. Both boats are already filled before anyone touches a ramp.
     NETS.boats.forEach((boat,i)=>{
       const catchGroup=new T.Group();
@@ -120,7 +144,7 @@ const LEVEL = {
       allowSwap:true,
       companion(i,lead){
         if(!NETS.arrived)return null;
-        return [(i===1?-1:1)*2.8,NETS.call?Math.max(-32,NETS.jesus.position.z+2):-28.5];
+        return [(i===1?-1:1)*2.8,NETS.call?Math.max(NETS.live?-47:-32,NETS.jesus.position.z+2):-28.5];
       },
       pose(i){return !i&&NETS.arrived&&!NETS.call?{headPitch:.55,expression:'worry'}:{};}
     });
@@ -128,29 +152,37 @@ const LEVEL = {
   update(api,dt) {
     const n=NETS;
     if(n.entry&&!n.entry.done&&api.players().some(p=>p.pos.z<44)){n.entry.done=true;api.checkpoint({x:0,z:42,label:'Harbor shore'});}
-    if(!n.arrived&&api.taskDone('ramps')&&api.near(0,-27,4).length){
+    if(n.live)n.signals.forEach((mark,i)=>mark.visible=n.ramps[0].platform.on&&n.helped===i);
+    if(!n.arrived&&(!n.live||n.helped===2)&&api.taskDone('ramps')&&api.near(0,-27,4).length){
       n.arrived=true;api.task('shore');
       api.toast('Simon fell at Jesus’ knees. He knew he was a sinful man.',3600);
     }
     if(!n.arrived)return;
     const m=n.jesus;
     if(n.call===1){
-      m.position.z=Math.max(-34,m.position.z-dt*2.5);m.rotation.y=Math.PI;
-      if(m.position.z<=-34&&api.near(0,-33,2.9).length){
+      const end=n.live?-49:-34;
+      m.position.z=Math.max(end,m.position.z-dt*(n.live?3.6:2.5));m.rotation.y=Math.PI;
+      if(n.live)m.position.x=-2*Math.sin(Math.PI*Math.min(1,(-m.position.z-28.8)/20.2));
+      if(m.position.z<=end&&api.near(0,end+1,2.9).length){
         n.call=2;api.task('follow');api.bell(2);
         api.toast('Simon, James and John left everything and followed Jesus. Luke 5:11',4200);
       }
     }
     if(n.call===2)m.rotation.y=0;
-    api.posePerson(m,{dt,stride:n.call===1&&m.position.z>-34?1:0,talking:!n.call});
+    api.posePerson(m,{dt,stride:n.call===1&&m.position.z>(n.live?-49:-34)?1:0,talking:!n.call});
   },
-  playHint(){if(NETS.arrived&&!NETS.call)return 'Leave the coiled nets on shore.';if(NETS.call===1)return 'Follow Jesus up the shore.';},
+  playHint(){
+    if(NETS.live&&NETS.ramps[0].platform.on&&NETS.helped<2)return NETS.helped?'Jump to the second boat. Use Action to help.':'On the first boat, use Action to signal the others.';
+    if(NETS.arrived&&!NETS.call)return 'Leave the coiled nets on shore.';if(NETS.call===1)return 'Follow Jesus up the shore.';},
   objective(api) {
     if(NETS.entry&&!NETS.entry.done)return NETS.entry.open?[0,1,42]:[0,1,50.5];
     if(!NETS.ramps[0].platform.on)return [-5,1,20];
+    if(NETS.live&&NETS.helped<2){
+      const m=NETS.boats[NETS.helped].pos;return [m.x,1.5,m.z];
+    }
     const lead=api.activePlayers()[0];
     if(!NETS.ramps[1].platform.on)return lead&&lead.pos.z>14?[0,1,14]:lead&&lead.pos.z>4?[-1.2,1,7.5]:lead&&lead.pos.z>-4?[1.2,1,.6]:[5,1,-10];
-    if(NETS.call)return [0,1,-33];
+    if(NETS.call)return [0,1,NETS.live?-48:-33];
     return NETS.arrived?[-2.2,1,-26]:[0,1,-27];
   },
   finale:{message:'Follow Jesus up the shore.',beacon:[0,1,-33],inZone:p=>Math.hypot(p.pos.x,p.pos.z+33)<5,
@@ -159,3 +191,12 @@ const LEVEL = {
       {art:'✝️',title:'Called by grace',text:'Peter knew he was sinful. Jesus still called him. Following Jesus is a response to His grace, not a prize earned by fish, teamwork or points.'}
     ],()=>{NETS.end=api.time;});}return NETS.end!==undefined&&api.time-NETS.end>1.5;}}
 };
+
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  NETS.live=true;NETS.helped=0;NETS.signals=[];
+  LEVEL.bounds.minZ=-62;
+  LEVEL.tasks.splice(1,0,{id:'crew',label:'Signal and help across the boats',icon:'🛶',total:2});
+  LEVEL.startMessage='Lower the rack. Use the first wheel. Relive how the fishing partners helped each other.';
+  Object.assign(LEVEL.finale,{beacon:[0,2,-55],inZone:p=>Math.hypot(p.pos.x,p.pos.z+55)<5});
+}

@@ -31,9 +31,16 @@ const LEVEL = {
   build(api){
     const T=api.THREE;
     const route=[[0,34,1],[-3,30,2],[-4,26,3],[0,22,4],[4,18,5],[4,14,6],[0,10,6],[-3,6,6],[0,2,6],[0,-2,6],[0,-6,6],[0,-10,6]];
-    BUSH.steps=route.map(([x,z,top])=>api.box({x,z,w:4.6,d:4.6,h:.4,y:top-.4,color:0xb5a58a,tex:'stone',house:false}));
-    route.forEach(([x,z,top])=>{const edge=new T.Mesh(new T.BoxGeometry(3.8,.045,.16),api.mat(0xf1dfb7));edge.position.set(x,top+.025,z+2.1);api.add(edge);});
-    [[-4,26,3],[4,14,6],[0,-6,6]].forEach(([x,z,y])=>BUSH.landings.push(api.zone({x,z,y,vRange:.65,r:1.4,time:.6,color:0xd9cf9f,onDone(){api.task('ridge');}})));
+    BUSH.live=!!window.SQJourney&&!LEVEL.excursion;
+    BUSH.steps=BUSH.live?route.map(([x,z,top],i)=>api.rockBox({
+      x,z,w:i%3===1?3.85:4.6,d:4.05,h:top+.25,y:-.25,color:i%2?0xbf9268:0xb5845d
+    })):route.map(([x,z,top])=>api.box({x,z,w:4.6,d:4.6,h:.4,y:top-.4,color:0xb5a58a,tex:'stone',house:false}));
+    route.forEach(([x,z,top])=>{const edge=new T.Mesh(new T.BoxGeometry(3.8,.045,.16),api.mat(0xf1dfb7));edge.position.set(x,top+.025,z+(BUSH.live?1.91:2.1));api.add(edge);});
+    [[-4,26,3],[4,14,6],[0,-6,6]].forEach(([x,z,y])=>BUSH.landings.push(api.zone({x,z,y,vRange:.65,r:1.4,time:BUSH.live?.08:.6,color:0xd9cf9f,onDone(){
+      api.task('ridge');
+      if(BUSH.live&&z===14)api.narrate('Moses led Jethro’s flock beyond the wilderness to Horeb, the mountain of God.','Exodus 3:1');
+      if(BUSH.live&&z===-6)api.narrate('The angel of the LORD appeared in a flame. The bush burned but was not consumed. Moses turned aside to see.','Exodus 3:2–3');
+    }})));
     // No follower API: these sheep are scenery, not another collection/escort task.
     for(let i=0;i<5;i++){const mesh=api.animalMesh('sheep');api.add(mesh);BUSH.flock.push({mesh,phase:i*1.4});}
     const bush=new T.Group();bush.position.set(-7,6,-27);
@@ -76,7 +83,8 @@ const LEVEL = {
     bush.userData.sqHalo={color:0xffa34a,scale:5.8,offsetY:1.8,opacity:.44};
     [[-15,-34,1.6],[12,-34,1.5],[16,-30,1.1]].forEach(([x,z,scale])=>api.rock(x,z,scale));
     const glow=new T.PointLight(0xffbc61,1,9,2);glow.position.set(-7,8,-27);api.add(glow);BUSH.glow=glow;
-    if(window.SQJourney){
+    if(BUSH.live){
+      BUSH.road=horebRoad(api);
       // One Moses. The normal party keeps its abilities for the optional trails.
       const ring=BUSH.overlook=new T.Mesh(new T.RingGeometry(1.55,1.72,40),api.mat(0xffd264));
       ring.position.set(0,6.04,-24);ring.rotation.x=-Math.PI/2;ring.visible=false;api.add(ring);
@@ -86,7 +94,7 @@ const LEVEL = {
         use(p){
           if(!BUSH.called||BUSH.listening)return;
           BUSH.lead=p;BUSH.cast.tick(0);BUSH.listening=true;
-          ring.visible=false;api.task('listen');
+          ring.visible=false;BUSH.road.begin();
         }});
     }else{
       const moses=api.person(0x77664c,0xd7c4a0,1,{age:'elder',beard:true,cane:true});moses.position.set(-3.2,6,-25);api.add(moses);
@@ -121,11 +129,10 @@ const LEVEL = {
     });
   },
   episodeReady(){return BUSH.listening;},
-  afterEpisode(api){
-    BUSH.cast?.end();BUSH.cast=null;api.refreshHUD();
-  },
+  fieldEvent(api,when,done){if(!BUSH.live||when!=='ridge')return false;done?.();return true;},
   playHint(){
     if(!BUSH.cast)return '';
+    if(BUSH.road?.hint)return BUSH.road.hint;
     if(BUSH.called)return 'At the gold circle · Use Action to answer as Moses';
     return 'Climb as Moses · The extra climbers are just for our game.';
   },
@@ -134,6 +141,7 @@ const LEVEL = {
     if(BUSH.glow)BUSH.glow.intensity=SQ.state.gentleMotion?2.35:2.35+.22*Math.sin(api.time*4)+.12*Math.cos(api.time*7);
     BUSH.flames.forEach((f,i)=>{f.scale.y=f.userData.height*(SQ.state.gentleMotion?1:1+Math.sin(api.time*3+i)*.09);});
     if(BUSH.overlook){
+      BUSH.road.tick(dt);
       if(!BUSH.listening&&api.taskDone('ridge')){
         BUSH.overlook.visible=true;
         if(!BUSH.called&&api.near(0,-24,3.5).some(p=>p.onGround&&p.pos.y>5)){
@@ -147,7 +155,7 @@ const LEVEL = {
     }
     if(!BUSH.listening&&api.taskDone('ridge')&&api.near(0,-24,3).length){BUSH.listening=true;api.task('listen');}
   },
-  objective(api){const s=BUSH.landings.find(z=>!z.done);return s?[s.x,s.y+1,s.z]:[0,7,-24];},
+  objective(api){if(BUSH.road?.phase===8)return null;if(BUSH.road?.target)return BUSH.road.target;const s=BUSH.landings.find(z=>!z.done);return s?[s.x,s.y+1,s.z]:[0,7,-24];},
   finale:{message:'Stop at the overlook and hear the Bible story.',beacon:[0,7,-24],inZone:p=>Math.hypot(p.pos.x,p.pos.z+24)<4&&p.pos.y>5,
     onUpdate(api,t){if(BUSH.overlook)return t>.45;
       if(t>.4&&!BUSH.told){BUSH.told=true;api.story([
@@ -155,3 +163,120 @@ const LEVEL = {
       {art:'👣',title:'Sent to Pharaoh',text:'God sent Moses to bring Israel out of Egypt. Moses made excuses, and the LORD was angry at his refusal, yet appointed Aaron to speak with him (Exodus 4:10–16). God promised His presence. He is holy, faithful and able to save.'}
     ],()=>{BUSH.end=api.time;});}return BUSH.end!==undefined&&api.time-BUSH.end>1.5;}}
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.approach=false;LEVEL.bounds.minZ=-82;
+  LEVEL.finale.beacon=[0,7,-75];
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x,p.pos.z+75)<5;
+  LEVEL.tasks[1].label='Answer God and meet the elders';
+  LEVEL.introStory=[{title:'Midian · Exodus 2:11–25',text:'Moses killed an Egyptian who was beating a Hebrew. He fled from Pharaoh. Years passed. Israel cried out under slavery, and God heard them.'}];
+}
+function horebRoad(api){
+  const T=api.THREE,b=BUSH,r={phase:0};
+  const group=()=>{const m=new T.Group();api.add(m);m.visible=false;return m;};
+  function piece(parent,geo,color,x,y,z){
+    const m=new T.Mesh(geo,api.mat(color));m.position.set(x,y,z);parent.add(m);return m;
+  }
+  const sandals=group();
+  for(const x of [-.24,.24]){
+    piece(sandals,new T.SphereGeometry(.21,10,7),0x512d1b,x,.06,0).scale.set(.8,.28,1.45);
+    piece(sandals,new T.TorusGeometry(.14,.04,6,10,Math.PI),0x9f5320,x,.08,.06);
+  }
+  sandals.position.set(-1.5,6,-24);
+  const serpent=group();
+  serpent.position.set(5.4,6,-25.65);
+  const line=new T.CatmullRomCurve3([[-1.2,.1,.4],[-.7,.12,-.3],[0,.11,.32],[.65,.14,-.3],[1,.53,-.35],[.89,.72,0]].map(v=>new T.Vector3(...v)));
+  piece(serpent,new T.TubeGeometry(line,28,.1,7,false),0x737532,0,0,0);
+  piece(serpent,new T.SphereGeometry(.17,10,7),0x92944e,.89,.72,0).scale.z=1.5;
+  for(const side of [-1,1])piece(serpent,new T.SphereGeometry(.032,6,4),0x231b14,.89+.135*side,.795,.04);
+  const aaron=api.storyPerson(0x365b8d,0xffdfa1,1,{age:'elder',beard:true});
+  aaron.position.set(10,6,-42);aaron.rotation.y=-.7;api.add(aaron);
+  const elders=[-3,0,3].map((x,i)=>{
+    const m=api.storyPerson([0x855029,0x347b68,0x923962][i],0xffedcb,1,{beard:true,age:'elder'});
+    m.position.set(x,6,-73);api.add(m);return m;
+  });
+  // The trail is an imagined transition. The sign is never an enemy.
+  const pass=[[6,-32,7],[9,-35,8],[11,-38,7.1],[8,-47,7],[5,-50,8.15],[1,-52,9],[-3,-55,8],[-5,-59,7]];
+  for(const [x,z,y] of pass)api.rockBox({x,z,w:3,d:3,h:y-5.7,y:5.7,color:0xc4885b});
+  api.leaves(pass.map(([x,z,y])=>[x,y+1,z]));
+  for(const [x,z] of [[-10,-46],[-14,-58],[13,-60],[-11,-73],[10,-76]])api.tree(x,z,1.2,0x648039);
+  for(const x of [-8,8])api.clothTent({x,z:-71,color:x<0?0xbb6345:0x436d82});
+  api.camZone({minX:-3,maxX:13,minZ:-32,maxZ:-21,focus:[4,6,-25],pull:.24,height:8,back:11,yaw:0});
+  const mark=group();
+  piece(mark,new T.RingGeometry(1.22,1.48,36),0xffc43b,0,0,0).rotation.x=-Math.PI/2;
+  function cue(phase,x,z,hint,text,ref){
+    r.phase=phase;r.hint=hint;r.target=[x,7,z];
+    mark.position.set(x,6.06,z);mark.visible=true;
+    api.narrate(text,ref);
+  }
+  function action(n,x,z,label,use){
+    api.interact({x,y:6,z,r:2.4,vRange:1.45,priority:24,label,available:()=>r.phase===n,use});
+  }
+  r.begin=()=>cue(1,0,-24,'Stay here. Action to remove sandals.','Moses answered, “Here I am.” God told him to come no closer and take off his sandals. This was holy ground.','Exodus 3:4–6');
+  action(1,0,-24,'Take off sandals',()=>{
+    sandals.visible=true;
+    const model=b.cast.actors[0].mesh.userData.storyActor;
+    r.feet=model.feet.map(foot=>{
+      const shoe=foot.children[0];shoe.visible=false;
+      const bare=piece(foot,new T.SphereGeometry(.105,8,6),0xae784f,0,.055,.02);
+      bare.scale.set(1,.7,1.4);return {shoe,bare};
+    });
+    r.rod=model.arms[1].children.filter(m=>m.geometry?.type==='CylinderGeometry'||m.geometry?.type==='TorusGeometry');
+    cue(2,0,-24,'Action to ask who sent Moses.','God had seen Israel suffering. He sent Moses to Pharaoh and promised to be with him.','Exodus 3:7–12');
+  });
+  action(2,0,-24,'Ask about God’s name',()=>{
+    cue(3,4,-24,'Go right. Action to lay down the staff.','God said, “I AM THAT I AM.” Moses wondered whether Israel would believe him. God asked what he held in his hand.','Exodus 3:13–15; 4:1–2');
+  });
+  action(3,4,-24,'Lay down the staff',()=>{
+    serpent.visible=true;r.rod.forEach(m=>m.visible=false);
+    cue(3.5,1,-22,'Move back to the ring. This sign was for Moses alone.','God turned the staff into a serpent. Moses fled. At God’s command Moses was to take it by the tail.','Exodus 4:3–4');
+  });
+  action(4,4.2,-25.25,'Witness the staff restored',()=>{
+    serpent.visible=false;r.rod.forEach(m=>m.visible=true);
+    cue(5,10,-42,'Cross the ridge to Aaron in blue.','It became a staff again. Moses said he was slow of speech. God promised to help him speak. When Moses still resisted, God was angry and appointed Aaron to speak.','Exodus 4:4–17');
+  });
+  action(5,10,-42,'Greet Aaron on the mountain',()=>{
+    r.travel=true;api.checkpoint({x:9,z:-42,label:'With Aaron'});
+    cue(6,0,-71,'Travel together to the elders in Egypt.','The LORD sent Aaron to meet Moses. Aaron kissed him. Moses told Aaron what God had said and showed him the signs.','Exodus 4:27–28');
+  });
+  action(6,0,-71,'Show the signs before the elders',()=>{
+    mark.visible=false;r.phase=7;r.bow=0;r.hint='Israel heard that God had seen their suffering.';
+    api.narrate('Aaron spoke the words of the LORD. The people saw the signs and believed. They bowed and worshiped.','Exodus 4:29–31');
+  });
+  r.tick=dt=>{
+    if(r.phase===3.5&&api.near(1,-22,1.85).some(p=>p.onGround)){
+      r.phase=4;r.target=[4.2,7,-25.25];r.hint='Return to the gold ring and use Action.';
+      mark.position.set(4.2,6.06,-25.25);
+    }
+    if(serpent.visible)serpent.rotation.y=SQ.state.gentleMotion?0:Math.sin(api.time*3)*.09;
+    if(r.phase===5&&sandals.visible&&api.activePlayers().some(p=>p.pos.z< -30)){
+      sandals.visible=false;r.feet.forEach(({shoe,bare})=>{shoe.visible=true;bare.visible=false;});
+    }
+    if(r.travel&&r.phase<8){
+      const lead=b.lead||api.activePlayers()[0];
+      if(lead){
+        const x=r.phase>=7?2:lead.pos.x+1.35,z=r.phase>=7?-71:lead.pos.z+1;
+        const dx=x-aaron.position.x,dz=z-aaron.position.z,k=Math.min(1,dt*4);
+        aaron.position.x+=dx*k;aaron.position.z+=dz*k;
+        aaron.rotation.y=Math.atan2(dx,dz);
+        aaron.position.y=api.groundAt(aaron.position.x,aaron.position.z);
+        api.posePerson(aaron,{dt,stride:Math.min(1,Math.hypot(dx,dz)),talking:r.phase===7});
+      }
+    }
+    if(r.phase===7){
+      r.bow+=dt;
+      if(r.bow<1.5){
+        serpent.position.set(-2,6,-70.5);serpent.visible=true;
+        r.rod.forEach(m=>m.visible=false);
+      }else{
+        serpent.visible=false;
+        r.rod.forEach(m=>m.visible=true);
+        for(const elder of elders)elder.rotation.x=Math.min(1,(r.bow-1.5)*1.8)*.76;
+      }
+      if(r.bow>2.6){
+        r.phase=8;r.target=null;b.cast.end();b.cast=null;api.task('listen');
+      }
+    }
+  };
+  return r;
+}

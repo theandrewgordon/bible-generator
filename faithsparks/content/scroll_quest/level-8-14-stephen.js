@@ -55,3 +55,84 @@ const LEVEL = {
   objective(api){const s=LEVEL.stands[api.taskCount('remember')];return s?[s.x,2,s.z]:[0,2,-38];},
   finale:{beacon:[0,2,-38],message:'Jump onto the Bible beyond the gate.',inZone(p){return Math.hypot(p.pos.x,p.pos.z+38)<5.8;}}
 };
+
+// Three illustrated parts of Stephen's defense. The path, lecterns and
+// relay are a way of exploring the speech, not details of the trial.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const l=LEVEL,build=l.build;
+  l.tasks.push({id:'scatter',icon:'📜',label:'Carry the message beyond Jerusalem',lockedUntil:'remember',total:1});
+  l.startMessage='Play Stephen. Jump to the blue stands and use Action to speak.';
+  l.onPlay=api=>{
+    l.cast=api.storyCast(['Stephen','Listener 1','Listener 2','Listener 3'].map((name,i)=>({
+      name,robe:[0x7c3f2c,0x8a734d,0x405581,0x35654c][i],scarf:0xf1d9ac
+    })),{allowSwap:true});
+  };
+  l.build=api=>{
+    build(api);
+    const T=api.THREE;
+    // Two routes: a chain of raised landings, with a safer path below.
+    l.trail=[[-3,38,1],[-6,35,2],[-7,31,1.6],[-3,22,1.5],[0,19,2.4],[3,16,3.2],
+      [6,13,2.4],[4,10,1.6],[5,6,1.1],[4,-4,1.3],[1,-7,2.2],[-2,-10,3.1],[-5,-13,2.6],[-7,-16,1.8],[-6,-20,1.3]]
+      .map(([x,z,h],i)=>{
+        const pad=api.box({x,z,w:3,d:3,h:.35,y:h-.35,color:i%2?0xad8049:0xd8b97b,tex:'wood',house:false});
+        api.leaves([[x,z,h+.9]]);
+        return {pad};
+      });
+    const accounts=[
+      ['God called Abraham in Mesopotamia, before he lived in this land. God promised the land to his descendants when Abraham still had no child.','Acts 7:2–5'],
+      ['His brothers sold Joseph, but God was with him in Egypt. In the famine the very brothers who rejected him came to Egypt for food.','Acts 7:9–15'],
+      ['God spoke to Moses from a burning bush. The man his people had rejected was the very one God sent to lead them out.','Acts 7:30–36']
+    ];
+    l.stands.forEach(({x,z,name},i)=>{
+      const listener=api.storyPerson(0x665d82,0xe7d5b9,1,{register:false,beard:true});
+      listener.position.set(x+1.5,.8,z-1.3);listener.rotation.y=-1;api.add(listener);
+      api.interact({x,z,y:.8,r:2.3,vRange:.4,label:'Speak about '+name,priority:28,
+        available:p=>p.onGround&&api.taskCount('remember')===i,
+        use(){
+          this.remove();api.task('remember');api.bell(i);
+          api.narrate(accounts[i][0],accounts[i][1]);
+          if(i===2)l.confront=api.time;
+        }});
+    });
+    const saul=api.storyPerson(0x614875,0xdfc9a8,1,{register:false,beard:false});
+    saul.position.set(4,0,-34);api.add(saul);
+    for(let i=0;i<3;i++){
+      const cloak=new T.Mesh(new T.BoxGeometry(1.1,.16,.75),api.texMat([0xb16349,0x395468,0xc2944e][i],'cloth'));
+      cloak.position.set(3,.09+.16*i,-33.6);cloak.rotation.y=i*.52;api.add(cloak);
+    }
+    l.friend=api.storyPerson(0x316b70,0xf2d4ab,1,{register:false});
+    l.friend.position.set(-2,0,-37);api.add(l.friend);
+    api.interact({x:-2,z:-37,r:3,priority:28,label:'Share the good news about Jesus',
+      available:()=>l.scattered&&!api.taskDone('scatter'),
+      use(){
+        this.remove();l.cast.end();l.cast=null;api.task('scatter');
+        api.narrate('Scattered believers kept preaching the word. Philip went to a city of Samaria and proclaimed Christ.','Acts 8:4–5');
+      }});
+  };
+  l.playHint=()=>l.scattered&&l.cast===null?'Jump onto the Bible.':l.scattered?'Beyond the arch · Action to tell the good news':l.confront!==undefined?'Follow the road toward the city gate.':'Jump to the blue stand · Action to speak';
+  l.objective=api=>{
+    const s=l.stands[api.taskCount('remember')];
+    return s?[s.x,2,s.z]:[-2,2,-37];
+  };
+  l.update=(api,dt)=>{
+    const i=api.taskCount('remember');
+    l.stands.forEach(({ring},j)=>ring.material.color.setHex(j<i?0x69de89:j===i?0x51e5ff:0xb89b74));
+    for(const a of l.trail){
+      if(a.crossed||!api.activePlayers().some(p=>p.onGround&&p.standingOn===a.pad.platform))continue;
+      a.crossed=true;a.pad.mesh.material=a.pad.mesh.material.clone();
+      a.pad.mesh.material.emissive.setHex(0x176446);
+      l.crossed=(l.crossed||0)+1;
+      if(l.crossed===l.trail.length)api.toast('Your team crossed every high step!',2200);
+    }
+    if(l.confront===undefined||l.scattered||api.time-l.confront<4)return;
+    if(!api.activePlayers().some(p=>p.onGround&&p.pos.z<-28))return;
+    api.music(false);
+    api.story([{title:'Stephen spoke the truth',text:'Stephen accused the council of betraying and murdering the Righteous One. They were furious. Filled with the Holy Spirit, Stephen saw Jesus standing at God’s right hand.',retelling:'Acts 7:51–56'},
+      {title:'Outside the city',text:'They dragged Stephen outside and stoned him to death. He asked Jesus to receive his spirit and begged the Lord not to hold this sin against them. Saul watched the coats and approved of his death.',retelling:'Acts 7:57–8:1'},
+      {title:'Scattered',text:'Saul dragged men and women to prison. Take the part of believers who fled and kept telling others about Jesus.',retelling:'Acts 8:1–4'}],()=>{
+        l.cast.end();l.scattered=true;
+        l.cast=api.storyCast([0x27586b,0x754653,0x8e7136,0x465a39].map((robe,i)=>({name:'Believer '+(i+1),robe,scarf:0xffe6b2})),{allowSwap:true});
+        api.music(true);api.refreshHUD();
+      });
+  };
+}

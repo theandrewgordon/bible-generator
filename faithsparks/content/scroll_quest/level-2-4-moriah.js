@@ -39,6 +39,7 @@ const LEVEL = {
   time: 'day',
   artDirection:{checkpointSigns:false},
   playHint(){
+    if(MORIAH.ascent?.hint)return MORIAH.ascent.hint;
     if(MORIAH.cast&&MORIAH.ram.visible)return 'Use Action at the ram caught in the thicket.';
     return MORIAH.hint;
   },
@@ -96,6 +97,7 @@ const LEVEL = {
   },
 
   groundColor(x, z, h) {
+    if(z>40&&LEVEL.track&&Math.abs(x-LEVEL.track(z))<2.6)return 0xb59a6d;
     const tr = moriahTier(z);
     if (tr.band !== undefined) { const B = MORIAH.BANDS[tr.band]; return (x > B[2] && x < B[3]) ? 0xb59a6d : 0x8a7f6e; }
     if (h > 9) return Math.hypot(x - MORIAH.ALTAR[0], z - MORIAH.ALTAR[1]) < 3.2 ? 0xa59c7a : 0x9c9a6a;   // the top, worn bare round the altar place
@@ -139,7 +141,8 @@ const LEVEL = {
     MORIAH.walkers = { abraham, isaac, i: 0, x: MORIAH.PATH[0][0], z: MORIAH.PATH[0][1] };
 
     // --- bundles of wood along the way up: gather each as you pass (one climb, not four trips) ---
-    [[-6, 29], [11, 16], [-11, -2], [11, -20]].forEach(([x, z]) => {
+    if(window.SQJourney&&!LEVEL.excursion)MORIAH.ascent=moriahSaddle(api,woodMesh);
+    else [[-6, 29], [11, 16], [-11, -2], [11, -20]].forEach(([x, z]) => {
       MORIAH.wood.push(api.gatherable({
         x, z, mesh: woodMesh(false), task: 'wood',
         onGet(p) {
@@ -160,7 +163,8 @@ const LEVEL = {
     for (let i = 0; i < 5; i++) { const l = new T.Mesh(new T.CylinderGeometry(0.09, 0.1, 1.5, 6), api.texMat(0x8b5e34, 'bark')); l.rotation.z = Math.PI / 2; l.rotation.y = (i % 2) * 0.25; l.position.set(0, 1.2 + (i > 2 ? 0.17 : 0), (i % 3 - 1) * 0.22); altar.add(l); }
     altar.position.set(ax, H[3], az - 1); altar.visible = false; api.add(altar); MORIAH.altar = altar;
     MORIAH.altarZone = api.zone({
-      x: ax, z: az, r: 2, time: 3, color: 0xfacc15, hidden: true,
+      x: ax, z: az, r: 2, time: 3,
+      ...(MORIAH.ascent?{action:'Help set the wood in order',working:'Laying the wood'}:{}), color: 0xfacc15, hidden: true,
       onDone(helpers) {
         MORIAH.built = true; altar.visible = true;pile.visible=false;
         if(!MORIAH.cast)api.task('altar');
@@ -279,8 +283,10 @@ const LEVEL = {
     const donkey = api.animalMesh('donkey'); donkey.position.set(6.4, api.terrain(6.4, 37.6), 37.6); donkey.rotation.y = -2.2; api.add(donkey); MORIAH.donkey = donkey;
     MORIAH.servants = [[4.8, 36.4, 0x6b5a3a], [7.4, 35.6, 0x4f5f6b]].map(([x, z, robe], i) => { const m = api.storyPerson(robe, 0xe6d8b6, 1, { beard: i === 0 }); m.position.set(x, api.terrain(x, z), z); m.rotation.y = Math.PI - 0.4; api.add(m); return m; });
     MORIAH.servantTalk = api.conversation({
+      available:()=>!MORIAH.ascent||MORIAH.donkey.position.z<40,
       person: MORIAH.servants[0], speaker: 'Abraham\'s young man', label: 'Talk with the young man',
       clue(api) {
+        if(MORIAH.ascent&&!api.taskDone('wood'))return {text:'The donkey stays with us. Take the wood, then jump up the striped passes.',at:LEVEL.objective(api)};
         if (!api.taskDone('wood')) return {text:'We wait with the donkey. Find the wood by the striped paths. A rope opens below each climb.',at:LEVEL.objective(api)};
         if (!api.taskDone('altar')) return { text: 'The wood is at the top now. Abraham is building the altar.', at: [MORIAH.ALTAR[0], MORIAH.H[3] + 1.5, MORIAH.ALTAR[1]] };
         return { text: 'They are coming back down together!' };
@@ -310,6 +316,7 @@ const LEVEL = {
     // The angel stops Abraham before the family can explore the thicket.
     api.story(MORIAH.cast?pages.slice(0,1):pages, () => {
       MORIAH.ram.visible=true;
+      if(MORIAH.ascent)MORIAH.ascent.hint='';
       if(MORIAH.cast)api.toast('Abraham looked up. What is caught in the thicket?',3700);
       if(!SQ.state.gentleMotion)Object.assign(MORIAH.summit,{height:4.4,back:10.5,yaw:-.18,focus:[1.7,10.85,-32],pull:.68});
       api.music(true);
@@ -323,6 +330,11 @@ const LEVEL = {
       allowSwap:true,companion:(i,p)=>i===1?[p.pos.x+1.15,p.pos.z+.8]:null
     });
   },
+  fieldEvent(api,when,done){
+    if(when!=='altar'||!MORIAH.ascent)return false;
+    api.narrate('Abraham offered the ram instead of Isaac. He called the place “The LORD Will Provide.”','Genesis 22:13–14');
+    done?.();return true;
+  },
   afterEpisode(){
     MORIAH.cast?.end();MORIAH.cast=null;
     MORIAH.ram.visible=false;
@@ -332,6 +344,7 @@ const LEVEL = {
     const W = MORIAH.walkers, P = MORIAH.PATH;
     const ps=api.activePlayers();
     moriahPasses(api,ps);
+    MORIAH.ascent?.update(ps,dt);
     if(!MORIAH.cast&&!MORIAH.spotted){
       P.forEach(([px, pz], k) => { if (k > (MORIAH.reached || 0) && api.near(px, pz, 4).length) MORIAH.reached = k; });   // how far up anyone has walked
       if (W.i < P.length - 1) {
@@ -368,7 +381,7 @@ const LEVEL = {
       W.isaac.userData.firewood.visible=false;
     }
     // on the first terrace: Isaac's question
-    if (!MORIAH.climbed && api.activePlayers().some((p) => p.pos.y > MORIAH.H[1] - 0.3 && p.pos.z < 12)) {
+    if (!MORIAH.ascent&&!MORIAH.climbed && api.activePlayers().some((p) => p.pos.y > MORIAH.H[1] - 0.3 && p.pos.z < 12)) {
       MORIAH.climbed = true;
       if(MORIAH.cast&&api.storyPart('ascent',()=>{}))return;
       api.story([
@@ -378,7 +391,7 @@ const LEVEL = {
     }
     if (!MORIAH.zoneShown && api.taskDone('wood')) {
       MORIAH.zoneShown = true; MORIAH.altarZone.show(true);
-      api.toast('Stand in the gold ring at the top.', 2600);
+      api.toast(MORIAH.ascent?'Use Action at the altar to arrange the wood.':'Stand in the gold ring at the top.', 2600);
     }
   },
 
@@ -563,4 +576,115 @@ function moriahGoal(api,p){
     }
   }
   return point(x,z);
+}
+
+// One load of wood, carried all the way to the altar. The three passes
+// give the family a shared route. The angel's intervention is never timed.
+if(window.SQJourney&&!LEVEL.excursion){
+  LEVEL.approach=false;
+  const path=[[-4,78],[-4,72],[5,65],[5,59],[-5,53],[-5,48],[5,41],[6.4,37.6]];
+  const end=path.length-1;
+  LEVEL.track=z=>{
+    for(let i=1;i<=end;i++){
+      const [x0,z0]=path[i-1],[x1,z1]=path[i];
+      if(z>=z1)return x0+(x1-x0)*Math.max(0,(z0-z)/(z0-z1));
+    }
+    return 6.4;
+  };
+  LEVEL.path=path;
+  LEVEL.bounds.maxZ=82;LEVEL.spawn=[-4,78];
+  LEVEL.tasks[0].label='Take the wood and climb three passes';
+}
+function moriahSaddle(api,woodMesh){
+  const m=MORIAH,T=api.THREE,trail={hint:'Use Action beside the donkey to take the wood.'};
+  const load=woodMesh(true),wood={x:3.1,z:34,got:false};
+  m.wood.push(wood);load.position.set(wood.x,api.terrain(wood.x,wood.z)+.36,wood.z);api.add(load);
+  m.walkers.isaac.userData.firewood.visible=false;
+  api.interact({x:wood.x,z:wood.z,r:2.35,priority:8,label:'Take the wood as Isaac',
+    available:()=>!wood.got,
+    use(){
+      wood.got=true;load.visible=false;m.walkers.isaac.userData.firewood.visible=true;
+      api.task('wood');api.sfx('build');
+      api.narrate('Abraham put the wood on Isaac. He took the fire and the knife. The two walked on together.','Genesis 22:5–6');
+    }});
+  const crags=new T.Group();
+  for(const [i,[low,high,left,right]] of m.BANDS.entries()){
+    const x=(left+right)/2,y=m.H[i],width=right-left;
+    const turn={x,z:high-.9,got:false};m.wood.push(turn);
+    // A low first sill, then a staggered pair and a narrow final saddle.
+    const steps=[[[0,2,1.9,3.94]],[[.54,1.3,1.65,2.8],[-.54,5.5,3.6,2.8]],
+      [[-.6,1.2,1.6,2.7],[.6,4.5,3.15,2.65],[0,7.4,4.45,3.7]]][i];
+    for(const [dx,d,h,w] of steps){
+      const z=low-d,base=api.terrain(x,z)-.7;
+      api.rockBox({x:x+dx,z,w,h:y+h-base,d:2.15,y:base,color:0x9c825e});
+      for(let j=-1;j<=1;j++){
+        const stripe=new T.Mesh(new T.BoxGeometry(.22,.05,.55),api.mat(0xffdf8f));
+        stripe.position.set(x+dx+j*.39,y+h+.045,z);crags.add(stripe);
+      }
+    }
+    const track=new T.Mesh(new T.RingGeometry(1,1.24,24),new T.MeshBasicMaterial({color:0xffdc73,side:T.DoubleSide}));
+    track.rotation.x=-Math.PI/2;track.position.set(x,api.terrain(x,turn.z)+.12,turn.z);
+    api.add(track);turn.ring=track;track.visible=false;
+    turn.span=width/2;
+  }
+  api.scenery(crags);
+  const lines=[
+    ['Isaac asked his father, “Where is the lamb for a burnt offering?”','Genesis 22:7'],
+    ['Abraham answered that God would provide the lamb. They went on together.','Genesis 22:8'],
+    ['They reached the place God had shown Abraham. There he built an altar and arranged the wood.','Genesis 22:9']
+  ];
+  const {track,path}=LEVEL;
+  const walls=new T.Group();
+  for(let i=0;i<8;i++){
+    const z=45+i*4.2,x=track(z),side=i%2?1:-1;
+    const tx=i===6?10.5:x+side*5.5;
+    const rock=new T.Mesh(new T.DodecahedronGeometry(1,0),api.mat(i%2?0x947259:0xb48968));
+    rock.scale.set(2.9,2.2+i%3,2.4);rock.position.set(tx,.2,z);walls.add(rock);
+    if(i%2===1)api.tree(-side*13,z,.72,0x6a8041);
+  }
+  // A longer winding caravan track and an optional jumping line above the wash.
+  const ledges=[[-10,70,1],[-12,66,2],[-11,62,3.1],[-9,58,4.15],[-7,54,3.15]];
+  for(const [x,z,top] of ledges)api.rockBox({x,z,w:3.1,d:3.2,h:top-api.terrain(x,z),color:0xb78252});
+  api.discovery({id:'moriah-daybreak',name:'Third-day lookout',x:-9,z:58,y:4.15,r:1.55,vRange:.6});
+  api.leaves([...path.slice(1,-1),...ledges.map(([x,z,h])=>[x,z,h+1])]);
+  for(let z=40;z<=78;z+=2){
+    const marker=new T.Mesh(new T.CylinderGeometry(.16,.24,.28,6),api.mat(0xf3d6a3));
+    const x=track(z)+2.6;marker.position.set(x,api.terrain(x,z)+.08,z);walls.add(marker);
+  }
+  api.scenery(walls);
+  let front=78,stopped=false;
+  const hint=text=>{if(trail.hint!==text){trail.hint=text;api.refreshHUD();}};
+  trail.update=(ps,dt)=>{
+    if(!stopped){
+      front=Math.max(37.6,Math.min(front,...ps.map(p=>p.pos.z)));
+      if(front<=39.5){
+        stopped=true;front=37.6;api.checkpoint({x:2.5,z:35,label:'Third day'});
+        api.narrate('On the third day Abraham saw the place. He told the two young men to wait with the donkey.','Genesis 22:4–5');
+      }
+      [m.donkey,...m.servants].forEach((actor,i)=>{
+        const z=front+[0,-1.2,-2][i],x=track(front)+[0,-1.6,1][i];
+        const speed=Math.min(1,Math.hypot(actor.position.x-x,actor.position.z-z)/Math.max(.001,dt*6));
+        actor.position.set(x,api.terrain(x,z),z);
+        actor.rotation.y=stopped?Math.PI-.4:Math.atan2(track(front-1)-x+[0,-1.6,1][i],-1);
+        if(i)api.posePerson(actor,{dt,stride:speed});
+        else for(const leg of actor.children)if(leg.name==='leg')leg.rotation.x=.47*speed*Math.sin(api.time*12+leg.userData.phase);
+      });
+    }
+    if(!wood.got){
+      hint(stopped?'Use Action beside the donkey to take the wood.':'Follow the donkey or jump along the ledges on the left.');
+      return;
+    }
+    const next=m.wood.findIndex(w=>!w.got);
+    for(let i=1;i<=3;i++)m.wood[i].ring.visible=next===i;
+    if(next>0){
+      const w=m.wood[next];
+      hint('Jump over the striped rocks to the gold mark · Pass '+next+'/3');
+      if(ps.some(p=>!p.carriedBy&&p.onGround&&Math.abs(p.pos.x-w.x)<=w.span&&Math.abs(p.pos.z-w.z)<1.65&&Math.abs(p.pos.y-m.H[next])<.5)){
+        w.got=true;w.ring.visible=false;api.task('wood');api.bell(next);
+        api.narrate(...lines[next-1]);
+        if(next===3)m.pile.children.forEach(c=>c.visible=true);
+      }
+    }else hint(m.built?'':'Use Action in the altar ring. Stay to lay the wood.');
+  };
+  return trail;
 }

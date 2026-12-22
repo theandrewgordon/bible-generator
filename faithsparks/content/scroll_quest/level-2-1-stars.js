@@ -28,8 +28,12 @@ function starsStream(z) { return Math.abs(z) < 3.2; }
 
 const LEVEL = {
   id: '2-1',
-  playHint(){return STARS.hint;},
-  bibleConnection: {"passage": "Genesis 12:1–9; 15:1–6", "text": "God called Abram to leave his country, then promised descendants as countless as the stars. Abram believed God. Packing, guiding the flock and setting up camp imagine life on that journey; they do not earn the promise."},
+  playHint(){return STARS.lookout?.hint||STARS.hint;},
+  fieldEvent(api,when,done){
+    if(!STARS.lookout||when!=='camp')return false;
+    STARS.lookout.begin(done);return true;
+  },
+  bibleConnection: {"passage": "Genesis 12:1–9, 15:1–6, 17–18, 21:1–7", "text": "God called Abram to leave his country, then promised descendants as countless as the stars. Abram believed God. The caravan chores and ridge climb are for our game. God kept his promise when Isaac was born."},
   world: 'World 2-1',
   title: 'Beneath a Thousand Stars',
   time: 'night',
@@ -280,6 +284,7 @@ const LEVEL = {
 
   onPlay(api){
     if(!window.SQJourney||LEVEL.excursion)return;
+    STARS.lookout=starsLookout(api);
     STARS.travelAbram.visible=false;
     STARS.travelConversation.remove();
     STARS.cast=api.storyCast([
@@ -288,6 +293,12 @@ const LEVEL = {
       {name:'Lot',robe:0x4b703b,scarf:0xf7c767},
       {name:'Traveler',robe:0x795397,scarf:0xf3d39c}
     ],{allowSwap:true,
+      afterPose:(m,i)=>{
+        const r=STARS.lookout;
+        if(r?.active&&r.done&&m.position.y>4&&m.position.z< -40){
+          m.rotation.y=Math.PI+(i%2 ? .15 : -.15);
+        }
+      },
       companion:(i,p)=>i===1?[p.pos.x+1.15,p.pos.z+.85]:null,
       pose:(i,p)=>p.holding?{grip:[[-.32,.82,.53],[.32,.82,.53]]}:{}
     });
@@ -327,6 +338,7 @@ const LEVEL = {
       api.toast('⛺ Stay in a gold ring after you start. Friends can help!', 3500);
     }
     starsWork(api);
+    STARS.lookout?.update(dt);
     // a gentle hint for the Scribe-only ledge
     if (!STARS.toldScribe && api.near(-14, 14, 1.4).some((p) => p.role.id !== 'scribe' && p.pos.y > 0.8)) {
       STARS.toldScribe = true;
@@ -358,6 +370,7 @@ const LEVEL = {
       const f = near(idle);
       return f ? [f.x, f.y + 2, f.z] : null;
     }
+    if(STARS.lookout?.active)return STARS.lookout.target();
     if(api.taskDone('camp'))return [0,3,-27];
     const remaining=STARS.tentZones.filter(t=>!t.done);
     const z=near(remaining.filter(t=>t.progress>0&&!Object.keys(t.workers).length))||near(remaining);
@@ -376,9 +389,14 @@ const LEVEL = {
       }
       if (t > 3.5 && !STARS.told) {
         STARS.told = true;
-        if(api.storyPart?.('laughter',()=>{
-          api.story([{title:'The promised Seed',text:'Now to Abraham and his seed were the promises made. He saith not, And to seeds, as of many; but as of one, And to thy seed, which is Christ.',ref:'Galatians 3:16'}],()=>{STARS.endT=api.time;api.music(true);});
-        }))return false;
+        if(STARS.lookout){
+          api.story([
+            {title:'Sarah laughed · Genesis 17–18',text:'God renamed them Abraham and Sarah. Three visitors came. Sarah laughed when she heard she would have a son in her old age. Was anything too hard for the LORD?'},
+            {title:'Isaac · Genesis 21:1–7',text:'God kept his promise. Sarah gave birth to Isaac when Abraham was a hundred years old. Now Sarah laughed for joy!'},
+            {title:'The promised Seed',text:'Now to Abraham and his seed were the promises made. He saith not, And to seeds, as of many; but as of one, And to thy seed, which is Christ.',ref:'Galatians 3:16'}
+          ],()=>{STARS.endT=api.time;api.music(true);});
+          return false;
+        }
         api.story([
           { art: '🌙', title: 'Later, under the stars', text: 'Later, the LORD spoke to Abram. Abram still had no child to inherit the promise. God brought him outside.' },
           { art: '✨', text: 'And he brought him forth abroad, and said, Look now toward heaven, and tell the stars, if thou be able to number them: and he said unto him, So shall thy seed be.', ref: 'Genesis 15:5' },
@@ -642,4 +660,71 @@ function starsFitRing(api,zone){
     a.needsUpdate=true;
     m.geometry.computeBoundingSphere();
   }
+}
+
+// An imagined ridge outside camp. The family can climb together, but
+// the promise belongs to God and never depends on a collection score.
+if(window.SQJourney&&!LEVEL.excursion){
+  LEVEL.tasks.push({id:'look',icon:'✦',label:'Look up with Abram',total:1,lockedUntil:'camp'});
+}
+function starsLookout(api){
+  const T=api.THREE,route=[[5,-33,1.05],[6.5,-37,2.2],[10,-39.5,3.35],[13,-43,4.55]];
+  const r={active:false,done:false,hint:'',lights:[]};
+  const scene=new T.Group();
+  for(const [i,[x,z,y]] of route.entries()){
+    const w=i===3?4.9:3.2;
+    api.rockBox({x,z,w,d:w,h:y-api.terrain(x,z),color:0x626583});
+    const stone=new T.Mesh(new T.DodecahedronGeometry(1,0),api.mat(i%2?0x57526d:0x454766));
+    stone.scale.set(w*.65,y*.55,w*.57);stone.position.set(x,y*.34-.22,z);scene.add(stone);
+    const rim=new T.Mesh(new T.RingGeometry(.62,.79,20),new T.MeshBasicMaterial({color:0xffdb78,side:T.DoubleSide}));
+    rim.rotation.x=-Math.PI/2;rim.position.set(x,y+.09,z);api.add(rim);rim.visible=false;r.lights.push(rim);
+  }
+  api.scenery(scene);
+  const view=api.camZone({minX:6,maxX:18,minZ:-46,maxZ:-36,yaw:0,height:10,back:14,focus:[10,4,-40],pull:.2});
+  r.begin=done=>{
+    r.active=true;r.complete=done;r.lights.forEach(m=>m.visible=true);
+    r.hint='Climb the four gold marks to the right of the pen.';
+    api.narrate('Years later, Abram still had no child. The LORD promised him a son and brought him outside.','Genesis 15:1–5');
+    api.refreshHUD();
+  };
+  r.target=()=>{
+    if(!r.active||r.done)return null;
+    const high=Math.max(0,...api.activePlayers().filter(p=>p.pos.x>3&&p.pos.z< -30).map(p=>p.pos.y));
+    const [x,z,y]=route.find(a=>a[2]>high+.25)||route[3];
+    return [x,y+1,z];
+  };
+  api.interact({x:13,z:-43,y:4.55,r:2.3,vRange:.68,priority:9,label:'Look at the stars',
+    available:p=>r.active&&!r.done&&p.onGround,
+    use(){
+      r.done=true;r.time=0;STARS.sky.visible=true;
+      SQ.state.objective=null;SQ.state.objectiveTimer=0;
+      r.lights.forEach(m=>m.visible=false);
+      r.hint='Look up! Can you count them all?';
+      Object.assign(view,{height:1.85,back:10,focus:[13,9.5,-51],pull:.67});
+      Object.assign(STARS.campView,{height:1.9,back:11,focus:[12,9,-50],pull:.55});
+      api.narrate('God told Abram to look up and count the stars if he could. That was how many descendants he would have.','Genesis 15:5');
+      api.refreshHUD();
+    }
+  });
+  r.update=dt=>{
+    if(!r.active)return;
+    if(!r.done){
+      const near=api.activePlayers().some(p=>p.pos.y>4&&Math.hypot(p.pos.x-13,p.pos.z+43)<2.4);
+      const text=near?'Use Action to look up.':'Climb the four gold marks to the right of the pen.';
+      if(text!==r.hint){r.hint=text;api.refreshHUD();}
+      return;
+    }
+    r.time+=dt;
+    // Fill the same point cloud in waves without adding a second draw call.
+    const sky=STARS.sky.geometry,total=sky.attributes.position.count;
+    const fraction=api.settings.gentle?1:Math.min(1,r.time/2.6);
+    sky.setDrawRange(0,Math.ceil(total*fraction*fraction));
+    if(r.time<4.3)return;
+    r.active=false;r.hint='';
+    Object.assign(view,{height:10,back:14,focus:[10,4,-40],pull:.2});
+    Object.assign(STARS.campView,{height:12,back:18,focus:[0,2,-31],pull:.12});
+    api.narrate('Abram believed the LORD, and the LORD counted it to him as righteousness.','Genesis 15:6');
+    api.task('look');r.complete?.();api.refreshHUD();
+  };
+  return r;
 }

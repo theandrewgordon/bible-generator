@@ -209,6 +209,26 @@ const LEVEL = {
       wrap.scale.set(1.8,.88,.96);wrap.position.set(.15,1.07,0);crib.add(wrap);
       const head=new T.Mesh(new T.SphereGeometry(.2,14,10),api.mat(0xb4784f));head.position.set(-.37,1.13,0);crib.add(head);
       SHEP.crib=crib;
+      SHEP.homes=[];
+      for(const side of [-1,1]){
+        const x=side*6;
+        for(const [z,h] of [[-32,1],[-34.6,2],[-37.5,3]]){
+          api.rockBox({x,z,h,w:2.65,d:2.6,y:0,color:0xb08b62});
+          api.leaves([[x,z,h]]);
+        }
+        const m=api.storyPerson(side<0?0x864956:0x356975,0xf7dcaf,1,{register:false});
+        m.position.set(x,3,-38.2);api.add(m);
+        const family={x,m,told:false};SHEP.homes.push(family);
+        api.interact({x,z:-37.4,y:3,vRange:1.15,r:2,priority:24,label:'Share the angel’s news',
+          available:()=>SHEP.found&&!family.told,use(){
+            this.remove();family.told=true;api.task('news');api.sfx('page');
+            if(api.taskDone('news')){
+              SHEP.cast.end();SHEP.cast=null;
+              api.narrate('Everyone who heard the shepherds wondered. Mary treasured these things and thought about them in her heart.','Luke 2:18–19');
+            }else api.toast('Take the news to the other terrace. Jump across the back of the shelter!',3800);
+          }});
+      }
+      for(const x of [-3,0,3])api.rockBox({x,z:-38,h:3,w:2.5,d:2.1,y:0,color:0xb08b62});
       api.interact({x:sx,z:sz+1.35,r:3.3,priority:14,label:'Recognize the sign',
         available:()=>SHEP.entered&&!SHEP.found,
         use(p){
@@ -256,7 +276,16 @@ const LEVEL = {
       return i===0?SHEP.lead:party.filter(p=>p!==SHEP.lead)[i-1];
     }});
   },
-  afterEpisode(){SHEP.cast?.end();SHEP.cast=null;},
+  fieldEvent(api,when,done){
+    if(!SHEP.live||!SHEP.found)return false;
+    api.story([{title:'Just as they had been told',text:'The shepherds found Mary, Joseph and the baby lying in a manger. They spread what they had heard about this child.',retelling:'Luke 2:16–17'}],()=>{
+      done();
+      api.checkpoint({x:0,z:-25,label:'Bethlehem'});
+      api.toast('For our game, tell both neighbors. Jump up the steps on either side.',4000);
+    });
+    return true;
+  },
+  playHint(){return SHEP.found&&SHEP.cast?'Climb both terraces and use Action to tell the neighbors.':'';},
   storyShepherd(p,f){return f.kind==='sheep'&&SHEP.cast?.actors.some(a=>a.player===p);},
   playHint(){
     if(!SHEP.cast)return '';
@@ -273,7 +302,11 @@ const LEVEL = {
       SHEP.gateZone.show(true);
       api.toast('🏃 "Let us now go even unto Bethlehem" (Luke 2:15)! Hurry down the hill to the town.', 4500);
     };
-    if(SHEP.live&&api.storyPart('hillside',depart))return;
+    if(SHEP.live){
+      api.story([{title:'Do not be afraid',text:'An angel appeared. The shepherds were terrified! The angel brought good news for everyone. In David’s town a Savior was born, Christ the Lord.',retelling:'Luke 2:8–11'},
+        {title:'The sign',text:'Look for a baby wrapped in cloths and lying in a manger. Then a great host of angels praised God!',retelling:'Luke 2:12–14'}],depart);
+      return;
+    }
     api.story([
       { art: '✨', title: 'The glory of the Lord', text: 'And, lo, the angel of the Lord came upon them, and the glory of the Lord shone round about them: and they were sore afraid.', ref: 'Luke 2:9' },
       { art: '📣', title: 'Good tidings of great joy', text: 'And the angel said unto them, Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people. For unto you is born this day in the city of David a Saviour, which is Christ the Lord.', ref: 'Luke 2:10–11' },
@@ -285,6 +318,7 @@ const LEVEL = {
     if(SHEP.entry&&!SHEP.entry.done&&api.activePlayers().some(p=>p.pos.z<46)){
       SHEP.entry.done=true;api.checkpoint({x:0,z:44,label:'Shepherds’ hillside'});api.toast(window.SQJourney?'Bring two sheep into the fold.':'Bring the five sheep into the fold.',2600);
     }
+    if(SHEP.homes)for(const h of SHEP.homes)api.posePerson(h.m,{dt,expression:h.told?'wonder':'listen',cheer:h.told});
     // the host shines, then goes back into heaven
     if (SHEP.hostT !== undefined) {
       const k = Math.min(1, (api.time - SHEP.hostT) / 10);
@@ -303,6 +337,10 @@ const LEVEL = {
       const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
       const s = SHEP.sheep.filter((f) => f.state === 'idle').sort((a, b) => Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(b.pos.x - cx, b.pos.z - cz))[0];
       return s ? [s.pos.x, s.pos.y + 1.5, s.pos.z] : [fx, 1.5, fz];
+    }
+    if(SHEP.found){
+      const h=SHEP.homes.find(h=>!h.told);
+      return h?[h.x,4,-37.5]:null;
     }
     if (!SHEP.entered&&!api.taskDone('town')) return [SHEP.GATE[0], 1.5, SHEP.GATE[1]];
     return [SHEP.STABLE[0], 1.5, SHEP.STABLE[1] + 1];
@@ -330,3 +368,9 @@ const LEVEL = {
     }
   }
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.bounds.minZ=-54;
+  LEVEL.tasks.push({id:'news',icon:'📣',label:'Tell the two neighbors',total:2,lockedUntil:'town'});
+  Object.assign(LEVEL.finale,{message:'Finish beyond the terraces.',beacon:[0,2,-46],inZone:p=>Math.hypot(p.pos.x,p.pos.z+46)<5});
+}

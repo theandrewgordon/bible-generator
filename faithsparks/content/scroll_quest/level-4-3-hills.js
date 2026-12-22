@@ -291,7 +291,8 @@ const LEVEL = {
         parkAt: (f) => { const k = HILLS.sheep.indexOf(f); return [fx - 1.8 + (k % 3) * 1.8, api.terrain(fx, fz), fz - 1 + Math.floor(k / 3) * 1.8]; },
         onDeliver(p) {
           api.task('sheep'); api.servant(p, 3);
-          if (api.taskDone('sheep')) {                                  // (the task board counts the others: no pop-up)
+          if (api.taskDone('sheep')) {
+            HILLS.deliveryBridge?.show(true);                                  // (the task board counts the others: no pop-up)
             api.toast('🧺 Jesse sends David with food for his brothers in King Saul\'s army (1 Samuel 17:17). Carry it down to the camp!', 4500);
           }
         } }));
@@ -409,7 +410,11 @@ const LEVEL = {
         HILLS.stones.forEach(s=>{s.m.visible=true;s.inter.alive=true;});
         api.toast('Use Action or jump onto stones. Land on all five for a team secret!',4800,'brook');
       };
-      const before=()=>{if(!api.storyPart('armor',ready))ready();};
+      const before=()=>{
+        if(!HILLS.council){ready();return;}
+        HILLS.council.ready=ready;
+        api.narrate('Eliab was angry with David for asking about Goliath. Word reached King Saul, who sent for David. Find Saul near the eastern tents.','1 Samuel 17:28–31');
+      };
       if(challenged)before();
       else api.story([{scene:'champion',title:'Forty days',text:'The giant challenged Israel morning and evening. The soldiers were afraid. David offered to go.'}],before);
       return;
@@ -426,6 +431,7 @@ const LEVEL = {
   onPlay(api) {
     if(!window.SQJourney||LEVEL.excursion)return;
     LEVEL.finale.message='Jump on the Bible to finish, or try the gold music note in the brook!';
+    davidCouncil(api);
     HILLS.runner=api.players().find(p=>p.role.id==='shepherd')||api.players()[0];
     HILLS.shepherdDavid.visible=false;
     HILLS.jumps=new Set();
@@ -658,6 +664,7 @@ const LEVEL = {
     const ps = api.activePlayers();
     if (!ps.length) return null;
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
+    if(held&&HILLS.deliveryBridge&&needsDeliveryCrossing(ps))return [4.5,1.6,20];
     if (held) return [held.deliverTo.x, 2, held.deliverTo.z];
     const c = ps[0].pos;
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - c.x, a[2] - c.z) - Math.hypot(b[0] - c.x, b[2] - c.z))[0];
@@ -665,7 +672,9 @@ const LEVEL = {
       if (HILLS.sheep.some((f) => f.state === 'follow')) return [HILLS.FOLD[0], 2, HILLS.FOLD[1]];
       return near(HILLS.sheep.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 1.5, f.pos.z])) || null;
     }
+    if(HILLS.deliveryBridge&&!api.taskDone('food')&&c.x< -7&&c.z>26.7)return [-6,1.6,25.8];
     if (!api.taskDone('food')) return near(HILLS.food.filter((it) => !it.delivered && !it.holder).map((it) => [it.x, it.y + 1, it.z])) || null;
+    if(HILLS.council?.ready&&!HILLS.atBrook)return HILLS.council.target();
     if(HILLS.duel?.stage==='aim')return [1,api.terrain(1,-25)+1,-25];
     return near(HILLS.stones.filter((s) => !s.got).map((s) => [s.x, 1.5, s.z])) || null;
   },
@@ -1114,4 +1123,40 @@ function hillsRestoreField(){
   HILLS.flight.visible=false;
   if(HILLS.impact)HILLS.impact.visible=false;
   HILLS.david.userData.storyActor.arms[1].rotation.x=HILLS.oldArm;
+}
+
+function needsDeliveryCrossing(ps){
+  return ps.some(p=>p.holding===HILLS.food[0]&&p.pos.z>21);
+}
+
+// A shortcut for the third crossing. The fish crossings stay available.
+function davidCouncil(api){
+  const H=HILLS,T=api.THREE;
+  H.deliveryBridge=api.box({x:4.5,z:18,w:2.9,d:5.6,y:.28,h:.24,tex:'wood',color:0xb77a46,house:false,hidden:true});
+  const king=api.storyPerson(0x582962,0xfbe6b1,1.13,{beard:true,register:false});
+  king.position.set(12,api.terrain(12,-21),-21);king.rotation.y=-1;api.add(king);
+  const bronze=api.mat(0xb98748);
+  const crown=new T.Mesh(new T.CylinderGeometry(.42,.41,.16,16),api.mat(0xffd960));
+  crown.position.y=.31;crown.scale.setScalar(1.1);king.userData.storyActor.head.add(crown);
+  const helmet=new T.Group();
+  helmet.add(new T.Mesh(new T.SphereGeometry(.46,16,9,0,Math.PI*2,0,Math.PI*.5),bronze));
+  const rim=new T.Mesh(new T.TorusGeometry(.46,.05,6,16),bronze);
+  rim.rotation.x=Math.PI/2;helmet.add(rim);
+  const stand=api.rockBox({x:13,z:-16,w:2.8,d:2.8,h:1.15,color:0xbb9263});
+  const y=stand.platform.top;
+  const offer=H.council={target:()=>offer.worn?[13,y+1,-16]:[11,api.terrain(11,-21)+1,-21]};
+  api.interact({x:11,z:-21,r:2.45,priority:25,label:'Volunteer to face Goliath',
+    available:()=>!!offer.ready&&!offer.worn,use(){
+      offer.worn=true;
+      const head=H.errand.actors[0].mesh.userData.storyActor.head;
+      head.add(helmet);helmet.position.set(0,.21,0);helmet.scale.setScalar(1.15);
+      api.narrate('Saul said David was too young. David trusted the LORD who had rescued him from the lion and bear. Saul put his armor on David.','1 Samuel 17:32–38');
+      api.toast('Try walking in the armor. Jump to the stone stand to take it off.',4300);
+    }});
+  api.interact({x:13,z:-16,y,r:1.95,vRange:.8,priority:25,label:'Set aside Saul’s armor',
+    available:()=>offer.worn&&!H.atBrook,use(){
+      api.add(helmet);helmet.position.set(13.6,y+.07,-16.65);
+      api.narrate('David had never practiced in that armor. He took it off, took his staff and chose five smooth stones.','1 Samuel 17:39–40');
+      offer.ready();
+    }});
 }

@@ -41,7 +41,19 @@ const LEVEL = {
       ['Philadelphia','3:8–11','They had little strength, yet kept His word. Jesus told them to hold on.'],
       ['Laodicea','3:16–19','They thought they needed nothing. Jesus corrects those He loves. He told them to repent.']
     ].map(([name,ref,text],i)=>{
-      const x=i%2?5:-5,z=39-i*11,y=1.05;
+      const x=i%2?5:-5,z=39-i*11;
+      // Approach each letter by a different route up the island terraces.
+      const route=window.SQJourney&&!LEVEL.excursion?[
+        [],[[2,4]],[[1,5],[-2,3]],[[0,4],[3,4]],
+        [[3,5],[0,4],[-3,4]],[[-2,6],[1,5],[4,4]],
+        [[4,6],[1,5],[-2,4],[-5,4]]
+      ][i]:[];
+      route.forEach(([u,d],j)=>{
+        const h=(j+1)*1.05;
+        step(u,z+d,h,2.65,2.6);
+        disk(u,h+.035,z+d,.68,.06,gold);
+      });
+      const y=(route.length+1)*1.05;
       step(x,z,y,5,4);disk(x,y+1,z-1,.16,2,gold);
       for(const h of [.15,1.95])disk(x,y+h,z-1,.62,.25,gold);
       const flame=star(x,y+2.65,z-1,.5,0xffb423);flame.visible=false;
@@ -83,7 +95,7 @@ const LEVEL = {
         }]
       ];
       if(window.SQJourney){symbols[i][2]();emblem.visible=false;api.add(emblem);}
-      const lamp={x,z,flame,emblem};
+      const lamp={x,y,z,flame,emblem,route};
 
       api.interact({x,y,z,r:2.1,vRange:.6,label:window.SQJourney?'Write to '+name:'Light lamp · '+name,available:()=>!flame.visible,
         use(){
@@ -98,6 +110,7 @@ const LEVEL = {
             for(let k=-2;k<=2;k++){const ink=new api.THREE.Mesh(new api.THREE.BoxGeometry(.95,.025,.04),api.mat(0x6c4322));ink.position.set(0,.045,k*.21);page.add(ink);}
           }
           api.task('lamps');api.bell(i);
+          if(window.SQJourney)api.toast(name+' · '+text,5200);
           };
           if(api.storyPart?.('letter'+i,write))return;
           write();api.story([{title:name+' · Revelation '+ref,text:window.SQJourney?text+'  •  '+symbols[i][0]+' (Revelation '+symbols[i][1]+')':text}]);}});
@@ -113,8 +126,9 @@ const LEVEL = {
       look:i?{beard:false}:{age:'elder',beard:true}
     })),{allowSwap:true});
   },
+  playHint(){return window.SQJourney&&LEVEL.stops.some(s=>!s.flame.visible)?'Jump on the gold steps. Action at the lamp.':'';},
   update(api){for(const {flame,z,emblem} of LEVEL.stops)if(flame.visible){flame.scale.y=1.3+.22*Math.sin(6*api.time+z);if(emblem.visible)emblem.rotation.y=.24*Math.sin(api.time+z);}},
-  objective(){const s=LEVEL.stops.find(s=>!s.flame.visible);return s?[s.x,2,s.z]:null;},
+  objective(){const s=LEVEL.stops.find(s=>!s.flame.visible);return s?[s.x,s.y+1,s.z]:null;},
 
   finale: {
     beacon:[0,2,-38],

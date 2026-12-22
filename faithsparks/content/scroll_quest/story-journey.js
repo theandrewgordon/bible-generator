@@ -909,9 +909,9 @@ const required={
  '2-4':{altar:[1,'Build the altar, then look for the ram']},
  '8-1':{visitors:[1,'Listen to a disciple in any lane'],porch:[1,'Go up the steps to Peter']},
  '8-8':{sticks:[1,'As Paul, put a bundle on the fire']},
- '2-5':{store:[1,'Take grain to the blue triangle'],share:[1,'Open the stores and sell grain']},
+ '2-5':{store:[1,'Explain the dreams and store grain'],share:[1,'Open the stores and sell grain']},
  '7-1':{care:[3,'Tend the man’s wounds'],inn:[1,'Take him to the inn and pay for his care']},
- '2-2':{water:[2,'Take two jars to the trough'],camels:[1,'Ride or lead a camel to the house']},
+ '2-2':{water:[2,'Serve the traveler, then fill the trough'],camels:[1,'Meet Isaac beyond the city']},
  '8-5':{pray:[1,'Join the prayer at Mary’s house'],knock:[1,'Knock at the gate as Peter'],open:[1,'Answer the knock as Rhoda']},
  '1-2':{fruit:[1,'Come out of hiding'],lamps:[3,'Cross the stream, climb and leave Eden']},
  '1-4':{crystals:null,altar:[1,'Bring a stone and build with Noah’s family']},
@@ -939,8 +939,8 @@ const required={
 };
 function prepare(L,tasks){
  if(L.id==='2-1'&&!L.excursion)L.startMessage='Travel as Abram and Sarai. Use Action in the ring to roll up the screen. The helpers are for our game.';
- if(L.id==='2-4'&&!L.excursion)L.startMessage='Play Isaac and Abraham. Follow the striped banners. The bundles and extra helpers are for our game.';
- if(L.id==='2-5'&&!L.excursion)L.startMessage='Play Joseph. Take one sack across the canals to the blue triangle.';
+ if(L.id==='2-4'&&!L.excursion)L.startMessage='Abraham set out with Isaac, two young men and a donkey. The cliff jumps and extra helpers are for our game.';
+ if(L.id==='2-5'&&!L.excursion)L.startMessage='Play Joseph. Use Action by Pharaoh to hear his dreams.';
  if(L.id==='2-2'&&!L.excursion)L.startMessage='Play Rebekah. Go down the ramp on the left. Use Action by the well.';
  if(L.id==='4-3'&&!L.excursion)L.startMessage='Play David. Call the sheep and lead them home. Try both fish crossings for a secret.';
  if(L.id==='8-10'&&!L.excursion){
@@ -950,7 +950,7 @@ function prepare(L,tasks){
  if(L.id==='7-3'&&!L.excursion)L.startMessage='Peter and John, follow the man with the water jar. He waits for you. Extra helpers are just for our game.';
  if(L.id==='8-7'&&!L.excursion)L.startMessage='Play believers who chose to give up magic. Take your own bundle to the fire.';
  if(L.id==='8-1'&&!L.excursion)L.startMessage='You’re visitors in Jerusalem. Pick any street. Use Action beside a disciple to listen.';
- if(L.id==='1-4'&&!L.excursion)L.startMessage='Lead Noah’s family down the ridge. Bring one stone to the altar. Crystals are optional.';
+ if(L.id==='1-4'&&!L.excursion)L.startMessage='The ark rested on the mountains of Ararat. Play as Noah’s family. Our jumping route is for the game.';
  if(L.id==='8-4'&&!L.excursion)L.startMessage='As Saul’s companion, use Action by him. Lead him through the gate to Straight Street.';
  if(L.id==='8-5'&&!L.excursion)L.startMessage='Play Rhoda. Press Action inside the ring to join the church in prayer.';
  if(L.id==='3-9'&&!L.excursion)L.startMessage='Play as Moses and Aaron. Dodge the frogs and press Action in the gold ring at the palace.';

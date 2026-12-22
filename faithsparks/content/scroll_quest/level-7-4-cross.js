@@ -365,7 +365,7 @@ if(window.SQJourney&&!LEVEL.excursion){
     CROSS.friends.forEach(m=>{m.position.z-=extra;m.position.y=api.terrain(m.position.x,m.position.z);});
     const state=CROSS.road={stage:0,elapsed:0};
     const actor=(name,x,z,robe,scarf)=>{
-      const m=api.storyPerson(robe,scarf,1.12,{witness:name,register:false,beard:true,skin:0xab6743});
+      const m=api.storyPerson(robe,scarf,1.12,{witness:name,register:false,beard:name!=='Mourner',skin:0xab6743});
       m.name=name;m.position.set(x,api.terrain(x,z),z);api.add(m);return m;
     };
     const jesus=state.jesus=actor('Jesus',.7,35,0xf9eacb,0xdfbe91);
@@ -501,6 +501,10 @@ if(window.SQJourney&&!LEVEL.excursion){
         const z=Math.max(-168,Math.min(jesus.position.z,Math.max(p.pos.z-5.4,jesus.position.z-dt*7,route.processionLimit())));
         move(jesus,route.center(z),z);
         if(z< -62)jesus.position.y=api.groundAt(jesus.position.x,z);
+        if(z<=-77&&z>=-82){
+          jesus.rotation.y=Math.atan2(11.8-jesus.position.x,-80-z);
+          api.posePerson(jesus,{dt,talking:true,expression:'worry'});
+        }
         guards.forEach((m,i)=>{
           move(m,route.center(z-.85)+(i?1.55:-1.55),z-.85);
           if(z< -62)m.position.y=api.groundAt(m.position.x,z-.85);
@@ -597,19 +601,25 @@ function crossStreet(api,r,actor){
     }
     if([69,81,93,105,115,127,135,145,155].includes(d)){
       const side=d%4===1?1:-1;
-      const m=actor('Witness',x+side*3.83,z,cloth[d%3],0xe3c098);
+      const m=actor(d===81?'Mourner':'Witness',x+side*3.83,z,cloth[d%3],0xe3c098);
+      if(d===81){
+        const other=actor('Mourner',center(-79.4)+3.8,-79.4,0x66436a,0xa3b4d8);
+        other.rotation.y=-1.35;crowd.push(other);
+      }
       m.rotation.y=-side*1.35;crowd.push(m);
     }
   }
   const box=(x,z,w,h,d,color,tex='stone')=>api.box({x,z,w,h,d,color,tex,house:false});
   // Jump the broken paving, then take the high way over the last flight.
-  for(const [d,h,w] of [[67,.87,10.5],[85,1.06,11],[90,1.42,11],[111,1.1,11],[130,1.24,11],[147,.82,11],[149,1.57,11],[151,2.24,11]])
+  for(const [d,h,w] of [[67,.87,10.5],[85,1.06,11],[90,1.42,11],[111,1.1,11],[130,1.24,11],[147,.82,11],[149,1.57,11],[151,2.02,11]])
     box(center(-d),-d,w,h,d>=147?2:1.15,d>=147?0xd2ac7c:0xb69473);
   const locks=[[-76,1],[-100,-1],[-121,1],[-140,-1]].map(([z,side],i)=>{
     const x=center(z),bar=piece(new T.Group(),0,0,0,9.8,1.5,.35,0x8f5834);
     bar.position.set(x,ground(x,z)+.78,z);api.add(bar);
     const pads=[-1,1].map(dir=>{
-      const X=x+dir*2.55,Z=z+3.35+(i===3&&dir===1?2.4:0);
+      // A cross-bearer travels less far per jump. Keep a direct leap
+      // possible between paired boards, including the offset pair.
+      const X=x+dir*(i%2?1.92:2.55),Z=z+3.35+(i===3&&dir===1?1.3:0);
       const pad=box(X,Z,2.42,dir===side?1.12:.7,2.55,dir===side?0xf2c268:0x69bcc4,'wood');
       return {pad,x:X,z:Z,dir};
     });
@@ -639,6 +649,8 @@ function crossStreet(api,r,actor){
     }
   }
   for(const x of [-1.1,0,1.1])piece(cart,x,1.18,0,.99,.86,1.28,0xd2a667,'weave');
+  const takeoff=piece(new T.Group(),cx,ground(cx,-53.5)+.038,-53.5,5,.06,.72,0xffcf6a,'cloth');
+  api.add(takeoff);takeoff.visible=false;
   let gate=0,part=0,guide=null,pusher=null,t=0;
   const ready=i=>r.stage===5&&gate===i;
   const anchor=(x,z,label,available,use,radius=2.5,priority=47)=>api.interact({x,z,label,available,use,r:radius,priority});
@@ -651,7 +663,7 @@ function crossStreet(api,r,actor){
 
     solo()?'Keep walking. The crowd will part.':'Ask the people in the road to make room.',
     solo()?'Veer left to the hay to draw the donkey aside.':guide?'Walk the donkey to the hay on the left.':'Approach the donkey and take its lead.',
-    solo()?'Jump over the cart.':pusher?'Walk right to roll the cart aside.':'Take the handles on the left of the cart.',
+    solo()?'Jump at the gold stripe to clear the cart.':pusher?'Walk right to roll the cart aside.':'Take the handles on the left of the cart.',
     'Jump up the steps and follow Jesus to Golgotha.'
   ][gate];
   function next(){
@@ -680,11 +692,12 @@ function crossStreet(api,r,actor){
     const team=api.players().filter(q=>!q.bubble);
     const available=q=>team.includes(q)&&!q.carriedBy;
     if(!available(r.helper)||r.helper===p||r.helper.pos.distanceTo(p.pos)>3.5)r.helper=null;
+    takeoff.visible=solo()&&gate===2;
     if(solo()){
       if(!gate&&!part&&p.pos.z<-26)partCrowd();
       if(gate===1&&p.pos.z<-39&&p.pos.x<start-1.75&&!guide)guide=p;
-      if(gate===2&&p.pos.z<=-54.18&&p.pos.y>ground(cx,-56)+1.08){
-        cart.position.x=cx+4;next();
+      if(gate===2&&p.pos.z<=-52.6&&!p.onGround&&p.pos.y>ground(p.pos.x,p.pos.z)+1.08){
+        cart.position.x=cx+4;takeoff.visible=false;next();
       }
     }
     const l=lock();

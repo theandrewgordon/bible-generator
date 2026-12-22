@@ -125,7 +125,7 @@ const LEVEL = {
     const paul = person(0x7c2d12, 0xe7e5e4, 1, { beard: true }); paul.position.set(STORM.MAST[0] + 1.2, D, STORM.MAST[1]); api.add(paul); STORM.paul = paul;
 
     // --- cargo to throw overboard (Acts 27:18-19) ---
-    [[-3, 31], [3, 26], [-3, 20], [2.5, 17]].forEach(([x, z]) => {
+    (STORM.live ? [[-3,31],[2.5,17]] : [[-3, 31], [3, 26], [-3, 20], [2.5, 17]]).forEach(([x, z]) => {
       const g = new T.Group();
       const c = new T.Mesh(new T.BoxGeometry(0.9, 0.7, 0.9), api.mat(0x8b5a2b)); g.add(c);
       const band = new T.Mesh(new T.BoxGeometry(0.95, 0.12, 0.95), api.mat(0x3f2a14)); g.add(band);
@@ -209,7 +209,11 @@ const LEVEL = {
         const safe=()=>{
           STORM.cast.end();STORM.cast=null;api.task('sticks');api.servant(p,4);
         };
-        if(!api.storyPart('malta',safe))safe();
+        const snake=STORM.viper;
+        snake.visible=true;snake.position.copy(p.pos);snake.position.y+=1;
+        api.story([{title:'A viper fastened on Paul’s hand',text:'The people expected Paul to die. He shook the snake into the fire and suffered no harm.',retelling:'Acts 28:3–6'}],()=>{
+          snake.visible=false;api.puff(fx,1,fz,0xf97316,10);safe();
+        });
       }});
     const viper = new T.Group();
     for (let k = 0; k < 6; k++) { const seg = new T.Mesh(new T.SphereGeometry(0.12 - k * 0.012, 8, 6), api.mat(k ? 0x3f6212 : 0x365314)); seg.position.set(k * 0.16, 0, Math.sin(k) * 0.08); viper.add(seg); }
@@ -340,10 +344,12 @@ const LEVEL = {
         }
       });
     }
+    if(STORM.live)updateLifeboat(api,dt);
     // everyone gathered with Paul and the ship lightened: bread, then the ship runs aground
     if (!STORM.fed && (!window.SQJourney||STORM.mealShared) && api.taskDone('gather') && api.taskDone('lighten')) {
       STORM.fed = true;
       api.story([
+        ...(STORM.live?[{title:'Bread at dawn',text:'Paul thanked God, broke bread and began to eat. All 276 aboard took courage and ate. They threw the wheat into the sea.',retelling:'Acts 27:33–38'}]:[]),
         { art: '😊', title: 'Be of good cheer', text: 'Wherefore, sirs, be of good cheer: for I believe God, that it shall be even as it was told me.', ref: 'Acts 27:25' }
       ], () => LEVEL._aground(api));
     }
@@ -413,3 +419,63 @@ const LEVEL = {
     }
   }
 };
+
+// Acts 27:27–32. The soldiers cut the lines so the sailors stay aboard.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const r=STORM,build=LEVEL.build,hint=LEVEL.playHint,objective=LEVEL.objective;
+  r.live=true;
+  LEVEL.tasks.find(t=>t.id==='lighten').total=2;
+  LEVEL.build=api=>{
+    build(api);
+    const T=api.THREE,boat=r.boat=new T.Group();
+    const timber=api.mat(0xa66234);
+    for(const [x,y,w,h] of [[0,0,1.6,.23],[-.8,.3,.16,.64],[.8,.3,.16,.64]]){
+      const m=new T.Mesh(new T.BoxGeometry(w,h,5),timber);
+      m.position.set(x,y,0);boat.add(m);
+    }
+    for(const z of [-2.5,-.7,.7,2.5]){
+      const m=new T.Mesh(new T.BoxGeometry(1.65,Math.abs(z)>2?.6:.14,.25),timber);
+      m.position.set(0,.35,z);boat.add(m);
+    }
+    api.add(boat);boat.position.set(-6.35,.4,24);boat.visible=false;
+    r.lines=[22,26].map(z=>{
+      const rope=new T.Mesh(new T.CylinderGeometry(.075,.075,4,8),api.mat(0xffdc70));
+      rope.position.set(-5.48,2.35,z);rope.rotation.z=-.15;rope.visible=false;api.add(rope);
+      api.interact({x:-4.4,y:3,z,r:3.25,priority:14,label:'Cut the boat rope',
+        available:p=>rope.visible&&Math.abs(p.pos.z-z)<=2,
+        use(p){
+          if(!rope.visible)return;
+          rope.visible=false;api.sfx('drop');api.puff(-5,4,z,0xffd676,8);
+          if(r.lines.some(m=>m.visible)){api.toast('One rope left on this rail!',2200);return;}
+          r.soldiers.end();r.drift=0;
+          const done=r.cut;r.cut=null;done();
+        }});
+      return rope;
+    });
+  };
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='lighten')return false;
+    r.waitDeck=done;
+    return true;
+  };
+  LEVEL.playHint=()=>r.cut?'Cut both gold ropes at the left rail with Action.':hint();
+  LEVEL.objective=api=>r.cut?[-4,4,r.lines.find(m=>m.visible).position.z]:objective(api);
+}
+function updateLifeboat(api,dt){
+  const r=STORM;
+  if(r.waitDeck&&api.taskDone('gather')){
+    const done=r.waitDeck;r.waitDeck=null;
+    r.boat.visible=true;
+    api.story([{title:'Land ahead!',text:'The water grew shallower. Sailors lowered the boat to escape. Paul warned the centurion and soldiers that the sailors had to stay aboard.',retelling:'Acts 27:27–31'}],()=>{
+      r.soldiers=api.storyCast([0x883434,0x4a5974,0x72483d,0x386658].map((robe,i)=>({name:'Soldier '+(i+1),robe,scarf:0xd7b475})),{allowSwap:true});
+      r.lines.forEach(m=>m.visible=true);r.cut=done;
+      api.toast('As the soldiers, cut both gold ropes on the left. Use Action.',4000);
+    });
+  }
+  if(r.boat.visible){
+    if(r.drift!==undefined)r.drift+=dt;
+    r.boat.position.x=-6.35-2*(r.drift||0);
+    r.boat.position.y=.38+.16*Math.sin(api.time*3);
+    if(r.drift>10)r.boat.visible=false;
+  }
+}

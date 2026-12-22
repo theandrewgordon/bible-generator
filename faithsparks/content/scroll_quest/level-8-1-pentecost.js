@@ -163,9 +163,11 @@ const LEVEL = {
     api.box({ x: 0, z: -15.4, w: 14, d: 8.4, h: 3.0, color: 0xe7e0cf, house: false });
     for (let i = 0; i < 6; i++) { const c = new T.Mesh(new T.CylinderGeometry(0.35, 0.35, 3.6, 12), api.mat(0xf5f0e6)); c.position.set(-6 + i * 2.4, 3 + 1.8, -19); api.add(c); }
     const roof = new T.Mesh(new T.BoxGeometry(15, 0.4, 2.4), api.mat(0xe7e0cf)); roof.position.set(0, 6.8, -19); api.add(roof);
-    const peter = api.person(0x1e3a8a, 0xe7e5e4, 1.05, { beard: true }); peter.position.set(0, 3, -17.6); api.add(peter);
+    const peter = PENT.peter = api.person(0x1e3a8a, 0xe7e5e4, 1.05, { beard: true }); peter.position.set(0, 3, -17.6); api.add(peter);
     PENT.porchZone = api.zone({ hidden: PENT.chapter, x: PENT.PORCH[0], z: PENT.PORCH[1], y: 3, r: 2.2, time: 0.6, color: 0xfde68a,
-      onDone(helpers) { api.task('porch'); helpers.forEach((p) => api.servant(p, 3)); } });
+      onDone(helpers) {
+        if(PENT.chapter)LEVEL.stand(api,helpers[0]);
+        api.task('porch'); helpers.forEach((p) => api.servant(p, 3)); } });
 
     // --- fragments ---
     // 1: the pool of Bethesda (the Fisherman nets it)
@@ -271,3 +273,52 @@ const LEVEL = {
     }
   }
 };
+
+
+// The porch location and raised speaking place are part of the game.
+// Acts 2:14–41 records what Peter said and how the hearers responded.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const r=PENT,build=LEVEL.build,objective=LEVEL.objective;
+  LEVEL.tasks.push({id:'speak',icon:'📣',label:'Stand with the eleven',total:1,lockedUntil:'porch'},
+    {id:'reply',icon:'💬',label:'Answer the crowd',total:1,lockedUntil:'speak'});
+  LEVEL.stand=(api,lead)=>{
+    r.cast.end();r.peter.visible=false;
+    r.cast=api.storyCast(['Peter','John','James','Andrew'].map((name,i)=>({
+      name,robe:[0x1e3a8a,0x955126,0x20735b,0x744779][i],scarf:0xffe1a8,look:{beard:true}
+    })),{assign(i,ps){
+      if(!ps.includes(lead))lead=ps[0];
+      return i?ps.filter(p=>p!==lead)[i-1]:lead;
+    },pose:i=>({talking:i===0&&r.spoken,expression:'listen'})});
+    r.place.show(true);api.refreshHUD();
+    api.toast('Stand with Peter and the eleven. Jump onto the left step.',3300);
+  };
+  LEVEL.build=api=>{
+    build(api);
+    r.place=api.box({x:-4,z:-13.5,w:3,d:3,y:3,h:1.3,hidden:true,color:0xc99844,tex:'stone',house:false});
+    api.interact({x:-4,y:4.3,z:-13.5,r:2.1,vRange:.6,label:'Tell what happened to Jesus',
+      available:p=>api.taskDone('porch')&&!r.spoken&&p.onGround,
+      use(){
+        r.spoken=true;api.task('speak');
+        api.story([{title:'Peter stood with the eleven',text:'These people were not drunk. God had poured out his Spirit as Joel had foretold. Jesus was crucified, but God raised him up. The apostles had seen him alive!',retelling:'Acts 2:14–36'}],
+          ()=>api.narrate('The people were cut to the heart. They asked Peter and the apostles, “What shall we do?”','Acts 2:37'));
+      }});
+    api.interact({x:4.5,y:3,z:-16.4,r:2.65,vRange:1.1,label:'Answer the listeners',
+      available:()=>r.spoken&&!api.taskDone('reply'),
+      use(){
+        api.story([{title:'Peter answered',text:'Peter told them to repent and be baptized in the name of Jesus Christ for the forgiveness of sins. They would receive the gift of the Holy Spirit.',retelling:'Acts 2:38–39'}],
+          ()=>{r.answered=true;api.task('reply');r.peter.visible=true;});
+      }});
+  };
+  LEVEL.objective=api=>!api.taskDone('porch')?objective(api):!r.spoken?[-4,5.8,-13.5]:[4.5,4.5,-16.4];
+  LEVEL.playHint=()=>!r.place?.platform.on||r.answered?'':!r.spoken?'Jump to the gold step · Action to speak':'Action by the listeners on the right.';
+  LEVEL.finale.message='Jump onto the Bible on the porch.';
+  LEVEL.finale.onUpdate=(api,t)=>{
+    if(t>.5&&!r.told){
+      r.told=true;
+      api.story([{title:'About three thousand',text:'Then they that gladly received his word were baptized: and the same day there were added unto them about three thousand souls.',ref:'Acts 2:41'},
+        {title:'A new family',text:'They devoted themselves to the apostles’ teaching, fellowship, breaking bread and prayer. They shared with anyone in need.',retelling:'Acts 2:42–47'}],
+        ()=>{r.endT=api.time;api.sfx('win');});
+    }
+    return r.endT!==undefined&&api.time-r.endT>1;
+  };
+}

@@ -158,6 +158,7 @@ const LEVEL = {
     const flour=new T.Mesh(new T.CircleGeometry(.44,18),api.mat(0xf2dfb6));flour.rotation.x=-Math.PI/2;flour.position.set(4.8,.91,-50);api.add(flour);
     const oil=new T.Mesh(new T.SphereGeometry(.33,12,10),api.texMat(0x9c5a31,'clay'));oil.scale.y=1.2;oil.position.set(5.7,.4,-50);api.add(oil);
     const bread=new T.Mesh(new T.CylinderGeometry(.35,.4,.15,16),api.texMat(0xe0b16e,'clay'));bread.position.set(0,.97,-48.8);api.add(bread);MEAL.bread=bread;bread.visible=!MEAL.live;
+    if(MEAL.live)zarephathHouse(api);
     MEAL.table=api.zone({x:0,z:-46.5,y:0,r:2.3,vRange:.8,time:2,hidden:true,action:'Help set the household table',
       onDone(helpers){this.show(false);api.task('table');helpers.forEach(p=>api.servant(p,3));}
     });
@@ -189,16 +190,25 @@ const LEVEL = {
     },pose:(i,p)=>({expression:MEAL.spoken?'listen':'worry',grip:p.holding===MEAL.jug?[[-.25,.95,.56],[.25,.95,.56]]:null})});
   },
   playHint(){
+    if(MEAL.upstairs)return MEAL.houseHint();
     if(!MEAL.cast)return '';
     if(!MEAL.wellReady)return 'As the widow, find two sticks.';
     if(!MEAL.spoken)return 'Use Action at the gold circle near the well.';
     if(!MEAL.waterDrawn)return 'Work the crank beside the well.';
     return '';
   },
+  fieldEvent(api,when){
+    if(!MEAL.live||when!=='table')return false;
+    const r=MEAL;
+    r.bread.visible=true;r.cast.end();r.cast=null;r.upstairs=true;
+    api.narrate('The widow made a little cake for Elijah first. Through many days the flour and oil did not run out, just as the LORD promised.','1 Kings 17:13–16');
+    return true;
+  },
   afterEpisode(api){
     MEAL.cast?.end();MEAL.cast=null;MEAL.bread.visible=true;api.refreshHUD();
   },
   update(api,dt) {
+    MEAL.homeWalk?.(dt);
     if(api.taskDone('sticks')&&!MEAL.wellReady){MEAL.wellReady=true;
       if(MEAL.live){MEAL.ring.visible=true;api.refreshHUD();api.toast('Elijah asks for water. Answer him by the well.',3600);}
       else{MEAL.well.show(true);api.toast('Both sticks gathered. Use the well crank, then bring the water home.',3000);}}
@@ -225,11 +235,12 @@ const LEVEL = {
       if(z>-17)return[0,1,-18];
       return[MEAL.HOME[0],1.5,MEAL.HOME[1]];
     }
+    if(MEAL.upstairs)return MEAL.houseTarget();
     return[0,1.5,-46.5];
   },
   finale: {
     message: 'Gather with the household by the flour and oil!', beacon: [0,2.5,-48],
-    inZone:p=>Math.hypot(p.pos.x,p.pos.z+48)<5,
+    inZone:p=>Math.hypot(p.pos.x,p.pos.z+48)<5&&p.pos.y<1,
     onUpdate(api,t){
       if(t>.4&&!MEAL.told){MEAL.told=true;api.story([
         {art:'💔',title:'Later, her son died',text:'After these things, the widow’s son became so ill that he died. His mother grieved. Elijah carried him upstairs and cried to the LORD, asking that the child’s life return. This was real death, not a game injury.'},
@@ -240,3 +251,62 @@ const LEVEL = {
     }
   }
 };
+
+// A cutaway above the house. No timed rescue or reward for the miracle.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  MEAL.live=true;
+  LEVEL.tasks.push({id:'household',icon:'🏠',label:'Go upstairs, then return to his mother',total:1,lockedUntil:'table'});
+  Object.assign(LEVEL.finale,{beacon:[-13,1,-41],inZone:p=>p.pos.y<.6&&p.pos.z> -44&&Math.hypot(p.pos.x+13,p.pos.z+41)<3});
+}
+function zarephathHouse(api){
+  const r=MEAL,T=api.THREE;
+  for(const [x,z,h] of [[7.5,-48,1.12],[7,-51,2.28],[6,-54,3.4]]){
+    api.rockBox({x,z,w:2.7,d:2.65,h,color:0xc39467});
+  }
+  for(const [x,z,w,d] of [[0,-56.8,9,.25],[-4.35,-54,.25,5.7]]){
+    const wall=new T.Mesh(new T.BoxGeometry(w,1.7,d),api.texMat(0xd1af85,'stone'));
+    wall.position.set(x,4.25,z);api.add(wall);
+  }
+  const mat=new T.Mesh(new T.BoxGeometry(1.6,.15,3),api.texMat(0x923f36,'cloth'));
+  mat.position.set(-1.5,3.49,-54);api.add(mat);
+  const pillow=new T.Mesh(new T.BoxGeometry(1.35,.22,.65),api.texMat(0xffe4bb,'cloth'));
+  pillow.position.set(-1.5,3.66,-55);api.add(pillow);
+  const mother=api.storyPerson(0x6b3d7b,0xe7e5d3,1,{beard:false,register:false});
+  mother.position.set(-2.4,0,-49.3);api.add(mother);mother.visible=false;
+  const child=api.storyPerson(0x417d91,0xe7e5d3,1,{age:'child',register:false});
+  child.position.set(-1.5,3.59,-54);api.add(child);child.visible=false;
+  let progress=0;
+  r.homeWalk=dt=>{
+    if(!r.alive||r.reunited)return;
+    const lead=r.elijah.actors[0].player;
+    if(lead&&lead.pos.y<3&&lead.pos.z> -52)progress=Math.min(1,progress+dt/1.2);
+    if(!progress)return;
+    child.position.set(-1.5-2*progress,3.59*(1-Math.max(0,(progress-.5)*2)),-54+5*progress);
+    api.posePerson(child,{dt,stride:progress<1?.6:0});
+  };
+  r.houseTarget=()=>r.reunited?[-13,1,-41]:r.alive?[-2.4,1,-48]:r.elijah?[0,4.5,-54]:[4.8,1,-50];
+  r.houseHint=()=>r.reunited?'Jump to the Bible in the courtyard.':r.alive?'Go back to the widow.':r.elijah?'Climb the outside steps to Elijah’s room.':'Use Action beside the flour and oil.';
+  api.interact({x:4.8,z:-50,r:2.2,y:0,vRange:.9,label:'Look in the flour barrel',
+    available:()=>r.upstairs&&!r.elijah,use(){
+      api.story([{title:'Later, her son died',text:'The widow’s son fell ill and died. His mother grieved. Elijah took the boy from her arms and carried him up to his room.',retelling:'1 Kings 17:17–19'}],()=>{
+        mother.visible=true;
+        r.elijah=api.storyCast(['Elijah','Helper 1','Helper 2','Helper 3'].map((name,i)=>({
+          name,robe:[0x79452c,0x436585,0x648451,0x986238][i],scarf:0xe7e5d3,look:{beard:i===0}
+        })),{allowSwap:true});
+        api.leaves([[7.5,-48,2.1],[7,-51,3.3],[6,-54,4.4]]);
+        api.toast('Follow Elijah upstairs. The helpers and stairs are for our game.',3500);
+      });
+    }});
+  api.interact({x:0,z:-54,y:3.4,r:2.1,vRange:.9,priority:20,label:'Hear what happened upstairs',
+    available:()=>!!r.elijah&&!r.alive,use(){
+      api.story([{title:'Elijah cried out',text:'Elijah laid the boy on his bed. He stretched himself over the child three times and begged the LORD to give him life again. The LORD heard him. The boy lived!',retelling:'1 Kings 17:19–22'}],()=>{
+        r.alive=true;child.visible=true;
+      });
+    }});
+  api.interact({x:-2.4,z:-48,y:0,r:2.1,vRange:1,label:'Return to his mother',
+    available:()=>r.alive&&!r.reunited,use(){
+      r.reunited=true;r.elijah.end();child.position.set(-3.5,0,-49);
+      api.narrate('Elijah brought her son downstairs alive. The widow knew that the word of the LORD in Elijah’s mouth was true.','1 Kings 17:23–24');
+      api.task('household');
+    }});
+}

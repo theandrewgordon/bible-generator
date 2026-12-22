@@ -113,6 +113,7 @@ const LEVEL = {
   },
 
   groundColor(x, z, h) {
+    if(VOICE.journey&&z< -44)return Math.abs(x)%4<2?0x91643d:0xb88d5e;
     if (Math.hypot(x + 12, z - 14) < 2.6 && h < -0.8) return 0x3b82c4;
     if(z< -36&&Math.abs(x)<1.6)return 0x776f65;
     if (z < -2) return 0x928a7c;   // the mountain
@@ -128,7 +129,7 @@ const LEVEL = {
     VOICE.live=!!window.SQJourney&&!LEVEL.excursion;
     const eli=api.storyPerson(0x886248,0xb29570,1,{age:'elder',beard:true,register:!VOICE.live});
     const mantle=new T.Mesh(new T.CylinderGeometry(.34,.5,.72,20,1,true,.65,Math.PI*2-1.3),api.texMat(0x68675d,'cloth',{side:T.DoubleSide}));mantle.position.set(0,.78,-.03);eli.userData.storyActor.body.add(mantle);VOICE.mantle=mantle;
-    if(VOICE.live)VOICE.prophet=eli;
+    if(VOICE.live){VOICE.prophet=eli;horebJourney(api);}
     else VOICE.elijah = api.follower({ x: 0, z: 30, kind:'Elijah',noSquash:true,mesh:eli,
       deliverTo: { x: VOICE.TREE[0], z: VOICE.TREE[1], r: 2.6 },
       parkAt: [VOICE.TREE[0] + 0.8, api.terrain(0, 6), VOICE.TREE[1] - 0.6],
@@ -170,8 +171,10 @@ const LEVEL = {
     // --- Jezebel's messengers riding back and forth (a bump, never harm) ---
     [[24, 13, 3.4], [15, 10, 2.8]].forEach(([z, amp, sp], i) => {
       const g = new T.Group();
+      if(VOICE.live){g.add(api.animalMesh('horse'));}else{
       const horse = new T.Mesh(new T.BoxGeometry(0.7, 0.8, 1.8), api.mat(0x3f2a14)); horse.position.y = 0.9; g.add(horse);
       const neck = new T.Mesh(new T.BoxGeometry(0.4, 0.8, 0.4), api.mat(0x3f2a14)); neck.position.set(0, 1.4, 0.8); neck.rotation.x = -0.4; g.add(neck);
+      }
       const rider = person(0x7f1d1d, 0x111827, 0.8); rider.position.y = 1.1; g.add(rider);
       api.add(g); VOICE.riders.push({ g, z, amp, sp, t: i * 3 });
     });
@@ -198,10 +201,12 @@ const LEVEL = {
       onDone(helpers) {
         if(VOICE.live){
           VOICE.lead=helpers[0];VOICE.cast.tick(0);
-          const leave=()=>{
-            VOICE.cast.end();VOICE.cast=null;api.task('listen');api.music(true);api.refreshHUD();
-          };
-          if(!api.storyPart('mantle',leave))leave();
+          VOICE.heard=true;api.task('listen');api.music(true);
+          api.story([{title:'A still small voice',text:'The LORD was not in the fire. Elijah heard a still small voice, wrapped his face in his mantle and went to the cave entrance.',retelling:'1 Kings 19:12–13'},
+            {title:'You are not alone',text:'Elijah thought he was the only one left. The LORD had kept seven thousand in Israel who had never bowed to Baal. He sent Elijah back and chose Elisha to follow him.',retelling:'1 Kings 19:14–18'}],()=>{
+            api.checkpoint({x:6,z:-36,label:'Beyond Horeb'});
+            api.toast('Later, in the fields. Take the path right of the cave to find Elisha.',4400);
+          });
           return;
         }
         api.task('listen'); helpers.forEach((p) => api.servant(p, 5, 'for being still before God!')); } });
@@ -247,13 +252,21 @@ const LEVEL = {
       },pose:()=>({expression:VOICE.climbing?'listen':'worry',headPitch:VOICE.climbing?0:.21})});
     LEVEL.finale.message='Jump onto a Bible page to finish together.';
   },
+  fieldEvent(api,when,done){
+    if(!VOICE.live||when!=='tree')return false;
+    VOICE.meals=done;VOICE.provisions.visible=true;
+    api.narrate('Elijah was afraid and asked to die. He fell asleep. An angel touched him and told him to get up and eat.','1 Kings 19:3–6');
+    return true;
+  },
   afterEpisode(api){
-    api.task('food',2);VOICE.climbing=true;api.refreshHUD();
+    VOICE.climbing=true;api.refreshHUD();
     api.checkpoint({x:0,z:5,label:'Under the tree'});
     api.toast('Climb the slope. Our route pictures the wind, earthquake and fire at Horeb.',4300);
   },
   playHint(){
     if(!VOICE.cast)return '';
+    if(VOICE.heard)return 'Go right around the cave. Find Elisha beside the oxen.';
+    if(VOICE.meals&&!VOICE.climbing)return 'Eat and drink twice near the tree. Use Action.';
     if(!VOICE.climbing)return 'Dodge the riders. Use Action by the tree.';
     if(VOICE.quiet)return 'Stay in the light at the cave entrance.';
     return 'Head uphill together. The extra climbers are just for our game.';
@@ -324,7 +337,8 @@ const LEVEL = {
     if (!ps.length) return null;
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 1.5, held.deliverTo.z];
-    if(VOICE.live&&!VOICE.climbing)return [0,1.5,8];
+    if(VOICE.live&&VOICE.heard)return ps[0].pos.z> -40?[7,11,-39]:[3,11,-54];
+    if(VOICE.live&&!VOICE.climbing)return VOICE.meals?[3,1,6]:[0,1.5,8];
     const e = VOICE.elijah;
     if (!api.taskDone('tree')) return e.state === 'follow' ? [VOICE.TREE[0], 1.5, VOICE.TREE[1]] : [e.pos.x, e.pos.y + 2, e.pos.z];
     if (!api.taskDone('food')) { const f = VOICE.food.find((it) => !it.delivered && !it.holder); return f ? [f.x, f.y + 1, f.z] : null; }
@@ -357,3 +371,58 @@ const LEVEL = {
     }
   }
 };
+
+// Time and distance are compressed between Horeb and the plowed field.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  VOICE.journey=true;
+  LEVEL.tasks[0].label='Rest under the tree';
+  LEVEL.tasks[1].label='Eat and drink twice';
+  LEVEL.startMessage='Jezebel threatened to kill Elijah. Run to the tree and rest.';
+  LEVEL.bibleConnection.passage='1 Kings 18:39; 19:1–21';
+  LEVEL.bounds.minZ=-69;
+  LEVEL.tasks.push({id:'mantle',icon:'🌾',label:'Find Elisha in the field',total:1,lockedUntil:'listen'});
+  Object.assign(LEVEL.finale,{beacon:[1,12,-61],inZone:p=>Math.hypot(p.pos.x-1,p.pos.z+61)<4});
+}
+function horebJourney(api){
+  const r=VOICE,T=api.THREE,food=r.provisions=new T.Group();
+  api.add(food);food.visible=false;
+  const bread=new T.Mesh(new T.CylinderGeometry(.46,.48,.16,16),api.mat(0xe0a157));
+  bread.position.set(2.7,.24,6);food.add(bread);
+  const jar=new T.Mesh(new T.SphereGeometry(.35,12,9),api.mat(0xb36443));
+  jar.position.set(3.7,.46,6);jar.scale.y=1.4;food.add(jar);
+  api.interact({x:3,z:6,r:1.85,priority:25,label:'Eat the cake and drink',
+    available:()=>!!r.meals&&!r.climbing,use(){
+      api.task('food');
+      if(!api.taskDone('food')){
+        this.label='Eat and drink a second time';
+        api.narrate('He ate and drank and lay down. The angel of the LORD touched him a second time. The journey was too much for him.','1 Kings 19:6–7');
+        return;
+      }
+      this.remove();food.visible=false;r.meals();
+      api.narrate('Strengthened by that food, Elijah traveled forty days and forty nights to Horeb.','1 Kings 19:8');
+    }});
+  for(const [x,z] of [[-1,-9],[3,-14],[-1,-19],[1,-23]]){
+    api.rockBox({x,z,w:4.4,d:1.8,h:1.05,y:api.terrain(x,z)-.28,color:0xab835b});
+  }
+  api.leaves([[6,-36,11],[7,-40,11],[7,-44,11],[5,-49,11]]);
+  const furrows=new T.Group(),soil=api.texMat(0x805030,'dirt');
+  for(let i=-5;i<=5;i++){
+    const row=new T.Mesh(new T.BoxGeometry(.4,.09,9),soil);
+    row.position.set(i*1.35,api.terrain(i*1.35,-50)+.04,-50);
+    furrows.add(row);
+  }
+  api.scenery(furrows);
+  const elisha=api.storyPerson(0x386f61,0xeacda2,1,{beard:true,register:false});
+  elisha.position.set(3,api.terrain(3,-55),-55);api.add(elisha);
+  for(const x of [-1,1]){
+    const ox=api.animalMesh('ox');ox.position.set(x,api.terrain(x,-54),-54);api.add(ox);
+  }
+  const yoke=new T.Mesh(new T.BoxGeometry(2.8,.13,.2),api.texMat(0x906134,'wood'));
+  yoke.position.set(0,11.1,-53.5);api.add(yoke);
+  api.interact({x:3,z:-54,y:10,r:2.5,priority:22,label:'Cast Elijah’s mantle over Elisha',
+    available:()=>r.heard&&!!r.cast,use(){
+      this.remove();elisha.userData.storyActor.body.add(r.mantle);
+      api.narrate('Elisha was plowing with the last of twelve pairs of oxen. Elijah cast his mantle over him. Elisha left the oxen, followed Elijah and served him.','1 Kings 19:19–21');
+      r.cast.end();r.cast=null;api.task('mantle');
+    }});
+}

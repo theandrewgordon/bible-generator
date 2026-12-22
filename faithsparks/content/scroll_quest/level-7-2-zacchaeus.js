@@ -450,3 +450,50 @@ const LEVEL = {
     }
   }
 };
+
+// A playable example of fourfold repayment. Luke gives no amount or
+// number of people. The gold steps are our illustration of the promise.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const update=LEVEL.update,target=LEVEL.objective;
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='prepare')return false;
+    const T=api.THREE;
+    ZAC.repay=done;
+    ZAC.gold=[[-3.5,-26,.65],[-1.5,-23,1.45],[2,-23,1.45],[4,-26,.65]].map(([x,z,y])=>{
+      const tile=api.box({x,z,y:0,w:2.5,d:2.5,h:y,color:0xa46a31,tex:'wood',house:false});
+      const coin=new T.Mesh(new T.CylinderGeometry(.65,.65,.16,24),api.mat(0xffc547));
+      coin.position.set(x,y+.75,z);coin.rotation.x=Math.PI/2;api.add(coin);
+      return {x,z,y,coin,tile};
+    });
+    api.story([{title:'A surprising guest',text:'The crowd complained that Jesus had gone to stay with a sinner. Zacchaeus promised half his goods to the poor and four times what he had cheated anyone out of.',retelling:'Luke 19:6–8'}],
+      ()=>api.toast('Just for our game · If he took one coin, how many would he return? Jump onto the gold steps!',4500));
+    return true;
+  };
+  LEVEL.update=(api,dt)=>{
+    update(api,dt);
+    if(!ZAC.repay)return;
+    const team=api.activePlayers();
+    for(const b of ZAC.gold){
+      if(!b.coin.visible)continue;
+      b.coin.rotation.z+=dt*2;
+      b.coin.position.y=b.y+.8+.1*Math.sin(api.time*4);
+      const p=team.find(q=>q.onGround&&!q.bubble&&Math.abs(q.pos.y-b.y)<.1&&Math.abs(q.pos.x-b.x)<1.5&&Math.abs(q.pos.z-b.z)<1.5);
+      if(!p)continue;
+      b.coin.visible=false;
+      api.sfx('coin');api.puff(b.x,b.y+.8,b.z,0xffcf51,12);
+      api.servant(p,2,'for showing what fourfold means!');
+    }
+    const n=ZAC.gold.filter(b=>!b.coin.visible).length;
+    ZAC.hint='One coin taken · Return four together · '+n+'/4';
+    if(n===4){
+      const done=ZAC.repay;ZAC.repay=null;ZAC.hint='';
+      done();
+      api.toast('One taken, four returned! Jump onto the Bible by the house.',3500);
+    }
+  };
+  LEVEL.objective=api=>{
+    if(!ZAC.repay)return target(api);
+    const b=ZAC.gold.find(b=>b.coin.visible);
+    return b?[b.x,b.y+1,b.z]:null;
+  };
+}

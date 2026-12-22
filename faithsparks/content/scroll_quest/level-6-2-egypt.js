@@ -114,6 +114,7 @@ const LEVEL = {
      [-4, -24, 5, 3, 3]].forEach(([x, z, w, d, h]) => house(x, z, w, d, h));
     const lamp = new T.PointLight(0xffd59e, 1.0, 9, 2); lamp.position.set(0, 2.4, 27.5); api.add(lamp);
     EGYPT.live=!!window.SQJourney&&!LEVEL.excursion;
+    if(EGYPT.live)egyptReturn(api);
     if(EGYPT.live){
       // In the campaign the family leaves at once. The child stays in Mary's
       // arms throughout, even if another controller connects or goes away.
@@ -215,10 +216,16 @@ const LEVEL = {
   },
   playHint(){
     if(!EGYPT.cast)return '';
+    if(EGYPT.stayed)return 'Turn left toward Galilee. Climb to Nazareth.';
+    if(EGYPT.depart)return 'Cross the rocky path. Use Action at the shelter in Egypt.';
     return EGYPT.ring.visible?'Use Action by the house to leave.':'Stay outside the lantern beams. Go to the road beyond town.';
   },
-  afterEpisode(){
-    EGYPT.cast?.end();EGYPT.cast=null;
+  fieldEvent(api,when,done){
+    if(!EGYPT.live||when!=='road')return false;
+    EGYPT.depart=done;
+    api.checkpoint({x:0,z:-31,label:'Road to Egypt'});
+    api.narrate('Joseph took the child and his mother by night and left for Egypt. Cross the rocky path to find shelter.','Matthew 2:14');
+    return true;
   },
   _go(api) {
     api.story([
@@ -280,6 +287,8 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(EGYPT.live&&EGYPT.stayed)return [-8,4,-68];
+    if(EGYPT.live&&EGYPT.depart)return [5,3,-48];
     if(EGYPT.live)return EGYPT.ring.visible?[1,1.5,26]:[EGYPT.EXIT[0],1.5,EGYPT.EXIT[1]];
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 2, held.deliverTo.z];
@@ -297,7 +306,7 @@ const LEVEL = {
       if (t > 0.5 && !EGYPT.done) {
         EGYPT.done = true;
         if(EGYPT.live){
-          api.story([{art:'📜',text:LEVEL.ending.verse.text,ref:'Matthew 2:15'}],()=>{EGYPT.endT=api.time;});
+          api.story([{art:'🏡',text:'And he came and dwelt in a city called Nazareth: that it might be fulfilled which was spoken by the prophets, He shall be called a Nazarene.',ref:'Matthew 2:23'}],()=>{EGYPT.endT=api.time;});
           return false;
         }
         api.story([
@@ -317,4 +326,36 @@ const LEVEL = {
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   LEVEL.approach=false;
   LEVEL.spawn=[-1.6,26];
+  LEVEL.bounds.minZ=-83;
+  LEVEL.tasks.push({id:'stay',label:'Find shelter in Egypt',icon:'🏜️',total:1,lockedUntil:'road'},
+    {id:'home',label:'Take the Galilee path to Nazareth',icon:'🏡',total:1,lockedUntil:'stay'});
+  Object.assign(LEVEL.finale,{beacon:[-6,2,-76],inZone:p=>Math.hypot(p.pos.x+6,p.pos.z+76)<5});
+}
+
+
+// The landscape compresses years of travel. No pursuit or timer during the account of the children.
+function egyptReturn(api){
+  const D=EGYPT;
+  for(const [x,z,h] of [[1,8,1],[-.2,-6,1.2],[3,-19,1.2],[-1,-35,1],[1,-38,2],[4,-41,3],[6,-44,2],
+    [5,-48,1],[2,-57,1],[-1,-60,2],[-4,-63,3],[-7,-66,3],[-8,-69,3]]){
+    api.rockBox({x,z,y:-.15,w:3.5,d:3.5,h:h+.15,color:z< -54?0x988759:0xbb8558});
+    api.leaves([[x,z,h]]);
+  }
+  for(const [x,z,w,h] of [[8,-50,4,4],[-10,-45,5,3],[10,-60,5,4],[-12,-70,4,5],[1,-69,4,4]]){
+    api.box({x,z,w,d:4,h,color:0xe0b57f});
+  }
+  api.interact({x:5,z:-48,y:1,r:2,vRange:.85,priority:25,label:'Stay in Egypt',
+    available:()=>!!D.depart&&!D.stayed,use(){
+      this.remove();D.stayed=true;api.task('stay');
+      api.story([{title:'Weeping in Bethlehem',text:'Herod was furious. He ordered the killing of the boys two years old and under in Bethlehem and the surrounding area. Their families mourned.',retelling:'Matthew 2:16–18'},
+        {title:'After Herod died',text:'An angel told Joseph in a dream to return to Israel. Joseph feared Archelaus, who now ruled Judea. Warned in another dream, he went to Galilee.',retelling:'Matthew 2:19–22'}],()=>{
+          api.checkpoint({x:4,z:-52,label:'On the way home'});
+          api.toast('Take the left path. Climb to Nazareth.',3400);
+        });
+    }});
+  api.interact({x:-8,z:-69,y:3,vRange:1,r:2,priority:25,label:'Make a home in Nazareth',
+    available:()=>D.stayed&&!D.home,use(){
+      D.home=true;this.remove();D.cast.end();D.cast=null;D.depart();api.task('home');
+      api.narrate('The family settled in Nazareth, a town in Galilee.','Matthew 2:23');
+    }});
 }

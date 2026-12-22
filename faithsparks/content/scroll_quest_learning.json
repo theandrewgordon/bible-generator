@@ -774,7 +774,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "Lead Noah’s family down the ridge. Bring one stone to the altar. Crystals are optional.",
+      "startMessage": "The ark rested on the mountains of Ararat. Play as Noah’s family. Our jumping route is for the game.",
       "cues": {
         "ffea7d6521cbad54": {
           "title": "Open the window",
@@ -919,6 +919,12 @@
           "text": "The rainbow is God's sign, not ours. He made a promise, and God always keeps His promises. Every time you see a rainbow, remember!",
           "ref": "",
           "kind": "dialogue"
+        },
+        "93922335d211051a": {
+          "title": "Bible passage",
+          "text": "The ark came to rest. Noah opened the window to look out over the waters.",
+          "ref": "Genesis 8:4–6",
+          "kind": "scripture"
         }
       }
     },
@@ -1105,6 +1111,12 @@
           "text": "Pride cannot bring us to God. Later God promised to bless all families through Abraham (Genesis 12:3). Jesus saves people from every nation by grace, not by achievements or points (Ephesians 2:8–9).",
           "ref": "",
           "kind": "dialogue"
+        },
+        "5aad380707fb4d49": {
+          "title": "Bible passage",
+          "text": "People settled in Shinar and baked bricks for a city and tower.",
+          "ref": "Genesis 11:1–4",
+          "kind": "scripture"
         }
       }
     },
@@ -1119,8 +1131,8 @@
         "maxZ": 70
       },
       "page": "world-2-1-stars.html",
-      "passage": "Genesis 12:1–9; 15:1–6",
-      "connection": "God called Abram to leave his country, then promised descendants as countless as the stars. Abram believed God. Packing, guiding the flock and setting up camp imagine life on that journey; they do not earn the promise.",
+      "passage": "Genesis 12:1–9, 15:1–6, 17–18, 21:1–7",
+      "connection": "God called Abram to leave his country, then promised descendants as countless as the stars. Abram believed God. The caravan chores and ridge climb are for our game. God kept his promise when Isaac was born.",
       "memoryVerse": {
         "text": "And he believed in the LORD; and he counted it to him for righteousness.",
         "ref": "Genesis 15:6"
@@ -1245,11 +1257,11 @@
           "title": "Closing verse",
           "kind": "scripture"
         },
-        "6dd73f502cc09f7f": {
+        "96512929f8d32038": {
           "title": "Bible connection",
-          "text": "God called Abram to leave his country, then promised descendants as countless as the stars. Abram believed God. Packing, guiding the flock and setting up camp imagine life on that journey; they do not earn the promise.",
+          "text": "God called Abram to leave his country, then promised descendants as countless as the stars. Abram believed God. The caravan chores and ridge climb are for our game. God kept his promise when Isaac was born.",
           "ref": "",
-          "passage": "Genesis 12:1–9; 15:1–6",
+          "passage": "Genesis 12:1–9, 15:1–6, 17–18, 21:1–7",
           "kind": "explanation"
         },
         "2d3f46cb4a684d60": {
@@ -1348,6 +1360,18 @@
           "text": "So Abram departed, as the LORD had spoken unto him; and Lot went with him: and Abram was seventy and five years old when he departed out of Haran.",
           "ref": "Genesis 12:4",
           "kind": "scripture"
+        },
+        "505bd572bbc306c1": {
+          "title": "Game dialogue",
+          "text": "God renamed them Abraham and Sarah. Three visitors came. Sarah laughed when she heard she would have a son in her old age. Was anything too hard for the LORD?",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "bd798c045a2cdeb0": {
+          "title": "Game dialogue",
+          "text": "God kept his promise. Sarah gave birth to Isaac when Abraham was a hundred years old. Now Sarah laughed for joy!",
+          "ref": "",
+          "kind": "dialogue"
         },
         "8db43dd918e46961": {
           "title": "Bible passage",
@@ -1452,7 +1476,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "Play Isaac and Abraham. Follow the striped banners. The bundles and extra helpers are for our game.",
+      "startMessage": "Abraham set out with Isaac, two young men and a donkey. The cliff jumps and extra helpers are for our game.",
       "cues": {
         "4090eae1f46a2293": {
           "title": "Look beside the thicket",
@@ -1535,6 +1559,12 @@
           "ref": "",
           "passage": "Genesis 21:1–3 and 22:1–2",
           "kind": "narration"
+        },
+        "cee204b070a11d4e": {
+          "title": "Game dialogue",
+          "text": "The donkey stays with us. Take the wood, then jump up the striped passes.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "7ead85e5a8fecffd": {
           "title": "Game dialogue",
@@ -1626,13 +1656,13 @@
         {
           "id": "water",
           "icon": "🏺",
-          "label": "Take two jars to the trough",
+          "label": "Serve the traveler, then fill the trough",
           "total": 2
         },
         {
           "id": "camels",
           "icon": "🐪",
-          "label": "Ride or lead a camel to the house",
+          "label": "Meet Isaac beyond the city",
           "total": 1,
           "lockedUntil": "water"
         }
@@ -1752,12 +1782,6 @@
           "ref": "",
           "kind": "dialogue"
         },
-        "a0e43f8c186997b5": {
-          "title": "Game dialogue",
-          "text": "Ride one camel around the well and through the gate. One arrival counts for everyone.",
-          "ref": "",
-          "kind": "dialogue"
-        },
         "996277a9a87732cb": {
           "title": "Game dialogue",
           "text": "Take a water jar up the ramp to the camels’ trough.",
@@ -1787,6 +1811,12 @@
           "text": "And he said, Blessed be the LORD God of my master Abraham, who hath not left destitute my master of his mercy and his truth: I being in the way, the LORD led me to the house of my master's brethren.",
           "ref": "Genesis 24:27",
           "kind": "scripture"
+        },
+        "1601113b6bd401e7": {
+          "title": "Game dialogue",
+          "text": "The servant told Isaac all he had done. Rebekah became Isaac’s wife. Isaac loved her and was comforted after his mother’s death.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "6063f58c469c9c46": {
           "title": "Game dialogue",
@@ -2002,6 +2032,12 @@
           "ref": "",
           "kind": "dialogue"
         },
+        "e4a30b1610dcdeb9": {
+          "title": "Game dialogue",
+          "text": "Esau wants to kill you. Go to my brother Laban in Haran!",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "cfead113a4d86e33": {
           "title": "Game dialogue",
           "text": "A traveller came by alone, in a hurry. His things are lying up on the rocks. Climb up and gather them.",
@@ -2049,6 +2085,12 @@
           "text": "And he saith unto him, Verily, verily, I say unto you, Hereafter ye shall see heaven open, and the angels of God ascending and descending upon the Son of man.",
           "ref": "John 1:51",
           "kind": "scripture"
+        },
+        "ad1caff8744ec663": {
+          "title": "Game dialogue",
+          "text": "Jacob deceived his father. Esau planned to kill him. Rebekah warned Jacob to flee to Haran. The supply jumps and extra helpers are just for our game.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -2086,7 +2128,7 @@
         {
           "id": "store",
           "icon": "🌾",
-          "label": "Take grain to the blue triangle",
+          "label": "Explain the dreams and store grain",
           "total": 1
         },
         {
@@ -2129,7 +2171,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "Play Joseph. Take one sack across the canals to the blue triangle.",
+      "startMessage": "Play Joseph. Use Action by Pharaoh to hear his dreams.",
       "cues": {
         "57a851658e06edd6": {
           "title": "Pair the two dream patterns",
@@ -2256,12 +2298,6 @@
           "ref": "",
           "kind": "dialogue"
         },
-        "ec77e27ac3556435": {
-          "title": "Game dialogue",
-          "text": "Joseph opened the stores and sold grain. Find the buyer in purple.",
-          "ref": "",
-          "kind": "dialogue"
-        },
         "65ea31b3be081b7d": {
           "title": "Game dialogue",
           "text": "The famine has come. People from far away are hungry. Carry bread from the storehouse doors to them.",
@@ -2277,6 +2313,12 @@
         "bc4a4c0b0cc3f0ce": {
           "title": "Game dialogue",
           "text": "God used Joseph to save many people from hunger (Genesis 50:20). God sent Jesus to save the world from sin.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "c3d0d6041f84e44b": {
+          "title": "Game dialogue",
+          "text": "Joseph’s brothers sold him. In Egypt he was falsely accused and imprisoned. Now Pharaoh needed someone to explain his dreams. The jumping puzzle and winches are for our game.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -2902,6 +2944,12 @@
           "text": "God sent Moses to bring Israel out of Egypt. Moses made excuses, and the LORD was angry at his refusal, yet appointed Aaron to speak with him (Exodus 4:10–16). God promised His presence. He is holy, faithful and able to save.",
           "ref": "",
           "kind": "dialogue"
+        },
+        "2c99445b65c73233": {
+          "title": "Game dialogue",
+          "text": "Moses killed an Egyptian who was beating a Hebrew. He fled from Pharaoh. Years passed. Israel cried out under slavery, and God heard them.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -3350,6 +3398,18 @@
         "be359f0a1f4f8267": {
           "title": "Game dialogue",
           "text": "Many years later, at the Passover, Jesus gave His life for us. John called Him \"the Lamb of God, which taketh away the sin of the world\" (John 1:29). Everyone who trusts Him is saved.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "f056f02c938e77cb": {
+          "title": "Game dialogue",
+          "text": "The LORD passed over the houses marked with blood. Egypt’s firstborn died, including Pharaoh’s son. A great cry rose in Egypt.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "176fbdfb7b72411a": {
+          "title": "Game dialogue",
+          "text": "Pharaoh summoned Moses and Aaron. He told Israel to go and take their flocks and herds too.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -3968,6 +4028,12 @@
           "passage": "Exodus 19:1–6",
           "kind": "narration"
         },
+        "23f66b7404d5ace8": {
+          "title": "Game dialogue",
+          "text": "Moses went back up as God commanded. The LORD proclaimed His mercy and justice and renewed His covenant. Moses came down with the tablets, his face shining.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "1b148617053107a1": {
           "title": "Bible passage",
           "text": "And mount Sinai was altogether on a smoke, because the LORD descended upon it in fire: and the smoke thereof ascended as the smoke of a furnace, and the whole mount quaked greatly.",
@@ -3983,6 +4049,18 @@
         "b6af7c08de564614": {
           "title": "Game dialogue",
           "text": "God commanded: worship no other gods; make no idols; do not misuse His name; keep the Sabbath; honour father and mother; do not murder, commit adultery, steal, bear false witness, or covet. This is a summary: read His full words in Exodus 20:1–17 together.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "923229214c50258a": {
+          "title": "Game dialogue",
+          "text": "He had freed them from Egypt. Worship no other gods. Make no idols. Honour His name and keep the Sabbath holy.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "58c60a9bdc5fd622": {
+          "title": "Game dialogue",
+          "text": "Honour your parents. Do not murder, commit adultery, steal, bear false witness or covet. The people trembled and stood far off.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -4381,6 +4459,18 @@
           "ref": "Joshua 6:16",
           "kind": "scripture"
         },
+        "da303083ed512a38": {
+          "title": "Game dialogue",
+          "text": "Jericho was destroyed and its people killed. The two spies brought Rahab and her family out. Rahab lived among Israel.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "52cc9a8c4bf811f5": {
+          "title": "Game dialogue",
+          "text": "Matthew names Rahab in the family line of Jesus.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "b74ebe4d1a234f4f": {
           "title": "Bible passage",
           "text": "So the people shouted when the priests blew with the trumpets: and it came to pass, when the people heard the sound of the trumpet, and the people shouted with a great shout, that the wall fell down flat,",
@@ -4584,6 +4674,12 @@
         "8dc3b92de2ef9f21": {
           "title": "Game dialogue",
           "text": "Naomi will have bread tonight!",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "467724659f7ec6aa": {
+          "title": "Game dialogue",
+          "text": "Boaz married Ruth. The LORD gave them a son, Obed. Naomi held him in her arms. Obed became the father of Jesse and grandfather of David.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -4864,6 +4960,12 @@
         "c95b81654b5ed099": {
           "title": "Game dialogue",
           "text": "Samuel opened the doors. He was afraid. God would judge Eli’s family because his sons did evil and Eli did not stop them. Samuel told Eli everything (1 Samuel 3:13–18).",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "97a103b488c9cafe": {
+          "title": "Game dialogue",
+          "text": "God would judge Eli’s house. Eli knew the evil his sons were doing but did not restrain them. Samuel was afraid to tell Eli.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -5354,6 +5456,18 @@
           "ref": "",
           "kind": "dialogue"
         },
+        "0353faaecbf90cac": {
+          "title": "Game dialogue",
+          "text": "Saul wept. David had paid back evil with good. Saul knew David would be king and asked him to spare his descendants.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "47f69ab24836dcd7": {
+          "title": "Game dialogue",
+          "text": "David swore to Saul. Saul went home and David and his men went up to the stronghold.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "0cbed05f9c7ddb5f": {
           "title": "Bible passage",
           "text": "And he came to the sheepcotes by the way, where was a cave; and Saul went in to cover his feet: and David and his men remained in the sides of the cave.",
@@ -5543,6 +5657,12 @@
           "ref": "",
           "kind": "dialogue"
         },
+        "09e2fae0623a5582": {
+          "title": "Game dialogue",
+          "text": "The LORD struck Nabal and he died. Later David sent for Abigail, and she became his wife.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "51f6b49b3d94800f": {
           "title": "Game dialogue",
           "text": "Abigail got down, bowed before David and spoke humbly. She asked him to forgive, and reminded him that the LORD would make him king one day. She begged him not to take revenge and shed blood (1 Samuel 25:23–31).",
@@ -5554,6 +5674,12 @@
           "text": "And David said to Abigail, Blessed be the LORD God of Israel, which sent thee this day to meet me: And blessed be thy advice, and blessed be thou, which hast kept me this day from coming to shed blood, and from avenging myself with mine own hand.",
           "ref": "1 Samuel 25:32–33",
           "kind": "scripture"
+        },
+        "3d64653ff3634b92": {
+          "title": "Game dialogue",
+          "text": "Nabal was holding a feast like a king. He was very drunk. Abigail waited until morning to speak to him.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -5947,6 +6073,18 @@
           "text": "Elijah brought the living child back to his mother. She knew the LORD’s word was true (1 Kings 17:23–24). God had provided their food and restored her son’s life.",
           "ref": "",
           "kind": "dialogue"
+        },
+        "aa59db08ea00f576": {
+          "title": "Game dialogue",
+          "text": "The widow’s son fell ill and died. His mother grieved. Elijah took the boy from her arms and carried him up to his room.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "faa1920d4ba8d5b0": {
+          "title": "Game dialogue",
+          "text": "Elijah laid the boy on his bed. He stretched himself over the child three times and begged the LORD to give him life again. The LORD heard him. The boy lived!",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -6125,6 +6263,18 @@
           "text": "And as he lay and slept under a juniper tree, behold, then an angel touched him, and said unto him, Arise and eat.",
           "ref": "1 Kings 19:5",
           "kind": "scripture"
+        },
+        "d5ce7fbe66804205": {
+          "title": "Game dialogue",
+          "text": "The LORD was not in the fire. Elijah heard a still small voice, wrapped his face in his mantle and went to the cave entrance.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "f46ce29bf4198712": {
+          "title": "Game dialogue",
+          "text": "Elijah thought he was the only one left. The LORD had kept seven thousand in Israel who had never bowed to Baal. He sent Elijah back and chose Elisha to follow him.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "8d829e6064284df7": {
           "title": "Bible passage",
@@ -6388,6 +6538,18 @@
           "ref": "Jonah 3:1",
           "kind": "scripture"
         },
+        "abf56ca20fac94d8": {
+          "title": "Game dialogue",
+          "text": "God sent a worm that damaged the plant. It withered. A hot east wind blew. Jonah grew faint in the sun and wanted to die.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "afc209e6e39f0caa": {
+          "title": "Game dialogue",
+          "text": "Jonah cared about a plant he did not grow. Shouldn’t God care about Nineveh, with more than 120,000 people and many animals?",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "e11729168e33f787": {
           "title": "Bible passage",
           "text": "For as Jonas was three days and three nights in the whale’s belly; so shall the Son of man be three days and three nights in the heart of the earth.",
@@ -6564,6 +6726,12 @@
           "passage": "Isaiah 6 and 53",
           "kind": "narration"
         },
+        "e8fe412baac89b5e": {
+          "title": "Game dialogue",
+          "text": "Isaiah pictured the Servant as a lamb led to slaughter. He did not open his mouth. He was cut off from the land of the living for the sins of the people.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "e2e443632463cb65": {
           "title": "Bible passage",
           "text": "And one cried unto another, and said, Holy, holy, holy, is the LORD of hosts: the whole earth is full of his glory.",
@@ -6576,9 +6744,9 @@
           "ref": "Isaiah 6:8",
           "kind": "scripture"
         },
-        "4703cf9be8d5b9ce": {
+        "ccc36ca11055c97b": {
           "title": "Game dialogue",
-          "text": "Isaiah never met the Servant he wrote about. About 700 years later, Jesus came. He took the punishment for our sins on the cross, just as God had said.",
+          "text": "Centuries later, Jesus came. He took the punishment for our sins on the cross, just as God had said.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -6587,6 +6755,18 @@
           "text": "Who his own self bare our sins in his own body on the tree, that we, being dead to sins, should live unto righteousness: by whose stripes ye were healed.",
           "ref": "1 Peter 2:24",
           "kind": "scripture"
+        },
+        "c97ccdcc2c61ee21": {
+          "title": "Game dialogue",
+          "text": "Isaiah saw the Lord on a high throne. The seraphim called out. The doorposts shook and smoke filled the temple. Isaiah feared he would die because his lips were unclean.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "de3b33c6599747f6": {
+          "title": "Game dialogue",
+          "text": "A seraph touched Isaiah’s lips with a live coal from the altar. His guilt was gone. Then the Lord asked whom he should send.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -7062,6 +7242,12 @@
           "ref": "Daniel 6:19",
           "kind": "scripture"
         },
+        "6cb1923a2994390b": {
+          "title": "Game dialogue",
+          "text": "Daniel, servant of the living God! Has your God, whom you serve continually, been able to rescue you from the lions?",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "e68bb2f23a116003": {
           "title": "Bible passage",
           "text": "My God hath sent his angel, and hath shut the lions’ mouths, that they have not hurt me: forasmuch as before him innocency was found in me; and also before thee, O king, have I done no hurt.",
@@ -7092,6 +7278,12 @@
           "ref": "",
           "kind": "dialogue"
         },
+        "694a47e9a7c38560": {
+          "title": "Game dialogue",
+          "text": "The king called to Daniel in anguish. How would Daniel answer?",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "4bde325e5d736957": {
           "title": "Game dialogue",
           "text": "The ropes are by the palace door. Carry them to the den.",
@@ -7101,6 +7293,12 @@
         "e6697b92a80d602c": {
           "title": "Game dialogue",
           "text": "Daniel is safe! His God kept him all night.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "d9f170b5fae195dc": {
+          "title": "Game dialogue",
+          "text": "Darius ordered the accusers, their wives and their children thrown into the den. The lions killed them. The king then ordered his people to honor Daniel’s God.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -7509,6 +7707,12 @@
           "ref": "Nehemiah 2:18",
           "kind": "scripture"
         },
+        "5e3bbb0444ff5e6f": {
+          "title": "Game dialogue",
+          "text": "Four times Nehemiah refused to leave the work. Then Sanballat sent an open letter accusing him of rebellion. Nehemiah denied the lie and prayed for strength.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "15a6a8ad4c59299a": {
           "title": "Bible passage",
           "text": "Now Tobiah the Ammonite was by him, and he said, Even that which they build, if a fox go up, he shall even break down their stone wall.",
@@ -7695,6 +7899,24 @@
           "ref": "",
           "passage": "Nehemiah 6:15–16; Galatians 4:4–5; Luke 2:1–11",
           "kind": "narration"
+        },
+        "fffee947ff0255c5": {
+          "title": "Game dialogue",
+          "text": "The shepherds found Mary, Joseph and the baby lying in a manger. They spread what they had heard about this child.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "013f4d748ce181c6": {
+          "title": "Game dialogue",
+          "text": "An angel appeared. The shepherds were terrified! The angel brought good news for everyone. In David’s town a Savior was born, Christ the Lord.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "b1adcf7c7079e560": {
+          "title": "Game dialogue",
+          "text": "Look for a baby wrapped in cloths and lying in a manger. Then a great host of angels praised God!",
+          "ref": "",
+          "kind": "dialogue"
         },
         "9f82e99dfe4be8f5": {
           "title": "Bible passage",
@@ -8145,23 +8367,35 @@
           "passage": "Matthew 2:1–13",
           "kind": "narration"
         },
-        "3326dd3b61ebd9fa": {
-          "title": "Game dialogue",
-          "text": "Joseph, Mary and the little child travelled all the way to Egypt. God kept them safe there.",
-          "ref": "",
-          "kind": "dialogue"
-        },
         "5148de1312835f09": {
           "title": "Bible passage",
           "text": "And he came and dwelt in a city called Nazareth: that it might be fulfilled which was spoken by the prophets, He shall be called a Nazarene.",
           "ref": "Matthew 2:23",
           "kind": "scripture"
         },
+        "3326dd3b61ebd9fa": {
+          "title": "Game dialogue",
+          "text": "Joseph, Mary and the little child travelled all the way to Egypt. God kept them safe there.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "d2b2964d860feaf1": {
           "title": "Bible passage",
           "text": "For he shall give his angels charge over thee, to keep thee in all thy ways.",
           "ref": "Psalm 91:11",
           "kind": "scripture"
+        },
+        "8251fb7716e1a3fc": {
+          "title": "Game dialogue",
+          "text": "Herod was furious. He ordered the killing of the boys two years old and under in Bethlehem and the surrounding area. Their families mourned.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "f4e2db3b27f6e932": {
+          "title": "Game dialogue",
+          "text": "An angel told Joseph in a dream to return to Israel. Joseph feared Archelaus, who now ruled Judea. Warned in another dream, he went to Galilee.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -8655,6 +8889,18 @@
           "text": "But that ye may know that the Son of man hath power on earth to forgive sins, (he saith to the sick of the palsy,) I say unto thee, Arise, and take up thy bed, and go thy way into thine house.",
           "ref": "Mark 2:10–11",
           "kind": "scripture"
+        },
+        "6dec2f2b7581e225": {
+          "title": "Game dialogue",
+          "text": "Seeing their faith, Jesus forgave the man’s sins. The scribes wondered how anyone but God could forgive sins.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "6b84aef4076fce12": {
+          "title": "Game dialogue",
+          "text": "To show that the Son of Man has authority on earth to forgive sins, Jesus told the man to get up, take his bed and go home. At once he got up!",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -9256,6 +9502,12 @@
           "passage": "Matthew 14:22–33; Luke 10:25–37",
           "kind": "narration"
         },
+        "c74b113584f51d6e": {
+          "title": "Game dialogue",
+          "text": "The next day the Samaritan gave the innkeeper two denarii. He asked him to take care of the man and promised to repay any extra cost when he returned.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "87bd7f8909754dfc": {
           "title": "Bible passage",
           "text": "And by chance there came down a certain priest that way: and when he saw him, he passed by on the other side.",
@@ -9301,6 +9553,12 @@
         "793e3627daa3b0a8": {
           "title": "Game dialogue",
           "text": "He showed mercy to a stranger.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "4da91e6ea23e10b1": {
+          "title": "Game dialogue",
+          "text": "Jesus asked which of the three was a neighbor to the wounded man. The expert in the law answered that it was the one who showed mercy. Jesus told him to do the same.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -9483,6 +9741,24 @@
           "ref": "",
           "passage": "John 11:1–16",
           "kind": "narration"
+        },
+        "18ef46adab7f8c53": {
+          "title": "Game dialogue",
+          "text": "Martha believed her brother would rise on the last day. Jesus said, “I am the resurrection, and the life.” Martha believed he was the Christ, the Son of God.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "1b9ca64f72f54362": {
+          "title": "Game dialogue",
+          "text": "Mary fell at Jesus’ feet. He saw her and the mourners weeping. Jesus wept too. At the cave he asked them to take away the stone.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "f36d13a436e1be7f": {
+          "title": "Game dialogue",
+          "text": "Jesus thanked his Father for hearing him. Then he called out in a loud voice, “Lazarus, come forth.”",
+          "ref": "",
+          "kind": "dialogue"
         },
         "a00cd27eae432210": {
           "title": "Game dialogue",
@@ -9726,6 +10002,12 @@
           "text": "Zacchaeus did not give money back to earn Jesus' love. Jesus came to him first, and that changed his heart. Jesus came looking for us too, and He went to the cross to save the lost.",
           "ref": "",
           "kind": "dialogue"
+        },
+        "5ad83b6941550ef4": {
+          "title": "Game dialogue",
+          "text": "The crowd complained that Jesus had gone to stay with a sinner. Zacchaeus promised half his goods to the poor and four times what he had cheated anyone out of.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -9917,18 +10199,6 @@
           "passage": "Luke 22:7–15",
           "kind": "narration"
         },
-        "b5c89252ea239028": {
-          "title": "Bible passage",
-          "text": "He riseth from supper, and laid aside his garments; and took a towel, and girded himself. After that he poureth water into a bason, and began to wash the disciples' feet, and to wipe them with the towel wherewith he was girded.",
-          "ref": "John 13:4–5",
-          "kind": "scripture"
-        },
-        "b307c0160c9f051a": {
-          "title": "Bible passage",
-          "text": "If I then, your Lord and Master, have washed your feet; ye also ought to wash one another's feet. For I have given you an example, that ye should do as I have done to you.",
-          "ref": "John 13:14–15",
-          "kind": "scripture"
-        },
         "b0727265c1a12712": {
           "title": "Bible passage",
           "text": "And he took bread, and gave thanks, and brake it, and gave unto them, saying, This is my body which is given for you: this do in remembrance of me.",
@@ -9939,6 +10209,24 @@
           "title": "Bible passage",
           "text": "Likewise also the cup after supper, saying, This cup is the new testament in my blood, which is shed for you.",
           "ref": "Luke 22:20",
+          "kind": "scripture"
+        },
+        "716f1e2c1a98d2de": {
+          "title": "Game dialogue",
+          "text": "Peter objected. Jesus told him that unless he washed him, Peter had no part with him. Jesus set an example of serving one another.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "b5c89252ea239028": {
+          "title": "Bible passage",
+          "text": "He riseth from supper, and laid aside his garments; and took a towel, and girded himself. After that he poureth water into a bason, and began to wash the disciples' feet, and to wipe them with the towel wherewith he was girded.",
+          "ref": "John 13:4–5",
+          "kind": "scripture"
+        },
+        "b307c0160c9f051a": {
+          "title": "Bible passage",
+          "text": "If I then, your Lord and Master, have washed your feet; ye also ought to wash one another's feet. For I have given you an example, that ye should do as I have done to you.",
+          "ref": "John 13:14–15",
           "kind": "scripture"
         },
         "fdd5d6464d2c2d2e": {
@@ -10569,6 +10857,24 @@
           "text": "He is not here: He is risen! Run and tell the disciples in the city!",
           "ref": "",
           "kind": "dialogue"
+        },
+        "599d25c6f433844b": {
+          "title": "Game dialogue",
+          "text": "Mary stood outside the tomb crying. She saw Jesus but thought he was the gardener. Then he called her by name.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "412a7690d379b202": {
+          "title": "Game dialogue",
+          "text": "The disciples thought they saw a spirit. Jesus showed them his hands and feet. He even ate fish in front of them!",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "cfd2011408cf260a": {
+          "title": "Game dialogue",
+          "text": "Thomas had missed that meeting. When Jesus came again and invited him to see his wounds, Thomas answered, “My Lord and my God!”",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -10772,6 +11078,24 @@
         "edd96c8f50a34aa1": {
           "title": "Game dialogue",
           "text": "That day the good news about Jesus began to go out to people from every nation and every language. God still calls people from all over the world, and children too.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "28b1abb2647f2160": {
+          "title": "Game dialogue",
+          "text": "These people were not drunk. God had poured out his Spirit as Joel had foretold. Jesus was crucified, but God raised him up. The apostles had seen him alive!",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "8d9ae5b48331a128": {
+          "title": "Game dialogue",
+          "text": "Peter told them to repent and be baptized in the name of Jesus Christ for the forgiveness of sins. They would receive the gift of the Holy Spirit.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "0d5d77f65d67fcfe": {
+          "title": "Game dialogue",
+          "text": "They devoted themselves to the apostles’ teaching, fellowship, breaking bread and prayer. They shared with anyone in need.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -11183,6 +11507,24 @@
           "text": "Saul dragged believers to prison. Those who fled kept telling people about Jesus.",
           "ref": "",
           "kind": "dialogue"
+        },
+        "a63450a364bfd057": {
+          "title": "Game dialogue",
+          "text": "Stephen accused the council of betraying and murdering the Righteous One. They were furious. Filled with the Holy Spirit, Stephen saw Jesus standing at God’s right hand.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "7aa5064a3bc678b9": {
+          "title": "Game dialogue",
+          "text": "They dragged Stephen outside and stoned him to death. He asked Jesus to receive his spirit and begged the Lord not to hold this sin against them. Saul watched the coats and approved of his death.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "a1ecc4daf91522b7": {
+          "title": "Game dialogue",
+          "text": "Saul dragged men and women to prison. Take the part of believers who fled and kept telling others about Jesus.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -11560,6 +11902,18 @@
           "passage": "Acts 9:1–25",
           "kind": "narration"
         },
+        "b89355f0df56e1f9": {
+          "title": "Game dialogue",
+          "text": "Ananias laid his hands on Saul. Jesus had sent him so Saul could see again and be filled with the Holy Spirit. Saul regained his sight and was baptized.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "dc33c29a75908118": {
+          "title": "Game dialogue",
+          "text": "Saul preached that Jesus is the Son of God. Many days later his enemies watched the gates day and night to kill him. The disciples planned an escape.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "ee5d98e204319197": {
           "title": "Bible passage",
           "text": "And immediately there fell from his eyes as it had been scales: and he received sight forthwith, and arose, and was baptized.",
@@ -11575,6 +11929,12 @@
         "677da7cc1065ed6c": {
           "title": "Game dialogue",
           "text": "Saul became known as Paul. He told people about Jesus all over the world and wrote many books of the New Testament.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "54fd48c13d14417c": {
+          "title": "Game dialogue",
+          "text": "In Jerusalem the disciples feared Saul. Barnabas brought him to the apostles and told them how he had met the Lord and preached boldly. Later the believers sent him to Tarsus.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -11747,6 +12107,12 @@
           "ref": "",
           "passage": "Acts 12:1–5",
           "kind": "narration"
+        },
+        "f2e848bb7d95cd41": {
+          "title": "Game dialogue",
+          "text": "They thought Rhoda was out of her mind. She insisted it was Peter. They said it must be his angel. But Peter kept knocking!",
+          "ref": "",
+          "kind": "dialogue"
         },
         "687499b85101af93": {
           "title": "Bible passage",
@@ -11970,6 +12336,24 @@
           "text": "And when he had brought them into his house, he set meat before them, and rejoiced, believing in God with all his house.",
           "ref": "Acts 16:34",
           "kind": "scripture"
+        },
+        "7472f5076d18048e": {
+          "title": "Game dialogue",
+          "text": "Seeing the open doors, the jailer thought the prisoners had escaped. He was about to take his own life. Paul shouted for him to stop. Everyone was still there!",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "7f6d7154102633ee": {
+          "title": "Game dialogue",
+          "text": "Paul and Silas spoke the word of the Lord to everyone in the house. The jailer washed their wounds. He and his family were baptized. He gave them food and rejoiced in God.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "d4cad6b2d9d2cfe5": {
+          "title": "Game dialogue",
+          "text": "Paul and Silas were Roman citizens. The magistrates had beaten them without a trial. They came in person to lead them out. Paul and Silas encouraged the believers at Lydia’s house before leaving.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -12164,6 +12548,24 @@
           "text": "But when they knew that he was a Jew, all with one voice about the space of two hours cried out, Great is Diana of the Ephesians.",
           "ref": "Acts 19:34",
           "kind": "scripture"
+        },
+        "baeaae6d8bc65cc6": {
+          "title": "Game dialogue",
+          "text": "These men have not robbed temples or spoken against our goddess. If Demetrius has a charge, the courts are open. We could be charged with rioting!",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "0c79e563f461119c": {
+          "title": "Game dialogue",
+          "text": "Most people did not even know why they had gathered. When Alexander tried to speak, they shouted about Diana for about two hours.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "47136d70fe53cb55": {
+          "title": "Game dialogue",
+          "text": "The clerk dismissed the crowd. Paul encouraged the disciples, said goodbye and set off for Macedonia.",
+          "ref": "",
+          "kind": "dialogue"
         }
       }
     },
@@ -12351,6 +12753,12 @@
           "passage": "Acts 25:11–12 and 27:1",
           "kind": "narration"
         },
+        "dc441fbf738ee0f2": {
+          "title": "Game dialogue",
+          "text": "The people expected Paul to die. He shook the snake into the fire and suffered no harm.",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "77b19124bb39d809": {
           "title": "Bible passage",
           "text": "And falling into a place where two seas met, they ran the ship aground; and the forepart stuck fast, and remained unmoveable, but the hinder part was broken with the violence of the waves.",
@@ -12362,6 +12770,12 @@
           "text": "And the rest, some on boards, and some on broken pieces of the ship. And so it came to pass, that they escaped all safe to land.",
           "ref": "Acts 27:44",
           "kind": "scripture"
+        },
+        "06dddd1b01606dd9": {
+          "title": "Game dialogue",
+          "text": "Paul thanked God, broke bread and began to eat. All 276 aboard took courage and ate. They threw the wheat into the sea.",
+          "ref": "",
+          "kind": "dialogue"
         },
         "8cde0d718da70ab7": {
           "title": "Bible passage",
@@ -12378,6 +12792,12 @@
         "c6b81b07ecf3ebc7": {
           "title": "Game dialogue",
           "text": "God promised that everyone on the ship would live, and He kept His promise. Every single person reached land.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "85611b8235a69c2c": {
+          "title": "Game dialogue",
+          "text": "The water grew shallower. Sailors lowered the boat to escape. Paul warned the centurion and soldiers that the sailors had to stay aboard.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -12707,6 +13127,12 @@
           "passage": "Revelation 4:1–2 and 5:1–4",
           "kind": "narration"
         },
+        "cff7ee9c3b3e73bb": {
+          "title": "Game dialogue",
+          "text": "John wept because nobody could open the scroll. An elder said the Lion of Judah had overcome. John looked and saw a Lamb standing as though slain. He took the scroll!",
+          "ref": "",
+          "kind": "dialogue"
+        },
         "feb19b1cd8aedccc": {
           "title": "Game dialogue",
           "text": "An elder told John that the Lion of Judah had overcome. When John looked, he saw a Lamb standing, bearing the marks of death.",
@@ -12716,6 +13142,12 @@
         "4de26573ec24d16c": {
           "title": "Game dialogue",
           "text": "The Lamb took the scroll. Heaven sang because Jesus had been killed and had bought people for God with His blood.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "04b1b1499c908c24": {
+          "title": "Game dialogue",
+          "text": "Follow the blue notes. Listen by the Lamb, then climb the final melody. The music is for our game. Only the Lamb can open the scroll.",
           "ref": "",
           "kind": "dialogue"
         }
@@ -12873,9 +13305,9 @@
           "passage": "Revelation 5–7",
           "kind": "narration"
         },
-        "6bf3aa166dbdab25": {
+        "e73176c8722505d2": {
           "title": "Game dialogue",
-          "text": "Turn the channels to guide water through three gardens. The streams remind us of the living waters in John’s vision.",
+          "text": "Jump on the gold stones to turn the channels. Listen by the palms. The streams remind us of the living waters in John’s vision.",
           "ref": "",
           "kind": "dialogue"
         },
@@ -13041,6 +13473,18 @@
         "363a76c428f3380d": {
           "title": "Game dialogue",
           "text": "Climb three terraces to see pictures from John’s vision. We listen to what Jesus does. No player judges anyone or earns a place in the book of life.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "e0df52e0432e4b26": {
+          "title": "Game dialogue",
+          "text": "The dead, great and small, stood before the throne. Books were opened, including the book of life. God judged each person according to their deeds.",
+          "ref": "",
+          "kind": "dialogue"
+        },
+        "8fbeaedd364c9fb2": {
+          "title": "Game dialogue",
+          "text": "Death and hell were thrown into the lake of fire. This is the second death. Anyone whose name was not in the book of life was thrown into the lake of fire.",
           "ref": "",
           "kind": "dialogue"
         },

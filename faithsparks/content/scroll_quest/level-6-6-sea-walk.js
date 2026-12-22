@@ -184,7 +184,7 @@ const LEVEL = {
       if (WAVES.gustOn > 0) {
         WAVES.gustOn -= dt;
         api.activePlayers().forEach((p) => { const working = WAVES.ties.some((t) => !t.done && Math.hypot(p.pos.x - t.x, p.pos.z - t.z) < 1.8 && Math.abs(p.pos.y - t.top) < 0.6);
-          if (p.pos.y > WAVES.DECK - 0.3 && !working) api.push(p, -2.4, 0, dt); });
+          if (p.pos.y > WAVES.DECK - 0.3 && !working && !(WAVES.watch && p.pos.z < -5)) api.push(p, -2.4, 0, dt); });
       }
       const warning = WAVES.gustT > 3.7 && WAVES.gustOn <= 0;
       WAVES.flag.material.color.setHex(warning ? 0xfbbf24 : 0x92c1d1);
@@ -233,3 +233,59 @@ const LEVEL = {
     }
   }
 };
+
+// Matthew 14:25–33. The lookout is a disciple on deck. Neither the walk
+// nor the rescue depends on a player input, timing window or score.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const r=WAVES,update=LEVEL.update,objective=LEVEL.objective;
+  LEVEL.tasks.push({id:'watch',icon:'🌊',label:'Look out from the bow',total:1,lockedUntil:'shelter'});
+  LEVEL.objective=api=>r.jesus&&!r.calm?null:r.watch&&!r.calm?[0,r.DECK+1,-8]:objective(api);
+  LEVEL.playHint=()=>r.watch&&!r.calm?(r.jesus?'Watch the sea beyond the bow.':'Action at the nets · Look out to sea'):'';
+  LEVEL.update=(api,dt)=>{
+    update(api,dt);
+    if(!api.taskDone('shelter')||r.calm)return;
+    if(!r.watch){
+      r.watch=api.interact({x:0,y:r.DECK,z:-8,r:2.4,label:'Look out to sea',
+        can:p=>p.onGround||'Stand on deck.',
+        use(){
+          this.remove();
+          r.watchT=api.time;
+          r.jesus=api.storyPerson(0xfffaf0,0xecd8bd,1.22,{beard:true,register:false});
+          r.peter=api.storyPerson(0x2477a3,0xe8b754,1.12,{beard:true,register:false});
+          api.add(r.jesus);api.add(r.peter);
+          r.view=api.camZone({minX:-5,maxX:5,minZ:-11,maxZ:4,focus:[0,1,-12],yaw:0,height:6,back:10,pull:.85});
+          api.toast('The disciples were terrified. Was it a ghost?',3000);
+        }});
+      api.toast('Someone is out on the waves! Look from the nets.',3300);
+    }
+    if(!r.jesus)return;
+    const t=api.time-r.watchT;
+    const part=(at,len)=>Math.min(1,Math.max(0,(t-at)/len));
+    const approach=part(0,5),walk=part(7,3),sink=part(10,1)-part(11,1),board=part(13,3);
+    const water=r.water.position.y+.09;
+    const y=water+(r.DECK-water)*board;
+    r.jesus.position.set(-3+2.5*approach,y,-20+6*approach+5.35*board);
+    r.peter.position.set(.55,y+(r.DECK-water)*(1-part(7,1))-.85*sink,-8.9-5.1*walk+5.35*board);
+    r.peter.rotation.y=Math.PI-.95*part(9,1)-2.19*part(12,1);
+    r.jesus.rotation.y=.95*(part(9,1)-part(12,1));
+    const catchHand=t>=10.7&&t<13;
+    api.posePerson(r.jesus,{dt,stride:t<5||board>0?.7:0,grip:catchHand?[[.18,.78,.55],[-.2,.72,.55]]:null});
+    api.posePerson(r.peter,{dt,stride:t>=7&&t<10||board>0?.75:0,expression:sink>0?'wonder':'listen',cheer:catchHand});
+    r.glow.position.copy(r.jesus.position);r.glow.position.y+=2;r.glow.intensity=1.65;
+    const lines=[[3,'Jesus told them to take courage. It was he!'],[6,'Peter asked to come to him. Jesus said, “Come.”'],[10,'Afraid of the wind, Peter sank. “Lord, save me!”'],[11.5,'Jesus caught him at once. Why had he doubted?']];
+    r.line??=0;
+    if(t>=lines[r.line]?.[0])api.toast(lines[r.line++][1],2700);
+    if(t<16)return;
+    r.calm=true;r.endT=api.time;r.view.pull=0;r.glow.intensity=0;
+    r.flag.rotation.y=0;r.flag.material.color.setHex(0x92c1d1);
+    api.task('watch');api.sfx('win');
+    api.toast('They climbed aboard. The wind stopped!',3200);
+  };
+  LEVEL.finale.onUpdate=(api,t)=>{
+    if(t>.4&&!r.told){
+      r.told=true;
+      api.story([{title:'The Son of God',text:'And when they were come into the ship, the wind ceased. Then they that were in the ship came and worshipped him, saying, Of a truth thou art the Son of God.',ref:'Matthew 14:32–33'}],()=>{r.worship=api.time;});
+    }
+    return r.worship!==undefined&&api.time-r.worship>.8;
+  };
+}

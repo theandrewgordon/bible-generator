@@ -177,8 +177,10 @@ const LEVEL = {
         label:'Join the family · Keep the Passover',available:()=>ring.visible,
         use(){
           if(!ring.visible)return;
+          if(!api.canEnterSection())return api.toast('Put things down before going inside.',2200);
           this.remove();ring.visible=false;PASS.inside=true;
           PASS.cast.end();PASS.cast=null;
+          PASS.meal=passoverMeal(api);
         }});
     }
     const lamp = new T.PointLight(0xffb347, 0.9, 9, 2); lamp.position.set(hx, 2.6, hz + 4.2); api.add(lamp);
@@ -236,16 +238,19 @@ const LEVEL = {
     ],{allowSwap:true});
   },
   playHint(){
+    if(PASS.meal)return PASS.meal.hint;
     if(!PASS.cast)return '';
     return PASS.ring.visible?'Meet the family at the last house.':'Use Action by each family in a gold ring.';
   },
   episodeReady(){return !!PASS.inside;},
+  fieldEvent(api,when){return PASS.live&&when==='home';},
   isComplete(api){
     return PASS.live?!!PASS.departed:api.taskDone('home')&&api.taskDone('pack');
   },
   update(api, dt) {
     LEVEL._poses(api, dt);
     if(PASS.live){
+      PASS.meal?.tick(dt);
       for(const f of PASS.families){
         if(!f.home||!f.g.visible)continue;
         f.enter+=dt;
@@ -287,10 +292,6 @@ const LEVEL = {
   },
 
   /* ---------- presentation only: nothing here is solid, and no rule changes ---------- */
-  afterEpisode(api){
-    PASS.departed=true;PASS.sign.forEach(m=>m.visible=true);api.refreshHUD();
-    api.toast('Israel is leaving Egypt. Meet at the Bible by the family house.',4200);
-  },
   _dress(api) {
     const T = api.THREE, g = new T.Group(), [hx, hz] = PASS.HOUSE;
     const M = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
@@ -333,6 +334,7 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(PASS.meal)return PASS.meal.target;
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - cx, a[2] - cz) - Math.hypot(b[0] - cx, b[2] - cz))[0];
     const t = PASS.things.filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z]);
@@ -361,3 +363,116 @@ const LEVEL = {
     }
   }
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.approach=false;
+  LEVEL.bounds.minZ=-69;
+  LEVEL.finale.beacon=[0,2,-61];
+  LEVEL.finale.message='Leave Egypt together.';
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x,p.pos.z+61)<6;
+  LEVEL.tasks.push({id:'meal',icon:'🫓',label:'Keep the Passover and leave at dawn',total:1,lockedUntil:'home'});
+  const build=LEVEL.build;
+  LEVEL.build=function(api){
+    build(api);
+    // Out on the dawn road the whole team can approach the finish on foot.
+    const way=[[6,-40,1],[4,-43,2],[1,-46,2.8],[-3,-48,2],[-5,-51,1]];
+    for(const [x,z,h] of way)api.rockBox({x,z,y:-.22,w:3,d:3,h:h+.22,color:0xc2925f});
+    api.leaves(way.map(([x,z,h])=>[x,h+.95,z]));
+    for(const x of [-1,1]){
+      api.tree(x*13,-57,1.5,0x789847);
+      api.clothTent({x:x*10,z:-51,color:x<0?0xa24841:0x2b7378});
+      const sheep=api.animalMesh('sheep');sheep.position.set(x*6,0,-55);api.add(sheep);
+    }
+  };
+}
+
+// A cutaway above a separate stretch of terrain. The household stays
+// together inside through the night, with no timer or failure state.
+function passoverMeal(api){
+  const T=api.THREE,c=PASS,Y=5,Z=-312,r={phase:0},room=new T.Group();
+  const bounds={minX:-6.7,maxX:6.7,minZ:Z-4.7,maxZ:Z+4.7};
+  const floor=api.box({x:0,y:Y-.4,z:Z,w:16,d:12,h:.4,color:0xad7950,house:false,tex:'wood'});
+  room.position.set(0,Y,Z);api.add(room);
+  function add(geo,color,x,y,z){
+    const m=new T.Mesh(geo,api.mat(color));m.position.set(x,y,z);room.add(m);return m;
+  }
+  const box=(x,y,z,w,h,d,col)=>add(new T.BoxGeometry(w,h,d),col,x,y,z);
+  // Keep distant water and field scenery outside this cutaway.
+  const backdrop=new T.Mesh(new T.BoxGeometry(54,44,50),new T.MeshBasicMaterial({color:0x171330,side:T.BackSide,fog:false}));
+  backdrop.position.y=3;room.add(backdrop);
+  const lantern=new T.PointLight(0xffbf69,2.1,13,1.5);
+  lantern.position.set(-1,4,-2);room.add(lantern);
+  box(0,2.75,-5.5,16,5.5,.6,0xd6ad80);
+  for(const side of [-1,1]){
+    box(side*7.65,1.95,0,.55,3.9,11,0xcd976a);
+    box(side*7.65,4,0,.7,.25,11,0x754022);
+    box(side*4.6,2.6,-5.13,2.6,2.1,.15,0x172741);
+    for(let i=-1;i<=1;i++)box(side*4.6+.65*i,2.6,-5,.11,2.12,.17,0x69321b);
+    for(let i=0;i<3;i++)box(0,.034,side*(2.65+i*.16),7,.03,.09,0xf4d294);
+    const lamp=add(new T.SphereGeometry(.25,12,8),0xffca59,side*6.4,2.2,-4.8);
+    lamp.material=new T.MeshBasicMaterial({color:0xffcf73});
+  }
+  box(0,5.3,-5,16,.4,.5,0x764822);
+  box(0,1.62,-5.05,2.45,3.25,.22,0x512817);
+  for(const side of [-1,1])box(side*1.37,1.7,-4.9,.3,3.4,.3,0x9d632b);
+  box(0,3.48,-4.9,3.2,.34,.3,0x9d632b);
+  const marks=[-1,1].map(x=>box(x*1.37,1.7,-4.71,.2,3.4,.07,0x861821));
+  marks.push(box(0,3.48,-4.71,3.2,.22,.07,0x861821));marks.forEach(m=>m.visible=false);
+  box(0,.015,0,7,.035,6.4,0x9c3933);
+  box(-2.3,.37,-.4,3,.7,1.6,0x743b20);
+  const dish=(x,z,color)=>add(new T.CylinderGeometry(.42,.32,.12,16),color,x,.78,z);
+  dish(-3.2,-.4,0xf6d28c);dish(-2.25,-.4,0xf2cc94);dish(-1.35,-.4,0xf2cc94);
+  add(new T.SphereGeometry(.34,12,8),0x9f4e25,-2.25,.96,-.4).scale.y=.64;
+  for(let i=0;i<3;i++)add(new T.CylinderGeometry(.33,.33,.07,16),0xeabb77,-3.2,.86+i*.08,-.4).rotation.y=i;
+  for(let i=-2;i<=2;i++)add(new T.ConeGeometry(.09,.43,6),0x699346,-1.35+i*.1,1,-.4).rotation.z=-i*.26;
+  const bowl=add(new T.CylinderGeometry(.65,.42,.56,16),0xba673c,4,.3,.7);
+  const dough=add(new T.SphereGeometry(.52,14,8),0xf6dea9,4,.54,.7);dough.scale.y=.5;
+  const ring=add(new T.RingGeometry(1.05,1.24,36),0xffd95b,0,.08,-3);ring.rotation.x=-Math.PI/2;
+  api.camZone({...bounds,height:9,back:11,yaw:0,focus:[0,Y+1,Z],pull:.86});
+  api.enterSection(bounds,[0,Y,Z+3.5],'Inside the house',[-5,Y,Z+3.5]);
+  const roadLight=new T.PointLight(0xffcd85,0,27,1.4);
+  roadLight.position.set(0,8,-51);api.add(roadLight);
+  const members=['Father','Mother','Son','Daughter'].map((name,i)=>({name,model:c.home[i]}));
+  c.cast=api.storyCast(members,{allowSwap:true,companion:i=>[[-4,1],[3,-2],[-4,-2],[2,1]][i].map((v,j)=>v+(j?Z:0))});
+  function cue(n,x,z,hint,text,ref){
+    r.phase=n;r.target=[x,Y+1,Z+z];r.hint=hint;
+    ring.position.set(x,.08,z);api.narrate(text,ref);
+  }
+  function at(n,x,z,label,use){
+    api.interact({x,y:Y,z:Z+z,r:1.96,vRange:1.2,priority:24,label,available:()=>r.phase===n,use});
+  }
+  cue(1,0,-3.5,'Action beside the door.','Each family killed a Passover lamb. They used hyssop to put its blood on both doorposts and the beam above.','Exodus 12:6–7, 21–23');
+  at(1,0,-3.5,'Mark the door with hyssop',()=>{
+    marks.concat(c.sign).forEach(m=>m.visible=true);
+    cue(2,-2.3,1,'Gather at the low table. Use Action.','No one was to leave until morning. They ate roast lamb, bitter herbs and bread without yeast, ready to travel.','Exodus 12:8–11, 22');
+  });
+  at(2,-2.3,1,'Keep the Passover meal',()=>{
+    r.phase=3;ring.visible=false;api.music(false);api.darkness(.68);
+    api.story([{title:'Midnight · Exodus 12:23, 29–30',text:'The LORD passed over the houses marked with blood. Egypt’s firstborn died, including Pharaoh’s son. A great cry rose in Egypt.'},
+      {title:'That night · Exodus 12:31–34',text:'Pharaoh summoned Moses and Aaron. He told Israel to go and take their flocks and herds too.'}],()=>{
+        api.darkness(0);api.music(true);ring.visible=true;
+        cue(4,4,1.6,'Action by the bowl to wrap the dough.','They took the dough before it had risen, wrapping the kneading bowls in their clothes.','Exodus 12:34');
+      });
+  });
+  at(4,4,1.6,'Wrap the dough for the journey',()=>{
+    bowl.visible=dough.visible=false;
+    const bundle=add(new T.SphereGeometry(.55,12,9),0xd1b079,4,.51,.7);
+    bundle.scale.y=.8;box(4,.54,.7,.13,.91,1.05,0x8e4527);
+    cue(5,0,-3.5,'It is morning. Action by the door to leave.','Moses told them to explain this meal to their children. The LORD passed over their houses and spared their families.','Exodus 12:25–27');
+  });
+  at(5,0,-3.5,'Leave together at dawn',()=>{
+    if(!api.canEnterSection())return api.toast('Put down anything you are carrying first.',2300);
+    c.cast.end();c.cast=null;room.visible=false;floor.show(false);
+    api.enterSection(null,[0,0,-26],'Leaving Egypt');
+    roadLight.intensity=3.2;
+    r.phase=6;r.target=[6.9,1,-37];r.hint='Go right around the house to the dawn road.';
+    api.narrate('The Israelites set out from Rameses toward Succoth. A mixed multitude went with them.','Exodus 12:37–39');
+  });
+  r.tick=()=>{
+    if(r.phase===6&&api.activePlayers().some(p=>p.pos.z< -37)){
+      r.phase=7;r.target=[0,1,-61];r.hint='Follow the flocks to the Bible.';
+      c.departed=true;api.task('meal');api.refreshHUD();
+    }
+  };
+  return r;
+}

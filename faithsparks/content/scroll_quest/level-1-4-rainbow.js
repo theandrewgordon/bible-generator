@@ -109,7 +109,11 @@ const LEVEL = {
   },
 
   /* ---------- build ---------- */
-  playHint(){return RAIN.liftHint||RAIN.shelters?.hint;},
+  playHint(){
+    if(RAIN.lookout?.active)return RAIN.lookout.hint;
+    return RAIN.liftHint||RAIN.shelters?.hint||
+      (RAIN.chapter&&!RAIN.stones[0]?.delivered?'Follow the ridge down. Take one stone to the altar.':'');
+  },
   teamContribution(p){
     const n=RAIN.shelters?.owners[p.slot];
     return n?n+(n===1?' shelter raised':' shelters raised'):'';
@@ -347,6 +351,7 @@ const LEVEL = {
 
   onPlay(api) {
     if (!RAIN.chapter) return;
+    RAIN.lookout=oliveLookout(api);
     RAIN.cast = api.storyCast(RAIN.parts, {
       allowSwap: true,
       pose: (i,p) => p.holding ? { grip: [[-.32,.83,.55],[.32,.83,.55]] } : {}
@@ -371,6 +376,7 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    if(RAIN.lookout?.active){RAIN.lookout.update(dt);return;}
     // gusts on the ridge: 1 s warning, then 1.2 s of wind, every 6 s, alternating sides
     const cyc = api.time % 6, side = Math.floor(api.time / 6) % 2 ? 1 : -1;
     const warn = cyc > 3.8 && cyc < 4.8, blow = cyc >= 4.8;
@@ -432,6 +438,7 @@ const LEVEL = {
   },
 
   objective(api) {
+    if(RAIN.lookout?.active)return RAIN.lookout.target();
     const ps = api.activePlayers();
     if (!ps.length) return null;
     if (RAIN.buildZone?.visible || ps.some((p) => p.holding)) return [RAIN.ALTAR[0], api.terrain(RAIN.ALTAR[0], RAIN.ALTAR[1]) + 1, RAIN.ALTAR[1]];
@@ -762,4 +769,183 @@ function ridgeBanks(api){
   mat.side=T.DoubleSide;mat.vertexColors=true;
   const bank=api.add(new T.Mesh(geo,mat));bank.receiveShadow=true;
   return bank;
+}
+
+// Genesis 8. The crates and family relay are an imagined way to explore
+// the ark. Waiting weeks and the command to leave are never a player reward.
+if(window.SQJourney&&!LEVEL.excursion){
+  LEVEL.liveOpening=true;
+  LEVEL.approach=false;
+  LEVEL.introStory=[{title:'The mountains of Ararat',text:'The ark came to rest. Noah opened the window to look out over the waters.',ref:'Genesis 8:4–6'}];
+  LEVEL.bibleConnection.passage='Genesis 8:1–22; 9:8–17';
+}
+
+function oliveLookout(api){
+  const T=api.THREE,Y=16,Z=-310;
+  const room={stage:0,active:true,clock:0},set=new T.Group(),fixed=new T.Group();
+  api.add(set);set.position.set(0,Y,Z);
+  const floors=[];
+  const shape=(parent,geo,c,x,y,z)=>{
+    const m=new T.Mesh(geo,api.mat(c));m.position.set(x,y,z);parent.add(m);return m;
+  };
+  const block=(x,y,z,w,h,d,c)=>shape(fixed,new T.BoxGeometry(w,h,d),c,x,y,z);
+  const slab=(x,d,h,w,l,color)=>{
+    const b=api.box({x,z:Z+d,y:Y+h-.45,w,d:l,h:.45,color,tex:'wood',house:false,aimFloor:h===0,aimPad:h>0});
+    floors.push(b.mesh);
+    if(h>0){
+      for(const side of [-1,1]){
+        block(x+side*(w/2-.16),h/2,d,.25,h,l-.1,0x724129);
+        block(x,h-.26,d+side*l/2,w+.04,.13,.12,0xf3c884);
+      }
+      block(x,(h-.45)/2,d,w-.42,h-.45,l-.15,0x94613a);
+      for(let row=.3;row<h-.45;row+=.52)block(x,row,d+l/2-.06,w-.42,.05,.035,0x6d402a);
+      for(const side of [-1,1]){
+        const brace=block(x,(h-.45)/2,d+l/2-.015,Math.hypot(w-.55,h-.6),.16,.09,0xc49255);
+        brace.rotation.z=side*Math.atan2(h-.6,w-.55);
+      }
+    }
+  };
+  slab(0,0,0,26,23,0xb07c4b);
+  for(let i=-11;i<=11;i++)block(0,.012,i,26,.015,.035,0x704328);
+  for(const side of [-1,1]){
+    for(let i=-10;i<=10;i+=4)block(side*12.55,1.25,i,.4,2.5,.46,0x56342a);
+    for(const y of [.48,1.7])block(side*12.55,y,0,.42,.3,23,0x84492c);
+    // Two short stairways reach the shared lookout. A sibling can get ahead.
+    slab(side*3,2,1.15,3.3,3.4,0xad6d39);
+    slab(side*6,-.5,2.3,3,3.1,0x9b542f);
+    slab(side*9,-3.4,3.45,3.5,3.6,0xc17d44);
+    slab(side*4,-5.5,3.55,3,3.5,0x996035);
+    block(side*9,5.3,-8.7,6,.36,.6,0xbd7243);
+    for(const x of [6.35,11.65])block(side*x,2.66,-8.7,.4,5.35,.45,0x79452d);
+    for(let j=0;j<5;j++)block(side*(7+j),5.65,-8.7,.95,.28,2,j%2?0xffe1a3:0x2d7a80);
+  }
+  slab(0,-6,4.6,3.5,3.6,0xb36d37);
+  slab(0,-1,2.35,3,3,0xab6035);
+  slab(0,-3.6,3.45,2.8,2.5,0xba8641);
+  for(let x=-12;x<=12;x+=3)block(x,1.6,-10.3,.42,3.2,.45,0x603623);
+  for(const h of [.7,2.6])block(0,h,-10.3,26,.36,.38,0x915735);
+  // A moving waterline exposes the mountaintops. Keep the travel lane clear.
+  const lake=shape(set,new T.BoxGeometry(178,.25,156),0x468da9,0,-2,-28);
+  // Broken ridges on either side of a distant channel.
+  const ripples=new T.Group();
+  for(const side of [-1,1]){
+    for(let i=0;i<10;i++){
+      const x=side*(16+5*i+Math.cos(i*3)*4),z=-37-11*Math.cos(i*2.3+side);
+      const h=2+2*Math.sin(i*1.5+side)+i*.38;
+      const peak=shape(fixed,new T.DodecahedronGeometry(1,0),i%2?0x54757c:0x486479,x,-5,z);
+      peak.scale.set(10+i%6,h+6,8);peak.rotation.set(.28,.4*i,.1*i);
+      const ridge=shape(fixed,new T.DodecahedronGeometry(1,0),0x527966,x+side*4,-6,z+7);
+      ridge.scale.set(11,h*.54+6,7);
+      for(let j=0;j<4;j++){
+        const cloud=shape(fixed,new T.SphereGeometry(1,8,5),0xe7f1ed,x+j*1.5,8+3*Math.sin(i)+Math.cos(j),z-17);
+        cloud.scale.set(5,1.45,2);
+      }
+    }
+    for(let i=0;i<24;i++){
+      const ripple=shape(ripples,new T.BoxGeometry(1.8+i%6,.035,.22),0x99cccf,
+        side*(1+(i*11)%27),.14,15-i%11*1.3);
+      ripple.rotation.y=.12*Math.sin(i);
+    }
+  }
+  api.scenery(ripples);lake.add(ripples);
+  const birds=[true,false].map(dark=>{
+    const g=api.animalMesh('dove'),wings=[];
+    g.traverse(m=>{
+      if(m.name==='wing'){wings.push(m);m.scale.x=2.1;}
+      if(dark&&m.isMesh&&m.material.color.getHex()!==0xf59e0b){
+        m.material=m.material.clone();m.material.color.setHex(m.name==='wing'?0x22263c:0x34354a);
+      }
+    });
+    g.scale.setScalar(dark?2.1:1.85);set.add(g);g.visible=false;
+    return {g,wings};
+  });
+  const leaf=shape(birds[1].g,new T.SphereGeometry(.13,10,6),0x80c82d,.14,.43,.48);
+  leaf.scale.set(2,.64,.38);leaf.rotation.z=.35;leaf.visible=false;
+  const goals=[
+    [0,-6,4.6,'Open the window','Climb the center crates. Open the window for the raven.'],
+    [-9,-3.4,3.45,'Send the dove','Jump left across the crates to send the dove.'],
+    [0,-1,2.35,'Take in the dove','No place to rest! Meet the dove on the middle crate.'],
+    [9,-3.4,3.45,'Send the dove again','Seven days later · Climb to the right lookout.'],
+    [0,-6,4.6,'Receive the olive leaf','Look for the leaf! Catch the dove at the high window.'],
+    [0,-6,4.6,'Release the dove','Seven more days passed. Send the dove one last time.'],
+    [0,6,0,'Leave the ark together','God told Noah to leave. Go to the gold ring on deck.']
+  ];
+  const ring=shape(set,new T.RingGeometry(.91,1.16,32),0xffdc65,0,0,0);ring.rotation.x=-Math.PI/2;
+  const shutter=shape(set,new T.BoxGeometry(4.2,2.75,.32),0x934a28,0,6,-8.65);
+  for(const x of [-2.25,2.25])block(x,4,-8.65,.36,8,.5,0x78442a);
+  block(0,7.6,-8.65,5.4,.54,.61,0x674129);
+  fixed.position.copy(set.position);api.scenery(fixed);
+  const at=i=>{const [x,d,h]=goals[i];return [x,Y+h+1,Z+d];};
+  room.target=()=>at(room.stage);
+  function aim(i){
+    room.stage=i;room.clock=0;
+    const [x,d,h,,hint]=goals[i];room.hint=hint;
+    ring.position.set(x,h+.075,d);SQ.state.objectiveTimer=0;api.refreshHUD();
+  }
+  function fly(index,from,to,seconds,returns){
+    const bird=birds[index];bird.g.visible=true;
+    room.flight={bird,from,to,seconds,returns};room.clock=0;
+  }
+  function advance(i){
+    if(i===6){
+      if(!api.enterSection(null,[-3,api.terrain(-3,40),40],'Dry land')){
+        api.toast('Set your friend down before leaving.',1800);return;
+      }
+      room.active=false;set.visible=fixed.visible=false;floors.forEach(m=>m.visible=false);
+      api.narrate('Noah and his family came out. The animals came out by families too.','Genesis 8:18–19');
+      api.refreshHUD();return;
+    }
+    api.sfx('pop');aim(i+1);
+    if(i===0){
+      api.narrate('After forty days Noah opened the window. The raven flew back and forth until the water dried up.','Genesis 8:6–7');
+      fly(0,0,1,3,false);
+    }else if(i===1){
+      api.narrate('The dove found nowhere to rest her feet. Noah reached out to take her back inside.','Genesis 8:8–9');
+      fly(1,1,2,3.3,true);
+    }else if(i===2){
+      birds[1].g.visible=false;
+      api.narrate('Noah waited seven more days before sending her out again.','Genesis 8:10');
+    }else if(i===3){
+      api.narrate('At evening the dove came back with a fresh olive leaf. Noah knew the water had gone down.','Genesis 8:11');
+      fly(1,3,4,3.5,true);
+    }else if(i===4){
+      leaf.visible=false;api.narrate('Noah waited another seven days.','Genesis 8:12');
+    }else{
+      room.hint='Watch the dove fly away. Wait for God’s command.';ring.visible=false;api.refreshHUD();
+      api.narrate('This time the dove did not come back. Noah looked out. The surface of the ground was dry.','Genesis 8:12–13');
+      fly(1,5,6,4,false);
+    }
+  }
+  goals.forEach(([x,d,h,label],i)=>api.interact({
+    x,y:Y+h,z:Z+d,r:1.76,vRange:.72,priority:8,label,
+    available:p=>room.active&&room.stage===i&&!room.flight&&p.onGround,
+    use:()=>advance(i)
+  }));
+  room.update=dt=>{
+    room.clock+=dt;
+    shutter.position.y=Math.max(3.02,shutter.position.y-(room.stage?dt*5:0));
+    lake.position.y=Math.max(-2-room.stage*1.3,lake.position.y-dt*.9);
+    const f=room.flight;
+    if(!f)return;
+    const t=Math.min(1,room.clock/f.seconds),[x,z,h]=goals[f.from],[tx,tz,th]=goals[f.to];
+    const {g,wings}=f.bird;
+    const arc=Math.sin(t*Math.PI);
+    g.position.set(f.returns?x+(tx-x)*t:x+Math.sin(t*7)*6,
+      h+1.1+(f.returns?(th-h)*t+3*arc:4*t),
+      f.returns?z+(tz-z)*t-13*arc:z-25*t);
+    if(f.returns)g.position.x+=1.13*t;
+    g.rotation.y=f.returns?Math.atan2(tx-x,tz-z-41*Math.cos(t*Math.PI)):Math.PI-.7*Math.cos(t*7);
+    wings.forEach(w=>w.rotation.z=Math.sign(w.position.x)*Math.sin(t*(api.settings.gentle?16:45))*(api.settings.gentle ? .3 : .85));
+    if(f.from===3&&t>.52)leaf.visible=true;
+    if(t===1){
+      room.flight=null;g.visible=f.returns;g.rotation.y=0;
+      wings.forEach(w=>w.rotation.z=0);
+      if(f.returns)api.bell(f.from===1?1:3);
+      if(f.from===5){ring.visible=true;room.hint=goals[6][4];api.refreshHUD();}
+      if(f.from===5)api.narrate('When the land was dry, God told Noah to leave the ark with his family and all the animals.','Genesis 8:14–17');
+    }
+  };
+  room.leaf=leaf;
+  api.enterSection({minX:-11.9,maxX:11.9,minZ:Z-9.6,maxZ:Z+10},[0,Y,Z+7],'Ararat lookout');
+  aim(0);return room;
 }

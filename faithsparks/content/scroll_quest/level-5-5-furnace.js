@@ -102,6 +102,21 @@ const LEVEL = {
     const T = api.THREE;
     const person = (robe, scarf, s, o) => api.person(robe, scarf, s, o);   // friendly round townsfolk (engine)
 
+    if(FURN.journey){
+      const F=FURN;
+      api.camZone({minX:1,maxX:6,minZ:-16,maxZ:-10,yaw:.45,back:9,height:6,focus:[3,1,-13],pull:.36});
+      api.interact({x:3,z:-12,r:2.75,priority:42,sceneAction:true,label:'Answer the king together',
+        available:p=>!!F.answer&&p.storyName!=='Witness',
+        use(){this.remove();F.answer();F.answer=null;}});
+      api.interact({x:7,z:-10,r:3,priority:41,sceneAction:true,label:'Show the officials your clothes',
+        available:()=>F.out&&!F.checked,use(){F.checked=true;this.remove();}});
+      // The musicians' steps give a route over the moving guards.
+      for(const [x,z,h] of [[-9,6,1],[-7,3,1.65],[-4,1,1.2],[-2,-2,1.4]]){
+        api.rockBox({x,z,y:0,w:2.5,d:2.4,h,color:0xd99654});
+        api.leaves([[x,z,h]]);
+      }
+    }
+
     // --- the golden image (an idol: only scenery) ---
     const [ix, iz] = FURN.IMAGE;
     FURN.base = api.box({ x: ix, z: iz, w: 6, d: 6, h: 1.6, color: 0xb8a37a });
@@ -449,7 +464,7 @@ const LEVEL = {
           f.mesh.rotation.y=.45;
         });
         F.three.forEach((m,i)=>{m.visible=true;m.position.set(9.8,0,-9.4+i*1.4);});
-        F.hint='Come close to the officials. They are checking the friends’ clothes.';
+        F.hint='Use Action by the officials to show them your clothes.';
         api.toast(F.hint,4000);api.refreshHUD();return;
       }
       F.cast.end();LEVEL.sceneActionsOnly=false;
@@ -481,6 +496,12 @@ const LEVEL = {
       { art: '🔥', title: 'Seven times hotter! The heat killed the soldiers who threw them in. Then the king looked inside.', text: 'He answered and said, Lo, I see four men loose, walking in the midst of the fire, and they have no hurt; and the form of the fourth is like the Son of God.', ref: 'Daniel 3:25' }
     ];
     const enter=()=>LEVEL._enter(api);
+    if(FURN.journey){
+      FURN.answer=()=>api.story(pages,enter);
+      FURN.hint='Go to the king in purple. Use Action to answer as the friends.';
+      api.narrate('The three friends were accused. Furious, Nebuchadnezzar gave them one more chance to bow or face the furnace.','Daniel 3:8–15');
+      api.refreshHUD();return;
+    }
     if(api.storyPart('answer',()=>api.story([{...pages[2],title:'The king looked inside'}],enter)))return;
     api.story(pages,enter);
   },
@@ -488,7 +509,7 @@ const LEVEL = {
   update(api, dt) {
     if(window.SQJourney&&!FURN.musicStarted&&api.near(...FURN.BUILD,5).length)LEVEL._music(api);
     if (!FURN.musicStarted && api.taskDone('bricks') && api.near(FURN.BUILD[0], FURN.BUILD[1], 4).length) LEVEL._music(api);
-    if(window.SQJourney&&FURN.out&&!api.taskDone('see')&&api.near(7,-10,3.4).length){
+    if(window.SQJourney&&FURN.out&&!api.taskDone('see')&&(FURN.journey?FURN.checked:api.near(7,-10,3.4).length)){
       api.task('see');FURN.hint='';FURN.cast.end();LEVEL.sceneActionsOnly=false;
       FURN.three.forEach((m,i)=>{m.visible=true;m.position.set(9.8,0,-9.4+i*1.4);});
       api.toast('Daniel 3:27 · No singed hair, no burned coats, no smell of smoke!',4400);
@@ -501,7 +522,9 @@ const LEVEL = {
       g.m.position.set(x, api.terrain(x, g.z) + Math.abs(Math.sin(g.t * 7)) * 0.05, g.z);
       g.m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
       api.posePerson(g.m, { dt, stride: 0.7, expression: 'calm' });
-      api.near(x, g.z, 0.95).forEach((p) => api.hit(p, x, g.z, 'bump', 'Oops! Out of the guards\' way.'));
+      api.near(x,g.z,.95).forEach(p=>{
+        if(p.pos.y<.85)api.hit(p,x,g.z,'bump','Jump over the guards!');
+      });
     });
     // the furnace roars
     FURN.glow.intensity = 2 + Math.sin(api.time * 9) * 0.5;
@@ -520,6 +543,7 @@ const LEVEL = {
     if (!window.SQJourney&&!api.taskDone('bricks')) return near(FURN.bricks.filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z])) || null;
     if (!FURN.musicStarted) return [FURN.BUILD[0], 2, FURN.BUILD[1]];
     if (!api.taskDone('stand')) return [FURN.STAND[0], 1.5, FURN.STAND[1] + 2.2];
+    if(FURN.answer)return [3,2,-12];
     if(FURN.inside){const [x,z]=FURN.path[FURN.point];return [x,1,z];}
     if (!FURN.out) return null;
     if(window.SQJourney)return [7,1,-10];
@@ -543,3 +567,8 @@ const LEVEL = {
     }
   }
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  FURN.journey=true;
+  Object.assign(LEVEL.finale,{message:'Jump to the Bible behind the king.',beacon:[9,2,-21],inZone:p=>Math.hypot(p.pos.x-9,p.pos.z+21)<5});
+}

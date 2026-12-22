@@ -8,6 +8,7 @@ const LEVEL = {
   world: 'World 3-1',
   teamPads: false, rim: false,
   title: 'Among the Reeds',
+  artDirection:{checkpointSigns:false},
   leafIcon:'🪷',leafColor:0xe8b9bf,courseTheme:'water',
   spawn:[0,80],bounds:{minX:-20,maxX:20,minZ:-39,maxZ:83},
   startMessage:"Gather on the ferry. Use the special action once to cross; it waits for friends.",
@@ -30,6 +31,7 @@ const LEVEL = {
   build(api){
     const T=api.THREE;
     const pool=(x,z,w,d,y=-.55)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshPhongMaterial({color:0x4a9eb5,transparent:true,opacity:.8,shininess:25}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);api.add(m);};
+    REEDS.live=!!window.SQJourney&&!LEVEL.excursion;
     // The family ferry is an imagined exploration device, far from Moses' fixed basket.
     // All ordinary roles can wade out of this shallow inlet if they miss or leave the deck.
     pool(0,64,14,14,-.3);
@@ -90,13 +92,62 @@ const LEVEL = {
     api.box({x:2,z:7,w:4.2,d:4,h:.9,color:0xc2b696,house:false});
     api.box({x:-1,z:-20.3,w:3.2,d:2.4,h:.9,color:0xc2b696,house:false});
     api.box({x:-3,z:-24,w:5,d:4,h:1.8,color:0xc2b696,house:false});
-    [[0,32,0],[2,7,.9],[-3,-24,1.8]].forEach(([x,z,y])=>REEDS.markers.push(api.zone({x,z,y,vRange:.65,r:1.5,time:.6,color:0xbce3b0,onDone(){api.task('bank');}})));
+    // The upper path weaves around the river. A missed jump lands on the bank.
+    if(REEDS.live){
+      const high=[[-2,37,.85],[-4,34,1.65],[-3,30,2.4],[0,27,1.6],[2,24,.9],
+        [3,-9,.95],[1,-12,1.75],[-2,-15,2.4],[-3,-18,1.7]];
+      for(const [x,z,h] of high)api.rockBox({x,z,y:-.2,w:2.55,d:2.55,h:h+.2,color:0xc5a171});
+      api.leaves(high.map(([x,z,h])=>[x,z,h+.94]));
+    }
+    const lookouts=REEDS.live?[[-3,30,2.4],[2,7,.9],[-3,-24,1.8]]:[[0,32,0],[2,7,.9],[-3,-24,1.8]];
+    lookouts.forEach(([x,z,y])=>REEDS.markers.push(api.zone({x,z,y,vRange:.65,r:1.5,time:REEDS.live?.07:.6,color:0xbce3b0,onDone(){
+      api.task('bank');
+      if(REEDS.live){
+        const n=api.taskCount('bank');
+        if(n===1)api.narrate('Pharaoh ordered every Hebrew baby boy thrown into the Nile. One mother hid her son for three months.','Exodus 1:22–2:2');
+        if(n===2)api.narrate('She sealed a basket with pitch and put her baby in it among the reeds. His sister watched from a distance.','Exodus 2:3–4');
+        if(n===3)api.narrate('Pharaoh’s daughter came down to bathe. She saw the basket and sent her maid to get it.','Exodus 2:5');
+      }
+    }})));
     // Reeds are batched; the open bank keeps the next landing visible.
-    const stalks=[],heads=[];for(let z=80;z>-35;z-=2)for(let k=0;k<3;k++){stalks.push([-8.7-k*.65,z+k*.4]);}
+    const stalks=[];
+    for(let z=80;z>-35;z-=2)for(let k=0;k<3;k++){
+      if(z<=-26&&z>=-31)continue; // window from the bank to the basket
+      stalks.push([-8.9-k*.54+.2*Math.cos(z),z+k*.4+.3*Math.sin(z*3+k)]);
+    }
     const batch=new T.InstancedMesh(new T.CylinderGeometry(.035,.05,1.8,5),api.texMat(0x709455,'bark'),stalks.length),dummy=new T.Object3D();
-    stalks.forEach(([x,z],i)=>{dummy.position.set(x,.35,z);dummy.rotation.set(0,0,Math.sin(i)*.09);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});api.add(batch);
+    const blades=new T.InstancedMesh(new T.ConeGeometry(.11,1.25,4),api.mat(0x689845),stalks.length*2);
+    const tips=new T.InstancedMesh(new T.CylinderGeometry(.065,.077,.33,6),api.mat(0x97542a),stalks.length);
+    stalks.forEach(([x,z],i)=>{
+      const h=.74+.23*Math.sin(i*1.83),lean=Math.sin(i)*.18;
+      dummy.position.set(x,.22,z);dummy.rotation.set(0,0,lean);dummy.scale.y=h;
+      dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(x-.9*h*Math.sin(lean),.22+.9*h*Math.cos(lean),z);
+      dummy.updateMatrix();tips.setMatrixAt(i,dummy.matrix);
+      for(let j=0;j<2;j++){
+        dummy.position.set(x+(j?.13:-.13),.14,z);
+        dummy.rotation.set(.2*Math.sin(i),i*.45,j?-.48:.46);
+        dummy.updateMatrix();blades.setMatrixAt(i*2+j,dummy.matrix);
+      }
+    });
+    api.add(batch);api.add(blades);api.add(tips);
     const basket=new T.Mesh(new T.SphereGeometry(.65,14,9),api.texMat(0xb68c52,'weave'));basket.scale.set(1,.5,.8);basket.position.set(-11.4,-.2,-29);api.add(basket);REEDS.basket=basket;
     const cloth=new T.Mesh(new T.SphereGeometry(.49,12,8),api.texMat(0xf2e7cd,'cloth'));cloth.scale.set(1,.18,.8);cloth.position.set(-11.4,.03,-29);api.add(cloth);
+    if(REEDS.live){
+      // The child remains safely swaddled. The basket is never a vehicle.
+      const baby=new T.Group();
+      const wrap=new T.Mesh(new T.SphereGeometry(.32,14,9),api.texMat(0xffeecf,'cloth'));
+      wrap.scale.set(1.2,.82,.88);baby.add(wrap);
+      const head=new T.Mesh(new T.SphereGeometry(.21,14,9),api.mat(0xb97348));
+      head.position.set(.31,.16,0);baby.add(head);
+      for(const z of [-.068,.068]){
+        const eye=new T.Mesh(new T.SphereGeometry(.024,6,4),api.mat(0x44261c));
+        eye.position.set(.43,.317,z);baby.add(eye);
+      }
+      baby.position.set(-11.45,.16,-29);api.add(baby);REEDS.baby=baby;
+      const rim=new T.Mesh(new T.TorusGeometry(.61,.056,7,24),api.texMat(0xcd994d,'weave'));
+      rim.rotation.x=Math.PI/2;rim.scale.y=.82;rim.position.set(-11.4,.065,-29);api.add(rim);
+    }
     // Exodus 2:5–9. The princess takes pity before the sister offers help.
     const woman=(name,x,z,robe,scarf)=>{
       const m=api.storyPerson(robe,scarf,1.1,{beard:false,witness:name,register:false});
@@ -126,7 +177,7 @@ const LEVEL = {
     // Optional shared reed footbridge; solo Builder can pin the two separate supports.
     REEDS.bridge=api.box({x:7,z:-5,w:3.2,d:4.6,h:.22,y:.1,hidden:true,color:0xbc9c62,tex:'wood',house:false});
     [[5.3,-1],[8.7,-1]].forEach(([x,z])=>{const pad=api.zone({x,z,r:1,time:999,color:0xe7ba63});const s={x,z,pad,latched:false};REEDS.pads.push(s);
-      api.interact({x,z,r:1.2,label:'Pin reed bridge support',can:p=>p.role.strong?true:'The Builder can pin a support; teammates can stand on both rings.',use(){s.latched=true;pad.show(false);this.remove();api.sfx('rope');}});});
+      api.interact({x,z,r:1.2,label:'Pin reed bridge support',can:p=>p.role.strong?true:REEDS.live?'Step on both rings within five seconds.':'The Builder can pin a support; teammates can stand on both rings.',use(){s.latched=true;pad.show(false);this.remove();api.sfx('rope');}});});
     api.fragment({x:7,z:-5,y:1.5});
     // Every role can hop the low lookout; the Scribe reads the tucked scroll there.
     api.stump(10,7,.7,1.1);api.stump(12.3,5,1.5,1.1);
@@ -138,10 +189,11 @@ const LEVEL = {
     api.course([{x:-8,z:35,top:1,kind:'block'},{x:-11,z:33,top:1.4,kind:'float'},{x:-14,z:31,top:2.2,kind:'float'},
       {x:-16,z:28,top:3,kind:'crumble'},{x:-13,z:26,top:3.8,kind:'float'}]);
     api.camZone({minX:-19,maxX:-4,minZ:23,maxZ:39,yaw:-.25,height:9,back:13,focus:[-12,2,31],pull:.22});
-    api.trail([[0,40],[0,32],[0,22],[0,17],[0,13],[2,7],[0,0],[0,-5],[-1,-14],[-1,-20.3],[-3,-24],[-5,-29]],2.8);
+    const start=REEDS.live?[[0,40],[-2,37],[-4,34],[-3,30],[0,27],[2,24]]:[[0,40],[0,32]];
+    api.trail([...start,[0,22],[0,17],[0,13],[2,7],[0,0],[0,-5],[-1,-14],[-1,-20.3],[-3,-24],[-5,-29]],2.8);
     api.camZone({minX:-7,maxX:10,minZ:12,maxZ:23,yaw:.25,height:8,back:12,focus:[0,0,14],pull:.25});
     api.camZone({minX:-7,maxX:10,minZ:-10,maxZ:1,yaw:-.25,height:8,back:12,focus:[0,0,-8],pull:.25});
-    api.camZone({minX:-9,maxX:5,minZ:-34,maxZ:-26,yaw:.8,height:4.6,back:7.6,focus:[-7,0,-30],pull:.25});
+    api.camZone({minX:-9,maxX:5,minZ:-34,maxZ:-26,yaw:-.2,height:6.1,back:10,focus:[-8,.55,-30],pull:.62});
   },
   update(api,dt){
     const f=REEDS.ferry;
@@ -173,13 +225,27 @@ const LEVEL = {
     if(!REEDS.entryCrossed&&api.activePlayers().some(p=>p.pos.z<46)){
       REEDS.entryCrossed=true;api.checkpoint({x:0,z:43.5,label:'Riverbank checkpoint'});api.toast('Follow the pale stones past three lookout markers. Moses stays safe in his separate basket.',3400);
     }
-    if(!REEDS.bridgeOpen&&REEDS.pads.every(s=>s.latched||api.near(s.x,s.z,1.05).some(p=>Math.abs(p.pos.y)<.6))){REEDS.bridgeOpen=true;REEDS.bridge.show(true);REEDS.pads.forEach(s=>s.pad.show(false));api.sfx('bridge');}
+    if(REEDS.live&&!REEDS.bridgeOpen){
+      for(const s of REEDS.pads){
+        const on=api.near(s.x,s.z,1.05).some(p=>p.onGround&&Math.abs(p.pos.y)<.6);
+        if(on&&!s.until)api.toast('Green for five seconds! Reach the other ring.',2200);
+        if(on)s.until=api.time+5;
+        if(s.until<=api.time)s.until=0;
+        s.pad.ringMat.color.setHex(s.until?0x52dc79:0xe7ba63);
+      }
+    }
+    if(!REEDS.bridgeOpen&&REEDS.pads.every(s=>s.latched||s.until||api.near(s.x,s.z,1.05).some(p=>Math.abs(p.pos.y)<.6))){REEDS.bridgeOpen=true;REEDS.bridge.show(true);REEDS.pads.forEach(s=>s.pad.show(false));api.sfx('bridge');}
     const r=REEDS;
     if(!r.watching&&api.taskDone('bank')&&api.near(-5,-29,3).length){
       r.watching=true;api.task('watch');
       api.toast('The baby cried. Pharaoh’s daughter felt sorry for him. Miriam stepped forward.',3800);
     }
     if(!r.watching)return;
+    if(r.live){
+      r.baby.position.y=.16+.015*Math.sin(api.time*3);
+      r.aide.position.x=Math.max(-8.95,r.aide.position.x-dt*.65);
+      r.aide.rotation.y=-1.55;
+    }
     r.daughter.rotation.y=r.call===3?1.25:.68;
     api.posePerson(r.daughter,{dt,talking:r.call===1,expression:r.call===3?'smile':'worry'});
     api.posePerson(r.aide,{dt,headPitch:.38});
@@ -195,6 +261,7 @@ const LEVEL = {
     REEDS.cast=api.storyCast([{name:'Miriam',robe:0x31779a,scarf:0xf1dcac,look:{age:'child',beard:false}}],{allowSwap:true});
   },
   playHint(){
+    if(REEDS.live&&REEDS.entryCrossed&&!REEDS.markers[0].done)return 'Jump up the rocks on the left to the first lookout.';
     if(REEDS.call===1)return 'Find Mother to the right of the riverbank.';
     if(REEDS.call===2)return 'Follow Mother back to Pharaoh’s daughter.';
     if(REEDS.watching&&!REEDS.call)return 'Speak to Pharaoh’s daughter beside the reeds.';
@@ -206,6 +273,7 @@ const LEVEL = {
       if(!REEDS.farReached)return Math.abs(REEDS.ferry.z-REEDS.ferry.near)>.1&&front>74?[2.4,1.6,76]:[0,1.6,REEDS.ferry.mover.pos.z];
       return front>50?[3,1.8,49]:[0,1.4,43.5];
     }
+    if(REEDS.live&&!REEDS.markers[0].done&&api.activePlayers().every(p=>p.pos.z>35))return [-2,1.5,37];
     if(REEDS.call===1)return [3,1,-32];
     if(REEDS.watching&&REEDS.call!==3)return [-6.9,1,-30];
     const z=REEDS.markers.find(s=>!s.done);return z?[z.x,z.y+1,z.z]:[-5,1,-29];},

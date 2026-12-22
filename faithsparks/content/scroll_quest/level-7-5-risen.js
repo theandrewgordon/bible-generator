@@ -301,7 +301,10 @@ const LEVEL = {
         { scene:'tomb', art: '🎉', title: 'He is risen!', text: 'Why seek ye the living among the dead? He is not here, but is risen:', ref: 'Luke 24:5–6' },
         { scene:'tomb', art: '🙌', title: 'JESUS IS ALIVE!', text: 'Jesus really died on the cross and was buried. On the third day He rose bodily from the dead, just as He promised. He appeared to His disciples and showed them His hands and feet (Luke 24:36–40).' }
       ], () => { api.toast('📣 Run! Tell the disciples the good news! Follow the golden arrow to their house in the city.', 4000);
-        RISEN.doorZone.show(true);
+        if(RISEN.teacher){
+          RISEN.teacher.visible=true;
+          api.toast('Mary saw someone near the tomb. Go to him and use Action.',4200);
+        }else RISEN.doorZone.show(true);
         LEVEL.music = RISEN.JOY; LEVEL.musicFile = 'sounds/music-7-5-joy.ogg'; api.music(false); api.music(true);    // joyful music
         RISEN.readNews=true;
       });
@@ -385,6 +388,7 @@ const LEVEL = {
     const ps = api.activePlayers();
     if (!ps.length) return null;
     if(RISEN.entry&&!RISEN.entry.done){const p=ps[0],next=RISEN.entry.route.find(r=>p.pos.z>r[2]+1);return next||[0,api.terrain(0,42)+1,42];}
+    if(RISEN.teacher&&RISEN.readNews&&!RISEN.report)return [-4,2,18];
     if (ps.some((p) => p.holding)) return [RISEN.TOMB[0], 1.5, RISEN.TOMB[1]];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const jar = RISEN.spices.filter((j) => !j.delivered && !j.holder).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
@@ -398,7 +402,7 @@ const LEVEL = {
     beacon: [0, 4, -35],
     inZone(p) { return Math.hypot(p.pos.x - RISEN.HOUSE[0], p.pos.z - (RISEN.HOUSE[1] + 2)) < 5.5; },
     onUpdate(api, t) {
-      if(!RISEN.gathered){const ps=api.players();if(!ps.length||!ps.every(p=>!p.bubble&&LEVEL.finale.inZone(p)))return false;RISEN.gathered=true;api.finishCaption(false,false);}
+      if(!RISEN.gathered){const ps=api.players();if(!ps.length||!ps.every(p=>p.finishPage||(!p.bubble&&LEVEL.finale.inZone(p))))return false;RISEN.gathered=true;api.finishCaption(false,false);}
       if (t > 0.5 && !RISEN.told) {
         RISEN.told = true;
         RISEN.fireworks = api.settings.gentle?0:8;
@@ -521,4 +525,65 @@ function risenClaudeDetails(api) {
     if(!api.taskDone('tell'))return{text:'He is not here: He is risen! Run and tell the disciples in the city!',at:[RISEN.HOUSE[0],api.terrain(...RISEN.HOUSE)+1.5,RISEN.HOUSE[1]+1]};
     return{text:'He is risen!'};
   }});
+}
+
+
+// John 20:11–18. Play Mary's encounter before running to the disciples.
+// The player hears the news and carries it, never causes the resurrection.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const r=RISEN,build=LEVEL.build,update=LEVEL.update;
+  LEVEL.build=api=>{
+    build(api);
+    const m=r.teacher=api.storyPerson(0xfff4dd,0x8f4532,1.1,{beard:true,register:false});
+    m.position.set(-4,api.terrain(-4,18),18);m.visible=false;api.add(m);
+    api.interact({x:-4,z:18,r:3,priority:35,label:'Who is speaking to Mary?',
+      available:()=>r.readNews&&!r.called,
+      use(){
+        r.called=true;
+        api.story([{title:'Why are you weeping?',text:'Mary stood outside the tomb crying. She saw Jesus but thought he was the gardener. Then he called her by name.',retelling:'John 20:11–16'}],()=>{
+          r.voice=api.time;
+          api.narrate('Jesus said, “Mary!” She turned and called him Rabboni, which means Teacher.','John 20:16');
+        });
+      }});
+    api.interact({x:2.5,z:-35,r:2.3,priority:35,label:'See his hands and feet',
+      available:()=>api.taskDone('tell')&&!r.peace,
+      use(){
+        r.peace=true;
+        api.story([{title:'Peace be with you',text:'The disciples thought they saw a spirit. Jesus showed them his hands and feet. He even ate fish in front of them!',retelling:'Luke 24:36–43'},
+          {title:'Eight days later',text:'Thomas had missed that meeting. When Jesus came again and invited him to see his wounds, Thomas answered, “My Lord and my God!”',retelling:'John 20:24–29'}],
+          ()=>api.task('peace'));
+      }});
+    api.interact({x:0,z:-34.8,r:2.8,priority:35,label:'Tell the disciples what Mary saw',
+      available:()=>r.report&&!api.taskDone('tell'),
+      use(p){
+        api.regroupAt(p,9);api.task('tell');api.servant(p,6,'for sharing the news!');
+        api.narrate('Mary Magdalene told the disciples she had seen the Lord and told them what Jesus had said.','John 20:18');
+      }});
+  };
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='tell')return false;
+    done();
+    r.teacher.position.set(2.5,api.terrain(2.5,-35),-35);
+    api.toast('That evening Jesus stood among the disciples. Go to him.',3800);
+    return true;
+  };
+  LEVEL.tasks.push({id:'peace',label:'Meet the risen Jesus',icon:'🕊',total:1,lockedUntil:'tell'});
+  const objective=LEVEL.objective;
+  LEVEL.objective=api=>api.taskDone('tell')?[2.5,3,-35]:objective(api);
+  LEVEL.playHint=()=>!r.readNews?'':!r.called?'Action by the man near the garden.':!r.report?'Listen for Mary’s name.':!r.cast?(r.peace?'Jump onto the Bible beside the house.':'Action by Jesus · See his hands and feet.'):'Run to the door · Action to share the news.';
+  LEVEL.update=(api,dt)=>{
+    update(api,dt);
+    if(!r.teacher.visible)return;
+    const p=api.activePlayers()[0];
+    if(p)r.teacher.rotation.y=Math.atan2(p.pos.x-r.teacher.position.x,p.pos.z-r.teacher.position.z);
+    api.posePerson(r.teacher,{dt,expression:'listen',talking:r.called&&!r.report,grip:api.taskDone('tell')?[[.5,1.1,.3],[-.5,1.1,.3]]:null});
+    if(r.voice!==undefined&&!r.report&&api.time-r.voice>=3){
+      r.report=true;
+      api.toast('Jesus sent Mary to his brothers. Run to the house and use Action!',4000);
+    }
+  };
+  // The old marker was on the four-metre roof, with no stairs.
+  LEVEL.finale.message='Jump onto the Bible beside the house.';
+  LEVEL.finale.beacon=[8,3,-35];
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x-8,p.pos.z+35)<3.5&&p.pos.x>=6.5&&p.pos.y<4;
 }

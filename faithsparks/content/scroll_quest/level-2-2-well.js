@@ -5,7 +5,8 @@
  *   The camels (z 20..10)   ten thirsty camels kneel by the trough
  *   The well   (pit, z 6..-4) go DOWN to the well by the winding ramp or the slow lift
  *   The city   (z -16..-40) lead camels to Laban's house
- * Tasks: carry 5 jars of water up to the trough; lead 3 camels to Laban's house.
+ * Campaign continues through the caravan road to Isaac's field.
+ * Standalone fallback uses five jars and three camel deliveries.
  * Only edit THIS file to change the level. See GEMINI.md and CAMPAIGN.md.
  * ===================================================================== */
 
@@ -127,9 +128,9 @@ const LEVEL = {
           const ready=()=>{
             WELL.sawWell=true;
             WELL.jars.forEach(j=>j.mesh.visible=true);
-            api.toast('Rebekah kept drawing until all ten drank. Carry two jars in our game. Use the ramp or lift.',4600);
+            api.toast('Bring a jar up to the servant in green.',3000);
           };
-          if(!api.storyPart('drink',ready))ready();
+          api.narrate('Before the servant finished praying, Rebekah came to draw water. He asked for a drink.','Genesis 24:15–17');ready();
         }});
     }
 
@@ -142,6 +143,10 @@ const LEVEL = {
         deliverTo: { x: WELL.TROUGH[0], z: WELL.TROUGH[1], r: 3 },
         onDeliver(p) {
           api.task('water');
+          if(WELL.live){
+            WELL.journey.water(api.taskCount('water'));
+            return;
+          }
           api.servant(p, 5, 'for serving thirsty camels!');
           WELL.troughWater.scale.y = Math.min(1, api.taskCount('water') / jars.length); WELL.troughWater.visible = true;
           // (the task board counts it: no pop-up)
@@ -163,8 +168,9 @@ const LEVEL = {
     const resting=[[-6,15],[-3,17],[3,17],[6,15],[-7,19],[7,19],[-4,21]];
     const saddled=[[0,18.5],[4,21],[-1,22.5]];
     if(WELL.live)saddled.push(resting.pop());
+    WELL.resting=[];
     resting.forEach(([x, z]) => {
-      const c = camelMesh(true); c.position.set(x, api.terrain(x, z), z); c.rotation.y = Math.atan2(tx - x, tz - z); api.add(c);
+      const c = camelMesh(true); WELL.resting.push(c);c.position.set(x, api.terrain(x, z), z); c.rotation.y = Math.atan2(tx - x, tz - z); api.add(c);
     });
     saddled.forEach(([x, z]) => {
       const c = api.follower({
@@ -172,14 +178,8 @@ const LEVEL = {
         deliverTo: { x: WELL.HOUSE[0], z: WELL.HOUSE[1] + 5, r: 3.2 },
         parkAt: (f) => { const i = WELL.camels.indexOf(f); return [WELL.HOUSE[0] + 4 + i * 1.6, api.terrain(0, WELL.HOUSE[1] + 4), WELL.HOUSE[1] + 4]; },
         onDeliver(p) {
-          if(WELL.live&&api.taskDone('camels'))return;
+          if(WELL.live){WELL.journey.arrive(p);return;}
           api.task('camels');
-          if(WELL.live){
-            WELL.cast.end();WELL.cast=null;
-            for(const mount of WELL.camels)if(mount.state==='idle'){
-              mount.state='follow';mount.leader=p;
-            }
-          }
           api.servant(p, 4, 'for caring for the camels!');
           // (the task board counts it: no pop-up)
         }
@@ -200,10 +200,10 @@ const LEVEL = {
     [[-10, 38], [15, 26], [-16, 6], [16, 8], [-10, 27]].forEach(([x, z]) => api.tree(x, z, 1.1, 0x4d7c0f));
 
     // An imagined caravan helper explains the next task without requiring a particular role.
-    const guide=api.person(0x47847b,0xe2cc99,.95,{beard:true});guide.position.set(-3.8,api.terrain(-3.8,12),12);api.add(guide);
+    const guide=api.person(0x853e6d,0xe2cc99,.95,{beard:true});guide.position.set(-3.8,api.terrain(-3.8,12),12);api.add(guide);
     WELL.guide=api.conversation({person:guide,label:'Ask about the water jars',speaker:'A caravan helper',clue(){
       if(WELL.live&&!WELL.sawWell)return {text:'Go down the ramp on the left. Use Action in the gold ring by the well.',at:[-7.8,1,7.5]};
-      if(WELL.live&&WELL.watered)return {text:'Ride one camel around the well and through the gate. One arrival counts for everyone.',at:[0,1,-16]};
+      if(WELL.live)return {text:WELL.journey.hint,at:LEVEL.objective(api)};
       if(!api.taskDone('water')){const j=WELL.jars.find(j=>!j.delivered&&!j.holder);return j?{text:'Take a water jar up the ramp to the camels’ trough.',at:[j.x,j.y+1,j.z]}:{text:'Carry the jars to the camels’ trough.',at:[WELL.TROUGH[0],1.5,WELL.TROUGH[1]]};}
       const camel=WELL.camels.find(c=>c.state==='idle');return camel?{text:'The camels have water. Call them, or ride one, to the house.',at:[camel.pos.x,camel.pos.y+1,camel.pos.z]}:{text:'Guide the camels to the house ahead.',at:[WELL.HOUSE[0],2,WELL.HOUSE[1]+5]};
     }});
@@ -245,6 +245,7 @@ const LEVEL = {
 
   onPlay(api){
     if(!WELL.live)return;
+    WELL.journey=wellCaravan(api);
     WELL.cast=api.storyCast([
       {name:'Rebekah',robe:0xbe185d,scarf:0xfde68a,look:{beard:false}},
       ...[0x47847b,0xab6134,0x4258a3].map((robe,i)=>({name:'Young woman '+(i+1),robe,scarf:0xf5e8bb,look:{beard:false}}))
@@ -256,22 +257,11 @@ const LEVEL = {
   playHint(){
     if(!WELL.cast)return '';
     if(!WELL.sawWell)return 'Go down the ramp. Action at the well.';
-    return WELL.watered?'Use Action at a saddle. Ride around the well.':'Carry water up the left ramp or right lift.';
+    return WELL.journey.hint;
   },
   update(api, dt) {
     if(WELL.live){
-      const rider=WELL.camels.find(c=>c.rider&&c.pos.z<9)?.rider;
-      if(rider)for(const c of WELL.camels)if(c.state==='idle'){
-        c.state='follow';c.leader=rider;
-      }
-      if(!WELL.watered&&api.taskDone('water')){
-        WELL.watered=true;
-        const ride=()=>{
-          WELL.camels.forEach(c=>c.state='idle');
-          api.toast('In our game, ride to the house. One camel can lead the caravan. Rebekah rode later, on the journey to Isaac.',5300);
-        };
-        if(!api.storyPart('family',ride))ride();
-      }
+      WELL.journey.update(dt);
       return;
     }
     // reaching the bottom of the well: Rebekah's kindness
@@ -297,9 +287,14 @@ const LEVEL = {
     if (!ps.length) return null;
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     if(WELL.live&&!WELL.sawWell)return cz>6&&ps.every(p=>p.pos.y>-1)?[-7.8,1,7.5]:[0,WELL.FLOOR+1,1];
+    if(WELL.live&&api.taskDone('water'))return WELL.journey.target(ps);
     if (!api.taskDone('water')) {
       const held = ps.find((p) => p.holding && WELL.jars.indexOf(p.holding) >= 0);
-      if (held) return held.pos.y < -1 ? [-7.8, 1, 7] : [WELL.TROUGH[0], 2, WELL.TROUGH[1]];
+      if (held){
+        if(held.pos.y< -1)return held.pos.x>2?[7.3,1,1.2]:[-7.8,1,7];
+        if(WELL.live&&!api.taskCount('water'))return [3.4,1,12];
+        return [WELL.TROUGH[0],2,WELL.TROUGH[1]];
+      }
       const j = WELL.jars.filter((it) => !it.delivered && !it.holder).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];
       if (!j) return null;
       return cz > 6 && ps.every((p) => p.pos.y > -1) ? [-7.8, 1, 7.5] : [j.x, j.y + 1, j.z];
@@ -316,7 +311,9 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !WELL.told) {
         WELL.told = true;
-        if(api.storyPart?.('marriage',()=>{WELL.endT=api.time;}))return false;
+        if(WELL.live){
+          api.story([{title:'Isaac and Rebekah · Genesis 24:64–67',text:'The servant told Isaac all he had done. Rebekah became Isaac’s wife. Isaac loved her and was comforted after his mother’s death.'}],()=>{WELL.endT=api.time;});return false;
+        }
         api.story([
           { art: '🚶‍♀️', text: 'And they called Rebekah, and said unto her, Wilt thou go with this man? And she said, I will go.', ref: 'Genesis 24:58' },
           { art: '✝️', title: 'God keeps His promise', text: 'God was building Abraham\'s family, just as He promised. Many years later, Jesus would be born into this very family.' },
@@ -331,5 +328,166 @@ const LEVEL = {
 // Begin among the ten camels after the servant's prayer.
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
   LEVEL.approach=false;
-  LEVEL.spawn=[0,25];
+  LEVEL.spawn=[0,25];LEVEL.bounds.minZ=-107;
+  LEVEL.finale.beacon=[0,2,-100];
+  LEVEL.finale.message='Gather near Isaac’s field.';
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x,p.pos.z+100)<5;
+  LEVEL.bibleConnection.passage='Genesis 24:1–67';
+}
+
+// Rebekah serves the man first. Two loads and two tilting channels stand
+// for many trips. The journey to Isaac starts only after her answer.
+function wellCaravan(api){
+  const w=WELL,T=api.THREE,trip={stage:0,hint:'Carry the first jar to the man in green.'};
+  const say=(hint,text,ref)=>{
+    trip.hint=hint;SQ.state.objectiveTimer=0;api.refreshHUD();
+    if(text)api.narrate(text,ref);
+  };
+  const lanes=[];
+  for(const side of [-1,1]){
+    const x=2.2*side,z=12.5,spout=new T.Group();
+    spout.position.set(x,.78,10.65);spout.rotation.y=side*.52;api.add(spout);
+    const piece=(dx,y,width,h,color)=>{
+      const m=new T.Mesh(new T.BoxGeometry(width,h,4),api.mat(color));
+      m.position.set(dx,y,2);spout.add(m);return m;
+    };
+    piece(0,0,.72,.14,0x925234);
+    for(const sign of [-1,1])piece(.4*sign,.14,.09,.3,0xc19256);
+    const water=piece(0,.11,.68,.09,0x64d5fe);water.visible=false;
+    const ring=new T.Mesh(new T.RingGeometry(.92,1.13,28),new T.MeshBasicMaterial({color:0xffdc78,side:T.DoubleSide}));
+    ring.position.set(x,api.terrain(x,z)+.1,z);ring.rotation.x=-Math.PI/2;api.add(ring);ring.visible=false;
+    const lane={x,z,spout,water,ring,open:false};lanes.push(lane);
+    api.interact({x,z,r:1.65,priority:20,label:'Tip the water channel',available:()=>trip.stage===1&&!lane.open,
+      use(){
+        lane.open=true;ring.visible=false;water.visible=true;api.bell(side<0?1:2);
+        api.puff(x,.82,z,0x7dd3fc,9);
+        if(lanes.every(l=>l.open)){
+          w.watered=true;trip.stage=2;
+          say('Go through the city gate to Rebekah’s family.','Rebekah kept drawing until all ten camels finished drinking. She told the servant she was Bethuel’s daughter. He bowed and worshiped the LORD.','Genesis 24:19–27');
+          for(const c of w.camels){c.state='follow';c.leader=api.activePlayers()[0];c.rideWhen=()=>trip.stage>=3||'Visit the family first.';}
+        }else say('Open the other channel. A friend can help.');
+      }});
+  }
+  // The servant stands by the trough. Once he has drunk, a second jar
+  // goes to the center instead. Either sibling can deliver either jar.
+  for(const jar of w.jars)jar.deliverTo={x:3.4,z:12,r:2};
+  trip.water=n=>{
+    if(n===1){
+      for(const j of w.jars)if(!j.delivered)j.deliverTo={x:0,z:12,r:2.8};
+      say('Bring the other jar to the trough. Try the lift on the right.','Rebekah gave him a drink. Then she offered to draw water for his camels too.','Genesis 24:18–19');
+    }else{
+      trip.stage=1;w.troughWater.visible=true;
+      lanes.forEach(l=>l.ring.visible=true);say('Use Action at both gold rings to tip the channels.');
+    }
+  };
+  const house=[-6,-28];
+  const marker=new T.Mesh(new T.RingGeometry(1.3,1.6,36),new T.MeshBasicMaterial({color:0xfbd65b,side:T.DoubleSide}));
+  marker.position.set(house[0],.19,house[1]);marker.rotation.x=-Math.PI/2;marker.visible=false;api.add(marker);
+  trip.arrive=()=>{
+    if(trip.stage===2&&!trip.welcome){
+      trip.welcome=true;marker.visible=true;
+      w.servant.position.set(-3.3,api.terrain(-3.3,-29),-29);
+      say('Meet the family at the gold ring.','Laban welcomed them. The servant explained his mission. Her family asked Rebekah if she would go.','Genesis 24:29–58');
+    }
+  };
+  api.interact({x:house[0],z:house[1],r:2.4,priority:22,label:'Rebekah answers “I will go”',
+    available:()=>trip.welcome&&trip.stage===2,
+    use(){
+      trip.stage=3;marker.visible=false;
+      say('Ride or walk through the striped gates to the field.','Rebekah said, “I will go.” Her family blessed her. She and her young women rode away with the servant.','Genesis 24:58–61');
+      for(const [i,c] of w.camels.entries()){
+        c.deliverTo={x:0,z:-94,r:4};
+        c.parkAt=[6+i*1.6,0,-94];
+        c.state='idle';c.home.copy(c.pos);c.mesh.visible=true;
+      }
+      api.checkpoint({x:-4,z:-25,label:'Caravan road'});
+    }});
+  const path=[[0,-39],[-8,-52],[8,-66],[-7,-78],[0,-91]];
+  const fittings=new T.Group(),box=new T.BoxGeometry(1,1,1);
+  const plank=(x,y,z,a,b,c,color)=>{
+    const m=new T.Mesh(box,api.mat(color));m.position.set(x,y,z);m.scale.set(a,b,c);fittings.add(m);
+  };
+  for(const [i,[x,z]] of path.entries()){
+    if(i===0||i===4)continue;
+    for(const side of [-1,1]){
+      const edge=x+side*4.1;
+      plank(edge,1.65,z,.24,3.6,.24,0x794728);
+      for(let j=0;j<4;j++)plank(edge+side*.64,3.22-.28*j,z,1.25,.29,.1,j%2?0xffdfad:0xaf3947);
+      const end=side*18,width=Math.abs(end-edge);
+      api.rockBox({x:(edge+end)/2,y:-.3,z,w:width,h:2.15,d:2.8,color:0xbc855c});
+      const boulder=new T.Mesh(new T.DodecahedronGeometry(1,0),api.mat(0xb27c50));
+      boulder.scale.set(width*.47,2.8,2.3);boulder.position.set((edge+end)/2,.26,z);fittings.add(boulder);
+    }
+    api.tree(x+5,z-4,1,0x55804a);
+  }
+  api.scenery(fittings);
+  const dots=[];
+  for(let i=1;i<path.length;i++){
+    const [a,b]=path[i-1],[x,z]=path[i];
+    for(let k=0;k<5;k++)dots.push([a+(x-a)*k/5,b+(z-b)*k/5]);
+  }
+  api.leaves(dots);
+  api.clothTent({x:-10,z:-100,color:0x407783,glow:true});
+  // Frame the meeting with low grain. Keep the riders and the finish clear.
+  const grain=[];
+  for(const side of [-1,1])for(let row=0;row<8;row++)for(let i=0;i<35;i++){
+    const x=side*(6+row*.87+.12*Math.sin(i)),z=-86-i*.56+.15*Math.sin(row+i);
+    if(side<0&&z< -97||side>0&&Math.abs(z+94)<2)continue;
+    grain.push([x,api.terrain(x,z),z]);
+  }
+  for(const [geo,color,dy] of [[new T.CylinderGeometry(.025,.045,.76,4),0xb89542,.38],[new T.OctahedronGeometry(.12),0xffdb7c,.82]]){
+    const field=new T.InstancedMesh(geo,api.mat(color),grain.length),stem=new T.Object3D();
+    grain.forEach(([x,y,z],i)=>{
+      const h=.9+.15*Math.sin(i*2.7);
+      stem.position.set(x,y+dy*h,z);stem.scale.y=h*(dy>.5?1.8:1);
+      stem.updateMatrix();field.setMatrixAt(i,stem.matrix);
+    });
+    api.add(field);
+  }
+  api.tree(-14,-102,1.4,0x728640);api.tree(14,-99,1.2,0x687b44);
+  const isaac=api.storyPerson(0x30537c,0xffdd9c,1,{beard:true,register:false});
+  isaac.position.set(-3,api.terrain(-3,-95),-95);api.add(isaac);
+  api.interact({x:-3,z:-95,r:2.75,priority:22,label:'Ask the servant who is in the field',
+    available:()=>trip.stage===4,
+    use(){
+      trip.stage=5;marker.visible=false;
+      w.cast.end();w.cast=null;
+      api.narrate('The servant said it was his master. Rebekah covered herself with her veil.','Genesis 24:65');
+      api.task('camels');
+    }});
+  trip.target=ps=>{
+    if(trip.stage===1){const l=lanes.find(l=>!l.open);return l?[l.x,1,l.z]:null;}
+    if(trip.stage===2){
+      const lead=ps.reduce((a,b)=>a.pos.z<b.pos.z?a:b).pos;
+      if(trip.welcome||lead.z< -16)return [-6,1,-28];
+      if(lead.z>7&&lead.x> -10)return [-11,1,11];
+      if(lead.z> -7)return [-11,1,-8];
+      return [0,1,-17];
+    }
+    if(trip.stage===4)return [-3,1,-95];
+    if(trip.stage===3){
+      const front=Math.min(...ps.map(p=>p.pos.z));
+      const [x,z]=path.find(a=>a[1]<front-.5)||path[4];return [x,1,z];
+    }
+    return null;
+  };
+  trip.update=dt=>{
+    const ps=api.activePlayers();
+    for(const l of lanes)if(l.open)l.spout.rotation.x=Math.min(.155,l.spout.rotation.x+dt*.4);
+    for(const [i,c] of w.resting.entries())if(lanes[i%2].open)c.rotation.x=.065+.03*Math.sin(api.time*2+i);
+    if(trip.stage===2&&api.near(-6,-26,4.8).length)trip.arrive();
+    if(trip.stage!==3)return;
+    const lead=ps.filter(p=>p.pos.z< -32).sort((a,b)=>a.pos.z-b.pos.z)[0];
+    if(!lead)return;
+    for(const c of w.camels)if(c.state==='idle'){c.state='follow';c.leader=lead;}
+    if(lead.pos.z< -90){
+      trip.stage=4;
+      w.servant.position.set(-1.2,api.terrain(-1.2,-94),-94);
+      w.servant.rotation.y=-.8;
+      for(const p of ps)if(p.riding)SQ._dismount(p);
+      marker.position.set(-3,isaac.position.y+.16,-95);marker.visible=true;
+      say('Action by the man in blue. Who is he?','At evening Isaac went out into the field. Rebekah saw him and got down from her camel.','Genesis 24:63–64');
+    }
+  };
+  return trip;
 }

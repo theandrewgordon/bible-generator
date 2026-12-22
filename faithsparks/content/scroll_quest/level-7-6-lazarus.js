@@ -51,6 +51,81 @@ const LEVEL = {
       jesus.position.set(-3,.7,29);api.add(jesus);
       LEVEL.family[0].position.set(6,.7,9);
       LEVEL.family[0].visible=true;
+      // The road bends around a cave cut into the left bank.
+      const T=api.THREE;
+      api.box({x:-7,z:-14.7,w:7,d:4,y:0,h:3.6,color:0x9e8265,tex:'stone',house:false});
+      for(const side of [-1,1]){
+        api.rock(-7+side*3,-13,1.8);
+        api.rock(-7+side*2,-15,2.7);
+      }
+      bar(-7,1.16,-12.61,2.2,2.32,.2,0x211c22);
+      const stone=LEVEL.stone=new T.Mesh(new T.CylinderGeometry(1.65,1.65,.62,20),api.texMat(0xb9a387,'stone'));
+      stone.rotation.x=Math.PI/2;stone.position.set(-7,1.44,-12.1);api.add(stone);
+      LEVEL.cloths=[.46,.72,.98,1.42].map((y,i)=>{
+        const wrap=new T.Mesh(new T.CylinderGeometry(i===3?.36:.44,i===3?.36:.45,.23,12),api.texMat(0xeee4cf,'cloth'));
+        wrap.position.y=y;LEVEL.family[2].add(wrap);return wrap;
+      });
+      for(const [x,z,h] of [[1,3,.65],[-2,0,1.25],[-5,-3,.65],[-2,-16,.75],[1,-19,1.48],[4,-22,.9]]){
+        step(x,z,h,3,3);api.leaves([[x,z,h+.9]]);
+      }
+      api.interact({x:-7,z:-10,r:3,priority:24,label:'Take away the stone',
+        available:()=>LEVEL.bethany==='stone',
+        use(){LEVEL.bethany='opening';LEVEL.view=api.camZone({minX:-13,maxX:0,minZ:-13,maxZ:-5,focus:[-7,1,-10],height:5,back:8,pull:.8});LEVEL.openT=api.time;api.sfx('build');}});
+      api.interact({x:-7,z:-10.25,r:3,priority:24,label:'Free him from the cloths',
+        available:()=>LEVEL.bethany==='free',can:()=>api.canEnterSection()||'Put down what you are carrying.',
+        use(){
+          if(!api.enterSection(null,[-7,.05,-8.5],'Bethany'))return;
+          LEVEL.cloths.forEach(m=>m.visible=false);LEVEL.bethany=null;
+          LEVEL.view.pull=0;LEVEL.finishBethany();LEVEL.finishBethany=null;
+        }});
+    }
+  },
+  fieldEvent(api,when,done){
+    if(!LEVEL.jesus||when!=='village')return false;
+    LEVEL.finishBethany=done;
+    const mary=LEVEL.family[1];
+    mary.visible=true;mary.position.set(-6,0,-5);
+    LEVEL.bethany='mary';
+    api.story([{title:'Four days in the tomb',text:'Martha believed her brother would rise on the last day. Jesus said, “I am the resurrection, and the life.” Martha believed he was the Christ, the Son of God.',retelling:'John 11:17–27'}],
+      ()=>api.toast('Martha called Mary. Follow the steps toward her.',3200));
+    return true;
+  },
+  playHint(){
+    return ({mary:'Go to Mary beyond the stone steps.',stone:'Action by the tomb · Take away the stone',opening:'Watch the tomb.',free:'Action beside Lazarus · Free him from the cloths'})[LEVEL.bethany]||'';
+  },
+  visit(api,dt){
+    const [martha,mary,lazarus]=LEVEL.family,jesus=LEVEL.jesus;
+    const move=(m,x,z)=>{
+      const d=Math.hypot(x-m.position.x,z-m.position.z),k=d?Math.min(1,dt*5/d):0;
+      if(d>.1)m.rotation.y=Math.atan2(x-m.position.x,z-m.position.z);
+      m.position.x+=(x-m.position.x)*k;m.position.z+=(z-m.position.z)*k;
+      m.position.y=api.groundAt(m.position.x,m.position.z);
+      api.posePerson(m,{dt,stride:d>.1?.8:0,expression:'listen'});
+    };
+    if(LEVEL.bethany==='mary'){
+      move(jesus,-4,-4);move(martha,-2,-5);
+      if(api.near(-6,-5,3).some(p=>p.onGround)){
+        LEVEL.bethany='stone';
+        api.story([{title:'Jesus wept',text:'Mary fell at Jesus’ feet. He saw her and the mourners weeping. Jesus wept too. At the cave he asked them to take away the stone.',retelling:'John 11:32–40'}]);
+      }
+      return;
+    }
+    move(jesus,-4,-9);move(martha,-10,-7);move(mary,-10,-9);
+    if(LEVEL.bethany!=='opening')return;
+    const t=api.time-LEVEL.openT,k=Math.min(1,t/2);
+    LEVEL.stone.position.x=-7-3*k;LEVEL.stone.rotation.y=1.9*k;
+    if(t>=2&&!LEVEL.called){
+      LEVEL.called=true;
+      api.story([{title:'Lazarus, come forth!',text:'Jesus thanked his Father for hearing him. Then he called out in a loud voice, “Lazarus, come forth.”',retelling:'John 11:41–43'}],
+        ()=>{LEVEL.callTime=api.time;api.sfx('chime');});
+    }
+    if(LEVEL.callTime===undefined)return;
+    const walk=Math.min(1,(api.time-LEVEL.callTime)/2.65);
+    lazarus.visible=true;lazarus.position.set(-7,0,-12+walk*1.75);
+    api.posePerson(lazarus,{dt,stride:.45,expression:'wonder'});
+    if(walk===1){
+      LEVEL.bethany='free';
+      api.toast('Lazarus came out alive! Jesus told them to release him.',4000);
     }
   },
   onPlay(api){
@@ -74,6 +149,7 @@ const LEVEL = {
     }else api.toast('Just for our game · Walk back with the family to the blue step.',3600);
   },
   update(api,dt){
+    if(LEVEL.bethany)return LEVEL.visit(api,dt);
     const i=api.taskCount('village')+api.taskCount('home'),ps=api.activePlayers();
     if(LEVEL.jesus&&!LEVEL.returning&&ps.length){
       const m=LEVEL.jesus;
@@ -109,6 +185,6 @@ const LEVEL = {
     if(i===0)api.toast('The disciples went with Jesus. Follow the road to Bethany.',3000);
     else if(!window.SQJourney)api.story([{title:'At the tomb',text:'Jesus wept. They moved the stone. Jesus called Lazarus out and the dead man came out alive. Jesus told the people to free him from the cloths.'}],()=>LEVEL.afterEpisode(api));
   },
-  objective(api){const s=LEVEL.stops[api.taskCount('village')+api.taskCount('home')];return s?[s.x,2,s.z]:[0,2,-38];},
+  objective(api){if(LEVEL.bethany)return LEVEL.bethany==='mary'?[-6,2,-5]:LEVEL.bethany==='opening'?null:[-7,2,-10];const s=LEVEL.stops[api.taskCount('village')+api.taskCount('home')];return s?[s.x,2,s.z]:[0,2,-38];},
   finale:{beacon:[0,2,-38],message:'Jump onto the open Bible beyond the arch.',inZone(p){return Math.hypot(p.pos.x,p.pos.z+38)<5.8;}}
 };

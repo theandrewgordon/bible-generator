@@ -130,14 +130,30 @@ const LEVEL = {
         }});
       api.interact({x:0,z:16.6,r:2.2,priority:15,whileHolding:true,label:'Knock as Peter',
         available:()=>GATE.free&&!api.taskDone('knock'),
+        can:()=>api.canEnterSection()||'Set down anything you are carrying first.',
         use(){
-          this.remove();GATE.doorRing.visible=false;api.task('knock');api.sfx('knock');
-          const enter=()=>{
-            GATE.gate.show(false);api.task('open');api.sfx('door');
-            GATE.cast.end();GATE.cast=null;
-            api.toast('The gate is open! Jump onto a Bible page together.',3600);
-          };
-          if(!api.storyPart('courtyard',enter))enter();
+          if(!api.enterSection(null,[0,.05,20.5],'Mary’s courtyard'))return;
+          this.remove();api.task('knock');api.sfx('knock');
+          GATE.cast.end();LEVEL.onPlay(api);
+          GATE.peterNPC.position.set(0,0,16.7);GATE.peterNPC.rotation.y=0;
+          GATE.peterNPC.visible=true;
+          GATE.nextKnock=api.time+2.8;
+          GATE.doorRing.position.z=26;
+          api.narrate('Rhoda recognized Peter’s voice! She was so glad she ran to tell the others without opening the gate.','Acts 12:13–14');
+        }});
+      api.interact({x:0,z:26,r:2.1,priority:30,label:'Tell everyone Peter is here',
+        available:()=>api.taskDone('knock')&&!GATE.reported,
+        use(){
+          this.remove();GATE.reported=true;GATE.doorRing.position.z=20;
+          api.story([{title:'Still knocking!',text:'They thought Rhoda was out of her mind. She insisted it was Peter. They said it must be his angel. But Peter kept knocking!',retelling:'Acts 12:15–16'}],
+            ()=>{api.sfx('knock');api.toast('Back to the gate! Open it for Peter.',3200);});
+        }});
+      api.interact({x:0,z:20,r:1.8,priority:30,label:'Open the gate together',
+        available:()=>GATE.reported&&!api.taskDone('open'),
+        use(){
+          this.remove();GATE.doorRing.visible=false;GATE.gate.show(false);
+          GATE.cast.end();GATE.cast=null;api.sfx('door');GATE.openT=api.time;
+          api.narrate('They were astonished! Peter motioned for quiet and told them how the Lord had led him out of prison.','Acts 12:16–17');
         }});
     }else
     // believers around the city
@@ -212,6 +228,7 @@ const LEVEL = {
 
   onPlay(api){
     if(!GATE.live)return;
+    GATE.rhoda.visible=false;
     GATE.cast=api.storyCast([
       {name:'Rhoda',robe:0xbe185d,scarf:0xfde68a,look:{beard:false}},
       {name:'Mary',robe:0x405677,scarf:0xe2d3ac,look:{beard:false}},
@@ -223,6 +240,9 @@ const LEVEL = {
     if(!GATE.live)return '';
     if(!GATE.lit)return 'Action in the courtyard to join the believers.';
     if(!GATE.free)return 'Follow the angel’s light. The doors open on their own.';
+    if(GATE.openT!==undefined)return GATE.entered?'Jump onto a Bible page.':'Peter is coming in!';
+    if(GATE.reported)return 'Action inside the gate · Let Peter in.';
+    if(GATE.nextKnock)return 'Run to the believers · Action to tell them!';
     return !GATE.cast?'Jump onto a Bible page.':'Action by the gold ring to knock.';
   },
   _angel(api) {
@@ -252,6 +272,12 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    if(GATE.openT!==undefined){
+      const k=Math.min(1,(api.time-GATE.openT)/2);
+      GATE.peterNPC.position.set(1.6*k*k,0,16.7+5*k);
+      if(k===1&&!GATE.entered){GATE.entered=true;api.task('open');}
+      return;
+    }
     if(GATE.nextKnock && !api.taskDone('open') && api.time>=GATE.nextKnock){
       api.sfx('knock');GATE.nextKnock=api.time+4.5;
     }
@@ -297,6 +323,7 @@ const LEVEL = {
     if (!ps.length) return null;
     if(GATE.live){
       if(!GATE.lit||api.taskDone('open'))return [0,1.5,25];
+      if(GATE.nextKnock)return [0,1.5,GATE.reported?20:26];
       return GATE.free?[0,1.5,16.6]:[GATE.glowPos[0],2.5,GATE.glowPos[1]];
     }
     const c = ps[0].pos;

@@ -188,6 +188,29 @@ const LEVEL = {
     });
 
     if(window.SQJourney){
+      if(!LEVEL.excursion){
+        const teacher=ROOM.teacher=api.storyPerson(0xfff8dc,0x903729,1.05,{beard:true,register:false});
+        teacher.position.set(-1.65,ROOM.TOP,-35.5);api.add(teacher);
+        ROOM.wash=makeItem('basin');ROOM.wash.visible=false;api.add(ROOM.wash);
+        onTable[2].visible=onTable[3].visible=false;
+        for(const [kind,x] of [['bread',-1.65],['cup',1.65]]){
+          const item=ROOM[kind]=makeItem(kind);
+          item.position.set(x,ROOM.TOP+.77,-38);item.scale.setScalar(kind==='bread'?1.1:1.65);api.add(item);
+          api.interact({x,y:ROOM.TOP,z:-38,r:2.25,priority:20,
+            label:kind==='bread'?'Remember the bread':'Remember the cup',
+            available:()=>ROOM.meal===kind,
+            use(){
+              if(kind==='bread'){
+                ROOM.meal='cup';
+                api.story([{title:'The bread',text:'And he took bread, and gave thanks, and brake it, and gave unto them, saying, This is my body which is given for you: this do in remembrance of me.',ref:'Luke 22:19'}]);
+              }else{
+                ROOM.meal='done';ROOM.focus.pull=0;
+                api.story([{title:'The cup',text:'Likewise also the cup after supper, saying, This cup is the new testament in my blood, which is shed for you.',ref:'Luke 22:20'}],
+                  ()=>{ROOM.cast?.end();ROOM.cast=null;api.task('supper');});
+              }
+            }});
+        }
+      }
       const towel=makeItem('basin');towel.position.set(-3.9,ROOM.TOP+.42,-36);api.add(towel);
       api.interact({x:-3.9,y:ROOM.TOP,z:-36,r:2.4,label:'Take the basin and towel',
         available:()=>ROOM.arrived&&!api.taskDone('prepare'),use(){
@@ -227,8 +250,36 @@ const LEVEL = {
       name, robe:[0x1e3a8a,0x984736,0x587248,0x694b88][i], scarf:0xeee1ca, look:{beard:i===0}
     })), {allowSwap:true});
   },
-  afterEpisode() { ROOM.cast?.end(); },
+  fieldEvent(api,when){
+    if(!ROOM.teacher||when!=='lamps')return false;
+    ROOM.meal='basin';ROOM.knelt=api.time;
+    ROOM.focus=api.camZone({minX:-5,maxX:5,minZ:-42,maxZ:-33,focus:[0,4.4,-37],height:6,back:9,pull:.83});
+    ROOM.wash.visible=true;ROOM.wash.position.set(-.85,ROOM.TOP+.16,-36);
+    api.toast('Jesus took a towel and began to wash the disciples’ feet.',3500);
+    return true;
+  },
+  playHint(){
+    return ({basin:'Watch Jesus serve.',bread:'Action by the bread on the left.',cup:'Action by the cup on the right.'})[ROOM.meal]||'';
+  },
   update(api, dt) {
+    if(ROOM.teacher){
+      const m=ROOM.teacher,kneel=ROOM.meal==='basin';
+      const a=m.userData.storyActor;
+      const stand=ROOM.knelt===undefined?0:Math.min(1,Math.max(0,(api.time-ROOM.knelt-3.4)*1.6));
+      m.position.x=-1.65-1.58*stand;
+      m.rotation.y=2.15-.97*stand;
+      api.posePerson(m,{dt,expression:'listen',headPitch:kneel?.5:0,talking:!!ROOM.meal&&!kneel});
+      a.rig.position.y=kneel?-.33:0;
+      a.feet.forEach(f=>f.visible=!kneel);
+      if(kneel){
+        a.arms.forEach(arm=>arm.rotation.x=-.8);
+        if(api.time-ROOM.knelt>3.4){
+          ROOM.meal='bread';
+          api.story([{title:'A servant’s work',text:'Peter objected. Jesus told him that unless he washed him, Peter had no part with him. Jesus set an example of serving one another.',retelling:'John 13:6–15'}]);
+        }
+      }
+      for(const kind of ['bread','cup'])ROOM[kind].position.y=ROOM.TOP+.77+(ROOM.meal===kind?.32+.06*Math.sin(api.time*3):0);
+    }
     // the man walks ahead along the street, waits for the group, then goes into the house
     ROOM.items.forEach((it) => { if (it.got && !it.slot.visible && api.activePlayers().some(inUpperRoom)) { it.slot.visible = true; api.puff(it.slot.position.x, it.slot.position.y, it.slot.position.z, 0xfde68a, 6); } });
     const G = ROOM.guide;
@@ -237,7 +288,9 @@ const LEVEL = {
       const tgt = ROOM.path[Math.min(ROOM.seg + 1, ROOM.path.length - 1)];
       const dx = tgt[0] - G.x, dz = tgt[1] - G.z, d = Math.hypot(dx, dz);
       if (near && d > 0.05) {
-        const step = Math.min(d, 3.4 * dt);
+        // The guide keeps pace with a running party but still waits at bends.
+        const pace=ROOM.teacher&&api.activePlayers().some(p=>Math.hypot(p.pos.x-G.x,p.pos.z-G.z)<3.5)?6.4:3.4;
+        const step = Math.min(d, pace * dt);
         G.x += dx / d * step; G.z += dz / d * step;
         G.mesh.rotation.y = Math.atan2(dx, dz);
         G.mesh.position.y = api.terrain(G.x, G.z) + Math.abs(Math.sin(api.time * 8)) * 0.06;
@@ -246,7 +299,7 @@ const LEVEL = {
       }
       if (d <= 0.05 && ROOM.seg < ROOM.path.length - 2) ROOM.seg++;
       G.mesh.position.x = G.x; G.mesh.position.z = G.z;
-      if (ROOM.seg >= ROOM.path.length - 2 && d <= 0.05 && near) {
+      if (ROOM.seg >= ROOM.path.length - 2 && d <= 0.05 && near && (!ROOM.teacher||G.z<=-31.5)) {
         ROOM.arrived = true;
         G.mesh.visible = false;
         api.task('follow');
@@ -264,6 +317,7 @@ const LEVEL = {
     if (!ROOM.arrived) return [G.x, api.terrain(G.x, G.z) + 2.6, G.z];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     if(window.SQJourney){
+      if(ROOM.meal==='bread'||ROOM.meal==='cup')return [ROOM[ROOM.meal].position.x,ROOM.TOP+1.5,-38];
       if(!ps.some(inUpperRoom))return [-6.9,2,-36];
       return api.taskDone('prepare')?[0,ROOM.TOP+1,ROOM.TABLE[1]+1.45]:[-3.9,ROOM.TOP+1,-36];
     }
@@ -294,3 +348,5 @@ const LEVEL = {
     }
   }
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion)LEVEL.tasks.push({id:'supper',label:'Remember the bread and the cup',icon:'🍞',total:1,lockedUntil:'lamps'});

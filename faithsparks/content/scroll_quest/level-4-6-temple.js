@@ -251,14 +251,15 @@ const LEVEL = {
 
     const gold = new T.Mesh(new T.BoxGeometry(12.2, 0.6, 18.2), api.texMat(0xeab308, 'gold')); gold.position.set(0, 9.1, -20); gold.visible = false; api.add(gold); TEMPLE.gold = gold;
     TEMPLE.courtZone = api.zone({ x: 0, z: -10.4, y: 3, r: 2.2, time: 0.5, color: 0xfde68a, hidden: true,
-      onDone(helpers) { api.task('court'); helpers.forEach((p) => api.servant(p, 3)); } });
+      onDone(helpers) { api.task('court');TEMPLE.song?.begin(); helpers.forEach((p) => api.servant(p, 3)); } });
     for (let i = 0; i < 14; i++) {
       const x = -12 + (i % 7) * 4, z = -1 - Math.floor(i / 7) * 2.6;
       const m = api.crowdPerson(i + 90, [0x7c2d12, 0x1e3a8a, 0x166534, 0xa16207, 0x6b21a8, 0x9f1239, 0x57534e][i % 7], 0xe7e5e4); m.position.set(x, 0, z); m.rotation.y = Math.PI; m.visible = false; api.add(m); TEMPLE.crowd.push(m);
     }
+    if(TEMPLE.live)templeSong(api);
     const cloud = new T.Group();
-    for (let i = 0; i < 9; i++) { const c = new T.Mesh(new T.SphereGeometry(2 + (i % 3) * 0.6, 12, 10), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, fog: false })); c.position.set(Math.cos(i * 0.8) * 3.5, (i % 2) * 1, -20 + Math.sin(i * 0.8) * 6); cloud.add(c); }
-    cloud.position.y = 34; cloud.visible = false; api.add(cloud); TEMPLE.cloud = cloud;
+    for (let i = 0; i < 9; i++) { const c = new T.Mesh(new T.SphereGeometry(2 + (i % 3) * 0.6, 12, 10), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, fog: false })); c.position.set(Math.cos(i * 0.8) * 3.5, (i % 2) * 1, Math.sin(i * 0.8) * 6); cloud.add(c); }
+    cloud.position.set(0,34,-20); cloud.visible = false; api.add(cloud); TEMPLE.cloud = cloud;
     TEMPLE.glory = new T.PointLight(0xfff1b8, 0, 30, 1.5); TEMPLE.glory.position.set(0, 8, -14); api.add(TEMPLE.glory);
 
     // --- fragments ---
@@ -365,9 +366,11 @@ const LEVEL = {
         TEMPLE.gold.visible = true; TEMPLE.crowd.forEach((m) => { m.visible = true; });
         api.players().forEach((p, i) => { p.pos.set(-2 + i * 1.4, 0, 2); p.vel.set(0, 0, 0); p.lastSafe.copy(p.pos); });   // the scaffolds are gone: everyone is in the court
         TEMPLE.courtZone.show(true);
+        if(TEMPLE.live)api.narrate('Solomon gathered Israel. The priests brought the ark of the covenant into its place under the wings of the cherubim.','1 Kings 8:1–6');
         api.toast('🏛️ The house is finished! Climb the great steps; the people gather in the court.', 4000);
       });
     }
+    TEMPLE.song?.tick(dt);
     if (TEMPLE.cloudT >= 0) {
       const k = Math.min(1, (api.time - TEMPLE.cloudT) / 4);
       TEMPLE.cloud.position.y = 34 - k * 22; TEMPLE.glory.intensity = k * 2.4; TEMPLE.cloud.rotation.y += dt * 0.08;
@@ -388,6 +391,7 @@ const LEVEL = {
     const b = TEMPLE.boards.find((it) => !it.got);
     if (b) return [b.x, b.y + 1, b.z];
     if (!api.taskDone('court')) return [0, 4, -10.4];
+    if(TEMPLE.live)return TEMPLE.song.target();
     return [TEMPLE.COURT[0], 1.5, TEMPLE.COURT[1]];
   },
 
@@ -399,7 +403,7 @@ const LEVEL = {
       if (!window.SQJourney && t > 0.3 && TEMPLE.cloudT < 0) { TEMPLE.cloudT = api.time; TEMPLE.cloud.visible = true; api.sfx('fanfare'); }
       if (t > (window.SQJourney ? .5 : 4.8) && !TEMPLE.told) {
         TEMPLE.told = true;
-        if(api.storyPart?.('dedication',()=>{TEMPLE.cloud.visible=true;TEMPLE.endT=api.time;api.sfx('win');}))return false;
+        if(TEMPLE.live){api.story([{title:'Heaven cannot contain You',...LEVEL.memoryVerse}],()=>{TEMPLE.endT=api.time;api.sfx('win');});return false;}
         api.story([
           { art: '☁️', title: 'The glory of the LORD', text: 'And it came to pass, when the priests were come out of the holy place, that the cloud filled the house of the LORD, So that the priests could not stand to minister because of the cloud: for the glory of the LORD had filled the house of the LORD.', ref: '1 Kings 8:10–11' },
           ...(api.shownRef('1 Kings 8:27') ? [] : [{ art: '🌌', title: 'Heaven cannot contain thee', text: 'But will God indeed dwell on the earth? behold, the heaven and heaven of heavens cannot contain thee; how much less this house that I have builded?', ref: '1 Kings 8:27' }]),
@@ -410,3 +414,77 @@ const LEVEL = {
     }
   }
 };
+
+// Music is a response. The cloud follows the dedication timeline even
+// if the players do nothing, miss every note or arrive together.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  TEMPLE.live=true;
+  LEVEL.tasks.push({id:'song',icon:'🎵',label:'Join the music, then pray as Solomon',total:4,lockedUntil:'court'});
+  Object.assign(LEVEL.finale,{beacon:[-9,1,4],inZone:p=>Math.hypot(p.pos.x+9,p.pos.z-4)<4&&p.pos.y<.8});
+}
+function templeSong(api){
+  const r=TEMPLE,T=api.THREE;
+  const view=api.camZone({minX:-13,maxX:13,minZ:-12,maxZ:2,yaw:0,height:10,back:20,focus:[0,4,-10],pull:0});
+  let cast,age=0;
+  const jumping=new Set();
+  const pads=[[-6,-3.6,0x236795],[0,-3,0x8554a1],[6,-3.6,0x287653]].map(([x,z,color],i)=>{
+    const pad=new T.Group();api.add(pad);pad.visible=false;pad.position.set(x,.06,z);
+    const disk=new T.Mesh(new T.CylinderGeometry(1.38,1.42,.09,20),api.mat(color));
+    pad.add(disk);
+    const edge=new T.Mesh(new T.TorusGeometry(1.33,.07,6,24),api.mat(0xffdf8b));
+    edge.rotation.x=Math.PI/2;edge.position.y=.08;pad.add(edge);
+    const note=new T.Group();
+    const bulb=new T.Mesh(new T.SphereGeometry(.26,10,6),api.mat(0xffdf8b));
+    bulb.scale.y=.7;note.add(bulb);
+    const stem=new T.Mesh(new T.BoxGeometry(.075,.72,.1),bulb.material);
+    stem.position.set(.2,.32,0);note.add(stem);
+    note.position.y=1;pad.add(note);
+    return {x,z,pad,note,edge,i};
+  });
+  // Keep the central aisle clear of the two static spectators.
+  for(const i of [3,10])r.crowd[i].position.x=-2;
+  const song=r.song={
+    begin(){
+      r.cloudT=api.time;r.cloud.visible=true;
+      pads.forEach(a=>a.pad.visible=true);
+      api.narrate('The priests came out. Trumpets and singers praised the LORD together. His glory filled the house.','2 Chronicles 5:11–14');
+      api.toast('Jump onto the three gold notes in the courtyard.',4200);
+    },
+    target(){
+      const a=pads.find(m=>!m.played);
+      return a?[a.x,1,a.z]:cast?[0,1,2]:[-9,1,4];
+    },
+    tick(dt){
+      if(r.cloudT<0)return;
+      const players=api.activePlayers();
+      for(const p of players)if(!p.onGround&&p.vel.y>2)jumping.add(p);
+      age+=dt;
+      view.pull=api.settings.gentle?0:.57*Math.max(0,Math.min(1,age/2,(8-age)/2));
+      view.focus[1]=5;
+      for(const a of pads){
+        if(a.played)continue;
+        a.note.position.y=1+(api.settings.gentle?0:.16*Math.sin(age*4+a.i));
+        for(const p of players){
+          if(Math.hypot(p.pos.x-a.x,p.pos.z-a.z)>1.5)continue;
+          if(p.onGround&&jumping.has(p)&&p.pos.y<.4){
+            a.played=true;a.note.visible=false;a.edge.material=api.mat(0x4bef97);
+            api.bell(a.i);api.task('song');api.puff(a.x,.35,a.z,0xffe39a,8);
+            break;
+          }
+        }
+      }
+      for(const p of players)if(p.onGround||p.bubble)jumping.delete(p);
+      if(!cast&&!r.prayed&&pads.every(a=>a.played)){
+        cast=api.storyCast(['Solomon','Elder','Singer','Trumpeter'].map((name,i)=>({
+          name,robe:[0x762749,0x395182,0xf4edcf,0xe9debf][i],scarf:0xe9ba56,look:{beard:i<2}
+        })),{allowSwap:true});
+        api.toast('As Solomon, use Action before the people on the center aisle.',4000);
+      }
+    }
+  };
+  api.interact({x:0,z:2,y:0,r:2.2,vRange:1,priority:23,label:'Hear Solomon’s prayer',
+    available:()=>!!cast,use(){
+      r.prayed=true;cast.end();cast=null;api.task('song');
+      api.narrate('Solomon knelt before the people, spread his hands toward heaven and prayed. He asked God to hear and forgive.','2 Chronicles 6:12–21');
+    }});
+}

@@ -216,6 +216,27 @@ const LEVEL = {
   onPlay(api){
     if(!window.SQJourney||LEVEL.excursion)return;
     WALL.nehemiah.visible=false;
+    WALL.envoy=api.storyPerson(0x853938,0xe9b174,1,{register:false});
+    WALL.envoy.position.set(2,0,-1);api.add(WALL.envoy);WALL.envoy.visible=false;
+    api.interact({x:2,z:-1,r:2.5,priority:25,label:'Send word · I cannot come down',
+      available:()=>WALL.envoy.visible,use(){
+        WALL.envoy.visible=false;this.remove();
+        WALL.cast.end();WALL.cast=null;WALL.nehemiah.visible=true;
+        api.story([{title:'A great work',text:'Four times Nehemiah refused to leave the work. Then Sanballat sent an open letter accusing him of rebellion. Nehemiah denied the lie and prayed for strength.',retelling:'Nehemiah 6:3–9'}],()=>api.task('reply'));
+      }});
+    for(const sec of WALL.sections){
+      api.interact({x:sec.x,z:WALL.Z+1.6,r:3,priority:23,label:'Sound the trumpet · Rally the builders',
+        available:p=>sec.state==='fresh'&&!sec.signaled&&p.onGround&&!p.holding,
+        use(p){
+          if(sec.signaled)return;
+          sec.signaled=true;sec.t=Math.max(sec.t,WALL.SET_TIME-2.6);
+          api.ramHorn(1,true);api.servant(p,2);api.puff(sec.x,1,WALL.Z+1,0xffd370,8);
+          if(!WALL.told.rally){
+            WALL.told.rally=true;
+            api.narrate('The builders were far apart. Nehemiah told them to gather at the sound of the trumpet. God would fight for them.','Nehemiah 4:19–20');
+          }
+        }});
+    }
     WALL.cast=api.storyCast(['Nehemiah','Trumpeter','Builder','Guard'].map((name,i)=>({
       name,robe:[0x1e40af,0x845634,0x487c69,0x803945][i],scarf:0xfde68a
     })),{allowSwap:true,pose:(i,p)=>p.holding?{grip:[[-.46,.93,.67],[.46,.93,.67]]}:{expression:'listen'}});
@@ -230,7 +251,7 @@ const LEVEL = {
 
   // a stone is set in a gap (wet mortar for a few seconds)
   _place(api, sec, p) {
-    sec.state = 'fresh'; sec.t = 0;sec.shared=false;
+    sec.signaled=false;sec.state = 'fresh'; sec.t = 0;sec.shared=false;
     for(const q of api.activePlayers()){
       if(Math.abs(q.pos.x-sec.x)<2.05&&Math.abs(q.pos.z-WALL.Z)<1.28&&q.pos.y<3.6){
         q.pos.z=WALL.Z+1.65;q.vel.z=0;
@@ -285,7 +306,8 @@ const LEVEL = {
         sec.state = 'set'; sec.ring.visible = false; sec.box.mesh.material.color.setHex(0xcdb98f);
         api.task('repair'); api.sfx('coin');
         if(WALL.cast&&api.taskDone('repair')){
-          WALL.cast.end();WALL.cast=null;WALL.nehemiah.visible=true;
+          WALL.envoy.visible=true;
+          api.narrate('With the gaps closed, Sanballat and Geshem tried to lure Nehemiah away to Ono. They planned to hurt him. Answer the messenger.','Nehemiah 6:1–4');
         }
         if(sec.neighbors)api.toast(['The family can meet by the wall again.','The builders have cover to work here.','The watchman can return to his post.'][WALL.sections.indexOf(sec)],2600);
         ps.forEach((p) => api.servant(p, 2));
@@ -336,6 +358,7 @@ const LEVEL = {
     }
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 2, held.deliverTo.z];
+    if(WALL.envoy?.visible)return [2,2,-1];
     const going = WALL.mockers.find((m) => m.state === 'go');
     if (going) return [going.target.x, 2.5, WALL.Z + 1.5];
     const cx = ps[0].pos.x, cz = ps[0].pos.z;
@@ -352,7 +375,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !WALL.done) {
         WALL.done = true;
-        if(api.storyPart?.('letter',()=>{WALL.endT=api.time;}))return false;
+        if(!WALL.envoy&&api.storyPart?.('letter',()=>{WALL.endT=api.time;}))return false;
         api.story([
           { art: '🧱', text: 'So the wall was finished in the twenty and fifth day of the month Elul, in fifty and two days.', ref: 'Nehemiah 6:15' },
           { art: '🙌', text: 'And it came to pass, that when all our enemies heard thereof, and all the heathen that were about us saw these things, they were much cast down in their own eyes: for they perceived that this work was wrought of our God.', ref: 'Nehemiah 6:16' },
@@ -364,3 +387,14 @@ const LEVEL = {
     }
   }
 };
+
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.tasks.push({id:'reply',label:'Answer the messenger at the wall',icon:'📜',total:1,lockedUntil:'repair'});
+  LEVEL.playHint=()=>{
+    if(WALL.envoy?.visible)return 'Stay at the wall. Use Action to send your answer.';
+    if(WALL.sections.some(s=>s.state==='fresh'&&!s.signaled))return 'Use Action by the new stone to call the builders!';
+    return '';
+  };
+  Object.assign(LEVEL.finale,{beacon:[2,2,10],inZone:p=>Math.hypot(p.pos.x-2,p.pos.z-10)<5});
+}

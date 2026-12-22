@@ -85,7 +85,19 @@ const LEVEL = {
   },
 
   /* ---------- build ---------- */
+  onPlay(api) {
+    if(!TAB.live)return;
+    TAB.cast=api.storyCast(['Bezalel','Oholiab','Weaver','Craft worker'].map((name,i)=>({
+      name,robe:[0x93441f,0x25458c,0x8e2757,0x396955][i],scarf:0xf7d98e,look:{beard:i<2}
+    })),{allowSwap:true});
+  },
+  fieldEvent(api,when){
+    if(!TAB.live||when!=='gifts')return false;
+    api.narrate('The workers told Moses they had more than enough. Moses stopped the gifts. Jump on the three loom pedals to weave!','Exodus 36:3–7');
+    return true;
+  },
   build(api) {
+    if(TAB.live)makeCampLoom(api);
     const T = api.THREE;
 
     // --- the camp: tents and people, gifts lying along the way ---
@@ -94,7 +106,7 @@ const LEVEL = {
       t.position.set(x, api.terrain(x, z) + 1.3, z); t.rotation.y = Math.PI / 4; api.add(t);
       api.box({ x, z, w: 2.6, d: 2.6, h: 1.2, color: 0x7c5a3a, house: false }).mesh.visible = false;   // (solid base under the tent)
     });
-    [[-4, 38], [5, 35], [-7, 27], [6, 18], [-4, 14]].forEach(([x, z], i) => {
+    [[-4, 38], [5, 35], [-7, 27], [6, 18], [TAB.live?-7:-4, 14]].forEach(([x, z], i) => {
       const m = api.crowdPerson(i + 10, [0x7c2d12, 0x1e40af, 0x166534, 0xa16207, 0x6b21a8][i], 0xe7e5e4); m.position.set(x, api.terrain(x, z), z); m.rotation.y = Math.PI; api.add(m);
     });
     const gift = (kind) => {
@@ -126,7 +138,7 @@ const LEVEL = {
     const gateCloth = new T.Mesh(new T.PlaneGeometry(7.8, 0.7), api.mat(0x1d4ed8)); gateCloth.position.set(0, 3.3, 6); api.add(gateCloth);
     api.box({ x: 0, z: 1, w: 2.4, d: 2.4, h: 1.4, color: 0xb87333, house: false });   // the bronze altar
     const laver = new T.Mesh(new T.CylinderGeometry(0.8, 0.5, 0.9, 16), api.mat(0xc08a4a)); laver.position.set(0, api.terrain(0, -3.2) + 0.45, -3.2); api.add(laver);
-    const bezaleel = api.person(0x92400e, 0xfde68a, 1, { beard: true }); bezaleel.position.set(2.6, 0, 8.6); api.add(bezaleel);
+    if(!TAB.live){const bezaleel = api.person(0x92400e, 0xfde68a, 1, { beard: true }); bezaleel.position.set(2.6, 0, 8.6); api.add(bezaleel);}
 
     // --- the tent: gold boards raised from three scaffolds ---
     const [tx, tz] = TAB.TENT;
@@ -145,18 +157,27 @@ const LEVEL = {
     // 1. left: a spring up to the scaffold
     const sp = api.spring({ x: -6.5, z: -9.6 });
     const topL = sp.platform.top + 4.0;
-    api.box({ x: -6.5, z: -12, w: 2.2, d: 2.2, h: topL, color: 0xa0703c, tex: 'wood', house: false });
+    api.box({ x: -6.5, z: -12, w: TAB.live?3.4:2.2, d: 2.2, h: topL, color: 0xa0703c, tex: 'wood', house: false });
     // 2. right: a slow lift
     const topR = 3.6;
-    api.box({ x: 6.5, z: -12, w: 2.2, d: 2.2, h: topR, color: 0xa0703c, tex: 'wood', house: false });
+    api.box({ x: 6.5, z: -12, w: TAB.live?3.4:2.2, d: 2.2, h: topR, color: 0xa0703c, tex: 'wood', house: false });
     api.mover({ w: 1.8, h: 0.3, d: 1.8, color: 0xb59a6d, path: [[6.5, 0, -9.4], [6.5, topR - 0.3, -9.4]], speed: 1.4, wait: 1.2 });
     // 3. back: crumbling steps up to the scaffold behind the tent
     api.crumble({ x: -5, z: -20.6, top: 1.2 });
     api.crumble({ x: -3.2, z: -22.2, top: 2.3 });
     const topB = 3.4;
-    api.box({ x: 0, z: -22.2, w: 2.2, d: 2.2, h: topB, color: 0xa0703c, tex: 'wood', house: false });
+    api.box({ x: 0, z: -22.2, w: TAB.live?3.4:2.2, d: 2.2, h: topB, color: 0xa0703c, tex: 'wood', house: false });
     [[-6.5, -12, topL], [6.5, -12, topR], [0, -22.2, topB]].forEach(([x, z, top], i) => {
-      TAB.zones.push(api.zone({ x, z, y: top, r: 1.0, time: 1.5, color: 0xfacc15, onDone(helpers) { raised(i, helpers); } }));
+      if(TAB.live){
+        const ring=new T.Mesh(new T.RingGeometry(.75,1.02,28),new T.MeshBasicMaterial({color:0xffbb20,side:T.DoubleSide}));
+        ring.rotation.x=-Math.PI/2;ring.position.set(x,top+.05,z);ring.visible=false;api.add(ring);
+        TAB.rings.push(ring);
+        api.interact({x,z,y:top,r:1.95,vRange:.7,priority:24,label:'Raise the gold boards',
+          available:()=>ring.visible&&!TAB.boards[i].visible,use(p){
+            ring.visible=false;raised(i,[p]);
+            if(api.taskDone('raise'))api.narrate('Moses set up the tabernacle and hung the veil. Return to the court gate.','Exodus 40:17–21');
+          }});
+      }else TAB.zones.push(api.zone({ x, z, y: top, r: 1.0, time: 1.5, color: 0xfacc15, onDone(helpers) { raised(i, helpers); } }));
     });
     api.camZone({ minX: -11, maxX: -2, minZ: -15, maxZ: -6, yaw: -0.5, height: 8, back: 12, focus: [-6.5, topL, -12], pull: 0.4 });
     api.camZone({ minX: 2, maxX: 11, minZ: -15, maxZ: -6, yaw: 0.5, height: 8, back: 12, focus: [6.5, topR, -12], pull: 0.4 });
@@ -207,13 +228,14 @@ const LEVEL = {
   },
 
   update(api, dt) {
-    if (!TAB.saidGifts && api.taskDone('gifts')) {
+    if(TAB.live)TAB.loom.tick(dt);
+    if (!TAB.live && !TAB.saidGifts && api.taskDone('gifts')) {
       TAB.saidGifts = true;
       api.toast('🎁 "The people bring much more than enough" (Exodus 36:5)! Now help raise the gold boards of the tent.', 4500);
     }
     // the vail, told when someone first comes to the front of the tent
     const [tx, tz] = TAB.TENT;
-    if (!TAB.sawVail && api.near(tx, tz + 8, 3.5).length) {
+    if (!TAB.live && !TAB.sawVail && api.near(tx, tz + 8, 3.5).length) {
       TAB.sawVail = true;
       api.story([
         { art: '🟪', title: 'The vail', text: 'And thou shalt hang up the vail under the taches, that thou mayest bring in thither within the vail the ark of the testimony: and the vail shall divide unto you between the holy place and the most holy.', ref: 'Exodus 26:33' }
@@ -235,6 +257,7 @@ const LEVEL = {
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - cx, a[2] - cz) - Math.hypot(b[0] - cx, b[2] - cz))[0];
     const g = TAB.gifts.filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z]);
     if (g.length) return near(g);
+    if(TAB.live&&!api.taskDone("weave"))return TAB.loom.target();
     const zs = [[-6.5, -12], [6.5, -12], [0, -22.2]].filter((_, i) => !TAB.boards[i].visible).map(([x, z]) => [x, 4, z]);
     if (zs.length) return zs[0];
     return [TAB.GATE[0], 1.5, TAB.GATE[1]];
@@ -248,7 +271,7 @@ const LEVEL = {
       if (t > .3 && TAB.cloudT < 0 && !TAB.presenting) {
         TAB.presenting=true;
         const cover=()=>{TAB.cloudT=api.time;TAB.cloud.visible=true;};
-        if(!api.storyPart?.('curtain',cover))cover();
+        if(TAB.live){TAB.cast?.end();cover();}else if(!api.storyPart?.('curtain',cover))cover();
       }
       if (TAB.cloudT>=0 && api.time-TAB.cloudT>4.5 && !TAB.told) {
         TAB.told = true;
@@ -262,3 +285,56 @@ const LEVEL = {
     }
   }
 };
+
+// The oversized treadles are game staging. All three work independently
+// so siblings can split the weaving, or one player can chain the jumps.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  TAB.live=true;TAB.rings=[];
+  LEVEL.tasks.splice(1,0,{id:'weave',icon:'🧵',label:'Jump on all three loom pedals',total:3,lockedUntil:'gifts'});
+  Object.assign(LEVEL.tasks[2],{label:'Use Action on each high scaffold',lockedUntil:'weave'});
+}
+function makeCampLoom(api){
+  const T=api.THREE;
+  function part(x,y,z,w,h,d,material){
+    const obj=new T.Mesh(new T.BoxGeometry(w,h,d),material);
+    obj.position.set(x,y,z);api.add(obj);return obj;
+  }
+  const wood=api.texMat(0x8b542c,'wood'),linen=api.texMat(0xffedc5,'cloth');
+  const pedals=[0x234aba,0x71349e,0xc42734].map((color,i)=>{
+    const x=(i-1)*4,z=14,top=i===1?2.15:1.05;
+    const dye=api.texMat(color,'cloth');
+    api.box({x,z,w:3,h:top,d:2.8,color,tex:'cloth',house:false});
+    for(const sign of [-1,1]){
+      part(x+sign*1.31,top+.03,z,.18,.085,2.8,wood);
+      part(x+sign*1.18,1.65,z-1.55,.16,3.3,.17,wood);
+    }
+    part(x,3.3,z-1.55,2.7,.18,.2,wood);
+    for(let j=-3;j<=3;j++)part(x+j*.31,1.7,z-1.55,.035,3.1,.04,linen);
+    const panel=part(x,3.15,z-1.47,2.2,2.8,.07,dye);
+    panel.scale.y=.04;
+    const shuttle=part(x,3.05,z-1.39,2.35,.13,.13,api.mat(0xffcc58));
+    return {x,z,top,panel,shuttle,t:0};
+  });
+  TAB.loom={pedals,target(){
+    const a=pedals.find(p=>!p.done);return [a.x,a.top+1,a.z];
+  },tick(dt){
+    if(!api.taskDone('gifts'))return;
+    for(const a of pedals){
+      if(!a.done&&api.activePlayers().some(p=>p.onGround&&Math.abs(p.pos.y-a.top)<.25&&
+        Math.abs(p.pos.x-a.x)<1.48&&Math.abs(p.pos.z-a.z)<1.38)){
+        a.done=true;api.task('weave');api.sfx('build');
+        api.puff(a.x,a.top+.25,a.z,0xffe499,9);
+        if(api.taskDone('weave')){
+          TAB.rings.forEach(m=>m.visible=true);
+          api.checkpoint({x:0,z:9,label:'Courtyard entrance'});
+          api.narrate('Skilled hands made the veil of blue, purple and scarlet yarn and fine linen, with cherubim. It divided the Holy Place from the Most Holy Place.','Exodus 36:35 and 26:33');
+        }
+      }
+      if(a.done&&a.t<1){
+        a.t=Math.min(1,a.t+dt*1.5);
+        a.panel.scale.y=.04+.96*a.t;a.panel.position.y=3.15-1.34*a.t;
+        a.shuttle.position.y=3.05-2.68*a.t;
+      }
+    }
+  }};
+}

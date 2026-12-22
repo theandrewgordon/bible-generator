@@ -135,7 +135,7 @@ const LEVEL = {
       const lamp = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), new T.MeshLambertMaterial({ color: 0x57534e, emissive: 0x000000 })); lamp.position.set(x, api.terrain(x, z) + 2.3, z); api.add(lamp);
       const light = new T.PointLight(0xffc56b, 0, 10, 2); light.position.copy(lamp.position); api.add(light);
       const L = { x, z, lamp, light, lit: false };
-      L.inter = api.interact({
+      if(!DEN.live||z>0)L.inter = api.interact({
         x, z, r: 2.2, label: 'Light the lantern',
         can: () => (api.taskDone('window') ? true : 'A lantern for the night.'),
         use(p) {
@@ -158,7 +158,7 @@ const LEVEL = {
     king.callable = () => (api.taskDone('lamps') ? true : 'King Darius is lying awake, fasting. Not yet.');
     DEN.king = king;
     // ropes by the palace door
-    [[px - 4, pz + 5.2], [px - 2.6, pz + 6]].forEach(([x, z]) => {
+    if(!DEN.live)[[px - 4, pz + 5.2], [px - 2.6, pz + 6]].forEach(([x, z]) => {
       const m = new T.Mesh(new T.TorusGeometry(0.32, 0.1, 8, 16), api.mat(0xc8a46a)); m.rotation.x = Math.PI / 2;
       const it = api.carryable({ x, z, mesh: m, name: 'rope', to: 'the mouth of the den',
         deliverTo: { x: DEN.MOUTH[0], z: DEN.MOUTH[1] + 0.6, r: 2.2 },
@@ -211,22 +211,36 @@ const LEVEL = {
     api.leaves([[0, 25], [2, 19], [-5, 12], [-10, 4], [-4, -7], [3, -11], [-8, 20], [6, 12], [-16, 6], [12, -6], [-6, -16], [px + 5.8, pz - 7, 3.3]]);
     // (no challenge corner: the night at the den is the heart of the level)
     LEVEL._dress(api);
+    if(DEN.live)danielNight(api);
   },
 
   _arrested(api) {
     api.story([
       { art: '🙏', text: 'Now when Daniel knew that the writing was signed, he went into his house; and his windows being open in his chamber toward Jerusalem, he kneeled upon his knees three times a day, and prayed, and gave thanks before his God, as he did aforetime.', ref: 'Daniel 6:10' },
       { art: '🦁', text: 'Then the king commanded, and they brought Daniel, and cast him into the den of lions. Now the king spake and said unto Daniel, Thy God whom thou servest continually, he will deliver thee.', ref: 'Daniel 6:16' }
-    ], () => { api.toast('🏮 A long, dark night. Light the lanterns on the way to the den, ready for the morning.', 4000); DEN.daniel.visible = false; DEN.inDen.visible = true; DEN.angel.intensity = 1.2; });
+    ], () => {
+      if(DEN.cast){DEN.cast.end();DEN.cast=null;}
+      if(DEN.live){
+        api.narrate('A stone sealed the den. Darius went without food and could not sleep.','Daniel 6:17–18');
+      }else api.toast('🏮 A long, dark night. Light the lanterns on the way to the den, ready for the morning.',4000);
+      DEN.daniel.visible=false;DEN.inDen.visible=true;DEN.angel.intensity=1.2;
+    });
   },
 
   _dawn(api) {
+    if(DEN.live)for(const L of DEN.lamps.slice(3)){
+      L.lit=true;L.light.intensity=1.2;L.lamp.material.emissive.setHex(0xffb347);
+    }
     api.story([
       { art: '🌅', text: 'Then the king arose very early in the morning, and went in haste unto the den of lions.', ref: 'Daniel 6:19' }
     ], () => api.toast('👑 The king is at the palace door. Call him and lead him along the lanterns to the den!', 4000));
   },
 
   _opened(api) {
+    if(DEN.live){
+      api.story([{title:'Darius calls down',text:'Daniel, servant of the living God! Has your God, whom you serve continually, been able to rescue you from the lions?',retelling:'Daniel 6:20'}],()=>{DEN.pending=true;});
+      return;
+    }
     DEN.slab.show(false); DEN.seal.visible = false; DEN.opened = true;
     api.sfx('door'); api.puff(DEN.C[0], 0.8, DEN.C[1] + 5.8, 0x9ca3af, 12);
     api.story([
@@ -345,6 +359,7 @@ const LEVEL = {
           return { text: 'The king cannot sleep. Light the lanterns along the street, ready for the morning.', at: l ? [l.x, 3, l.z] : undefined };
         }
         if (!api.taskDone('king')) return { text: 'Morning! The king is hurrying out. Walk with him to the den.', at: [DEN.king.pos.x, 2.5, DEN.king.pos.z] };
+        if(DEN.live)return {text:'The king called to Daniel in anguish. How would Daniel answer?'};
         if (!api.taskDone('rope')) { const r = DEN.ropes.find((it) => !it.delivered && !it.holder); return { text: 'The ropes are by the palace door. Carry them to the den.', at: r ? [r.x, r.y + 1, r.z] : undefined }; }
         return { text: 'Daniel is safe! His God kept him all night.' };
       }
@@ -360,6 +375,13 @@ const LEVEL = {
   },
 
   update(api, dt) {
+    if(DEN.pending&&api.enterSection({minX:4.6,maxX:11.4,minZ:-25.3,maxZ:-18.7},[8,-2.9,-24],'Among the lions')){
+      DEN.pending=false;DEN.inside=true;DEN.inDen.visible=false;LEVEL.sceneActionsOnly=true;
+      DEN.cast=api.storyCast(['Daniel','Helper 1','Helper 2','Helper 3'].map((name,i)=>({
+        name,robe:[0x22478a,0x846d42,0x326666,0x994040][i],scarf:0xf3deaf,age:i?'adult':'elder',beard:i===0
+      })));
+      api.toast('Only Daniel was in the den. Extra helpers are for our game. Go to the stone and answer!',4500);
+    }
     // the lions lie quietly, breathing; now and then one yawns (God has shut their mouths: no harm)
     DEN.lions.forEach((l) => {
       l.t += dt;
@@ -383,10 +405,11 @@ const LEVEL = {
     if (!ps.length) return null;
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, 2, held.deliverTo.z];
+    if(DEN.live&&api.taskDone('king'))return DEN.lifted?null:[8,-1,-19];
     if (!api.taskDone('window')) return [DEN.HOUSE[0], 2, DEN.HOUSE[1] - 3.6];
     const c = ps[0].pos;
     if (!api.taskDone('lamps')) {
-      const l = DEN.lamps.filter((x) => !x.lit).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0];
+      const l = DEN.lamps.filter((x) => !x.lit&&(!DEN.live||x.z>0)).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0];
       return l ? [l.x, 3, l.z] : null;
     }
     const k = DEN.king;
@@ -404,6 +427,7 @@ const LEVEL = {
       if (t > 0.5 && !DEN.done) {
         DEN.done = true;
         api.story([
+          ...(DEN.live?[{title:'The king’s judgment',text:'Darius ordered the accusers, their wives and their children thrown into the den. The lions killed them. The king then ordered his people to honor Daniel’s God.',retelling:'Daniel 6:24–26'}]:[]),
           { art: '✨', text: 'He delivereth and rescueth, and he worketh signs and wonders in heaven and in earth, who hath delivered Daniel from the power of the lions.', ref: 'Daniel 6:27' },
           ...(api.shownRef('Psalm 56:3') ? [] : [{ art: '🙏', title: 'Keep praying', text: 'What time I am afraid, I will trust in thee.', ref: 'Psalm 56:3' }])
         ], () => { DEN.endT = api.time; });
@@ -412,3 +436,31 @@ const LEVEL = {
     }
   }
 };
+
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  DEN.live=true;
+  LEVEL.onPlay=api=>{DEN.cast=api.storyCast([{name:'Daniel',robe:0x22478a,scarf:0xf3deaf,beard:true,age:'elder'}],{allowSwap:true});};
+  Object.assign(LEVEL.tasks[1],{total:3,label:'Light the road to the palace'});
+  Object.assign(LEVEL.tasks[3],{total:1,label:'Answer Darius from the den'});
+  LEVEL.bibleConnection.text='Daniel kept praying. God sent his angel and shut the lions’ mouths. The road, lanterns and extra helpers are imagined for our game.';
+  LEVEL.playHint=()=>DEN.inside?'Use Action near the stone to answer Darius.':DEN.pending?'Set down anything you’re carrying to enter the den.':'';
+  Object.assign(LEVEL.finale,{message:'Join Daniel on the west side of the den.',beacon:[-4,2,-23],inZone:p=>Math.hypot(p.pos.x+4,p.pos.z+23)<5});
+}
+
+function danielNight(api){
+  for(const [x,z,h] of [[0,16,1],[-2.6,14,1.8],[-7,9,1.1],[-9,7,1.6]]){
+    api.rockBox({x,z,y:0,w:2.6,d:2.6,h,color:0x937454});
+    api.leaves([[x,z,h]]);
+  }
+  api.camZone({minX:4,maxX:12,minZ:-26,maxZ:-18,height:11,back:8,yaw:.15,pull:.64,focus:[8,-2,-21]});
+  api.interact({x:8,z:-19,y:-3,r:2,priority:36,sceneAction:true,label:'Answer Darius',
+    available:()=>DEN.inside,use(){
+      if(!api.enterSection(null,[8,.1,-11],'Daniel rescued'))return;
+      this.remove();DEN.cast.end();DEN.cast=null;DEN.inside=false;LEVEL.sceneActionsOnly=false;
+      DEN.slab.show(false);DEN.seal.visible=false;DEN.opened=true;DEN.inDen.visible=true;
+      api.story([{title:'Daniel answered',text:'My God hath sent his angel, and hath shut the lions’ mouths, that they have not hurt me: forasmuch as before him innocency was found in me; and also before thee, O king, have I done no hurt.',ref:'Daniel 6:22'}],()=>{
+        api.task('rope');LEVEL._lift(api);
+      });
+    }});
+}

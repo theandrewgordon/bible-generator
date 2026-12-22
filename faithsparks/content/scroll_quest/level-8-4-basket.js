@@ -144,10 +144,29 @@ const LEVEL = {
       if (name === 'rope') m.rotation.x = Math.PI / 2;
       const it = api.carryable({ x, z, mesh: m, name, to: 'the window on the wall',
         deliverTo: { x: W.WINDOW[0], z: W.WINDOW[1], r: 1.8, y: TOP },
-        onDeliver(p) { api.task('basket'); api.servant(p, 4); if (api.taskDone('basket')) { W.lowerZone.show(true); api.toast('🪢 Everyone on the wall: hold the rope together!', 2600); } } });
-      it.blocked = () => (api.taskDone('lead') ? true : 'Not needed yet.');
+        onDeliver(p) { api.task('basket');
+          if(W.live&&api.taskCount('basket')===1){
+            W.planks.forEach(b=>b.show(true));api.toast('The timber shortcut is open. Jump up from the store!',3300);
+          } api.servant(p, 4); if (api.taskDone('basket')) { W.lowerZone.show(true); api.toast('🪢 Everyone on the wall: hold the rope together!', 2600); } } });
+      it.blocked = () => (api.taskDone('lead') && !W.help ? true : 'Not needed yet.');
       W.items.push(it);
     });
+    if(W.live){
+      api.interact({x:6,z:-10,r:3,priority:36,label:'Welcome Brother Saul',
+        available:()=>!!W.help,
+        use(){
+          this.remove();
+          api.story([{title:'Brother Saul',text:'Ananias laid his hands on Saul. Jesus had sent him so Saul could see again and be filled with the Holy Spirit. Saul regained his sight and was baptized.',retelling:'Acts 9:17–18'},
+            {title:'The watched gates',text:'Saul preached that Jesus is the Son of God. Many days later his enemies watched the gates day and night to kill him. The disciples planned an escape.',retelling:'Acts 9:20–25'}],
+            ()=>{
+              const resume=W.help;W.help=null;W.cast.end();W.ananias.visible=true;
+              resume();api.refreshHUD();
+            });
+        }});
+      // A second route from the store to the window. The stairs remain usable.
+      W.planks=[[-5,-16.6,1],[-7.5,-17,2.1],[-10.2,-15.6,3.25],[-12,-18,4.15]].map(([x,z,h])=>
+        api.box({x,z,w:2.45,d:2.25,y:h-.3,h:.3,color:0xae7643,tex:'wood',hidden:true,house:false}));
+    }
     W.lowerZone = api.zone({ x: W.WINDOW[0], z: W.WINDOW[1] + 0.2, y: TOP, r: 2.2, time: 3, color: 0xfde68a, hidden: true,
       onDone(helpers) {
         api.task('lower'); helpers.forEach((p) => api.servant(p, 4, 'for lowering Saul safely!'));
@@ -195,6 +214,7 @@ const LEVEL = {
   playHint(){
     const W=WALLBASKET;
     if(!W.live||!W.cast)return '';
+    if(W.help)return 'Action by Saul · Welcome him as Brother Saul.';
     if(W.saul.state==='idle')return 'Action by Saul to lead him.';
     if(W.saul.state==='follow')return 'Lead Saul through the open gate.';
     return W.lowerZone.visible?'Stand by the window together.':'Carry the rope and basket up the stairs.';
@@ -216,6 +236,14 @@ const LEVEL = {
       W.saul.state = 'parked';
       W.saul.pos.set(W.WALLX, W.TOP, W.WINDOW[1] + 1.6); W.saul.mesh.position.copy(W.saul.pos);
     };
+    if(W.live){
+      W.help=resume;
+      W.cast.end();
+      W.ananias.visible=false;
+      W.cast=api.storyCast([{name:'Ananias',robe:0x1e3a8a,scarf:0xf5f5f4,look:{beard:true}}],{allowSwap:true});
+      api.narrate('Ananias had heard how Saul hurt believers. The Lord sent him to Saul anyway.','Acts 9:10–17');
+      api.refreshHUD();return;
+    }
     if(api.storyPart("sight",resume))return;
     api.story([
       { art: '👁️', title: 'God sent Ananias, and Saul could see', text: 'And immediately there fell from his eyes as it had been scales: and he received sight forthwith, and arose, and was baptized.', ref: 'Acts 9:18' },
@@ -249,6 +277,7 @@ const LEVEL = {
     const ps = api.activePlayers();
     if (!ps.length) return null;
     const W = WALLBASKET;
+    if(W.help)return [6,1.5,-10];
     const held = ps.map((p) => p.holding).find((h) => h && h.deliverTo);
     if (held) return [held.deliverTo.x, W.TOP + 1, held.deliverTo.z];
     if (!api.taskDone('lead')) return W.saul.state === 'follow' ? [W.STRAIGHT[0], 1.5, W.STRAIGHT[1]] : [W.saul.pos.x, 2, W.saul.pos.z];
@@ -269,7 +298,8 @@ const LEVEL = {
           { art: '✝️', title: 'Paul', text: 'Saul became known as Paul. He told people about Jesus all over the world and wrote many books of the New Testament.' },
           { art: '💛', text: 'This is a faithful saying, and worthy of all acceptation, that Christ Jesus came into the world to save sinners; of whom I am chief.', ref: '1 Timothy 1:15' }
         ], () => { WALLBASKET.endT = api.time; });
-        if(!api.storyPart('jerusalem',closing))closing();
+        if(WALLBASKET.live)api.story([{title:'Barnabas spoke up',text:'In Jerusalem the disciples feared Saul. Barnabas brought him to the apostles and told them how he had met the Lord and preached boldly. Later the believers sent him to Tarsus.',retelling:'Acts 9:26–30'}],closing);
+        else if(!api.storyPart('jerusalem',closing))closing();
       }
       return WALLBASKET.endT !== undefined && api.time - WALLBASKET.endT > 2;
     }

@@ -580,3 +580,63 @@ function roofRopeRail(api,handle,w,d) {
   for(const y of [-.08,.15]){const line=new T.Mesh(new T.CylinderGeometry(.025,.025,length,8),rope);line.position.y=y;if(alongX)line.rotation.z=Math.PI/2;else line.rotation.x=Math.PI/2;g.add(line);}
   api.scenery(g);handle.mesh.add(g);
 }
+
+// Mark 2:4–12. Opening the roof gives access to the ropes. Jesus heals the man.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.tasks.push({id:'walk',icon:'🛏️',label:'Lower the mat and walk out',total:1,lockedUntil:'roof'});
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='roof')return false;
+    ROOF.ready=done;
+    api.interact({x:0,y:ROOF.TOP,z:-30,r:2.8,vRange:1,priority:32,label:'Lower your friend to Jesus',
+      available:()=>ROOF.lowerT===undefined,
+      can:()=>api.canEnterSection()||'Put down what you’re holding first.',
+      use(p){
+        this.remove();ROOF.lead=p;ROOF.lowerT=api.time;api.music(false);api.sfx('drop');
+        LEVEL.sceneActionsOnly=true;
+      }});
+    api.toast('Stand by the opening. Use Action to lower the bed.',3800);
+    return true;
+  };
+  const update=LEVEL.update,objective=LEVEL.objective;
+  LEVEL.objective=api=>ROOF.ready?(ROOF.walking?[0,1,-10]:[0,5,-30]):objective(api);
+  LEVEL.playHint=()=>ROOF.walking?'Carry the bed through the crowd toward the market.':ROOF.ready&&ROOF.lowerT===undefined?'Use Action at the opening to lower your friend.':'';
+  LEVEL.update=(api,dt)=>{
+    update(api,dt);
+    const r=ROOF;
+    if(!r.ready||r.lowerT===undefined||api.time-r.lowerT<3)return;
+    if(!r.heard){
+      r.heard=true;
+      api.story([{title:'Your sins are forgiven',text:'Seeing their faith, Jesus forgave the man’s sins. The scribes wondered how anyone but God could forgive sins.',retelling:'Mark 2:5–7'},
+        {title:'Get up!',text:'To show that the Son of Man has authority on earth to forgive sins, Jesus told the man to get up, take his bed and go home. At once he got up!',retelling:'Mark 2:8–12'}],()=>{r.stood=true;});
+      return;
+    }
+    if(!r.stood)return;
+    if(!r.walking){
+      if(!api.enterSection(null,[0,.1,-24],'Outside the crowded house'))return;
+      const T=api.THREE,man=api.storyPerson(0xf1e6cf,0xffffff,1,{beard:true,register:false});
+      const bed=new T.Mesh(new T.CylinderGeometry(.17,.17,1.24,14),api.texMat(0xcc994d,'weave'));
+      bed.rotation.z=Math.PI/2;bed.position.set(0,1,.42);man.add(bed);
+      r.walking=api.storyCast([{name:'Healed man',model:man},...[1,2,3].map(i=>({name:'Friend '+i,robe:[0,0x326963,0x705790,0x9a4e34][i],scarf:0xe4c291}))],{
+        assign(i,party){
+          if(!party.includes(r.lead))r.lead=party[0];
+          return i?party.filter(q=>q!==r.lead)[i-1]:r.lead;
+        },pose:i=>i?{cheer:true}:{grip:[[-.32,.95,.38],[.32,.95,.38]],expression:'wonder'}
+      });
+      r.crowd.forEach(c=>{c.blocker.show(false);c.m.position.x=c.x+(c.x<0?-2.6:2.6);});
+      for(const view of [r.houseView,r.stairView])if(view)view.pull=0;
+      api.music(true);api.refreshHUD();
+    }
+    if(r.lead&&r.lead.pos.z>=-11&&!r.lead.bubble){
+      r.walking.end();r.walking=null;LEVEL.sceneActionsOnly=false;
+      r.ready();r.ready=null;api.task('walk');
+    }
+  };
+  Object.assign(LEVEL.finale,{message:'Jump onto a page in the street.',beacon:[0,2,-5],inZone:p=>Math.hypot(p.pos.x,p.pos.z+5)<5,
+    onUpdate(api,t){
+      if(!ROOF.told&&t>.5){
+        ROOF.told=true;
+        api.story([{title:'The crowd makes way',text:'And immediately he arose, took up the bed, and went forth before them all; insomuch that they were all amazed, and glorified God, saying, We never saw it on this fashion.',ref:'Mark 2:12'}],()=>{ROOF.endT=api.time;});
+      }
+      return ROOF.endT!==undefined&&api.time-ROOF.endT>.7;
+    }});
+}

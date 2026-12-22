@@ -48,10 +48,21 @@ function loafGather(api) {
   if (LOAF.gatherOpen) return;
   LOAF.gatherOpen = true;
   LOAF.crumbs.forEach((c) => { c.g.visible = true; });
-  if(window.SQJourney)LOAF.returnTime=0;
+  if(window.SQJourney){
+    LOAF.returnTime=0;
+    // Optional team route. Each hoop banks one row of three baskets.
+    const T=api.THREE;
+    LOAF.hoops=[[-5,7],[2,-3],[-3,-14],[1,-26]].map(([x,z])=>{
+      const ring=new T.Mesh(new T.TorusGeometry(1.36,.105,6,26),api.mat(0xffbe23));
+      ring.position.set(x,api.terrain(x,z)+2.1,z);
+      api.add(ring);
+      return {x,z,ring};
+    });
+    LOAF.leaps=0;
+  }
   api.story([
     { art: '🍞', title: 'Nothing wasted', text: 'When they were filled, he said unto his disciples, Gather up the fragments that remain, that nothing be lost.', ref: 'John 6:12' }
-  ], () => api.toast(window.SQJourney?'The disciples are gathering the leftovers. Meet them on the hill.':'⛰️ Gather the leftovers on your way back up the hill to Jesus.', 3500));
+  ], () => api.toast(window.SQJourney?'Jump through gold hoops to gather faster! Or meet the disciples on the hill.':'⛰️ Gather the leftovers on your way back up the hill to Jesus.', 3500));
 }
 
 const LEVEL = {
@@ -314,7 +325,7 @@ const LEVEL = {
   playHint(){
     if(!LOAF.cast)return '';
     if(!LOAF.thanked)return 'As disciples, bring the boy and seat the families.';
-    return LOAF.gatherOpen?'Return uphill with the leftovers.':'Take a basket downhill · Look for groups without bread.';
+    return LOAF.gatherOpen?LOAF.hoops ? `Uphill · Jump through gold hoops for a team bonus ${LOAF.leaps}/4` : 'Return uphill with the leftovers.':'Take a basket downhill · Look for groups without bread.';
   },
   update(api, dt) {
     for(const basket of LOAF.baskets)if(basket.refillAt!==undefined){
@@ -365,13 +376,26 @@ const LEVEL = {
     if(window.SQJourney){
       // A continuous return. The helpers gather behind the lead and catch missed rows.
       const team=api.activePlayers();
+      LOAF.hoops?.forEach(({ring,x,z},i)=>{
+        if(!ring.visible)return;
+        ring.position.y=api.terrain(x,z)+2.1+.11*Math.sin(4*api.time+i);
+        const jumper=team.find(p=>!p.onGround&&p.pos.y>api.terrain(x,z)+.72&&Math.hypot(p.pos.x-x,p.pos.z-z)<1.5);
+        if(!jumper)return;
+        ring.visible=false;
+        LOAF.leaps++;
+        api.puff(x,ring.position.y,z,0xffce49,15);
+        api.servant(jumper,4,'for the basket relay!');
+        api.sfx('coin');
+        for(const c of LOAF.crumbs.slice(3*i,3*i+3))c.relay=jumper;
+        if(LOAF.leaps===4)api.toast('Team relay complete! All four hoops!',2300);
+      });
       if(team.some(p=>Math.hypot(p.pos.x-LOAF.HILL[0],p.pos.z-LOAF.HILL[1])<8))LOAF.returnTime+=dt;
     }
     LOAF.crumbs.forEach((c, i) => {
       if (c.got) return;
       c.g.rotation.y += dt * 2;
       c.g.position.y = api.terrain(c.x, c.z) + 0.3 + Math.sin(api.time * 3 + i) * 0.08;
-      const p=api.near(c.x,c.z,window.SQJourney?5:1.3)[0]||
+      const p=c.relay||api.near(c.x,c.z,window.SQJourney?5:1.3)[0]||
         (window.SQJourney&&LOAF.returnTime>=(i+1)*.25?api.activePlayers()[0]:null);
       if (!p) return;
       c.got = true; c.g.visible = false;
@@ -382,6 +406,7 @@ const LEVEL = {
         basket.position.set(x,api.terrain(x,z)+.23,z);
         const loaf=new api.THREE.Mesh(new api.THREE.SphereGeometry(.29,10,7),api.mat(0xf3be6e));loaf.position.y=.21;basket.add(loaf);api.add(basket);
         if(n===12){
+          LOAF.hoops?.forEach(h=>h.ring.visible=false);
           LOAF.cast?.end();LOAF.cast=null;api.refreshHUD();
           api.toast('Every family ate. Twelve baskets left over!',3500);
         }

@@ -54,6 +54,11 @@ const LEVEL = {
     for(let i=0;i<5;i++){const m=api.crowdPerson(i+80,0x8e6749,0xdfcda9);m.position.set(11+i%2*3,0,36-i*9);api.add(m);}
     const route=[[0,34,1],[-3,30,2],[-4,26,3],[0,22,4],[4,18,5],[5,14,6],[2,10,7],[0,6,8],[0,2,9],
       [0,-2,8],[3,-6,7],[5,-10,6],[3,-14,5],[0,-18,4],[-3,-22,3],[0,-26,2],[0,-30,1]];
+    if(window.SQJourney&&!LEVEL.excursion){
+      // Mirror the whole descent on replay, keeping jump distances identical.
+      if(SQ.loadProgress().levels?.['1-5']?.done)route.slice(9).forEach(p=>p[0]*=-1);
+      BABEL.roads=babelRoads(api,route);
+    }
     BABEL.bridgeT=0;BABEL.lastBridgeT=null;BABEL.hint='';
     BABEL.steps=route.map(([x,z,top],i)=>api.box({x,z,w:4.6,d:4.6,h:.3,y:top-.3,hidden:i===7,color:i<9?0xc69a62:0xd4b889,tex:i<9?'wood':'stone',house:false}));
     BABEL.bridge=BABEL.steps[7];
@@ -65,7 +70,10 @@ const LEVEL = {
       const edge=new T.Mesh(new T.BoxGeometry(4.5,.045,.16),api.mat(0xf0d7a3));edge.position.set(x,top+.025,z+2.15);api.add(edge);
     });
     [[-4,26,3],[5,14,6],[0,2,9]].forEach(([x,z,y])=>{
-      const ring=api.zone({x,z,y,vRange:.65,r:1.4,time:.65,color:0xd8e8bb,onDone(){api.task('route');}});BABEL.landings.push(ring);
+      const ring=api.zone({x,z,y,vRange:.65,r:1.4,time:BABEL.roads ? .12 : .65,color:0xd8e8bb,onDone(){
+        api.task('route');
+        if(BABEL.roads&&api.taskCount('route')===2)api.narrate('The LORD came down to see the city and tower the people were building.','Genesis 11:5');
+      }});BABEL.landings.push(ring);
     });
     // Separate stations: two teammates hold them, or a solo Builder latches each.
     [[3.4,14.8],[6.8,13.2]].forEach(([x,z])=>{
@@ -114,6 +122,7 @@ const LEVEL = {
   },
   update(api,dt){
     if(BABEL.entry&&!BABEL.entry.done&&api.activePlayers().some(p=>p.pos.z<46)){
+      if(BABEL.roads)api.narrate('They planned a tower reaching to the heavens. They wanted a great name and feared being scattered.','Genesis 11:4');
       BABEL.entry.done=true;api.checkpoint({x:0,z:44,label:'Unfinished city'});api.toast('Climb the three marked scaffold landings.',2600);
     }
     const ps=api.activePlayers();
@@ -123,19 +132,21 @@ const LEVEL = {
       BABEL.cable.scale.y=length;BABEL.cable.position.y=9.9-length/2;
     }else if(!BABEL.quiet){
       BABEL.quiet=true;
-      BABEL.markers.forEach(marker=>marker.visible=true);
-      api.toast('The crane is still. Follow the gold diamonds down the outside stairs.',4200);
+      BABEL.markers.forEach((marker,i)=>marker.visible=!BABEL.roads||![1,5].includes(i));
+      if(BABEL.roads)BABEL.roads.start();
+      else api.toast('The crane is still. Follow the gold diamonds down the outside stairs.',4200);
     }
     babelMechanism(api,dt,ps);
     babelUpdateLifts(api,ps);
     babelGuide(api,ps);
-    if(api.taskDone('route')&&!BABEL.atGate&&api.near(0,-36,4).length){BABEL.atGate=true;api.task('outside');}
+    if(BABEL.roads)BABEL.roads.update(ps,dt);
+    if(api.taskDone('route')&&(!BABEL.roads||BABEL.roads.count===2)&&!BABEL.atGate&&api.near(0,-36,4).length){BABEL.atGate=true;api.task('outside');}
   },
   objective(api){
     const b=BABEL,ps=api.activePlayers(),p=ps[0];
     if(b.entry&&!b.entry.done&&p)return b.entry.route.find(r=>p.pos.z>r[2]+1)||[0,1,44];
     const i=b.landings.findIndex(z=>!z.done);
-    if(i<0)return [0,1,-36];
+    if(i<0)return b.roads?.target(ps)||[0,1,-36];
     // Show a return route after a fall without diverting a group still climbing.
     if(p&&ps.every(q=>q.onGround&&q.pos.y<.7)){
       const dock=babelReturnDock(p);
@@ -168,7 +179,8 @@ function babelLifts(api){
   function bar(group,x,y,z,w,h,d,mat){
     const b=new T.Mesh(box,mat);b.scale.set(w,h,d);b.position.set(x,y,z);group.add(b);return b;
   }
-  BABEL.lifts=BABEL.landings.map((zone,i)=>{
+  const docks=BABEL.landings.concat(BABEL.roads?.docks||[]);
+  BABEL.lifts=docks.map((zone,i)=>{
     const side=i===2?-1:1,x=zone.x+side*3.54,z=zone.z,top=zone.y;
     const m=api.mover({w:2.5,h:.28,d:2.6,speed:3.4,wait:1.2,path:[[x,-.1,z],[x,top-.28,z]]});
     const car=m.mesh;
@@ -298,6 +310,7 @@ function babelGuide(api,ps){
     text=ps.some(p=>p.onGround&&Math.abs(p.pos.y-zone.y)<.65&&Math.hypot(p.pos.x-zone.x,p.pos.z-zone.z)<zone.r)?
       'Stay in the ring · '+10*Math.floor(zone.progress*10)+'%':'Follow the arrows to landing '+(waiting+1);
   }else if(waiting===-1&&!b.atGate)text='Follow the steps down';
+  if(waiting===-1&&b.roads&&!b.atGate)text=b.roads.hint(ps);
   if(text!==b.hint){b.hint=text;api.refreshHUD();}
 }
 
@@ -333,6 +346,7 @@ function babelScaffoldArt(api,route){
         for(const dz of [-1.98,0,1.98])beam(deck,side*2.14,.205,dz,.15,.05,.15,gold);
       }
     }
+    if(BABEL.roads&&[9,13].includes(i))return;
     const [nx,nz]=route[i+1]||[0,-36],yaw=Math.atan2(nx-x,nz-z);
     const arrow=new T.Group();
     arrow.position.set(bridge?0:x,bridge ? .18 : y+.03,bridge ? -1.55 : z-1.55);
@@ -363,4 +377,118 @@ function babelScaffoldArt(api,route){
     s.pin.visible=false;
   }
   api.scenery(g);
+}
+
+// People cannot understand each other anymore. The symbols are a game
+// aid, not a suggestion that Genesis records these particular journeys.
+if(window.SQJourney&&!LEVEL.excursion){
+  LEVEL.liveOpening=true;
+  LEVEL.startMessage='Shinar · One language, one city. Jump along the drying bricks.';
+  LEVEL.introStory=[{title:'One language',text:'People settled in Shinar and baked bricks for a city and tower.',ref:'Genesis 11:1–4'}];
+  LEVEL.tasks[1].label='Match two family signs and leave the city';
+  LEVEL.onPlay=api=>api.narrate('Everyone spoke the same language. On the plain of Shinar they baked bricks and used bitumen for mortar.','Genesis 11:1–3');
+}
+function babelRoads(api,route){
+  const T=api.THREE,group=new T.Group(),road={count:0,docks:[],active:false};
+  const paint=[0x166677,0x953947],cream=0xffe7a0;
+  const cube=new T.BoxGeometry(1,1,1);
+  const box=(x,y,z,w,h,d,c)=>{
+    const m=new T.Mesh(cube,api.mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);group.add(m);return m;
+  };
+  function sign(x,y,z,kind,flat){
+    const badge=new T.Group();
+    const panel=new T.Mesh(new T.BoxGeometry(2.08,2.08,.1),api.mat(paint[kind]));badge.add(panel);
+    const mark=new T.Mesh(kind?new T.RingGeometry(.48,.76,20):new T.BoxGeometry(1,1,.08),api.mat(cream));
+    mark.rotation.z=Math.PI/4;mark.position.z=.08;badge.add(mark);
+    badge.position.set(x,y,z);if(flat)badge.rotation.x=-Math.PI/2;
+    return badge;
+  }
+  const turns=[10,14].map((i,k)=>{
+    const [x,z,y]=route[i];
+    const dock={x:0,z:z+4,y:y+1,done:false};road.docks.push(dock);
+    // A missed turn is a recoverable landing. Both signs are real platforms.
+    api.box({x:-x,z,w:4.6,d:4.6,y:y-.3,h:.3,color:0xd4b889,tex:'stone',house:false});
+    for(const dx of [-1.9,1.9])box(-x+dx,y/2,z,.25,y,.25,0x704323);
+    const flags=[sign(x,y+.095,z,k,true),sign(-x,y+.095,z,1-k,true),sign(-1.45,y+3.95,z+4,k,false)];
+    const traveler=api.storyPerson(paint[k],cream,.95,{register:false});
+    traveler.position.set(-1.45,y+1,z+4);api.add(traveler);
+    flags.forEach(m=>{m.visible=false;api.add(m);});traveler.visible=false;
+    const path=[[-1.45,y+1,z+4],...route.slice(i).map(([px,pz,py])=>[px+(k?1:-1),py,pz])];
+    path.push([k?2:-2,0,-33]);
+    return {x,z,y,flags,traveler,dock,path};
+  });
+  api.scenery(group);
+  const families=[];
+  for(const side of [-1,1])for(let i=0;i<3;i++){
+    const person=api.storyPerson(paint[side<0?0:1],i===1?0xcc9952:cream,i===1 ? .72 : 1,{register:false,beard:i===0});
+    person.visible=false;api.add(person);families.push({person,side,i});
+  }
+  const reveal=k=>{
+    const turn=turns[k];turn.dock.done=true;
+    turn.flags.forEach(m=>m.visible=true);turn.traveler.visible=true;
+    SQ.state.objectiveTimer=0;api.refreshHUD();
+  };
+  road.start=()=>{
+    road.active=true;reveal(0);
+    api.narrate('The LORD confused their language. They could no longer understand each other.','Genesis 11:6–7');
+  };
+  const down=ps=>ps.length&&ps.every(p=>p.pos.y<.7&&p.onGround);
+  road.target=ps=>{
+    const t=turns[road.count];if(!t)return null;
+    if(down(ps))return [3.54,1,t.z+4];
+    return [0,t.y+2,t.z+4];
+  };
+  road.hint=ps=>{
+    const t=turns[road.count];
+    if(!t)return 'Follow the families down to the open road.';
+    const lift=BABEL.lifts[3+road.count];
+    if(ps.some(p=>babelRide(lift,p)))return 'At the top, step left onto the landing.';
+    if(down(ps))return 'Ride the teal lift beside the marked landing.';
+    return road.count?'Jump onto the red circle · 1/2':'Match the family sign · Jump onto the blue diamond.';
+  };
+  road.update=(ps,dt)=>{
+    if(!road.active)return;
+    // Each guide follows the actual turns, then joins a family leaving town.
+    for(const [i,turn] of turns.entries()){
+      if(turn.departed===undefined)continue;
+      turn.departed+=dt;
+      const step=turn.departed/.63,j=Math.floor(step),u=step-j,actor=turn.traveler;
+      const a=turn.path[j],b=turn.path[j+1];
+      if(b){
+        actor.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u+Math.sin(u*Math.PI)*.86,a[2]+(b[2]-a[2])*u);
+        actor.rotation.y=Math.atan2(b[0]-a[0],b[2]-a[2]);
+        api.posePerson(actor,{dt,stride:.81});
+      }else{
+        const side=i?1:-1,d=Math.min(1,(step-turn.path.length+1)/8);
+        actor.position.set(side*(2+11*d),0,-33-4*d);
+        actor.rotation.y=side*1.92;api.posePerson(actor,{dt,stride:d<1 ? .8 : 0});
+      }
+    }
+    const t=turns[road.count];
+    if(t){
+      api.posePerson(t.traveler,{dt,expression:'listen',turn:Math.sign(t.x)*.42});
+      const landed=ps.find(p=>p.onGround&&!p.carriedBy&&Math.abs(p.pos.y-t.y)<.23&&
+        Math.abs(p.pos.x-t.x)<2.31&&Math.abs(p.pos.z-t.z)<2.31);
+      if(!landed)return;
+      api.bell(road.count+1);api.puff(t.x,t.y+.3,t.z,cream,12);
+      t.flags.forEach(m=>m.visible=false);t.departed=0;
+      if(++road.count===1){
+        reveal(1);
+        api.narrate('The people stopped building the city.','Genesis 11:8');
+      }else{
+        road.depart=0;api.refreshHUD();
+        api.narrate('The LORD scattered them over the earth. The city was called Babel.','Genesis 11:8–9');
+      }
+    }
+    if(road.count===2){
+      road.depart+=dt;
+      for(const {person,side,i} of families){
+        const u=Math.min(1,Math.max(0,road.depart-i*.42)/5.4);
+        person.visible=true;
+        person.position.set(side*(2.6+11*u+.38*i),0,-32-i*.9-4*Math.sin(u*1.5));
+        person.rotation.y=side*1.95;api.posePerson(person,{dt,stride:u>0&&u<1 ? .78 : 0});
+      }
+    }
+  };
+  return road;
 }

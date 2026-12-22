@@ -73,7 +73,7 @@ const LEVEL={
     }
     for(const [x,z] of [[-5,51],[6,37],[0,23]]){arch(x,z,3.7);M.arches.push([x,z]);}
     for(const x of [-6,-2,2,6]){
-      M.camels.push(api.follower({kind:'camel',x,z:60,ride:true,seat:1.45,rideSpeed:1.42,mesh:api.animalMesh('camel'),
+      M.camels.push(api.follower({kind:'camel',x,z:60,waitForRider:true,call:false,ride:true,seat:1.45,rideSpeed:1.42,mesh:api.animalMesh('camel'),
         deliverTo:{x:0,z:17,r:6},parkAt:()=>[x<0?-10:10,0,15+Math.abs(x)*.6],onDeliver(){api.toast('The camels rest outside Jerusalem.',1800);}}));
     }
     for(const side of [-1,1]){
@@ -93,6 +93,18 @@ const LEVEL={
           leaf.scale.set(1.62,.23,.59);leaf.rotation.y=-a;
         }
       }
+    }
+    if(M.live){
+      // Optional shared slalom. The star, worship and dream never depend on speed.
+      M.bells=[[-9,45],[9,30],[0,19]].map(([x,z])=>{
+        const group=add(new T.Group(),x,api.terrain(x,z)+1.5,z);
+        const brass=add(new T.Mesh(new T.CylinderGeometry(.24,.54,.8,12),api.mat(gold)),0,0,0,group);
+        add(new T.Mesh(new T.SphereGeometry(.21,9,6),brass.material),0,-.4,0,group);
+        add(new T.Mesh(new T.TorusGeometry(.24,.065,6,10),brass.material),0,.5,0,group);
+        return group;
+      });
+      api.leaves([[-7,48],[-9,45],[-5,42],[3,39],[8,34],[9,30],[5,26],[2,21]]);
+      M.rung=0;
     }
     // The same crown marks the wrong road after the dream.
     for(const x of [-4.5,4.5]){
@@ -160,7 +172,22 @@ const LEVEL={
         use(p){if(M.stage===stage&&available()&&api.canEnterSection())go(p);}});
       M.spots.push(it);
     }
-    station(3,0,8,'Ask where the King was born',()=>{
+    if(M.live){
+      M.court=0;
+      station(3,0,8,'Ask where the King was born',()=>{
+        M.court=1;
+        api.narrate('Jerusalem was troubled. Herod called the chief priests and scribes to ask where the Christ would be born. Ask the teacher on the left.','Matthew 2:3–4');
+      },()=>M.court===0);
+      station(3,-3,6,'Hear the prophecy',()=>{
+        M.court=2;
+        api.narrate('Bethlehem in Judea! The prophet wrote that a ruler would come from there to shepherd Israel. Herod wants a private word on the right.','Matthew 2:5–7');
+        M.king.position.set(3.2,.18,3.6);
+      },()=>M.court===1);
+      station(3,3.2,3,'Listen to Herod in secret',()=>{
+        M.stage=4;api.task('court');api.checkpoint({x:0,z:3,label:'Jerusalem'});
+        api.narrate('Herod asked when the star appeared. He wanted them to report back so he too could worship. He was lying. The wise men saw the star again and rejoiced!','Matthew 2:7–10, 13');
+      },()=>M.court===2);
+    }else station(3,0,8,'Ask where the King was born',()=>{
       M.stage=4;api.task('court');api.checkpoint({x:0,z:10,label:'Jerusalem'});
       api.story([
         {art:'👑',title:'A troubled king',text:'Herod was troubled. He called the chief priests and scribes. Where would Christ be born?',retelling:'Matthew 2:3–4'},
@@ -187,7 +214,7 @@ const LEVEL={
     for(const n of [-1,0,1])box(10+n*.42,3.08,-40.38,.2,n?.47:.72,.12,gold);
     M.target=()=>{
       if(M.stage<3){const [x,z]=M.arches[M.stage];return [x,api.terrain(x,z),z];}
-      if(M.stage===3)return [0,0,8];
+      if(M.stage===3)return M.court===1?[-3,0,6]:M.court===2?[3.2,0,3]:[0,0,8];
       if(M.stage<7){const [x,z,y]=M.steps[M.stage-4];return [x,y,z];}
       if(M.stage===7)return [0,0,-25];
       if(M.stage===8){const c=M.chests.find((_,i)=>!M.given.has(i));return [c.x,.15,c.z];}
@@ -200,6 +227,19 @@ const LEVEL={
   update(api,dt){
     const M=MAGI,t=M.target(),s=M.stage;
     const priorHint=M.hint;
+    if(M.bells&&s<=3){
+      for(const bell of M.bells){
+        if(!bell.visible)continue;
+        const p=api.near(bell.position.x,bell.position.z,2)[0];
+        if(!p)continue;
+        bell.visible=false;M.rung++;api.sfx('coin');
+        api.puff(bell.position.x,1.6,bell.position.z,0xffdd71,7);
+        if(M.rung===3){
+          api.activePlayers().forEach(q=>api.servant(q,4));
+          api.toast('Caravan bells · All three! A bonus for everyone.',2500);
+        }else api.toast('Caravan bells · '+M.rung+'/3',1400);
+      }
+    }
     M.star.visible=s>=4&&s<=8;M.ring.visible=!!t;
     if(!t)return;
     const [x,y,z]=t;
@@ -216,7 +256,11 @@ const LEVEL={
       if(s===10){M.cast?.end();M.ring.visible=false;api.toast('Your travelers are back. Jump onto the Bible together!',3200);}
     }
     M.hint=M.stage<3?'Ride or walk through the glowing arch.':M.stage===3?'Meet Herod on foot.':M.stage<7?'Jump onto the glowing roof.':M.stage===7?'Go into the house under the star.':M.stage===8?'Open each treasure.':M.stage===9?'Avoid the purple banner. Take the left pass.':M.stage===10?'Climb the pass to the golden circle.':'';
+    if(M.live&&M.stage<3)M.hint='Ride through the arches. Three bells give a team bonus.';
+    if(M.live&&M.stage===3&&M.court)M.hint=M.court===1?'Ask the teacher on the left.':'Meet Herod behind the purple banner on the right.';
     if(priorHint!==M.hint)api.refreshHUD();
   },
   finale:{message:'Jump onto a Bible page at the end of the pass.',beacon:[7,2,-61],inZone:p=>Math.hypot(p.pos.x-7,p.pos.z+61)<5}
 };
+
+MAGI.live=!!window.SQJourney&&!LEVEL.excursion;

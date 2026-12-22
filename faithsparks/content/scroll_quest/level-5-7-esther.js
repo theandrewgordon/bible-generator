@@ -75,6 +75,9 @@ const LEVEL = {
 
   playHint(){
     const b=ESTHER.feast,c=ESTHER.court;
+    if(ESTHER.plot?.step===0)return 'Listen to the two officers by the gate. Use Action.';
+    if(ESTHER.plot?.step===1)return 'Through the middle gate, then left. Warn Esther!';
+    if(ESTHER.plot&&ESTHER.people.some(f=>f.state==='idle'))return 'Call people on foot. They run to Mordecai. Riders wait for letters.';
     if(c?.lead&&!b?.line)return 'P'+(c.lead.slot+1)+' plays Esther · '+c.hint;
     if(b?.order?.visible){
       const who=b.writer();
@@ -86,6 +89,7 @@ const LEVEL = {
   onCallText(kind, n) {
     if (ESTHER.saidCall) return '';                                    // (said once; after that they just come)
     ESTHER.saidCall = true;
+    if(LEVEL.liveOpening)return 'They know the way to Mordecai. Keep calling others on foot!';
     return n > 1 ? n + ' people follow you to Mordecai.' : 'Someone follows you to Mordecai.';
   },
 
@@ -522,7 +526,12 @@ const LEVEL = {
     station('threat',0,-24.5,'See what happened that night',()=>{
       act('record','Haman built gallows to hang Mordecai. That night the king could not sleep. He asked to hear the royal records.','Esther 5:14–6:1');
     });
-    station('record',-3.85,-25.6,'Read the royal records',()=>{
+    station('record',-3.85,-25.6,'Read the royal records',p=>{
+      if(LEVEL.liveOpening){
+        b.parade=p;
+        act('honor','Mordecai saved the king! Haman had to lead him on the royal horse. Walk beside them to the right.','Esther 6:1–11');
+        return;
+      }
       if(api.storyPart?.('honorRide',()=>act('honor','Haman returned in shame. The king’s attendants came to hurry him to Esther’s second banquet.','Esther 6:12–14')))return;
       act('honor','Mordecai once saved the king’s life! The king ordered Haman to lead Mordecai through town on the royal horse.','Esther 6:2–11');
     });
@@ -568,9 +577,17 @@ const LEVEL = {
         E.cd=api.countdown({seconds:100,label:'Royal riders',onEnd:()=>api.toast('Keep going! The letters still matter.',2200)});
       });
     });
+    const beats={plot:4,threat:5,question:4,verdict:4};
     b.tick=dt=>{
       b.age+=dt;
       if(!hall.visible)return;
+      if(LEVEL.liveOpening){
+        // Let the exchange play while players move. Action can still advance it.
+        if(b.age>=beats[b.phase]){
+          const next=b.target();
+          if(next)next.use(b.lead);
+        }
+      }
       if(b.lead&&!cast().includes(b.lead)){
         if(order.visible)b.lead=cast()[0];else role(cast()[0]);
       }
@@ -609,7 +626,9 @@ const LEVEL = {
         dish.position.set(side*(served?1.11:4.7),1.22,served?-27.42:-25.35);
       });
       if(horse.visible){
-        const u=Math.min(1,b.age/3.6),x=-3.8+u*5.6;
+        const marcher=cast().includes(b.parade)?b.parade:cast()[0];
+        const u=b.parade&&marcher?Math.max(0,Math.min(1,(marcher.pos.x+3.85)/7)):Math.min(1,b.age/3.6);
+        const x=-3.8+u*5.6;
         horse.position.set(x,0,-27.65);mord.position.set(x,1.24,-27.65);
         haman.position.set(x+2.05,0,-27.65);haman.rotation.y=u<1?1.57:-.65;
       }
@@ -681,7 +700,7 @@ const LEVEL = {
     const c = ps[0].pos;
     const near = (list) => list.sort((a, b) => Math.hypot(a[0] - c.x, a[2] - c.z) - Math.hypot(b[0] - c.x, b[2] - c.z))[0];
     if (!api.taskDone('gather')) {
-      if (ESTHER.people.some((f) => f.state === 'follow')) return [ESTHER.MORDECAI[0], 1.5, ESTHER.MORDECAI[1]];
+      if (ESTHER.people.some((f) => f.state === 'follow')&&(!plot||!ESTHER.people.some(f=>f.state==='idle'))) return [ESTHER.MORDECAI[0], 1.5, ESTHER.MORDECAI[1]];
       return near(ESTHER.people.filter((f) => f.state === 'idle').map((f) => [f.pos.x, f.pos.y + 2, f.pos.z])) || null;
     }
     const e = ESTHER.esther;
@@ -725,6 +744,20 @@ if(window.SQJourney&&!LEVEL.excursion){
     const T=api.THREE,[x,z]=LEVEL.spawn;
     const plot=ESTHER.plot={step:0,x,z};
     const gateZ=z-4;
+    // Each person can take the message straight back to Mordecai.
+    const streets=[
+      [[-10,24],[-10,13],[-4,8]],
+      [[11,24],[10,14],[4,8]],
+      [[-16,5],[-10,5]],[[17,5],[10,5]],[[1,26],[1,16]]
+    ];
+    ESTHER.people.forEach((f,i)=>{
+      f.callable=()=>api.taskDone('warn')||'First warn Esther about the plot.';
+      f.guidePair=()=>{
+        const path=streets[i];
+        while(path.length&&Math.hypot(f.pos.x-path[0][0],f.pos.z-path[0][1])<.65)path.shift();
+        return path[0]||ESTHER.MORDECAI;
+      };
+    });
     const guard=(d)=>{
       const m=api.storyPerson(d<0?0x33516a:0x60415c,0xd2a04b,1.08,{register:false,beard:true});
       m.position.set(x+d*1.54,api.terrain(x+d*1.54,gateZ),gateZ);
@@ -745,10 +778,13 @@ if(window.SQJourney&&!LEVEL.excursion){
         if(plot.step!==step)return;
         this.remove();plot.step++;fn(p);
       }});
-    use(x,gateZ,0,'Listen to Bigthan and Teresh',()=>{
+    function listen(){
       plot.at=api.time;
       api.narrate('Bigthan and Teresh planned to kill the king! Mordecai heard them. Cross the courtyards and warn Queen Esther.','Esther 2:21–22');
-    });
+    }
+    use(x,gateZ,0,'Listen to Bigthan and Teresh',listen);
+    // A team that passed the gate can still overhear the officers in town.
+    use(2,14,0,'Listen to Bigthan and Teresh',listen);
     use(-7,-15,1,'Warn Queen Esther',()=>{
       plot.cast?.end();
       api.narrate('Esther warned the king in Mordecai’s name. The plot was investigated and both men were put to death. The record was kept in the royal chronicles.','Esther 2:22–23');
@@ -758,13 +794,17 @@ if(window.SQJourney&&!LEVEL.excursion){
     });
     plot.update=dt=>{
       if(plot.step===0){
+        if(plot.z>35&&api.activePlayers().some(p=>p.pos.z<32)){
+          plot.z=18;plot.x=2;
+          officers.forEach((m,i)=>m.position.set(2+(i?1:-1)*1.54,api.terrain(2,14),14));
+        }
         for(let i=0;i<2;i++)api.posePerson(officers[i],{dt,talking:(Math.floor(api.time)%2)===i,headPitch:.16,expression:'worry'});
       }else if(plot.step===1){
         officers.forEach((m,i)=>m.rotation.y=(i?1:-1)*Math.min(1,api.time-plot.at));
         api.posePerson(queen,{dt,headPitch:-.09,expression:'worry'});
       }else if(plot.step===2&&api.time-plot.at>8){
         plot.step++;
-        api.narrate('Later, Mordecai refused to bow to Haman. Haman wanted all the Jews killed. Esther asked them to fast for three days before she went to the king.','Esther 3–4');
+        api.narrate('Later, Mordecai refused to bow to Haman. Haman wanted all the Jews killed. Esther asked for a three-day fast. Call each person. They run back on their own.','Esther 3–4');
       }
       api.posePerson(clerk,{dt,headPitch:.36,expression:'listen'});
     };

@@ -127,8 +127,8 @@ const LEVEL = {
     const deco = new T.Group();
     [[-deck/2-.1, 0], [deck/2+.1, 0]].forEach(([dx]) => { const wl = new T.Mesh(new T.TorusGeometry(0.55, 0.1, 8, 18), api.mat(0x5b3a1e)); wl.rotation.y = Math.PI / 2; wl.position.set(dx, 0.55, 0); deco.add(wl); });
     [[-0.7, 3.2], [0.7, 3.2]].forEach(([dx, dz]) => { const h = api.animalMesh('horse'); h.position.set(dx, 0, dz); deco.add(h); });
-    const man = api.person(0x6d28d9, 0xfacc15, 1, { skin: 0x6b3f22, band: true }); man.position.set(0, 1.0, 0.7); man.rotation.y = Math.PI; deco.add(man);
-    const roll = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.6, 8), api.mat(0xf5e6c4)); roll.rotation.z = Math.PI / 2; roll.position.set(0, 1.7, 0.3); deco.add(roll);
+    const man = DESERT.official = api.person(0x6d28d9, 0xfacc15, 1, { skin: 0x6b3f22, band: true }); man.position.set(0, 1.0, 0.7); man.rotation.y = Math.PI; deco.add(man);
+    const roll = DESERT.roll = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.6, 8), api.mat(0xf5e6c4)); roll.rotation.z = Math.PI / 2; roll.position.set(0, 1.7, 0.3); deco.add(roll);
     const shade = new T.Mesh(new T.ConeGeometry(1.3, 0.5, 12), api.mat(0xfacc15)); shade.position.set(0, 3.0, 0.8); deco.add(shade);
     const pole = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 2, 6), api.mat(0x5b3a1e)); pole.position.set(0, 1.9, 0.8); deco.add(pole);
     api.add(deco); DESERT.deco = deco;
@@ -211,12 +211,21 @@ const LEVEL = {
       ], () => { D.phase = 'ride'; api.toast('🐎 "Philip ran thither" (Acts 8:30) and sat with him. Ride along! The chariot moves while someone is on it.', 4500); });
     }
     if (D.phase === 'ride') {
-      if (aboard.length) D.s = Math.min(D.len, D.s + dt * 2.4);
+      if(D.live)LEVEL.conversation(api,aboard);
+      const nextStop=D.live&&D.line<3?D.len-2:D.len;
+      if (aboard.length) D.s = Math.min(nextStop, D.s + dt * (D.live?(D.boostUntil>api.time?6:3.1):2.4));
       if(window.SQJourney&&aboard.length){
         if(!D.rolling){D.rolling=true;api.toast('Stay aboard! The chariot stops if everyone jumps off.',3200);}
         if(!D.sawWater&&D.len-D.s<9){D.sawWater=true;api.toast('Look, water! The official asked to be baptized.',3800);}
       }
-      if (D.s >= D.len) { D.phase = 'there'; D.cast?.end();D.cast=null; api.task('ride'); api.activePlayers().forEach((p) => api.servant(p, 3)); }
+      if (D.s >= D.len) { D.phase = 'there';
+        if(D.live){
+          D.official.visible=D.roll.visible=false;
+          api.camZone({minX:-3,maxX:4,minZ:-36,maxZ:-26,focus:[0,.1,-33],height:7,back:9,yaw:.87,pull:.85});
+          D.traveler.visible=true;
+          D.traveler.position.set(2,api.terrain(2,-32),-32);
+          api.toast('Follow the official down to the water.',3000);
+        } D.cast?.end();D.cast=null; api.task('ride'); api.activePlayers().forEach((p) => api.servant(p, 3)); }
     }
     const q = desertAt(D.s);
     D.deco.position.set(ch.pos.x, 0.2, ch.pos.z);
@@ -237,7 +246,7 @@ const LEVEL = {
       if (t > 0.5 && !DESERT.told) {
         DESERT.told = true;
         const finish=()=>{ DESERT.endT=api.time; };
-        if(api.storyPart?.('water',finish))return false;
+        if(!DESERT.live&&api.storyPart?.('water',finish))return false;
         api.story([
           { art: '💧', title: 'See, here is water', text: 'And as they went on their way, they came unto a certain water: and the eunuch said, See, here is water; what doth hinder me to be baptized? And Philip said, If thou believest with all thine heart, thou mayest. And he answered and said, I believe that Jesus Christ is the Son of God.', ref: 'Acts 8:36–37' },
           { art: '🙌', title: 'He believed', text: 'He believed first, then Philip baptized him in the water (Acts 8:38). Baptism is not a prize to earn: it follows trusting Jesus, the Lamb Isaiah wrote about.' },
@@ -250,3 +259,63 @@ const LEVEL = {
 };
 
 if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion)LEVEL.approach=false;
+
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const d=DESERT,build=LEVEL.build;
+  // Leave the pool in view. Finish on the dry bank beyond the palms.
+  LEVEL.finale.beacon=[-10,2,-34];
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x+10,p.pos.z+34)<3.5;
+  LEVEL.finale.message='Jump onto the Bible on the left bank.';
+  const lines=[
+    ['Ask about the scroll','Philip asked whether he understood what he was reading. The official asked for a guide and invited Philip to sit with him.','Acts 8:30–31'],
+    ['Listen to Isaiah','The passage described someone led like a sheep to slaughter. The official asked whether Isaiah meant himself or someone else.','Acts 8:32–34'],
+    ['Explain the good news','Beginning with that passage, Philip told him the good news about Jesus, who died and rose again.','Acts 8:35']
+  ];
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='catch')return false;
+    d.started=d.s;d.line=0;d.next=api.time+.6;done();return true;
+  };
+  LEVEL.build=api=>{
+    build(api);
+    d.traveler=api.storyPerson(0x6d28d9,0xfacc15,1,{skin:0x6b3f22,register:false});
+    d.traveler.visible=false;api.add(d.traveler);
+    d.philip=api.storyPerson(0x246b75,0xf9d786,1,{beard:true,register:false});
+    d.philip.visible=false;api.add(d.philip);
+    d.talk=api.interact({x:0,z:20,y:1,r:3,vRange:1.1,priority:40,
+      label:()=>lines[d.line]?.[0]||'Ride to the water',
+      available:p=>d.phase==='ride'&&d.line<3&&api.time>=d.next&&p.onGround&&p.standingOn===d.chariot.platform,
+      use(){
+        if(api.time<d.next||d.line>=3)return;
+        d.boostUntil=api.time+1.55;
+        LEVEL.say(api);
+      }});
+  };
+  LEVEL.say=api=>{
+    const [,text,ref]=lines[d.line++];
+    api.narrate(text,ref);d.next=api.time+3.2;
+    d.roll.material=api.mat(d.line%2?0xffdc84:0xf5e6c4);
+  };
+  LEVEL.conversation=(api,aboard)=>{
+    d.talk.x=d.chariot.pos.x;d.talk.z=d.chariot.pos.z;
+    if(!aboard.length||d.line===undefined||d.line>=3)return;
+    // The reader hears every part even when a child prefers just to ride.
+    if((d.s-d.started)/(d.len-d.started)>=[.14,.42,.69][d.line]&&api.time>=d.next)LEVEL.say(api);
+  };
+  const update=LEVEL.update;
+  LEVEL.update=(api,dt)=>{
+    update(api,dt);
+    if(d.phase!=='there')return;
+    d.stopped??=api.time;
+    const t=api.time-d.stopped,k=Math.min(1,t/2.4);
+    d.philip.visible=true;
+    for(const [m,x] of [[d.traveler,2],[d.philip,.9]]){
+      const z=-30.6-k*3.7;
+      m.position.set(x,api.terrain(x,z),z);
+      m.rotation.y=k<1?Math.PI:(x===2?-1:1)*Math.PI/2;
+      api.posePerson(m,{dt,stride:k<1?.8:0,expression:'listen'});
+    }
+  };
+  LEVEL.playHint=()=>d.phase==='there'?'Jump onto the Bible on the left bank.':d.phase!=='ride'?'Jump onto the chariot.':
+    d.line<3&&SQ.state.time>=d.next?'Action · '+lines[d.line][0]+' for a faster ride':'Stay aboard to ride to the water.';
+}

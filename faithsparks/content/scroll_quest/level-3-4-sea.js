@@ -247,6 +247,13 @@ const LEVEL = {
       // Two members of an existing household. The optional search is a game detail.
       const parent=SEA.travellers[2],child=SEA.travellers[3];
       child.home.x=child.pos.x=-5;child.mesh.position.copy(child.pos);
+      // Low ribs of stone on alternate sides. Jump across or weave around
+      // them. The route leaves both existing crossings and secrets open.
+      SEA.ribs=[[-3.4,-22.5,1.05,10],[1.35,-30,1.35,6],[-3.4,-36,1.2,10]];
+      for(const [x,z,h,w] of SEA.ribs){
+        api.rockBox({x,z,w,d:1.55,y:SEA.BED-.45,h:h+.45,color:0x967967});
+        api.leaves([[x<0?3.3:-3.3,z,SEA.BED+.95],[0,z,SEA.BED+h+.95]]);
+      }
       SEA.search=[parent,child].map((f,i)=>{
         f.listenAt=[f.pos.x,f.pos.z,0,-4];
         f.pos.y=api.terrain(f.pos.x,f.pos.z);
@@ -514,6 +521,25 @@ const LEVEL = {
       SEA.entrance.back=low?9.5:13;
     }
     if(window.SQJourney&&SEA.opened){
+      // A stranded follower used to sample the trench floor seven metres
+      // down. Animate its own crossing without altering player collision.
+      if(SEA.search)for(const f of SEA.travellers){
+        if(f.state!=='follow')continue;
+        const {x,z}=f.pos;
+        for(const gap of [-16,-42]){
+          const t=Math.abs(z-gap)/3.15;
+          if(t>=1||gap===-16&&(Math.abs(x-5)<1.32||SEA.bridgeReady&&Math.abs(x+4.7)<1.54))continue;
+          if(gap===-42&&Math.abs(x+5)<1.3&&api.groundAt(x,z,SEA.BED+.3)>SEA.BED-1)continue;
+          const y=SEA.BED+1.12*(1-t*t);
+          f.pos.y=Math.max(f.pos.y,y);f.mesh.position.y=Math.max(f.mesh.position.y,y);
+        }
+        for(const [cx,cz,h,w] of SEA.ribs){
+          const t=Math.abs(z-cz)/2;
+          if(t>=1||Math.abs(x-cx)>w/2+.2)continue;
+          const y=SEA.BED+(h+.35)*(1-t*t);
+          f.pos.y=Math.max(y,f.pos.y);f.mesh.position.y=Math.max(y,f.mesh.position.y);
+        }
+      }
       // Whole households join on the way past. No one has to backtrack for livestock.
       const players=api.activePlayers();
       if(SEA.search){
@@ -687,6 +713,15 @@ const LEVEL = {
     if(SEA.search?.some(s=>s.found)&&!SEA.reunited){
       const missing=SEA.search.find(s=>s.ring.visible);
       if(missing)return [missing.f.pos.x,missing.f.pos.y+1.3,missing.f.pos.z];
+    }
+    if(SEA.search){
+      const front=Math.min(...ps.map(p=>p.pos.z));
+      if(front> -12)return SEA.bridgeReady?[-4.7,-2,-13]:[5,-2,-12.6];
+      if(front> -19)return [SEA.bridgeReady?-4.7:5,-2,-20];
+      const rib=SEA.ribs.find(([,z])=>z<front-.5);
+      if(rib)return [rib[0]<0?3.3:-3.3,-2,rib[1]];
+      if(front> -39)return [-5,-2,-38];
+      if(front> -46)return [0,-2,-47];
     }
     if(window.SQJourney)return [0,4,-69];
     if (ps.some((p) => p.holding)) return [SEA.SHORE[0], api.terrain(0, SEA.SHORE[1]) + 1, SEA.SHORE[1]];

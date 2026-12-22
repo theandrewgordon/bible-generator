@@ -249,6 +249,7 @@ const LEVEL = {
       const m=priest();api.add(m);JER.procession.push({mesh:m,back:k*1.5});
     }
     if(window.SQJourney&&!LEVEL.excursion){
+      buildJerichoRescue(api);
       JER.parts=Array.from({length:4},(_,i)=>({name:'Priest '+(i+1),model:priest()}));
       JER.notes=JER.parts.map(({model})=>{
         const wave=new T.Mesh(new T.TorusGeometry(.31,.045,6,18),api.mat(0xffd453));
@@ -394,6 +395,7 @@ const LEVEL = {
 
   update(api, dt) {
     jerAnimate(api,dt);
+    JER.rescue?.tick(dt);
     if(JER.cast){
       const ark=JER.ark.mesh.position;
       JER.practice.x=ark.x;JER.practice.z=ark.z;JER.practice.y=ark.y;
@@ -484,12 +486,19 @@ const LEVEL = {
       const idle = JER.family.filter((f) => f.state === 'idle').sort((a, b) => Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(b.pos.x - cx, b.pos.z - cz))[0];
       return idle ? [idle.pos.x, idle.pos.y + 2, idle.pos.z] : null;
     }
+    if(JER.rescue&&JER.marching){
+      // Aim round the corner first when a direct line to the ark cuts a wall.
+      const p=ps[0].pos,a=JER.ark.mesh.position;
+      if(Math.abs(p.x)<10&&Math.abs(a.x)>12&&Math.abs(p.z-a.z)>4)return [a.x,1.4,p.z> -6?7.5:-19.5];
+      if(Math.abs(p.z+6)<10&&Math.abs(a.z+6)>12&&Math.abs(p.x-a.x)>4)return [p.x>0?13.5:-13.5,1.4,a.z];
+    }
+    if(JER.rescue&&JER.settled)return JER.rescue.target();
     if (!api.taskDone('march')) { const a = JER.ark.mesh.position; return [a.x, a.y + 2.5, a.z]; }
     if (!api.taskDone('shout')) return [JER.SHOUT[0], 1.5, JER.SHOUT[1]];
     return null;
   },
 
-  isComplete(api){return api.taskDone('family')&&api.taskDone('march')&&api.taskDone('shout')&&!!JER.settled;},
+  isComplete(api){return api.taskDone('family')&&api.taskDone('march')&&api.taskDone('shout')&&!!JER.settled&&(!JER.rescue||JER.rescue.safe);},
 
   finale: {
     message: '🟥 Everyone go to Rahab\'s house: her family is safe!',
@@ -498,7 +507,11 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && JER.settled && !JER.told) {
         JER.told = true;
-        if(api.storyPart?.('rescue',()=>{JER.endT=api.time;}))return false;
+        if(JER.rescue){
+          api.story([{art:'🟥',title:'A promise kept',text:'Jericho was destroyed and its people killed. The two spies brought Rahab and her family out. Rahab lived among Israel.',retelling:'Joshua 6:20–25'},
+            {art:'🌿',title:'Rahab’s family',text:'Matthew names Rahab in the family line of Jesus.',retelling:'Matthew 1:5–6, 16'}],()=>{JER.endT=api.time;});
+          return false;
+        }
         api.story([
           { art: '🧱', text: 'So the people shouted when the priests blew with the trumpets: and it came to pass, when the people heard the sound of the trumpet, and the people shouted with a great shout, that the wall fell down flat,', ref: 'Joshua 6:20' },
           { art: '🟥', text: 'And the young men that were spies went in, and brought out Rahab, and her father, and her mother, and her brethren, and all that she had; and they brought out all her kindred, and left them without the camp of Israel.', ref: 'Joshua 6:23' },
@@ -509,3 +522,57 @@ const LEVEL = {
     }
   }
 };
+
+// The two spies keep their promise. The path outside the camp is imagined.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.tasks.push({id:'rescue',icon:'🟥',label:'Call at the cord, then lead everyone west',total:1,lockedUntil:'shout'});
+  Object.assign(LEVEL.finale,{message:'Meet outside the camp.',beacon:[-21,1,-6],
+    inZone:p=>Math.hypot(p.pos.x+21,p.pos.z+6)<5});
+}
+function buildJerichoRescue(api){
+  const T=api.THREE;
+  const line=new T.Group();api.add(line);line.visible=false;
+  for(let i=0;i<=5;i++){
+    const m=new T.Mesh(new T.RingGeometry(.33,.47,18),new T.MeshBasicMaterial({color:0xff5533,side:T.DoubleSide}));
+    const x=-13-i*1.6,z=-i*1.2;
+    m.rotation.x=-Math.PI/2;m.position.set(x,api.terrain(x,z)+.07,z);line.add(m);
+  }
+  const r=JER.rescue={
+    target:()=>r.called?[-21,1,-6]:[-11.6,1.5,0],
+    tick(dt){
+      if(!JER.settled||r.safe)return;
+      if(!r.cast){
+        r.cast=api.storyCast(['Spy 1','Spy 2','Helper 1','Helper 2'].map((name,i)=>({
+          name,robe:[0x3e6e62,0x925328,0x755589,0x365295][i],scarf:0xffdfb8,look:{beard:i<2}
+        })),{allowSwap:true});
+        api.narrate('Joshua sent the two spies back to Rahab. Find the scarlet cord and call her household. Extra helpers are for our game.','Joshua 6:22–23');
+      }
+      if(!r.called)return;
+      const leaders=api.activePlayers();
+      // A sibling can run ahead. The household waits for a guide on the way out.
+      const lead=leaders.some(p=>p.pos.x< -11&&Math.hypot(p.pos.x+21,p.pos.z+6)<12);
+      if(!lead)return;
+      r.time+=dt;
+      r.party.forEach(({m,from,to},i)=>{
+        const u=Math.max(0,Math.min(1,(r.time-i*.2)/2.7));
+        m.position.lerpVectors(from,to,u);
+        if(i===0)m.position.y=Math.max(api.terrain(m.position.x,m.position.z),from.y*(1-4*u));
+        else m.position.y=api.terrain(m.position.x,m.position.z);
+        m.rotation.y=u===1?.45:-2.18;
+        api.posePerson(m,{dt,stride:u<1?.9:0});
+        if(i>0)JER.family[i-1].pos.copy(m.position);
+      });
+      if(r.time>=3.5&&leaders.some(p=>Math.hypot(p.pos.x+21,p.pos.z+6)<3.5)){
+        r.safe=true;line.visible=false;r.cast.end();api.task('rescue');api.sfx('win');
+      }
+    }
+  };
+  api.interact({x:-11.6,z:0,r:3,y:0,vRange:1.6,priority:25,label:'Call Rahab and her household',
+    available:()=>JER.settled&&!r.called,use(){
+      r.called=true;r.time=0;line.visible=true;
+      r.party=[JER.rahab,...JER.family.map(f=>f.mesh)].map((m,i)=>({
+        m,from:m.position.clone(),to:new T.Vector3(-19+(i%3)*1.35,0,-8.5+Math.floor(i/3)*1.4)
+      }));
+      api.toast('Follow the red trail out. Wait for the whole family.',4100);
+    }});
+}

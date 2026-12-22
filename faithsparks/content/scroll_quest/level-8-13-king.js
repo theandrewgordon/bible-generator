@@ -67,6 +67,11 @@ const LEVEL = {
           const rider=api.storyPerson(0xfaf6ee,0xc48727,1.23,{beard:true,register:false});rider.position.y=1.38;view.add(rider);
           for(let j=0;j<3;j++)part(0,3.42+j*.11,0,.85,.085,.85,0xffc235);
         }else if(i===1){
+          // The beast and false prophet's defeat, followed by the binding in 20:1–3.
+          for(let j=-3;j<=3;j++){
+            const flame=new T.Mesh(new T.ConeGeometry(.54,1.65,7),api.mat(j%2?0xf57828:0xffb240));
+            flame.position.set(j*.79,-.1+Math.sin(j)*.2,-1);view.add(flame);
+          }
           for(let j=0;j<12;j++){
             const link=new T.Mesh(new T.TorusGeometry(.43,.095,6,14),api.mat(0x574570));
             link.rotation.x=j%2?1.04:0;link.position.set((j-5.5)*.69,1+Math.abs(j-5.5)*.28,0);view.add(link);
@@ -80,15 +85,44 @@ const LEVEL = {
           }
         }
         post.view=view;
+        if(i===2){
+          view.position.set(5,1,-36);
+          post.approach=[[1,-26,3],[4,-28,2],[5,-31,1]];
+          for(const [x,z,h] of post.approach){
+            step(x,z,h,3.1,3.1);
+            bar(x,h+.035,z,2.2,.07,.32,gold);
+          }
+          sign(5,3,-33,'The books','Revelation 20:11–15');
+          api.interact({x:5,y:1,z:-31,r:2.1,vRange:.65,label:'Hear what John saw',
+            available:()=>light.visible&&!LEVEL.books,
+            use(){
+              if(LEVEL.books)return;
+              LEVEL.books=true;
+              api.task('books');
+              api.story([{title:'The great white throne',text:'The dead, great and small, stood before the throne. Books were opened, including the book of life. God judged each person according to their deeds.',retelling:'Revelation 20:11–13'},
+                {title:'The second death',text:'Death and hell were thrown into the lake of fire. This is the second death. Anyone whose name was not in the book of life was thrown into the lake of fire.',retelling:'Revelation 20:14–15'}]);
+            }});
+        }
       }
       api.interact({x:u,y,z:v,r:2,vRange:.65,label:window.SQJourney?'Look out · '+name:'Read · '+name,
         available:()=>!light.visible&&(!i||LEVEL.posts[i-1].light.visible),
-        use(){if(post.view)post.view.visible=true;light.visible=true;flag.material=light.material;api.task('look');api.bell(i+2);api.story([{title:name+' · Revelation '+ref,text}]);}});
+        use(){if(post.view){
+          post.view.visible=true;post.start=api.time;
+          if(i===2)api.toast('Follow the steps down to the open books.',3500);
+        }light.visible=true;flag.material=light.material;api.task('look');api.bell(i+2);api.story([{title:name+' · Revelation '+ref,text}]);}});
       return post;
     });
     api.leaves(trail);
   },
-  objective(){const s=LEVEL.posts.find(s=>!s.light.visible);if(!s)return null;const [x,y,z]=s.stairs.at(-1);return [x,y+1,z];},
+  update(api){
+    const rider=LEVEL.posts[0];
+    if(!rider.view?.visible||SQ.state.gentleMotion)return;
+    const t=Math.min(1,(api.time-rider.start)/4);
+    rider.view.position.x=-10+12*t;
+    rider.view.position.y=3+.16*Math.abs(Math.sin(t*18));
+  },
+  playHint(){return LEVEL.posts?.[2]?.view?.visible&&!LEVEL.books?'Jump down the gold steps. Action by the books.':'';},
+  objective(){const s=LEVEL.posts.find(s=>!s.light.visible);if(!s)return LEVEL.posts[2].view&&!LEVEL.books?[5,2,-31]:null;const [x,y,z]=s.stairs.at(-1);return [x,y+1,z];},
 
   finale: {
     beacon:[0,2,-38],
@@ -108,3 +142,7 @@ const LEVEL = {
     }
   }
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.tasks.push({id:'books',icon:'📖',label:'Hear about the book of life',total:1,lockedUntil:'look'});
+}

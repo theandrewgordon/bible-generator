@@ -109,18 +109,21 @@ const LEVEL = {
   /* ---------- build ---------- */
   build(api) {
     const T = api.THREE;
+    CARAVAN.live=!!window.SQJourney&&!LEVEL.excursion;
     api.follower({ x: 4, z: 36, kind: 'donkey', call: false, ride: true, seat: 0.95, rideSpeed: 1.3 });   // the brothers' asses carried the corn (Genesis 42:26): climb on and ride (Y)
     const person = (robe, scarf, s, o) => api.storyPerson(robe, scarf, s, o);   // friendly round townsfolk (engine)
     const [hx, hz] = CARAVAN.HOUSE;
 
     // --- the scattered brothers (Benjamin is the youngest) ---
     [[-14, 30, 0x9a3412, 1], [12, 25, 0x1d4ed8, 1], [-12, 10, 0x15803d, 1], [14, 3, 0x7c3aed, 1], [-5, -13, 0x0e7490, 0.8]].forEach(([x, z, robe, s], i) => {
+      if(CARAVAN.live)[x,z]=[[-7,30],[8,24],[-9,12],[11,4],[-5,-13]][i];
       const f = api.follower({
         x, z, kind: i === 4 ? 'Benjamin' : 'brother', mesh: person(robe, 0xf5f5f4, s, {beard:i<4}),
-        deliverTo: { x: hx, z: hz, r: 3.5 },
+        deliverTo: { x: hx, z: hz, r: CARAVAN.live?5.8:3.5 },
         parkAt: (ff) => { const k = CARAVAN.brothers.indexOf(ff); return [hx - 4 + k * 2, api.terrain(hx - 4 + k * 2, hz - 2.6), hz - 2.6]; },
         onDeliver(p) {
           api.task('brothers');
+          if(CARAVAN.live)return;
           const sack=new T.Mesh(new T.SphereGeometry(.45,10,8),api.mat(0xd8ae73));
           sack.scale.y=1.4;sack.position.set(hx-2.8+i*.68,.48,hz-4.3);api.add(sack);
           api.servant(p, 4, 'for keeping the family together!');
@@ -206,13 +209,36 @@ const LEVEL = {
 
     api.leaves([[0, 26], [-3, 20], [2, 16], [-2, 11], [4, 8], [0, 4], [0, -2], [-2, -6], [2, -11.4], [-2, -16], [0, -22], [-6, -26], [6, -26],
       [14, -24.2, sp.platform.top + 5.1], [-12.8, -11.4, api.terrain(-12.8, -11.4) + 2.7]]);
+    if(CARAVAN.live)CARAVAN.road=judahRoad(api);
     // camera: through the windy stretch, look further ahead to the next stone wall
     api.camZone({ minX: -19, maxX: 19, minZ: 0, maxZ: 20, yaw: 0, height: 13, back: 12, focus: [0, 0, -2], pull: 0.3 });
   },
 
+  onPlay(api){
+    if(!CARAVAN.live)return;
+    CARAVAN.cast=api.storyCast([{name:'Judah',robe:0x914237,scarf:0xffdf8e}],{allowSwap:true});
+  },
+  fieldEvent(api,when,done){
+    if(!CARAVAN.live||when!=='brothers')return false;
+    CARAVAN.road.begin();done?.();return true;
+  },
+  playHint(){
+    if(!CARAVAN.cast)return '';
+    if(CARAVAN.road.hint)return CARAVAN.road.hint;
+    return CARAVAN.brothers.some(b=>b.state==='idle')?'Call each brother. Go around the pool.':'Lead the family to Joseph’s house.';
+  },
   update(api, dt) {
+    if(CARAVAN.live)CARAVAN.road.tick(dt);
     for(const brother of CARAVAN.brothers)api.posePerson(brother.mesh,{dt,stride:brother.state==='follow'?1:0,expression:CARAVAN.told?'calm':'worry'});
     api.posePerson(CARAVAN.joseph,{dt,expression:CARAVAN.told?'calm':'listen'});
+    if(CARAVAN.road?.reveal>1.25){
+      for(const m of [CARAVAN.joseph,CARAVAN.brothers[4].mesh]){
+        m.userData.storyActor.arms.forEach((arm,i)=>{
+          arm.rotation.x=-1.25;
+          arm.rotation.z=i?.38:-.38;
+        });
+      }
+    }
     // sand gusts: 3 seconds calm, 2 seconds of wind from the west
     CARAVAN.gustT += dt;
     const cyc = CARAVAN.gustT % 5;
@@ -235,7 +261,8 @@ const LEVEL = {
     const ps = api.activePlayers();
     if (!ps.length) return null;
     const [hx, hz] = CARAVAN.HOUSE;
-    if (CARAVAN.brothers.some((b) => b.state === 'follow')) return [hx, 2.5, hz];
+    if(CARAVAN.live&&CARAVAN.road?.target)return CARAVAN.road.target;
+    if ((!CARAVAN.live||!CARAVAN.brothers.some(b=>b.state==='idle'))&&CARAVAN.brothers.some((b) => b.state === 'follow')) return [hx, 2.5, hz];
     const cx = ps.reduce((s, p) => s + p.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.pos.z, 0) / ps.length;
     const targets = CARAVAN.brothers.filter((b) => b.state === 'idle').map((b) => [b.pos.x, b.pos.y + 2.2, b.pos.z])
       .concat((window.SQJourney?[]:CARAVAN.gifts).filter((it) => !it.got).map((it) => [it.x, it.y + 1, it.z]));
@@ -262,3 +289,107 @@ const LEVEL = {
     }
   }
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.approach=false;
+  LEVEL.tasks.push({id:'stand',icon:'🤝',label:'Stand by Benjamin',total:1,lockedUntil:'brothers'});
+  LEVEL.startMessage='Play Judah. Call the brothers on the way to Egypt. The desert obstacles are for our game.';
+}
+
+// The siblings can divide the road work. One Action at each story turning
+// point is enough even when a player is still catching up.
+function judahRoad(api){
+  const T=api.THREE,C=CARAVAN,r={phase:0};
+  const steward=api.storyPerson(0x214779,0xffdb77,1,{beard:true});
+  steward.position.set(10,api.terrain(10,-18),-18);steward.visible=false;api.add(steward);
+  const signal=new T.Mesh(new T.RingGeometry(1.34,1.62,32),new T.MeshBasicMaterial({color:0xffc43b,side:T.DoubleSide}));
+  signal.rotation.x=-Math.PI/2;signal.visible=false;api.add(signal);
+  const view=api.camZone({minX:1,maxX:-100,minZ:-21,maxZ:-13,height:6.8,back:9,yaw:.22,focus:[6,1,-16],pull:.8});
+  const bags=[];
+  for(let i=0;i<5;i++){
+    const bag=new T.Mesh(new T.SphereGeometry(.48,10,7),api.mat(i===4?0x27908e:0xe3b783));
+    bag.scale.y=1.35;bag.position.set(9-i*1.35,.6,-16);bag.visible=false;api.add(bag);bags.push(bag);
+  }
+  const cup=new T.Group(),silver=new T.MeshStandardMaterial({color:0xecfcff,roughness:.23,metalness:.27});
+  for(const [a,b,h,y] of [[.38,.15,.48,.65],[.075,.075,.34,.29],[.22,.28,.09,.08]]){
+    const part=new T.Mesh(new T.CylinderGeometry(a,b,h,16),silver);part.position.y=y;cup.add(part);
+  }
+  cup.visible=false;cup.scale.setScalar(1.4);cup.position.set(3.6,1.25,-16);api.add(cup);
+  const feast=new T.Group();
+  const table=new T.Mesh(new T.BoxGeometry(5,.65,1.5),api.mat(0x935129));
+  table.position.set(-4,.36,-28);feast.add(table);
+  for(let i=0;i<5;i++){
+    const dish=new T.Mesh(new T.CylinderGeometry(.39,.26,.16,12),api.mat(0xfbe3a3));
+    dish.position.set(-6+i,.8,-28);feast.add(dish);
+  }
+  feast.visible=false;api.add(feast);
+  // A short raised way out of town. The flat outer lane is also open.
+  for(const [x,z,h] of [[5,-27,1],[7.5,-25,2],[8.5,-22,1.25]]){
+    api.box({x,z,w:2.3,d:2.3,y:-.22,h:h+.22,color:0xd19759});
+  }
+  api.leaves([[5,-27,2],[7.5,-25,3],[8.5,-22,2.25]]);
+  const set=(phase,x,z,hint,text,ref)=>{
+    r.phase=phase;r.target=[x,1,z];r.hint=hint;
+    signal.visible=true;signal.position.set(x,api.terrain(x,z)+.12,z);
+    api.narrate(text,ref);
+  };
+  const at=(phase,x,z,label,use)=>api.interact({x,z,r:2.5,label,priority:22,available:()=>r.phase===phase,use});
+  r.begin=()=>{
+    feast.visible=true;
+    set(1,-4,-27,'Action at the feast.','Simeon was brought out. Joseph saw Benjamin and hurried away to weep. At the meal Benjamin received five times as much.','Genesis 43:23–34');
+  };
+  at(1,-4,-27,'Leave after the feast',()=>{
+    feast.visible=false;steward.visible=true;
+    for(const [i,b] of C.brothers.entries()){
+      b.state='delivered';b.parkAt=[9-i*1.35,0,-14.6];b.mesh.rotation.y=Math.PI;
+    }
+    set(2,10,-18,'Jump the steps to the steward in blue.','Joseph had his silver cup hidden in Benjamin’s sack. At dawn the brothers left. The steward caught up with them.','Genesis 44:1–6');
+  });
+  at(2,10,-18,'Open the sacks for the steward',()=>{
+    view.maxX=14;bags.forEach(b=>b.visible=true);r.search=0;signal.visible=false;
+    r.phase=3;r.hint='Watch the steward search from oldest to youngest.';
+    api.narrate('The brothers were sure none of them had stolen the cup. The steward searched, oldest first.','Genesis 44:7–12');
+  });
+  at(4,3.6,-16,'Go back with Benjamin',()=>{
+    view.maxX=-100;cup.visible=false;bags.forEach(b=>b.visible=false);steward.visible=false;
+    C.brothers.forEach((b,i)=>{
+      const x=-5+i*2;b.state='delivered';b.parkAt=[x,api.terrain(x,-31),-31];b.mesh.rotation.y=Math.atan2(1-x,-2.8);
+    });
+    set(5,0,-32,'Action before Joseph to speak as Judah.','All the brothers returned. Joseph said only Benjamin must stay as his slave. Judah had promised his father to bring Benjamin home.','Genesis 44:13–32');
+  });
+  at(5,0,-32,'Offer to stay in Benjamin’s place',()=>{
+    set(6,3,-30,'Stand with Benjamin. Use Action to hear Joseph.','Judah begged to stay as a slave instead of Benjamin. How could he go home and see his father’s grief?','Genesis 44:33–34');
+  });
+  at(6,3,-30,'Hear Joseph’s answer',()=>{
+    r.phase=7;r.target=null;signal.visible=false;
+    api.narrate('Joseph wept. “I am Joseph.” They were terrified. He told them God had sent him ahead to save lives.','Genesis 45:1–8');
+    r.reveal=0;r.hint='Joseph and Benjamin weep together.';
+  });
+  r.tick=dt=>{
+    if(!r.checkpoint&&C.brothers.slice(0,2).every(b=>b.state!=='idle')){
+      r.checkpoint=true;api.checkpoint({x:1,z:22,label:'Sandstorm'});
+    }
+    if(r.phase===3){
+      r.search+=dt;
+      const k=Math.min(4,r.search*1.55);
+      steward.position.x=9-k*1.35;
+      api.posePerson(steward,{dt,expression:'listen',headPitch:.35});
+      bags.forEach((b,i)=>b.scale.y=k>=i?.85:1.35);
+      if(k===4){
+        cup.visible=true;
+        set(4,3.6,-16,'Action by the silver cup. Stay with Benjamin.','The cup was in Benjamin’s sack! The brothers tore their clothes in grief.','Genesis 44:12–13');
+      }
+    }
+    if(r.phase===7){
+      r.reveal+=dt;
+      const t=Math.min(1,r.reveal/1.6);
+      C.joseph.position.set(1+1.65*t,0,-33.8+2.15*t);
+      C.joseph.rotation.y=.65;
+      C.brothers[4].mesh.rotation.y=-2.5;
+      if(r.reveal>=3){
+        r.phase=8;C.cast.end();C.cast=null;api.task('stand');
+      }
+    }
+  };
+  return r;
+}

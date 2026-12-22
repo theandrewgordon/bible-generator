@@ -25,7 +25,12 @@ const RUTH = {
 
 const LEVEL = {
   id: '4-1',
-  playHint(){return RUTH.reply;},
+  playHint(){
+    const g=RUTH.gate;
+    if(!g||!RUTH.ephah?.delivered||g.done)return RUTH.reply;
+    if(!g.cast)return RUTH.reply||'Go around either side of Naomi’s house. Meet Boaz behind it.';
+    return g.asked?'Cross the platform. Use Action to tell the witnesses.':'Jump up either stair. Speak to the closer relative.';
+  },
   bibleConnection: {"passage": "Ruth 2–4", "text": "Ruth gleaned to feed Naomi, and Boaz showed kindness and later acted as a redeemer. Their family line led to David and Jesus. Our field crossings and harvest bridge are imagined ways to explore that care."},
   world: 'World 4-1',
   title: 'Ruth\'s Harvest',
@@ -275,6 +280,7 @@ const LEVEL = {
         R.boaz.userData.storyActor.talkUntil=api.time+4;
         R.say('Boaz invited Ruth to eat. She ate until she was full and kept some roasted grain for Naomi. · Ruth 2:14');
       }});
+    if(R.live)buildBethlehemGate(api);
     R.homecoming=()=>{
       R.cast?.end();R.cast=null;
       R.station=3;R.ruth.visible=true;
@@ -373,9 +379,9 @@ const LEVEL = {
     const fork = B(0.06, 2.0, 0.06, wood, RUTH.FLOOR[0] - 2.75, 0.95, RUTH.FLOOR[1] + 1.2); fork.rotation.z = 0.25;
     // Bethlehem on its hill, beyond the town
     const far = api.texMat(0xcbb48a, 'clay'), hill = api.texMat(0x8f8a5a, 'stone');
-    M(new T.CylinderGeometry(26, 34, 6, 18), hill, 0, -1, -66);
+    M(new T.CylinderGeometry(26, 34, 6, 18), hill, 0, -1, RUTH.live?-95:-66);
     [[-14, -50, 5, 3.5], [-7, -48, 4, 3], [0, -51, 6, 4.2], [7, -48.5, 4.5, 3.2], [14, -51, 5, 3.6], [-10, -55, 5, 4], [4, -56, 6, 4.4], [12, -57, 4, 3.4], [-3, -60, 7, 5]]
-      .forEach(([x, z, w, h]) => { B(w, h, 4, far, x, 2 + h / 2, z); B(0.7, 0.8, 0.05, dark, x - w * 0.2, 2 + h * 0.6, z + 2.03); });
+      .forEach(([x, z, w, h]) => { if(RUTH.live)z-=29; B(w, h, 4, far, x, 2 + h / 2, z); B(0.7, 0.8, 0.05, dark, x - w * 0.2, 2 + h * 0.6, z + 2.03); });
     api.scenery(g);
     [['CommonTree_3', -6.6, -29.6, 4.2], ['CommonTree_1', 7.2, -29.4, 3.8], ['CommonTree_5', -16.2, -27.5, 4.5]].forEach(([name, x, z, h]) => { const m = api.model(name, h); if (!m) return; const t = new T.Group(); t.position.set(x, 0, z); t.add(m); api.add(t); api.fadeScenery(t, 2.4); });
 
@@ -446,18 +452,22 @@ const LEVEL = {
     }
     if (ps.some((p) => p.holding === RUTH.ephah)) return [RUTH.NAOMI[0], 1.5, RUTH.NAOMI[1]];
     if (!RUTH.ephah.delivered) return [RUTH.ephah.x, 1, RUTH.ephah.z];
+    if(RUTH.gate)return RUTH.gate.target(ps[0]);
     return [RUTH.NAOMI[0], 1.5, RUTH.NAOMI[1]];
   },
 
   finale: {
     message: '🏠 Everyone gather at Naomi\'s house!',
-    beacon: [0, 3, -30],
+    beacon: [0, 1, -26],
     inZone(p) { return Math.hypot(p.pos.x - RUTH.NAOMI[0], p.pos.z - RUTH.NAOMI[1]) < 4.5; },
     onUpdate(api, t) {
       if (t > 0.5 && !RUTH.told) {
         RUTH.told = true;
         const resume=()=>{ RUTH.endT = api.time; api.sfx('win'); };
-        if(api.storyPart("gate",resume))return;
+        if(RUTH.live){
+          api.story([{art:'🌾',title:'A family for Naomi',text:'Boaz married Ruth. The LORD gave them a son, Obed. Naomi held him in her arms. Obed became the father of Jesse and grandfather of David.',retelling:'Ruth 4:13–17'}],resume);
+          return;
+        }
         api.story([
           { scene: 'home', art: '🏠', title: 'Home to Naomi', text: 'And she took it up, and went into the city: and her mother in law saw what she had gleaned:', ref: 'Ruth 2:18' },
           { art: '💍', title: 'Later: a redeemer', text: 'Later Boaz married Ruth. As the close relative, he bought back Naomi\'s family land and took care of them (Ruth 4:9–13). He is called a redeemer: a picture of Jesus, who buys us back.' },
@@ -468,3 +478,62 @@ const LEVEL = {
     }
   }
 };
+
+// Leave the house by either alley. The short climb is our game route.
+// The sandal is the relative's public confirmation, never payment for Ruth.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  RUTH.live=true;
+  LEVEL.bounds.minZ=-61;
+  LEVEL.tasks.push({id:'gate',icon:'👡',label:'Boaz and the witnesses at the town gate',total:2,lockedUntil:'home'});
+  Object.assign(LEVEL.finale,{message:'Meet beyond the town gate.',beacon:[0,1,-54],
+    inZone:p=>Math.hypot(p.pos.x,p.pos.z+54)<5});
+}
+function buildBethlehemGate(api){
+  const T=api.THREE,R=RUTH;
+  for(const sign of [-1,1]){
+    api.leaves([[sign*6,-32,1],[sign*6,-36,1],[sign*5,-39,1]]);
+    for(const [x,z,h] of [[5,-40,1],[3,-43,2]]){
+      api.rockBox({x:x*sign,z,w:3.4,d:3.4,h,color:0xb88e62});
+    }
+    api.box({x:sign*5.7,z:-49.6,w:2,d:2,h:5,color:0xc59b69,house:false,tex:'stone'});
+    api.rockBox({x:sign*5.7,z:-46,w:4.4,d:4.3,h:3,color:0xcda675});
+  }
+  api.rockBox({x:0,z:-46,w:7,d:4,h:3,color:0xd6b282});
+  for(let i=0;i<10;i++){
+    const elder=api.crowdPerson(175+i, i%2?0x896344:0x4f7176,0xffe6ba);
+    const sign=i<5?-1:1,k=i%5;
+    elder.position.set(sign*(4.4+(k%3)*1.3),3,-47.25+Math.floor(k/3)*1.6);
+    elder.rotation.y=-sign*1.16;
+    api.add(elder);
+  }
+  const kin=api.storyPerson(0x864331,0xfdeac6,1,{beard:true,register:false});
+  kin.position.set(2,3,-47);api.add(kin);
+  const shoe=new T.Group();
+  const sole=new T.Mesh(new T.BoxGeometry(.38,.1,.73),api.mat(0x582e19));
+  const strap=new T.Mesh(new T.BoxGeometry(.42,.13,.15),api.mat(0xf5ae51));
+  strap.position.y=.1;shoe.add(sole,strap);shoe.visible=false;api.add(shoe);
+  const gate=R.gate={target:p=>!gate.cast&&p.pos.z> -37.7?[p.pos.x<0?-6:6,1,p.pos.z> -32?-31:-37.7]:gate.done?[0,1,-54]:gate.cast?[gate.asked?-2:2,4,-46]:[0,1,-38.8]};
+  api.interact({x:0,z:-38.8,r:3,priority:24,label:'Take the part of Boaz',
+    available:()=>api.taskDone('home')&&!gate.cast,use(){
+      R.boaz.visible=false;
+      R.answerAt=undefined;R.reply='';
+      gate.cast=api.storyCast(['Boaz','Witness 1','Witness 2','Witness 3'].map((name,i)=>({
+        name,robe:[0x1e3a8a,0x8a4824,0x4e6641,0x6d3978][i],scarf:0xffedcd,look:{beard:true}
+      })),{allowSwap:true});
+      api.checkpoint({x:0,z:-38.8,label:'Bethlehem gate'});
+      api.narrate('Ruth asked Boaz to redeem her family. A closer relative had the first right. Boaz called him and ten elders to the gate.','Ruth 3:9–13 and 4:1–2');
+    }});
+  api.interact({x:2,z:-46,y:3,r:2.1,vRange:.85,priority:24,label:'Ask the closer relative',
+    available:()=>!!gate.cast&&!gate.asked,use(){
+      gate.asked=true;api.task('gate');
+      kin.userData.storyActor.talkUntil=api.time+4;
+      shoe.position.set(.6,4.15,-46.5);shoe.scale.setScalar(1.45);shoe.rotation.y=-.6;shoe.visible=true;
+      api.narrate('The relative wanted the land. When he heard about Ruth, he feared losing his own inheritance. He gave Boaz his sandal to confirm the transfer.','Ruth 4:3–8');
+    }});
+  api.interact({x:-2,z:-46,y:3,r:1.7,vRange:.85,priority:24,label:'Declare the agreement before the elders',
+    available:()=>gate.asked&&!gate.done,use(){
+      gate.done=true;shoe.position.set(-1.8,3.1,-47);
+      gate.cast.end();api.task('gate');
+      api.narrate('Before the witnesses, Boaz declared that he had bought the family property and would take Ruth as his wife to carry on the family name.','Ruth 4:9–12');
+    }});
+}

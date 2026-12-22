@@ -125,9 +125,8 @@ const LEVEL = {
       const pieces=kit.map((kind,i)=>{
         const obj=supply(kind);obj.position.set(mx-1+i,api.terrain(mx,mz)+.32,mz+1.1);api.add(obj);return obj;
       });
-      api.interact({x:mx,z:mz,r:2.9,priority:4,available:()=>!api.taskDone('care'),
-        label:()=>['Pour on oil','Clean the wounds with wine','Bind the wounds'][api.taskCount('care')],
-        use(p){
+      ROAD.tend=p=>{ROAD.nextCare=api.time+.92;applyCare(p);};
+      function applyCare(p){
           const i=api.taskCount('care');if(i>=3)return;
           ROAD.lead=p;ROAD.bend=api.time+.8;ROAD.cast.tick(0);
           pieces[i].visible=false;api.task('care');api.servant(p,4);api.sfx('build');
@@ -135,7 +134,11 @@ const LEVEL = {
             LEVEL._bandage(api,man);
             api.toast('Use Action by the donkey to help him up. Anyone can lead.',3400);
           }
-        }});
+      }
+      api.interact({x:mx,z:mz,r:2.9,priority:4,available:()=>!api.taskDone('care'),
+        label:()=>['Pour on oil','Clean the wounds with wine','Bind the wounds'][api.taskCount('care')],
+        use(p){ROAD.tend(p);}
+      });
     }else [['oil', 33, 2.4], ['wine', 21, -2.6], ['bandage', 9, 2.6]].forEach(([kind, z, off]) => {
       const x = roadX(z) + off;
       ROAD.supplies.push(api.carryable({
@@ -257,7 +260,7 @@ const LEVEL = {
             ROAD.paid=true;ROAD.cast.end();ROAD.cast=null;
             api.task('inn');api.servant(p,10,'for bringing him to safety!');
           };
-          if(!api.storyPart('payment',paid))paid();
+          api.story([{title:'Two silver coins',text:'The next day the Samaritan gave the innkeeper two denarii. He asked him to take care of the man and promised to repay any extra cost when he returned.',retelling:'Luke 10:35'}],paid);
         }});
     }
   },
@@ -285,7 +288,7 @@ const LEVEL = {
     if(ROAD.arrived)return 'Action by the innkeeper to pay for his care.';
     if(ROAD.rider.visible)return 'Lead the donkey to the inn.';
     if(ROAD.cared)return 'Action by the donkey to lift him up.';
-    return ROAD.sawMan?'Use Action beside the wounded man.':'Find the wounded man on the road.';
+    return ROAD.sawMan?(ROAD.nextCare?'Stay beside him, or use Action to help.':'Use Action beside the wounded man.'):'Find the wounded man on the road.';
   },
   update(api, dt) {
     if(ROAD.live&&ROAD.rider.visible&&!ROAD.arrived){
@@ -294,6 +297,19 @@ const LEVEL = {
         const p=api.activePlayers().find(p=>!p.bubble);
         if(p){f.state='follow';f.leader=p;}
       }
+    }
+    if(ROAD.live){
+      if(!ROAD.passed&&api.activePlayers().some(p=>p.pos.z<25)){
+        ROAD.passed=true;
+        ROAD.walkers.forEach((w,i)=>{w.delay=i*1.15;w.t=0;});
+        api.toast('A priest passed by. A Levite looked, but he passed by too.',3300);
+      }
+      // Stay to tend the wounds with one press. A sibling can take over any step.
+      if(ROAD.nextCare&&api.time>=ROAD.nextCare&&!api.taskDone('care')){
+        const p=api.near(...ROAD.MAN,2.9).find(p=>p===ROAD.lead&&!p.bubble);
+        if(p)ROAD.tend(p);
+      }
+      ROAD.coins.visible=!!ROAD.arrived&&!ROAD.paid;
     }
     LEVEL._poses(api, dt);
     // rolling boulders cross the road again and again
@@ -326,9 +342,13 @@ const LEVEL = {
     ROAD.walkers.forEach((w) => {
       if (w.t < 0) return;
       w.t += dt;
-      const k = Math.max(0, w.t - w.delay) / 14;
+      if(ROAD.live){
+        w.mesh.visible=w.t>=w.delay&&!ROAD.cared;
+        if(!w.mesh.visible)return;
+      }
+      const k = Math.max(0, w.t - w.delay) / (ROAD.live?8:14);
       if (k >= 1) { w.mesh.visible = false; return; }
-      const z = ROAD.MAN[1] - 10 + k * 34;
+      const z = ROAD.MAN[1] - (ROAD.live?3:10) + k * 34;
       const x = roadX(z) - 3.2;                                        // the other side of the road
       w.mesh.position.set(x, api.terrain(x, z), z);
       w.mesh.rotation.y = 0;
@@ -427,7 +447,7 @@ const LEVEL = {
     onUpdate(api, t) {
       if (t > 0.5 && !ROAD.told) {
         ROAD.told = true;
-        if(ROAD.live&&api.storyPart('mercyAnswer',()=>{ROAD.endT=api.time;}))return false;
+        if(ROAD.live){api.story([{title:'Who was his neighbor?',text:'Jesus asked which of the three was a neighbor to the wounded man. The expert in the law answered that it was the one who showed mercy. Jesus told him to do the same.',retelling:'Luke 10:36–37'}],()=>{ROAD.endT=api.time;});return false;}
         api.story([
           { art: '💛', title: 'Who was the neighbour?', text: 'And he said, He that shewed mercy on him. Then said Jesus unto him, Go, and do thou likewise.', ref: 'Luke 10:37' },
           { art: '✝️', title: 'The best Neighbour', text: 'We were like that hurt man: we could not save ourselves from sin. Jesus came all the way to us, paid what it cost, and made us whole. He is the best Neighbour of all.' }

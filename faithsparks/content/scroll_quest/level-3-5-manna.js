@@ -29,6 +29,7 @@ const LEVEL = {
   groundColor(x,z,h){return h<-.6?0x8e806c:x>6?0xc3b08d:0xe0c392;},
   build(api){
     const T=api.THREE;
+    if(MANNA.live)buildRephidim(api);
     // A human-made desert approach replaces the shared lion / pit / crumble sections.
     // Every missed ledge has dry ground beneath it. The original manna already exists below.
     [[-7,77,.55],[-4,73,1.1],[-1,69,.55],[-1,65,.6],[-5,61,1.2],[-8,57,.6],[-5,52,.4]].forEach(([x,z,top])=>{
@@ -72,7 +73,10 @@ const LEVEL = {
       const bowl=new T.Mesh(new T.SphereGeometry(.42,10,7),api.texMat(0xba855d,'clay'));bowl.scale.y=.45;bowl.position.set(x,.25,z);api.add(bowl);
       const food=piece();food.position.set(x,.45,z);food.visible=false;api.add(food);
       const h={x,z,served:false,food};MANNA.households.push(h);
-      api.interact({x,z,r:2,label:'Share at this tent',can:()=>api.taskDone('manna')?true:'Follow the west dune loop first; the six portions are all on the way.',use(p){this.remove();h.served=true;food.visible=true;api.task('share');api.servant(p,4);
+      api.interact({x,z,r:2,label:'Share at this tent',can:()=>api.taskDone('manna')?true:'Follow the west dune loop first; the six portions are all on the way.',use(p){this.remove();h.served=true;food.visible=true;
+        const count=MANNA.households.filter(a=>a.served).length;
+        if(MANNA.live&&count<3)api.narrate(count===1?'Some kept manna overnight against Moses’ orders. It bred worms and stank!':'On the sixth day God gave twice as much. This time it kept for the Sabbath. There was none to gather that day.',count===1?'Exodus 16:19–21':'Exodus 16:22–30');
+        api.task('share');api.servant(p,4);
         if(!window.SQJourney&&!MANNA.saidRule){MANNA.saidRule=true;api.story([{art:'🗓️',title:'Trust God each day',text:'Some disobeyed and kept ordinary daily manna overnight: it bred worms and stank. God commanded a double portion on the sixth day; that portion kept for the Sabbath. On the seventh day there was none to gather (Exodus 16:19–30). Obedience meant trusting what God actually said.'}]);}
       }});
     });
@@ -97,9 +101,16 @@ const LEVEL = {
       look:{beard:i===0,age:i>=2?'child':undefined}
     })),{allowSwap:true});
   },
-  afterEpisode(){MANNA.cast?.end();MANNA.sunsetSeen=true;},
+  fieldEvent(api,when){
+    if(!MANNA.live||when!=='share')return false;
+    MANNA.rockReady=true;
+    api.checkpoint({x:10,z:32,label:'On to Rephidim'});
+    api.narrate('At Rephidim the people were thirsty. They quarreled with Moses. Go with the elders to the rock at Horeb.','Exodus 17:1–6');
+    return true;
+  },
   update(api,dt){
     MANNA.windTime+=dt;
+    MANNA.hillUpdate?.(dt);
     for(const s of MANNA.windbreaks){
       if(s.latched&&!s.sheltered){s.turn=Math.min(1,s.turn+dt/.6);s.screen.rotation.y=s.dir*Math.PI/2*s.turn;if(s.turn===1)s.sheltered=true;}
       s.wheel.rotation.z=s.dir*s.work.progress*Math.PI*2;
@@ -125,6 +136,7 @@ const LEVEL = {
     if(!MANNA.entryCrossed&&api.activePlayers().every(p=>p.pos.z>=47)){
       const first=MANNA.windbreaks.find(s=>!s.sheltered);if(first)return[first.x,first.y+1,first.z];return[-5,1.5,44];
     }
+    if(MANNA.rockReady)return MANNA.hillTarget();
     const m=MANNA.portions.find(x=>!x.got);if(m)return [m.x,m.y+1,m.z];const h=MANNA.households.find(x=>!x.served);return h?[h.x,1,h.z]:[0,1,41];},
   finale:{message:'The loop brings us home. Gather by the camp entrance.',beacon:[0,1,41],inZone:p=>Math.hypot(p.pos.x,p.pos.z-41)<5,
     onUpdate(api,t){if(t>.4&&!MANNA.told){MANNA.told=true;api.story([
@@ -133,3 +145,86 @@ const LEVEL = {
       {art:'🍞',title:'The bread of life',text:'I am the bread of life: he that cometh to me shall never hunger; and he that believeth on me shall never thirst.',ref:'John 6:35'}
     ],()=>{MANNA.end=api.time;});}return MANNA.end!==undefined&&api.time-MANNA.end>1.5;}}
 };
+
+// Two times and places in Exodus 17. The family witnesses the spring.
+// The climb and calls to the helpers are our game route.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  MANNA.live=true;
+  LEVEL.tasks.push({id:'hill',icon:'⛰️',label:'Rock → climb → stand with Aaron and Hur',total:3,lockedUntil:'share'});
+  Object.assign(LEVEL.finale,{message:'Meet beyond the hill at sunset.',beacon:[12,1,77],
+    inZone:p=>Math.hypot(p.pos.x-12,p.pos.z-77)<5});
+}
+function buildRephidim(api){
+  const T=api.THREE,r=MANNA;
+  const climb=[[11,47,1],[8,51,2],[11,55,3],[15,58,4],[12,62,5]];
+  for(const [x,z,h] of climb)api.rockBox({x,z,w:4,d:3.8,h,color:0xbe8557});
+  api.rockBox({x:12,z:66,w:6,d:5,h:5,color:0xd3a574});
+  api.leaves(climb.map(([x,z,h])=>[x,h+1,z]));
+  const person=(x,y,z,robe,staff=false)=>{
+    const a=api.storyPerson(robe,0xffedcf,1,{beard:true,age:'elder',staff,register:false});
+    a.position.set(x,y,z);api.add(a);a.visible=false;return a;
+  };
+  const moses=person(14,0,42,0x84402b,true);
+  moses.rotation.y=Math.PI/2;
+  api.rockBox({x:17,z:42,w:3,d:4,h:3.5,color:0x925e42});
+  const spring=new T.Group();api.add(spring);spring.visible=false;
+  for(const [x,y,z,w,h,d] of [[15.4,.9,42,.4,1.8,.85],[13,.06,42,3,.09,1.7],[10,.05,41,2,.08,2.6]]){
+    const water=new T.Mesh(new T.SphereGeometry(1,16,10),api.mat(0x44cce3));
+    water.scale.set(w,h,d);water.position.set(x,y,z);spring.add(water);
+  }
+  api.interact({x:12,z:42,r:2.6,y:0,vRange:1.5,priority:24,label:'Watch Moses at the rock',
+    available:()=>r.rockReady&&!r.water,use(){
+      r.water=true;r.elapsed=0;api.task('hill');
+      api.narrate('At the LORD’s command Moses struck the rock before the elders. God gave the people water!','Exodus 17:5–7');
+    }});
+  const sides=[-1,1].map((sign,i)=>{
+    const x=12+sign*5;
+    api.rockBox({x,z:66,w:3.3,d:4,h:5.85,color:0xb37951});
+    const a=person(x,5.85,66,i?0x476630:0x325482);
+    const side={a,x,sign,progress:0};
+    api.interact({x,z:66,r:2,y:5.85,vRange:1.1,priority:24,
+      label:i?'Call Hur to Moses’ side':'Call Aaron to Moses’ side',
+      available:()=>r.battle&&!side.called,use(){
+        side.called=true;api.sfx('bridge');api.task('hill');
+        if(sides.every(s=>s.called)){
+          r.sunsetSeen=true;r.cast?.end();
+          api.narrate('Aaron and Hur held up Moses’ hands until sunset. Joshua defeated Amalek.','Exodus 17:11–13');
+        }else api.narrate('Moses grew tired. They put a stone under him to sit on. Bring the other helper!','Exodus 17:12');
+      }});
+    return side;
+  });
+  r.hillTarget=()=>{
+    if(!r.water)return [12,1,42];
+    if(!r.arrived){const [x,z,y]=climb[r.ledge||0];return [x,y+1,z];}
+    const side=sides.find(s=>!s.called);
+    return side?[side.x,7,66]:[12,1,77];
+  };
+  r.hillUpdate=dt=>{
+    if(!r.rockReady)return;
+    moses.visible=true;
+    if(!r.water)return;
+    r.elapsed+=dt;
+    spring.visible=r.elapsed>.45;
+    if(!r.battle){
+      api.posePerson(moses,{dt,cheer:r.elapsed<.4});
+      if(r.elapsed<4&&!api.activePlayers().some(p=>p.pos.z>46&&p.pos.x>5))return;
+      r.battle=true;moses.position.set(12,5,66);moses.rotation.y=0;
+      sides.forEach(s=>s.a.visible=true);
+      api.checkpoint({x:11,z:44,label:'Foot of the hill'});
+      api.narrate('Amalek attacked! Joshua fought below. Climb the hill to help Aaron and Hur support Moses.','Exodus 17:8–12');
+    }
+    r.ledge=0;
+    for(const p of api.activePlayers()){
+      if(p.pos.x<5||p.pos.z<45||!p.onGround)continue;
+      if(p.pos.y>=4.95)r.arrived=true;
+      r.ledge=Math.min(4,Math.max(r.ledge,Math.floor(p.pos.y+.05)));
+    }
+    const tired=!r.sunsetSeen&&sides.some(s=>s.called);
+    api.posePerson(moses,{dt,grip:sides.map(s=>[s.sign*.56,tired&&!s.called?.72:1.35,.16])});
+    for(const s of sides)if(s.called&&s.progress<1){
+      const u=s.progress=Math.min(1,s.progress+dt);
+      s.a.position.set(12+s.sign*(5-3.9*u),5+.85*(1-u)+Math.sin(u*Math.PI),66);
+      api.posePerson(s.a,{dt,stride:1-u,grip:u>.65?(s.sign<0?[null,[.54,1.31,.16]]:[[-.54,1.31,.16],null]):null});
+    }
+  };
+}

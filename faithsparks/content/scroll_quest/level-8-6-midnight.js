@@ -414,3 +414,48 @@ const LEVEL = {
     }
   }
 };
+
+// Acts 16:25–34. The quake is independent of song input. Paul, not the
+// players, tells the frightened jailer that everyone is still there.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const r=NIGHT,build=LEVEL.build,objective=LEVEL.objective;
+  LEVEL.build=api=>{
+    build(api);
+    r.route=[[3.8,-9,1.15],[4,-12,2.3],[3,-15,3.3],[3,-23.5,2.9],[2,-26.5,1.65]].map(([x,z,h])=>
+      api.box({x,z,w:2.65,d:2.55,y:h-.3,h:.3,color:0xb68149,tex:'wood',hidden:true,house:false}));
+    api.interact({x:2.5,z:-7,r:2.7,vRange:3.4,priority:28,label:'Ask Paul and Silas about salvation',
+      available:()=>!!r.answer,
+      use(){
+        this.remove();
+        api.story([{title:'The jailer asked',text:'And brought them out, and said, Sirs, what must I do to be saved?',ref:'Acts 16:30'},
+          {title:'Paul and Silas answered',text:'And they said, Believe on the Lord Jesus Christ, and thou shalt be saved, and thy house.',ref:'Acts 16:31'}],()=>{
+          const done=r.answer;r.answer=null;
+          r.route.forEach(p=>p.show(true));done();
+        });
+      }});
+  };
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='gather')return false;
+    r.jailer.position.set(2.5,0,-7);
+    r.jailer.rotation.y=-.88;
+    api.story([{title:'We are all here!',text:'Seeing the open doors, the jailer thought the prisoners had escaped. He was about to take his own life. Paul shouted for him to stop. Everyone was still there!',retelling:'Acts 16:27–28'}],()=>{
+      r.answer=done;
+      api.toast('Go to the jailer and use Action to hear his question.',3600);
+    });
+    return true;
+  };
+  LEVEL.playHint=()=>r.answer?'Action beside the jailer.':r.asked&&!r.basins.every(b=>b.done)?'Take the wooden steps or go around the prison. Wash their wounds.':'';
+  LEVEL.objective=api=>r.answer?[2.5,1.6,-7]:objective(api);
+  // Keep the landing clear of the house roof.
+  LEVEL.finale.beacon=[8,2,-31];
+  LEVEL.finale.inZone=p=>p.pos.x>6.4&&Math.hypot(p.pos.x-8,p.pos.z+31)<3.3&&p.pos.y<2;
+  LEVEL.finale.message='Jump onto the Bible to the right of the house.';
+  LEVEL.finale.onUpdate=(api,t)=>{
+    if(t>.5&&!r.told){
+      r.told=true;
+      api.story([{title:'At the jailer’s house',text:'Paul and Silas spoke the word of the Lord to everyone in the house. The jailer washed their wounds. He and his family were baptized. He gave them food and rejoiced in God.',retelling:'Acts 16:32–34'},
+        {title:'The next morning',text:'Paul and Silas were Roman citizens. The magistrates had beaten them without a trial. They came in person to lead them out. Paul and Silas encouraged the believers at Lydia’s house before leaving.',retelling:'Acts 16:35–40'}],()=>{r.endT=api.time;});
+    }
+    return r.endT!==undefined&&api.time-r.endT>1;
+  };
+}

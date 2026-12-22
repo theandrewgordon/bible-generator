@@ -102,6 +102,26 @@ const LEVEL = {
       const c = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 4.4, 14), api.mat(0xb87333)); c.position.set(x, 3 + 2.2, z); api.add(c);
     });
     const isaiah = api.person(0x1e3a8a, 0xe7e5e4, 1, { beard: true }); isaiah.position.set(-2.2, 3, 24.6); api.add(isaiah);
+    if(ISA.journey){
+      isaiah.visible=false;
+      const coal=new T.Mesh(new T.IcosahedronGeometry(.19,1),new T.MeshBasicMaterial({color:0xffbf52}));
+      coal.position.set(-2,4.4,23);coal.visible=false;api.add(coal);ISA.coal=coal;
+      api.interact({x:-2,z:23,y:3,vRange:1,r:1.95,priority:27,label:'Answer the call · Here am I',
+        available:()=>!!ISA.answer,use(){
+          this.remove();coal.visible=false;ISA.answer();ISA.answer=null;
+          api.narrate('Isaiah answered, “Here am I; send me.” The LORD sent him to people who would hear but not understand.','Isaiah 6:8–10');
+        }});
+      for(const [x,z,h] of [[7,-32,1.05],[8,-35,2.1],[7,-38,3.1],[4,-40,3.1]]){
+        api.rockBox({x,z,y:0,w:2.9,d:2.9,h,color:0xc39b68});
+        api.leaves([[x,z,h]]);
+      }
+      const lamb=api.animalMesh('sheep');lamb.scale.setScalar(.77);lamb.position.set(4,3.1,-40.5);api.add(lamb);
+      api.interact({x:4,z:-40,y:3.1,vRange:1.1,r:2,priority:25,label:'Read the line about the lamb',
+        available:()=>api.taskDone('scroll'),use(){
+          this.remove();ISA.cast.end();ISA.cast=null;
+          api.story([{title:'The silent lamb',text:'Isaiah pictured the Servant as a lamb led to slaughter. He did not open his mouth. He was cut off from the land of the living for the sins of the people.',retelling:'Isaiah 53:7–8'}],()=>api.task('lamb'));
+        }});
+    }
     ISA.visionZone = api.zone({
       x: ISA.PORCH[0], z: ISA.PORCH[1] + 1, y: 3, r: 1.8, time: 1.2, color: 0xfde68a,
       onDone(helpers) { api.task('vision'); helpers.forEach((p) => api.servant(p, 3)); LEVEL._vision(api); }
@@ -213,7 +233,12 @@ const LEVEL = {
     api.story([
       { art: '📜', title: 'Written for the time to come', text: 'But he was wounded for our transgressions, he was bruised for our iniquities: the chastisement of our peace was upon him; and with his stripes we are healed.', ref: 'Isaiah 53:5' },
       { art: '🐑', title: 'Like sheep', text: 'All we like sheep have gone astray; we have turned every one to his own way; and the LORD hath laid on him the iniquity of us all.', ref: 'Isaiah 53:6' }
-    ],()=>api.storyPart?.('servant',()=>api.toast('Remember the lamb. Carry the message to the finish.',3200)));
+    ],()=>{
+      if(ISA.journey){
+        api.checkpoint({x:5,z:-27,label:'Scribes'});
+        api.toast('Follow the steps on the right to the lamb in Isaiah’s picture.',3900);
+      }else api.storyPart?.('servant',()=>api.toast('Remember the lamb. Carry the message to the finish.',3200));
+    });
   },
 
   update(api, dt) {},
@@ -221,6 +246,8 @@ const LEVEL = {
   objective(api) {
     const ps = api.activePlayers();
     if (!ps.length) return null;
+    if(ISA.answer)return [-2,5,23];
+    if(ISA.journey&&api.taskDone('scroll'))return ps[0].pos.z> -31?[7,2,-32]:[4,4,-40];
     if (!api.taskDone('vision')) return [ISA.PORCH[0], 4.5, ISA.PORCH[1] + 1];
     if (ps.some((p) => p.holding === ISA.scroll)) {
       const L = !window.SQJourney&&ISA.lamps.find((l) => !l.lit);
@@ -241,7 +268,7 @@ const LEVEL = {
       if (t > 0.5 && !ISA.told) {
         ISA.told = true;
         api.story([
-          { art: '✝️', title: 'Seven hundred years later', text: 'Isaiah never met the Servant he wrote about. About 700 years later, Jesus came. He took the punishment for our sins on the cross, just as God had said.' },
+          { art: '✝️', title: 'Seven hundred years later', text: 'Centuries later, Jesus came. He took the punishment for our sins on the cross, just as God had said.' },
           { art: '💛', title: 'By His stripes', text: 'Who his own self bare our sins in his own body on the tree, that we, being dead to sins, should live unto righteousness: by whose stripes ye were healed.', ref: '1 Peter 2:24' }
         ], () => { ISA.endT = api.time; api.sfx('win'); });
       }
@@ -249,3 +276,24 @@ const LEVEL = {
     }
   }
 };
+
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  ISA.journey=true;
+  LEVEL.bounds.minZ=-54;
+  LEVEL.tasks.push({id:'lamb',icon:'🐑',label:'Climb to the picture of the lamb',total:1,lockedUntil:'scroll'});
+  LEVEL.onPlay=api=>{
+    ISA.cast=api.storyCast(['Isaiah','Helper 1','Helper 2','Helper 3'].map((name,i)=>({
+      name,robe:[0x1e3a8a,0x79495e,0x28857e,0xb05a2e][i],scarf:0xe7e5e4,beard:i===0
+    })),{allowSwap:true});
+  };
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='vision')return false;
+    ISA.answer=done;
+    api.story([{title:'Holy, holy, holy',text:'Isaiah saw the Lord on a high throne. The seraphim called out. The doorposts shook and smoke filled the temple. Isaiah feared he would die because his lips were unclean.',retelling:'Isaiah 6:1–5'},
+      {title:'Whom shall I send?',text:'A seraph touched Isaiah’s lips with a live coal from the altar. His guilt was gone. Then the Lord asked whom he should send.',retelling:'Isaiah 6:6–8'}],()=>{ISA.coal.visible=true;});
+    return true;
+  };
+  LEVEL.playHint=()=>ISA.answer?'Use Action by the glowing coal to answer.':ISA.cast&&ISA.scroll?.delivered?'Take the right steps past the scribes. Read by the lamb.':'';
+  Object.assign(LEVEL.finale,{message:'Jump onto a Bible page beyond the lamb.',beacon:[0,2,-48],inZone:p=>Math.hypot(p.pos.x,p.pos.z+48)<5});
+}

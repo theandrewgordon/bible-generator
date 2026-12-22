@@ -97,7 +97,7 @@ const LEVEL = {
   terrain(x, z) {
     if (z < -4) return -2.2;                                           // the sea floor
     if (z < 4) return -2.2 + 2.6 * (z + 4) / 8;                         // the beach
-    return 0.4 + Math.sin(x * 0.3) * Math.cos(z * 0.25) * 0.12 + Math.max(0, Math.abs(x) - 20) * 1.2;
+    return 0.4 + Math.sin(x * 0.3) * Math.cos(z * 0.25) * 0.12 + Math.max(0, Math.abs(x) - (JONAH.east&&x>0?36:20)) * 1.2;
   },
 
   groundColor(x, z, h) {
@@ -515,8 +515,54 @@ const LEVEL = {
       marker.visible=false;
       advance(5,'King · Fast and cry out to God! Turn from evil and violence. Who knows? God may spare us.');
       city.until=api.time+6;
+      if(J.east){
+        marker.visible=true;marker.position.set(17,.58,35);
+        api.checkpoint({x:4,z:36,label:'Nineveh'});
+      }
     });
+    // Jonah 4. The climb is our game route east of Nineveh.
+    if(J.east){
+      for(const [x,z,h] of [[20,35,1.35],[23,33,2.45],[26,35,3.55]]){
+        api.rockBox({x,z,w:3.4,d:3.6,y:0,h,color:0xbb9267});
+      }
+      api.rockBox({x:30,z:35,w:5,d:6,y:0,h:3.55,color:0xb68c61});
+      api.leaves([[20,35,1.35],[23,33,2.45],[26,35,3.55]]);
+      const vine=city.vine=new T.Group();
+      vine.position.set(30,3.55,36);api.add(vine);vine.visible=false;
+      const stem=new T.Mesh(new T.CylinderGeometry(.08,.16,3.4,8),api.mat(0x797039));
+      stem.position.y=1.7;vine.add(stem);
+      for(let i=0;i<7;i++){
+        const a=i*Math.PI*2/7;
+        const leaf=new T.Mesh(new T.SphereGeometry(1,9,6),api.mat(i%2?0x62963e:0x81af40));
+        leaf.scale.set(.75,.18,1.3);leaf.rotation.y=a;
+        leaf.position.set(Math.sin(a),3.25+i*.035,Math.cos(a));vine.add(leaf);
+      }
+      action(17,35,2.5,5,'Play Jonah outside the city',p=>{
+        role(p,'Jonah',j.mesh);city.step=6;
+        marker.position.set(29,3.62,35);
+        say('Jump up the rocks to Jonah’s shelter.');
+        api.narrate('God spared Nineveh. Jonah was angry enough to want to die! He made a shelter east of the city to see what would happen.','Jonah 3:10–4:5');
+      });
+      api.interact({x:29,z:35,y:3.55,vRange:1,r:2.4,priority:26,label:'Look back at Nineveh',
+        available:()=>city.step===6,use(){
+          city.step=7;marker.visible=false;vine.visible=true;
+          city.dawn=api.time+3;
+          say('God gave Jonah a plant for shade. Jonah was delighted!');
+        }});
+    }
     city.tick=()=>{
+      if(city.step===7){
+        const t=api.time-city.dawn;
+        if(t<0)return;
+        city.vine.scale.y=Math.max(.12,1-t);
+        if(t<1)return;
+        city.step=8;city.cast.end();city.actor=null;city.hint='';
+        // This playable scene replaces the three after-finish Jonah 4 cards.
+        SQ.state.episodeSeen=true;
+        api.story([{title:'At dawn',text:'God sent a worm that damaged the plant. It withered. A hot east wind blew. Jonah grew faint in the sun and wanted to die.',retelling:'Jonah 4:7–9'},
+          {title:'Who matters more?',text:'Jonah cared about a plant he did not grow. Shouldn’t God care about Nineveh, with more than 120,000 people and many animals?',retelling:'Jonah 4:10–11'}],()=>api.task('shade'));
+        return;
+      }
       if(!api.taskDone('ride'))return;
       if(city.step===0&&j.state==='follow'&&j.leader)takePart(j.leader);
       if(city.step===1||city.step===4){
@@ -540,7 +586,7 @@ const LEVEL = {
           marker.visible=true;marker.position.set(0,.15,40);
         }
       }
-      if(city.step===5&&api.time>city.until)city.hint='';
+      if(city.step===5&&api.time>city.until)city.hint=J.east?'Meet Jonah at the east edge of town. Use Action.':'';
     };
   },
 
@@ -558,6 +604,7 @@ const LEVEL = {
     }
     const city=JONAH.city;
     if(!city.step)return [JONAH.BEACH[0],2,JONAH.BEACH[1]];
+    if(JONAH.east&&city.step>=5)return city.step===5?[17,1,35]:city.step===6?[29,5,35]:null;
     if(city.step>=3)return city.step===4?[2.4,1,37.6]:[0,2,40];
     const j=city.actor;
     const c = JONAH.crowds.filter((cr) => !cr.heard).sort((a, b) => Math.hypot(a.x - j.pos.x, a.z - j.pos.z) - Math.hypot(b.x - j.pos.x, b.z - j.pos.z))[0];
@@ -582,3 +629,10 @@ const LEVEL = {
     }
   }
 };
+
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  JONAH.east=true;
+  LEVEL.bounds.maxX=38;
+  LEVEL.tasks.push({id:'shade',icon:'🌱',label:'Climb with Jonah east of Nineveh',total:1,lockedUntil:'preach'});
+  Object.assign(LEVEL.finale,{message:'Jump onto a Bible page below the hill.',beacon:[29,2,21],inZone:p=>Math.hypot(p.pos.x-29,p.pos.z-21)<5});
+}

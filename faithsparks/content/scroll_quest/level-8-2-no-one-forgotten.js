@@ -157,9 +157,10 @@ const LEVEL = {
     CARE.courtyardFragment=api.fragment({x:17,z:-17,y:4.1});
     api.armor('breastplate',9,42);
     // Seven visible helpers mark the finish; their appointment is taught, never earned by a player score.
+    CARE.seven=[];
     for(let i=0;i<7;i++){
       const person=api.person([0x7c3f2c,0x1e6386,0x516d32,0x8b6536,0x6c3b7d,0x9a394e,0x35654c][i],0xe7e5d4,.95,{beard:i%2===0});
-      person.position.set(-4.5+i*1.5,0,-42);api.add(person);
+      CARE.seven.push(person);person.position.set(-4.5+i*1.5,0,-42);api.add(person);
     }
     const table=new T.Mesh(new T.BoxGeometry(4,.15,1.4),api.texMat(0x98613a,'wood'));table.position.set(0,.8,-36.5);api.add(table);
     for(const x of [-1.6,1.6]){const leg=new T.Mesh(new T.BoxGeometry(.18,.8,.8),api.texMat(0x795736,'wood'));leg.position.set(x,.4,-36.5);api.add(leg);}
@@ -216,3 +217,45 @@ const LEVEL = {
     }
   }
 };
+
+
+// Acts 6:1–7 names the seven. Our particular doors and the shortcut are invented.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const r=CARE,build=LEVEL.build,update=LEVEL.update;
+  LEVEL.build=api=>{
+    build(api);
+    r.shortcut=[[9.9,-15.1,1.9],[7.9,-18.8,2.8],[5.7,-22,1.5]].map(([x,z,h])=>{
+      const plank=api.box({x,z,w:2.65,d:2.6,y:h-.3,h:.3,color:0xb57946,tex:'wood',hidden:true,house:false});
+      return {x,z,h,plank};
+    });
+  };
+  LEVEL.onPlay=api=>{
+    r.cast=api.storyCast(['Stephen','Philip','Prochorus','Nicanor'].map((name,i)=>({
+      name,robe:[0x7c3f2c,0x1e6386,0x516d32,0x8b6536][i],scarf:0xe7e5d4,look:{beard:i%2===0}
+    })),{allowSwap:true});
+    api.narrate('The apostles prayed and laid their hands on the seven. In our game, take their part and see that no one is missed.','Acts 6:5–6');
+  };
+  LEVEL.update=(api,dt)=>{
+    update(api,dt);
+    if(r.cast){
+      const ps=api.activePlayers();
+      r.seven.forEach((m,i)=>m.visible=i>=ps.length);
+      if(api.taskDone('check')){
+        r.cast.end();r.cast=null;
+        r.seven.forEach(m=>m.visible=true);
+        api.refreshHUD();
+      }
+    }
+    if(r.homes[3].served&&!r.homes[4].served&&!r.missing){
+      r.missing=true;
+      api.narrate('The Greek-speaking believers spoke up for widows who were being missed. Look for the barred courtyard ahead.','Acts 6:1');
+    }
+    if(r.homes[4].served&&!r.bridge){
+      r.bridge=true;
+      for(const {x,z,h,plank} of r.shortcut){
+        plank.show(true);api.puff(x,h,z,0xf9d288,8);
+      }
+      api.toast('A shortcut! Jump across the wood beside the house or go back through the gate.',3800);
+    }
+  };
+}

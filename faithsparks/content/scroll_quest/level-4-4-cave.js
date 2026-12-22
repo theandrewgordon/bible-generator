@@ -176,6 +176,7 @@ const LEVEL = {
     const dark=new T.PointLight(0xa6b9ce,.65,11,2);dark.position.set(0,2.6,-29);api.add(dark);
     const daylight=new T.PointLight(0xffd9a0,1.25,11,2);daylight.position.set(0,3.1,-23);api.add(daylight);CAVE.daylight=daylight;
     CAVE.live=!!window.SQJourney&&!LEVEL.excursion;
+    if(CAVE.live)engediStronghold(api);
     // Saul resting inside (appears when the men are in)
     const saul=api.storyPerson(0x6e567f,0xd7bd75,1.08,{beard:true}); saul.position.set(2.6, 0, -26.4); saul.rotation.y = -Math.PI / 2; saul.visible = false; api.add(saul); CAVE.saul = saul;
     const corner=new T.Mesh(new T.PlaneGeometry(.36,.32,3,3),api.texMat(0x6e567f,'cloth',{side:T.DoubleSide})); corner.position.set(2.2, 0.15, -26.1); corner.visible = false; api.add(corner); CAVE.corner = corner;
@@ -293,9 +294,23 @@ const LEVEL = {
     LEVEL.finale.message='Jump onto a Bible page to finish together.';
   },
   playHint(){
+    if(CAVE.climb&&!CAVE.done)return 'Climb the terraces on the right to the stronghold.';
     if(!CAVE.cast)return '';
+    if(CAVE.cut&&!CAVE.depart)return 'Stand between Saul and the men. Use Action to stop them.';
     if(CAVE.depart)return 'Call to Saul from the gold ring outside.';
     return CAVE.saul.visible?'Use Action beside the robe to be David.':'Play David and his men · Hide from the patrol.';
+  },
+  fieldEvent(api,when,done){
+    if(!CAVE.live||when!=='robe')return false;
+    const c=CAVE;
+    api.narrate('David’s men saw a chance to kill Saul. Even cutting the king’s robe troubled David.','1 Samuel 24:4–7');
+    c.stop=api.interact({x:-.9,y:0,z:-29,r:1.7,vRange:1.3,priority:35,
+      label:'Stop the men from attacking Saul',use(p){
+        this.remove();c.beDavid(p);
+        api.narrate('David refused to harm the LORD’s anointed. He held his men back. Saul left the cave alive.','1 Samuel 24:6–7');
+        done();
+      }});
+    return true;
   },
   afterEpisode(api){
     const c=CAVE;
@@ -312,12 +327,16 @@ const LEVEL = {
       use(p){
         if(c.depart.t<2||c.done)return;
         c.beDavid(p);this.remove();ring.visible=false;
-        c.out=c.davidOutside=c.done=true;
-        const finish=()=>{
+        c.out=c.davidOutside=true;
+        api.narrate('David bowed to the ground. He showed the piece of robe. He could have killed Saul, but he spared him.','1 Samuel 24:8–12');
+        api.story([{title:'The king wept',text:'Saul wept. David had paid back evil with good. Saul knew David would be king and asked him to spare his descendants.',retelling:'1 Samuel 24:16–21'},
+          {title:'A promise',text:'David swore to Saul. Saul went home and David and his men went up to the stronghold.',retelling:'1 Samuel 24:22'}],()=>{
           c.cast.end();c.cast=null;c.corner.visible=false;c.saul.visible=false;
           c.endT=api.time;api.task('call');api.refreshHUD();
-        };
-        if(!api.storyPart('oath',finish))finish();
+          c.depart=null;c.climb=true;
+          api.checkpoint({x:2,z:-18,label:'Road to the stronghold'});
+          api.toast('Climb the terraces to the stronghold.',3600);
+        });
       }
     });
     api.refreshHUD();
@@ -334,6 +353,9 @@ const LEVEL = {
 
   update(api, dt) {
     caveAct(api,dt);
+    if(CAVE.climb&&!CAVE.done&&api.near(14,-17,2.8).some(p=>p.onGround&&Math.abs(p.pos.y-4)<.35)){
+      CAVE.done=true;api.task('refuge');
+    }
     const ps = api.activePlayers();
     if(CAVE.entry&&!CAVE.entry.done&&ps.some(p=>p.pos.z<35)){
       CAVE.entry.done=true;api.checkpoint({x:0,z:33,label:'En-gedi rocks'});
@@ -389,11 +411,13 @@ const LEVEL = {
     if(CAVE.entry&&!CAVE.entry.done){const p=ps[0],next=CAVE.entry.route.find(r=>p.pos.z>r[2]+1);return next||[0,api.terrain(0,33)+1,33];}
     const c = ps[0].pos;
     if (!api.taskDone('men')) {
-      if (CAVE.men.some((f) => f.state === 'follow')) return [CAVE.INSIDE[0], 1.5, CAVE.INSIDE[1]];
+      if ((!CAVE.live||!CAVE.men.some(f=>f.state==='idle'))&&CAVE.men.some((f) => f.state === 'follow')) return [CAVE.INSIDE[0], 1.5, CAVE.INSIDE[1]];
       const idle = CAVE.men.filter((f) => f.state === 'idle').sort((a, b) => Math.hypot(a.pos.x - c.x, a.pos.z - c.z) - Math.hypot(b.pos.x - c.x, b.pos.z - c.z))[0];
       return idle ? [idle.pos.x, idle.pos.y + 2, idle.pos.z] : null;
     }
     if (!api.taskDone('robe')) return [2.2, 1.5, -26.4];
+    if(CAVE.cut&&CAVE.live&&!CAVE.depart&&!CAVE.out)return [-.9,1,-29];
+    if(CAVE.climb)return CAVE.ridgeTarget();
     if (!api.taskDone('call')) return [0, 1.5, -20];
     return null;
   },
@@ -418,3 +442,23 @@ const LEVEL = {
     }
   }
 };
+
+// The route up to the stronghold is an imagined game trail (1 Samuel 24:22).
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  LEVEL.tasks.push({id:'refuge',icon:'⛰️',label:'Climb to the stronghold',total:1,lockedUntil:'call'});
+  Object.assign(LEVEL.finale,{beacon:[14,5,-17],inZone:p=>Math.abs(p.pos.y-4)<.4&&Math.hypot(p.pos.x-14,p.pos.z+17)<3});
+}
+function engediStronghold(api){
+  const route=[[4,-18,1],[7,-20,2],[10,-17,3],[14,-17,4]];
+  for(const [x,z,y] of route){
+    const wide=y===4;
+    api.rockBox({x,z,y:-.5,h:y+.5,w:wide?7:3.5,d:wide?7:3.6,color:0xb8986b});
+  }
+  api.leaves(route.map(([x,z,y])=>[x,y+1,z]));
+  CAVE.ridgeTarget=()=>{
+    let h=0;
+    for(const p of api.activePlayers())if(p.onGround&&p.pos.x>=3&&p.pos.z< -14)h=Math.max(h,p.pos.y);
+    const [x,z,y]=route[Math.max(0,Math.min(3,Math.floor(h+.1)))];
+    return [x,y+1,z];
+  };
+}

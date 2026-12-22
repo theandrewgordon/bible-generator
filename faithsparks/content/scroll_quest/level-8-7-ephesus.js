@@ -356,3 +356,46 @@ const LEVEL = {
     }
   }
 };
+
+// Acts 19:33–41. The rostrum climb is staging for the game.
+if(typeof window!=='undefined'&&window.SQJourney&&!LEVEL.excursion){
+  const r=EPH,build=LEVEL.build,objective=LEVEL.objective;
+  const steps=[[3,-20,1],[6,-18,2],[9,-20,3],[9,-23,4]];
+  LEVEL.build=api=>{
+    build(api);
+    r.stairs=steps.map(([x,z,h])=>api.box({x,z,h,w:2.6,d:2.6,color:0xe4c698,hidden:true,house:false}));
+    api.interact({x:9,y:4,z:-23,r:2,priority:12,label:'Address the assembly',
+      available:p=>!!r.speak&&p.pos.y>=3.9,
+      use(){
+        if(!r.speak)return;
+        const done=r.speak;r.speak=null;
+        api.story([{title:'The town clerk quieted the crowd',text:'These men have not robbed temples or spoken against our goddess. If Demetrius has a charge, the courts are open. We could be charged with rioting!',retelling:'Acts 19:35–40'}],done);
+      }});
+  };
+  LEVEL.fieldEvent=(api,when,done)=>{
+    if(when!=='friends')return false;
+    r.cast?.end();
+    api.story([{title:'Two hours of shouting',text:'Most people did not even know why they had gathered. When Alexander tried to speak, they shouted about Diana for about two hours.',retelling:'Acts 19:32–34'}],()=>{
+      r.cast=api.storyCast(['Town clerk','Gaius','Aristarchus','Witness'].map((name,i)=>({
+        name,robe:[0x194e81,0x875537,0x358367,0x954978][i],scarf:0xffdf9d
+      })),{allowSwap:true});
+      r.friends.forEach((f,i)=>{if(i+1<api.activePlayers().length)f.mesh.visible=false;});
+      r.stairs.forEach(m=>m.show(true));r.speak=done;
+      api.toast('Jump up the four stone steps on the right. Use Action to speak.',4500);
+    });
+    return true;
+  };
+  LEVEL.isComplete=()=>!!r.dismissed;
+  LEVEL.playHint=()=>r.speak?'Climb to the podium on the right. Action to speak.':'';
+  LEVEL.objective=api=>r.speak?[9,5,-23]:objective(api);
+  LEVEL.finale.beacon=[14,2,-18];
+  LEVEL.finale.message='Jump onto the Bible outside the theater.';
+  LEVEL.finale.inZone=p=>Math.hypot(p.pos.x-14,p.pos.z+18)<3.6;
+  LEVEL.finale.onUpdate=(api,t)=>{
+    if(t>.5&&!r.done){
+      r.done=true;
+      api.story([{title:'The assembly went home',text:'The clerk dismissed the crowd. Paul encouraged the disciples, said goodbye and set off for Macedonia.',retelling:'Acts 19:41–20:1'}],()=>{r.endT=api.time;});
+    }
+    return r.endT!==undefined&&api.time-r.endT>1;
+  };
+}
