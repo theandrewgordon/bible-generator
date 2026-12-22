@@ -1,4 +1,33 @@
-import {swimmers,jumpArc} from "./petRun.js";
+import {pets,swimmers,jumpArc} from "./petRun.js";
+
+// Source rectangles keep tails and ears clear of neighboring portraits.
+const portraits={
+  Love:["dogs",0,712],Bernard:["dogs",712,1520],Joy:["dogs",1520,2172],
+  Winterfred:["pair",0,743],Flowers:["pair",743,1774]
+};
+const sheets=new Map();
+function asset(key){
+  if(typeof Image==="undefined")return null;
+  if(!sheets.has(key)){
+    const img=new Image();
+    img.src="/static/labs/bodybeat/art/pet-"+key+".webp";
+    sheets.set(key,img);
+  }
+  return sheets.get(key);
+}
+export function petSheets(name,icon=false){
+  if(!pets.includes(name))return [];
+  return (icon?[asset(portraits[name][0])]:[asset("orchard"),asset(name.toLowerCase()),asset("apple")]).filter(Boolean);
+}
+export function petPortrait(c,name,size){
+  const [sheet]=petSheets(name,true);
+  if(!sheet?.naturalWidth)return false;
+  const [,left,right]=portraits[name];
+  const width=right-left,height=sheet.naturalHeight;
+  const scale=.96*size/Math.max(width,height);
+  c.drawImage(sheet,left,0,width,height,(size-width*scale)/2,(size-height*scale)/2,width*scale,height*scale);
+  return true;
+}
 
 const ink="#241942",milk="#fff7e8";
 function oval(c,x,y,w,h,color,tilt=0){
@@ -141,8 +170,7 @@ export function drawFriend(c,name,x,y,width,time=0){
   c.restore();
 }
 
-export function park(c,w,h,time,name,hint,calm,runner){
-  const u=Math.min(w,h),t=calm?0:time;
+function fallbackPark(c,w,h,time,t,u){
   const sky=c.createLinearGradient(0,0,0,h*.67);
   sky.addColorStop(0,"#49b7fd");sky.addColorStop(1,"#fffbc4");
   c.fillStyle=sky;c.fillRect(0,0,w,h);
@@ -169,10 +197,36 @@ export function park(c,w,h,time,name,hint,calm,runner){
     oval(c,x,h*(.76+.1*Math.sin(i*6.9)),u*.016,u*.005,"#eeb571");
     if(i%2===0)bloom(c,x,h*(.95+.032*Math.cos(i)),u*.012,i%4?"#fff":"#ff86aa");
   }
+}
+
+export function park(c,w,h,time,name,hint,calm,runner){
+  const u=Math.min(w,h),t=calm?0:time;
+  const [orchard,poses]=petSheets(name);
+  if(orchard?.naturalWidth){
+    // Mirror adjacent tiles to keep the horizon and path continuous.
+    // Join at the center of each trunk, keeping a single tree at each seam.
+    const sourceWidth=orchard.naturalWidth-208;
+    const tile=Math.ceil(Math.max(w,sourceWidth*h/orchard.naturalHeight));
+    const travel=(tile-w)/2+t*u*.18;
+    const start=Math.floor(travel/tile);
+    for(let i=start;i<=start+1;i++){
+      c.save();
+      c.translate(Math.round(i*tile-travel)+(i%2?tile:0),0);
+      if(i%2)c.scale(-1,1);
+      c.drawImage(orchard,102,0,sourceWidth,orchard.naturalHeight,0,0,tile,h);c.restore();
+    }
+  }else fallbackPark(c,w,h,time,t,u);
   const size=Math.min(w*.48,h*.51);
   const jump=jumpArc(runner,performance.now());
   oval(c,w*.46,h*.84,size*(.39-.13*jump),size*.043,"#94503162");
-  drawFriend(c,name,w*.46,h*.84-u*.21*jump,size,t);
+  const y=h*.84-u*.21*jump;
+  if(poses?.naturalWidth){
+    const cell=poses.naturalWidth/2;
+    const frame=jump>.12?0:!t||runner?.stopped?1:Math.floor(t*10)%4;
+    const base=name==="Flowers"?.855:name==="Bernard"?.81:.835;
+    c.drawImage(poses,frame%2*cell,Math.floor(frame/2)*cell,cell,cell,
+      w*.46-size/2,y-size*base,size,size);
+  }else drawFriend(c,name,w*.46,y,size,t);
   encounter(c,w,h,time,runner);
   if(hint){
     c.font="bold "+Math.min(w*.054,h*.04)+"px sans-serif";
@@ -187,6 +241,11 @@ export function park(c,w,h,time,name,hint,calm,runner){
 function raccoon(c,x,y,size,hit){
   c.save();c.translate(x,y);c.scale(size/100,size/100);
   c.rotate(hit*.4);
+  const sheet=asset("apple");
+  if(sheet?.naturalWidth){
+    c.drawImage(sheet,0,0,980,sheet.naturalHeight,-53,-96,106,96);
+    c.restore();return;
+  }
   for(let i=0;i<7;i++)oval(c,15+4*i,-16-i*5,10,10,i%2?ink:"#a4aabc");
   oval(c,0,-23,21,24,"#686885");
   oval(c,0,-21,14,16,milk);
@@ -204,6 +263,11 @@ function raccoon(c,x,y,size,hit){
   c.restore();
 }
 function apple(c,x,y,r){
+  const sheet=asset("apple");
+  if(sheet?.naturalWidth){
+    c.drawImage(sheet,995,0,sheet.naturalWidth-995,sheet.naturalHeight,x-r*1.35,y-r*1.75,r*2.7,r*3);
+    return;
+  }
   line(c,"#683727",r*.21,[x,y],[x+r*.12,y-r*1.25]);
   oval(c,x+r*.46,y-r*1.02,r*.52,r*.24,"#54ba3b",-.46);
   for(const d of [-1,1])oval(c,x+d*r*.33,y,r*.7,r*.89,"#fa3049",d*.26);

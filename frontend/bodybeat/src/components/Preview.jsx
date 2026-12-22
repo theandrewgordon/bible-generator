@@ -1,4 +1,4 @@
-import {drawFriend} from "../engine/friendArt.js";
+import {petSheets,petPortrait,drawFriend} from "../engine/friendArt.js";
 import {petWorld} from "../engine/petRun.js";
 import {useEffect,useRef} from "react";
 import {drawFlight,loadCourseArt,portrait} from "../engine/scenery.js";
@@ -14,11 +14,16 @@ export function Preview({friend,world,mount=0,level,calm=false,icon=false,large=
     const el=ref.current,ctx=el.getContext("2d");
     if(!ctx)return;
     if(icon&&friend){
-      ctx.clearRect(0,0,el.width,el.height);
-      drawFriend(ctx,friend,el.width/2,el.height*.88,el.width);
-      return;
+      const [sheet]=petSheets(friend,true);
+      const render=()=>{
+        ctx.clearRect(0,0,el.width,el.height);
+        if(!petPortrait(ctx,friend,el.width))drawFriend(ctx,friend,el.width/2,el.height*.88,el.width);
+      };
+      sheet?.addEventListener("load",render);
+      render();
+      return ()=>sheet?.removeEventListener("load",render);
     }
-    const sheets=loadCourseArt(world,icon||world===5?[mount]:[],true,level);
+    const sheets=world===petWorld?petSheets(friend||"Love"):loadCourseArt(world,icon||world===5?[mount]:[],true,level);
     const reduce=matchMedia("(prefers-reduced-motion: reduce)");
     const race=newRace({level},mount);
     let timer,visible=false,elapsed=0;

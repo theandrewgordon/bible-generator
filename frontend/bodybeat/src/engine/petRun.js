@@ -47,6 +47,7 @@ export function runFrame(run,poses,indices,ms){
   const elapsed=ms-run.last;
   run.last=ms;
   const missing=hints.findIndex(Boolean);
+  for(const i of indices)run.lanes[i].stopped=missing>=0;
   if(missing<0)run.missingSince=null;
   else run.missingSince??=ms;
   run.hint=missing<0?"":(indices.length>1?"P"+(indices[missing]+1)+" · ":"")+hints[missing];

@@ -78,3 +78,26 @@ test("a two-foot jump lifts the pet even from rest and lands once",()=>{
   sampleJump(lane,pose(0),1000);sampleJump(lane,jump,1200);
   assert.equal(jumpArc(lane,1460),1);
 });
+import {park,petPortrait} from "../src/engine/friendArt.js";
+import {pets} from "../src/engine/petRun.js";
+test("five pet sheets show grounded, running and airborne frames",()=>{
+  const draws=[];
+  const ctx=new Proxy({drawImage:(img,...args)=>draws.push([img.src,...args])},{get:(o,k)=>o[k]||(()=>{})});
+  globalThis.Image=class{
+    set src(url){
+      this.url=url;
+      this.naturalWidth=url.includes("dogs")?2172:url.includes("pair")?1774:1254;
+      this.naturalHeight=1254;
+    }
+    get src(){return this.url;}
+  };
+  try{
+    for(const name of pets){
+      assert.ok(petPortrait(ctx,name,144));
+      for(const [runner,col,row] of [[{stopped:true},1,0],[{},0,1],[{takeoff:performance.now()-260},0,0]]){
+        park(ctx,800,450,.22,name,"",false,runner);
+        assert.deepEqual(draws.at(-1).slice(1,5),[col*627,row*627,627,627]);
+      }
+    }
+  }finally{delete globalThis.Image;}
+});
