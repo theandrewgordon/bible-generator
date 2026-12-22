@@ -1,12 +1,13 @@
+import {baseline,euroTest} from "./motionOptions.js";
 const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
-const reliable=(pt,min)=>pt?.visibility>min && Number.isFinite(pt.x) && Number.isFinite(pt.y);
+const reliable=(pt,min)=>pt?.visibility>min && (baseline||((pt.presence==null||pt.presence>min)&&pt.x>=0&&pt.x<=1&&pt.y>=0&&pt.y<=1)) && Number.isFinite(pt.x) && Number.isFinite(pt.y);
 const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
 
 // A single noisy frame at the end of the countdown shouldn't set the lean center.
 export function neutralBody(samples){
   const last=samples.at(-1);
   const body={...last};
-  for(const key of ["x","y","span","rx","ry","nose","noseX","footY"]){
+  for(const key of ["x","y","span","rx","ry","nose","noseX","footY","torso"]){
     const values=samples.map(s=>s[key]).filter(Number.isFinite);
     if(values.length>samples.length/2)body[key]=median(values);
   }
@@ -29,9 +30,17 @@ export function pointFor(lm,index,threshold){
   return {x:mean("x"),y:mean("y"),visibility:Math.min(...close.map(p=>p.visibility))};
 }
 
-export function trackFrame(p,lm,items,w,h,ms){
+export function euroGain(point,x,y,span,dt){
+  const alpha=f=>1-1/(1+2*Math.PI*f*dt/1000);
+  const speed=Math.hypot(x-(point.rawX??point.x),y-(point.rawY??point.y))*1000/(span*dt);
+  point.speed=(point.speed||0)+alpha(1)*(speed-(point.speed||0));
+  return alpha(1.5+.3*point.speed);
+}
+
+export function trackFrame(p,lm,items,w,h,ms,euro=euroTest){
   const points=p.smoothedLandmarks;
   const elapsed=ms-(p.lastSample??-Infinity);
+  if(elapsed<=0)return;
   p.lastSample=ms;
   if(!lm){
     for(const pt of Object.values(points))pt.visible=false;
@@ -40,7 +49,7 @@ export function trackFrame(p,lm,items,w,h,ms){
   for(const {id,index,color} of items){
     const prev=points[id];
     const active=prev?.visible&&elapsed<175;
-    const raw=pointFor(lm,index,active?.36:.45);
+    const raw=pointFor(lm,index,baseline?(active?.36:.45):(active?.40:.55));
     if(!raw){
       if(prev)prev.visible=false;
       continue;
@@ -55,11 +64,11 @@ export function trackFrame(p,lm,items,w,h,ms){
     const distance=Math.hypot(x-prev.x,y-prev.y);
     const span=Math.max(30,(p.body?.span||.14)*w);
     const speed=clamp(distance/span*33/Math.max(8,elapsed)*5,0,1);
-    const gain=1-Math.exp(-Math.max(5,elapsed)/(64-49*speed));
+    const gain=euro?euroGain(prev,x,y,span,elapsed):1-Math.exp(-Math.max(5,elapsed)/(64-49*speed));
     const dt=Math.max(8,elapsed);
     prev.vx=.65*gain*(x-prev.x)/dt+.35*(prev.vx||0);
     prev.vy=.65*gain*(y-prev.y)/dt+.35*(prev.vy||0);
-    prev.ms=ms;
+    prev.rawX=x;prev.rawY=y;prev.ms=ms;
     prev.x+=gain*(x-prev.x);
     prev.y+=gain*(y-prev.y);
   }

@@ -1,9 +1,10 @@
+import {pads} from "./motionFeedback.js";
 import {pets,swimmers,jumpArc} from "./petRun.js";
 
 // Source rectangles keep tails and ears clear of neighboring portraits.
 const portraits={
   Love:["dogs",0,712],Bernard:["dogs",712,1520],Joy:["dogs",1520,2172],
-  Winterfred:["pair",0,743],Flowers:["pair",743,1774]
+  Snowdrop:["snowdrop",0,627],Buttercup:["buttercup",0,627]
 };
 const sheets=new Map();
 function asset(key){
@@ -17,13 +18,13 @@ function asset(key){
 }
 export function petSheets(name,icon=false){
   if(!pets.includes(name))return [];
-  return (icon?[asset(portraits[name][0])]:[asset("orchard"),asset(name.toLowerCase()),asset("apple")]).filter(Boolean);
+  return (icon?[asset(portraits[name][0])]:[asset("road"),asset(pets.indexOf(name)<3?"pack":name.toLowerCase()),asset("apple")]).filter(Boolean);
 }
 export function petPortrait(c,name,size){
   const [sheet]=petSheets(name,true);
   if(!sheet?.naturalWidth)return false;
   const [,left,right]=portraits[name];
-  const width=right-left,height=sheet.naturalHeight;
+  const width=right-left,height=sheet.naturalHeight/(portraits[name][0]==="dogs"?1:2);
   const scale=.96*size/Math.max(width,height);
   c.drawImage(sheet,left,0,width,height,(size-width*scale)/2,(size-height*scale)/2,width*scale,height*scale);
   return true;
@@ -58,14 +59,14 @@ const coats={
   Love:["#86442c","#51261e","#ff4388"],
   Bernard:["#353449","#1d1b32","#279eff"],
   Joy:["#8995ac","#475370","#ef3493"],
-  Winterfred:["#f8fbff","#cad8e8","#148384"],
-  Flowers:["#e2a54e","#ae602b","#ffedc3"]
+  Snowdrop:["#f8fbff","#cad8e8","#148384"],
+  Buttercup:["#e2a54e","#ae602b","#522b20"]
 };
 
 // Same rig for portraits and running. Opposite fore and hind legs move together.
 function pet(c,name,t){
   const [fur,shade,collar]=coats[name]||coats.Love;
-  const cat=name==="Winterfred",fluffy=name==="Bernard",pony=name==="Flowers",joy=name==="Joy";
+  const cat=name==="Snowdrop",fluffy=name==="Bernard",pony=name==="Buttercup",joy=name==="Joy";
   const phase=t*12,step=t?Math.sin(phase):0;
   const rump=pony?-43:joy?-26:-32,hip=pony?-39:joy?-22:-31;
   if(!joy){
@@ -116,7 +117,6 @@ function pet(c,name,t){
   if(cat){
     for(const d of [-1,1])line(c,shade,3,[d*9,-18],[d*7,-12]);
   }else if(!joy)oval(c,2,-2,fluffy?7:4,20,milk);
-  if(pony)for(let i=-2;i<=2;i++)bloom(c,i*9,-21+i*i,3.6,i%2?"#ca89ff":"#ff83af");
   for(const d of [-1,1]){
     eye(c,3+d*12,-3,cat?"#124658":ink);
     oval(c,3+d*16,6,4,2,"#ff9fa880");
@@ -170,71 +170,56 @@ export function drawFriend(c,name,x,y,width,time=0){
   c.restore();
 }
 
-function fallbackPark(c,w,h,time,t,u){
-  const sky=c.createLinearGradient(0,0,0,h*.67);
-  sky.addColorStop(0,"#49b7fd");sky.addColorStop(1,"#fffbc4");
-  c.fillStyle=sky;c.fillRect(0,0,w,h);
-  oval(c,.77*w,.32*h,u*.087,u*.087,"#fff9bc");
-  for(let i=0;i<6;i++){
-    const x=((i*.31+1.3-t*.012)%1.5-.15)*w,y=(.31+.09*Math.sin(i*4))*h;
-    for(let j=-1;j<=1;j++)oval(c,x+j*u*.07,y,u*.09,u*(j?.036:.067),"#ffffffbd");
+// The lane converges at the orchard gate. Project roadside flowers and
+// loose gravel from the same vanishing point using earned distance only.
+function road(c,w,h,t,image){
+  if(image?.naturalWidth)c.drawImage(image,0,0,w,h);
+  else{
+    c.fillStyle="#9edfff";c.fillRect(0,0,w,h);
+    c.fillStyle="#75bd51";c.fillRect(0,.46*h,w,.54*h);
+    shape(c,"#fac577",[.5*w,.46*h],[w,h],[0,h]);
   }
-  c.fillStyle="#97d85c";c.fillRect(0,.6*h,w,.4*h);
-  for(let i=0;i<9;i++){
-    const x=((i*.19+3-t*.029)%1.52-.26)*w;
-    oval(c,x,.65*h,.26*w,h*(.14+.055*Math.cos(i*3)),"#54b980");
-  }
-  for(let i=0;i<8;i++){
-    const x=((i*.22+7-t*.12)%1.76-.26)*w,y=h*(.64+.028*Math.sin(i));
-    line(c,"#855144",u*.025,[x,y],[x,y-u*.16]);
-    for(let j=-1;j<=1;j++)oval(c,x+j*.046*u,y-u*(j?.15:.22),u*.077,u*.093,j?"#279966":"#54c954");
-    oval(c,x-u*.024,y-u*.253,u*.042,u*.037,"#88dd56");
-  }
-  c.fillStyle="#ffda91";c.fillRect(0,h*.72,w,h*.2);
-  c.fillStyle="#edaf69";c.fillRect(0,h*.88,w,h*.04);
-  for(let i=0;i<30;i++){
-    const x=((i/30+13-time*.27)%1)*w;
-    oval(c,x,h*(.76+.1*Math.sin(i*6.9)),u*.016,u*.005,"#eeb571");
-    if(i%2===0)bloom(c,x,h*(.95+.032*Math.cos(i)),u*.012,i%4?"#fff":"#ff86aa");
+  for(let i=0;i<72;i++){
+    const depth=((i/72+t*.48)%1)**2;
+    const edge=i%4===0,side=Math.sin(i*67.3);
+    const x=w*(.5+depth*(edge?(i%8?.56:-.56):side*.41));
+    const y=h*(.466+.59*depth),r=Math.min(w,h)*depth;
+    if(edge)bloom(c,x,y,.014*r,i%12?"#fff6ce":"#ff9c55");
+    else oval(c,x,y,.011*r,.003*r,i%3?"#94471c44":"#fff5c69c",side*.38);
   }
 }
 
 export function park(c,w,h,time,name,hint,calm,runner){
   const u=Math.min(w,h),t=calm?0:time;
   const [orchard,poses]=petSheets(name);
-  if(orchard?.naturalWidth){
-    // Mirror adjacent tiles to keep the horizon and path continuous.
-    // Join at the center of each trunk, keeping a single tree at each seam.
-    const sourceWidth=orchard.naturalWidth-208;
-    const tile=Math.ceil(Math.max(w,sourceWidth*h/orchard.naturalHeight));
-    const travel=(tile-w)/2+t*u*.18;
-    const start=Math.floor(travel/tile);
-    for(let i=start;i<=start+1;i++){
-      c.save();
-      c.translate(Math.round(i*tile-travel)+(i%2?tile:0),0);
-      if(i%2)c.scale(-1,1);
-      c.drawImage(orchard,102,0,sourceWidth,orchard.naturalHeight,0,0,tile,h);c.restore();
-    }
-  }else fallbackPark(c,w,h,time,t,u);
-  const size=Math.min(w*.48,h*.51);
-  const jump=jumpArc(runner,performance.now());
-  oval(c,w*.46,h*.84,size*(.39-.13*jump),size*.043,"#94503162");
-  const y=h*.84-u*.21*jump;
-  if(poses?.naturalWidth){
-    const cell=poses.naturalWidth/2;
-    const frame=jump>.12?0:!t||runner?.stopped?1:Math.floor(t*10)%4;
-    const base=name==="Flowers"?.855:name==="Bernard"?.81:.835;
-    c.drawImage(poses,frame%2*cell,Math.floor(frame/2)*cell,cell,cell,
-      w*.46-size/2,y-size*base,size,size);
-  }else drawFriend(c,name,w*.46,y,size,t);
+  road(c,w,h,t,orchard);
   encounter(c,w,h,time,runner);
+  const dog=pets.indexOf(name)<3;
+  const size=Math.min(w*.57,h*(name==="Buttercup"?.405:.335));
+  const jump=jumpArc(runner,performance.now());
+  const running=t&&!runner?.stopped;
+  const beat=t*2.6;
+  const bounce=running?Math.abs(Math.sin(beat*Math.PI*2)):0;
+  const y=h*.908-u*.22*jump-size*.035*bounce;
+  oval(c,w*.5,h*.902,size*(.23-.09*jump),size*.048,"#67331c68");
+  if(poses?.naturalWidth){
+    const cell=poses.naturalWidth/(dog?3:2);
+    const stride=jump>.12?1:running?[0,1,2,1][Math.floor(beat*4)%4]:0;
+    const col=dog?stride:(stride+1)%2,row=dog?pets.indexOf(name):Math.floor((stride+1)/2);
+    // Align paws rather than the edges of the transparent cells.
+    const base=dog?.96:name==="Snowdrop"?[.94,.76,.96][stride]:[.92,.84,.98][stride];
+    const center=dog?[.60,.50,.40][stride]:name==="Buttercup"?[.49,.46,.49][stride]:.51;
+    c.drawImage(poses,col*cell,row*cell,cell,cell,
+      w*.5-size*center,y-size*base,size,size);
+  }else drawFriend(c,name,w*.5,y,size,t);
+  if(runner)pads(c,w*.5,h*.952,u*.032,runner,performance.now(),calm);
   if(hint){
     c.font="bold "+Math.min(w*.054,h*.04)+"px sans-serif";
     c.textAlign="center";c.fillStyle=ink;
     const labelWidth=Math.min(c.measureText(hint).width+w*.06,w*.99);
-    c.beginPath();c.roundRect((w-labelWidth)/2,h*.37,labelWidth,h*.085,h*.04);
+    c.beginPath();c.roundRect((w-labelWidth)/2,h*.295,labelWidth,h*.085,h*.04);
     c.fillStyle="#fffaf0ec";c.fill();c.fillStyle=ink;
-    c.fillText(hint,w*.5,h*.425,w*.92);
+    c.fillText(hint,w*.5,h*.35,w*.92);
   }
 }
 
@@ -276,15 +261,16 @@ function apple(c,x,y,r){
 function encounter(c,w,h,t,runner){
   const phase=t%5;
   if(phase<.4)return;
-  const x=w*(.83+.22*Math.max(0,1.4-phase)),y=h*.83;
+  const depth=Math.min(1,(phase-.4)/4);
+  const x=w*(.51+.21*depth),y=h*(.48+.25*depth);
   const u=Math.min(w,h);
   const age=t-(runner?.shot??-10);
   const hit=runner?.wave===Math.floor(t/5)?Math.max(0,(age-.43)*2):0;
-  if(hit<1)raccoon(c,x+hit*w*.25,y-Math.sin(hit*Math.PI)*u*.21,u*.27,hit);
+  if(hit<1)raccoon(c,x+hit*w*.25,y-Math.sin(hit*Math.PI)*u*.21,u*(.045+.19*depth),hit);
   if(age>=0&&age<.43){
     const a=age/.43;
-    apple(c,w*(.55+.28*a),y-u*(.16+.27*4*a*(1-a)),u*.047);
-  }else if(!hit&&phase>=1&&phase<4.45)apple(c,w*.58,y-u*.16,u*.042);
+    apple(c,w*.58*(1-a)+x*a,h*.76*(1-a)+(y-u*(.025+.09*depth))*a-u*.18*4*a*(1-a),u*(.049-.022*a));
+  }else if(!hit&&phase>=1&&phase<4.45)apple(c,w*.61,h*.76,u*.042);
   if(hit>0&&hit<1)for(let i=0;i<7;i++){
     const angle=i*6.28/7;
     bloom(c,x+u*.18*hit*Math.cos(angle),y-u*(.15+.18*hit*Math.sin(angle)),u*.018*(1-hit),"#fff");

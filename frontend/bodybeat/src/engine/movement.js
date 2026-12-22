@@ -1,3 +1,4 @@
+import {baseline} from "./motionOptions.js";
 import {pointFor} from "./tracking.js";
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
 export function measure(lm, width, height, relaxed = false) {
@@ -11,7 +12,8 @@ export function measure(lm, width, height, relaxed = false) {
   const seated = [23,24].every(i=>lm[i]?.visibility>.65 && lm[i+2]?.visibility>.65 &&
     Math.abs(lm[i].y-lm[i+2].y)*height < span*width*.4);
   const footY = [27,28].every(i=>lm[i]?.visibility>.55) ? (lm[27].y+lm[28].y)/2 : null;
-  return {x,y,span,footY,rx:reach/width,ry:reach/height,nose:nose.y,noseX:1-nose.x,seated};
+  const torso=[23,24].every(i=>lm[i]?.visibility>.55)?(lm[23].y+lm[24].y)/2-y:null;
+  return {x,y,span,footY,torso,rx:reach/width,ry:reach/height,nose:nose.y,noseX:1-nose.x,seated};
 }
 
 export function tune(player, settings) {
@@ -48,15 +50,18 @@ export function targetFor(body, limb, x, y, lane, split, level, w, h) {
 }
 
 // A reach must travel into the circle. Holding after arrival is fine.
-export function judge(t, limb, now, w, h) {
+export function judge(t, limb, now, w, h, span=0) {
   if (!limb?.visible){t.previous=null;return null;}
-  const x=limb.x-t.x*w,y=limb.y-t.y*h;
+  const enhanced=!baseline&&span>0;
+  if(enhanced&&Number.isFinite(limb.ms)&&limb.ms<=t.lastSeen)return null;
+  if(enhanced)t.lastSeen=limb.ms;
+  const x=(enhanced?limb.rawX??limb.x:limb.x)-t.x*w,y=(enhanced?limb.rawY??limb.y:limb.y)-t.y*h;
   let distance=Math.hypot(x,y);
   const prior=t.previous;
   if(Number.isFinite(limb.ms)&&limb.ms!==prior?.ms){
     t.previous={x,y,ms:limb.ms,time:now};
     // Only interpolate between real observations in the timing window.
-    if(prior&&limb.ms>prior.ms&&limb.ms-prior.ms<=135&&now-prior.time<=.15&&
+    if(prior&&limb.ms>prior.ms&&limb.ms-prior.ms<=(enhanced?100:135)&&now-prior.time<=.15&&
        Math.abs(prior.time-t.hitTime)<=t.window){
       const dx=x-prior.x,dy=y-prior.y,d2=dx*dx+dy*dy;
       if(d2>0&&d2<(.36*w)**2){
@@ -66,11 +71,19 @@ export function judge(t, limb, now, w, h) {
     }
   }
   if(distance<t.radius*2&&Math.abs(now-t.hitTime)<=t.window)t.near=true;
-  const range = t.radius * 1.52;
+  const range = enhanced?clamp(t.radius+.15*span,1.52*t.radius,1.85*t.radius):t.radius*1.52;
+  if(enhanced){
+    if(t.consumed)return null;
+    if(distance>1.25*range)t.inside=false;
+    if(distance<=range)t.inside=true;
+    // Let a slightly early arrival stay in contact until the beat opens.
+    if(t.inside&&Math.hypot(x,y)<=1.25*range)distance=Math.min(distance,range);
+  }
   if (distance > range) t.outside = true;
   if (distance > range || !t.outside) return null;
   const delta = Math.abs(now-t.hitTime);
   if (delta > t.window) return null;
+  if(enhanced)t.consumed=true;
   return delta < t.window*.42 ? "PERFECT!" : "GREAT!";
 }
 export function gateCharge(value, seconds, raised) {

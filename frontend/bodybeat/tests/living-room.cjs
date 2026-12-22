@@ -101,6 +101,39 @@ async function run(name){
   }
   const flush=async()=>{for(let i=0;i<8;i++)await tick()};
   await flush();
+  if(name==="tracking"){
+    const click=async label=>{
+      const btn=[...d.querySelectorAll("button")].find(b=>b.textContent.includes(label));
+      assert.ok(btn,label);btn.click();await flush();
+    };
+    await click("Parents");await click("Check my tracking");
+    const lab=()=>find(".motion-lab");
+    assert.ok(lab());
+    const body=()=>{
+      const p=pose();
+      for(const i of [0,1])for(const [k,y] of [[13,.54],[15,.63],[23,.62],[25,.76],[31,.93]])
+        p[k+i]={x:.5,y,visibility:.95};
+      return p;
+    };
+    w.people=[body()];await flush();await flush();await flush();
+    for(let n=0;n<4;n++){
+      const p=body();
+      p[15+n%2]={x:n%2?.328:.672,y:n<2?.225:.67,visibility:.95};
+      w.people=[p];await flush();w.people=[body()];await flush();
+    }
+    assert.match(lab().textContent,/steps/);
+    for(let i=0;i<160;i++){
+      const p=body(),k=Math.floor(i/5)%2;
+      p[27+k].y-=.08;p[25+k].y-=.05;
+      w.people=[p];await tick();
+    }
+    assert.match(lab().textContent,/Tracking check complete/);
+    assert.match(lab().textContent,/[89]\.\d of 10/);
+    await click("Try again");assert.match(lab().textContent,/0 \/ 4/);
+    await click("Camera off");assert.ok(!lab()&&find(".bb-home"));
+    assert.equal(find("video").srcObject,null);
+    w.close();console.log("tracking passed");return;
+  }
   if(name==="phone"||name==="approve"){
     const click=async label=>{
       const button=[...d.querySelectorAll("button")].find(b=>b.textContent.includes(label));
@@ -130,7 +163,7 @@ async function run(name){
     w.close();console.log(name,"passed");return;
   }
   if(name==="pets"||name==="reef"){
-    const pets=name==="pets",friend=pets?"Winterfred":"Sea turtle";
+    const pets=name==="pets",friend=pets?"Snowdrop":"Sea turtle";
     const click=async label=>{
       const btn=[...d.querySelectorAll("button")].find(b=>b.textContent.includes(label));
       assert.ok(btn,label);btn.click();await flush();
@@ -156,6 +189,13 @@ async function run(name){
         if(playing<55)for(const k of [25,26,27,28,31,32])p[k].y=p[k%2===0?k:k+1].y;
         if(pets&&playing===50)assert.match(find(".course-stats").textContent,/0:40/);
         if(playing%20===1)p[15].y=.15;
+        if(pets&&playing>110){
+          p[31].visibility=p[32].visibility=.1;
+          for(const i of [0,1]){
+            p[25+i].y=.76-(Math.floor((frame+1)/5)%2===i?.022:0);
+            p[27+i].y=.90-(Math.floor(frame/5)%2===i?.029:0);
+          }
+        }
         if(pets&&playing%15===3)p[15].visibility=.1;
         if(pets&&playing%15===8)p[27].visibility=.1;
         if(pets&&playing>80&&playing<98){w.people=[];await tick();assert.ok(find(".adventure-meter"));continue;}
@@ -184,7 +224,7 @@ async function run(name){
     menus++;
     const moves=[];
     const add=(pose,n,lane=0)=>{for(let i=0;i<n;i++)moves.push([pose,lane]);};
-    const act=(pose,lane=0)=>{add("down",6,lane);add(pose,pose==="back"?21:16,lane);};
+    const act=(pose,lane=0)=>{add("down",6,lane);add(pose,pose==="pick"?29:pose==="back"?24:16,lane);};
     if(name==="menu-break"&&menus===1){
       add("pair",33);add("alone",82);
     }
@@ -206,7 +246,11 @@ async function run(name){
     act("pick");
     return moves;
   }
-  for(let frame=0;frame<15*(name==="menu-song-blocked"?910:900);frame++){
+  // A longer confirmation dwell can put the 15-minute boundary on
+  // results. Require the next round to actually start within ten seconds.
+  const durationFrames=15*(name==="menu-song-blocked"?910:900);
+  for(let frame=0;frame<durationFrames+150;frame++){
+    if(frame>=durationFrames&&last==="playing")break;
     const time=(now-start)/1000;
     const status=find(".motion-menu")?"menu":find(".bb-end")?"result":find(".bb-return")?"return":find(".bb-fit")?"setup":
       find(".countdown-overlay")?"countdown":find(".adventure-meter,#hud")?"playing":find(".bb-home")?"home":"loading";
@@ -336,7 +380,7 @@ async function run(name){
   assert.ok(family.players[0].best>0);
 }
 async function main(){
-  const cases=["pets","reef","phone","approve","solo","duo","left","right","newbie","split","dance","menu","menu-duo","menu-cropped","menu-break","menu-unlocked","menu-jitter","menu-song","menu-song-blocked"];
+  const cases=["tracking","pets","reef","phone","approve","solo","duo","left","right","newbie","split","dance","menu","menu-duo","menu-cropped","menu-break","menu-unlocked","menu-jitter","menu-song","menu-song-blocked"];
   for(const name of process.argv.length>2?process.argv.slice(2):cases){
     assert.ok(cases.includes(name));
     await run(name);

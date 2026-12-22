@@ -14,7 +14,7 @@ function pose(side){
 const fresh=()=>({lanes:[],seconds:0});
 test("head, wrists, legs and feet must remain in frame",()=>{
   for(const i of [0,11,14,15,23,26,27,28,31,32]){
-    const p=pose(0);p[i].visibility=.1;assert.equal(fullBody(p),false);
+    const p=pose(0);p[i].visibility=.1;assert.equal(fullBody(p),i===31||i===32);
     p[i].visibility=.95;p[i].y=1.02;assert.equal(fullBody(p),false);
   }
 });
@@ -30,7 +30,7 @@ test("running at 6–30fps, then cropped, missing and stale frames",()=>{
     const run=fresh();
     for(let i=0;i<fps*5;i++)runFrame(run,[pose(Math.floor(i*3/fps)%2?1:-1)],[0],1000*i/fps);
     assert.ok(run.seconds>3.6);
-    const before=run.seconds,bad=pose(1);bad[31].visibility=0;
+    const before=run.seconds,bad=pose(1);bad[27].visibility=bad[31].visibility=0;
     runFrame(run,[bad],[0],5000);runFrame(run,[],[0],5100);runFrame(run,[pose(-1)],[0],7000);
     assert.equal(run.seconds,before);
   }
@@ -45,7 +45,7 @@ test("two players must both run and stopping freezes progress",()=>{
   const stopped=run.seconds;
   runFrame(run,[pose(0),pose(0)],[0,1],24000);
   assert.equal(run.seconds,stopped);
-  assert.ok(companions(petWorld).includes("Winterfred"));
+  assert.ok(companions(petWorld).includes("Snowdrop"));
   assert.ok(companions(4).includes("Dolphin"));
 });
 import {appleMove} from "../src/engine/petRun.js";
@@ -94,9 +94,11 @@ test("five pet sheets show grounded, running and airborne frames",()=>{
   try{
     for(const name of pets){
       assert.ok(petPortrait(ctx,name,144));
-      for(const [runner,col,row] of [[{stopped:true},1,0],[{},0,1],[{takeoff:performance.now()-260},0,0]]){
+      const dog=pets.indexOf(name)<3,cell=dog?418:627;
+      for(const [runner,stride] of [[{stopped:true},0],[{},2],[{takeoff:performance.now()-260},1]]){
         park(ctx,800,450,.22,name,"",false,runner);
-        assert.deepEqual(draws.at(-1).slice(1,5),[col*627,row*627,627,627]);
+        const col=dog?stride:(stride+1)%2,row=dog?pets.indexOf(name):Math.floor((stride+1)/2);
+        assert.deepEqual(draws.at(-1).slice(1,5),[col*cell,row*cell,cell,cell]);
       }
     }
   }finally{delete globalThis.Image;}

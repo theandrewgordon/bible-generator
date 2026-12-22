@@ -160,3 +160,23 @@ test("walking out of frame, stationary feet and jitter cannot build cadence",()=
     assert.equal(run.seconds,0);
   }
 });
+test("low jogging with out-of-phase knees and feet, missing toes, alternate heel signal",()=>{
+  for(const offset of [-1,1])for(const heel of [false,true]){
+    const run={lanes:[],seconds:0};
+    for(let i=0;i<150;i++){
+      const p=pose();
+      const side=Math.floor(i/5)%2;
+      if(i%5===2)p[27+side].y-=.026;
+      if(i%5===2+offset)p[25+side].y-=.018;
+      for(const k of [0,1]){
+        p[31+k].visibility=.1;
+        p[29+k].y=p[27+k].y;
+        if(heel)p[27+k].visibility=.1;
+      }
+      runFrame(run,[p],[0],1000*i/15);
+    }
+    assert.ok(run.seconds>8.9);
+    const p=pose();p[31].y=1.02;
+    assert.equal(fullBody(p),false);
+  }
+});

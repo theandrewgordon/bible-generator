@@ -1,6 +1,7 @@
 import {petIndex,petCourse,petWorld,companions} from "../engine/petRun.js";
 import {Awards,WeeklyCup} from "./FamilyAwards";
 import {HomeTile} from "./HomeTile";
+import {labEnabled} from "../engine/motionOptions.js";
 import {MotionReview} from "./MotionReview";
 import { KingdomFlags } from "./KingdomFlags";
 import { MysteryChest } from "./MysteryChest";
@@ -218,6 +219,8 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
         <small>Voice uses AI-generated clips when available. Camera tracking stays on this device.</small>
         <div className="bb-row">{["auto","hands","seated","full"].map(gameMode=><button key={gameMode} aria-pressed={s.gameMode===gameMode} onClick={()=>patch({gameMode})}>{gameMode}</button>)}</div>
         <div className="bb-row">{[30,60,90,180].map(duration=><button key={duration} aria-pressed={s.duration===duration} onClick={()=>patch({duration})}>{duration}s</button>)}</div>
+        {labEnabled&&<button disabled={!ready} onClick={()=>cameraMenu("tracking")}>Check my tracking</button>}
+        <button aria-pressed={!!s.cuffs} onClick={()=>patch({cuffs:!s.cuffs})}>Wristband help {s.cuffs?"✓":"○"}</button>
         <MotionReview/>
         <button onClick={()=>studio(true)}>Parent studio · AI routines, difficulty & recording</button></>}
       {tab==="family" && <><h2>Family stars</h2>

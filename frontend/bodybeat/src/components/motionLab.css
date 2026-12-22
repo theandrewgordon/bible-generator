@@ -1,0 +1,7 @@
+#game-container .motion-lab{position:fixed;inset:0;z-index:48;display:flex;align-items:center;flex-direction:column;gap:1.4vh;background:radial-gradient(ellipse at 50% 70%,#243867,#0b112b);padding:2vh 4vw;box-sizing:border-box;color:white;text-align:center;font-size:clamp(15px,2.6vh,30px)}
+.motion-lab header,.motion-lab footer{display:flex;align-items:center;justify-content:space-between;gap:1em;width:min(100%,1100px)}
+.motion-lab strong{font-size:1.45em;color:#dfff90}
+.motion-lab span{color:#ffe48a}
+#game-container .motion-lab canvas{position:static;display:block;flex:1;min-height:0;width:100%;object-fit:contain;transform:none;opacity:1}
+.motion-lab button{font:inherit;font-weight:bold;border:0;border-radius:2em;padding:.55em 1em;background:#95f7df;color:#122040}
+.motion-lab footer{justify-content:center;min-height:2.5em}

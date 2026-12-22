@@ -189,11 +189,14 @@ test("rendering the same dance pose cannot build a hold without a second camera 
   assert.equal(holdMove(g,true,.05,650),true);
 });
 test("sustained model stalls request processor fallback once",()=>{
-  const video={readyState:0,srcObject:{}};
+  const video={readyState:4,videoWidth:640,srcObject:{},currentTime:0};
   let fallback=0;
-  const worker={terminate(){}};
-  const feed=cameraFeed(video,worker,()=>fallback++);
-  feed.read();
-  for(let i=0;i<10;i++)worker.onmessage({data:{id:0,cost:300}});
-  assert.equal(fallback,1);
+  const worker={terminate(){},postMessage({id,seq}){worker.onmessage({data:{id,seq,cost:300}});}};
+  const old=globalThis.VideoFrame;
+  globalThis.VideoFrame=class{};
+  try{
+    const feed=cameraFeed(video,worker,()=>fallback++);
+    for(let i=0;i<10;i++){video.currentTime=i;feed.read();}
+    assert.equal(fallback,1);
+  }finally{if(old)globalThis.VideoFrame=old;else delete globalThis.VideoFrame;}
 });

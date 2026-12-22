@@ -55,9 +55,11 @@ export function readMenu(frame,anchors,lane){
 // Re-arm only on a deliberate return to neutral, not a hidden wrist.
 export function holdMenu(state,input,ms,joining=false){
   const {move,owner}=input;
-  if(ms===state.last)return state.view;
+  if(ms<=state.last)return state.view;
   // A dropped frame may pause a hold briefly. It cannot complete one.
   const uncertain=move==="missing"||move==="wait";
+  if(!uncertain&&state.pauseAt!=null&&move===state.move)state.since+=ms-state.pauseAt;
+  state.pauseAt=uncertain?(state.pauseAt??ms):null;
   state.last=ms;
   if(uncertain&&ms-state.validAt<145&&state.view?.pct>0&&!state.locked)return state.view;
   const gap=ms-state.validAt>230||Math.abs(owner-state.owner)>.14;
@@ -67,7 +69,7 @@ export function holdMenu(state,input,ms,joining=false){
   state.owner=owner;
   if(move==="down"&&ms-state.since>=90)state.locked=false;
   const active=["pick","pair","left","right","back"].includes(move);
-  const duration=move==="back"?1050:joining?1100:move==="pick"?720:420;
+  const duration=move==="back"?1050:joining||move==="pick"?1200:420;
   const pct=state.locked||!active?0:Math.min(100,Math.floor((ms-state.since)*100/duration));
   if(pct===100)state.locked=true;
   state.view={move,pct,hint:input.hint,locked:!!state.locked};

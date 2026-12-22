@@ -2,6 +2,8 @@
 
 Camera-controlled rhythm game for one or two players in Faith Sparks Labs.
 
+[Lightweight motion tracking developer brief](MOTION_TRACKING.md)
+
 From the repository root:
 
 ```sh

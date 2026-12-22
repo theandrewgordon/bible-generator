@@ -126,6 +126,7 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
       <div className="motion-status" role="status">
         {joining&&<MenuPose move={view.locked?"down":view.move==="back"?"back":"pick"}/>}
         {joining&&view.move==="pair"?"Two players!":hint||"Raise one hand to browse"}
+        <span aria-hidden="true" style={{display:"inline-block",verticalAlign:"middle",marginLeft:10,width:"1.15em",height:"1.15em",borderRadius:"50%",background:"conic-gradient(#c4ff74 "+view.pct+"%,#ffffff40 0)",mask:"radial-gradient(transparent 45%,black 48%)"}}/>
         <progress aria-label="Hold" max="100" value={view.pct}/>
       </div>
       {!joining&&<div className="motion-deck">

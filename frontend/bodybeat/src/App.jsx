@@ -4,6 +4,7 @@ import { ReadyMeter } from "./components/ReadyMeter";
 import { ActionBanner } from "./components/ActionBanner";
 import { Countdown } from "./components/Countdown";
 import {selectedSong,soundtrack,songsFor,chooseSong} from "./storage/jukebox";
+import {MotionLab} from "./components/MotionLab";
 import {MotionMenu} from "./components/MotionMenu";
 import {builtIn} from "./engine/remix";
 import {nextCourse,marathonIndex} from "./engine/adventure";
@@ -53,6 +54,7 @@ export default function App() {
   const [family,change]=useState(loadFamily);
   const initialFamily=useRef(family);
   useEffect(()=>{if(family!==initialFamily.current)saveFamily(family);},[family]);
+  const [lab,setLab]=useState(false);
   const [panel,setPanel]=useState("");
   const [mix,setMix]=useState(null);
   const [practice, setPractice] = useState(false);
@@ -109,7 +111,7 @@ export default function App() {
       localStorage.setItem(
         PREFS_KEY,
         JSON.stringify({
-          dance:Object.fromEntries(["style","team","adapt","noFail","calm","gentle","handsFree","shuffle","remaining","adventureVoice","predictable","skin","stage"].map(k=>[k,settings[k]])),
+          dance:Object.fromEntries(["style","team","adapt","cuffs","noFail","calm","gentle","handsFree","shuffle","remaining","adventureVoice","predictable","skin","stage"].map(k=>[k,settings[k]])),
           themeId: settings.themeId,
           numPlayers: settings.numPlayers,
           gameMode: settings.gameMode,
@@ -356,7 +358,8 @@ export default function App() {
     updateSettings(players);
     startGame({...round,...players,practice:false},lanes,selection?.anchors);
   };
-  const pickByCamera=()=>{
+  const pickByCamera=(test=false)=>{
+    setLab(test==="tracking");
     setMix(null);
     setPractice(false);
     setPanel("");
@@ -413,7 +416,8 @@ export default function App() {
   </div>;
   return (
     <div id="game-container" className={settings.calm?"quiet":""}>
-      {screen==="picker"&&<MotionMenu family={family} read={readMenuFrame} chime={menuChime} exit={home}
+      {screen==="picker"&&lab&&<MotionLab video={videoRef} read={readMenuFrame} exit={home} chime={menuChime} calm={settings.calm}/>}
+      {screen==="picker"&&!lab&&<MotionMenu family={family} read={readMenuFrame} chime={menuChime} exit={home}
         calm={settings.calm} launch={(card,draft,anchors)=>{
           change(draft);
           if(card.id==="dance"){
