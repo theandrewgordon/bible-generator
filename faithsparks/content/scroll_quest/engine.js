@@ -18642,7 +18642,7 @@
     function housePet(cat){
       const root=new THREE.Group(),tail=new THREE.Group();
       root.name=cat?'journal-cat':'journal-dog';
-      const fur=mat(cat?0xf8fbff:0x687687),cream=mat(cat?0xffffff:0xffedcf),dark=mat(cat?0xd5dfea:0x394252);
+      const fur=mat(cat?0xf8fbff:0x63331f),cream=mat(cat?0xffffff:0xffedcf),dark=mat(cat?0xd5dfea:0x3c1d14);
       const eye=glossy(cat?0x124658:0x211821),pink=mat(0xed9382);
       function oval(parent,m,x,y,z,w,h,d){
         const a=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),m);
@@ -18652,38 +18652,49 @@
         // Short coat, sprung ribs, broad forequarters and a white blaze.
         oval(root,fur,0,.45,-.04,.26,.26,.51);
         oval(root,fur,0,.49,.215,.317,.308,.315);
-        oval(root,cream,0,.43,.369,.212,.242,.177);
-        oval(root,mat(0xb82d59),0,.636,.303,.316,.076,.306);
-        oval(root,mat(0xffc44c),0,.55,.603,.056,.064,.026);
-        const skull=oval(root,fur,0,.88,.371,.366,.293,.306);
+        oval(root,cream,0,.43,.389,.147,.244,.174);
+        oval(root,mat(0xed467d),0,.609,.302,.321,.066,.313);
+        oval(root,mat(0xef96aa),0,.553,.609,.04,.042,.026);
+        for(const [x,y] of [[-.055,.47],[.041,.42],[-.018,.354],[.07,.328],[-.07,.392],[.016,.51]]){
+          const z=.389+.174*Math.sqrt(1-(x/.147)**2-((y-.43)/.244)**2);
+          oval(root,fur,x,y,z,.019,.023,.011);
+        }
+        const head=new THREE.Group();root.add(head);
+        const skull=oval(head,fur,0,.88,.371,.341,.315,.306);
         const v=skull.geometry.attributes.position;
         for(let i=0;i<v.count;i++){
           const y=v.getY(i);
           v.setXYZ(i,v.getX(i)*(1+.25*y*y),y*(1.17-.17*y*y),v.getZ(i));
         }
         skull.geometry.computeVertexNormals();
-        oval(root,cream,0,.974,.61,.054,.172,.072).rotation.x=-.5;
-        oval(root,cream,0,.864,.674,.071,.103,.063);
-        oval(root,dark,0,.737,.736,.153,.092,.066);
-        oval(root,pink,0,.69,.798,.075,.072,.033);
+        oval(head,cream,0,.974,.621,.017,.148,.056).rotation.x=-.5;
+        oval(head,cream,0,.864,.674,.066,.098,.076);
+        oval(head,dark,0,.737,.736,.153,.092,.066);
+        oval(head,pink,0,.678,.815,.057,.065,.028);
         for(const d of [-1,1]){
-          oval(root,fur,d*.217,.815,.48,.148,.16,.142);
-          oval(root,dark,d*.278,1.066,.334,.112,.146,.073).rotation.z=-d*.55;
-          oval(root,fur,d*.343,1.096,.386,.134,.073,.069).rotation.z=-d*.46;
-          oval(root,dark,d*.166,.919,.646,.056,.056,.034);
-          oval(root,eye,d*.166,.92,.668,.043,.046,.024);
-          oval(root,cream,d*.166+.013,.938,.689,.012,.012,.007);
-          oval(root,cream,d*.083,.806,.694,.124,.101,.127);
+          oval(head,fur,d*.217,.815,.48,.148,.16,.142);
+          // Soft folded ears hang alongside the cheeks.
+          oval(head,dark,d*.349,.943,.318,.116,.253,.124).rotation.z=d*.38;
+          oval(head,fur,d*.318,1.098,.405,.164,.079,.092).rotation.z=-d*.59;
+          oval(head,dark,d*.15,.939,.646,.065,.066,.035);
+          oval(head,mat(0xbf6929),d*.15,.938,.661,.054,.055,.032);
+          oval(head,eye,d*.15,.945,.681,.038,.041,.022);
+          oval(head,cream,d*.15+.014,.961,.701,.012,.012,.007);
+          oval(head,cream,d*.077,.811,.724,.109,.096,.138);
+          for(const [x,y,z] of [[.102,.845,.843],[.148,.812,.826],[.118,.775,.835],[.068,.887,.81]])
+            oval(head,fur,d*x,y,z,.012,.011,.011);
           for(const f of [-1,1]){
             const leg=new THREE.Group();leg.name='leg';leg.userData.phase=f===d?0:Math.PI;
             leg.position.set(d*(f>0?.189:.163),.407,f*.301);root.add(leg);
             oval(leg,fur,0,-.066,0,.114,.184,.128);
             oval(leg,fur,0,-.211,0,.077,.129,.078);
-            oval(leg,cream,0,-.325,.032,.101,.082,.126);
+            oval(leg,fur,0,-.325,.032,.101,.082,.126);
             mergeStatic(leg,[]);
           }
         }
-        oval(root,eye,0,.852,.816,.095,.064,.056);
+        oval(head,dark,0,.854,.861,.092,.062,.055);
+        head.rotation.z=.14;
+        head.position.set(.88*Math.sin(.14),.054+.88*(1-Math.cos(.14)),0);
       }else{
         oval(root,fur,0,.40,0,.26,.255,.46);
         oval(root,cream,0,.38,.27,.218,.225,.205);
@@ -18713,7 +18724,7 @@
       tail.name='tail';tail.position.set(0,.43,-.34);root.add(tail);
       const path=new THREE.CatmullRomCurve3((cat?[[0,0,0],[0,.17,-.19],[0,.54,-.23],[.12,.64,-.2]]:[[0,0,0],[0,.076,-.28],[0,.25,-.52]]).map(v=>new THREE.Vector3(...v)));
       tail.add(new THREE.Mesh(new THREE.TubeGeometry(path,10,cat?.05:.042,7,false),fur));
-      const tip=path.getPoint(1);oval(tail,cream,tip.x,tip.y,tip.z,cat?.072:.045,cat?.078:.047,cat?.07:.045);
+      const tip=path.getPoint(1);oval(tail,cat?cream:fur,tip.x,tip.y,tip.z,cat?.072:.045,cat?.078:.047,cat?.07:.045);
       return mergeStatic(root,['leg','tail']);
     }
     function friend(n){
