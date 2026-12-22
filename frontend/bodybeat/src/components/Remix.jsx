@@ -1,3 +1,4 @@
+import {petIndex,petCourse,companions} from "../engine/petRun.js";
 import {CourseTrack} from "./CourseTrack";
 import {RidePower} from "./RidePower";
 import {Preview} from "./Preview";
@@ -47,7 +48,7 @@ export function RemixPicker({play,ready,player}){
 
 export function createRemix(index,pack,settings,previous=0,route=0) {
   const flight=index>=3,marathon=index===marathonIndex;
-  const mix=index===patrolIndex?patrol:marathon?{name:"Adventure Marathon",trackId:worlds[0].trackId}:flight?worlds[index-3]:mixes[index];
+  const mix=index===petIndex?petCourse:index===patrolIndex?patrol:marathon?{name:"Adventure Marathon",trackId:worlds[0].trackId}:flight?worlds[index-3]:mixes[index];
   const remix={bestKey:marathon?"tour6":index===8?"unicorn":index,flight,marathon,route,index,pack,previous,name:mix.name};
   return {remix,...(flight?{gameMode:"full"}:{}),style:"dance",team:"team",daily:false,
     duration:marathon?900:40,bpm:120,trackId:mix.trackId,audioSource:"synth",firstBeatSeconds:0,
@@ -66,8 +67,9 @@ export function RemixMeter({drill="leap",mix,riders,finale,timer,points,cue}){
     const elapsed=(mix.marathon?900:40)-timer.split(":").reduce((a,b)=>60*a+Number(b),0);
     const {world,index,local,rest,final:bonus}=stage(mix,Math.min(mix.marathon?1799:79,elapsed*2));
     return <div className={"mix-meter adventure-meter "+(bonus?"gold":"")} style={{"--mix":world.color}}>
-      {index!==5&&<div className="crew-icons">{riders.map((r,i)=><span key={i}><Preview icon mount={stable(r).chosen.art}/>{stable(r).chosen.name}</span>)}</div>}
+      {index!==5&&!companions(index)&&<div className="crew-icons">{riders.map((r,i)=><span key={i}><Preview icon mount={stable(r).chosen.art}/>{stable(r).chosen.name}</span>)}</div>}
       <strong>{mix.marathon?(index+1)+"/6 · ":""}{kingdoms[mix.level]?.name||world.name}</strong>
+      {companions(index)&&<b className="companion-names">{riders.map((_,i)=>mix.friends?.[i]||companions(index)[0]).join(" · ")}</b>}
       <small>{rest?(local<20?world.intro:"Catch your breath")+" · "+Math.ceil((20-local%100)/2)+"s":
         bonus?world.finish:!mix.marathon && index===0?routes[mix.route]+" · "+world.hint:world.hint}</small>
       <CourseTrack world={index} color={world.color} max={mix.marathon?300:80} value={local}/>

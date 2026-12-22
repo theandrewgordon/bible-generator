@@ -1,3 +1,5 @@
+import {drawFriend,park} from "./friendArt.js";
+import {petWorld} from "./petRun.js";
 import {landingArt} from "./landingArt.js";
 import {pickupArt} from "./pickupArt.js";
 import {atmosphere,bridge,gleam,glow,safeLane,rainbowJump} from "./kingdomArt.js";
@@ -350,7 +352,7 @@ export function riderPose(r,action,calm){
   return {air,impact,pitch:calm||!jump?0:-.135*Math.sin(action.u*2*Math.PI)};
 }
 
-function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
+function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r,friend){
   const base=.81*h,x=.29*w,unit=Math.min(.34*w,.36*h);
   const lift=action?.lift||0;
   const {air,impact,pitch}=riderPose(r,action,calm);
@@ -414,6 +416,7 @@ function sideCourse(c,w,h,id,t,events,action,calm,mount,lean,r){
     }
     c.restore();
   }
+  else if(id===4)drawFriend(c,friend||"Dolphin",x,y,unit,calm?0:t);
   else sprite(c,"items",heroes[id],x,y,unit);
   if(id===5)pickupArt(c,r,x,y-unit*.95,unit*.17,calm,sprite);
   if(action&&!calm)burst(c,x,y-.12*h,h*.24,(action.dt-.42)*1.8);
@@ -580,7 +583,7 @@ function passHerd(c,e,w,h,t,horizon,turn,z,calm){
   });
   c.restore();
 }
-function ride(c,w,h,id,t,events,action,calm,mount,lean){
+function ride(c,w,h,id,t,events,action,calm,mount,lean,r,friend){
   const lift=action?.lift||0;
   const dodge=action?.type==="dodge"?action.arc:0;
   const turn=(lift>0?1:-1)*dodge*.31-lean*.075*(1-dodge);
@@ -630,6 +633,7 @@ function ride(c,w,h,id,t,events,action,calm,mount,lean){
   c.translate(w*(.5+.049*lean),h+inset+bob-Math.max(0,lift)*.14*h);
   if(!calm)c.rotate(turn*.23+lean*.12);
   if(id===5)mountView(c,w,h,mount,action?.type==="jump"?action.arc:0,calm?0:t,calm,sprite);
+  else if(id===4)drawFriend(c,friend||"Dolphin",0,-inset-h*.03,width*.53,calm?0:t);
   else sprite(c,"pov",id,0,0,width);
   c.restore();
   if(action&&!calm)burst(c,w*.5,h*.58,h*.38,(action.dt-.34)*1.6);
@@ -940,9 +944,16 @@ export function drawFlight(c,w,h,time,g,calm,video,side=false,mount=0,firstPerso
     const action=events.find(e=>e.hit&&e.arc>0);
     const horse=Array.isArray(mount)?mount[i]:mount;
     const r=g.players[i].race;
-    if(id===7)patrolView(c,width,h,time,g.players[i],events,calm,trackingW);
+    const friend=g.friends?.[i];
+    if(id===petWorld){
+      const run=g.run;
+      const clock=run?.seconds??time;
+      const hint=run&&(run.hint||(clock%5>=1&&clock%5<4.45&&run.lanes[i]?.wave!==Math.floor(clock/5)?"Throw high or lift a knee":""));
+      park(c,width,h,clock,friend||"Love",hint,calm,run?.lanes[i]);
+    }
+    else if(id===7)patrolView(c,width,h,time,g.players[i],events,calm,trackingW);
     else if(id===5&&r&&!side)unicornCourse(c,width,h,time,events,action,calm,horse,r,firstPerson);
-    else (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,horse,steering(g.players[i],trackingW),r);
+    else (side?sideCourse:ride)(c,width,h,id,time,events,action,calm,horse,steering(g.players[i],trackingW),r,friend);
     if(action?.chorus&&!calm){
       for(const edge of [.18,.82])burst(c,width*edge,h*.45,Math.min(width*.21,h*.28),action.u);
     }

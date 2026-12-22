@@ -30,6 +30,8 @@ function Marker({world}){
       <path d="M-12-6-3 9-5-10M12-6 3 9 5-10" fill="none" stroke="#ffd7fc"/>
       <circle cy="6" r="9" fill="#bcfaff"/><circle cx="-3" cy="3" r="3" stroke="none" fill="white"/>
     </g>;
+    case 8:return <g fill="#ffcc78"><ellipse cy="7" rx="11" ry="9"/>
+      {[-15,-5,5,15].map(x=><ellipse key={x} cx={x} cy={Math.abs(x)>10?-4:-11} rx="4" ry="5"/>)}</g>;
     case 5:return <g>
       <path d="M-15 8A15 15 0 0 1 15 8" strokeWidth="10" stroke="#ff609e" fill="none"/>
       <path d="M-15 8A15 15 0 0 1 15 8" strokeWidth="5" stroke="#ffde4f" fill="none"/>

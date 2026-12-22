@@ -1,3 +1,5 @@
+import {drawFriend} from "../engine/friendArt.js";
+import {petWorld} from "../engine/petRun.js";
 import {useEffect,useRef} from "react";
 import {drawFlight,loadCourseArt,portrait} from "../engine/scenery.js";
 import {newRace} from "../engine/race.js";
@@ -6,11 +8,16 @@ const moves=["bank_left","boost","tunnel","row","wings","leap","","blast"];
 
 // Short, silent excerpts. The preview owns its clock, with no scoring,
 // camera access, profile writes or dependency on an audio loop.
-export function Preview({world,mount=0,level,calm=false,icon=false,large=false}){
+export function Preview({friend,world,mount=0,level,calm=false,icon=false,large=false}){
   const ref=useRef(null);
   useEffect(()=>{
     const el=ref.current,ctx=el.getContext("2d");
     if(!ctx)return;
+    if(icon&&friend){
+      ctx.clearRect(0,0,el.width,el.height);
+      drawFriend(ctx,friend,el.width/2,el.height*.88,el.width);
+      return;
+    }
     const sheets=loadCourseArt(world,icon||world===5?[mount]:[],true,level);
     const reduce=matchMedia("(prefers-reduced-motion: reduce)");
     const race=newRace({level},mount);
@@ -30,8 +37,8 @@ export function Preview({world,mount=0,level,calm=false,icon=false,large=false})
       race.lane=Math.sin(time*1.8)*.45;
       race.camera=.75*race.lane;race.stride=time*2.25;
       const p={race,gun:{armed:phase<0,visual:phase>=0?hit:-1},
-        encounters:[{name:moves[world],beat:8,world,due:hit,hit:phase>=0?hit:null,hazard:"rainbow"}]};
-      drawFlight(ctx,el.width,el.height,time,{world,players:[p]},still,null,false,mount);
+        encounters:world===petWorld?[]:[{name:moves[world],beat:8,world,due:hit,hit:phase>=0?hit:null,hazard:"rainbow"}]};
+      drawFlight(ctx,el.width,el.height,time,{world,players:[p],friends:[friend]},still,null,false,mount);
       elapsed+=large?42:83;
       if(!still)timer=setTimeout(paint,large?42:83);
     }
@@ -44,6 +51,6 @@ export function Preview({world,mount=0,level,calm=false,icon=false,large=false})
     return ()=>{visible=false;observer.disconnect();clearTimeout(timer);
       for(const image of sheets)image.removeEventListener("load",paint);
       document.removeEventListener("visibilitychange",paint);reduce.removeEventListener("change",paint);};
-  },[world,mount,level,calm,icon,large]);
+  },[friend,world,mount,level,calm,icon,large]);
   return <canvas aria-hidden="true" ref={ref} className={icon?"rider-icon":"game-preview"} width={icon?144:large?800:336} height={icon?144:large?456:192}/>;
 }

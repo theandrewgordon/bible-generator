@@ -1,3 +1,4 @@
+import {petCourse,petIndex,petWorld,companions} from "../engine/petRun.js";
 import { TrackCover } from "./TrackCover";
 import { ProfilePortrait } from "./ProfilePortrait";
 import { MenuPose } from "./MenuPose";
@@ -14,7 +15,7 @@ import "./motionMenu.css";
 
 function courses(player){
   const short=worlds.map((w,i)=>({...w,world:i,id:i+3}));
-  return [short.pop(),{...patrol,world:7,id:patrolIndex},...short,
+  return [short.pop(),{...patrol,world:7,id:patrolIndex},...short,{...petCourse,id:petIndex,world:petWorld},
     ...kingdoms.slice(0,unlocked(player)+1).map((k,level)=>({name:k.name,id:8,world:5,level})),
     {name:"Adventure Marathon",world:0,id:marathonIndex}];
 }
@@ -22,6 +23,7 @@ function courses(player){
 export function MotionMenu({family,read,chime,launch,exit,calm}){
   const [anchors,join]=useState([]);
   const [draft,edit]=useState(family);
+  const [picking,pick]=useState(null);
   const [step,go]=useState(0);
   const [cursor,focus]=useState(0);
   const [view,show]=useState({move:"missing",pct:0});
@@ -31,16 +33,17 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
   const music=!joining&&songs.length>0&&step===anchors.length*2;
   const adventure=!joining&&step===anchors.length*2+Number(songs.length>0);
   const profile=!music&&!adventure&&step%2===0;
-  const lane=music||adventure?0:Math.floor(step/2);
+  const lane=picking?picking.friends.length:music||adventure?0:Math.floor(step/2);
   const player=riderAt(draft,lane),rack=stable(player);
-  const cards=joining?[]:music?[{name:"Game music",id:null},...songs.map(s=>({...s,name:s.title}))]:profile?draft.players.map((p,i)=>({id:i,name:p.name,art:stable(p).chosen.art,detail:"★ "+(p.rideStars||0)}))
+  const cards=picking?companions(picking.card.world).map(name=>({name,friend:name})):joining?[]:music?[{name:"Game music",id:null},...songs.map(s=>({...s,name:s.title}))]:profile?draft.players.map((p,i)=>({id:i,name:p.name,art:stable(p).chosen.art,detail:"★ "+(p.rideStars||0)}))
     .filter(p=>!lane||p.id!==draft.turn):adventure?[...courses(player),{id:"surprise",name:"Surprise me",world:0},...(songs.length?[{id:"dance",name:"Dance",world:5}]:[])]:mounts.filter(rack.available);
   const at=offset=>cards[(cursor+offset+cards.length)%cards.length];
   const active=at(0);
-  const heading=joining?"Raise both hands to join":music?"Pick your music":profile?"Pick your profile":adventure?"Pick an adventure":"Pick your character";
+  const heading=picking?"Pick your "+(picking.card.id===petIndex?"pet":"swimmer"):joining?"Raise both hands to join":music?"Pick your music":profile?"Pick your profile":adventure?"Pick an adventure":"Pick your character";
   const who=anchors.length===2?(lane?"Right player":"Left player"):"";
   const owner=[who,!joining&&!profile&&player.name].filter(Boolean).join(" · ");
   function back(){
+    if(picking){focus(picking.cursor);pick(null);return;}
     if(joining)return exit();
     const prev=history.current.pop();
     if(!prev){join([]);edit(family);go(0);focus(0);return;}
@@ -54,6 +57,14 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
       join(bodies);focus(family.turn);return;
     }
     if(move!=="pick")return focus((cursor+(move==="left"?-1:1)+cards.length)%cards.length);
+    if(picking){
+      const friends=[...picking.friends,active.name];
+      if(friends.length===anchors.length)return launch({...picking.card,friends},draft,anchors);
+      pick({...picking,friends});focus(0);return;
+    }
+    if(adventure&&companions(active.world)){
+      pick({card:active,cursor,friends:[]});focus(0);return;
+    }
     if(adventure&&active.id==="surprise"){
       const next=surprise(draft);
       return launch({id:next.lastSurprise},next,anchors);
@@ -90,7 +101,7 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
         // If the second child walks away, the remaining player can restart
         // joining without reaching for the screen.
         if(a.anchors.length&&missingSince!=null&&now-missingSince>4000&&frame.people.length===1){
-          join([]);edit(family);go(0);focus(0);history.current=[];
+          pick(null);join([]);edit(family);go(0);focus(0);history.current=[];
           gesture.current={locked:true};missingSince=null;
         }else{
           const v=holdMenu(gesture.current,input,frame.ms,a.joining);
@@ -120,13 +131,13 @@ export function MotionMenu({family,read,chime,launch,exit,calm}){
       {!joining&&<div className="motion-deck">
         {[-1,0,1].map((offset,i)=>{
           const card=at(offset),move=["left","pick","right"][i];
-          const label=offset===0?(adventure?"Play":"Choose"):offset<0?"Left":"Right";
+          const label=offset===0?(adventure&&!picking?"Play":"Choose"):offset<0?"Left":"Right";
           return <button key={move} data-move={move} data-active={view.move===move&&!view.locked}
             onClick={()=>choose(move)} style={{"--glint":card.color||"#bdf5ff"}}>
             {profile&&<ProfilePortrait slot={card.id}/> }
-            {music?(card.id?<Cover id={card.id}/>:<TrackCover track="music"/>):<Preview icon={!adventure} world={card.world} level={card.level} mount={card.art??rack.chosen.art} calm={calm||!!offset}/>}
+            {music?(card.id?<Cover id={card.id}/>:<TrackCover track="music"/>):<Preview friend={card.friend} icon={!adventure||!!picking} world={card.world} level={card.level} mount={card.art??rack.chosen.art} calm={calm||!!offset}/>}
             <strong>{card.name}</strong>
-            <small>{music?(card.id?player.favorites?.includes(card.id)?"♥ Favorite":"Family song":"Built-in"):profile?card.detail:adventure?(card.id==="dance"?"Free dance":card.id===marathonIndex?"15 min · Game music":card.level!=null?"Kingdom race":"40 sec"):card.season||" "}</small>
+            <small>{picking?owner:music?(card.id?player.favorites?.includes(card.id)?"♥ Favorite":"Family song":"Built-in"):profile?card.detail:adventure?(card.id==="dance"?"Free dance":card.id===marathonIndex?"15 min · Game music":card.level!=null?"Kingdom race":"40 sec"):card.season||" "}</small>
             <b><MenuPose move={move}/>{offset===0?"Both · ":""}{label}</b>
           </button>;
         })}

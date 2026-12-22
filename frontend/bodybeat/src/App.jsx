@@ -1,3 +1,4 @@
+import {petIndex,companions} from "./engine/petRun.js";
 import { RideCue } from "./components/RideCue";
 import { ReadyMeter } from "./components/ReadyMeter";
 import { ActionBanner } from "./components/ActionBanner";
@@ -326,6 +327,8 @@ export default function App() {
     const group=selection?.draft??lineup(family,rightOnly);
     const previous=group.players[group.turn].remixBest?.[index===marathonIndex?"tour6":index===8?"unicorn":index]||0;
     const round=createRemix(index,pack,settings,previous,settings.predictable?0:route);
+    const options=companions(index-3);
+    if(options)round.remix.friends=[0,1].map(i=>mode.friends?.[i]||options[0]);
     setPractice(false);
     if(index===8&&mode.playground){
       round.remix.playground=true;
@@ -336,7 +339,7 @@ export default function App() {
       round.remix.name=kingdoms[mode.level].name;
       round.trackId=kingdoms[mode.level].track;
     }
-    if(round.remix.flight&&!round.remix.marathon&&!round.remix.playground){
+    if(index!==petIndex&&round.remix.flight&&!round.remix.marathon&&!round.remix.playground){
       Object.assign(round,soundtrack(selectedSong(group)));
       if(round.familySong)ytReadyRef.current=false;
     }
@@ -438,8 +441,10 @@ export default function App() {
         {settings.numPlayers===2 && !practice && !lesson && <button onClick={()=>updateSettings({numPlayers:1,autoPair:false,team:"team"})}>Just me</button>}
         <div className="bb-row"><button onClick={home}>Cancel</button>{lesson?<button onClick={skipLesson}>Start now</button>:<button onClick={relaxFit}>Use lower reach</button>}</div>
       </div>}
-      {screen==="playing" && mix && !isPaused && <RemixMeter drill={settings.drill} mix={mix.remix} timer={timerDisplay}
-        riders={hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>({...riderAt(group,i),race:p.race,rideStars:mix.startStars[i]+(p.rideStars||0)}))} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>}
+      {screen==="playing" && mix && !isPaused && <div className={mix.remix.flight?"course-stack":undefined}><RemixMeter drill={settings.drill} mix={mix.remix} timer={timerDisplay}
+        riders={hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>({...riderAt(group,i),race:p.race,rideStars:mix.startStars[i]+(p.rideStars||0)}))} points={hudPlayers[0].score} cue={guidedCue} finale={finale}/>
+        {mix.remix.flight&&guidedCue&&<RideCue key={guidedCue.beat} cue={guidedCue}/>}
+      </div>}
       {screen==="playing" && !runtime.isRecording && !isPaused && !mix?.remix.flight &&
         <div className="bb-guide"><Coach cue={guidedCue} bpm={practice?118:runtime.bpm} skin={settings.skin} calm={settings.calm} points={hudPlayers.reduce((n,p)=>n+p.score,0)}/>
         {guidedCue?.part&&<small>{guidedCue.part}</small>}</div>}
@@ -513,7 +518,7 @@ export default function App() {
             <span key={i}>{effectivePlayersCount===2?"P"+(i+1)+" ":""}{p.score} pts</span>)}
         </div>
         <div className="course-controls">
-          {mix.remix.index!==patrolIndex&&<button onClick={()=>updateSettings(
+          {mix.remix.index!==petIndex&&mix.remix.index!==patrolIndex&&<button onClick={()=>updateSettings(
             racing&&settings.sideView?{sideView:false,saddleView:true}:
             racing&&settings.saddleView?{sideView:false,saddleView:false}:
             {sideView:!settings.sideView,saddleView:false})}>
@@ -530,7 +535,7 @@ export default function App() {
         {mix.remix.index===patrolIndex&&<div className="gun-bar">{hudPlayers.slice(0,effectivePlayersCount).map((p,i)=>
           <b key={i} className={p.armed?"armed":""}>{effectivePlayersCount>1?"P"+(i+1)+" · ":""}{p.armed?"Blaster ready":"Hands in to charge"}</b>)}</div>}
         {guidedCue&&!guidedCue.confirmed&&<div className="move-model"><Coach cue={guidedCue.text==="Spread arms to blast"&&!hudPlayers[0].armed?{move:"heart",text:"Hands in"}:guidedCue} skin={settings.skin} calm={settings.calm}/></div>}
-        {guidedCue && <RideCue key={guidedCue.beat} cue={guidedCue}/>}
+
         <ActionBanner banner={banner} paused={isPaused}/>
       </>}
       {screen==="playing" && finding && <div className="bb-fit bb-return">

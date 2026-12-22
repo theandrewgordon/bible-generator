@@ -129,6 +129,41 @@ async function run(name){
     assert.equal(streams,0);
     w.close();console.log(name,"passed");return;
   }
+  if(name==="pets"||name==="reef"){
+    const pets=name==="pets",friend=pets?"Winterfred":"Sea turtle";
+    const click=async label=>{
+      const btn=[...d.querySelectorAll("button")].find(b=>b.textContent.includes(label));
+      assert.ok(btn,label);btn.click();await flush();
+    };
+    await click("Adventures");await click(pets?"Pet Run":"Coral Reef");
+    assert.equal(d.querySelectorAll(".friend-picker button").length,pets?5:4);
+    await click(friend);await click(pets?"Start Pet Run":"Start Coral Reef");
+    let playing=0;
+    for(let frame=0;frame<15*65&&!find(".bb-end");frame++){
+      const p=pose();
+      if(pets&&frame>=65){
+        for(let i=0;i<2;i++){
+          const raised=Math.floor(frame/5)%2===i;
+          for(const [k,y] of [[13,.48],[23,.6],[25,raised?.67:.76],[27,raised?.8:.9],[31,raised?.83:.93]])
+            p[k+i]={...p[k+i],visibility:.95,y};
+        }
+      }
+      if(frame===60&&pets)assert.ok(find(".bb-fit"),"cropped setup stays blocked");
+      if(find(".adventure-meter")){
+        playing++;
+        assert.ok(find(".adventure-meter").textContent.includes(friend));
+        p[15].y=p[16].y=.63;
+        if(playing<55)for(const k of [25,26,27,28,31,32])p[k].y=p[k%2===0?k:k+1].y;
+        if(pets&&playing===50)assert.match(find(".course-stats").textContent,/0:40/);
+        if(playing%20===1)p[15].y=.15;
+      }
+      w.people=[p];await tick();
+    }
+    assert.ok(find(".bb-end"),d.body.textContent.slice(0,300));
+    assert.ok(playing>=590);
+    if(pets)assert.ok(JSON.parse(w.localStorage.getItem("bodybeat.family.v1")).players[0].best>0);
+    w.close();console.log(name,"passed");return;
+  }
   if(menu)find(".camera-start").click();
   else if(dance)find(".bb-start .go").click();
   else{
@@ -298,7 +333,7 @@ async function run(name){
   assert.ok(family.players[0].best>0);
 }
 async function main(){
-  const cases=["phone","approve","solo","duo","left","right","newbie","split","dance","menu","menu-duo","menu-cropped","menu-break","menu-unlocked","menu-jitter","menu-song","menu-song-blocked"];
+  const cases=["pets","reef","phone","approve","solo","duo","left","right","newbie","split","dance","menu","menu-duo","menu-cropped","menu-break","menu-unlocked","menu-jitter","menu-song","menu-song-blocked"];
   for(const name of process.argv.length>2?process.argv.slice(2):cases){
     assert.ok(cases.includes(name));
     await run(name);

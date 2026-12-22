@@ -1,3 +1,4 @@
+import {petIndex,petCourse,petWorld,companions} from "../engine/petRun.js";
 import {Awards,WeeklyCup} from "./FamilyAwards";
 import {HomeTile} from "./HomeTile";
 import {MotionReview} from "./MotionReview";
@@ -55,6 +56,7 @@ function Partner({family,change}){
 export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,family,change,practice,ready,launchDaily}) {
   const [tab,open]=useState("");
   const [pending,pick]=useState(null);
+  const [choices,choose]=useState({});
   const [lane,setLane]=useState(0);
   const playMix=(...args)=>{
     if(args[0]<3)return startMix(...args);
@@ -82,27 +84,32 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
   if(pending){
     const [index,,,mode]=pending;
     const world=index===patrolIndex?7:index===marathonIndex?0:index-3;
-    const name=mode?.playground?"Riding school":kingdoms[mode?.level]?.name||
+    const options=companions(world);
+    const friends=options&&[0,1].map(i=>choices[world]?.[i]||options[0]);
+    const name=index===petIndex?petCourse.name:mode?.playground?"Riding school":kingdoms[mode?.level]?.name||
       (index===marathonIndex?"Adventure Marathon":worlds[world]?.name||"Space Patrol");
     const hero=stable(riderAt(family,lane)).chosen;
     return <main key="picker" className="bb-home"><section className="bb-sheet character-pick" style={{"--accent":hero.color}}>
       <button className="bb-link" onClick={()=>pick(null)}>‹ Back</button>
       <h2>Pick your character</h2>
       <div className="launch-scene">
-        <div className="launch-film"><Preview world={world} mount={hero.art} level={mode?.level} calm={s.calm} large/>
-          {world!==5&&<div className="launch-badge"><Preview icon mount={hero.art}/></div>}
+        <div className="launch-film"><Preview world={world} friend={friends?.[lane]} mount={hero.art} level={mode?.level} calm={s.calm} large/>
+          {!options&&world!==5&&<div className="launch-badge"><Preview icon mount={hero.art}/></div>}
         </div>
         <div className="launch-detail">
           <small>{mode?.playground?"Free practice":index===marathonIndex?"15 min · 6 worlds":"40 second round"}</small>
-          <strong>{hero.name}</strong>
-          <p>{world===5?<>{powers[hero.art]} · {powerInfo[hero.art]} after four moves</>:index===marathonIndex?"Start with a march in place":(world===7?patrol:worlds[world]).hint}</p>
-          {song&&<small>♫ {index===marathonIndex||mode?.playground?"Game music for this mode":song.title}</small>}
-          <button className="go" disabled={!ready} onClick={()=>startMix(...pending)}>Start {name} ▶</button>
+          <strong>{friends?.[lane]||hero.name}</strong>
+          <p>{index===petIndex?petCourse.hint:world===5?<>{powers[hero.art]} · {powerInfo[hero.art]} after four moves</>:index===marathonIndex?"Start with a march in place":(world===7?patrol:worlds[world]).hint}</p>
+          {song&&index!==petIndex&&<small>♫ {index===marathonIndex||mode?.playground?"Game music for this mode":song.title}</small>}
+          <button className="go" disabled={!ready} onClick={()=>startMix(index,pending[1],pending[2],{...mode,friends})}>Start {name} ▶</button>
         </div>
       </div>
       {family.players.length>1&&<div className="bb-row">{[0,1].map(i=>
         <button key={i} aria-pressed={lane===i} onClick={()=>setLane(i)}>P{i+1} · {riderAt(family,i).name}</button>)}</div>}
-      <Stable family={family} change={change} lane={lane} picking/>
+      {options?<div className="friend-picker">{options.map(friend=>
+        <button key={friend} aria-pressed={friends[lane]===friend} onClick={()=>choose({...choices,[world]:{...choices[world],[lane]:friend}})}>
+          <Preview icon friend={friend}/>{friend}
+        </button>)}</div>:<Stable family={family} change={change} lane={lane} picking/>}
       <small>Playing together? Pick P2’s character, then both raise your hands.</small>
     </section></main>;
   }
@@ -169,6 +176,10 @@ export function Home({cameraMenu,playMix:startMix,settings:s,patch,play,studio,f
           <small>{world.hint} · 40s</small>
           {player.remixBest?.[i===5?"unicorn":i+3]>0&&<small>Best {player.remixBest[i===5?"unicorn":i+3]}</small>}
         </button>)}
+        <button disabled={!ready} style={{"--accent":petCourse.color}} onClick={()=>playMix(petIndex,builtIn)}>
+          <i className="cover"><Preview world={petWorld} calm={s.calm}/></i>{petCourse.name}<small>{petCourse.hint} · 40s</small>
+          {player.remixBest?.[petIndex]>0&&<small>Best {player.remixBest[petIndex]}</small>}
+        </button>
         <button className="space-card" disabled={!ready} style={{"--accent":patrol.color}} onClick={()=>playMix(patrolIndex,builtIn,Math.floor(Math.random()*3))}>
           <i className="cover"><Preview world={7} calm={s.calm}/></i>Space Patrol<small>Blast, step and squat · 40s</small>
         </button>
@@ -260,7 +271,7 @@ export function Results({cameraMenu,change,finale,family,results,opts,again,next
   const level=opts.remix?.level;
   const riding=opts.remix?.index===8||opts.remix?.marathon;
   const goal=opts.remix?.marathon?24:4;
-  const loot=opts.remix?.index===patrolIndex?patrol.loot:opts.remix?.marathon?"treasures":worlds[opts.remix?.index-3]?.loot;
+  const loot=opts.remix?.index===petIndex?petCourse.loot:opts.remix?.index===patrolIndex?patrol.loot:opts.remix?.marathon?"treasures":worlds[opts.remix?.index-3]?.loot;
   const winner=results[0].score===results[1]?.score ? "Tie!" : (results[0].score>results[1]?.score? "P1":"P2")+" wins!";
   return <div className="bb-end"><section className="bb-sheet">
     <div className="bb-vote">

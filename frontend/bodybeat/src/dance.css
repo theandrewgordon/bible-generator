@@ -463,3 +463,18 @@ canvas.rider-icon{position:static;pointer-events:none;width:min(90%,10vh);height
 .weekly-cup p {font-size:clamp(14px,2vw,17px)}
 .family-medals {display:flex;justify-content:center;gap:4px;margin:5px auto 0}
 .family-medals svg {width:clamp(36px,4vw,48px);height:auto;filter:drop-shadow(0 2px 1px #19073844)}
+
+/* Let the instruction follow the meter, including wrapped two-player text. */
+.course-stack {
+  position:fixed;top:max(10px,env(safe-area-inset-top));left:0;width:100%;
+  display:grid;justify-items:center;gap:10px;pointer-events:none;z-index:15
+}
+.course-stack .mix-meter.adventure-meter {position:relative;inset:auto;transform:none}
+.course-stack .guided-cue.ride-cue {position:relative;inset:auto;transform:none;justify-self:center}
+@keyframes cue-in {from{opacity:.2;transform:translateY(-5px)}}
+@keyframes cue-done {to{opacity:.88;transform:scale(.82)}}
+.companion-names {font-size:.78em;overflow-wrap:anywhere;color:#fff7c0}
+.friend-picker {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;align-self:start}
+.bb-home .friend-picker button {width:min(30%,145px);padding:6px 1px 10px;font-size:clamp(12px,1.4vw,17px)}
+.friend-picker canvas.rider-icon {display:block;width:min(100%,13vh);margin:auto}
+@media(min-width:960px){.character-pick .friend-picker{grid-area:3/2}}

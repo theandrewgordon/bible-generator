@@ -1,3 +1,4 @@
+import {petIndex,petWorld,runFrame,fullBody,appleMove} from "./petRun.js";
 import {adaptBody,displayPoint,lockPlayer} from "./motion.js";
 import {framingAdvice} from "./motionQuality.js";
 import {cameraFeed,openWorker} from "./motionFeed.js";
@@ -699,6 +700,7 @@ export function useVolcanoEngine({
       const cueSettings = settingsRef.current;
       const {style,team,duration,bpm,voiceCoach,gameMode,difficulty}=cueSettings;
       const flight=cueSettings.remix?.flight;
+      if(cueSettings.remix?.index===petIndex)return;
       const leg=flight?stage(cueSettings.remix,beatNum):null;
       const line=flight?hostLine(cueSettings.remix,beatNum):null;
       if(flight){
@@ -1021,7 +1023,7 @@ export function useVolcanoEngine({
     setScreen("countdown");
     const opts=settingsRef.current;
     if(!gameRef.current.isPlaying && opts.remix?.flight && opts.remix.index!==patrolIndex && opts.adventureVoice && !opts.remix.marathon)
-      playCoachCue(worlds[opts.remix.index-3].intro);
+      playCoachCue(stage(opts.remix,0).world.intro);
 
     for (const step of [3, 2, 1]) {
       if (!lifecycleRef.current.isTokenValid(token)) {
@@ -1165,6 +1167,8 @@ export function useVolcanoEngine({
     g.currentBeatNum = -1;
     g.flightRoute=settingsRef.current.remix?.route||0;
     g.world=settingsRef.current.remix?.flight?stage(settingsRef.current.remix,0).index:0;
+    g.friends=settingsRef.current.remix?.friends;
+    g.run=g.world===petWorld?{lanes:[],seconds:0,hint:"Run in place",scored:0}:null;
     g.stageProgress=0;
     if(audioSource==="youtube"){
       const source=settingsRef.current.youtubeSource;
@@ -1536,7 +1540,7 @@ export function useVolcanoEngine({
     gameRef.current.menuFrame=null;
     if (overrides) settingsRef.current = { ...settingsRef.current, ...overrides };
     if(overrides?.remix?.flight && overrides.remix.index!==patrolIndex && settingsRef.current.adventureVoice){
-      const list=overrides.remix.marathon?worlds:[worlds[overrides.remix.index-3]];
+      const list=overrides.remix.marathon?worlds:[stage(overrides.remix,0).world];
       loadHost([...list.flatMap(w=>[w.intro,w.twist,w.finish]),...prompts,
         ...Array.from(new Set(Object.values(overrides.activeRoutine.guidedMoves)),m=>obstacles[m].text),
         "Reach left","Reach right","Hands high"]);
@@ -1798,6 +1802,7 @@ export function useVolcanoEngine({
               setMissionProgress(songCyclePct);
             }
           } else {
+            if(g.run)g.roundEndTime=now+duration-g.run.seconds;
             const remaining = g.roundEndTime - now;
             if (remaining <= 0) {
               finishRound();
@@ -1921,7 +1926,8 @@ export function useVolcanoEngine({
             }
           }else if (g.fit) {
             const bodies=assignedPoses.slice(0,numPlayers).map(lm=>measure(lm,w,h,g.relaxed));
-            const advice=numPlayers===1&&framingAdvice(packet?.light,assignedPoses[0],bodies[0],
+            const cropped=settingsRef.current.remix?.index===petIndex&&!assignedPoses.slice(0,numPlayers).every(fullBody);
+            const advice=cropped?"Step back · Show head to feet":numPlayers===1&&framingAdvice(packet?.light,assignedPoses[0],bodies[0],
               gameMode==="full"||gameMode==="auto"&&settingsRef.current.remix?.flight);
             guide(g.pairSince?"Two players!":advice||framingCue(assignedPoses.slice(0,numPlayers),bodies,playerTrackerRef.current.identityAmbiguous,g.relaxed));
             if(nowMs-g.lastGoodFit>250 || g.fitCount!==numPlayers ||
@@ -1930,7 +1936,7 @@ export function useVolcanoEngine({
               g.fitStart=0;
               g.players.forEach(p=>{p.samples=[];});
             }
-            const valid=bodies.every(Boolean) && !g.pairSince && !playerTrackerRef.current.identityAmbiguous;
+            const valid=!cropped&&bodies.every(Boolean) && !g.pairSince && !playerTrackerRef.current.identityAmbiguous;
             if(valid){
               if(!g.fitStart)g.fitStart=nowMs;
               g.lastGoodFit=nowMs;
@@ -1977,6 +1983,18 @@ export function useVolcanoEngine({
           g.identityAmbiguous = adaptive.identityAmbiguous;
           isOverlapFrozen=Boolean(g.isPlaying&&!paused&&g.effectivePlayers===2&&g.identityAmbiguous);
 
+          if(g.run&&g.isPlaying&&!paused){
+            const run=g.run;
+            runFrame(run,g.identityAmbiguous?[]:assigned,g.activePlayerIndices,nowMs);
+            if(!run.hint)for(const idx of g.activePlayerIndices){
+              if(appleMove(run.lanes[idx],assigned[idx],run.seconds))
+                addScore(idx,25,w*.7,h*.53,"Apple!","#ffec76",Math.floor(run.seconds/2)*4);
+            }
+            if(run.seconds>=2*(run.scored+1)&&run.scored<20){
+              const beat=run.scored++*4;
+              for(const idx of g.activePlayerIndices)addScore(idx,10,w/2,h*.55,"Paw print","#fff399",beat);
+            }
+          }
           if (g.isPlaying && !clockRef.current.isPaused && g.effectivePlayers === 2) {
             if (g.identityAmbiguous && !wasAmbiguous) {
               setBanner({
