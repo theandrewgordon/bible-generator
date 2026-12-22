@@ -85,7 +85,7 @@ const LEVEL = {
 
   finale: {
     beacon:[0,2,-38],
-    message:'Gather at the Bible. Jump onto the green stand for the reading.',
+    message:'Jump onto any Bible page for the reading. Your first landing counts.',
     inZone(p){return Math.hypot(p.pos.x,p.pos.z+38)<5.8;},
     onUpdate(api,t){
       if(t>.4&&!this.read){

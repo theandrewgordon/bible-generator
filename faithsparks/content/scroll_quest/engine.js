@@ -1013,6 +1013,8 @@
       const cup=L.outing.cup;
       h+='<div class="row">'+(cup.active?'P'+(cup.turn+1)+' kicks · ':'')+esc(cup.tip)+'</div><div class="small">Best streak this game · '+cup.best+'</div>';
     }
+    const run=S.fieldPlay?.run;
+    if(run?.at&&!run.won&&S.finishMarker?.wait==null)h+='<div class="small">'+esc(run.name)+' · '+run.at+'/'+run.steps.length+' · '+Math.ceil(run.left)+'s</div>';
     const playHint=L.playHint?.();
     if(playHint)h+='<div class="small sq-play-hint">'+esc(playHint)+'</div>';
     if(L.outing?.reef?.count){
@@ -1037,7 +1039,7 @@
       const ps=api.walkingParty(),n=ps.filter(p=>p.finishPage).length,m=S.finishMarker;
       if(!S.finaleT){
         const jump=ps.map(p=>touchPrompt(p)?'Jump':p.device==='kb1'?'Space':p.device==='kb2'?'Enter':'A');
-        h+='<div class="row">Finish · '+(n?n+'/'+ps.length+' on the Bible · '+Math.ceil(m.wait)+'s':'Climb pink · Jump on gold to finish ('+[...new Set(jump)].join(' / ')+')')+'</div>';
+        h+='<div class="row">Finish · '+(n?n+'/'+ps.length+' on the Bible · '+Math.ceil(m.wait)+'s':'First page wins · Hold Run for height · Jump ('+[...new Set(jump)].join(' / ')+')')+'</div>';
         if(n&&m.bonus)h+='<div class="small">Team page bonus +'+m.bonus+'</div>';
         const left=S.fragments.length-S.fragCount;
         if(left>0||S.gold&&!S.goldGot)h+='<div class="small">Still to find · '+[left>0?left+(left===1?' scroll piece':' scroll pieces'):'',S.gold&&!S.goldGot?'Golden Scroll':''].filter(Boolean).join(' · ')+'</div>';
@@ -1076,7 +1078,7 @@
       '<details class="sq-help"><summary>Controls and how to join</summary><b>Join:</b> A selects the first controller for P1. To keep P1 on keys, press X on the new controller. During play, Start on a spare controller takes P1 from keys. A adds a friend. K returns P1 to unused WASD keys. Keyboard players join with <b>E</b> (WASD) or <b>Enter</b> (arrows). <b>Change character:</b> ◀ ▶ (A/D, ←/→ or D-pad). ' +
       '<b>In game:</b> A jumps. Hold X to run. Y uses nearby puzzles and character actions. B picks up / puts down items; with nothing to pick up, B calls people (or lifts / throws a friend). Only the Shepherd can call animals. LT cheers; RT shares equipment. Keyboard / phone ACTION still does the nearest job. ' +
       '<b>Stand still and use Trick.</b> Shepherd jumps higher on the next jump. Fisherman opens a net. Scribe points to a scroll and can read violet notes under loose stones. Apostle shares a heart once per outing. Builder opens the trail bridge.<br>'+
-      '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll. Jump during a roll, then jump as you land twice for a high third leap. Trick in the air pounds down. Pound together to stop a charging animal for a moment. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net. With a shield, brace to spring each friend up once. With sandals, aim and press Jump again in the air to dash. Stand beside a friend and cheer for a high five. While riding, use Trick to gallop. Follow close behind to gallop together.<br>Solve supply-cache clues for equipment: one copy per player. Gather at the Bible and jump onto the green stand to finish. '+
+      '<b>Tricks:</b> Double tap X, press V (second keyboard player uses comma), or tap Trick. Move to roll. Jump during a roll, then jump as you land twice for a high third leap. Trick in the air pounds down. Pound together to stop a charging animal for a moment. Stand still and use Trick to give a friend a boost. The Fisherman holds out a net. With a shield, brace to spring each friend up once. With sandals, aim and press Jump again in the air to dash. Stand beside a friend and cheer for a high five. While riding, use Trick to gallop. Follow close behind to gallop together.<br>Solve supply-cache clues for equipment: one copy per player. Jump onto any Bible page. Your first landing counts. The team has 15 seconds to follow. '+
       (scoreFor(L)&&!L.practice&&L.id!=='7-5'?'<br><b>Build the band.</b> Jump together side by side or chain jumps after a roll. Each new part plays for eight beats.<br>':'')+
       (L.boardHelp?L.boardHelp+' ':L.overheadView?'Fly along paths and jump over swarms. ':L.sideView?'The camera follows the scroll. Move left and right, then jump to bounce on the ink. ':'Right stick orbits/tilts the shared camera; R3 recenters. Player 1’s connected gamepad controls the view, or the first joined gamepad when Player 1 uses keys. ')+
       'LB / RB cycle characters backward / forward; Tab / Shift+Tab work on keys. L3 catches up with friends. Back rereads the story.</details>' +
@@ -8900,7 +8902,7 @@
       const book=S.finishMarker;
       p.finishJump=book?.ready&&Math.hypot(book.x-p.pos.x,book.z-p.pos.z)<9?S.time:null;
       if(book?.ready&&Math.abs(p.pos.x-book.x)<5&&Math.abs(p.pos.z-book.z)<5&&Math.abs(p.pos.y-book.y)<1.3){
-        p.vel.y+=3.2;
+        p.vel.y+=inp.run?7:3.2;
       }
       p.squash = 1.25; Audio.sfx('jump');
       spawnPuff(p.pos.x, p.pos.y, p.pos.z, surfacePuff(p), 4);
@@ -10117,11 +10119,10 @@
       part.position.set(x,y,z);part.rotation.z=angle;surface.add(part);return part;
     };
     // Stand the spine vertically. Curved sheets turn out of the binding into landing ledges.
+    // A single intentional landing fixes the height. The high ribbon is a running jump.
     const pages=[{x:0,w:1.9,h:.78,value:25},{x:-1.98,w:1.8,h:1.69,value:50},{x:1.98,w:1.8,h:2.78,value:100},
-      {x:0,w:1.92,h:4.75,value:200}];
-    // The rose leaves are a run-up. Only the gilt leaves bank a landing.
-    const front=at.z+2.66<=S.level.bounds.maxZ?1:-1;
-    const steps=Array.from({length:4},(_,i)=>({x:(i-1.5)*1.42,w:1.39,z:front*1.86,d:1.56,h:.68+i*.87,step:true}));
+      {x:0,w:1.9,h:5.24,value:200},{x:1.98,w:1.8,h:1.2,value:40},{x:-1.98,w:1.8,h:3.2,value:120},
+      {x:1.98,w:1.8,h:4.58,value:175},{x:-1.98,w:1.8,h:4.23,value:150}];
     function sheet(point,c,n=20){
       const vertices=[],tri=[];
       for(let i=0;i<=n;i++){
@@ -10151,17 +10152,16 @@
     // The book stands behind the jump lane. Its ribbon marks the top page.
     volume.scale.set(.76,1.15,.52);
     volume.rotation.x=-.045;
-    volume.position.set(0,.1,front===1?-.94:-2.24);
+    volume.position.set(0,.1,-.94);
     const lamp=block(0,5.1,-2.12,.32,.28,.33,0xb4a184);lamp.material=lamp.material.clone();
-    for(const page of [...pages,...steps]){
+    for(const page of pages){
       surface=page.face=new THREE.Group();deck.add(surface);
       const {x,w,h,value,z=0,d=1.98}=page;
       // Curled outside corners frame a level, readable landing area.
       const leaf=(u,v,dy=0)=>[x+(u-.5)*w,h+dy+.21*Math.pow(2*u-1,6)*v-.21*(1-v)**5,z+(v-.5)*d];
-      sheet((u,v)=>leaf(u,v,-.075),page.step?0xb01855:0xcf8726);
-      sheet((u,v)=>leaf(u,v),page.step?0xffaec7:0xfff5cb);
-      sheet((u,v)=>leaf(u,1,-.12*v),page.step?0xff3278:0xffbd45);
-      if(page.step)continue;
+      sheet((u,v)=>leaf(u,v,-.075),0xb01855);
+      sheet((u,v)=>leaf(u,v),0xffb5cd);
+      sheet((u,v)=>leaf(u,1,-.12*v),0xffc957);
       for(let n=0;n<5;n++)sheet((u,v)=>leaf(.16+u*(n===4?.46:.68),.29+n*.124+v*.018,.012),0xae7943,10);
       if(!S.level.solemn){
         const badge=worldSign(['+'+value],1.55,true);
@@ -10172,17 +10172,17 @@
     ring.visible=false;
     const label=worldSign(['FINISH'],2.6,true);
     if(label){label.layers.set(GUIDE_LAYER);label.position.set(0,6.55,-2);label.visible=false;g.add(label);}
-    S.finishMarker=Object.assign(at,{mesh:g,ring,volume,lamp,label,deck,pages,steps,bonus:0,ready:false});
+    S.finishMarker=Object.assign(at,{mesh:g,ring,volume,lamp,label,deck,pages,bonus:0,ready:false});
   }
   function updateFinishMarker() {
     const m=S.finishMarker;if(!m)return;
     const ready=S.finaleStarted|| (S.level.isComplete?S.level.isComplete(api):allTasksDone());
     if(ready&&!m.ready){
       m.ready=true;m.deck.visible=true;m.ring.visible=true;
-      for(const page of [...m.pages,...m.steps]){
+      for(const page of m.pages){
         const x=m.x+page.x,z=m.z+(page.z||0),half=(page.d||1.98)/2;
         page.pad=addPlatform(x-page.w/2,x+page.w/2,z-half,z+half,m.y,m.y+page.h);
-        page.pad.finishPad=true;if(!page.step)page.pad.page=page;
+        page.pad.finishPad=true;page.pad.page=page;
       }
       m.pad=m.pages[0].pad;
       if(m.label)m.label.visible=!m.captionHidden;m.ring.material.color.setHex(S.level.solemn?0xe4cc9e:0x86efac);m.lamp.material.color.setHex(0xffda83);m.lamp.material.emissive.setHex(0x916724);renderHUD();}
@@ -14541,7 +14541,7 @@
           dropHeld(p);resetTricks(p);
           p.finishPage=page;p.finishJump=null;
           p.vel.set(0,0,0);p.hitCd=0;p.mesh.visible=true;
-          m.wait??=30;
+          m.wait??=15;
           if(!L.solemn){m.bonus+=page.value;Audio.sfx('coin');spawnPuff(p.pos.x,p.pos.y+1,p.pos.z,0xffca58,8);}
           renderHUD();
         }
@@ -16427,6 +16427,146 @@
     });
     if(u>=1.02)band.origin=null;
   }
+  // An optional family route. No timer or bonus ever controls a story task.
+  const chapterRuns={
+  "1-1": [ "River branches", "echo"],
+  "1-2": [ "Orchard shadows", "balance"],
+  "1-3": [ "Upper deck", "swift"],
+  "1-4": [ "Olive lookout", "climb"],
+  "1-5": [ "Brick terraces", "climb"],
+  "2-1": [ "Starlit ridge", "climb"],
+  "2-4": [ "Ram lookout", "balance"],
+  "2-2": [ "Well steps", "balance"],
+  "2-3": [ "Pillow stone", "swift"],
+  "2-5": [ "Granary loft", "climb"],
+  "2-6": [ "Silver cup", "echo"],
+  "3-1": [ "River reeds", "swift"],
+  "3-2": [ "Horeb ledges", "climb"],
+  "3-9": [ "Storm shelter", "swift"],
+  "3-3": [ "Doorway watch", "swift"],
+  "3-4": [ "Sea corridor", "swift"],
+  "3-5": [ "Morning dunes", "swift"],
+  "3-6": [ "Mountain boundary", "balance"],
+  "3-7": [ "Curtain beams", "echo"],
+  "3-8": [ "Jericho circuit", "echo"],
+  "4-1": [ "Barley loft", "climb"],
+  "4-2": [ "Lamp gallery", "balance"],
+  "4-3": [ "Brook crossing", "echo"],
+  "4-4": [ "Cave shadows", "balance"],
+  "4-5": [ "Ravine bend", "swift"],
+  "4-6": [ "Cedar cranes", "balance"],
+  "5-1": [ "Jar shelf", "climb"],
+  "5-2": [ "Horeb shelter", "balance"],
+  "5-3": [ "Ship hold", "swift"],
+  "5-4": [ "Temple threshold", "climb"],
+  "5-5": [ "Furnace walk", "echo"],
+  "5-6": [ "Window stair", "balance"],
+  "5-7": [ "Palace roofs", "swift"],
+  "5-8": [ "Wall breach", "echo"],
+  "6-1": [ "Night pasture", "swift"],
+  "6-7": [ "Star road", "swift"],
+  "6-2": [ "Night departure", "swift"],
+  "6-4": [ "Fishing deck", "echo"],
+  "6-3": [ "Roof opening", "balance"],
+  "6-5": [ "Hillside paths", "echo"],
+  "6-6": [ "Windward rail", "swift"],
+  "7-1": [ "Inn approach", "echo"],
+  "7-6": [ "Bethany path", "climb"],
+  "7-2": [ "Sycamore forks", "balance"],
+  "7-3": [ "Water jar trail", "balance"],
+  "7-5": [ "Garden path", "swift"],
+  "8-1": [ "Upper windows", "echo"],
+  "8-2": [ "Bread lanes", "echo"],
+  "8-14": [ "City witnesses", "climb"],
+  "8-3": [ "Chariot road", "swift"],
+  "8-4": [ "Basket ropes", "swift"],
+  "8-5": [ "Courtyard gate", "swift"],
+  "8-6": [ "Prison passage", "echo"],
+  "8-7": [ "Theater steps", "echo"],
+  "8-8": [ "Broken mast", "swift"],
+  "8-10": [ "Island lamps", "balance"],
+  "8-11": [ "Song steps", "echo"],
+  "8-12": [ "Palm terraces", "echo"],
+  "8-13": [ "King’s lookout", "balance"],
+  "8-9": [ "River of life", "climb"]
+};
+  function storyRun(fx,L){
+    const def=chapterRuns[L.id];
+    if(!def||L.practice||L.excursion)return;
+    const [name,rule]=def;
+    let steps=S.courses[0]?.filter(s=>s.kind!=='spring');
+    if(!steps?.length){
+      // These chapters use their own courts instead of the Golden Scroll climb.
+      if(L.id==='6-7')steps=Array.from({length:6},(_,j)=>{
+        const x=-5+j*2.35,z=-46-j*2.15;
+        return {x,z,top:terrain(x,z)+1+Math.min(j,5-j)*.92};
+      });
+      else if(L.id==='8-11')steps=[-3.6,0,3.6].map(x=>({x,z:27,top:.85}));
+      else if(L.id==='8-13')steps=L.posts[2].stairs.map(([x,top,z])=>({x,z,top}));
+      else{
+        // Low side paths leave the main walking lane open, including for a returning player.
+        const walk={
+          '7-6':[[7,24],[9,21],[11,18],[10,15],[7.5,12]],
+          '8-10':[[-7,36],[-9,33],[-9,30],[-7,27],[-4,25]],
+          '8-12':[[8,30],[10,27],[12,24],[12,21],[10,18],[8,15],[6,12]],
+          '8-14':[[-8,23],[-10,20],[-10,17],[-8,14],[-6,11],[-3,9]]
+        }[L.id];
+        if(!walk)return;
+        steps=walk.map(([x,z],i)=>{
+          const h=.85+.76*Math.min(i,walk.length-1-i);
+          api.box({x,z,w:2.45,d:2.55,h,color:L.id==='8-12'?0x6dbbb6:0xb99a75,tex:'stone',house:false});
+          return {x,z,top:terrain(x,z)+h};
+        });
+      }
+    }
+    if(steps.length<2)return;
+    const run=fx.run={name,rule,steps,at:0,left:0,won:false};
+    // Only the next landing is marked. A teammate can catch the next light.
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.53,.68,24),new THREE.MeshBasicMaterial({color:0xffda68,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;S.scene.add(ring);
+    const aim=()=>{
+      const a=steps[run.at];
+      ring.position.set(a.x,a.top+.055,a.z);
+      ring.material.color.setHex(run.at?0x53fbec:0xffda68);
+    };
+    aim();
+    const prompt={swift:'Beat the fading light',balance:'Land near the center',echo:'Trade turns or hold the light',climb:'Climb the lit path'}[rule];
+    fx.scenes.push((team,t,dt)=>{
+      if(run.won||S.homeInterior||S.finishMarker?.wait!=null){ring.visible=false;return;}
+      const a=steps[run.at];
+      const near=team.some(p=>Math.hypot(p.pos.x-a.x,p.pos.z-a.z)<18);
+      ring.visible=near;
+      if(run.at){
+        const seconds=Math.ceil(run.left);
+        run.left-=dt;
+        if(seconds!==Math.ceil(run.left))renderHUD();
+        if(run.left<=0){run.at=0;run.last=null;aim();renderHUD();return;}
+      }
+      if(!near)return;
+      const radius=rule==='balance'?.67:.93;
+      ring.scale.setScalar((rule==='balance'?.87:1)*(1+.055*Math.sin(t*5)));
+      const p=team.find(q=>!q.bubble&&!q.carriedBy&&!q.riding&&q.onGround&&Math.abs(q.pos.y-a.top)<.18&&Math.hypot(q.pos.x-a.x,q.pos.z-a.z)<radius);
+      if(!p)return;
+      const relay=run.last&&run.last!==p;
+      if(rule==='echo'&&run.last===p&&team.length>1&&run.left>run.soloAt)return;
+      run.last=p;
+      api.bell(run.at%5);
+      if(++run.at===steps.length){
+        run.won=true;ring.visible=false;
+        fx.collect.push({id:'run-'+L.id,name});
+        spawnPuff(a.x,a.top+1,a.z,0xffd36a,10);
+        toast('Team discovery · '+name,2300);
+      }else{
+        if(run.at===1)toast(name+' · '+prompt,2000);
+        const b=steps[run.at];
+        run.left=(rule==='swift'?4:rule==='echo'?6:10)+Math.hypot(b.x-a.x,b.z-a.z)*.4+(relay?3:0);
+        run.soloAt=run.left-1.2;
+        aim();
+      }
+      renderHUD();
+    });
+  }
+
   function setupFieldPlay(){
     const L=S.level;
     if(L.solemn)return;
@@ -16613,7 +16753,7 @@
     const fx=S.fieldPlay;if(!fx)return;
     const team=api.activePlayers(),t=S.time;
     if(!S.level.practice){conductBand(fx,dt);sceneScore(team,t);}
-    for(const fn of fx.scenes)fn(team,t);
+    for(const fn of fx.scenes)fn(team,t,dt);
     const cache=fx.cache;
     if(cache&&!cache.done){
       const near=team.some(p=>Math.hypot(p.pos.x-cache.x,p.pos.z-cache.z)<3.5&&Math.abs(p.pos.y-cache.y)<2);
@@ -17069,7 +17209,7 @@
         const low=y+.18+(eye.y-y-.18)*t-m.y,high=low+1.85*(1-t);
         if(Math.abs(dx)<3.22&&dz<m.volume.position.z-.64&&dz>m.volume.position.z-1.8&&low<6.1&&high>0)hide(m.volume);
         if(Math.abs(dx)<1.95&&Math.abs(dz+2)<.95&&low<7.15&&high>5.94)hide(m.label);
-        for(const page of [...m.pages,...m.steps])if(Math.abs(dx-page.x)<page.w/2+.43&&Math.abs(dz-(page.z||0))<1.55&&low<page.h+.13&&high>page.h-.63)hide(page.face);
+        for(const page of m.pages)if(Math.abs(dx-page.x)<page.w/2+.43&&Math.abs(dz-(page.z||0))<1.55&&low<page.h+.13&&high>page.h-.63)hide(page.face);
       }
     };
     for(const p of S.players)if(p.joined)clear(p.pos.x,p.pos.y,p.pos.z);
@@ -17319,6 +17459,7 @@
       initNet();
       autoGuides();
       setupFieldPlay();
+      if(S.fieldPlay)storyRun(S.fieldPlay,L);
       renderLobby();
       renderHUD();
       updateCamera(0, true);

@@ -81,6 +81,7 @@ const LEVEL = {
   groundColor(x, z, h) {
     if (Math.abs(z - 4) < 2.2 && h < -2) return 0x1e3a5f;
     if (z > 30) return Math.abs(x)<4.5?0x93846c:0x827963;   // stone street
+    if (CROSS.streetCenter&&z < -62&&z > -159) return Math.abs(x-CROSS.streetCenter(z))<4.75?0x997d60:0x69594f;
     if (z < -6) return Math.abs(x)<3.6?0x79765b:Math.sin(x*.13+z*.09)>.3?0x657653:0x60704f;      // the olive grove
     return 0x6b6a4a;
   },
@@ -329,7 +330,7 @@ function crossTableaux(api) {
 // of the campaign. The path compresses distances and time, never the outcome.
 if(window.SQJourney&&!LEVEL.excursion){
   LEVEL.liveOpening=true;
-  const extra=36;
+  const extra=132;
   LEVEL.bounds.minZ-=extra;
   CROSS.ROCK[1]-=extra;LEVEL.finale.beacon[2]-=extra;
   const shot=LEVEL.readingShot;
@@ -435,7 +436,7 @@ if(window.SQJourney&&!LEVEL.excursion){
     });
     at(2,-21,'Take up the cross as Simon',4,p=>{
       state.lead=p;
-      Object.assign(CROSS.gardenView,{minZ:-75,yaw:.38,height:5.1,back:9.8,focus:null});
+      Object.assign(CROSS.gardenView,{minZ:-171,yaw:.38,height:5.1,back:9.8,focus:null});
       state.street.open();
 
       state.cast=api.storyCast([{name:'Simon of Cyrene',robe:0x44657e,scarf:0xe2bc79}],{
@@ -497,11 +498,15 @@ if(window.SQJourney&&!LEVEL.excursion){
         state.lead=p;
         const route=state.street;
         route.tick(dt,p);
-        const z=Math.max(-72,Math.min(jesus.position.z,Math.max(p.pos.z-5.4,jesus.position.z-dt*7,route.limit()-5.6)));
+        const z=Math.max(-168,Math.min(jesus.position.z,Math.max(p.pos.z-5.4,jesus.position.z-dt*7,route.processionLimit())));
         move(jesus,route.center(z),z);
-        guards.forEach((m,i)=>move(m,jesus.position.x+(i?1.55:-1.55),z-.85));
+        if(z< -62)jesus.position.y=api.groundAt(jesus.position.x,z);
+        guards.forEach((m,i)=>{
+          move(m,route.center(z-.85)+(i?1.55:-1.55),z-.85);
+          if(z< -62)m.position.y=api.groundAt(m.position.x,z-.85);
+        });
         governor.visible=false;
-        if(route.done()&&Math.hypot(p.pos.x,p.pos.z+69)<3.6&&z<=-68){
+        if(route.done()&&Math.hypot(p.pos.x,p.pos.z+165)<3.6&&z<=-164){
           route.finish();
           state.stage=6;state.cast.end();beam.visible=false;
           for(const m of [jesus,...guards])m.visible=false;
@@ -513,7 +518,7 @@ if(window.SQJourney&&!LEVEL.excursion){
   LEVEL.update=(api,dt)=>CROSS.road.tick(dt);
   LEVEL.objective=api=>{
     if(CROSS.road.stage===5)return CROSS.road.street.target();
-    const [x,z]=[[1,-6],[1,-6],[-2,-15],[-2,-15],[2,-21],[0,-69],[0,-69]][CROSS.road.stage];
+    const [x,z]=[[1,-6],[1,-6],[-2,-15],[-2,-15],[2,-21],[0,-165],[0,-165]][CROSS.road.stage];
     return [x,api.terrain(x,z)+1,z];
   };
 }
@@ -522,33 +527,45 @@ if(window.SQJourney&&!LEVEL.excursion){
 // traveler are optional dramatic details of the game, never part of the text.
 function crossStreet(api,r,actor){
   const T=api.THREE,ground=api.terrain;
-  const center=z=>1.65*Math.sin((z+22)*.195);
+  // Distance down the road and the horizontal centre of each bend.
+  const turns=[[62,1.65*Math.sin(-40*.195)],[72,8],[80,8],[96,-8],[104,-8],[117,5],[124,5],[135,-6],[143,-6],[150,0]];
+  const center=z=>{
+    if(z>=-62)return 1.65*Math.sin((z+22)*.195);
+    for(let i=1;i<turns.length;i++){
+      const [a,x]=turns[i-1],[b,y]=turns[i];
+      if(-z<=b)return x+(y-x)*(-z-a)/(b-a);
+    }
+    return 0;
+  };
+  CROSS.streetCenter=center;
   const road=new T.Group();road.name='Jerusalem street';api.add(road);
   const piece=(parent,x,y,z,w,h,d,color,tex='wood')=>{
     const m=new T.Mesh(new T.BoxGeometry(w,h,d),api.texMat(color,tex));
     m.position.set(x,y,z);parent.add(m);return m;
   };
   const path=[-32,-44,-56],cloth=[0x984755,0x436e7d,0xad7938,0x6a637f];
-  const crowd=[];
+  const crowd=[],houses=[];
   for(let i=0;i<13;i++){
     const z=-26-i*3;
     for(const side of [-1,1]){
       const x=center(z)+side*5.7,y=ground(x,z);
       piece(road,x,y+.15,z,.46,.31,3.02,0xb99775,'stone').rotation.x=.045;
       if(i%2===0){
+        const shop=i===12?new T.Group():road;
         const tone=[0xbd956f,0x9f8269,0xc1a185][(i+(side+1))%3];
         const h=3.5+(i%3)*.55,X=x+side*2.45;
-        piece(road,X,y+h/2-.15,z,4.6,h,6.2,tone,'stone');
-        piece(road,X,y+h-.12,z,4.95,.3,6.36,0xd6ad82,'stone');
-        piece(road,x,y+1.1,z,.32,2.35,1.35,0x573d34);
+        piece(shop,X,y+h/2-.15,z,4.6,h,6.2,tone,'stone');
+        piece(shop,X,y+h-.12,z,4.95,.3,6.36,0xd6ad82,'stone');
+        piece(shop,x,y+1.1,z,.32,2.35,1.35,0x573d34);
         for(const dz of [-1.94,1.94]){
-          piece(road,x,y+2.47,z+dz,.4,.94,.82,0x543c3b);
-          piece(road,x-side*.22,y+2.52,z+dz,.06,.72,.6,0xf1be72,'cloth');
+          piece(shop,x,y+2.47,z+dz,.4,.94,.82,0x543c3b);
+          piece(shop,x-side*.22,y+2.52,z+dz,.06,.72,.6,0xf1be72,'cloth');
         }
         if(i%4===0){
-          for(let j=-3;j<=3;j++)piece(road,x-side*.83,y+2.65,z+j*.56,2.13,.11,.56,j%2?0xe2c599:cloth[(i/4+(side+1))%4],'cloth').rotation.z=side*.22;
-          for(const dz of [-1.85,1.85])piece(road,x-side*1.76,y+1.17,z+dz,.1,2.5,.1,0x755436);
+          for(let j=-3;j<=3;j++)piece(shop,x-side*.83,y+2.65,z+j*.56,2.13,.11,.56,j%2?0xe2c599:cloth[(i/4+(side+1))%4],'cloth').rotation.z=side*.22;
+          for(const dz of [-1.85,1.85])piece(shop,x-side*1.76,y+1.17,z+dz,.1,2.5,.1,0x755436);
         }
+        if(shop!==road){houses.push({building:shop,z});api.scenery(shop);}
       }
       if(i%2===1){
         const X=x-side*(i%4===1?1.65:1.24);
@@ -557,6 +574,47 @@ function crossStreet(api,r,actor){
       }
     }
   }
+  // Short parapets on the near side leave both branches visible when the camera turns.
+  for(let d=63;d<158;d+=2){
+    const z=-d,x=center(z),rise=center(z-1)-center(z+1);
+    for(const side of [-1,1]){
+      const X=x+side*5.1,y=ground(X,z);
+      const wall=piece(road,X,y+.43,z,.6,.99,Math.hypot(2,rise)+.07,d<108?0xad8762:0xbda688,'stone');
+      wall.rotation.y=-Math.atan2(rise,2);
+      if(d%8===3){
+        piece(road,X,y+.81,z,.83,1.7,.83,0xc8aa86,'stone');
+        piece(road,X,y+1.84,z,.55,.43,.55,0xffcd70,'cloth');
+      }
+      if(d<127&&d%6===3&&rise*side>=0){
+        const h=3+(d%5)*.42;
+        const building=new T.Group();
+        houses.push({building,z});
+        piece(building,X+side*3.4,y+h/2,z,4.6,h,4.15,0xae8265,'stone');
+        piece(building,X+side*3.4,y+h,z,4.84,.29,4.34,0xd5b692,'stone');
+        piece(building,X+side*1.04,y+1.83,z,.18,1.12,.87,0xffcf7f,'cloth');
+        api.scenery(building);
+      }
+    }
+    if([69,81,93,105,115,127,135,145,155].includes(d)){
+      const side=d%4===1?1:-1;
+      const m=actor('Witness',x+side*3.83,z,cloth[d%3],0xe3c098);
+      m.rotation.y=-side*1.35;crowd.push(m);
+    }
+  }
+  const box=(x,z,w,h,d,color,tex='stone')=>api.box({x,z,w,h,d,color,tex,house:false});
+  // Jump the broken paving, then take the high way over the last flight.
+  for(const [d,h,w] of [[67,.87,10.5],[85,1.06,11],[90,1.42,11],[111,1.1,11],[130,1.24,11],[147,.82,11],[149,1.57,11],[151,2.24,11]])
+    box(center(-d),-d,w,h,d>=147?2:1.15,d>=147?0xd2ac7c:0xb69473);
+  const locks=[[-76,1],[-100,-1],[-121,1],[-140,-1]].map(([z,side],i)=>{
+    const x=center(z),bar=piece(new T.Group(),0,0,0,9.8,1.5,.35,0x8f5834);
+    bar.position.set(x,ground(x,z)+.78,z);api.add(bar);
+    const pads=[-1,1].map(dir=>{
+      const X=x+dir*2.55,Z=z+3.35+(i===3&&dir===1?2.4:0);
+      const pad=box(X,Z,2.42,dir===side?1.12:.7,2.55,dir===side?0xf2c268:0x69bcc4,'wood');
+      return {pad,x:X,z:Z,dir};
+    });
+    return {x,z,bar,pads,side,both:i===1||i===3,opened:0};
+  });
   api.scenery(road);
   const line=[-2,-1,0,1,2].map((offset,i)=>{
     const z=path[0]+Math.abs(offset)*.24;
@@ -585,23 +643,30 @@ function crossStreet(api,r,actor){
   const ready=i=>r.stage===5&&gate===i;
   const anchor=(x,z,label,available,use,radius=2.5,priority=47)=>api.interact({x,z,label,available,use,r:radius,priority});
   const mark=(x,z)=>[x,ground(x,z)+1,z];
-  const target=()=>gate===0?mark(center(-32),-30):gate===1?(guide?mark(stall,-42):mark(start,-43)):gate===2?mark(cx-2.6+part*4,-55):mark(0,-69);
-  const hint=()=>[
-    'Ask the people in the road to make room.',
-    guide?'Walk the donkey to the hay on the left.':'Approach the donkey and take its lead.',
-    pusher?'Walk right to roll the cart aside.':'Take the handles on the left of the cart.',
-    'Follow Jesus uphill to Golgotha.'
+  const solo=()=>api.players().length===1;
+  const lock=()=>locks[gate-3];
+  const goalPad=()=>lock()?.pads.find(a=>!a.lit&&(lock().both||a.dir===lock().side));
+  const target=()=>goalPad()?mark(goalPad().x,goalPad().z):gate===0?mark(center(-32),-30):gate===1?(guide||solo()?mark(stall,-42):mark(start,-43)):gate===2?mark(solo()?cx:cx-2.6+part*4,-55):mark(0,-165);
+  const hint=()=>lock()?(lock().both?'Land on both boards. They stay down.':'Jump on the gold board to lift the beam.'):[
+
+    solo()?'Keep walking. The crowd will part.':'Ask the people in the road to make room.',
+    solo()?'Veer left to the hay to draw the donkey aside.':guide?'Walk the donkey to the hay on the left.':'Approach the donkey and take its lead.',
+    solo()?'Jump over the cart.':pusher?'Walk right to roll the cart aside.':'Take the handles on the left of the cart.',
+    'Jump up the steps and follow Jesus to Golgotha.'
   ][gate];
   function next(){
     gate++;part=0;guide=pusher=null;api.refreshHUD();api.toast(hint(),2800);
+    if(gate===4)api.narrate('Jesus told the women of Jerusalem to weep for themselves and their children. Hard days were coming.','Luke 23:28–31');
+    if(gate===6)api.narrate('Two others, both criminals, were led away to be put to death with Jesus.','Luke 23:32');
   }
-  anchor(center(-32),-30,'Ask the crowd to make room',()=>ready(0)&&part===0,()=>{
+  const partCrowd=()=>{
     part=.001;api.narrate('A large crowd followed Jesus. Women mourned for him, and he turned to speak to them.','Luke 23:27–28');
-  },3.3);
-  anchor(start,-43,'Lead the donkey to the hay',()=>ready(1)&&!guide,p=>{
+  };
+  anchor(center(-32),-30,'Ask the crowd to make room',()=>ready(0)&&!solo()&&part===0,partCrowd,3.3);
+  anchor(start,-43,'Lead the donkey to the hay',()=>ready(1)&&!solo()&&!guide,p=>{
     guide=p;r.helper=null;api.toast(hint(),2800);api.refreshHUD();
   },3.15);
-  const handle=anchor(cx-2.6,-55,'Push the cart to the right',p=>ready(2)&&!pusher,p=>{
+  const handle=anchor(cx-2.6,-55,'Push the cart to the right',p=>ready(2)&&!solo()&&!pusher,p=>{
     pusher=p;r.helper=null;api.refreshHUD();api.toast(hint(),2600);
   },2.85);
   const share=anchor(0,-21,p=>p===r.helper?'Let go of the cross':'Help Simon carry · game only',
@@ -609,20 +674,53 @@ function crossStreet(api,r,actor){
       r.helper=r.helper?null:p;
       api.toast(r.helper?'Carry together. Stay near Simon or use again to let go.':'Simon carries on.',2600);
     },2.65,38);
-  const limit=()=>gate<3?path[gate]+1.65:-75;
+  const limit=()=>gate<3?path[gate]+1.65:lock()?lock().z+1.03:-171;
   function tick(dt,p){
     t+=dt;
     const team=api.players().filter(q=>!q.bubble);
     const available=q=>team.includes(q)&&!q.carriedBy;
     if(!available(r.helper)||r.helper===p||r.helper.pos.distanceTo(p.pos)>3.5)r.helper=null;
+    if(solo()){
+      if(!gate&&!part&&p.pos.z<-26)partCrowd();
+      if(gate===1&&p.pos.z<-39&&p.pos.x<start-1.75&&!guide)guide=p;
+      if(gate===2&&p.pos.z<=-54.18&&p.pos.y>ground(cx,-56)+1.08){
+        cart.position.x=cx+4;next();
+      }
+    }
+    const l=lock();
+    if(l){
+      for(const a of l.pads){
+        if(a.lit||(!l.both&&a.dir!==l.side))continue;
+        if(team.some(q=>!q.carriedBy&&q.onGround&&q.standingOn===a.pad.platform)){
+          a.lit=true;a.pad.mesh.material=a.pad.mesh.material.clone();
+          a.pad.mesh.material.emissive.setHex(0x27895c);
+          a.pad.mesh.children[0].material=a.pad.mesh.material;
+          if(goalPad())api.toast('One more board. Jump across!',1700);
+        }
+      }
+      if(!goalPad()){
+        l.opened=Math.min(1,l.opened+dt*2);
+        l.bar.position.y=ground(l.x,l.z)+.78+l.opened*4.8;
+        if(l.opened===1){l.bar.visible=false;next();}
+      }
+      for(const q of team)if(q.pos.z<l.z+.8){q.pos.z=l.z+.8;q.vel.z=Math.max(0,q.vel.z);}
+    }
     // Anyone can scout ahead. Only the cross needs the street cleared.
     const floor=Math.max(limit(),r.jesus.position.z+1.15);
     if(p.pos.z<floor){p.pos.z=floor;p.vel.z=Math.max(0,p.vel.z);p.pos.y=Math.max(ground(p.pos.x,floor),p.pos.y);}
     for(const q of team){
-      if(q.pos.z>-23||q.pos.z< -63)continue;
+      if(q.pos.z>-23||q.pos.z< -159)continue;
       const mid=center(q.pos.z),edge=4.68;
+      // On a bend, walking straight into a wall stops forward travel.
+      if(q.pos.z<-62&&Math.abs(q.pos.x-mid)>edge&&q.vel.z<0){
+        q.pos.z-=q.vel.z*dt;q.vel.z=0;
+        q.pos.x=Math.max(center(q.pos.z)-edge,Math.min(center(q.pos.z)+edge,q.pos.x));
+        continue;
+      }
       q.pos.x=Math.max(mid-edge,Math.min(mid+edge,q.pos.x));
     }
+    // Cut away near-side roofs once the camera rounds a corner, even with a split party.
+    for(const {building,z} of houses)building.visible=z<p.pos.z+1&&z>p.pos.z-48;
     for(const m of crowd){
       const d=m.position.z-p.pos.z;m.visible=Math.abs(d)<18;
       if(m.visible&&Math.abs(d)<8)api.posePerson(m,{dt,expression:'worry',headPitch:.18});
@@ -679,9 +777,10 @@ function crossStreet(api,r,actor){
       }
     }
     share.x=h?h.pos.x:beam.position.x+.3;share.z=h?h.pos.z:beam.position.z+1.55;share.y=p.pos.y;
-    CROSS.gardenView.yaw=gate===1?.07:gate===2?-.18:.24;
+    CROSS.gardenView.yaw=gate>=3?Math.max(-.37,Math.min(.37,(center(p.pos.z-6)-center(p.pos.z))*.06)):gate===1?.07:gate===2?-.18:.24;
+    if(gate>=3){CROSS.gardenView.height=8.4;CROSS.gardenView.back=12.6;}
   }
-  return {open(){api.refreshHUD();},tick,target,hint,limit,center,done:()=>gate===3,
+  return {open(){api.refreshHUD();},tick,target,hint,limit,processionLimit:()=>lock()?lock().z+1.54:limit()-5.6,center,locks,done:()=>gate===3+locks.length,
     get gate(){return gate;},get donkey(){return donkey;},get cart(){return cart;},
     finish(){r.helper=null;Object.assign(CROSS.gardenView,{yaw:.12,height:7,back:13});}};
 }

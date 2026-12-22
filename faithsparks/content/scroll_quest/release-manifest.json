@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-22T00:28:04.542Z",
-  "sourceSha256": "98cadcc4fefd542d20225f0b3df880f74580e4bf6c6ecee7944caf0a395a8e34",
-  "engineSha256": "27a108fb11c9c41aae7aa528f4050a19f6f7fd7c8f54345f834fdf319e7981b0",
+  "builtAt": "2026-12-22T00:58:05.375Z",
+  "sourceSha256": "7baf48699b9f838adfe6ba0cdc8ae4dbf903e80afecadaa4ca8e7acc009e76e4",
+  "engineSha256": "ff583dc536622851ce54c856e7e2a663dccd428653a3744bbd76e386992a52dc",
   "edition": "full",
   "version": "0.2.1",
   "levels": 61,
@@ -19,12 +19,12 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "1b0367b264ec8aa3e01d341a78d8fb53be66e1f44e4c888c1b1d50e67a942b70"
+      "sha256": "c0cdd6cde16d7c4d28eacf3037319b1be4a38c714b00d9a2d9bd650092c237cb"
     },
     {
       "file": "engine.js",
-      "bytes": 1286169,
-      "sha256": "27a108fb11c9c41aae7aa528f4050a19f6f7fd7c8f54345f834fdf319e7981b0"
+      "bytes": 1292086,
+      "sha256": "ff583dc536622851ce54c856e7e2a663dccd428653a3744bbd76e386992a52dc"
     },
     {
       "file": "files.js",
@@ -258,8 +258,8 @@
     },
     {
       "file": "level-7-4-cross.js",
-      "bytes": 40284,
-      "sha256": "c36403b4da52d2d2094865c1509933c8729905ecc3e46649c4ff1d28a35dec93"
+      "bytes": 45600,
+      "sha256": "201072c309946fccd3be296b4031eb854cb6a24e61c9331182982dcbaff3f13d"
     },
     {
       "file": "level-7-5-risen.js",
@@ -278,23 +278,23 @@
     },
     {
       "file": "level-8-10-patmos.js",
-      "bytes": 8328,
-      "sha256": "073577684336ea10e73421929d4599171dd8b6f01fb71963dbdeb41f64f74b64"
+      "bytes": 8333,
+      "sha256": "8b7d11f99ba06c55983298e65e3cfad9cc99a506b428a61121b64a402320d496"
     },
     {
       "file": "level-8-11-lamb.js",
-      "bytes": 5389,
-      "sha256": "5f430fd5077a6d1ab0be5adffdbb48c24b69360d3bb1ccc7308f5eee0ea0459d"
+      "bytes": 5394,
+      "sha256": "2abc040c75d405547daa5ed3504741db0425d3800a1bbd9c7f55f4b8f2f74f3e"
     },
     {
       "file": "level-8-12-multitude.js",
-      "bytes": 6422,
-      "sha256": "9bf91dbde55c6f5c422ba84705bd88e81083dbbc1d7d6c9326f0e305ddf85d8a"
+      "bytes": 6427,
+      "sha256": "bdabb773ac62e2f2abd4ea93160a85310c16b16df53809298d2b7fbd895f3e4a"
     },
     {
       "file": "level-8-13-king.js",
-      "bytes": 7300,
-      "sha256": "7015560cd0f87d29d4a93b1159df5a16298fa231bbfdceea7c58f584b873daa1"
+      "bytes": 7305,
+      "sha256": "66b6508387acedb91b6f8e5d13737b8c532673dec1b49fc212a83888ed2ef7ae"
     },
     {
       "file": "level-8-14-stephen.js",
