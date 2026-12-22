@@ -11328,9 +11328,11 @@
       mass(x,y-.31*s,z,s*2.78,s*.52,s*2.63,garden?0x86b145:night?0x59678a:0xe1ac6c);
     }
     // A distinct entry vista for each of the five landmark chapters.
+    // Keep the falls and their basins together, outside Eden's co-op landings.
+    const edenBank=d=>d>0?13.8:-11.6;
     if(place==='eden'){
       for(const d of [-1,1]){
-        const x=11.6*d,z=d===1?48:52,y=terrain(x,z);
+        const x=edenBank(d),z=d===1?48:52,y=terrain(x,z);
         for(let i=0;i<4;i++){
           const X=x+d*(i%2*3),Z=z-3*i;
           ledge(X,terrain(X,Z)+1.2,Z,1.12);
@@ -11630,7 +11632,7 @@
       const dawn=place==='dawn';
       for(const d of [-1,1]){
         for(let j=0;j<5;j++){
-          const z=startZ-1.45-j*6.8,x=d*(9.7+Math.cos(j*1.66)*.97);
+          const z=startZ-1.45-j*6.8,x=d*((dawn?9.7:12.8)+Math.cos(j*1.66)*.97);
           if(A?.inPit(z)||dawn&&d>0&&j===2)continue;
           thicket(x,z,1.26,dawn?0xffecf2:j%2?0xff9361:0xffdf53);
           const X=d*(14.26+j*.32),y=terrain(X,z);
@@ -11663,7 +11665,7 @@
           }
         }else{
           // A broken, low pool rim below the falls.
-          const Z=d===1?51.82:55.82,X=12.94*d,Y=terrain(11.6*d,Z-3.82);
+          const Z=d===1?51.82:55.82,X=edenBank(d)+1.34*d,Y=terrain(edenBank(d),Z-3.82);
           for(let j=0;j<16;j++){
             const a=j*Math.PI/16;
             mass(X+Math.cos(a)*2.3,Y+.14,Z+Math.sin(a)*1.25,.53,.29,.48,j%2?0x4c705a:0x71744d);
@@ -12053,7 +12055,7 @@
     }
     if(place==='eden'||place==='dawn'){
       for(const d of [-1,1]){
-        const X=d*(place==='eden'?8.7:9.83),Z=startZ-(d===1?2.3:5.47);
+        const X=d*(place==='eden'?16.8:9.83),Z=startZ-(d===1?2.3:5.47);
         if(!A?.inPit(Z))olive(X,terrain(X,Z),Z,d>0?1.08:1.41);
         for(let j=0;j<26;j++){
           const z=startZ+2-j*.96,x=startX+d*(4.68+.93*Math.sin(z*.62)+rand()*.74);
@@ -12559,6 +12561,8 @@
         for(let j=0;j<3;j++){
           const z=startZ-(j===0?1.8:j===1?10:21)-(d>0?1.4:0);
           let x=startX+d*(8.36+j*1.5);
+          // Keep the fig crowns and rock faces out of the view down the apple trail.
+          if(place==='eden')x=d*(14.25+j*.83);
           if(L.id==='8-10'&&d<0&&j===1)x=-17.4;
           // The first east bend carries the horses, riders and camera.
           if(L.id==='8-3'&&d>0&&j===2)x=16.5;
@@ -14447,6 +14451,12 @@
       if(S.checkpointFlag)S.checkpointFlag.visible=false;
       for(const p of S.players){p.label.style.display='none';if(p.edge)p.edge.hidden=true;}
       return;
+    }
+    if(S.gardenTrailSign){
+      // Once past the sign, clear the view of the flowers and the story caption.
+      // Approach from either direction to see the title again.
+      const sign=S.gardenTrailSign;
+      sign.visible=S.players.some(p=>p.joined&&p.pos.z>sign.position.z-4.5);
     }
     if(S.checkpointFlag){
       const mark=S.checkpointFlag.position;
@@ -19156,7 +19166,8 @@
     function install(){
       if(window.SQ_BUILD?.edition==='demo')return;
       const inCamp=S.level.excursion==='camp';
-      const entry={'1-1':[-3.5,59],'1-5':[-3,77],'3-4':[-4,34],'4-3':[-3.5,30],'5-7':[-4.9,26]};
+      // Let new players see the apple trail before they opt into a side trip.
+      const entry={'1-1':[-7.6,61],'1-5':[-3,77],'3-4':[-4,34],'4-3':[-3.5,30],'5-7':[-4.9,26]};
       if(!inCamp&&!entry[S.level.id])return;
       const [x,z]=inCamp?[-5,20]:entry[S.level.id];
       const y=groundAt(x,z);
@@ -19172,7 +19183,10 @@
         }
       }
       const sign=worldSign(['Family Trails',inCamp?'Camp • Secret islands':spec(S.level.id)[0]],4);
-      if(sign){sign.position.set(x,y+2.55,z);sign.layers.set(GUIDE_LAYER);S.scene.add(sign);}
+      if(sign){
+        sign.position.set(x,y+2.55,z);sign.layers.set(GUIDE_LAYER);S.scene.add(sign);
+        if(S.level.id==='1-1')S.gardenTrailSign=sign;
+      }
       const ring=new THREE.Mesh(new THREE.TorusGeometry(.66,.09,8,24),api.mat(gold));
       ring.position.set(x,y+.9,z);S.scene.add(ring);
       const star=new THREE.Mesh(new THREE.OctahedronGeometry(.36),api.mat(0x32dad9));

@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-22T17:24:30.575Z",
-  "sourceSha256": "dba20c4de4b70aa4183a0246eddba2900c669ccefde7194463fe195453c68016",
-  "engineSha256": "05b9695131fdda74bdb1d3ffedd401b2f0a5d3fb95fa2e97ec8f178bf7898759",
+  "builtAt": "2026-12-22T17:39:31.503Z",
+  "sourceSha256": "72b92725e60599cd0d6ddb1913490796fff5e7f784593a30517c0591d582d1f4",
+  "engineSha256": "b6e1321e9b6d6d98c7c9c47cb971e6ad899fab712dcf8e9e3912d32e90506cfd",
   "edition": "full",
   "version": "0.2.1",
   "levels": 61,
@@ -19,12 +19,12 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "a7cb13ab9742cd34168901028f73eae7ec95699e0883e677c2b34827db36a239"
+      "sha256": "18174988e5fda6bcb5cdf6cf016e22e24d69bca99ba36115c3a48271a062c1f5"
     },
     {
       "file": "engine.js",
-      "bytes": 1331553,
-      "sha256": "05b9695131fdda74bdb1d3ffedd401b2f0a5d3fb95fa2e97ec8f178bf7898759"
+      "bytes": 1332279,
+      "sha256": "b6e1321e9b6d6d98c7c9c47cb971e6ad899fab712dcf8e9e3912d32e90506cfd"
     },
     {
       "file": "files.js",
@@ -38,8 +38,8 @@
     },
     {
       "file": "level-1-1-eden.js",
-      "bytes": 68360,
-      "sha256": "19d093ae580227ea1e6b05f5067a8ffc61d71fab98226e4e5713a298313e0b81"
+      "bytes": 68617,
+      "sha256": "339cad72983da7862f1cc2825d847197c3be66c26a2cbbe25cec99c6c8087377"
     },
     {
       "file": "level-1-2-orchard.js",

@@ -929,11 +929,15 @@ function gardenJourney(api){
     }
   }
   // Opening growth comes in waves from the river. The player never triggers creation.
-  for(let j=0;j<10;j++){
-    const x=(j%2?1:-1)*(4+(j*7%6)),z=59-j*2.1;
+  // Frame the fruit trail. Give the blossom landing room even when a sibling
+  // is steering the camera from the other bank.
+  const orchard=[[-16.8,58],[16.7,55],[-11.4,49],[12.3,49],[-10.2,46],
+                 [12.8,45],[-12.2,42],[14.6,42],[-9.2,40],[12.5,39.8]];
+  for(const [x,z] of orchard){
     const g=new T.Group();g.position.set(x,h(x,z),z);api.add(g);
     piece(g,cube,0x775236,0,1.15,0,.36,2.45,.38);
     for(let i=0;i<3;i++)piece(g,gem,[0x39904b,0x82bb44,0xbada67][i],i*.56-.55,2.26+i*.53,0,1.37,.96,1.28);
+    api.fadeScenery(g,3.1);
     route.trees.push(g);
   }
   // A dry channel shows its destination. Turn the carved arrow toward the bed.
