@@ -144,7 +144,12 @@ const LEVEL = {
   },
 
   /* ---------- build ---------- */
-  playHint(){return ORCH.song?.hint;},
+  playHint(){return ORCH.trail?.hint||ORCH.song?.hint;},
+  fieldEvent(api,when,done){
+    if(when!=='fruit'||!ORCH.trail)return false;
+    // The account unfolds on the route instead of queuing the entire chapter here.
+    done?.();return true;
+  },
   teamContribution(p){
     const n=ORCH.song?.credit[p.slot];
     return n ? n+(n===1?' note played':' notes played') : '';
@@ -152,6 +157,12 @@ const LEVEL = {
 
   build(api) {
     ORCH.song=null;
+    ORCH.trail=null;
+    ORCH.lamps.length=0;
+    ORCH.trees.length=0;
+    ORCH.sawSerpent=false;
+    delete ORCH.endT;
+    ORCH.toldFall=false;
     ORCH.crossings=[];
     const crossing=o=>ORCH.crossings.push(api.box(o));
     const T = api.THREE;
@@ -216,6 +227,20 @@ const LEVEL = {
     ORCH.serpent = { mesh: snake, head };
 
     // --- Belt of Truth, right on the path ---
+    if(window.SQJourney&&!LEVEL.excursion){
+      snake.position.set(3,api.terrain(3,24),24);
+      snake.scale.setScalar(1.55);
+      // Low roots leave room to run around either end or hurdle the middle.
+      for(const [x,z,w] of [[5.6,21,4.5],[4,14.5,4]]){
+        const y=api.terrain(x,z);
+        api.box({x,z,w,h:1.35,d:1,y:y-.35,color:0x765236});
+        for(const side of [-1,1]){
+          const root=new T.Mesh(new T.CylinderGeometry(.26,.54,1.6,7),api.mat(0x775035));
+          root.rotation.z=side*1.05;
+          root.position.set(x+side*w/2,y+.24,z);api.add(root);
+        }
+      }
+    }
     ORCH.beltPickup=api.armor('belt', ORCH.BELT[0], ORCH.BELT[1]);
 
     // --- fragment 1: climb the stumps in the orchard corner ---
@@ -254,7 +279,8 @@ const LEVEL = {
           api.sfx('fanfare');
           api.task('lamps');
           helpers.forEach((p) => api.servant(p, 4));
-          if (api.taskCount('lamps') === 1) {
+          if(ORCH.trail)ORCH.trail.light(api.taskCount('lamps'));
+          else if (api.taskCount('lamps') === 1) {
             api.verse('A lamp unto my feet', 'Thy word is a lamp unto my feet, and a light unto my path.', 'Psalm 119:105');
           }
         }
@@ -319,10 +345,12 @@ const LEVEL = {
 
   onPlay(api){
     window.SQJourney?.gardenCast(api);
+    if(window.SQJourney&&!LEVEL.excursion)ORCH.trail=orchardTrail(api);
   },
 
   update(api, dt) {
     (ORCH.song||orchardLampSong(api)).update();
+    ORCH.trail?.update(dt);
     if(ORCH.sword.visible&&!api.settings.gentle)ORCH.sword.rotation.y+=dt*.85;
     if(ORCH.endT!==undefined){
       ORCH.departClock=(ORCH.departClock||0)+dt;const u=Math.min(1,ORCH.departClock/2.4);
@@ -333,10 +361,10 @@ const LEVEL = {
     s.head.position.y = 1.0 + Math.sin(api.time * 2) * 0.1;
     s.head.rotation.y = Math.sin(api.time * 1.3) * 0.4;
     if (!ORCH.sawSerpent && api.near(0, 21, 7).length) {
-      ORCH.sawSerpent = true;if(window.SQJourney)api.task('fruit');
+      ORCH.sawSerpent = true;if(ORCH.trail)ORCH.trail.listen();
       api.story([
         { art: '🐍', scene:'serpent', text: 'Now the serpent was more subtil than any beast of the field which the LORD God had made. And he said unto the woman, Yea, hath God said, Ye shall not eat of every tree of the garden?', ref: 'Genesis 3:1' }
-      ], () => api.toast('🎗️ The serpent twisted God\'s words. Find the Belt of Truth: it shows the true paths!', 3500));
+      ], () => api.toast(ORCH.trail?'Follow the fig leaves to the right.':'Find the Belt of Truth!',3500));
     }
   },
 
@@ -361,8 +389,18 @@ const LEVEL = {
       const tree=near(ORCH.trees.filter(t=>!t.picked));
       if(tree)return [tree.x,api.terrain(tree.x,tree.z)+2,tree.z];
     }
-    if(window.SQJourney)return [0,2,-44];
-    if(!api.players().some(p=>p.armor.belt)){
+    if(ORCH.trail){
+      const t=ORCH.trail;
+      if(t.stage===1)return [8,1,17];
+      if(t.stage===2)return t.wait<4?[8,1,17]:[0,1,12];
+      if(api.taskDone('lamps'))return [0,2,-49];
+      const b=ORCH.beltPickup,q=b.quest;
+      if(!api.players().some(p=>p.armor.belt)&&!api.taskCount('lamps')){
+        const next=q&&!q.open?(q.inspected?q.stations[q.order[q.progress]]:q):b;
+        if(next)return [next.x,api.terrain(next.x,next.z)+1,next.z];
+      }
+    }
+    if(!ORCH.trail&&!api.players().some(p=>p.armor.belt)){
       const belt=ORCH.beltPickup;
       return belt?[belt.x,belt.y+1,belt.z]:null;
     }
@@ -623,4 +661,65 @@ function orchardLampSong(api){
     hint(song.count?'Lamp song · '+song.count+'/9 notes':'Jump on the music notes');
   };
   return song;
+}
+
+// Follow Genesis 3 in order even if a second player races ahead.
+function orchardTrail(api){
+  const T=api.THREE, lamps=ORCH.lamps;
+  const trail={stage:0,hint:'Follow the path to the serpent by the tree.'};
+  lamps.forEach(l=>{l.zone.vRange=.75;l.zone.show(false);});
+  const hint=text=>{if(text!==trail.hint){trail.hint=text;api.refreshHUD();}};
+  const leaves=new T.Group(),leaf=new T.SphereGeometry(1,8,5);
+  for(let i=0;i<15;i++){
+    const a=i*2.4,x=8+Math.cos(a)*2,z=17+Math.sin(a)*1.5;
+    const blade=new T.Mesh(leaf,api.mat([0x398357,0x749941,0x285c47][i%3]));
+    blade.position.set(x,api.terrain(x,z)+.62,z);
+    blade.scale.set(.54,1.06,.16);blade.rotation.set(.25,a,.55*Math.sin(a));
+    leaves.add(blade);
+  }
+  api.add(leaves);
+  const light=new T.Mesh(new T.RingGeometry(1.48,1.65,32),new T.MeshBasicMaterial({color:0xffecad,side:T.DoubleSide}));
+  light.rotation.x=-Math.PI/2;light.position.set(0,api.terrain(0,12)+.12,12);light.visible=false;api.add(light);
+  trail.listen=()=>{
+    trail.stage=1;hint('Jump the root on the right. Use Action in the fig leaves.');
+    api.leaves([[4,23],[6,21,2],[8,18]]);
+  };
+  api.interact({x:8,z:17,r:2.7,priority:90,label:'Hide among the trees',available:()=>trail.stage===1,
+    use(p){
+      api.regroupAt(p,9);trail.stage=2;trail.wait=0;
+      api.narrate('The serpent lied. Eve ate the fruit and gave some to Adam. He ate too. They sewed fig leaves together and hid.','Genesis 3:4–8');
+      hint('Listen among the trees.');
+    }});
+  trail.update=dt=>{
+    if(trail.stage===2){
+      trail.wait+=dt;
+      if(!light.visible&&trail.wait>=4){
+        light.visible=true;
+        api.narrate('The LORD God called to Adam, “Where are you?”','Genesis 3:9');
+        hint('Jump the root into the light on the path.');
+      }
+      if(light.visible){
+        light.scale.setScalar(1+.09*Math.sin(api.time*4));
+        if(api.near(0,12,1.9).some(p=>p.onGround)){
+          light.visible=false;trail.stage=3;
+          api.narrate('Adam was afraid. He blamed the woman. Eve said the serpent deceived her.','Genesis 3:10–13');
+          api.task('fruit');lamps[0].zone.show(true);
+          hint('In our game, solve the belt puzzle to reveal the river stones.');
+        }
+      }
+    }
+    if(trail.stage===3&&api.players().some(p=>p.armor.belt))
+      hint('Jump across the green stones on the right. Head to the river lamp.');
+  };
+  const lines=[
+    ['God cursed the serpent. The woman’s offspring would crush its head, and the serpent would strike his heel.','Genesis 3:14–15','Climb the three green steps on the left to the high lamp.'],
+    ['Childbirth would hurt. The ground would grow thorns. Adam would toil for food and return to dust.','Genesis 3:16–19','Drop to the grass. Cross the narrow green bridge to the last lamp.'],
+    ['Adam named his wife Eve. God made clothes of skin for them and sent them out of Eden.','Genesis 3:20–23','Jump onto a page of the Bible beyond the gate.']
+  ];
+  trail.light=n=>{
+    const [words,ref,next]=lines[n-1];trail.stage=3+n;
+    api.narrate(words,ref);hint(next);
+    if(lamps[n])lamps[n].zone.show(true);
+  };
+  return trail;
 }

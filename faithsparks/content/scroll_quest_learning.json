@@ -273,8 +273,14 @@
         {
           "id": "fruit",
           "icon": "🍑",
-          "label": "Listen at the tree",
+          "label": "Come out of hiding",
           "total": 1
+        },
+        {
+          "id": "lamps",
+          "icon": "🪔",
+          "label": "Cross the stream, climb and leave Eden",
+          "total": 3
         }
       ],
       "quiz": [

@@ -913,7 +913,7 @@ const required={
  '7-1':{care:[3,'Tend the man’s wounds'],inn:[1,'Take him to the inn and pay for his care']},
  '2-2':{water:[2,'Take two jars to the trough'],camels:[1,'Ride or lead a camel to the house']},
  '8-5':{pray:[1,'Join the prayer at Mary’s house'],knock:[1,'Knock at the gate as Peter'],open:[1,'Answer the knock as Rhoda']},
- '1-2':{fruit:[1,'Listen at the tree'],lamps:null},
+ '1-2':{fruit:[1,'Come out of hiding'],lamps:[3,'Cross the stream, climb and leave Eden']},
  '1-4':{crystals:null,altar:[1,'Bring a stone and build with Noah’s family']},
  '2-1':{pack:[1,'Load the caravan'],camp:[1,'Raise the first tent together']},
  '8-6':{listen:[1,'Sing in the prison'],gather:[1,'Stay with the prisoners by the ring'],light:null,care:[2,'Wash Paul’s and Silas’s wounds']},

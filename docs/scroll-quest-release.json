@@ -2,9 +2,9 @@
   "version": "0.2.1",
   "edition": "full",
   "levels": 61,
-  "builtAt": "2026-12-22T01:32:36.634Z",
-  "sourceSha256": "d9769079f92c8c63121baf6925541af580c0642fdc0abd6f2435f5e4fa637042",
+  "builtAt": "2026-12-22T01:42:04.570Z",
+  "sourceSha256": "3677c3a8481135d2fdcb9fa572a347be01fd605069d123350b6ded149f9783d8",
   "engineSha256": "ff583dc536622851ce54c856e7e2a663dccd428653a3744bbd76e386992a52dc",
-  "browserArchiveSha256": "e5979442263d6387ffd2ebb52fb5d6102dfa2e2dcd2b2e16ce72b9b2d956b036",
+  "browserArchiveSha256": "d1e2078106bf8e9010220fdc52760c86d9bcb4af0167a4c988d62bb814e7d0e0",
   "filesVerified": 470
 }
