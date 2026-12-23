@@ -8,3 +8,22 @@
 .journey-device-picker{display:grid;gap:.7rem;margin:1rem 0;border:1px solid var(--journey-border);border-radius:12px;padding:1rem}.journey-device-picker label{display:flex;align-items:center;gap:.5rem;line-height:1.45}.journey-service-steps{display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0 1rem}.journey-service-steps a,.journey-service-steps button{font:inherit;font-size:.85rem;padding:.5rem .65rem;border:1px solid var(--journey-border);border-radius:10px;background:var(--box);color:var(--text);text-decoration:none;cursor:pointer}
 
 .journey-form button,.journey-panel>.theme-toggle{min-height:44px}.journey-panel .button:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+
+/* Keep the primary action in place while a printable is generated. */
+.file-result { min-block-size:12rem; overflow-wrap:anywhere; }
+.file-result h2 { display:flex; align-items:center; gap:.55rem; margin-top:0; }
+.file-check { flex:none; display:grid; place-items:center; width:1.6em; height:1.6em; border-radius:50%; background:color-mix(in srgb,var(--primary) 11%,var(--box)); color:var(--primary); }
+.file-space { display:flex; gap:.75rem; margin-top:1.25rem; }
+.file-space span { width:min(32%,8rem); height:2.35rem; border-radius:.75rem; background:color-mix(in srgb,var(--muted) 10%,transparent); }
+.journey-arrow { display:inline-block; margin-inline-start:.5rem; }
+:is(.journey-actions,.votw-actions,.gathering-actions) :is(a,button):focus-visible { outline:3px solid var(--primary); outline-offset:4px; }
+@media (prefers-reduced-motion:no-preference) {
+  .file-space { animation:file-reserve .1s .22s backwards; }
+  @keyframes file-reserve { from { opacity:0 } }
+  .file-check, .lpr-component.is-ready > span { animation:file-confirm .18s ease-out; }
+  @keyframes file-confirm { from { transform:scale(.8); opacity:.55 } }
+  .journey-arrow { transition:transform .15s ease-out; }
+  a:is(:hover,:focus-visible) .journey-arrow { transform:translateX(3px); }
+  a[href^="#"]:is(:hover,:focus-visible) .journey-arrow { transform:translateY(3px); }
+  :is(.journey-actions,.votw-actions,.gathering-actions) :is(a,button:enabled):active { transform:translateY(1px); }
+}

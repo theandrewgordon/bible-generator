@@ -11,6 +11,11 @@ test('shared account menus close with Escape on each screen size',async({page},i
  await page.goto('/account.html');
  if(info.project.name==='phone')await page.getByRole('button',{name:'Toggle menu'}).click();
  const summary=page.locator('.profile-summary:visible');await summary.click();await expect(page.getByRole('link',{name:'Settings & preferences'}).filter({visible:true})).toBeVisible();await page.keyboard.press('Escape');await expect(page.locator('.profile-drop[open]')).toHaveCount(0);
+ await expect(summary).toBeFocused();
+ if(info.project.name==='phone'){
+   await page.keyboard.press('Escape');
+   await expect(page.getByRole('button',{name:'Toggle menu'})).toBeFocused();
+ }
 });
 test('explicit passage keeps other saved preferences and sign-in keeps edited choices',async({page},info)=>{
  await page.addInitScript(()=>{localStorage.setItem('lessonPackAge','10+');localStorage.setItem('preferredVersion','web');});
@@ -37,6 +42,14 @@ test('settings and theme remain usable when browser storage is blocked',async({p
 });
 
 test('day and night controls are directly accessible in the shared navigation',async({page},info)=>{
+ if(info.project.name==='desktop'){
+  await page.goto('/gathering.html');
+  const settings=page.locator('.main-header .auth-theme > a[href="/settings"]');
+  await expect(settings).toBeVisible();
+  await expect(settings).toHaveCSS('color',await page.locator('.main-header').evaluate(el=>getComputedStyle(el).color));
+  await settings.focus();
+  await expect(settings).toHaveCSS('outline-style','solid');
+ }
  await page.goto('/account.html');
  if(info.project.name==='phone')await page.getByRole('button',{name:'Toggle menu'}).click();
  const toggle=page.locator('.main-header .theme-toggle:visible');

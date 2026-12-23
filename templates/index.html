@@ -52,7 +52,7 @@ site_content.home_cta_url if positioning_v2 and site_content.home_cta_url else u
       <p class="ph-lead hero-sub">{{ site_content.home_subtitle if positioning_v2 and site_content.home_subtitle else 'Make today’s worksheet, plan a family Scripture week from one passage, or find a ready-to-print Bible activity.' }}</p>
       <p class="ph-mission hero-clarifier muted small">{{ faith_sparks_mission }}</p>
       <div class="ph-actions cta-row">
-        <a class="ph-button ph-button-primary" href="{{ hero_cta_url }}">{{ hero_cta_text }}</a>
+        <a class="ph-button ph-button-primary" href="{{ hero_cta_url }}">{{ hero_cta_text }}<span class="journey-arrow" aria-hidden="true">→</span></a>
         <a class="ph-button ph-button-secondary" href="{{ url_for('public.lesson_pack', mode='family') }}">Plan a Scripture week</a>
       </div>
       <p class="ph-start-note">Choose a task or <a href="{{ url_for('public.start_here') }}">start here</a>.</p>

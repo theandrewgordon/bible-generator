@@ -6,6 +6,15 @@ import './browse.css';
 const mount = document.getElementById('bundle-controls');
 const grid = document.getElementById('bundle-grid');
 if (mount && grid) {
+  grid.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const preview = event.target.closest('.bundle-peek[open]');
+    if (preview) {
+      event.preventDefault();
+      preview.open = false;
+      preview.querySelector('summary').focus();
+    }
+  });
   // Keep trusted, server-rendered links and access decisions intact.
   const bundles = Array.from(grid.querySelectorAll('.bundle-card'), (node, index) => ({
     node, index, title: node.dataset.title || '',

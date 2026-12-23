@@ -416,7 +416,7 @@ function playerRows(state, manage = false) {
           ${state.phase === "lobby" ? `<button class="remove-player" data-player-id="${escapeHTML(player.id)}" type="button" aria-label="Remove ${escapeHTML(player.name)}">×</button>` : ""}
         </span>`
       : "";
-    return `<div class="player-score">
+    return `<div class="player-score" data-lobby-player="${escapeHTML(player.id)}">
       <span class="player-avatar">${playerAvatar(player)}</span>
       <strong>${escapeHTML(player.name)} ${teamLabel} ${player.away ? `<small class="away-label">Away</small>` : `<i class="presence-dot ${player.connected ? "online" : "offline"}" title="${player.connected ? "Connected" : "Reconnecting"}"></i>`}</strong>
       <output>${player.score}</output>
@@ -883,7 +883,7 @@ function displayRosters(state) {
       const players = state.players.filter(player => !player.is_controller && player.team_id === team.id);
       return `<section class="display-roster team-${escapeHTML(team.color)}">
         <h2>${escapeHTML(team.name)}</h2>
-        <div>${players.length ? players.map(player => `<span>${escapeHTML(player.name)}</span>`).join("") : `<small>${state.control_mode === "team_auto" ? (team.controller_ready ? "Phone ready" : "Waiting for phone") : "Waiting"}</small>`}</div>
+        <div>${players.length ? players.map(player => `<span data-lobby-player="${escapeHTML(player.id)}">${escapeHTML(player.name)}</span>`).join("") : `<small>${state.control_mode === "team_auto" ? (team.controller_ready ? "Phone ready" : "Waiting for phone") : "Waiting"}</small>`}</div>
       </section>`;
     }).join("")}
   </div>`;
@@ -975,7 +975,8 @@ function renderDisplay(state) {
   }
 }
 
-function render(state) {
+function render(state, resumed = false) {
+  const previousState = resumed ? null : latestState;
   const playing = !!state.party && role === "player" && ["prepare","round","reveal"].includes(state.phase);
   document.body.classList.toggle("party-phone", playing);
   const changed = latestState?.show?.key !== state.show?.key;
@@ -989,7 +990,7 @@ function render(state) {
   }
   if (!canEditDrawing(state)) stopDrawingAutosave();
   latestState = state;
-  if (state.live) return FamilyLive.render(app,state.live,role==="player",state.show.key);
+  if (state.live) return FamilyLive.render(app,state.live,role==="player",state.show.key,null,resumed);
   if (state.phase !== "round" || !state.round_deadline) document.querySelector(".stage-count")?.remove();
   if (state.show && ["paused","duel"].includes(state.phase)) NightShow.special(state);
   else if (state.family && state.phase === "prepare") familyPrepare(state);
@@ -1000,6 +1001,7 @@ function render(state) {
   else renderFinished(state);
   GameInk.restore(state);
   Adventure.decorate(state);
+  GameStage.highlightJoins(app, previousState, state);
   updateCountdown();
   initDrawingCanvas();
   if(state.party?.marks && role==="player"){
@@ -1008,7 +1010,7 @@ function render(state) {
   }
   if (role === "display") {
     GameInk.watch(state);
-    GameStage.render(state, state.round?.mode);
+    GameStage.render(state, state.round?.mode, resumed);
     if (state.phase === "finished") GameInk.showGallery();
   }
   NightShow.render(state);
@@ -1052,6 +1054,7 @@ async function refresh() {
   requestInFlight = true;
   try {
     const state = await api(apiBase,role==="display"?{headers:{"X-Family-Display":"1"}}:{});
+    const resumed = failedRefreshes > 0 || document.hidden;
     refreshPausedUntil = 0;
     failedRefreshes = 0;
     connectionStatus.classList.remove("show");
@@ -1082,7 +1085,7 @@ async function refresh() {
     const signature = JSON.stringify(state);
     if (signature !== lastRenderSignature) {
       lastRenderSignature = signature;
-      render(state);
+      render(state, resumed);
     }
   } catch (error) {
     if (error.status === 404) {

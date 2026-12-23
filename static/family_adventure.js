@@ -295,6 +295,26 @@ const StoryTrail = (() => {
     const order = [1, 10, 4, 7, 2, 9, 0, 11, 6, 5, 3, 8];
     return `<div class="picture-board" role="img" aria-label="${reveal ? escapeHTML(s.round.answer) : count + " of 12 tiles uncovered"}" style="background-image:url(/static/adventure/panel-${s.party.art}.svg)">${order.map((i) => `<i class="${i < count ? "open" : ""}"></i>`).join("")}</div>`;
   }
+  let pendingTwist = null;
+  function syncDrawingChoice(state) {
+    const select = app.querySelector(".twist-pick select");
+    if (!select) return;
+    const busy = pendingTwist && pendingTwist.key === state.show?.key;
+    select.value = (busy ? pendingTwist.value : state.party.special) || "classic";
+    select.disabled = Boolean(busy);
+    select.setAttribute("aria-busy", String(Boolean(busy)));
+    for (const b of app.querySelectorAll('[data-show="uncover"],[data-show="swap"],[data-show="buddy"]')) {
+      if (busy && !b.disabled) {
+        b.disabled = true;
+        b.dataset.savingChoice = b.textContent;
+        if (b.dataset.show === "uncover") b.textContent = "Saving drawing choice…";
+      } else if (!busy && b.dataset.savingChoice) {
+        b.disabled = false;
+        b.textContent = b.dataset.savingChoice;
+        delete b.dataset.savingChoice;
+      }
+    }
+  }
   function mount(s, tv) {
     const p = s.party,
       phone = !tv && s.viewer.controller_role === "couch";
@@ -373,7 +393,22 @@ const StoryTrail = (() => {
             )
             .join("")}</select></label>`,
         );
-        app.querySelector(".twist-pick select").onchange = (e) => NightShow.send("twist", e.target.value);
+        syncDrawingChoice(s);
+        app.querySelector(".twist-pick select").onchange = async (e) => {
+          const value = e.target.value;
+          // A second command sent with the previous revision loses the tap
+          // that should reveal the card. Never save the same choice twice.
+          if (value === (s.party.special || "classic") || pendingTwist?.key === s.show.key) return;
+          const request = pendingTwist = {key: s.show.key, value};
+          syncDrawingChoice(s);
+          try { await NightShow.send("twist", value); }
+          finally {
+            if (pendingTwist === request) {
+              pendingTwist = null;
+              syncDrawingChoice(latestState);
+            }
+          }
+        };
       }
       const secret = app.querySelector(".secret-prompt-card");
       if (phone && secret && s.viewer.secret_prompt && window.speechSynthesis) {

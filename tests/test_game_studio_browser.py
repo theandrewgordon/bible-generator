@@ -459,6 +459,9 @@ def test_family_circle(monkeypatch, tmp_path):
             assert tv.locator("[name=avatar1]").input_value() == "owl"
             assert tv.locator("[name=avatar2]").input_value() == "lion"
             tv.select_option("#circle-form [name=ages]", "little")
+            assert "mystery finale" in tv.locator("#party-preview").inner_text()
+            # Medal targets belong to the classic playlist, not the live show.
+            tv.select_option("#circle-form [name=playlist]", "mix")
             assert "Silver at 725" in tv.locator("#party-preview").inner_text()
             tv.screenshot(path=tmp_path / "setup.png", full_page=True)
             tv.set_viewport_size({"width": 375, "height": 812})

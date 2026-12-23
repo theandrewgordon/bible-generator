@@ -441,10 +441,11 @@ body[data-role="display"] .draw-display-panel :is(canvas, img) {
   animation: shower 2.5s ease-in forwards;
 }
 .arrival h1,
-.arrival .tv-podium section,
-.bump {
+.arrival .tv-podium section {
   animation: lift 0.48s cubic-bezier(0.2, 0.8, 0.2, 1.28);
 }
+.display-stage .bump {animation:score-gain .22s ease-out}
+@keyframes score-gain {45% {transform:scale(1.1)}}
 @keyframes lift {
   from {
     opacity: 0;

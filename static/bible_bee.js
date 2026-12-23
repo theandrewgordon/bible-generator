@@ -17,6 +17,8 @@ let lastRenderSignature = "";
 let roomExpired = false;
 let pendingChoice = null;
 let pendingQuestionIndex = null;
+let sendingAnswer = null;
+let resuming = false;
 let soundEnabled = window.localStorage.getItem("bibleBeeSound") === "on";
 let audioContext = null;
 let readMode = window.localStorage.getItem("bibleBeeReadMode") || "off";
@@ -274,7 +276,7 @@ function displayTeamRosters(state) {
         <h2>${escapeHTML(team.name)}</h2>
         <div>
           ${players.length
-            ? players.map(player => `<span>${escapeHTML(player.name)}</span>`).join("")
+            ? players.map(player => `<span data-lobby-player="${escapeHTML(player.id)}">${escapeHTML(player.name)}</span>`).join("")
             : `<small>${state.control_mode === "team_auto" ? (team.controller_ready ? "Phone ready" : "Waiting for phone") : "Waiting for players"}</small>`}
         </div>
       </section>`;
@@ -322,7 +324,7 @@ function scoreRail(state, controls = "") {
               </span>`
             : "";
         return `
-        <div class="player-score">
+        <div class="player-score" data-lobby-player="${escapeHTML(player.id)}">
           <span class="player-avatar">${avatar}</span>
           <strong>${escapeHTML(player.name)} ${teamLabel} ${player.away ? `<small class="away-label">Away</small>` : `<i class="presence-dot ${player.connected ? "online" : "offline"}" title="${player.connected ? "Connected" : "Reconnecting"}"></i>`}</strong>
           <output>${player.score}</output>
@@ -400,8 +402,8 @@ function renderLobby(state) {
   app.innerHTML = `<div class="game-layout">
     <section class="game-stage lobby-stage">
       <p class="round-meta">${escapeHTML(state.deck_name)} · ${escapeHTML(state.translation)} · ${escapeHTML(state.game_style)}</p>
-      <h1>${state.control_mode === "couch" ? "Pair your shared family phone" : state.control_mode === "team_auto" ? "Pair both team phones" : "Gather your family"}</h1>
-      <p>${adaptive ? "Use these private controller invites. The public room code cannot join this game." : "Pair the private host controller, then let optional players join with the public room code."}</p>
+      <h1>${adaptive && controllersReady ? "Everyone’s ready!" : state.control_mode === "couch" ? "Pair your shared family phone" : state.control_mode === "team_auto" ? "Pair both team phones" : "Gather your family"}</h1>
+      <p>${adaptive && controllersReady ? "Choose Start when your family is ready." : adaptive ? "Use these private controller invites. The public room code cannot join this game." : "Pair the private host controller, then let optional players join with the public room code."}</p>
       ${!adaptive ? `<div class="lobby-code-row">
         <div class="big-code">${escapeHTML(code)}</div>
         <div class="lobby-qr">
@@ -464,7 +466,7 @@ function answerButtons(state) {
       correct ? "correct-answer" : "",
       wrongSelected ? "wrong-answer" : "",
     ].filter(Boolean).join(" ");
-    const disabled = role !== "player" || !state.viewer.can_answer || state.viewer.has_answered || state.phase === "reveal";
+    const disabled = role !== "player" || !state.viewer.can_answer || state.viewer.has_answered || sendingAnswer || state.phase === "reveal";
     return `<button class="${classes}" data-choice="${index}" type="button" ${disabled ? "disabled" : ""}>
       <span class="answer-letter">${String.fromCharCode(65 + index)}</span>
       <span>${escapeHTML(choice)}</span>
@@ -472,9 +474,17 @@ function answerButtons(state) {
   }).join("");
 }
 
+function answerLock(received) {
+  const lock = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v4"/></svg>';
+  return `<p class="answer-feedback answer-lock" role="status">${received ? lock + " Answer locked in. Look up at the shared screen!" : "Sending your answer…"}</p>`;
+}
+
 function renderQuestion(state) {
   const answered = state.answered_player_ids.length;
   const question = state.question;
+  if (state.viewer.has_answered || state.phase !== "question" || sendingAnswer?.index !== state.question_index) {
+    sendingAnswer = null;
+  }
   if (
     state.phase !== "question"
     || state.viewer.has_answered
@@ -500,6 +510,8 @@ function renderQuestion(state) {
       : judgment === "almost"
         ? `<p class="answer-feedback">Almost there—partial credit earned.</p>`
         : `<p class="answer-feedback try">Good practice. This passage will return for review.</p>`;
+  } else if (role === "player" && state.phase === "question" && sendingAnswer) {
+    feedback = answerLock(sendingAnswer.received);
   } else if (role === "player" && state.phase === "question" && pendingChoice !== null) {
     feedback = `<div class="answer-confirmation" role="status">
       <strong>Lock in answer ${String.fromCharCode(65 + pendingChoice)}?</strong>
@@ -509,12 +521,12 @@ function renderQuestion(state) {
         <button id="change-answer" class="bee-button secondary" type="button">No, choose again</button>
       </div>
     </div>`;
-  } else if (role === "player" && state.phase === "question" && state.viewer.has_answered) {
-    feedback = `<p class="answer-feedback">Answer locked in. Look up at the shared screen!</p>`;
+  } else if (role === "player" && question.mode !== "oral" && state.phase === "question" && state.viewer.has_answered) {
+    feedback = answerLock(true);
   } else if (role === "player" && state.phase === "reveal") {
     feedback = state.viewer.correct
       ? `<p class="answer-feedback good">${escapeHTML(state.viewer.score_reason || `Wonderful remembering! +${state.viewer.round_points || 0}`)}.</p>`
-      : `<p class="answer-feedback try">Good try—this one will come back for review.</p>`;
+      : `<p class="answer-feedback try">Let’s read the passage together.</p>`;
   }
 
   let answerArea = `<div class="answers">${answerButtons(state)}</div>`;
@@ -673,14 +685,16 @@ function renderFinished(state) {
 
 function renderDisplayLobby(state) {
   const adaptive = state.control_mode === "couch" || state.control_mode === "team_auto";
+  const ready = state.control_mode === "couch" ? state.controller_status?.couch
+    : state.controller_status?.gold && state.controller_status?.blue;
   const pairingMessage = state.control_mode === "couch"
     ? "Pair the private family controller from the creator’s screen."
     : "Pair the Gold and Blue team phones from the creator’s screen.";
   const couchReadyMessage = `One controller paired · ${state.teams?.map(team => team.name).join(" and ") || "Both teams"} ready`;
   app.innerHTML = `<section class="display-stage display-lobby">
     <p class="display-kicker">${escapeHTML(state.deck_name)} · ${escapeHTML(state.translation)}</p>
-    <h1>${adaptive ? "Private controllers needed" : "Join the Bible Bee"}</h1>
-    ${adaptive ? `<p class="display-prompt">${escapeHTML(pairingMessage)}</p>` : `<div class="display-join-row">
+    <h1>${adaptive ? ready ? "Everyone’s ready!" : "Private controllers needed" : "Join the Bible Bee"}</h1>
+    ${adaptive ? `<p class="display-prompt">${ready ? "The host can start the first round." : escapeHTML(pairingMessage)}</p>` : `<div class="display-join-row">
       <div>
         <span>Room code</span>
         <strong>${escapeHTML(code)}</strong>
@@ -717,7 +731,11 @@ function renderDisplayQuestion(state) {
     <div class="display-topline">
       <span>Round ${state.question_index + 1} of ${state.question_total}</span>
       <span>${escapeHTML(state.translation)}</span>
-      <span>${state.phase === "question" ? `${answered} of ${activePlayers} answered` : "Answer revealed"}</span>
+      <span>${state.phase === "question" ? `${answered} of ${activePlayers} answered`
+        : state.last_result?.correct > 0 ? "Answer revealed"
+        : Object.values(state.last_result?.oral_judgments || {}).includes("almost") ? "Almost there!"
+        : "Let’s read it together"}</span>
+      ${state.phase === "reveal" && !state.team_mode ? `<span>Family <strong data-bee-total>${Number(state.family_score || 0)}</strong></span>` : ""}
     </div>
     ${displayTeamBoard(state, true)}
     ${activeTeam ? `<p class="turn-handoff">${escapeHTML(activeTeam.name)} answers this question</p>` : ""}
@@ -926,18 +944,25 @@ function bindProfileEditor() {
   });
 }
 
-function render(state) {
-  const previousState = latestState;
+function render(state, resumed = false) {
+  const previousState = resumed ? null : latestState;
+  if (state.phase !== "question" && state.phase !== "paused") sendingAnswer = null;
   latestState = state;
-  if (role === "display") { renderDisplay(state); GameStage.render(state, "bee"); }
+  if (role === "display") { renderDisplay(state); GameStage.render(state, "bee", resumed); }
   else if (state.phase === "lobby") renderLobby(state);
   else if (state.phase === "question" || state.phase === "reveal") renderQuestion(state);
   else if (state.phase === "paused") renderPaused(state);
   else renderFinished(state);
   updateCountdown();
   speakQuestion(state);
-  if (previousState && previousState.phase === "question" && state.phase === "reveal") playTone("reveal");
-  else if (previousState && previousState.phase !== "finished" && state.phase === "finished") playTone("finish");
+  GameStage.highlightJoins(app, previousState, state);
+  if (previousState?.phase === "question" && state.phase === "reveal") {
+    if (role === "player" ? state.viewer.correct : state.last_result?.correct > 0) playTone("reveal");
+  }
+  else if (previousState && previousState.phase !== "finished" && state.phase === "finished") {
+    app.querySelector(".finished-stage")?.classList.add("arrival");
+    playTone("finish");
+  }
   else if (previousState && previousState.question_index !== state.question_index) playTone("round");
 }
 
@@ -963,13 +988,15 @@ async function refresh() {
   requestInFlight = true;
   try {
     const state = await api(`/api/family-bible-bee/rooms/${code}`);
+    const resumed = resuming || failedRefreshes > 0 || document.hidden;
+    resuming = false;
     refreshPausedUntil = 0;
     failedRefreshes = 0;
     connectionStatus.classList.remove("show");
     const signature = JSON.stringify(state);
     if (signature !== lastRenderSignature) {
       lastRenderSignature = signature;
-      render(state);
+      render(state, resumed);
     }
   } catch (error) {
     if (error.status === 404) {
@@ -1011,17 +1038,26 @@ async function hostAction(action) {
 }
 
 async function submitAnswer(choice) {
-  if (choice === null) return;
+  if (choice === null || sendingAnswer || latestState.phase !== "question" || latestState.viewer.has_answered) return;
   stopSpeaking();
+  const submission = {index: latestState.question_index, received: false};
+  sendingAnswer = submission;
+  renderQuestion(latestState);
   try {
-    await api(`/api/family-bible-bee/rooms/${code}/answer`, {
+    const result = await api(`/api/family-bible-bee/rooms/${code}/answer`, {
       method: "POST",
       body: JSON.stringify({ choice }),
     });
+    if (sendingAnswer !== submission) return;
+    if (!result.ok) throw new Error("Check your connection and try again.");
+    submission.received = true;
     playTone("lock");
-    pendingChoice = null;
+    if (latestState.phase === "question") renderQuestion(latestState);
     await refresh();
   } catch (error) {
+    if (sendingAnswer !== submission) return;
+    sendingAnswer = null;
+    if (latestState.phase === "question") renderQuestion(latestState);
     showToast(error.message);
   }
 }
@@ -1154,11 +1190,13 @@ window.setInterval(updateCountdown, 250);
 heartbeat();
 window.setInterval(heartbeat, 25000);
 window.addEventListener("online", () => {
+  resuming = true;
   refresh();
   heartbeat();
 });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
+    resuming = true;
     refresh();
     heartbeat();
   }

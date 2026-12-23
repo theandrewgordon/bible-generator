@@ -15,6 +15,9 @@
     .wr-output,.wr-controls{display:flex;flex-direction:column;gap:12px;min-width:0}.wr-output{flex:1;min-height:0}
     .wr-title{margin:0;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .wr-status{display:flex;align-items:center;gap:6px;color:#cbd5e1;font-size:.78rem;white-space:nowrap}.wr-status::before{content:"";width:9px;height:9px;border-radius:50%;background:#22c55e}.wr-status.is-offline{color:#fecaca}.wr-status.is-offline::before{background:#ef4444}
+    .wr-status.is-sending::before{background:#fbbf24}
+    .wr-status.is-confirmed::before{content:"✓";color:#86efac;background:transparent;font-weight:900;width:auto;height:auto}
+    @media(prefers-reduced-motion:no-preference){.wr-status.is-confirmed::before{animation:wr-confirm .16s ease-out}@keyframes wr-confirm{from{transform:scale(.7)}}}
     .wr-offline{border:2px solid #ef4444;border-radius:12px;background:#7f1d1d;color:#fff;padding:10px 13px;font-weight:850;text-align:center}.wr-offline[hidden]{display:none}
     .wr-preview{flex:1;min-height:230px;border:1px solid #233146;border-radius:18px;background-color:#0f172a;background-position:center;background-repeat:no-repeat;background-size:cover;background-image:linear-gradient(rgba(0,0,0,var(--preview-overlay,.28)),rgba(0,0,0,var(--preview-overlay,.28))),var(--preview-bg,none);color:var(--preview-color,#f8fafc);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;position:relative;overflow:hidden}.wr-preview>div{z-index:1}.wr-preview.is-contained-preview{background-size:100% 100%,contain}.wr-preview.is-split-preview{background-color:#0f172a;background-position:left center;background-size:58% 100%,58% 100%}.wr-preview.is-split-preview>div{width:42%;margin-left:auto;padding-left:14px}.wr-preview.is-image-preview .wr-song,.wr-preview.is-image-preview .wr-lines,.wr-preview.is-image-preview .wr-slide-meta{display:none}
     .wr-preview.is-blank{background:#000}.wr-preview.is-blank>*{visibility:hidden}
@@ -61,7 +64,7 @@
 </head>
 <body class="is-simple">
   <main class="wr-shell">
-    <header class="wr-head"><h1 class="wr-title">{{ live.name }}</h1><span class="wr-status" id="wr-status">Connected</span></header>
+    <header class="wr-head"><h1 class="wr-title">{{ live.name }}</h1><span class="wr-status" id="wr-status" role="status">Connecting…</span></header>
     <section class="wr-monitor" aria-label="Audience display status"><span class="wr-screen-state" id="wr-screen-state" role="status">LIVE</span><span class="wr-display-status" id="wr-display-status">Audience window not yet connected</span><button type="button" class="wr-mode" id="wr-mode" aria-pressed="false">Full controls</button></section>
     <div class="wr-offline" id="wr-offline" role="alert" hidden>Session connection lost. Controls are paused on the last confirmed slide.</div>
     <div class="wr-output" aria-label="Audience output previews">
@@ -235,20 +238,30 @@
       var prior=slides[current-1],upcoming=slides[current+1];previousPreview.classList.toggle('is-boundary',!prior);previousTitle.textContent=neighborTitle(prior);previousLines.textContent=neighborLines(prior,'Start of set');applySlideVisual(previousPreview,prior);nextPreview.classList.toggle('is-boundary',!upcoming);nextTitle.textContent=neighborTitle(upcoming);nextLines.textContent=neighborLines(upcoming,'End of set');applySlideVisual(nextPreview,upcoming);
       updateNavigation();updateSections();updateSmartButtons();updateStageStatus();syncEditForm();
     }
-    function connected(ok){offlineLocked=!ok;lockControls();if(!ok)document.getElementById('wr-display-status').textContent='Audience report unavailable while reconnecting';statusEl.classList.toggle('is-offline',!ok);statusEl.textContent=ok?(pendingCommands?'Sending…':'Session connected'):'Session reconnecting';offlineAlert.hidden=ok;updateNavigation();updateSections();updateSmartButtons();syncEditForm();}
+    function connected(ok){offlineLocked=!ok;lockControls();if(!ok)document.getElementById('wr-display-status').textContent='Audience report unavailable while reconnecting';statusEl.classList.toggle('is-offline',!ok);statusEl.classList.toggle('is-sending',ok&&pendingCommands>0);
+      if(!ok||pendingCommands){statusEl.classList.remove('is-confirmed');statusEl.removeAttribute('aria-label');}
+      var label=ok?(pendingCommands?'Sending…':'Session connected'):'Session reconnecting';
+      if(statusEl.textContent!==label)statusEl.textContent=label;
+      offlineAlert.hidden=ok;updateNavigation();updateSections();updateSmartButtons();syncEditForm();}
     function requestWakeLock(showFailure){if(transport)transport.wantAwake();}
     function lockControls(){var off=sending||ended||offlineLocked;document.querySelectorAll('[data-action]:not(.wr-btn),[data-smart],[data-video-action],.wr-stage-action,#wr-end').forEach(function(btn){btn.disabled=off;});jump.disabled=off;stageMessageInput.disabled=off;}
     function setSending(value){sending=!!value;lockControls();updateNavigation();syncEditForm();if(!statusEl.classList.contains('is-offline'))connected(true);}
     function send(action,index,extra){
       if(ended||offlineLocked)return Promise.resolve();requestWakeLock(false);editStatus.textContent='';
       if(action==='next')draw(current+1,blank,clearWords);else if(action==='previous')draw(current-1,blank,clearWords);else if(action==='toggle_blank')draw(current,!blank,clearWords);else if(action==='toggle_clear')draw(current,blank,!clearWords);else if(action==='index')draw(index,blank,clearWords);
-      var body={action:action,index:index};Object.keys(extra||{}).forEach(function(key){body[key]=extra[key];});
+      var acknowledged=false,body={action:action,index:index};Object.keys(extra||{}).forEach(function(key){body[key]=extra[key];});
       pendingCommands++;setSending(true);if(navigator.vibrate)navigator.vibrate(10);
       commandQueue=commandQueue.then(function(){if(ended)return null;return fetch('/worship/live/control/'+encodeURIComponent(sessionId),{method:'POST',headers:{'Content-Type':'application/json','X-Worship-Live':'1'},body:JSON.stringify(body),credentials:'same-origin'})
         .then(function(r){return r.json().then(function(data){if(!r.ok||!data.ok){var error=new Error(data.error||'Remote command failed.');error.commandRejected=true;error.ended=r.status===410;throw error;}return data;});})
-        .then(function(data){if(!data||ended)return;var nextRevision=Number(data.revision)||0;if(nextRevision>=revision){revision=nextRevision;deckRevision=Number(data.deck_revision)||deckRevision;stageMessage=data.stage_message||'';timerMode=data.stage_timer_mode||'';timerStarted=Number(data.stage_timer_started_epoch)||0;timerDuration=Number(data.stage_timer_duration)||0;loopSeconds=Number(data.loop_seconds)||0;loopStarted=Number(data.loop_started_epoch)||0;loopIndices=(data.loop_indices||[]).map(Number);audienceTimer=!!data.audience_timer;if(data.server_epoch)serverOffset=Number(data.server_epoch)-Date.now()/1000;if(action==='set_message'){messageDirty=false;stageMessageInput.value=stageMessage;}else if(!messageDirty)stageMessageInput.value=stageMessage;confirmed={current:Number(data.current_index)||0,blank:!!data.blank,clearWords:!!data.clear_words};if(pendingCommands===1)draw(confirmed.current,confirmed.blank,confirmed.clearWords);}connected(true);if(['edit_slide','split_slide','insert_scripture','add_song','undo_add_song'].includes(action)){editStatus.textContent='Live deck updated. Refreshing displays…';setTimeout(function(){window.location.reload();},80);}})
+        .then(function(data){if(!data||ended)return;var nextRevision=Number(data.revision)||0;if(nextRevision>=revision){revision=nextRevision;deckRevision=Number(data.deck_revision)||deckRevision;stageMessage=data.stage_message||'';timerMode=data.stage_timer_mode||'';timerStarted=Number(data.stage_timer_started_epoch)||0;timerDuration=Number(data.stage_timer_duration)||0;loopSeconds=Number(data.loop_seconds)||0;loopStarted=Number(data.loop_started_epoch)||0;loopIndices=(data.loop_indices||[]).map(Number);audienceTimer=!!data.audience_timer;if(data.server_epoch)serverOffset=Number(data.server_epoch)-Date.now()/1000;if(action==='set_message'){messageDirty=false;stageMessageInput.value=stageMessage;}else if(!messageDirty)stageMessageInput.value=stageMessage;confirmed={current:Number(data.current_index)||0,blank:!!data.blank,clearWords:!!data.clear_words};if(pendingCommands===1)draw(confirmed.current,confirmed.blank,confirmed.clearWords);
+        if(pendingCommands===1&&!needsReconcile)acknowledged=true;}connected(true);if(['edit_slide','split_slide','insert_scripture','add_song','undo_add_song'].includes(action)){editStatus.textContent='Live deck updated. Refreshing displays…';setTimeout(function(){window.location.reload();},80);}})
         .catch(function(error){if(ended)return;if(error.ended){endLocally();return;}if(error.commandRejected){draw(confirmed.current,confirmed.blank,confirmed.clearWords);editStatus.textContent=error.message;connected(true);return;}needsReconcile=true;draw(confirmed.current,confirmed.blank,confirmed.clearWords);connected(false);})
-        .finally(function(){pendingCommands=Math.max(0,pendingCommands-1);setSending(pendingCommands>0);updateSections();updateSmartButtons();if(!pendingCommands&&needsReconcile){needsReconcile=false;poll();}});});
+        .finally(function(){pendingCommands=Math.max(0,pendingCommands-1);setSending(pendingCommands>0);
+          if(acknowledged&&!pendingCommands&&!ended&&!offlineLocked){
+            statusEl.classList.add('is-confirmed');
+            statusEl.setAttribute('aria-label','Session connected. Command received.');
+          }
+          updateSections();updateSmartButtons();if(!pendingCommands&&needsReconcile){needsReconcile=false;poll();}});});
       return commandQueue;
     }
     function jumpTo(target){target=Number(target);if(ended||target===current)return;if(jumpHistory.length>=10)jumpHistory.shift();jumpHistory.push(current);send('index',target);}
@@ -304,7 +317,7 @@
     }
 
     function poll(){if(transport)transport.refresh();}
-    function endLocally(){ended=true;if(transport)transport.stop();clearInterval(stageTicker);draw(current,true,clearWords);document.getElementById('wr-screen-state').textContent='ENDED';offlineAlert.hidden=true;statusEl.classList.add('is-offline');statusEl.textContent='Session ended';document.querySelectorAll('button,select,input,textarea').forEach(function(el){el.disabled=true;});}
+    function endLocally(){ended=true;if(transport)transport.stop();clearInterval(stageTicker);draw(current,true,clearWords);document.getElementById('wr-screen-state').textContent='ENDED';offlineAlert.hidden=true;statusEl.classList.add('is-offline');statusEl.classList.remove('is-confirmed','is-sending');statusEl.removeAttribute('aria-label');statusEl.textContent='Session ended';document.querySelectorAll('button,select,input,textarea').forEach(function(el){el.disabled=true;});}
     document.addEventListener('worship:remote-connect',function(event){event.detail.start({
       sessionId:sessionId,
       ready:function(api){transport=api;connected(false);setTimeout(kickReconnect, 200);},

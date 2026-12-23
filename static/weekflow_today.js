@@ -35,6 +35,7 @@
   let saveTimer = null;
   let saveInFlight = false;
   let dirty = false;
+  const receipts = new Map();
   let showAllLater = false;
 
   const sectionConfig = {
@@ -271,7 +272,7 @@
     article.className = "wft-item";
     article.dataset.itemId = item.id;
 
-    const check = actionButton(item.status === "completed" ? "✓" : "✓", item.status === "completed" ? "undo" : "complete", item.id, "wft-check");
+    const check = actionButton("✓", item.status === "completed" ? "undo" : "complete", item.id, "wft-check");
     if (item.source) check.dataset.source = item.source;
     check.setAttribute("aria-label", item.status === "completed" ? `Restore ${item.title}` : `Complete ${item.title}`);
 
@@ -343,6 +344,28 @@
     byId(badgeId).textContent = name === "later" && visible.length < items.length ? `${visible.length} of ${items.length}` : String(items.length);
     if (name === "later") byId("showAllLater").hidden = showAllLater || items.length <= 8;
     list.replaceChildren(...visible.map(itemCard));
+    // Leave Undo at the task's old position. A second tap there must never
+    // complete the next task that just moved up.
+    const rows = [...receipts.values()].filter(row => row.listId === listId);
+    for (const row of rows.sort((a, b) => a.index - b.index)) {
+      const item = state.items.find(it => it.id === row.id && it.status === "completed");
+      if (item) showReceipt(list, section, item, row);
+    }
+  }
+
+  function showReceipt(list, section, item, row) {
+    section.hidden = false;
+    const notice = document.createElement("div");
+    notice.className = "wft-item wft-receipt";
+    notice.style.minHeight = row.height + "px";
+    const mark = metaSpan("✓", "wft-mark");
+    if (row.fresh) mark.classList.add("just-finished");
+    row.fresh = false;
+    mark.setAttribute("aria-hidden", "true");
+    const undo = actionButton("Undo", "undo", item.id);
+    undo.setAttribute("aria-label", "Undo completion of " + item.title);
+    notice.append(mark, metaSpan(item.title + " · Done"), undo);
+    list.insertBefore(notice, list.children[row.index] || null);
   }
 
   function renderSummary(groups) {
@@ -395,11 +418,16 @@
         setStatus("This list changed in another browser. We refreshed it so nothing gets overwritten.", true);
         return;
       }
-      if (!response.ok) throw new Error(payload.error || "Your change could not be saved.");
+      if (!response.ok || !Number.isInteger(payload.revision)) throw new Error(payload.error || "Your change could not be saved.");
       state.revision = payload.revision;
       state.updated_at = payload.updated_at;
-      if (!dirty) clearDraft();
-      setStatus("Remembered");
+      if (dirty) {
+        storeDraft();
+        setStatus("Saving newer changes…");
+      } else {
+        clearDraft();
+        setStatus("Saved to your family list");
+      }
     } catch (error) {
       dirty = true;
       setStatus(`${error.message} We’ll retry automatically.`, true);
@@ -442,6 +470,7 @@
     if (action === "remove") {
       const item = state.items.find((candidate) => candidate.id === itemId);
       if (!item || !window.confirm(`Remove “${item.title}”?`)) return;
+      receipts.clear();
       state.items = state.items.filter((candidate) => candidate.id !== itemId);
       render();
       scheduleSave();
@@ -462,6 +491,22 @@
       titleInput.focus();
       return;
     }
+    const row = button.closest(".wft-item");
+    const list = row.parentElement;
+    const receipt = receipts.get(itemId);
+    if (action === "complete") {
+      // Count earlier receipts too, or completing a second row moves the third
+      // row under the same finger. These positions are local to this board.
+      receipts.set(itemId, {
+        id:itemId, listId:list.id, index:Array.from(list.children).indexOf(row),
+        height:row.getBoundingClientRect().height, fresh:true,
+        previous:state.items.find(item => item.id === itemId)?.status,
+      });
+    } else if (action === "undo") {
+      receipts.delete(itemId);
+    } else {
+      receipts.clear();
+    }
     mutateItem(itemId, (item) => {
       if (action === "complete") {
         item.status = "completed";
@@ -470,10 +515,17 @@
         item.status = "waiting";
         item.completed_at = null;
       } else {
-        item.status = "open";
+        item.status = action === "undo" && receipt?.previous === "waiting" ? "waiting" : "open";
         item.completed_at = null;
       }
     });
+    if (action === "complete") {
+      const undo = Array.from(board.querySelectorAll(".wft-receipt button")).find(b => b.dataset.itemId === itemId);
+      undo?.focus({preventScroll:true});
+    } else {
+      const restored = Array.from(board.querySelectorAll(".wft-item")).find(card => card.dataset.itemId === itemId);
+      (restored?.querySelector(".wft-check") || titleInput).focus({preventScroll:event.detail !== 0});
+    }
   }
 
   async function saveHouseholdOccurrence(occurrenceId, completed) {
@@ -691,9 +743,10 @@
     };
     if (existing) state.items = state.items.map((candidate) => candidate.id === itemId ? next : candidate);
     else state.items.push(next);
+    receipts.clear();
     resetCaptureForm();
     render();
-    scheduleSave("Remembered — saving…");
+    scheduleSave();
     titleInput.focus();
   });
   board.addEventListener("click", handleBoardAction);

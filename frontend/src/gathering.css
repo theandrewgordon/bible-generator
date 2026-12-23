@@ -2,7 +2,13 @@
 .gathering-steps button { display: inline-flex; align-items: center; gap: .45rem; padding: .6rem .8rem; border: 1px solid color-mix(in srgb, var(--muted) 30%, transparent); border-radius: 12px; background: var(--box); color: var(--text); font: inherit; font-size: .85rem; cursor: pointer; }
 .gathering-steps button[aria-current] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--box)); font-weight: 700; }
 .gathering-steps button:disabled { opacity: .55; cursor: default; }
-.gathering-steps span { font-weight: 800; }
+.gathering-steps span { display:grid; place-items:center; width:1rem; font-weight:800; }
+.gathering-steps svg { color:var(--primary); }
+.gathering-passage { margin:0 0 1rem; overflow-wrap:anywhere; }
+@media(prefers-reduced-motion:no-preference) {
+  .gathering-steps svg path { stroke-dasharray:1; animation:gather-check .18s ease-out; }
+  @keyframes gather-check { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+}
 .gathering-step-title { margin: .5rem 0 !important; }
 [data-builder-step] { display: grid; gap: 1rem; min-width: 0; }
 .gathering-review { padding: 1.2rem; border-radius: 14px; background: color-mix(in srgb, var(--primary) 6%, var(--box)); border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); }

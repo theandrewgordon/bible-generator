@@ -21,7 +21,14 @@
     if(link){const destination=new URL(link.href,location.origin);destination.searchParams.set('next',taskUrl());link.href=destination.href;}
     if(!event.target.closest('.profile-drop'))document.querySelectorAll('.profile-drop[open]').forEach(menu=>{menu.open=false;});
   });
-  document.addEventListener('keydown',event=>{if(event.key==='Escape')document.querySelectorAll('.profile-drop[open]').forEach(menu=>{menu.open=false;(menu.closest('#mainNav')&&!document.body.classList.contains('nav-open')?document.getElementById('menuToggle'):menu.querySelector('summary'))?.focus();});});
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||event.defaultPrevented)return;
+    document.querySelectorAll('.profile-drop[open]').forEach(menu=>{
+      event.preventDefault();
+      menu.open=false;
+      menu.querySelector('summary')?.focus();
+    });
+  });
   document.addEventListener('DOMContentLoaded',()=>{
     const form=document.getElementById('tool-preferences');
     if(form){

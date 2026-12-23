@@ -8,6 +8,7 @@ const FamilyLive = (() => {
   const drawing = "telephone duet blind fade flip prank five mystery finish portrait".split(" ");
   const colors = ["#192554", "#ed3961", "#1565cf", "#009774", "#ef8600", "#8242de"];
   let screen = "",
+    previous = null,
     last = "",
     timer,
     audio,
@@ -400,7 +401,7 @@ const FamilyLive = (() => {
       }
       if (!d.voting) el(box, "p", "Check your role, then give one clue aloud.");
       else if (!d.submitted) entry(box, d, pad);
-      else el(box, "h3", "Locked in! Cheer your crew.");
+      else el(box, "h3", "Locked in. Watch the shared screen.").setAttribute("role", "status");
       return;
     }
     if (!host) {
@@ -647,7 +648,13 @@ const FamilyLive = (() => {
   function emoji(d, i) {
     return { cheer: "👏", time: "⏱️", guess: "💡" }[d.reactions?.[i]] || "";
   }
-  function render(app, d, host, key, pad) {
+  function render(app, d, host, key, pad, resumed = false) {
+    const before = !resumed && !d.paused && !previous?.paused && previous?.id === d.id ? previous : null;
+    const freshScore = before?.phase === "play" && d.phase === "reveal" && before.tick === d.tick;
+    const finale = before?.phase === "reveal" && d.phase === "awards";
+    const motion = !pad && !document.body.classList.contains("still") &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    previous = {id:d.id, phase:d.phase, tick:d.tick, scores:d.scores, paused:d.paused};
     const id = [
       d.id,
       d.phase,
@@ -752,7 +759,10 @@ const FamilyLive = (() => {
         a.innerHTML = avatar(d.avatars[i]);
         el(a, "span", emoji(d, i), "live-reaction");
         el(a, "small", name);
-        if (!d.fun) el(a, "b", d.scores[i] + " ★");
+        if (!d.fun) {
+          const points = el(a, "b", d.scores[i] + " ★");
+          if (motion && freshScore && d.scores[i] > before.scores[i]) points.classList.add("live-gain");
+        }
         if (teams) el(a, "small", d.team[i] ? "Kids" : "Parents");
       });
     }
@@ -760,7 +770,7 @@ const FamilyLive = (() => {
       const owl = el(box, "div", "", "live-owl");
       owl.innerHTML = avatar("owl");
     }
-    if (!pad && d.phase === "reveal" && d.moment.points) {
+    if (motion && finale) {
       const rain = el(box, "div", "", "live-rain");
       rain.setAttribute("aria-hidden", "true");
       for (let i = 0; i < 18; i++) {
@@ -875,8 +885,9 @@ const FamilyLive = (() => {
           if (!voice) speechSynthesis.cancel();
           else speak(label);
         });
-      if (!d.paused) {
-        chime(d.phase === "reveal" ? [392, 523, 659, 784] : [440, 554]);
+      if (!d.paused && before && before.phase !== d.phase) {
+        if (finale) chime([392, 523, 659, 784]);
+        else if (d.phase !== "reveal" || (freshScore && d.moment.points)) chime([440, 554]);
         speak(d.phase === "brief" ? d.line + " " + label + ". " + instructions(d) : label);
       }
     }

@@ -424,7 +424,7 @@
           if (e.target.closest("a")) setOpen(false);
         });
         document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && document.body.classList.contains("nav-open")) { setOpen(false); btn.focus(); }
+          if (e.key === "Escape" && !e.defaultPrevented && document.body.classList.contains("nav-open") && !nav.querySelector('.profile-drop[open]')) { setOpen(false); btn.focus(); }
         });
       });
 

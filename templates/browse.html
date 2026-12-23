@@ -78,6 +78,22 @@
           {% endif %}
         </div>
       </div>
+      {% if c.sampleReferences %}
+      <details class="bundle-peek">
+        <summary aria-label="Preview passages in {{ c.title }}">
+          <svg width="22" height="20" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="6" y="3" width="12" height="16" rx="2" transform="rotate(-14 12 19)" />
+            <rect x="7" y="3" width="12" height="16" rx="2" fill="var(--box)" transform="rotate(10 12 19)" />
+            <path d="M11 8l5 1m-6 3 5 1" stroke-linecap="round"/>
+          </svg>
+          Preview passages
+        </summary>
+        <ol>{% for ref in c.sampleReferences %}<li>{{ ref }}</li>{% endfor %}</ol>
+        {% if c.count > c.sampleReferences|length %}
+          <a href="{{ url_for('browse_detail', slug=c.slug) }}#verses-heading">See all {{ c.count }} references <span aria-hidden="true">→</span></a>
+        {% endif %}
+      </details>
+      {% endif %}
     </article>
     {% endfor %}
   </div>

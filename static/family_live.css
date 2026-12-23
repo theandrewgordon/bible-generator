@@ -485,6 +485,8 @@ body.live-body {
   min-height: 22px;
   vertical-align: middle;
 }
+.live-gain { animation: live-gain .2s ease-out; }
+@keyframes live-gain { 45% { transform: scale(1.12); } }
 .live-rain {
   pointer-events: none;
   position: absolute;

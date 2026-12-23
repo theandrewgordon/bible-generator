@@ -4,6 +4,22 @@ const GameStage = (() => {
   const tv = document.body.dataset.role === "display";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const quietMotion = () => reduced.matches || document.body.classList.contains("still");
+  function highlightJoins(root, before, now) {
+    if (before?.phase !== "lobby" || now.phase !== "lobby" || quietMotion()) return;
+    // A controller reconnect or a new arrival must never reshuffle the roster.
+    // Highlight only the new name. Where there are no names, use the total.
+    const known = new Set((before.players || []).map(player => String(player.id)));
+    let named = false;
+    root.querySelectorAll("[data-lobby-player]").forEach(row => {
+      if (known.has(row.dataset.lobbyPlayer)) return;
+      row.classList.add("bee-joined");
+      named = true;
+    });
+    const joined = (now.players || []).some(player => !known.has(String(player.id)));
+    const paired = Object.entries(now.controller_status || {}).some(([key, value]) =>
+      value && !before.controller_status?.[key]);
+    if (!named && (joined || paired)) root.querySelector(".display-count")?.classList.add("bee-joined");
+  }
   let audio,
     music,
     effects = false,
@@ -11,6 +27,7 @@ const GameStage = (() => {
     beat = 0,
     lastTick = "";
   let scores = [];
+  let lastStage = null;
   function tone(hz, duration = 0.16, delay = 0, volume = 0.055) {
     if (!audio) return;
     const osc = audio.createOscillator(),
@@ -142,7 +159,7 @@ const GameStage = (() => {
   }
 
   function victory(state, id, fallback) {
-    const tune = state.show?.styles[id]?.sound;
+    const tune = state.show?.styles?.[id]?.sound;
     chime(
       {
         Brass: [392, 523, 659, 784],
@@ -152,10 +169,28 @@ const GameStage = (() => {
       }[tune] || fallback,
     );
   }
-  function render(state, mode) {
+  function render(state, mode, resumed = false) {
     const stage = document.querySelector(".display-stage");
-    if (!stage) return;
+    if (!stage) {
+      lastStage = null;
+      return;
+    }
     const phase = state.phase;
+    const bee = mode === "bee";
+    const before = !resumed && lastStage?.bee === bee ? lastStage : null;
+    const reveal = bee && before?.phase === "question" && phase === "reveal" &&
+      before.question === state.question_index;
+    const finale = phase === "finished" && ["question", "round", "reveal"].includes(before?.phase);
+    const result = state.last_result;
+    const almost = Object.entries(result?.oral_judgments || {}).filter(([, grade]) => grade === "almost");
+    const earned = reveal && (result?.correct > 0 || almost.length > 0);
+    const credit = new Set([...(result?.correct_players || []).map(String), ...almost.map(([id]) => id)]);
+    const classicReveal = !bee && phase === "reveal" && before?.phase === "round" &&
+      before.round === state.round_index;
+    const reachedGoal = ((earned && state.scoring_style === "cooperative") ||
+      (classicReveal && state.family)) &&
+      before.total < state.family_goal && state.family_score >= state.family_goal;
+    lastStage = {bee, phase, round:state.round_index, question:state.question_index, total:state.family_score};
     const key = [phase, state.round_index, state.question_index, state.completion_number].join("-");
     const fresh = key !== previous;
     previous = key;
@@ -165,7 +200,7 @@ const GameStage = (() => {
       document.querySelector(".stage-count")?.remove();
       document.body.classList.remove("last-seconds");
     }
-    if (fresh) stage.classList.add("arrival");
+    if (fresh && (finale || (!bee && !resumed && !["finished","reveal"].includes(phase)))) stage.classList.add("arrival");
     const board = stage.querySelectorAll(".act-display-team, .display-team-card");
     board.forEach((card, i) => {
       const mascot = document.createElement("span");
@@ -176,34 +211,45 @@ const GameStage = (() => {
       const score = state.teams[i].score,
         delta = score - scores[i];
       const output = card.querySelector("output, .display-team-card strong");
-      if (output && delta && !quietMotion()) {
-        const from = scores[i],
-          start = performance.now();
-        const animate = (now) => {
-          const t = Math.max(0, Math.min(1, (now - start) / 650));
-          output.textContent = Math.round(from + delta * (1 - (1 - t) ** 3));
-          if (t < 1 && output.isConnected) requestAnimationFrame(animate);
-        };
-        requestAnimationFrame(animate);
-        output.classList.add("bump");
+      // Always display the actual score, even if another poll replaces the board.
+      if (before && output && delta > 0 && !quietMotion()) {
+        const members = bee && (state.players || []).filter(p => p.team_id === state.teams[i].id);
+        // Participation can raise the score on a miss. Keep that number accurate
+        // without celebrating another team's correct answer on this card.
+        if (!bee || (earned && (!members.length || !credit.size || members.some(p => credit.has(String(p.id)))))) {
+          output.classList.add("bump");
+        }
       }
     });
+    if (earned && state.family_score > before.total && !quietMotion()) {
+      stage.querySelector("[data-bee-total]")?.classList.add("bump");
+    }
     scores = (state.teams || []).map((team) => team.score);
     if (phase === "finished") podium(stage, state);
-    if (!fresh) return;
-    if (phase === "finished") {
+    if (!fresh || resumed) return;
+    if (bee) {
+      if (finale || reachedGoal) {
+        victory(state, null, [392, 494, 587, 784, 988, 1175]);
+        celebrate(stage);
+      } else if (reveal && state.last_result?.correct > 0) {
+        chime([523, 659]);
+      } else if (phase === "question" && before && before.phase !== "paused") {
+        chime([392, 523]);
+      }
+      return;
+    }
+    if (finale) {
       const winner =
         state.scoring_style === "cooperative"
           ? null
           : [...(state.teams || [])].sort((a, b) => b.score - a.score)[0];
       victory(state, winner?.id, [392, 494, 587, 784, 988, 1175]);
       celebrate(stage);
-    } else if (phase === "reveal") {
+    } else if (classicReveal) {
       const win =
-        mode === "bee" || state.last_result?.outcome === "correct" || state.last_result?.correct_guesses > 0;
+        state.last_result?.outcome === "correct" || state.last_result?.correct_guesses > 0;
       if (win) victory(state, state.active_team_id, [523, 659, 784, 1046]);
-      else chime([392, 330]);
-      if (win) celebrate(stage);
+      if (reachedGoal) celebrate(stage);
     } else if (phase === "prepare" && state.party) {
       const tunes = { act:[330,440,330],draw:[392,494,587],clue:[523,392,523],guess:[294,370,440,587] };
       chime(state.party.finale ? [392,523,659,784,1046] : tunes[mode] || [392,523]);
@@ -220,6 +266,7 @@ const GameStage = (() => {
     tick,
     beeTick,
     quietMotion,
+    highlightJoins,
     sync: (settings) => sync(settings),
     fanfare: (stage) => {
       chime([523, 659, 784, 1046]);

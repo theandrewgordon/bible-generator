@@ -103,6 +103,13 @@ a { color: inherit; }
 .wft-more-nav > div a { padding:8px; border-radius:8px; }
 .wft-more-nav > div a:hover { background:#edf6f2; }
 .wft-status.is-error { color: var(--rose); font-weight: 700; }
+.wft-item.wft-receipt { display:flex; align-items:center; gap:12px; padding:8px 14px; border-inline-start:3px solid var(--green); overflow-wrap:anywhere; }
+.wft-receipt button { margin-inline-start:auto; min-height:44px; padding:0 14px; background:transparent; color:var(--green); border:1px solid currentColor; border-radius:12px; font:inherit; cursor:pointer; }
+.wft-mark { color:var(--green); font-size:1.4rem; font-weight:800; }
+@media (prefers-reduced-motion:no-preference) {
+  .wft-mark.just-finished { animation:wft-done .16s ease-out; }
+  @keyframes wft-done { from { transform:scale(.72); opacity:.6 } }
+}
 
 .wft-board { display: grid; gap: 14px; margin-top: 18px; }
 .wft-list-section { padding: 8px 0 2px; }

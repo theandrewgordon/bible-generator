@@ -764,7 +764,16 @@ select {
 .answer-button.wrong-answer.selected { border-color: var(--bee-coral); background: #fff0ef; opacity: 1; }
 .answer-feedback { margin: -12px auto 24px; font-size: 1.12rem; font-weight: 900; }
 .answer-feedback.good { color: #237d50; }
-.answer-feedback.try { color: #a33c37; }
+.answer-feedback.try { color: var(--bee-navy); }
+.answer-feedback.answer-lock {
+  display:flex;justify-content:center;align-items:center;gap:.6rem;
+  padding:.75rem 1rem;border-radius:15px;background:var(--bee-blue-soft);color:var(--bee-navy);
+}
+.answer-lock svg {flex:none}
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.still) .bee-joined {animation:bee-join .23s ease-out}
+  @keyframes bee-join {45% {transform:translateY(-4px);background-color:var(--bee-gold-soft)}}
+}
 .answer-confirmation {
   position: fixed;
   right: 12px;
@@ -1136,6 +1145,11 @@ select {
   width: min(820px, 100%);
   margin: 0 auto;
 }
+.display-team-board > .display-team-card:only-child {
+  grid-column: 1 / -1;
+  width: min(100%, 28rem);
+  justify-self: center;
+}
 .display-team-card span,
 .display-team-card strong,
 .display-team-card small {
@@ -1343,3 +1357,8 @@ select {
 /* Consistent way back to the main site from every standalone game page. */
 .bee-home-link{margin-left:auto;padding:8px 12px;border-radius:10px;color:#17324d;font-weight:750;font-size:.9rem;text-decoration:none;white-space:nowrap}
 .bee-home-link:hover{background:rgba(23,50,77,.08)}
+
+/* Closing the room and reopening an old result are different events. */
+.celebration-stage:not(.arrival)::before,
+.celebration-stage:not(.arrival)::after { display:none; }
+[data-bee-total] { display:inline-block; }

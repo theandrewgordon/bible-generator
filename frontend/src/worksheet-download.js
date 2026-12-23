@@ -27,6 +27,19 @@ export async function worksheetFile(response, fallback = 'worksheet', noun = 'wo
   }
   const blob = await response.blob();
   if (!blob.size) throw new Error('The downloaded file was empty. Please try again.');
-  const extension = type.includes('zip') ? '.zip' : '.pdf';
-  return { blob, name: downloadName(response.headers.get('Content-Disposition'), `${fallback}${extension}`) };
+  // Some intermediaries return an error page under the expected file MIME type.
+  // Inspect a few bytes, without copying a whole pack into memory.
+  const header = await blob.slice(0, 5).text();
+  const pdf = header === '%PDF-';
+  const zip = header.startsWith('PK\x03\x04');
+  if ((!pdf && !zip) || (type.includes('pdf') && !pdf) || (type.includes('zip') && !zip)) {
+    throw new Error(`No usable ${noun} was returned. Check your sign-in and try again.`);
+  }
+  const extension = zip ? '.zip' : '.pdf';
+  const name = downloadName(response.headers.get('Content-Disposition'), fallback);
+  return {
+    blob: blob.slice(0, blob.size, pdf ? 'application/pdf' : 'application/zip'),
+    name: name.replace(/\.(pdf|zip)$/i, '') + extension,
+    preview: pdf,
+  };
 }

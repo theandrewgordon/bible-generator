@@ -94,6 +94,8 @@ def test_browse_cards_link_to_details_and_keep_free_sample_open(monkeypatch):
     assert 'href="/generate?v=Genesis+1:1+(ESV)"' in page
     assert "Try free" in page
     assert "Sample printable worksheet format" in page
+    assert '<details class="bundle-peek">' in page
+    assert "<li>Genesis 1:1 (ESV)</li>" in page
     assert "/login/google/start?next=/generate?collection%3Dstarter" not in page
 
 

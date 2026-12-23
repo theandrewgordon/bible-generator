@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { bindFavorites } from './favorites.js';
 import './history.css';
 
 const mount = document.getElementById('history-selection');
 const form = document.getElementById('bulkDeleteForm');
 if (mount && form) {
+  bindFavorites(form);
   const rows = [...form.querySelectorAll('.row-check')];
   const visible = row => !row.closest('.card').hidden;
   const checked = () => rows.filter(row => visible(row) && row.checked);

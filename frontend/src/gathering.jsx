@@ -89,9 +89,18 @@ if (form && mount) {
     const modeLabel = config.modes[values.lesson_mode]?.label || 'Gathering';
     return <>
       {createPortal(<nav className="gathering-steps" aria-label="Build your gathering">
-        {['Passage', 'Printables', 'Review'].map((label, index) => <button key={label} type="button" disabled={busy || index > step} aria-current={step === index ? 'step' : undefined} onClick={() => setStep(index)}><span>{index + 1}</span>{label}</button>)}
+        {['Passage', 'Printables', 'Review'].map((label, index) => <button key={label} type="button"
+          disabled={busy || index > step} aria-current={step === index ? 'step' : undefined}
+          aria-label={index < step ? `${label}, step completed. Edit` : undefined} onClick={() => setStep(index)}>
+          <span>{index < step
+            ? <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength="1"/></svg>
+            : index + 1}</span>{label}
+        </button>)}
       </nav>, document.getElementById('gathering-step-nav'))}
-      {createPortal(<h2 ref={heading} tabIndex={-1} className="gathering-step-title">{['Choose your passage', 'Make it fit your group', 'Review your gathering'][step]}</h2>, document.getElementById('gathering-step-heading'))}
+      {createPortal(<>
+        <h2 ref={heading} tabIndex={-1} className="gathering-step-title">{['Choose your passage', 'Make it fit your group', 'Review your gathering'][step]}</h2>
+        {step === 1 && <p className="gathering-passage">Selected passage · <strong>{values.verse.trim()}</strong> · {field('version').selectedOptions[0]?.textContent.trim()}</p>}
+      </>, document.getElementById('gathering-step-heading'))}
       <section hidden={step !== 2} className="gathering-review" aria-label="Review your choices">
         <p className="kicker">Your pack at a glance</p>
         <h3>{values.verse.trim() || 'Choose a passage'}</h3>

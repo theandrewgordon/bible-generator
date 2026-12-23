@@ -121,6 +121,7 @@ def browse():
             "displayTitle": c.get("displayTitle") or c["title"],
             "count": c.get("count") or len(c["verses"]),
             "sampleVerse": (c.get("verses") or [""])[0],
+            "sampleReferences": (c.get("verses") or [])[:3],
             "zipUrl": c.get("zipUrl"),
             "isFree": c.get("isFree"),
             "isSubscriberOnly": c.get("isSubscriberOnly"),

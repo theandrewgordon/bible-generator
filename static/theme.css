@@ -646,6 +646,11 @@ input[type="checkbox"] + label,
   display: grid;
   gap: 8px;
 }
+.profile-drop :focus-visible { outline:3px solid currentColor; outline-offset:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .profile-drop[open] .profile-panel { transform-origin:top right; animation:profile-open .14s ease-out; }
+  @keyframes profile-open { from { opacity:.6; transform:translateY(-4px) scale(.985); } }
+}
 .profile-panel .version-toggle {
   justify-content: space-between;
 }
@@ -1231,17 +1236,26 @@ body.dark,
    GUI audit fixes (2026-10-11)
    ========================================= */
 
-/* Header "Sign in" was unstyled: dark text on the dark header. */
-.auth-theme .nav-signin {
+/* Keep both signed-out actions legible against the dark header. */
+.main-header .auth-theme > .nav-link {
   color: var(--header-fg);
   font-weight: 700;
   text-decoration: none;
+}
+.main-header .auth-theme > .nav-link:focus-visible {
+  outline: 2px solid var(--header-fg);
+  outline-offset: 2px;
+}
+.main-header .auth-theme > .nav-link:not(.nav-signin):hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.auth-theme .nav-signin {
   padding: 7px 14px;
   border: 1px solid var(--header-border);
   border-radius: 10px;
 }
 .auth-theme .nav-signin:hover { background: var(--header-hover-bg); }
-.auth-theme .nav-signin:focus-visible { outline: 2px solid var(--header-fg); outline-offset: 2px; }
 
 /* Theme toggle is an icon button, not a wide empty pill. */
 .auth-theme .theme-toggle {

@@ -102,9 +102,13 @@ test('remote serializes rapid commands and rolls back a rejected optimistic move
  });
  await page.goto('/remote.html');await expect(page.locator('#wr-status')).toHaveText('Session connected');
  await page.locator('#wr-next').click();await expect.poll(()=>actions.length).toBe(1);await page.locator('#wr-next').click();
+ await expect(page.locator('#wr-status')).toHaveText('Sending…');
+ await expect(page.locator('#wr-status')).not.toHaveClass(/is-confirmed/);
  await expect(page.locator('#wr-lines')).toHaveText('Remote lyric 3');expect(actions).toEqual(['next']);release();
  await expect.poll(()=>actions.length).toBe(2);await expect(page.locator('#wr-status')).toHaveText('Session connected');
+ await expect(page.locator('#wr-status')).toHaveClass(/is-confirmed/);
  await page.locator('#wr-next').click();await expect(page.locator('#wr-edit-status')).toHaveText('Slide change rejected');
+ await expect(page.locator('#wr-status')).not.toHaveClass(/is-confirmed/);
  await expect(page.locator('#wr-lines')).toHaveText('Remote lyric 3');expect(actions).toEqual(['next','next','next']);
 });
 

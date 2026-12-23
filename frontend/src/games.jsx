@@ -59,11 +59,12 @@ if (mount) {
         }
         if (generating.current) {event.preventDefault(); return;}
         event.preventDefault();
+        setReady(null);
         setDownloadError(''); generating.current = true; setCreating(true); form.setAttribute('aria-busy', 'true');
         try{
           const payload=new FormData(form);
           const response=await fetch(form.action,{method:'POST',body:payload,credentials:'same-origin',headers:{Accept:'application/pdf, application/zip'}});
-          setReady(await receiveDownload(response,'bible-game'));setMessage('Your game is ready to print.');
+          setReady(await receiveDownload(response,'bible-game'));
         }catch(error){setDownloadError(error.message||'Could not create your game. Your choices are preserved; try again.');}
         finally{restore();}
       };
@@ -114,7 +115,11 @@ if (mount) {
     const pool = (wordMode ? pools.word : pools.match);
     const picks = Array.from({length:Math.min(6,pool.length)}, (_, index) => pool[(offset + index) % pool.length]);
     return <>
-      {document.getElementById('game-ready')&&createPortal(<>{downloadError&&<StatusPanel error>{downloadError}</StatusPanel>}<FileReady file={ready} library={false} onEdit={()=>{setReady(null);field('references').focus();}} /></>,document.getElementById('game-ready'))}
+      {document.getElementById('game-ready')&&createPortal(<>
+        {downloadError&&<StatusPanel error>{downloadError}</StatusPanel>}
+        <FileReady file={ready} pending={creating && 'Preparing the print file. Leave this tab open.'} library={false}
+          onEdit={()=>{setReady(null);(wordMode ? field('references') : field('gameType')).focus();}} />
+      </>,document.getElementById('game-ready'))}
       {createPortal(<>{picks.map((item,index) => <button key={`${item.label}-${index}`} type="button" className="pill ghost topic-pill" onClick={() => topic(item)}>{item.label}</button>)}</>, field('suggestedTopicList'))}
       <div className="game-word-actions"><button type="button" className="button ghost" disabled={pending} onClick={build}>{pending ? 'Building…' : 'Build word list'}</button><button type="button" className="button ghost" onClick={() => {wordArea.value=''; invalidate('List cleared. Build or enter a new list.');}}>Clear list</button></div>
       <p role="status" aria-live="polite">{message}</p>

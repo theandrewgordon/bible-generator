@@ -108,21 +108,38 @@ const FamilyStage = (() => {
       main = $("main");
     let data,
       version = "",
+      pending = null,
       busy = false;
     async function refreshPad(vote) {
-      if (busy) {
-        if (vote !== undefined) setTimeout(() => refreshPad(vote), 150);
-        return;
+      // Keep at most one choice made during a poll, tied to its original round.
+      if (vote !== undefined) {
+        if (pending) return;
+        pending = {vote, tick: data?.live?.tick, round: data?.round, album: data?.album};
+        main.setAttribute("aria-busy", "true");
+        main.querySelectorAll("button,input").forEach(el => {
+          if (!el.disabled) {
+            el.disabled = true;
+            el.dataset.sending = "1";
+          }
+        });
+        const notice = document.createElement("p");
+        notice.className = "pad-sending";
+        notice.setAttribute("role", "status");
+        notice.textContent = "Sending…";
+        main.append(notice);
       }
+      if (busy) return;
+      const sending = pending;
       busy = true;
       try {
         const r = await fetch("/api/family-game-night/pad/" + code, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-CSRF-Token": $('meta[name="csrf-token"]').content },
-          body: JSON.stringify({ token, vote, tick: data?.live?.tick, round: data?.round, album: data?.album }),
+          body: JSON.stringify({token, ...sending}),
         });
         if ([403, 404, 410].includes(r.status)) {
           main.textContent = "Ask the host for a fresh player QR.";
+          pending = null;
           clearInterval(poll);
           return;
         }
@@ -140,13 +157,28 @@ const FamilyStage = (() => {
             data.phase === "finished"
               ? "Great game! Celebrate together."
               : "Join the action on the big screen. Your next vote will appear here.";
-        else if (b.voted && !b.closed) panel.textContent = "Choice locked in. Cheer on your family!";
+        else if (b.voted && !b.closed) {
+          panel.setAttribute("role", "status");
+          panel.textContent = "Choice locked in. Watch the shared screen.";
+        }
         else question(panel, b, !b.voted, refreshPad);
       } catch {
         version = "";
-        main.textContent = "Reconnecting…";
+        main.textContent = sending ? "Reconnecting… Check that your choice was received." : "Reconnecting…";
       } finally {
         busy = false;
+        if (!sending && pending && pending.tick === data?.live?.tick &&
+            pending.round === data?.round && pending.album === data?.album) {
+          void refreshPad();
+        } else {
+          pending = null;
+          main.removeAttribute("aria-busy");
+          main.querySelector(".pad-sending")?.remove();
+          main.querySelectorAll("[data-sending]").forEach(el => {
+            el.disabled = false;
+            delete el.dataset.sending;
+          });
+        }
       }
     }
     const poll = setInterval(() => refreshPad(), 1600);

@@ -17,7 +17,7 @@
     <div class="lh-hero-copy">
       <h1 id="lh-title">Choose your<br>next adventure.</h1>
       <div class="lh-actions">
-        <a class="lh-button lh-button-primary" href="#learning-games">Explore the games</a>
+        <a class="lh-button lh-button-primary" href="#learning-games">Explore the games<span class="journey-arrow" aria-hidden="true">↓</span></a>
         {% if session.user_info %}
         <a class="lh-button lh-button-text" href="/labs/family">Set up your learners</a>
         {% else %}
@@ -35,7 +35,7 @@
       <span>Admin-only preview</span>
       <h2>Light Lab</h2>
       <p>Practice Scripture from memory and watch the lab grow brighter with every verse you learn.</p>
-      <strong>Open Light Lab <span aria-hidden="true">→</span></strong>
+      <strong>Open Light Lab <span class="journey-arrow" aria-hidden="true">→</span></strong>
     </div>
   </a>
   {% endif %}

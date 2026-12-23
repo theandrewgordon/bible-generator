@@ -1078,6 +1078,19 @@ def regenerate(filename):
 
 
 def toggle_favorite(filename):
+    # New clients send the desired value. A retry after a dropped response
+    # must never reverse a successful save. Preserve the legacy form action.
+    if request.is_json:
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict) or not isinstance(payload.get("favorite"), bool):
+            return jsonify(ok=False, error="Choose whether to save this worksheet."), 400
+        if not db:
+            return jsonify(ok=False, error="The library is unavailable."), 503
+        doc = _worksheet_doc_for_user(filename)
+        if not doc:
+            return jsonify(ok=False, error="Worksheet unavailable."), 404
+        doc.reference.update({"favorite": payload["favorite"]})
+        return jsonify(ok=True, favorite=payload["favorite"])
     if not db:
         return ("Firestore not configured", 500)
     doc = _worksheet_doc_for_user(filename)

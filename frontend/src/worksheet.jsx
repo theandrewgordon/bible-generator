@@ -26,6 +26,7 @@ if (mount && form) {
       const onSubmit = async event => {
         event.preventDefault();
         if (busy.current || quotaDisabled) return;
+        setReady(null);
         const current = read();
         let message = '';
         if (!current.verses.length && !current.text.trim()) message = 'Enter a Bible reference or add your own text before creating a worksheet.';
@@ -85,8 +86,8 @@ if (mount && form) {
       </div>
       <p className="muted micro">Layout preview. Exact Scripture text, illustration, and line wrapping appear in the downloaded file.</p>
       {createPortal(<div className={`worksheet-feedback ${status.kind}`}>
-        <FileReady file={ready} onEdit={()=>{setReady(null);document.getElementById('verseInput')?.focus();}} />
-        {status.kind === 'error' ? <div role="alert" tabIndex={-1} ref={error}><strong>Let’s fix that</strong><p>{status.message}</p><p className="small">Your choices are preserved. You can edit them and try again.</p></div> : <p role="status" aria-live="polite">{status.message}</p>}
+        <FileReady file={ready} pending={status.kind === 'pending' && status.message} onEdit={()=>{setReady(null);document.getElementById('verseInput')?.focus();}} />
+        {status.kind === 'error' && <div role="alert" tabIndex={-1} ref={error}><strong>Let’s fix that</strong><p>{status.message}</p><p className="small">Your choices are preserved. You can edit them and try again.</p></div>}
       </div>, document.getElementById('worksheet-feedback'))}
     </>;
   }

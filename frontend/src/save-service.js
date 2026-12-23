@@ -15,7 +15,12 @@ export function createServiceSaver({ fetcher, notify }) {
       const sameContext = context === request.readContext();
       const unchanged = revision === request.readRevision();
       request.onSaved(data, {sameContext, unchanged});
-      notify({kind: 'success', message: !sameContext ? 'Previous service saved. Your current service was left unchanged.' : !unchanged ? 'Earlier changes saved. Your newer edits are still unsaved.' : 'Service saved. All current changes are saved.'});
+      notify({
+        kind: sameContext && unchanged ? 'success' : 'earlier',
+        message: !sameContext ? 'Previous service saved. Your current service was left unchanged.'
+          : !unchanged ? 'Earlier changes saved. Your newer edits are still unsaved.'
+          : 'Service saved. All current changes are saved.',
+      });
       return true;
     } catch (error) {
       notify({kind: 'error', message: error instanceof SyntaxError || error instanceof TypeError ? 'Could not save. Check your connection and sign-in, then try again. Your edits are still here.' : error.message});

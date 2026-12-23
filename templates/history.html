@@ -25,11 +25,12 @@ endblock %} {% block head_extra %}
     <span class="muted small">No extra typing.</span>
   </div>
   {% endif %}
-  <button class="button ghost" type="button" id="toggleHistory">Show full history</button>
+  <button class="button ghost" type="button" id="toggleHistory" aria-controls="history-full" aria-expanded="false">Show full history</button>
 </section>
 {% endif %}
 
 <section class="quick-actions">
+  {% if history %}
   <button class="quick-card" type="button" id="recentBtn">
     <div class="quick-title">Recent worksheets</div>
     <div class="quick-sub">Jump to your latest print.</div>
@@ -38,6 +39,7 @@ endblock %} {% block head_extra %}
     <div class="quick-title">Saved verses</div>
     <div class="quick-sub">See the verses you loved.</div>
   </button>
+  {% endif %}
   {% if proverb_of_day %}
   <a class="quick-card" href="{{ url_for('generate', verse=proverb_of_day.verse_param) }}">
     <div class="quick-title">Proverb of the day</div>
@@ -108,7 +110,8 @@ endblock %} {% block head_extra %}
 </section>
 {% endif %}
 
-<div class="history-full" hidden>
+{% if history %}
+<div class="history-full" id="history-full" hidden>
 <div class="toolbar">
   <div class="toolbar-left">
     <input
@@ -163,7 +166,9 @@ endblock %} {% block head_extra %}
   </div>
 </div>
 
-{% if history %}
+<div id="savedFilter" hidden>Saved verses <button type="button" class="button ghost tiny" onclick="clearFilters()">Show all worksheets</button></div>
+<p id="noResults" hidden>No matching worksheets. Try another search or show all worksheets.</p>
+<div id="favoriteNotice" role="status" aria-live="polite"></div>
 {% if history_capped %}
 <p class="muted small" style="margin:.5rem 0 0">
   Showing your {{ history_limit }} most recent prints. Older worksheets aren't listed here — you can regenerate any verse anytime.
@@ -241,11 +246,14 @@ endblock %} {% block head_extra %}
             type="button"
             class="button ghost tiny fav-btn"
             data-file="{{ item.filename }}"
-            title="Save"
-            aria-label="Save {{ item.verse }}"
+            data-url="{{ url_for('toggle_favorite', filename=item.filename) }}"
+            aria-label="Save {{ item.verse }} to favorites"
+            aria-describedby="favorite-error-{{ loop.index }}"
+            title="{{ 'Remove from favorites' if item.get('favorite') else 'Save to favorites' }}"
             aria-pressed="{{ 'true' if item.get('favorite') else 'false' }}"
           >
-            {% if item.get('favorite') %}Saved{% else %}Save{% endif %}
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/><path class="saved-tick" d="m9 10 2 2 4-5" stroke-linecap="round"/></svg>
+            <span>{{ 'Saved' if item.get('favorite') else 'Save' }}</span>
           </button>
 
           {% if item.get('type') == 'coloring' and item.get('imageFilename') %}
@@ -277,6 +285,7 @@ endblock %} {% block head_extra %}
           >Delete</button>
         </div>
       </div>
+      <div class="favorite-error" id="favorite-error-{{ loop.index }}" role="alert" hidden></div>
     </li>
     {% endfor %}
   </ul>
@@ -346,6 +355,8 @@ endblock %} {% block head_extra %}
     });
 
     $("#resultCount").textContent = `${shown} shown`;
+    $("#savedFilter").hidden = !favOnly;
+    $("#noResults").hidden = shown !== 0;
     updateSelectAllState();
     // Re-apply sort to the visible subset
     applySort();
@@ -389,6 +400,7 @@ endblock %} {% block head_extra %}
     $("#favOnly").checked = false;
     $("#sortSelect").value = "date_desc";
     applyFilters();
+    $("#searchInput").focus();
   }
 
   // ---------- Bulk select / delete ----------
@@ -429,57 +441,6 @@ endblock %} {% block head_extra %}
     URL.revokeObjectURL(url);
   }
 
-  // ---------- Favorite (no reload) ----------
-  function toast(msg) {
-    const t = document.createElement("div");
-    t.className = "toast";
-    t.textContent = msg;
-    t.setAttribute("role", "status"); // NEW
-    t.setAttribute("aria-live", "polite"); // NEW
-    Object.assign(t.style, {
-      position: "fixed",
-      bottom: "18px",
-      left: "50%",
-      transform: "translateX(-50%)",
-      background: "rgba(30,41,59,.95)",
-      color: "#e5e7eb",
-      padding: "8px 12px",
-      borderRadius: "10px",
-      fontSize: "14px",
-      zIndex: 9999,
-    });
-    document.body.appendChild(t);
-    setTimeout(() => t.remove(), 1200);
-  }
-
-  async function toggleFavorite(btn) {
-    const file = btn.dataset.file;
-    const csrfToken =
-      document.querySelector('meta[name="csrf-token"]')?.content ||
-      document.querySelector('input[name="csrf_token"]')?.value ||
-      "";
-    try {
-      const response = await fetch(
-        `{{ url_for('toggle_favorite', filename='__F__') }}`.replace(
-          "__F__",
-          file
-        ),
-        { method: "POST", headers: { "X-CSRFToken": csrfToken } }
-      );
-      if (!response.ok) throw new Error("Favorite update failed");
-      const li = btn.closest(".card");
-      const nowFav = btn.textContent.trim() !== "Saved";
-      btn.textContent = nowFav ? "Saved" : "Save";
-      btn.setAttribute("aria-pressed", nowFav ? "true" : "false"); // NEW
-      li.dataset.favorite = nowFav ? "true" : "false";
-      toast(nowFav ? "Added to favorites" : "Removed from favorites");
-      applyFilters(); // keep your behavior
-    } catch (e) {
-      console.error(e);
-      toast("Failed to update favorite");
-    }
-  }
-
   // ---------- Highlight helpers ----------
   function escapeHTML(str) {
     return (str || "").replace(
@@ -515,6 +476,7 @@ endblock %} {% block head_extra %}
     const sortSelect = document.getElementById("sortSelect");
     const searchInput = document.getElementById("searchInput");
     const cardList = document.getElementById("cards");
+    if (!cardList) return;
     let saved = null;
     try { saved = localStorage.getItem("historySimpleMode"); } catch {}
     const defaultSimple =
@@ -535,41 +497,30 @@ endblock %} {% block head_extra %}
       });
     }
 
-    if (recentBtn) {
-      recentBtn.addEventListener("click", () => {
-        if (searchInput) searchInput.value = "";
-        if (favOnly) favOnly.checked = false;
-        if (sortSelect) sortSelect.value = "date_desc";
-        applySort();
-        applyFilters();
-        cardList?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+    function expand(open) {
+      historyFull.hidden = !open;
+      toggleHistory.setAttribute("aria-expanded", String(open));
+      toggleHistory.textContent = open ? "Hide full history" : "Show full history";
     }
-    if (favBtn) {
-      favBtn.addEventListener("click", () => {
-        if (searchInput) searchInput.value = "";
-        if (favOnly) favOnly.checked = true;
-        applyFilters();
-        cardList?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
+    function openList(savedOnly) {
+      expand(true);
+      searchInput.value = "";
+      $("#versionFilter").value = "";
+      favOnly.checked = savedOnly;
+      sortSelect.value = "date_desc";
+      applyFilters();
+      searchInput.focus({preventScroll:true});
+      historyFull.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
     }
-
+    recentBtn.addEventListener("click", () => openList(false));
+    favBtn.addEventListener("click", () => openList(true));
+    toggleHistory.addEventListener("click", () => expand(historyFull.hidden));
     setSimpleMode(defaultSimple);
-    if (toggleHistory && historyFull) {
-      toggleHistory.addEventListener("click", () => {
-        const isHidden = historyFull.hasAttribute("hidden");
-        if (isHidden) historyFull.removeAttribute("hidden");
-        else historyFull.setAttribute("hidden", "");
-        toggleHistory.textContent = isHidden ? "Hide full history" : "Show full history";
-      });
-    }
     applyFilters();
     $("#cards")?.addEventListener("change", (e) => {
       if (e.target.classList.contains("row-check")) updateSelectAllState();
     });
-    $$(".fav-btn").forEach((btn) =>
-      btn.addEventListener("click", () => toggleFavorite(btn))
-    );
+    document.addEventListener("history:refilter", applyFilters);
   });
 </script>
 
