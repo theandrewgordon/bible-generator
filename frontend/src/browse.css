@@ -5,8 +5,18 @@
 .library-results { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; color: var(--muted); font-size: .9rem; }
 /* Card display:grid must never override the native hidden attribute. */
 .bundle-card[hidden] { display: none !important; }
-.bundle-card:has(.bundle-peek) { grid-template-rows: 1fr auto; }
-.bundle-peek { grid-column: 1 / -1; border-top: 1px solid color-mix(in srgb, var(--muted) 20%, transparent); font-size: .885rem; }
+/* Keep descriptions and actions in one shared row. Only the preview row
+   grows, so expanding a pack cannot shift a neighbor's purchase button. */
+.bundle-grid > .bundle-card { align-self: start; }
+@supports (grid-template-rows: subgrid) {
+  .bundle-grid > .bundle-card {
+    align-self: stretch;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+.bundle-peek { grid-column: 1 / -1; align-self: start; border-top: 1px solid color-mix(in srgb, var(--muted) 20%, transparent); font-size: .885rem; }
 .bundle-peek summary, .bundle-peek a {
   display: flex; gap: .55rem; align-items: center; padding: .55rem 1rem; min-height: 44px;
   color: var(--primary); font-weight: 700; cursor: pointer; list-style: none;

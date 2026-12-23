@@ -24,10 +24,18 @@ def render(destination):
     page('song', 'worship_edit.html', song=song, backgrounds=[])
     page('games', 'games_create.html', form_state={'game_type':'word-search','references':'John 3:16','game_words':'Faith\nGrace','difficulty':'standard'}, scripture_versions=[{'id':'web','code':'WEB'},{'id':'kjv','code':'KJV'}], match_topics=[], story_topics=[])
     page('weekflow', 'weekflow_today.html', area_labels={'home':'Home'})
-    page('browse', 'browse.html', top_packs=[], collections=[dict(
-        title='Words of comfort', slug='comfort', count=5, sampleVerse='Psalm 23:1',
-        sampleReferences=['Psalm 23:1', 'Isaiah 41:10', 'Matthew 11:28'],
-        access=dict(is_free=True, entitled=True), searchText='comfort')])
+    page('browse', 'browse.html', top_packs=[], collections=[
+        dict(title='Words of comfort', slug='comfort', count=5, sampleVerse='Psalm 23:1',
+             sampleReferences=['Psalm 23:1', 'Isaiah 41:10', 'Matthew 11:28'],
+             access=dict(is_free=True, entitled=True), searchText='comfort'),
+        dict(title='Memory verses for the whole family', slug='memory', count=15,
+             description='Practice a few lines each morning, then see how many you can remember together.',
+             sampleReferences=['John 3:16', 'Ephesians 4:32', 'Psalm 56:3'],
+             access=dict(is_free=False, can_buy=True), searchText='memory'),
+        dict(title='Psalms', slug='psalms', count=12,
+             sampleReferences=['Psalm 8:1', 'Psalm 19:1', 'Psalm 100:1'],
+             access=dict(is_free=False, can_buy=True), searchText='psalms'),
+    ])
     page('history', 'history.html', history=[dict(verse=verse, filename=f'file{i}.pdf', version='WEB', timestamp=datetime(2026,1,1,12,i),favorite=False,cursive=False) for i,verse in enumerate(['John 3:16','Psalm 23','Romans 8','Luke 2','Acts 2','Psalm 1'])],email='fixture@example.test')
     page('worship', 'worship.html', songs=[song],library_songs_js=[song],setlists=[dict(id='other',name='Other service',date='2026-01-01',updated_at='v1',songs=['song1'],notes={},song_count=1)],worship_church={'id':'fixture','name':'Fixture church','role':'owner'},worship_churches=[],worship_church_members=[],session={},request={'path':'/worship','args':{}},legal_acceptance_current=True)
     page('upload','worship_presentation_import.html',presentation_capabilities={'pdf':True,'pptx':False},presentation_max_bytes=25*1024*1024)

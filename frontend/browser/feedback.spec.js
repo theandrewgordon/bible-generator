@@ -4,21 +4,43 @@ test('browse shows real references on demand without moving the primary action',
   await page.setViewportSize({width: 360, height: 770});
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/browse.html');
-  const preview = page.locator('.bundle-peek summary');
+  const pack = page.locator('.bundle-card').filter({hasText:'Words of comfort'});
+  const preview = pack.locator('.bundle-peek summary');
   const free = page.getByRole('link', {name:'Try free'});
   const rect = await free.boundingBox();
-  await expect(page.locator('.bundle-peek ol')).toBeHidden();
+  await expect(pack.locator('.bundle-peek ol')).toBeHidden();
   await preview.focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('.bundle-peek li')).toHaveText(['Psalm 23:1', 'Isaiah 41:10', 'Matthew 11:28']);
-  await expect(page.locator('.bundle-peek li').first()).toHaveCSS('animation-name','none');
+  await expect(pack.locator('.bundle-peek li')).toHaveText(['Psalm 23:1', 'Isaiah 41:10', 'Matthew 11:28']);
+  await expect(pack.locator('.bundle-peek li').first()).toHaveCSS('animation-name','none');
   expect((await free.boundingBox()).y + await page.evaluate(()=>scrollY)).toBeCloseTo(rect.y);
   const all = page.getByRole('link',{name:/See all 5/});
   await expect(all).toHaveAttribute('href', /#verses-heading$/);
   await all.focus();
   await page.keyboard.press('Escape');
   await expect(preview).toBeFocused();
-  await expect(page.locator('.bundle-peek ol')).toBeHidden();
+  await expect(pack.locator('.bundle-peek ol')).toBeHidden();
+});
+
+test('previewing passages keeps the entire row of bundle actions in place',async ({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto('/browse.html');
+  await page.evaluate(()=>document.fonts.ready);
+  const cards=page.locator('.bundle-card:visible');
+  await expect(cards).toHaveCount(3);
+  const positions=()=>cards.evaluateAll(rows=>rows.map(row=>{
+    const actions=row.querySelector('.bundle-card__actions').getBoundingClientRect();
+    const preview=row.querySelector('summary').getBoundingClientRect();
+    return [actions.x+scrollX,actions.y+scrollY,preview.y+scrollY];
+  }));
+  const initial=await positions();
+  expect(new Set(initial.map(([x])=>x)).size).toBe(3);
+  for(const [index,open] of [[0,1],[1,2],[0,1],[1,0]]){
+    const summary=cards.nth(index).locator('summary');
+    await summary.press('Enter');
+    await expect(page.locator('.bundle-peek[open]')).toHaveCount(open);
+    expect(await positions()).toEqual(initial);
+  }
 });
 
 test('favorites acknowledge only one save and keep focus when a filtered item disappears', async ({page}) => {
