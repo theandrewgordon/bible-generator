@@ -42,6 +42,16 @@ button,input{font:inherit}.shell{max-width:720px;margin:0 auto;padding:max(20px,
 .couch-picks{display:grid;gap:8px;margin:14px 0}
 .couch-pick{display:flex;align-items:center;gap:10px;background:white;border:2px solid var(--line);border-radius:16px;padding:12px 14px;font-weight:800}
 .couch-pick.match{border-color:var(--purple);background:#f1ecff}
+.invite-note{font-size:.91rem;font-weight:750;text-align:center;color:#564874;min-height:1.4em;line-height:1.4}
+.invite-note[data-ready]{color:#166346}
+.invite-note[data-error]{color:#8c311d}
+.invite-note:empty:not(.reserved){display:none}
+.button[aria-disabled=true]{opacity:.68;cursor:progress}
+@media(prefers-reduced-motion:no-preference){
+  .invite-note[data-ready],.first-comparison .compare-row.match .answers span{animation:brain-settle .18s ease-out}
+  @keyframes brain-settle{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){.shell *{transition:none!important;animation:none!important}}
 .couch-pick .nm{min-width:5.5em}
 .couch-banner{text-align:center;font-weight:900;font-size:1.15rem;margin:6px 0 2px}
 .couch-dots{display:flex;justify-content:center;gap:6px;margin:6px 0 2px}
@@ -209,6 +219,7 @@ button,input{font:inherit}.shell{max-width:720px;margin:0 auto;padding:max(20px,
   <section id="screen-name" class="card hidden">
     <div class="kicker">Before we start</div>
     <h2 id="name-heading" class="question">What should we call you?</h2>
+    <div id="name-invite" class="invite-note" role="status"></div>
     <label for="player-name">First name or nickname</label>
     <input id="player-name" class="name-input" type="text" maxlength="20" autocomplete="off" enterkeyhint="go" inputmode="text" placeholder="Your name or nickname">
     <div style="height:14px"></div>
@@ -232,10 +243,12 @@ button,input{font:inherit}.shell{max-width:720px;margin:0 auto;padding:max(20px,
       <button id="share-btn" class="button primary wide">Share challenge</button>
       <button id="facebook-share" class="button secondary wide">Share on Facebook</button>
       <button id="copy-btn" class="button ghost wide">Copy link</button>
+      <div id="challenge-invite" class="invite-note reserved" role="status"></div>
       <button id="group-results-btn" class="button ghost wide hidden">View group results</button><button id="play-second-btn" class="button ghost wide">Play as friend on this device</button>
     </div>
     <div id="creator-responses" class="inline-panel" style="margin-top:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>Your responses</strong><button id="refresh-responses" class="home-replay" type="button">Refresh</button></div>
+      <div id="response-status" class="invite-note" role="status"></div>
       <div id="creator-responses-list" class="premium-note" style="margin-top:8px">No one has answered yet. We’ll show results here when friends play.</div>
     </div>
   </section>
@@ -255,6 +268,7 @@ button,input{font:inherit}.shell{max-width:720px;margin:0 auto;padding:max(20px,
     <p class="sub">Your comparison appears when the other person finishes. You can leave and come back on this device.</p>
     <div class="challenge-box"><div class="challenge-link" id="together-link"></div><div id="together-code-line" class="premium-note" style="margin-top:8px;font-weight:900;letter-spacing:.12em"></div></div>
     <button id="together-share-again" class="button primary wide" type="button">Share link again</button>
+    <div id="waiting-invite" class="invite-note reserved" role="status"></div>
   </section>
 
   <section id="screen-result" class="card hidden">
@@ -272,6 +286,7 @@ button,input{font:inherit}.shell{max-width:720px;margin:0 auto;padding:max(20px,
       <button id="rematch-btn" class="button secondary wide hidden" type="button">Rematch</button>
       <button id="new-round" class="button secondary wide">Play a fresh 5</button>
       <button id="result-share" class="button ghost wide">Share result card</button>
+      <div id="result-invite" class="invite-note reserved" role="status"></div>
       <button id="result-facebook" class="button ghost wide">Share result on Facebook</button>
       <button id="replay-daily" class="button ghost wide hidden">Replay today’s Brain</button>
     </div>
@@ -1350,7 +1365,27 @@ function saveChoice(key,value){try{localStorage.setItem(key,value)}catch(_){}}
 var screens=["home","name","question","share","invite","waiting","result"];
 function newRunId(){return (window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():"run_"+Date.now()+"_"+Math.random().toString(36).slice(2)}
 function track(event,extra){try{var cfg=window.__GAMES_SYNC_CONFIG__||{};if(!cfg.csrfToken)return;extra=extra||{};var body={event:event,pack:extra.pack||state.pack||"unknown",runId:extra.runId||state.runId||"",audience:extra.audience||state.audience||rememberedAudience()};if(extra.questionId)body.questionId=String(extra.questionId).slice(0,64);if(Number.isFinite(extra.elapsedMs))body.elapsedMs=Math.max(0,Math.min(120000,Math.round(extra.elapsedMs)));if(extra.sourceCode)body.sourceCode=String(extra.sourceCode).toUpperCase().slice(0,12);fetch(serviceBase()+"/analytics",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":cfg.csrfToken},body:JSON.stringify(body),keepalive:true,credentials:"same-origin"}).catch(function(){})}catch(_){}}
-function show(name){state.screen=name;if(name!=="question"&&typeof stopNarration==="function")stopNarration();if(name!=="waiting"&&togetherPollTimer){clearTimeout(togetherPollTimer);togetherPollTimer=null}saveRun(name);screens.forEach(function(s){document.getElementById("screen-"+s).classList.toggle("hidden",s!==name)});window.scrollTo({top:0,behavior:"smooth"})}
+function show(name){
+  state.screen=name;
+  if(name!=="question"&&typeof stopNarration==="function")stopNarration();
+  if(name!=="waiting"&&togetherPollTimer){clearTimeout(togetherPollTimer);togetherPollTimer=null}
+  saveRun(name);
+  screens.forEach(s=>document.getElementById("screen-"+s).classList.toggle("hidden",s!==name));
+  const notice=document.getElementById("screen-"+name)?.querySelector(".invite-note");
+  if(notice&&!notice.hasAttribute("aria-busy"))notice.textContent="";
+  if(name==="home")scanCreatorResults();
+  if(name==="share"){
+    const list=document.getElementById("creator-responses-list");
+    const code=state.creatorCode||"";
+    if(list.dataset.code!==code){
+      list.dataset.code=code;
+      delete list.dataset.count;
+      document.getElementById("response-status").textContent="";
+      list.textContent=code?"Checking for replies…":"No replies yet.";
+    }
+  }
+  window.scrollTo({top:0,behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+}
 // Keep one recoverable run per tab; private room credentials remain on this device.
 function saveRun(screen){try{var snapshot=Object.assign({},state);delete snapshot.profile;delete snapshot.submitting;sessionStorage.setItem("same_brain_active",JSON.stringify({at:Date.now(),url:location.pathname+location.search,screen:screen||state.screen,state:snapshot,custom:customDefsFor(state.questionIds||[])}))}catch(_){}}
 function restoreRun(){try{var saved=JSON.parse(sessionStorage.getItem("same_brain_active")||"null");if(!saved||Date.now()-saved.at>86400000)return false;var r=saved.state,params=new URLSearchParams(location.search),code=params.get("t")||params.get("s")||params.get("g");if(params.get("c")&&saved.url!==location.pathname+location.search)return false;if(code&&code!==r.togetherCode&&code!==r.shortCode&&code!==r.groupCode)return false;hydrateCustomQuestions({x:saved.custom});if(!r.questionIds||!r.questionIds.length||!r.questionIds.every(qById)||!Array.isArray(r.answers)||r.answers.some(function(a,i){return !Number.isInteger(a)||a<0||a>=qById(r.questionIds[i]).a.length}))return false;var profile=state.profile;state=Object.assign(r,{profile:profile});if(saved.screen==="question"){if(state.answers.length===state.questionIds.length)finishQuestions();else renderQuestion();return true}if(saved.screen==="share"&&state.groupCode&&state.groupResultKey){loadGroupResults(state.groupCode,state.groupResultKey).catch(function(){show("home")});return true}if(saved.screen==="waiting"&&state.togetherCode){loadTogether(state.togetherCode);return true}if(saved.screen==="result"){if(state.mode==="creator_result_detail")return false;if(state.groupCode&&state.groupResultKey)loadGroupResults(state.groupCode,state.groupResultKey);else if(state.creator)renderResult();else return false;return true}if(saved.screen==="share"&&state.creatorCode){document.getElementById("challenge-link").textContent=state.challengeUrl;document.getElementById("challenge-code-line").textContent="CODE: "+state.creatorCode;document.getElementById("challenge-code-line").classList.remove("hidden");show("share");refreshCurrentCreatorResponses();return true}return false}catch(_){return false}}
@@ -1462,9 +1497,11 @@ async function startTogether(){
     state={mode:"together_player",name:"",questionIds:qids,answers:[],creator:null,challengeUrl:url,pack:data.pack||"random",runId:newRunId(),togetherCode:code,togetherPlayerId:togetherPlayerId(code),audience:data.audience||audience,count:5,profile:profile};
     history.replaceState(null,"",togetherUrl(code));saveRun("name");track("together_created");
     var tline=document.getElementById("together-code-line");if(tline)tline.textContent="CODE: "+code;
-    await shareText("Start Same Brain with me 🧠 — we’ll answer the same 5 at the same time. Code: "+code,url);
+    var inviteNote="";
+    await shareText("Start Same Brain with me 🧠 — we’ll answer the same 5 at the same time. Code: "+code,url,message=>{inviteNote=message});
     document.getElementById("name-heading").textContent="What should we call you?";
-    document.getElementById("player-name").value=rememberedName();show("name")
+    document.getElementById("player-name").value=rememberedName();show("name");
+    document.getElementById("name-invite").textContent=inviteNote;
   }catch(_){alert("Couldn’t start a together game yet. Please try again.")}
 }
 async function loadTogether(code){
@@ -1629,6 +1666,7 @@ function renderResult(){
   state.rematchSelfName=state.name;state.rematchTarget=c.n;state.rematchMode=state.mode==="together_player"?"together":"async";var rematch=document.getElementById("rematch-btn");if(rematch){rematch.textContent="Rematch "+c.n+" ↻";rematch.classList.remove("hidden")}
   var resultText=bt[1]+" You matched on "+matches+" of "+c.q.length+" questions.";if(c.h&&Number.isFinite(Number(c.h.s))){var old=Number(c.h.s),pair=(c.h.b||c.n)+" + "+(c.h.a||"friend");resultText+=" Previous: "+pair+" scored "+old+"%. "+(score>old?"You beat it. 🏆":score===old?"You tied it.":"Can the next person beat both?")}if(c.d)resultText=c.d+" · "+resultText;document.getElementById("result-copy").textContent=resultText;
   document.getElementById("share-card").innerHTML='<div style="font-weight:800;opacity:.85">'+esc(c.n)+" + "+esc(state.name)+'</div><div class="big">'+score+'% SAME BRAIN</div><div class="pill">'+esc(c.d||bt[0])+'</div>';
+  document.getElementById("compare").classList.toggle("first-comparison",!state.completionRecorded);
   document.getElementById("compare").innerHTML=rows.map(function(r){
     return '<div class="compare-row '+(r.same?"match":"diff")+'"><div class="compare-q">'+(r.same?"✅ ":"⚡ ")+esc(r.q.q)+'</div><div class="answers"><span>'+esc(c.n)+": "+esc(r.a)+"</span><span>"+esc(state.name)+": "+esc(r.b)+"</span></div></div>";
   }).join("");
@@ -1693,14 +1731,46 @@ function renderCreatorResponseDetail(data,response){
 }
 async function loadCreatorResults(code,key,renderIntoShare){
   var resultUrl="/same-brain/challenge/"+encodeURIComponent(code)+"/results"+(key?("?key="+encodeURIComponent(key)):""),data=await apiJson(resultUrl,{method:"GET"}),list=document.getElementById("creator-responses-list");
+  if(renderIntoShare&&(state.creatorCode!==code||state.screen!=="share"))return data;
   if(renderIntoShare)updateCreatorSeen(code,data.responseCount||0);
   if(renderIntoShare&&list){
+    const count=data.responses.length,prior=Number(list.dataset.count);
+    const receipt=document.getElementById("response-status");
+    receipt.removeAttribute("data-error");
+    if(prior===count){
+      if(receipt.dataset.failed)receipt.textContent="Responses up to date.";
+      delete receipt.dataset.failed;
+      return data;
+    }
+    list.dataset.count=String(count);
+    const added=Number.isFinite(prior)?count-prior:0;
+    delete receipt.dataset.failed;
+    receipt.toggleAttribute("data-ready",added>0);
+    receipt.textContent=added>0?"✓ "+added+" new "+(added===1?"response":"responses"):"";
     if(!data.responses.length){list.innerHTML="No one has answered yet. We’ll show results here when friends play."}
     else{list.innerHTML="";var ranked=data.responses.slice().sort(function(a,b){return b.score-a.score});var heading=document.createElement("div");heading.className="premium-note";heading.innerHTML="<strong>Who knows "+esc(data.challenge.n)+" best?</strong> "+ranked.length+" response"+(ranked.length===1?"":"s");list.appendChild(heading);ranked.forEach(function(r,idx){var b=document.createElement("button");b.className="action-card";b.style.width="100%";b.style.marginTop="7px";b.innerHTML='<span class="response-rank"><span class="rank">'+(idx+1)+'</span><span><strong>'+esc(r.name)+" — "+r.score+'%</strong><small>'+(idx===0?"Best match so far · ":"")+'View full comparison →</small></span></span>';b.addEventListener("click",function(){renderCreatorResponseDetail(data,r)});list.appendChild(b)})}
   }
   return data
 }
-async function refreshCurrentCreatorResponses(){if(state.creatorCode){try{await loadCreatorResults(state.creatorCode,state.creatorKey||"",true)}catch(_){var list=document.getElementById("creator-responses-list");if(list)list.textContent="Could not refresh responses right now."}}}
+async function refreshCurrentCreatorResponses(){
+  if(!state.creatorCode)return;
+  const run=state;
+  const button=document.getElementById("refresh-responses");
+  if(button.disabled)return;
+  button.disabled=true;
+  try{await loadCreatorResults(run.creatorCode,run.creatorKey||"",true)}
+  catch(_){
+    if(run===state&&state.screen==="share"){
+      const receipt=document.getElementById("response-status");
+      receipt.removeAttribute("data-ready");
+      receipt.dataset.failed="1";
+      receipt.setAttribute("data-error","");
+      receipt.textContent="Couldn’t check for replies. Tap Refresh to retry.";
+      const list=document.getElementById("creator-responses-list");
+      if(!list.dataset.count)list.textContent="";
+    }
+  }finally{button.disabled=false}
+}
 async function accountCreatorChallenges(){
   try{var data=await apiJson("/same-brain/my-challenges",{method:"GET"});return Array.isArray(data.challenges)?data.challenges:[]}catch(_){return []}
 }
@@ -1710,7 +1780,7 @@ async function reshareCreatorChallenge(row){
   if(await shareText("I already answered "+label+" on Same Brain 🧠. See how well you match me.",url))track("challenge_shared",{runId:row.runId,pack:row.pack})
 }
 function openCreatorChallenge(row){
-  state={mode:"creator_results",name:"",questionIds:[],answers:[],profile:state.profile,audience:state.audience,runId:row.runId||newRunId()};state.creatorCode=row.code;state.creatorKey=row.key||"";state.challengeUrl=shareBase()+"?s="+row.code;document.getElementById("challenge-link").textContent=state.challengeUrl;document.getElementById("creator-responses").classList.remove("hidden");document.getElementById("group-results-btn").classList.add("hidden");document.getElementById("play-second-btn").classList.add("hidden");document.querySelector("#screen-share .kicker").textContent="Challenge results";document.querySelector("#screen-share .question").textContent="Your friends answered.";document.querySelector("#screen-share .sub").textContent="Open any response to see your full side-by-side Same Brain result.";show("share");loadCreatorResults(row.code,row.key||"",true).catch(function(){})
+  state={mode:"creator_results",name:"",questionIds:[],answers:[],profile:state.profile,audience:state.audience,runId:row.runId||newRunId()};state.creatorCode=row.code;state.creatorKey=row.key||"";state.challengeUrl=shareBase()+"?s="+row.code;document.getElementById("challenge-link").textContent=state.challengeUrl;document.getElementById("creator-responses").classList.remove("hidden");document.getElementById("group-results-btn").classList.add("hidden");document.getElementById("play-second-btn").classList.add("hidden");document.querySelector("#screen-share .kicker").textContent="Challenge results";document.querySelector("#screen-share .question").textContent="Your friends answered.";document.querySelector("#screen-share .sub").textContent="Open any response to see your full side-by-side Same Brain result.";show("share");refreshCurrentCreatorResponses()
 }
 function renderCreatorInbox(rows){
   var panel=document.getElementById("creator-inbox"),list=document.getElementById("creator-inbox-list");if(!panel||!list)return;panel.classList.remove("hidden");list.innerHTML="";
@@ -1726,11 +1796,13 @@ function renderCreatorInbox(rows){
   })
 }
 async function scanCreatorResults(){
+  const run=state;
   var localRows=creatorChallenges().slice(0,20),accountRows=await accountCreatorChallenges(),byCode={};
   localRows.forEach(function(r){if(r&&r.code)byCode[r.code]=Object.assign({},r)});
   accountRows.forEach(function(r){if(!r||!r.code)return;var prior=byCode[r.code]||{};byCode[r.code]=Object.assign({},r,{key:prior.key||"",seenCount:prior.seenCount||0});if(!prior.code)saveCreatorChallenge(r.code,"",{n:r.name||"You"})});
   var rows=Object.keys(byCode).map(function(code){return byCode[code]}).sort(function(a,b){return Number(b.createdAt||0)-Number(a.createdAt||0)}).slice(0,20),newCount=0;
-  for(var i=0;i<rows.length;i++){try{var data=await loadCreatorResults(rows[i].code,rows[i].key||"",false);rows[i].responseCount=data.responseCount||0;var best=(data.responses||[]).slice().sort(function(a,b){return b.score-a.score})[0];rows[i].bestName=best?best.name:"";rows[i].bestScore=best?best.score:0;rows[i].unseen=Math.max(0,(data.responseCount||0)-(rows[i].seenCount||0));newCount+=rows[i].unseen}catch(_){}}
+  for(var i=0;i<rows.length;i++){if(state!==run||state.screen!=="home")return;try{var data=await loadCreatorResults(rows[i].code,rows[i].key||"",false);rows[i].responseCount=data.responseCount||0;var best=(data.responses||[]).slice().sort(function(a,b){return b.score-a.score})[0];rows[i].bestName=best?best.name:"";rows[i].bestScore=best?best.score:0;rows[i].unseen=Math.max(0,(data.responseCount||0)-(rows[i].seenCount||0));newCount+=rows[i].unseen}catch(_){}}
+  if(state!==run||state.screen!=="home")return;
   var btn=document.getElementById("creator-results-home");if(btn){btn.classList.toggle("hidden",rows.length===0);btn.textContent=newCount?("🧠 "+newCount+" new challenge result"+(newCount===1?"":"s")):("🧠 Your challenges ("+rows.length+")");btn.onclick=function(){renderCreatorInbox(rows)}}
   return rows
 }
@@ -1742,7 +1814,7 @@ async function challengeNext(){
   var shared=await shareText("I matched "+prior.n+" "+state.score+"% on Same Brain 🧠. Can you beat that with me?",url);if(shared){track("challenge_shared");track("beat_chain_shared",{sourceCode:state.shortCode||prior._shortCode||""})}
 }
 function originalResultUrl(){var code=state.shortCode||(state.creator&&state.creator._shortCode)||(state.mode==="creator_result_detail"?state.creatorCode:"");return code?shareBase()+"?s="+encodeURIComponent(code):""}
-async function shareResult(){
+async function shareResult(report){
   var challengeUrl,text;
   if(state.groupData&&state.groupCode){
     challengeUrl=shareBase()+"?g="+encodeURIComponent(state.groupCode);
@@ -1755,13 +1827,64 @@ async function shareResult(){
   if(blob&&navigator.share&&window.File){
     try{
       var file=new File([blob],"same-brain-"+state.score+".png",{type:"image/png"});
-      if(!navigator.canShare||navigator.canShare({files:[file]})){await navigator.share({text:text,url:challengeUrl,files:[file]});return true}
-    }catch(e){if(e&&e.name==="AbortError")return false}
+      if(!navigator.canShare||navigator.canShare({files:[file]})){
+        report("Opening sharing options…");
+        await navigator.share({text:text,url:challengeUrl,files:[file]});
+        report("Share sheet closed.");
+        return true;
+      }
+    }catch(e){if(e&&e.name==="AbortError"){report("Sharing canceled.");return false}}
   }
-  return await shareText(text,challengeUrl);
+  return await shareText(text,challengeUrl,report);
 }
 function shareFacebook(url){var target="https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(url);window.open(target,"samebrain_facebook","noopener,noreferrer,width=640,height=720")}
-async function shareText(text,url){if(navigator.share){try{await navigator.share({text:text,url:url});return true}catch(e){if(e&&e.name==="AbortError")return false}}try{await navigator.clipboard.writeText((text?text+" ":"")+url);alert("Copied to clipboard!");return true}catch(e){return prompt("Copy this link:",url)!==null}}
+async function shareText(text,url,report,copyOnly){
+  const tell=report||(()=>{});
+  if(!url){tell("The link isn’t ready. Try again.","error");return false}
+  if(navigator.share&&!copyOnly){
+    tell("Opening sharing options…");
+    try{
+      await navigator.share({text:text,url:url});
+      tell("Share sheet closed.");
+      return true;
+    }catch(e){
+      if(e&&e.name==="AbortError"){tell("Sharing canceled.");return false}
+    }
+  }
+  tell("Copying link…");
+  try{
+    await navigator.clipboard.writeText((text?text+" ":"")+url);
+    if(report)tell("✓ Link copied. Paste it in a message.","ready");
+    else alert("Link copied.");
+    return true;
+  }catch(e){
+    const canceled=prompt("Copy this link:",url)===null;
+    tell(canceled?"Copy canceled.":"Copy the link manually or try again.");
+    return false;
+  }
+}
+async function sendInvite(target,operation,event){
+  const note=document.getElementById(target);
+  if(note.hasAttribute("aria-busy"))return;
+  const screen=state.screen,run=state;
+  const buttons=note.parentNode.querySelectorAll("#share-btn,#copy-btn,#result-share,#together-share-again");
+  const report=(message,kind)=>{
+    if(run!==state||screen!==state.screen)return;
+    note.toggleAttribute("data-ready",kind==="ready");
+    note.toggleAttribute("data-error",kind==="error");
+    note.textContent=message;
+  };
+  note.setAttribute("aria-busy","true");
+  buttons.forEach(b=>b.setAttribute("aria-disabled","true"));
+  report("Preparing to share…");
+  try{
+    if(await operation(report)&&event&&run===state)track(event);
+  }catch(e){report("Couldn’t prepare the link. Try again.","error")}
+  finally{
+    note.removeAttribute("aria-busy");
+    buttons.forEach(b=>b.removeAttribute("aria-disabled"));
+  }
+}
 var customFields=document.getElementById("custom-fields");if(customFields)for(var ci=0;ci<5;ci++){var row=document.createElement("div");row.className="challenge-box";row.innerHTML='<label style="margin-top:0">Question '+(ci+1)+'</label><input class="name-input custom-q" maxlength="140" placeholder="Coffee or tea?"><div style="height:8px"></div><input class="name-input custom-a" maxlength="60" placeholder="Option A"><div style="height:8px"></div><input class="name-input custom-b" maxlength="60" placeholder="Option B">';customFields.appendChild(row)}
 if(document.getElementById("custom-toggle"))document.getElementById("custom-toggle").addEventListener("click",function(){if(!(state.profile&&state.profile.plus)){alert("Creating custom challenges is included with Plus.");return}document.getElementById("custom-builder").classList.toggle("hidden")});
 if(document.getElementById("custom-start"))document.getElementById("custom-start").addEventListener("click",function(){if(!(state.profile&&state.profile.plus)){alert("Creating custom challenges is included with Plus.");return}var qs=Array.from(document.querySelectorAll(".custom-q")),as=Array.from(document.querySelectorAll(".custom-a")),bs=Array.from(document.querySelectorAll(".custom-b")),defs=[];for(var i=0;i<5;i++){var q=qs[i].value.trim(),a=as[i].value.trim(),b=bs[i].value.trim();if(!q||!a||!b){alert("Fill in all five questions and both choices.");return}defs.push({id:"custom_"+Date.now()+"_"+i,q:q,a:[["✨",a],["✨",b]],tags:["custom"]})}defs.forEach(function(q){QUESTIONS.push(q)});track("custom_created");state.count=5;var profile=state.profile;state={mode:"creator",name:"",questionIds:defs.map(function(q){return q.id}),answers:[],creator:null,challengeUrl:"",pack:"custom",score:0,brainType:"",groupCode:"",groupData:null,groupResultKey:"",runId:newRunId(),audience:state.audience||rememberedAudience(),count:5,profile:profile};track("start");document.getElementById("name-heading").textContent="What should we call you?";document.getElementById("player-name").value=rememberedName();show("name")});
@@ -1790,7 +1913,9 @@ document.getElementById("join-code").addEventListener("input",function(){this.va
 document.getElementById("join-code").addEventListener("keydown",function(e){if(e.key==="Enter")joinByCode()});
 document.getElementById("rematch-btn").addEventListener("click",startRematch);
 document.getElementById("together-btn").addEventListener("click",startTogether);
-document.getElementById("together-share-again").addEventListener("click",function(){if(state.togetherCode)shareText("Start Same Brain with me 🧠",togetherUrl(state.togetherCode))});
+document.getElementById("together-share-again").addEventListener("click",function(){
+  if(state.togetherCode)sendInvite("waiting-invite",report=>shareText("Start Same Brain with me 🧠",togetherUrl(state.togetherCode),report));
+});
 document.querySelectorAll(".audience-btn").forEach(function(btn){btn.addEventListener("click",function(){state.audience=btn.dataset.audience||"everyone";try{localStorage.setItem("same_brain_audience",state.audience)}catch(_){}renderAudience();renderProfile()})});
 document.querySelectorAll("[data-pack]").forEach(function(btn){btn.addEventListener("click",function(){state.count=5;startCreator(btn.dataset.pack)})});
 var narrationGeneration=0;
@@ -1840,15 +1965,33 @@ document.getElementById("question-feedback-open").addEventListener("click",funct
 document.getElementById("question-feedback-good").addEventListener("click",function(){var body=document.getElementById("question-feedback-body");if(body)body.classList.add("hidden")});
 document.getElementById("plus-nudge-link").addEventListener("click",function(){track("plus_upgrade_clicked")});document.getElementById("question-back").addEventListener("click",function(){if(!state.answers.length)return;state.answers.pop();saveRun("question");renderQuestion()});
 document.getElementById("player-name").addEventListener("keydown",function(e){if(e.key==="Enter")nameNext()});
-document.getElementById("share-btn").addEventListener("click",async function(){var shared=await shareText(state.rematchTarget?("Rematch time, "+state.rematchTarget+" 🧠 Fresh 5 — can we beat our last score?"):("Think you know me? Take my Same Brain challenge 🧠"),state.challengeUrl);if(shared)track("challenge_shared")});
-document.getElementById("facebook-share").addEventListener("click",function(){if(state.challengeUrl)shareFacebook(state.challengeUrl)});document.getElementById("copy-btn").addEventListener("click",async function(){try{await navigator.clipboard.writeText(state.challengeUrl);track("challenge_shared");alert("Link copied!")}catch(_){prompt("Copy this link:",state.challengeUrl)}});document.getElementById("refresh-responses").addEventListener("click",refreshCurrentCreatorResponses);document.getElementById("creator-inbox-close").addEventListener("click",function(){document.getElementById("creator-inbox").classList.add("hidden")});setInterval(function(){var shareScreen=document.getElementById("screen-share");if(shareScreen&&!shareScreen.classList.contains("hidden")&&state.creatorCode)refreshCurrentCreatorResponses()},12000);
+document.getElementById("share-btn").addEventListener("click",function(){
+  const text=state.rematchTarget?("Rematch time, "+state.rematchTarget+" 🧠 Fresh 5 — can we beat our last score?"):"Think you know me? Take my Same Brain challenge 🧠";
+  sendInvite("challenge-invite",report=>shareText(text,state.challengeUrl,report),"challenge_shared");
+});
+document.getElementById("facebook-share").addEventListener("click",function(){if(state.challengeUrl)shareFacebook(state.challengeUrl)});
+document.getElementById("copy-btn").addEventListener("click",function(){
+  sendInvite("challenge-invite",report=>shareText("",state.challengeUrl,report,true),"challenge_shared");
+});
+document.getElementById("refresh-responses").addEventListener("click",refreshCurrentCreatorResponses);
+document.getElementById("creator-inbox-close").addEventListener("click",function(){document.getElementById("creator-inbox").classList.add("hidden")});
 document.getElementById("play-second-btn").addEventListener("click",function(){var payload=null;if(state.lastCreatedPayload)payload=state.lastCreatedPayload;else payload=decode((state.challengeUrl.split("?c=")[1]||""));if(payload)startResponder(payload)});document.getElementById("group-results-btn").addEventListener("click",function(){if(state.groupCode&&state.groupResultKey)loadGroupResults(state.groupCode,state.groupResultKey).catch(function(){alert("Could not load group results yet.")})});
 document.getElementById("accept-btn").addEventListener("click",function(){track("challenge_accepted");if(state.mode==="group_invite")state.mode="group_responder";document.getElementById("name-heading").textContent="And what should we call you?";document.getElementById("player-name").value=rememberedName();show("name");setTimeout(function(){document.getElementById("player-name").focus()},120)});
 document.getElementById("home-replay-daily").addEventListener("click",function(){state.count=5;startCreator("daily")});document.getElementById("new-round").addEventListener("click",function(){state.count=5;startCreator("random")});
-document.getElementById("replay-daily").addEventListener("click",function(){var prior=state.creator;if(!prior||!prior.d)return;history.replaceState(null,"",location.pathname);var profile=state.profile;state={mode:"creator",name:"",questionIds:prior.q.slice(),answers:[],creator:null,challengeUrl:"",pack:"daily",score:0,brainType:"",groupCode:"",groupData:null,groupResultKey:"",audience:prior.u||state.audience||rememberedAudience(),count:prior.q.length,profile:profile,replayDailyLabel:prior.d,replayDailyKey:prior.dk||""};document.getElementById("name-heading").textContent="What should we call you?";document.getElementById("player-name").value="";show("name")});document.getElementById("result-next").addEventListener("click",challengeNext);document.getElementById("result-share").addEventListener("click",async function(){var card=document.getElementById("share-card");if(card)card.classList.remove("hidden");if(await shareResult())track("result_shared")});document.getElementById("result-facebook").addEventListener("click",async function(){var url;if(state.groupData&&state.groupCode)url=shareBase()+"?g="+encodeURIComponent(state.groupCode);else if(state.creator)url=originalResultUrl()||await makeShortChallengeUrl(state.creator,false);else url=shareBase();track("result_shared");shareFacebook(url)});
-if(navigator.share){var fb1=document.getElementById("facebook-share"),fb2=document.getElementById("result-facebook");if(fb1)fb1.classList.add("hidden");if(fb2)fb2.classList.add("hidden")}if(isPublic()){var adv=document.querySelector(".advanced-play"),shop=document.querySelector(".shop");if(shop)shop.remove();var labs=document.querySelector(".labs");if(labs)labs.remove();var back=document.querySelector('.topbar a[href="/labs/games"]');if(back)back.remove()}loadProfile();renderAudience();flushPendingResponses();window.addEventListener("online",flushPendingResponses);window.addEventListener("pagehide",function(){if(state&&state.currentQuestionId&&state.answers.length<state.questionIds.length)track("question_abandoned",{questionId:state.currentQuestionId,elapsedMs:Date.now()-(state.questionStartedAt||Date.now())})});scanCreatorResults();state.runId=state.runId||newRunId();track("home_view");try{var seen=localStorage.getItem("same_brain_seen");if(seen)track("return_visit");else localStorage.setItem("same_brain_seen","1")}catch(_){}var params=new URLSearchParams(location.search),togetherCode=(params.get("t")||"").toUpperCase(),groupCode=params.get("g"),shortCode=(params.get("s")||"").toUpperCase(),param=params.get("c"),challenge=param&&decode(param);setInterval(async function(){if(state.screen!=="result"||state.mode!=="together_player"||!state.togetherCode)return;var watching=state;try{var data=await apiJson("/same-brain/together/"+encodeURIComponent(state.togetherCode)+"/result?playerId="+encodeURIComponent(state.togetherPlayerId),{method:"GET"});if(state===watching&&data.rematchCode)document.getElementById("rematch-btn").textContent="Your friend started a rematch — join ↻"}catch(_){}},5000);
-setInterval(function(){if(state.screen==="result"&&state.groupCode&&state.groupResultKey)loadGroupResults(state.groupCode,state.groupResultKey).catch(function(){})},5000);
-window.addEventListener("pagehide",function(){saveRun();stopNarration()});
+document.getElementById("replay-daily").addEventListener("click",function(){var prior=state.creator;if(!prior||!prior.d)return;history.replaceState(null,"",location.pathname);var profile=state.profile;state={mode:"creator",name:"",questionIds:prior.q.slice(),answers:[],creator:null,challengeUrl:"",pack:"daily",score:0,brainType:"",groupCode:"",groupData:null,groupResultKey:"",audience:prior.u||state.audience||rememberedAudience(),count:prior.q.length,profile:profile,replayDailyLabel:prior.d,replayDailyKey:prior.dk||""};document.getElementById("name-heading").textContent="What should we call you?";document.getElementById("player-name").value="";show("name")});document.getElementById("result-next").addEventListener("click",challengeNext);document.getElementById("result-share").addEventListener("click",async function(){var card=document.getElementById("share-card");if(card)card.classList.remove("hidden");await sendInvite("result-invite",shareResult,"result_shared")});document.getElementById("result-facebook").addEventListener("click",async function(){var url;if(state.groupData&&state.groupCode)url=shareBase()+"?g="+encodeURIComponent(state.groupCode);else if(state.creator)url=originalResultUrl()||await makeShortChallengeUrl(state.creator,false);else url=shareBase();track("result_shared");shareFacebook(url)});
+if(navigator.share){var fb1=document.getElementById("facebook-share"),fb2=document.getElementById("result-facebook");if(fb1)fb1.classList.add("hidden");if(fb2)fb2.classList.add("hidden")}if(isPublic()){var adv=document.querySelector(".advanced-play"),shop=document.querySelector(".shop");if(shop)shop.remove();var labs=document.querySelector(".labs");if(labs)labs.remove();var back=document.querySelector('.topbar a[href="/labs/games"]');if(back)back.remove()}loadProfile();renderAudience();flushPendingResponses();window.addEventListener("online",flushPendingResponses);window.addEventListener("pagehide",function(){if(state&&state.currentQuestionId&&state.answers.length<state.questionIds.length)track("question_abandoned",{questionId:state.currentQuestionId,elapsedMs:Date.now()-(state.questionStartedAt||Date.now())})});state.runId=state.runId||newRunId();track("home_view");try{var seen=localStorage.getItem("same_brain_seen");if(seen)track("return_visit");else localStorage.setItem("same_brain_seen","1")}catch(_){}var params=new URLSearchParams(location.search),togetherCode=(params.get("t")||"").toUpperCase(),groupCode=params.get("g"),shortCode=(params.get("s")||"").toUpperCase(),param=params.get("c"),challenge=param&&decode(param);setInterval(async function(){if(state.screen!=="result"||state.mode!=="together_player"||!state.togetherCode)return;var watching=state;try{var data=await apiJson("/same-brain/together/"+encodeURIComponent(state.togetherCode)+"/result?playerId="+encodeURIComponent(state.togetherPlayerId),{method:"GET"});if(state===watching&&data.rematchCode)document.getElementById("rematch-btn").textContent="Your friend started a rematch — join ↻"}catch(_){}},5000);
+// Don't refresh an old room when leaving a page or restoring it from history.
+let pageActive=true;
+function pollCreatorResponses(){
+  if(pageActive&&!document.hidden&&state.screen==="share"&&state.creatorCode)refreshCurrentCreatorResponses()
+}
+function pollGroupResults(){
+  if(pageActive&&!document.hidden&&state.screen==="result"&&state.groupCode&&state.groupResultKey)loadGroupResults(state.groupCode,state.groupResultKey).catch(function(){})
+}
+setInterval(pollCreatorResponses,12000);
+setInterval(pollGroupResults,5000);
+window.addEventListener("pagehide",function(){pageActive=false;saveRun();stopNarration()});
+window.addEventListener("pageshow",function(){pageActive=true});
 async function boot(){if(restoreRun())return;if(shortCode){try{var data=await apiJson("/same-brain/challenge/"+encodeURIComponent(shortCode),{method:"GET"});challenge=data.challenge;challenge._shortCode=shortCode}catch(e){show("home");var bad=document.querySelector("#screen-home .sub");if(bad)bad.textContent=e.code==="expired"?"That challenge expired after 30 days. Play today’s Brain and send a fresh one.":"That challenge link is invalid or unavailable. You can still play today’s five and send a fresh challenge.";return}}hydrateCustomQuestions(challenge);if(togetherCode){loadTogether(togetherCode).catch(function(){show("home")})}else if(groupCode){loadGroup(groupCode.toUpperCase()).catch(function(){show("home")})}else if(validChallenge(challenge)){challenge.n=cleanName(challenge.n);challenge.a=challenge.a.map(Number);startResponder(challenge)}else{show("home");if(isPublic()&&(param||shortCode)){var sub=document.querySelector("#screen-home .sub");if(sub)sub.textContent="That challenge link is invalid or incomplete. You can still play today’s five and send a fresh challenge."}}}boot()
 ;/* Couch Brain: 2–4 players share one phone and answer the SAME question, one
    at a time behind a "look away" screen, then reveal who matched. Fully local:

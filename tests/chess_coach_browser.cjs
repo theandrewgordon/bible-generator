@@ -125,8 +125,15 @@ function startFixture(server) {
     await page.evaluate(() => window.movePiece('e2', 'e4'));
     await page.getByRole('button', {name: 'Read move'}).click();
     await page.waitForFunction(() => document.querySelector('#proposal').textContent.includes('e2 to e4'));
+    assert.equal(await page.locator('.square.suggested').count(), 2);
+    assert.equal(await page.locator('.square.marked').count(), 0);
+    assert.match(await page.locator('[data-square="e2"]').getAttribute('aria-label'), /White.*proposed start/);
+    assert.match(await page.locator('[data-square="e4"]').getAttribute('aria-label'), /^e4, proposed destination/);
+    assert.equal(await page.locator('#history .history-move').count(), 0);
     await page.getByRole('button', {name: 'Confirm', exact: true}).click();
     await waitStatus('then check placement');
+    assert.equal(await page.locator('.square.suggested').count(), 0);
+    assert.match(await page.locator('[data-square="e4"]').getAttribute('aria-label'), /White/);
     const [from, to] = (await page.locator('#status').innerText()).match(/[a-h][1-8]/g);
     assert.match(await page.locator('[data-square="' + to + '"]').getAttribute('aria-label'), /Black/);
     await page.getByRole('button', {name: 'Check placement'}).click();

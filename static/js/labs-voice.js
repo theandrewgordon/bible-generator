@@ -1,7 +1,22 @@
 /* OpenAI narration only. Durable shared clips plus bounded on-device Cache Storage. */
 const CACHE='faithsparks-learning-voice-v1', pending=new Map(), memory=new Map();
 let session=null, audio=null, generation=0;
-export function stopVoice(){generation++;if(audio){audio.pause();URL.revokeObjectURL(audio.src);audio.onended=null;audio.onerror=null;audio=null}}
+let releaseControl=null;
+export function stopVoice(){
+ generation++;
+ if(audio){
+  audio.onended=audio.onerror=null;
+  audio.pause();
+  URL.revokeObjectURL(audio.src);
+  audio=null;
+ }
+ const reset=releaseControl;
+ releaseControl=null;
+ reset?.();
+}
+export function voiceLabel(phase, initial){
+ return ({preparing:'Cancel',playing:'Stop',replay:'Replay',failed:'Try again'})[phase] || initial;
+}
 async function credentials(){
  if(!session)session=fetch('/labs/voice/session',{credentials:'same-origin',cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('Voice is unavailable.');return r.json()}).catch(e=>{session=null;throw e});
  return session;
@@ -35,20 +50,58 @@ async function clip(text,game){
   return {blob,saved:response.headers.get('X-TTS-Cache')==='HIT'};
  })();pending.set(key,job);try{return await job}finally{pending.delete(key)}
 }
-export async function readVoice(text,game,onStatus=()=>{},done=()=>{},failed=()=>{}){
- stopVoice();const token=generation;onStatus('Preparing OpenAI voice…');
+// The active control owns the playback state. A canceled clip may still be
+// cached, but its late response cannot start audio or update another prompt.
+export async function readVoice(text,game,onStatus=()=>{},done=()=>{},failed=()=>{},onPhase=()=>{}){
+ stopVoice();
+ const token=generation;
+ releaseControl=()=>{onStatus('');onPhase('idle')};
+ onPhase('preparing');
+ onStatus('Preparing OpenAI voice…');
  let url=null,player=null;
+ function finish(ok,message){
+  if(token!==generation || (player && audio!==player))return;
+  if(player)player.onended=player.onerror=null;
+  if(url)URL.revokeObjectURL(url);
+  audio=null;
+  releaseControl=null;
+  onStatus(message);
+  onPhase(ok?'replay':'failed');
+  if(ok)done();else failed();
+ }
  try{
-  const result=await clip(text,game);if(token!==generation)return;
-  url=URL.createObjectURL(result.blob);player=audio=new Audio(url);
-  audio.onended=()=>{URL.revokeObjectURL(url);if(token===generation){audio=null;onStatus('OpenAI voice · saved for replay');done()}};
-  audio.onerror=()=>{URL.revokeObjectURL(url);if(token===generation){audio=null;onStatus('Audio could not play. Tap to retry.');failed()}};
-  await player.play();if(token!==generation||audio!==player)return;onStatus(result.saved?'OpenAI voice · playing saved audio':'OpenAI voice · saved for replay');
- }catch(e){if(url)URL.revokeObjectURL(url);if(token===generation&&(!player||player===audio)){audio=null;failed();onStatus(e.name==='AbortError'?'Voice took too long. Tap to try again.':e.message)}}
+  const result=await clip(text,game);
+  if(token!==generation)return;
+  url=URL.createObjectURL(result.blob);
+  player=audio=new Audio(url);
+  player.onended=()=>finish(true,'OpenAI voice · saved for replay');
+  player.onerror=()=>finish(false,'Audio could not play. Tap to retry.');
+  await player.play();
+  if(token!==generation||audio!==player)return;
+  onPhase('playing');
+  onStatus(result.saved?'OpenAI voice · playing saved audio':'OpenAI voice · playing');
+ }catch(e){
+  finish(false,e.name==='AbortError'?'Voice took too long. Tap to try again.':e.message);
+ }
 }
 export function attachVoice(button,game,text){
  if(!button)return;
- const status=document.createElement('span');status.className='labs-voice-status';status.setAttribute('role','status');button.after(status);
- button.addEventListener('click',()=>readVoice(typeof text==='function'?text():text,game,value=>status.textContent=value));
+ const status=document.createElement('span');
+ status.className='labs-voice-status';
+ status.setAttribute('role','status');
+ button.after(status);
+ const initial=button.textContent, label=button.getAttribute('aria-label');
+ let phase='idle';
+ function update(next){
+  phase=next;
+  button.dataset.voice=phase;
+  button.textContent=voiceLabel(phase,initial);
+  if(label)button.setAttribute('aria-label',voiceLabel(phase,label));
+ }
+ button.addEventListener('click',()=>{
+  if(phase==='playing'||phase==='preparing'){stopVoice();return}
+  readVoice(typeof text==='function'?text():text,game,value=>status.textContent=value,undefined,undefined,update);
+ });
+ return ()=>{if(phase==='playing'||phase==='preparing')stopVoice();update('idle');status.textContent=''};
 }
 window.addEventListener('pagehide',stopVoice);

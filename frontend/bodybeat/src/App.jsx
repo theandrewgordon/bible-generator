@@ -630,9 +630,11 @@ export default function App() {
       )}
 
       {screen === "countdown" && countdownNumber !== null && (
-        <div className="countdown-overlay">
+        <div className={`countdown-overlay${finding ? " returning" : ""}`}>
           <Countdown key={countdownNumber} step={countdownNumber} />
-          <div className="countdown-sub">{finding?"Back in the game!":mix?.remix.flight?mix.remix.name:mix?"Copy the coach!":"GET READY TO DANCE!"}</div>
+          <div className="countdown-sub" role="status">{finding
+            ? effectivePlayersCount===2 ? "✓ Both players in view" : "✓ Back in view"
+            : mix?.remix.flight?mix.remix.name:mix?"Copy the coach!":"GET READY TO DANCE!"}</div>
         </div>
       )}
 

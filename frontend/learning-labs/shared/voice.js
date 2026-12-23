@@ -1,1 +1,1 @@
-export {readVoice,stopVoice,attachVoice} from '../../../static/js/labs-voice.js';
+export {readVoice,stopVoice,attachVoice,voiceLabel} from '../../../static/js/labs-voice.js';

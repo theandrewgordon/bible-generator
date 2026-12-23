@@ -1027,30 +1027,11 @@ export function useVolcanoEngine({
     if(!gameRef.current.isPlaying && opts.remix?.flight && opts.remix.index!==patrolIndex && opts.adventureVoice && !opts.remix.marathon)
       playCoachCue(stage(opts.remix,0).world.intro);
 
-    for (const step of [3, 2, 1]) {
-      if (!lifecycleRef.current.isTokenValid(token)) {
-        setCountdownNumber(null);
-        return false;
-      }
+    const finished = await lifecycleRef.current.countIn(token, step => {
       setCountdownNumber(step);
-      soundRef.current.playCountdownTick(false);
-      await new Promise((r) => setTimeout(r, 700));
-    }
-
-    if (!lifecycleRef.current.isTokenValid(token)) {
-      setCountdownNumber(null);
-      return false;
-    }
-
-    setCountdownNumber("GO!");
-    soundRef.current.playCountdownTick(true);
-    await new Promise((r) => setTimeout(r, 400));
-
-    if (!lifecycleRef.current.isTokenValid(token)) {
-      setCountdownNumber(null);
-      return false;
-    }
-
+      soundRef.current.playCountdownTick(step === "GO!");
+    });
+    if (!finished || !lifecycleRef.current.isTokenValid(token)) return false;
     setCountdownNumber(null);
     onComplete();
     return true;

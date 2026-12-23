@@ -699,3 +699,9 @@ main > header.journal-banner .math-banner-message span {
   #setup #start .button-compass { width: 17px; height: 17px; flex-basis: 17px; }
   #setup button, #game .actions button, #report button { font-size: .9rem !important; }
 }
+
+#mathVoice, #mathHintVoice, #mathAnswerVoice {min-inline-size:min(12em,100%)}
+@media(prefers-reduced-motion:no-preference){
+  .score strong.math-earned { display:inline-block; animation:math-earned .2s ease-out; }
+  @keyframes math-earned {50% {transform:scale(1.14)}}
+}

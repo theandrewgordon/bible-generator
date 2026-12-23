@@ -1,4 +1,4 @@
-import {attachVoice,stopVoice} from '/static/js/labs-voice.js?v=coral2';
+import {attachVoice,stopVoice} from '/static/js/labs-voice.js?v=coral3';
 import {mountPlayers, selectedPlayers} from "../js/labs-players.js";
 (()=>{
 "use strict";
@@ -33,13 +33,27 @@ let selectedPlayersForRound=selectedPlayers("grammar",4),players=selectedPlayers
 const total=()=>mode==="diagram"?qbank.length:mode==="words"?wordbank.length:1;
 function activeQuestion(){return mode==="diagram"?qbank[index]:wordbank[index]}
 function scoreText(){return players.map((player,i)=>player.name+": "+(scores[i]||0)).join(" · ");}
-function score(){ $("score").textContent=scoreText();$("turn").textContent=mode==="home"?"":players[turn].name+" playing";}
+function score(earnedBy=-1){
+ const row=$("score");
+ row.replaceChildren();
+ players.forEach((player,i)=>{
+  if(i)row.append(" · ");
+  const name=document.createElement("span");
+  name.textContent=player.name+": ";
+  const value=document.createElement("span");
+  value.textContent=String(scores[i]||0);
+  if(i===earnedBy)value.className="grove-earned";
+  name.append(value);
+  row.append(name);
+ });
+ $("turn").textContent=mode==="home"?"":players[turn].name+" playing";
+}
 function goHome(){stopVoice();mode="home";$("menu").hidden=false;$("play").hidden=true;$("location").textContent="Welcome to the Grove";score();}
 function start(next){players=selectedPlayersForRound;mode=next;index=0;turn=0;scores=players.map(()=>0);setup();}
 function showFeedback(good,message){$("feedback").className="feedback "+(good?"correct":"incorrect");$("feedback").textContent=message;}
 function clearFeedback(){$("feedback").className="feedback";$("feedback").textContent="";}
 function setup(){
- stopVoice();
+ resetVoice();
  selected=null;placements={};checked=false;$("menu").hidden=true;$("play").hidden=false;
  $("location").textContent=mode==="diagram"?"Diagram Builder":mode==="words"?"Word Garden":"Sentence Workshop";
  $("next").hidden=true;$("check").hidden=false;$("hint").hidden=false;clearFeedback();
@@ -134,15 +148,16 @@ function renderWorkshop(){
  ["make-subject","make-verb","make-object"].forEach(id=>$(id).addEventListener("change",drawWorkshop));drawWorkshop();
 }
 function drawWorkshop(){
+ resetVoice();
  const a=$("make-subject").value,b=$("make-verb").value,c=$("make-object").value;
  $("sentence").textContent=a+" "+b+" "+c+".";
  $("diagram").innerHTML='<svg viewBox="0 0 900 270" role="img" aria-label="Sentence diagram: subject, verb, direct object">'+svgLine(40,135,860,135)+svgLine(330,45,330,210)+svgLine(630,45,630,135)+'<text x="180" y="122" font-size="30" text-anchor="middle">'+escape(a)+'</text><text x="470" y="122" font-size="30" text-anchor="middle">'+escape(b)+'</text><text x="737" y="122" font-size="30" text-anchor="middle">'+escape(c)+'</text></svg>';
 }
 function complete(ok,why){
  checked=true;$("check").hidden=true;$("hint").hidden=true;$("next").hidden=false;
- if(ok){scores[turn]+=10;score();}
- showFeedback(ok,(ok?"✓ Well done! ":"Not quite. ")+why);
- $("next").textContent=index+1>=total()?"Finish & return to Grove":"Next challenge →";
+ if(ok){scores[turn]+=10;score(turn);}
+ showFeedback(ok,(ok?"✓ Well done! +10 points. ":"Not quite. ")+why);
+ $("next").textContent=index+1>=total()?"Finish & return to Grove":players.length>1?"Next turn · "+players[(turn+1)%players.length].name+" →":"Next challenge →";
 }
 $("check").onclick=()=>{
  if(checked)return;
@@ -163,7 +178,7 @@ $("next").onclick=()=>{index++;turn=(turn+1)%players.length;if(index>=total()){g
 document.querySelectorAll("[data-mode]").forEach(btn=>btn.addEventListener("click",()=>start(btn.dataset.mode)));
 $("home").onclick=goHome;$("reset").onclick=()=>{scores=players.map(()=>0);turn=0;score();};
 mountPlayers($("grammar-players"),{game:"grammar",limit:4,onChange:selected=>{selectedPlayersForRound=selected;}});
-attachVoice($("read"),"grammar",()=>$("sentence").textContent);
+const resetVoice=attachVoice($("read"),"grammar",()=>$("sentence").textContent);
 
 // The illustrated menu buttons remain genuine accessible controls.
 document.querySelectorAll("[data-chapter]").forEach(button=>button.addEventListener("click",()=>{

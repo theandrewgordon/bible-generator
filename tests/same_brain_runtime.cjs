@@ -11,6 +11,29 @@ function harness(){
 }
 const {c,storage}=harness();
 const plain=x=>JSON.parse(JSON.stringify(x));
+// Exercise both automatic timers across a new screen and a back/forward
+// cache round trip. No network or actual timers are needed.
+{
+ const handlers={},timers={},calls=[];
+ const state={screen:'share',creatorCode:'creator',groupCode:'room',groupResultKey:'result'};
+ const document={hidden:false};
+ vm.runInNewContext(html.slice(html.indexOf('let pageActive=true;'),html.indexOf('async function boot()')),{
+   state,document,
+   window:{addEventListener:(event,handler)=>{handlers[event]=handler}},
+   setInterval:(callback,ms)=>{timers[ms]=callback},
+   saveRun(){},stopNarration(){},
+   refreshCurrentCreatorResponses(){calls.push('creator')},
+   async loadGroupResults(code){calls.push(code)}
+ });
+ const poll=()=>{timers[12000]();timers[5000]()};
+ poll();
+ document.hidden=true;poll();
+ document.hidden=false;state.screen='question';poll();
+ handlers.pagehide();state.screen='result';poll();
+ assert.deepEqual(calls,['creator']);
+ handlers.pageshow();poll();
+ assert.deepEqual(calls,['creator','room']);
+}
 assert.ok(c.QUESTIONS.length>=1515);
 assert.equal(new Set(c.QUESTIONS.map(q=>q.id)).size,c.QUESTIONS.length);
 assert.equal(new Set(c.QUESTIONS.map(q=>q.q.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''))).size,c.QUESTIONS.length);

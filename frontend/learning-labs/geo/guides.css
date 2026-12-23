@@ -163,12 +163,12 @@
 .geo-celebration-message>span{font:800 clamp(24px,4vw,40px)/1.1 Alegreya,Georgia,serif;color:#285d49}
 .geo-celebration-stars{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
 .geo-celebration-stars span{position:absolute;left:calc(5% + var(--star-i)*11%);top:calc(12% + mod(var(--star-i),3)*25%);color:#c58e2c;font-size:22px;opacity:.55;animation:geo-star-spark .75s ease-out both;animation-delay:calc(var(--star-i)*55ms)}
-.geo-score-celebrate{animation:geo-score-pop .55s ease-out}
+.geo-score-celebrate strong,.geo-play-solo strong.geo-score-celebrate{display:inline-block;animation:geo-score-pop .2s ease-out}
 .geo-celebration-message>span{animation:geo-score-pop .55s ease-out}
 @keyframes geo-score-pop{0%{transform:scale(.92)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
 @keyframes geo-star-spark{0%{opacity:0;transform:translateY(15px) scale(.35)}65%{opacity:.9;transform:translateY(-5px) scale(1.15)}100%{opacity:.55;transform:translateY(0) scale(1)}}
 @media(max-width:760px){.geo-team-setup-grid{grid-template-columns:minmax(0,1fr)}.geo-team-avatar-option img{max-width:68px}.atlas .geo-team-score .geo-guide-token img{width:42px;height:42px}.geo-score-identity{gap:5px}.atlas .geo-team-score{padding:8px;gap:6px}.atlas .geo-team-score .geo-score-name{font-size:19px}.geo-point-celebration .geo-guide-token img{width:58px;height:58px}}
-@media(prefers-reduced-motion:reduce){.geo-score-celebrate,.geo-celebration-stars span,.geo-celebration-message>span{animation:none}}
+@media(prefers-reduced-motion:reduce){.geo-score-celebrate strong,.geo-play-solo strong.geo-score-celebrate,.geo-celebration-stars span,.geo-celebration-message>span{animation:none}}
 
 /* Gameplay only: one slim brand bar, one scoreboard, one discovery rail.
    Keep the full illustrated masthead for setup and the Expedition Map. */
@@ -233,3 +233,5 @@
  .atlas.on-expedition .mystery-board{padding:11px 10px!important}
  .atlas.on-expedition .mystery-board .case-meta{font-size:11px}
 }
+
+.labs-read-aloud button.labs-voice-button{min-inline-size:min(12em,100%)}

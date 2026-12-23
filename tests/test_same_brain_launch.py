@@ -15,6 +15,7 @@ class Snapshot:
 
 class Ref:
     def __init__(self, store, key): self.store, self.key = store, key
+    def collection(self, name): return Collection(self.store, (self.key, name))
     def get(self, **kwargs): return Snapshot(self)
     def set(self, value, merge=False):
         def combine(target, source):
@@ -62,6 +63,18 @@ def player(app):
     return c, {'X-CSRF-Token': token}
 
 QIDS = ['food', 'power', 'trip', 'animal', 'weather']
+
+def test_daily_reply_counts_once_after_a_retry(game):
+    app, store = game
+    client, headers = player(app)
+    today = datetime.now(timezone.utc).date().isoformat()
+    reply = dict(date=today, responseId='daily-attempt', questionIds=QIDS, answers=[0,1,2,3,0])
+    for duplicate in (False, True):
+        response = client.post('/same-brain/daily', json=reply, headers=headers)
+        assert response.get_json() == {'ok': True, 'duplicate': duplicate}
+    result = store.rows[(public.SAME_BRAIN_DAILY_COLLECTION, today)]
+    assert result['players'] == 1
+    assert result['questions']['food'] == [1,0,0,0]
 
 def test_together_private_sync_retries_expiry_and_third_player(game):
     app, store = game

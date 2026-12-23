@@ -785,6 +785,13 @@ html, body, #root, #game-container {
   height: auto;
   filter: drop-shadow(0 6px 9px #10082e80);
 }
+.countdown-overlay.returning {
+  justify-content: flex-start;
+  padding-top: max(8px, env(safe-area-inset-top));
+  background: linear-gradient(#100932a8, transparent 54%);
+}
+.returning .countdown-num { width: min(65vw, 49dvh, 290px); }
+.returning .countdown-sub { margin-top: -2dvh; color: #8affd0; }
 .countdown-sub {
   max-width: 92vw;
   text-align: center;

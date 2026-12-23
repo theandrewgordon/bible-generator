@@ -24,7 +24,14 @@ function latinFixture(){
  try{
   const context=await browser.newContext(),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>window.__copiedGameLink=text}});window.Audio=class extends EventTarget{play(){return Promise.resolve()}pause(){this.dispatchEvent(new Event('pause'))}}});
+  await page.addInitScript(()=>{
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>window.__copiedGameLink=text}});
+   window.Audio=class extends EventTarget{
+    constructor(src){super();this.src=src;}
+    play(){window.__voice=this;return Promise.resolve()}
+    pause(){this.paused=true;this.onpause?.();this.dispatchEvent(new Event('pause'))}
+   };
+  });
   const spoken=[];
   page.on('console',m=>{if(m.type()==='error')console.log('browser:',m.text())});
   await page.route('**/labs/latin-quest/tts',r=>r.fulfill({status:200,headers:{'Content-Type':'audio/mpeg','X-TTS-Cache':'HIT'},body:Buffer.from('test-clip')}));
@@ -45,7 +52,6 @@ function latinFixture(){
    const tessa=page.getByRole('checkbox',{name:'Tessa'});
    assert(await tessa.isChecked());
    await tessa.uncheck();
-   await page.getByText('Practice options',{exact:true}).click();
    await page.locator('#homeEdit').click();
    assert.deepEqual(await page.locator('#playerFields h3').allTextContents(),['Diana','Elsie']);
    assert.equal(await page.locator('#playerFields .level').first().inputValue(),'Pathfinder');
@@ -59,7 +65,6 @@ function latinFixture(){
    assert(await page.getByRole('checkbox',{name:'Elsie'}).isChecked());
    await page.getByRole('checkbox',{name:'Diana'}).check();
    await tessa.check();
-   await page.getByText('Practice options',{exact:true}).click();
    await page.locator('#homeEdit').click();
    assert.equal(await page.locator('#playerFields .level').last().inputValue(),'Summit');
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mathFactRally.v2')).progress.tessa['Addition:2:3'].right),3);
@@ -69,6 +74,7 @@ function latinFixture(){
    await page.getByRole('button',{name:'Add explorer',exact:true}).click();
    await page.getByRole('checkbox',{name:'Elsie'}).check();
    await page.getByRole('checkbox',{name:'Diana'}).uncheck();
+   await page.getByRole('button',{name:/Continue to the Expedition Map/}).click();
    await page.getByRole('button',{name:/Ready to explore/}).first().click();
    const geoRound=await page.evaluate(()=>JSON.parse(localStorage.getItem('faithsparks.geo.v2')));
    assert.deepEqual(geoRound.roundPlayers.map(id=>geoRound.learnerNames[id]),['New Explorer','Elsie']);
@@ -81,24 +87,30 @@ function latinFixture(){
    await page.waitForSelector('#lq-quick-five');
    assert.equal(await page.locator('#lq-player').inputValue(),'player-3');
    assert.match(await page.locator('#lq-progress-summary').textContent(),/1 of 2.*Tessa/);
-   await page.getByRole('radio',{name:'New Explorer'}).check();
+   await page.getByRole('checkbox',{name:'New Explorer'}).check();
+   await page.getByRole('checkbox',{name:'Tessa'}).uncheck();
    assert.match(await page.locator('#lq-progress-summary').textContent(),/0 of 2.*New Explorer/);
    await page.getByText('Manage players',{exact:true}).click();
    await page.getByLabel('Player to rename').selectOption({label:'Tessa'});
    await page.getByRole('textbox',{name:'Player name'}).fill('Explorer T');
    await page.getByRole('button',{name:'Rename player',exact:true}).click();
-   await page.getByRole('radio',{name:'Explorer T'}).check();
+   await page.getByRole('checkbox',{name:'Explorer T'}).check();
+   await page.getByRole('checkbox',{name:'New Explorer'}).uncheck();
    assert.match(await page.locator('#lq-progress-summary').textContent(),/1 of 2.*Explorer T/);
    await page.goto(math);
    assert(await page.getByRole('checkbox',{name:'Explorer T'}).isChecked());
    assert.equal(await page.getByRole('checkbox',{name:'New Explorer'}).count(),1);
    assert.equal(await page.locator('#math-players .labs-player-portrait').count(),4);
    await page.getByText('Manage players',{exact:true}).click();
-   assert.equal(await page.locator('.labs-avatar-option').count(),16);
+   assert.equal(await page.locator('.labs-avatar-option').count(),18);
    await page.getByLabel('Choose explorer to customize').selectOption({label:'Explorer T'});
    assert.equal(await page.getByRole('button',{name:/Use (Flower Fox|Bluebird|Flower Badger|Flower Lynx) icon/}).count(),4);
+   for(const name of ['Use Fox icon','Use Flower Fox icon']){
+    assert.equal(await page.getByRole('button',{name,exact:true}).innerText(),'Fox');
+   }
    await page.getByRole('button',{name:'Use Owl icon'}).click();
    assert.equal(await page.getByRole('button',{name:'Use Owl icon'}).getAttribute('aria-pressed'),'true');
+   await page.getByRole('button',{name:'Save Avatar',exact:true}).click();
    assert.equal(await page.evaluate(()=>{
      const roster=JSON.parse(localStorage.getItem('faithsparks.labs.players.v1'));
      const avatarMap=JSON.parse(localStorage.getItem('faithsparks.labs.avatars.v1'));
@@ -129,16 +141,34 @@ function latinFixture(){
    return;
   }
   await page.goto(base+'/labs/geo-detectives');
-  await page.getByText('Practice options',{exact:true}).click();
+  await page.getByRole('button',{name:/Continue to the Expedition Map/}).click();
+  await page.getByText('More Say in How You Play',{exact:true}).click();
   await page.getByLabel('Answer with').selectOption('type');
   await page.getByRole('button',{name:'Start with these options'}).click();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('faithsparks.geo.v2')).session.ids.length),20);
+  const voice=page.locator('.labs-voice-button').first();
+  let release;
+  await page.route('**/labs/voice/tts',async route=>{await new Promise(resolve=>{release=resolve});await route.fallback()},{times:1});
+  const firstRequest=page.waitForRequest('**/labs/voice/tts');
   await page.getByRole('button',{name:'Read it to me',exact:true}).click();
-  await page.waitForFunction(()=>document.querySelector('.labs-voice-status')?.textContent.includes('saved'));
+  await firstRequest;
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert(release,'The voice request should have started before cancellation');
+  const canceledResponse=page.waitForResponse('**/labs/voice/tts');
+  release();
+  await (await canceledResponse).finished();
+  await page.waitForFunction(()=>document.querySelector('.labs-voice-button').dataset.voice==='idle');
+  assert.equal(await page.evaluate(()=>Boolean(window.__voice)),false,'Canceled audio cannot start when the response arrives');
+  await voice.click();
+  await page.getByRole('button',{name:'Stop',exact:true}).waitFor();
+  await page.evaluate(()=>window.__voice.onended());
+  await page.getByRole('button',{name:'Replay',exact:true}).waitFor();
   assert.equal(spoken.length,1);assert(spoken[0].text.startsWith('Clue 1.'));assert(!spoken[0].text.includes('Clue 2.'));
   const first=spoken[0].text;
-  await page.getByRole('button',{name:'Read it to me',exact:true}).click();
-  await page.waitForTimeout(200);assert.equal(spoken.length,1);
+  await page.getByRole('button',{name:'Replay',exact:true}).click();
+  await page.getByRole('button',{name:'Stop',exact:true}).click();
+  assert(await page.evaluate(()=>window.__voice.paused));
+  assert.equal(spoken.length,1);
   await page.locator('#geo-answer').fill('draft coastline');await page.reload();assert.equal(await page.locator('#geo-answer').inputValue(),'draft coastline');await page.getByRole('button',{name:'Read it to me',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('.labs-voice-status')?.textContent.includes('saved'));
   assert.equal(spoken.length,1);
@@ -146,7 +176,7 @@ function latinFixture(){
   await page.getByRole('button',{name:'Check answer',exact:true}).click();
   await page.getByText('Not quite.',{exact:false}).waitFor();
   await page.getByRole('button',{name:'Read the explanation',exact:true}).click();
-  await page.waitForFunction(()=>[...document.querySelectorAll('.labs-voice-status')].at(-1)?.textContent.includes('saved'));
+  await page.waitForFunction(()=>[...document.querySelectorAll('.labs-voice-status')].at(-1)?.textContent.includes('playing'));
   assert.equal(spoken.length,2);assert.notEqual(spoken[1].text,first);
   // Original masthead and a real, accessible illustrated Math expedition.
   await page.goto(base+'/labs/math-fact-adventure');
@@ -197,12 +227,14 @@ function latinFixture(){
    await page.getByRole('textbox',{name:'Player name'}).fill(name);
    await page.getByRole('button',{name:'Add player',exact:true}).click();
   }
-  await page.locator('#quickFive').click();
+  await page.locator('#homePlay').click();
   await page.locator('#typedAnswer').fill('1000000');await page.locator('#checkTyped').click();
+  assert.equal(await page.locator('.math-earned').count(),0);
   await page.locator('#restart').click();
+  assert(!await page.getByRole('checkbox',{name:'Guest'}).isChecked());
   await page.getByRole('checkbox',{name:'Learner One'}).uncheck();
   assert.equal(await page.getByRole('button',{name:/Resume .*saved game/}).count(),0);
-  await page.locator('#quickFive').click();
+  await page.locator('#homePlay').click();
   assert.match(await page.locator('#who').textContent(),/Learner Two/);
   assert.equal(await page.locator('#turn').textContent(),'Question 1 of 5');
   assert.equal(await page.locator('#scoreboard .score').count(),1);
@@ -214,11 +246,16 @@ function latinFixture(){
   await page.getByRole('button',{name:/Resume Learner Two/}).click();
   assert.equal(await page.locator('#turn').textContent(),'Question 2 of 5');
   await page.locator('#restart').click();
-  await page.locator('#quickFive').click();
+  await page.locator('#homePlay').click();
   assert.equal(await page.locator('#turn').textContent(),'Question 1 of 5');
   const history=await page.evaluate(()=>JSON.parse(localStorage.getItem('mathFactRally.v2')).progress);
   const roster=await page.evaluate(()=>JSON.parse(localStorage.getItem('faithsparks.labs.players.v1')));
-  for(const learner of roster)assert(Object.keys(history[learner.id]||{}).length>0);
+  for(const name of ['Learner One','Learner Two']){
+   const learner=roster.find(p=>p.name===name);
+   assert(learner&&Object.keys(history[learner.id]||{}).length>0,'Math progress retained for '+name);
+  }
+  assert(roster.some(p=>p.name==='Guest'&&p.legacy.geo==='player-guest'),'Imported geography guest remains available');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('faithsparks.geo.v2')).session.ids.length),20);
   await page.goto(base+'/labs/grammar-grove');
   await page.locator('[data-mode="words"]:visible').first().click();
   await page.getByRole('button',{name:'Adjective',exact:true}).click();
@@ -230,7 +267,9 @@ function latinFixture(){
   await page.locator('[data-token="1"]').click();await page.locator('[data-slot="v"]').click();await page.locator('#check').click();
   assert.match(await page.locator('#feedback').textContent(),/Well done/);
   assert.match(await page.locator('#score').textContent(),/: 10/);
+  assert.equal(await page.locator('.grove-earned').count(),1);
   await page.locator('#next').click();assert.equal(await page.locator('#sentence').textContent(),'Flowers bloom.');
+  assert.equal(await page.locator('.grove-earned').count(),0);
   assert.equal(await page.evaluate(()=>localStorage.getItem('faithsparks.learning.lastSubject')),'grammar');
   // The Roman welcome contains Quick Start one level deeper. The Vite adapter
   // must preserve the visible mode selectors and never move the welcome/cards
@@ -244,6 +283,8 @@ function latinFixture(){
   await page.waitForSelector('#lq-quick-five',{state:'visible'});
   assert.equal(await page.locator('[data-lq-preset="quiz"]').isVisible(),true);
   for(const id of ['lq-mode','lq-word-type','lq-response','lq-reviewed-only'])assert.equal(await page.locator('#'+id).evaluate(n=>!!n.closest('details')),false);
+  await page.getByRole('checkbox',{name:'Learner One'}).check();
+  await page.getByRole('checkbox',{name:'Guest'}).uncheck();
   await page.locator('#lq-quick-five').click();
   const prompt=await page.locator('#lq-question').textContent();await page.locator('#lq-answer').fill(prompt.includes('via')?'road':'carry');await page.locator('#lq-check').click();
   await page.reload();await page.getByRole('button',{name:/Resume Learner One/}).click();

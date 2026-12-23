@@ -75,7 +75,12 @@ test.src=artwork;
 </script>
 <link rel="stylesheet" href="/static/labs/learning-nav.css">
 <link rel="stylesheet" href="/static/js/labs-players.css"><link rel="stylesheet" href="/static/learning-header.css">
-</head><body><div id="labs-family" data-game="grammar"></div><script type="module">import {mountNavigation} from "/static/js/labs-navigation.js";mountNavigation(document.getElementById("labs-family"),"grammar");</script><main class="wrap">
+<style>@media (prefers-reduced-motion:no-preference){
+ .grove-earned{display:inline-block;animation:grove-credit .18s ease-out}
+ @keyframes grove-credit{50%{transform:scale(1.16)}}
+}
+#read{min-width:9.6em}
+</style></head><body><div id="labs-family" data-game="grammar"></div><script type="module">import {mountNavigation} from "/static/js/labs-navigation.js";mountNavigation(document.getElementById("labs-family"),"grammar");</script><main class="wrap">
 <header class="landscape"><div class="hero-title"><span class="ribbon">FaithSparks Labs</span><h1>Grammar Grove</h1><p>The Sentence Workshop</p></div><span class="hillside">✦ A watercolor woodland adventure in language ✦</span></header>
 <nav class="paper row between" aria-label="Game navigation"><div class="row"><button type="button" class="wood" id="home">⌂ Grove Home</button><span id="location" class="eyebrow">Welcome to the Grove</span></div><div class="row"><span id="turn">Solo adventure</span><strong id="score">Score: 0</strong></div></nav>
 

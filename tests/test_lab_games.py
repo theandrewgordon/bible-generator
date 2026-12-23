@@ -1719,7 +1719,8 @@ def test_same_brain_creator_results_are_ranked_and_auto_refresh():
         "Best match so far",
         'class="response-rank"',
         "ranked=data.responses.slice().sort",
-        "setInterval(function(){var shareScreen=",
+        "setInterval(pollCreatorResponses,12000)",
+        'pageActive&&!document.hidden&&state.screen==="share"',
         "refreshCurrentCreatorResponses()",
     ):
         assert marker in html

@@ -2,6 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { RoundLifecycleController } from "../src/engine/RoundLifecycleController.js";
 
+test("A returning player sees only the current count-in, even after a second camera loss", async () => {
+  const lc = new RoundLifecycleController(), cues = [], times = [];
+  let release;
+  const old = lc.countIn(lc.beginCountdown(), step => cues.push(step), () => new Promise(done => { release = done; }));
+  lc.cancelCountdown();
+  const current = lc.countIn(lc.beginCountdown(), step => cues.push(step), ms => times.push(ms));
+  release();
+  assert.equal(await old, false);
+  assert.equal(await current, true);
+  assert.deepEqual(cues, [3, 3, 2, 1, "GO!"]);
+  assert.deepEqual(times, [700, 700, 700, 400]);
+});
+
 test("User pause is never overridden by YouTube PLAYING events", () => {
   const lc = new RoundLifecycleController();
   lc.startPlaying();

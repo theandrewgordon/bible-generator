@@ -258,6 +258,9 @@ async function run(name){
       if(status==="menu")queue=sequence();
       if(last==="result")round++;
       if(status==="return")returning=true;
+      if(returning&&status==="countdown"){
+        assert.match(find(".countdown-overlay.returning .countdown-sub").textContent,/✓ (Both players|Back) in view/);
+      }
       since=now;last=status;
       if(status==="playing"){
         const title=dance?"Dance":find(".adventure-meter strong").textContent;

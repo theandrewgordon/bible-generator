@@ -69,7 +69,12 @@ function boardButton(position, square, row, col, destinations, marker) {
   button.setAttribute('aria-label', piece ? square + ' ' + COLOR[piece.color] + ' ' + PIECES[piece.type] : square);
   button.classList.toggle('hint-source', !review && historyPly === null && secondHint && !hintShown && square === hint?.from);
   button.classList.toggle('suspect', !review && historyPly === null && suspects.includes(square));
-  button.classList.toggle('marked', marker && [marker.from, marker.to].includes(square));
+  if (marker && [marker.from, marker.to].includes(square)) {
+    const pending = proposal && !review && historyPly === null;
+    button.classList.add(pending ? 'suggested' : 'marked');
+    if (pending) button.setAttribute('aria-label', button.getAttribute('aria-label') +
+      (square === marker.from ? ', proposed start' : ', proposed destination'));
+  }
   button.classList.toggle('selected', square === selected);
   button.classList.toggle('legal', destinations.includes(square));
   if (piece) {
@@ -101,7 +106,7 @@ function drawBoard() {
   const position = entry ? new Chess(step?.before || replay.at(-1)?.after || entry.played.before)
     : browsing ? new Chess(historicalMove?.after) : game;
   const marker = browsing ? historicalMove
-    : step || (entry && replay.at(-1)) || proposal?.move || (hintShown && hint) || lastMove;
+    : step || (entry && replay.at(-1)) || proposal?.move || proposal?.moves[0] || (hintShown && hint) || lastMove;
   const destinations = !browsing && selected ? game.moves({square: selected, verbose: true}).map(move => move.to) : [];
   const cells = Array.from({length: 64}, (_, index) => {
     const row = Math.floor(index / 8), col = index % 8;
@@ -110,6 +115,7 @@ function drawBoard() {
   });
   board.replaceChildren(...cells);
   const arrow = byId('move-arrow');
+  arrow.classList.toggle('suggested', Boolean(proposal && !review && !browsing));
   arrow.hidden = !marker;
   if (marker) {
     const line = arrow.querySelector('line');
@@ -208,7 +214,7 @@ function draw() {
   const promotion = byId('promotion');
   promotion.replaceChildren();
   if (proposal) {
-    byId('proposal').textContent = proposal.move ? moveText(proposal.move) + ' Correct?' : 'Choose a promotion piece';
+    byId('proposal').textContent = proposal.move ? 'Check the move · ' + moveText(proposal.move) + '. Correct?' : 'Choose a promotion piece';
     byId('accept').hidden = !proposal.move;
     for (const move of proposal.move ? [] : proposal.moves) {
       const button = document.createElement('button');
@@ -491,6 +497,14 @@ function announce(move) {
   if (byId('voice').checked) void voice.speak(move, {localOnly: guest});
 }
 
+function settlePiece(move) {
+  if (!move || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  board.querySelector('[data-square="'+move.to+'"] .piece')?.animate?.(
+    [{transform: 'translateY(-3px)'}, {transform: 'translateY(0)'}],
+    {duration: 160, easing: 'ease-out'}
+  );
+}
+
 function commit(move, snapshot) {
   if (mode === 'remote') { void submitMove(move, snapshot); return; }
   voice.stop();
@@ -504,6 +518,7 @@ function commit(move, snapshot) {
   message(turnMessage());
   draw();
   if (computerTurn() && !game.isGameOver()) void computerMove();
+  if (useCamera) settlePiece(lastMove);
 }
 
 function confirmProposal() {
@@ -717,6 +732,7 @@ function finishMirror(snapshot) {
   saveGame();
   message(turnMessage());
   draw();
+  settlePiece(lastMove);
 }
 
 function legacySave() {
@@ -1134,6 +1150,7 @@ async function submitMove(move, snapshot) {
   } finally {
     submitting = busy = false;
     draw();
+    if (snapshot && camera.reference === snapshot && lastMove && uci(lastMove) === uci(move)) settlePiece(lastMove);
   }
 }
 

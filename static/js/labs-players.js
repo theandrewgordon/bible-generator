@@ -225,7 +225,8 @@ export function mountPlayers(root, {game, limit = 1, preferred = [], roleName = 
     const current = avatarBank.choices.findIndex(icon => icon.id === pendingAvatarChoice.get(target));
     const active = current >= 0 ? current : avatarAt(roster.find(p => p.id === target), roster.findIndex(p => p.id === target));
     avatarBank.choices.forEach((icon, index) => {
-      const button = node('button', '', {type: 'button', class: 'labs-avatar-option', 'aria-label': `Use ${icon.label} icon`, 'aria-pressed': String(index === active)});
+      const description = avatarBank.descriptions?.[icon.id] || icon.label;
+      const button = node('button', '', {type: 'button', class: 'labs-avatar-option', 'aria-label': `Use ${description} icon`, 'aria-pressed': String(index === active)});
       button.append(avatarPicture(index, 'labs-avatar-preview'), node('span', icon.label));
       button.addEventListener('click', () => {
         pendingAvatarChoice.set(target, icon.id);
@@ -323,7 +324,14 @@ export function mountPlayers(root, {game, limit = 1, preferred = [], roleName = 
       const player = createPlayer(name);
       roster.push(player);
       if (avatarEnabled) avatarFocusId = player.id;
-      const selected = selection.filter(id => id !== guest.id);
+      // A saved guest expedition may have been imported under a new profile
+      // id. Keep its history, but don't silently enroll it alongside a child.
+      const selected = selection.filter(id => {
+        const prior = roster.find(profile => profile.id === id);
+        if (id === guest.id) return false;
+        return !(selection.length === 1 && prior?.name === guest.name &&
+          Object.values(prior.legacy || {}).includes(guest.id));
+      });
       if (limit === 1) selection = [player.id];
       else if (selected.length < limit) selection = [...selected, player.id];
     }

@@ -48,6 +48,17 @@ export class RoundLifecycleController {
     return this.countdownToken === token;
   }
 
+  // A camera can lose and reacquire a child in less than a beat. A stale
+  // countdown must not clear the number or play a tick for its replacement.
+  async countIn(token, cue, wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+    for (const step of [3, 2, 1, "GO!"]) {
+      if (!this.isTokenValid(token)) return false;
+      cue(step);
+      await wait(step === "GO!" ? 400 : 700);
+    }
+    return this.isTokenValid(token);
+  }
+
   startPlaying() {
     this.countdownToken++;
     this.phase = "playing";

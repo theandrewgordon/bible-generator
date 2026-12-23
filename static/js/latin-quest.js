@@ -177,7 +177,23 @@ function flashSide(){$('lq-flash-side').textContent=flashBack?'Answer side':'Fro
 $('lq-flip').addEventListener('click',()=>{if(!active)return;stopMedia();flashBack=!flashBack;if(flashBack){flashSeen=true;markFlashReviewed()}flashSide();});
 $('lq-flash-hear').addEventListener('click',()=>{if(active)speak('flash:'+current().id+(flashBack?':back':':front'));});
 $('lq-flash-known').addEventListener('click',()=>{if(active&&!resolved&&flashSeen)resolve(true);});$('lq-flash-again').addEventListener('click',()=>{if(active&&!resolved&&flashSeen)resolve(false);});
-function stopMedia(){generation++;clearTimeout(nextTimer);nextTimer=null;if(audio){audio.pause();audio=null;}if(recognition){const r=recognition;recognition=null;r.abort();}}
+let promptPhase='idle';
+function promptControl(phase){
+ promptPhase=phase;
+ for(const id of ['lq-repeat','lq-choice-repeat']){
+  const button=$(id);
+  if(!button)continue;
+  button.dataset.voice=phase;
+  button.textContent=({preparing:'Cancel',playing:'Stop',failed:'Try again',replay:'Replay'})[phase]||'Hear again';
+ }
+}
+function toggleQuestion(){
+ if(promptPhase==='preparing'||promptPhase==='playing'){
+  stopMedia();
+  $('lq-audio-status').textContent='Stopped. Hear the question again when you’re ready.';
+ }else repeatQuestion();
+}
+function stopMedia(){generation++;promptControl('idle');clearTimeout(nextTimer);nextTimer=null;if(audio){audio.pause();audio=null;}if(recognition){const r=recognition;recognition=null;r.abort();}}
 async function cachedClip(cue){
  const voice=settings.voice,pronunciation=settings.pronunciation;
  const option=cue.startsWith('option:')?config.questions.find(q=>q.id===cue.slice(7)):null;
@@ -200,11 +216,41 @@ async function cachedClip(cue){
  })();pending.set(key,job);try{return await job;}finally{pending.delete(key);}
 }
 async function speak(cue,allowInactive=false){
- stopMedia();const token=generation;$('lq-audio-status').textContent='Preparing OpenAI voice…';
- try{const clip=await cachedClip(cue);if(token!==generation||(!active&&!allowInactive))return false;
-  $('lq-audio-status').textContent=clip.origin==='new'?'OpenAI voice · saved for replay':'OpenAI voice · playing saved audio';
-  return await new Promise(resolve=>{const a=new Audio(clip.url);audio=a;a.onended=()=>{if(audio===a)audio=null;resolve(token===generation);};a.onerror=()=>{if(audio===a)audio=null;$('lq-audio-status').textContent='Audio could not play. Tap Hear again or keep practicing on screen.';resolve(false);};a.onpause=()=>{if(!a.ended)resolve(false);};a.play().catch(()=>{if(token===generation)$('lq-audio-status').textContent='Tap Hear again to allow audio playback, or keep practicing on screen.';resolve(false);});});
- }catch(error){if(token===generation)$('lq-audio-status').textContent=error.message==='The operation was aborted.'?'Voice took too long. Use Hear again to retry.':error.message;return false;}
+ stopMedia();
+ const token=generation, prompt=active&&!allowInactive&&cue===questionCue();
+ const status=$('lq-audio-status');
+ if(prompt)promptControl('preparing');
+ status.textContent='Preparing OpenAI voice…';
+ try{
+  const clip=await cachedClip(cue);
+  if(token!==generation||(!active&&!allowInactive))return false;
+  return await new Promise(resolve=>{
+   const a=new Audio(clip.url);
+   audio=a;
+   const current=()=>audio===a&&token===generation;
+   function done(ok,message){
+    if(!current()){resolve(false);return;}
+    audio=null;
+    if(prompt)promptControl(ok?'replay':'failed');
+    status.textContent=message;
+    resolve(ok);
+   }
+   a.onended=()=>done(true,'OpenAI voice · saved for replay');
+   a.onerror=()=>done(false,'Audio could not play. Try again or keep practicing on screen.');
+   a.onpause=()=>{if(!a.ended)resolve(false)};
+   a.play().then(()=>{
+    if(!current())return;
+    if(prompt)promptControl('playing');
+    status.textContent=clip.origin==='new'?'OpenAI voice · playing':'OpenAI voice · playing saved audio';
+   }).catch(()=>done(false,'Tap to allow audio playback or keep practicing on screen.'));
+  });
+ }catch(error){
+  if(token===generation){
+   if(prompt)promptControl('failed');
+   status.textContent=error.name==='AbortError'?'Voice took too long. Try again.':error.message;
+  }
+  return false;
+ }
 }
 function listen(){
  if(!Recognition||!active)return;
@@ -231,7 +277,7 @@ function paint(previousHelp=false){
  window.LabsUI?.summary('latin',null);statusUI();stopMedia();resolved=false;helped=previousHelp;currentCorrect=false;const q=current();previousStat=stats[progressQuestion().id]?{...stats[progressQuestion().id]}:null;
  $('lq-round').textContent='Question '+(position+1)+' of '+queue.length;$('lq-bar').max=queue.length;$('lq-bar').value=position;
  $('lq-question').textContent=q.prompt;$('lq-meta').textContent=settings.details?q.details:'';$('lq-answer').value='';$('lq-answer').disabled=false;$('lq-check').disabled=false;
- $('lq-feedback').textContent='';$('lq-followup-details').open=false;$('lq-followup-question').value='';$('lq-followup-status').textContent='';$('lq-followup-result').textContent='';$('lq-followup-choices').replaceChildren();$('lq-after').hidden=true;for(const name of ['hint','reveal','skip'])$('lq-'+name).disabled=false;
+ $('lq-feedback').dataset.credit='';$('lq-feedback').textContent='';$('lq-followup-details').open=false;$('lq-followup-question').value='';$('lq-followup-status').textContent='';$('lq-followup-result').textContent='';$('lq-followup-choices').replaceChildren();$('lq-after').hidden=true;for(const name of ['hint','reveal','skip'])$('lq-'+name).disabled=false;
  $('lq-memory').hidden=!config.memory?.[q.card];for(const id of ['lq-memory-text','lq-memory-source','lq-memory-hear'])$(id).hidden=true;
  paintChoices();paintFlash();$('lq-question').focus?.({preventScroll:true});$('lq-session').scrollIntoView?.({block:'start'});if(previousHelp)$('lq-feedback').textContent='A hint was already used for this card. This counts as practice with help.';persistQuest();if(settings.response!=='flash')repeatQuestion();
 }
@@ -270,7 +316,8 @@ async function hint(){if(!active||resolved)return;helped=true;persistQuest();$('
 async function resolve(correct){
  if(!active||resolved)return;undoAnswers.push({stats:JSON.parse(JSON.stringify(stats)),position,score,assisted,completed,helped});if(undoAnswers.length>20)undoAnswers.shift();if(settings.response==='flash')helped=false;stopMedia();for(const button of choiceButtons){button.disabled=true;if(core.matches(current(),button.value)){button.dataset.result='correct';button.textContent=button.value+' ✓';}else if(button===selectedChoice){button.dataset.result='incorrect';button.textContent=button.value+' — try this again later';}}resolved=true;currentCorrect=correct;completed++;if(correct&&!helped)score++;if(correct&&helped)assisted++;stats=core.record(stats,progressQuestion(),correct,helped);save();summary();statusUI();
  $('lq-answer').disabled=true;$('lq-check').disabled=true;for(const name of ['hint','reveal','skip'])$('lq-'+name).disabled=true;
- $('lq-feedback').textContent=correct?(helped?'You got it with a little help. We will revisit this card.':'Correct! One valid answer is enough.'):'Good try. Let us learn this card together.';
+ $('lq-feedback').dataset.credit=correct&&!helped?'earned':'practice';
+ $('lq-feedback').textContent=correct?(helped?'You got it with a little help. We will revisit this card.':'Correct! One valid answer is enough. '+score+' correct on your own.'):'Good try. Let us learn this card together.';
  $('lq-card-answer').textContent=current().answer;$('lq-after').hidden=false;$('lq-override').hidden=correct||['choice','flash'].includes(settings.response);$('lq-next').textContent=group?'Next turn →':position+1===queue.length?'Finish quest →':'Next question →';$('lq-bar').value=completed;
  persistQuest();
  if(group){
@@ -322,12 +369,12 @@ function listenStudy(duringQuiz=false){
  r.onend=()=>{if(recognition===r){recognition=null;status.textContent='Listening stopped. Try again, or type your question.';}};
  try{r.start();}catch(_){recognition=null;status.textContent='Voice input could not start. Type your question instead.';}
 }
-$('lq-choice-repeat').addEventListener('click',repeatQuestion);
+$('lq-choice-repeat').addEventListener('click',toggleQuestion);
 $('lq-followup-summary').addEventListener('click',()=>{if(active)stopMedia();});
 $('lq-followup-form').addEventListener('submit',e=>{e.preventDefault();askFollowup($('lq-followup-question').value);});$('lq-followup-mic').addEventListener('click',()=>listenStudy(true));$('lq-followup-back').addEventListener('click',repeatQuestion);
 $('lq-study-form').addEventListener('submit',e=>{e.preventDefault();if(!active)askStudy($('lq-study-question').value);});$('lq-study-mic').addEventListener('click',()=>listenStudy(false));$('lq-study-repeat').addEventListener('click',speakStudy);
 if($('lq-undo-answer'))$('lq-undo-answer').addEventListener('click',undoAnswer);
-$('lq-start').addEventListener('click',()=>begin());$('lq-review').addEventListener('click',()=>begin('review'));$('lq-retest').addEventListener('click',()=>begin('retest'));$('lq-retest-same').addEventListener('click',()=>begin('same'));$('lq-stop').addEventListener('click',()=>finish(true));$('lq-form').addEventListener('submit',e=>{e.preventDefault();if(active&&!resolved)check($('lq-answer').value);});$('lq-mic').addEventListener('click',listen);$('lq-repeat').addEventListener('click',repeatQuestion);$('lq-hint').addEventListener('click',hint);$('lq-reveal').addEventListener('click',reveal);$('lq-skip').addEventListener('click',reveal);$('lq-next').addEventListener('click',advance);$('lq-override').addEventListener('click',override);
+$('lq-start').addEventListener('click',()=>begin());$('lq-review').addEventListener('click',()=>begin('review'));$('lq-retest').addEventListener('click',()=>begin('retest'));$('lq-retest-same').addEventListener('click',()=>begin('same'));$('lq-stop').addEventListener('click',()=>finish(true));$('lq-form').addEventListener('submit',e=>{e.preventDefault();if(active&&!resolved)check($('lq-answer').value);});$('lq-mic').addEventListener('click',listen);$('lq-repeat').addEventListener('click',toggleQuestion);$('lq-hint').addEventListener('click',hint);$('lq-reveal').addEventListener('click',reveal);$('lq-skip').addEventListener('click',reveal);$('lq-next').addEventListener('click',advance);$('lq-override').addEventListener('click',override);
 $('lq-again').addEventListener('click',()=>{paintWeek();learningUI();$('lq-result').hidden=true;$('lq-setup').hidden=false;$('lq-study').hidden=false;$('lq-setup').scrollIntoView?.({block:'start'});});
 $('lq-resume').addEventListener('click',()=>{$('lq-retest-same').hidden?resumeSelected():resumeQuest();});
 function resetDeck(all=false){undoAnswers=[];

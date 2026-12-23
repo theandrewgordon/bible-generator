@@ -7,9 +7,15 @@ vm.runInContext(html.slice(html.indexOf('function originalResultUrl('),html.inde
 vm.runInContext(html.slice(html.indexOf('async function shareText('),html.indexOf('var customFields=')),c);
 (async()=>{
  assert.equal(c.originalResultUrl(),'https://example.test/same-brain?s=ABC2345');
- assert.equal(await c.shareText('result','url'),false);assert.equal(copies,0);
+ const messages=[];
+ assert.equal(await c.shareText('result','url',m=>messages.push(m)),false);assert.equal(copies,0);
+ assert.deepEqual(messages,['Opening sharing options…','Sharing canceled.']);
  c.navigator.share=async()=>{throw {name:'NotAllowedError'}};
  assert.equal(await c.shareText('result','url'),true);assert.equal(copies,1);
  c.navigator.share=async()=>{};assert.equal(await c.shareText('result','url'),true);assert.equal(copies,1);
+ c.navigator.clipboard.writeText=async()=>{throw new Error('denied')};
+ c.prompt=()=> 'url';
+ assert.equal(await c.shareText('result','url',m=>messages.push(m),true),false);
+ assert.doesNotMatch(messages.at(-1),/copied/i);
  console.log('PASS: original challenge links retained, share cancellation respected, denied share falls back to copy');
 })().catch(e=>{console.error(e);process.exit(1)});
