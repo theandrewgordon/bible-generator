@@ -202,6 +202,11 @@ test('Bee TV distinguishes a miss, partial credit, a goal, a replay and the fina
   await expect(bump).toHaveText('50');
   await expect(page.locator('.team-blue strong')).toHaveText('5');
   await page.emulateMedia({reducedMotion:'reduce'});
+  // Wait for the browser to deliver its media change, even with the game
+  // clock paused. The existing score must settle before the next question.
+  await expect.poll(()=>page.evaluate(()=>GameStage.quietMotion())).toBe(true);
+  await expect(bump).toHaveCount(0);
+  await expect(page.locator('.team-gold strong')).toHaveText('50');
   await show(beeState(4,35));
   await show(result(4,105,1));
   await expect(page.locator('.spark-shower,.bump')).toHaveCount(0);
@@ -226,6 +231,11 @@ test('classic Family Game Night celebrates a shared milestone only once',async (
   await show(1,'round',50);
   await show(1,'reveal',100);
   await expect(paper).toHaveCount(1);
+  const motion=page.getByRole('button',{name:'Reduce motion'});
+  await motion.click();
+  await expect(paper).toHaveCount(0);
+  await motion.click();
+  await expect(paper).toHaveCount(0);
   await show(1,'reveal',100);
   await expect(paper).toHaveCount(0);
   await show(1,'finished',100);
@@ -278,11 +288,15 @@ test('checking two tasks in a row leaves the next target in place',async ({page}
   const check=title=>page.getByRole('button',{name:'Complete '+title,exact:true});
   const last=check('Fold towels');
   await expect(last).toBeVisible();
-  await check('Feed dog').evaluate(button=>button.scrollIntoView({block:'start',behavior:'instant'}));
+  // Center the group. A top-aligned first checkbox can be clipped by a
+  // fraction of a pixel, making WebKit scroll before pointerdown.
+  await check('Water plants').evaluate(button=>button.scrollIntoView({block:'center',behavior:'instant'}));
+  const scroll=await page.evaluate(()=>window.scrollY);
   const y=(await last.boundingBox()).y;
   for(const title of ['Feed dog','Water plants']){
     await check(title).click();
     await expect(page.getByRole('button',{name:'Undo completion of '+title})).toBeFocused();
+    expect(await page.evaluate(()=>window.scrollY)).toBe(scroll);
     expect((await last.boundingBox()).y).toBeCloseTo(y,0);
     await expect(page.locator('.wft-mark.just-finished')).toHaveCount(1);
   }
@@ -290,6 +304,7 @@ test('checking two tasks in a row leaves the next target in place',async ({page}
   await expect(check('Feed dog')).toBeFocused();
   await expect(page.getByRole('button',{name:'Undo completion of Water plants'})).toBeVisible();
   await expect(page.locator('.wft-mark.just-finished')).toHaveCount(0);
+  expect((await last.boundingBox()).y).toBeCloseTo(y,0);
 });
 
 test('builder keeps the passage and only marks the steps already completed',async ({page})=>{

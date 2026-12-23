@@ -4,6 +4,15 @@ const GameStage = (() => {
   const tv = document.body.dataset.role === "display";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const quietMotion = () => reduced.matches || document.body.classList.contains("still");
+  function settleStage() {
+    // A preference can change during a celebration. Retire the cues so that
+    // turning motion back on cannot replay an old award or player arrival.
+    if (!quietMotion()) return;
+    document.querySelectorAll(".spark-shower").forEach(paper => paper.remove());
+    document.querySelectorAll(".display-stage.arrival, .display-stage .bump, .bee-joined")
+      .forEach(el => el.classList.remove("arrival", "bump", "bee-joined"));
+  }
+  reduced.addEventListener?.("change", settleStage);
   function highlightJoins(root, before, now) {
     if (before?.phase !== "lobby" || now.phase !== "lobby" || quietMotion()) return;
     // A controller reconnect or a new arrival must never reshuffle the roster.
@@ -97,7 +106,10 @@ const GameStage = (() => {
       }
       song.setAttribute("aria-pressed", Boolean(music));
     };
-    motion.onclick = () => motion.setAttribute("aria-pressed", document.body.classList.toggle("still"));
+    motion.onclick = () => {
+      motion.setAttribute("aria-pressed", document.body.classList.toggle("still"));
+      settleStage();
+    };
   }
 
   function tick(state) {
@@ -200,7 +212,7 @@ const GameStage = (() => {
       document.querySelector(".stage-count")?.remove();
       document.body.classList.remove("last-seconds");
     }
-    if (fresh && (finale || (!bee && !resumed && !["finished","reveal"].includes(phase)))) stage.classList.add("arrival");
+    if (fresh && !quietMotion() && (finale || (!bee && !resumed && !["finished","reveal"].includes(phase)))) stage.classList.add("arrival");
     const board = stage.querySelectorAll(".act-display-team, .display-team-card");
     board.forEach((card, i) => {
       const mascot = document.createElement("span");
