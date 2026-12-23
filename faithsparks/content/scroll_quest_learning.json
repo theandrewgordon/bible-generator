@@ -1,7 +1,7 @@
 {
   "version": 1,
   "release": "0.2.1",
-  "engineSha256": "b6e1321e9b6d6d98c7c9c47cb971e6ad899fab712dcf8e9e3912d32e90506cfd",
+  "engineSha256": "9b17574490fefd5b13e389a7b124236dc2ea0dc18df65fb4e31e881b6bf1b7e2",
   "chapters": {
     "1-1": {
       "id": "1-1",
@@ -540,7 +540,7 @@
           "answer": 2
         }
       ],
-      "startMessage": "Call the sheep with B on a controller (E on the keyboard) and lead the parade to the ark!",
+      "startMessage": "Call the sheep. Walk slowly so they can follow you to the ark!",
       "cues": {
         "f7ccaabce911b542": {
           "title": "Go inside with the family",

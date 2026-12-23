@@ -189,6 +189,7 @@
     .tabs button[aria-pressed=true]{border-color:#ffe49d}
     .book .verse button:focus-visible,.book .verse button.focus{outline-color:#137267}
     body:has(#home:not([hidden])) .tip{margin:16px auto 0;max-width:780px;line-height:1.5}
+    html.sq-still *{transition:none!important;animation:none!important}
     @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
     .night-board{color:#fff1cc;background:linear-gradient(130deg,#133947,#154c49);border:2px solid #d9ab59;border-radius:19px;padding:16px 20px;margin:0 auto 19px;box-shadow:0 6px #062929;text-align:left;display:flow-root}
     .night-board svg{float:right;width:25%;max-width:182px;margin-left:8px}
@@ -256,6 +257,9 @@
     .medal-book .medal-page{background:linear-gradient(135deg,#214452,#0e2b34);border:1px solid #68978e}
     .medal-book .medal-row .won{background:radial-gradient(circle at 50% 29%,#41796a,#184f4e 45%,#123743);box-shadow:inset 0 0 0 3px #102931,inset 0 0 0 4px #e6bd6759}
     .medal-book .medal-row .won svg{filter:drop-shadow(0 3px 2px #001e25aa)}
+    .medal-book .new-medal small{color:#ffdf87;font-weight:900}
+    @keyframes medal-arrives{from{transform:translateY(-5px) scale(.92)}70%{transform:translateY(1px) scale(1.04)}to{transform:none}}
+    @media(prefers-reduced-motion:no-preference){html:not(.sq-still) .medal-row .new-medal svg{animation:medal-arrives .26s ease-out}}
     .medal-book .medal-row .nav:not(.won) svg{filter:saturate(.44)}
     .medal-row b{min-height:2.5em;line-height:1.17;display:flex;align-items:center;justify-content:center}
     .medal-row svg{width:min(68px,90%);height:auto;filter:drop-shadow(0 3px 0 #0003)}
@@ -490,6 +494,8 @@
         try { if(window.SQSave)SQSave.write(all);else localStorage.setItem('scrollquest.progress.v1', JSON.stringify(all)); } catch (e) {}
       }
       window.SQ?.arcade?.normalize(all);
+      // Establish an initial shelf without treating imported badges as new.
+      window.SQ?.medals?.highlights?.(SQ.medals.book(all));
       const testing=window.SQ?.arcade?.testing();
       const discovered=['scroll','locust','chariot','starfall'].filter(k=>all.arcade?.[k]?.found===true).length;
       if(discovered&&window.SQ_BUILD?.edition!=='demo')for(const link of document.querySelectorAll('.arcade-link')){
@@ -575,8 +581,13 @@
 
       // ---------- settings (same keys the game reads) ----------
       var DEF = { split: '0', order: 'order', reader: 'p1', speak: '0', bigtext: '0', sound: 'loud', timer: '0', gentle: '0', outfit: 'plain', tilt: '1', challenge: 'adventure', records: '0', musicVolume:'100',effectsVolume:'100',voiceVolume:'100' };
-      function get(k) { try { var v = localStorage.getItem('scrollquest.' + (window.SQSave?.slot===2&&k==='challenge'?'challenge.file2':k)); return v === null ? DEF[k] : v; } catch (e) { return DEF[k]; } }
-      function put(k, v) { if(window.SQSave?.slot===2&&k==='challenge')k='challenge.file2';try { localStorage.setItem('scrollquest.' + k, v); } catch (e) {} }
+      function get(k) {
+        if(k==='motion'&&window.SQ?.setting)return SQ.setting(k);
+        if(k==='motion')DEF.motion=get('gentle');
+        try { var v = localStorage.getItem('scrollquest.' + (window.SQSave?.slot===2&&k==='challenge'?'challenge.file2':k)); return v === null ? DEF[k] : v; } catch (e) { return DEF[k]; } }
+      function put(k, v) {
+        if(window.SQ?.setSetting && (k==='motion'||k==='gentle'))return SQ.setSetting(k,v);
+        if(window.SQSave?.slot===2&&k==='challenge')k='challenge.file2';try { localStorage.setItem('scrollquest.' + k, v); } catch (e) {} }
       if (get('bigtext') === '1') document.body.classList.add('big');
       var SETS = [
         { k: 'reader', label: '📖 Story pages', vals: ['p1', 'all', 'any'], names: { p1: 'Player 1 turns them', all: 'everyone says ready', any: 'anyone' } },
@@ -588,6 +599,7 @@
         {k:'voiceVolume',label:'🗣️ Narration volume',vals:['0','25','60','100'],names:{0:'off',25:'25%',60:'60%',100:'100%'}},
         { k: 'timer', label: '⏱️ Timer', vals: ['0', '1'], names: { 0: 'hidden (no rush)', 1: 'shown' } },
         { k:'records',label:'⏱️ Team records',vals:['0','1'],names:{0:'off (no rush)',1:'on: separate records by team size and challenge'} },
+        { k: 'motion', label: 'Reduce motion', vals: ['0','1'], names: {0:'follow device',1:'on'} },
         { k: 'gentle', label: '🌱 Gentler sneaking levels', vals: ['0', '1'], names: { 0: 'off', 1: 'on: more time to hide' } },
         { k: 'order', label: '🔒 Levels', vals: ['order', 'all'], names: { order: 'in Bible order (finish one to open the next)', all: 'all open' } },
         { k: 'challenge', label: '♥ Challenge (next level)', vals: ['adventure', 'practice'], names: { adventure: 'Adventure: hearts and shared lives', practice: 'Practice: unlimited retries' } },
@@ -598,7 +610,7 @@
       function spokenRef(r) { return r.replace(/(\d+):(\d+)[–-](\d+)/, '$1, verses $2 to $3').replace(/(\d+):(\d+)/, '$1, verse $2'); }
       let section=0,pageWorld=new URLSearchParams(location.search).get('journal')==='7'?7:Number((last||next||levels[0]).dataset.id.split('-')[0]);
       const sections=['Gameplay','Controllers','Sound and music','Graphics','Bible and learning','Accessibility','Family saves'];
-      const groups=['party timer records order challenge','party split touchSize touchOpacity','sound musicVolume effectsVolume voiceVolume','tilt outfit','reader speak','gentle bigtext','backup'];
+      const groups=['party timer records order challenge','party split touchSize touchOpacity','sound musicVolume effectsVolume voiceVolume','tilt outfit','reader speak','gentle motion bigtext','backup'];
       function tabs(host,labels,active,select){
         host.innerHTML='';
         labels.forEach((label,j)=>{
@@ -1072,7 +1084,7 @@
       }
       let pinSlot=0;
       function badgeBook(host){
-        const medals=SQ.medals,book=medals.book(all);
+        const medals=SQ.medals,book=medals.book(all),fresh=medals.highlights(book,true);
         let selected=null;
         const root=document.createElement('div');root.className='medal-book';host.appendChild(root);
         root.innerHTML='<div class="pinboard"><h2>Badge Book <small>'+book.filter(m=>m.earned).length+' / '+book.length+' earned</small></h2>'+
@@ -1129,6 +1141,10 @@
           for(const m of trio){
             const b=button(section.lastElementChild,medals.art(m)+'<b>'+m.name+'</b><small>'+(m.earned?'✓ Earned':m.total===1?'Clue':m.got+' / '+m.total)+'</small>',()=>detail(selected===m?null:m,true));
             b.classList.toggle('won',m.earned);b.dataset.medal=m.id;cards.set(m,b);
+            if(fresh.has(m.id)){
+              b.classList.add('new-medal');
+              b.querySelector('small').textContent='✓ Newly earned';
+            }
           }
         }
         refresh();
@@ -1459,7 +1475,7 @@
             marker.style.left=b.style.left;marker.style.top=b.style.top;
           }
         });
-        if (list[i].scrollIntoView) list[i].scrollIntoView({ block: 'nearest', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth' });
+        if (list[i].scrollIntoView) list[i].scrollIntoView({ block: 'nearest', behavior: window.SQ?.reducedMotion?.()?'auto':'smooth' });
       }
       function move(dir) {                       // the tile grid is 2 wide; lists are 1 wide
         var list = items(); if (i < 0) return focus(0);
@@ -1599,7 +1615,7 @@
         tiles.querySelectorAll('.tile:not(.extra)').forEach((el,j)=>{catalog.appendChild(el);el.querySelector('.ic').innerHTML=illustration(j+1);});
         tiles.querySelectorAll('.extra .ic').forEach((el,j)=>el.innerHTML=SQ.icon(['book','gear','heart','leaf'][j]));
         list.onclick=()=>{catalog.hidden=!catalog.hidden;list.setAttribute('aria-expanded',!catalog.hidden);focus(items().indexOf(catalog.hidden?list:catalog.firstChild));};
-        window.SQAtlas.connect(levels,title,atlasMusic,stopMapMusic,all.levels,next,get('gentle')==='1');
+        window.SQAtlas.connect(levels,title,atlasMusic,stopMapMusic,all.levels,next,get('motion')==='1');
         document.getElementById('atlas-open').onclick=openAtlas;
       }
       var start = (location.hash.match(/^#w(\d)/) || [])[1];

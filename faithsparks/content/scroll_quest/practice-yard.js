@@ -1864,6 +1864,8 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
         for(const side of [-1,1])box(.44*side,.097,10.55,1.31,.021,.27,0xffeda7,group).rotation.y=side*.64;
         plaque(0,.65,12,'Camp','Go back outside',2.5);
         spot(0,7.1,'Return to camp',p=>invite(p,'Return to camp','practice.html?camp=1'),1.75);
+        const foundGames=['locust','scroll','chariot'].filter(id=>save.arcade?.[id]?.found===true);
+        const unseen=window.SQSave?.unseen?.('cabinets',foundGames)??new Set(foundGames);
         function cabinet(x,id,title,hint,total){
           const rec=save.arcade?.[id],found=rec?.found===true,garden=id==='locust';
           const metal=found&&rec.done&&[1,2,3].includes(rec.medal)?rec.medal:0;
@@ -1916,15 +1918,17 @@ const LEVEL={id:'practice-yard',world:'Practice yard',title:'Run, Jump, Explore'
           }
           box(0,-3.45,1.85,3.59,.14,.1,brass,cover);
           const name=plaque(x,4.69,2,found?title:'Under wraps',found?finish:hint,4.55);
-          const entry={id,found,metal,best,cover,face,revealed:false};room.cabinets.push(entry);
-          let lift=0;
+          const entry={id,found,metal,best,cover,face,revealed:found&&!unseen.has(id)};room.cabinets.push(entry);
+          let lift=entry.revealed?1:0;
+          cover.visible=!entry.revealed;face.visible=entry.revealed;
           actions.push((dt,t,team)=>{
             const near=team.some(p=>Math.hypot(p.pos.x-x,p.pos.z)<4.3);
             if(found&&near&&!entry.revealed){
               entry.revealed=true;api.bell(garden?2:1);
+              window.SQSave?.unseen?.('cabinets',foundGames,[id]);
               if(!S.gentleMotion)api.puff(x,2.6,-.83,brass,9);
             }
-            if(entry.revealed)lift=S.gentleMotion?1:Math.min(1,lift+dt*2.5);
+            if(entry.revealed)lift=S.gentleMotion?1:Math.min(1,lift+dt*4);
             cover.scale.y=Math.max(.01,1-lift);cover.visible=lift<1;face.visible=lift>0;
             if(!S.gentleMotion)picture.position.y=2.39+.085*Math.sin(t*3);
             if(name)name.visible=!near||!found||lift>.9;

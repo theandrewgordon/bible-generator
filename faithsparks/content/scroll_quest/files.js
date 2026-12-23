@@ -12,10 +12,12 @@
     border:2px solid #f5cc72;color:#fff6db;background:radial-gradient(ellipse at 50% -40%,#256873,#102c42 75%);box-shadow:0 18px 55px #0008;text-align:center;font:600 16px/1.4 system-ui}
   #sq-files::backdrop{background:#061b2fca;backdrop-filter:blur(7px)}
   #sq-files header{color:#ffda85;letter-spacing:2px;text-transform:uppercase;font-size:13px}
-  #sq-files .seats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px auto}
-  #sq-files .seats span{padding:9px 12px;border-radius:12px;background:#091f31;color:#bbcfd6}
+  #sq-files .seats{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px auto;font-size:clamp(12px,2vw,14px)}
+  #sq-files .seats span{padding:6px 9px;border-radius:10px;background:#091f31;color:#bbcfd6;white-space:nowrap}
   #sq-files .seats .ready{color:#8af0c0;background:#0a393d}
   #sq-files .seats .waiting{background:#ffd778;color:#192b3e}
+  #sq-files .seats [aria-current]{box-shadow:inset 0 0 0 2px #ffd778}
+  #sq-files .seats .owner{color:#fff;background:#246878;box-shadow:inset 0 0 0 2px #fff}
   #sq-files[data-step=pair] .picks{margin:14px auto;max-width:420px}
   #sq-files[data-step=pair] .pick{display:block;border-top-width:2px}
   #sq-files[data-step=pair] .seal{display:none}
@@ -24,7 +26,8 @@
   #sq-files button{background:#154756;color:#fff7db;border-radius:16px;border:2px solid #54858c;box-shadow:0 4px #061e2c;cursor:pointer;
     font:bold 17px/1.25 system-ui;min-height:46px;min-width:0;white-space:normal;padding:12px 8px;touch-action:manipulation}
   #sq-files .pick{border-top:5px solid var(--ink);display:grid;gap:8px;align-content:start;justify-items:center}
-  #sq-files button:focus,#sq-files button:hover{outline:3px solid #ffd778;outline-offset:2px;background:#206478}
+  #sq-files button:focus{outline:3px solid #ffd778;outline-offset:2px;background:#206478}
+  @media(hover:hover){#sq-files button:not(.go):hover:not(:focus){filter:brightness(1.1)}}
   #sq-files button small{display:block;color:#d0f0e9;font:600 14px/1.35 system-ui}
   #sq-files .seal{background:var(--ink);font:700 30px/54px Georgia;width:54px;border-radius:50%;color:white;box-shadow:inset 0 0 0 3px #ffffff50;text-shadow:0 2px 3px #0006}
   #sq-files footer{color:#c7e5df;font-size:13px;margin-top:18px}
@@ -41,13 +44,15 @@
   #sq-files .pick .portrait{display:grid;place-items:center;width:min(110px,100%);font-size:0;line-height:0;aspect-ratio:1;background:radial-gradient(ellipse at 50% 44%,#fff6da,#ebc37e 71%,#694321 72%);border-radius:52% 52% 42% 42%}
   #sq-files .portrait img{display:block;width:96%;height:auto;margin-top:-5%;filter:drop-shadow(1px 3px 2px #523b2c55)}
   #sq-files[data-step=role] .pick{padding:20px 7px 15px;background:linear-gradient(160deg,#216176,#102f43 75%);border-top:5px solid var(--ink)}
-  #sq-files[data-step=role] .pick:is(:focus,:hover){background:linear-gradient(155deg,#258a83,#153d56);box-shadow:0 6px 0 #092139,inset 0 0 0 1px #ffe29d}
+  #sq-files[data-step=role] .pick:focus{background:linear-gradient(155deg,#258a83,#153d56);box-shadow:0 6px 0 #092139,inset 0 0 0 1px #ffe29d}
   #sq-files[data-step=file] .pick{padding-top:13px;background:linear-gradient(#20536a 55px,#102d40 106px)}
   #sq-files[data-step=file] .pick .seal{border:2px solid #ffdf91;box-shadow:0 4px 8px #06203677}
   @media(max-width:530px){#sq-files .route-meter{display:none}#sq-files[data-step=role] .pick{padding:6px;grid-template-columns:60px 1fr}#sq-files .pick .portrait{width:54px}}
   @media(max-height:450px) and (min-width:531px){#sq-files[data-step=role]{padding:8px}#sq-files .pick .portrait{width:58px}#sq-files[data-step=role] .pick{padding:6px 4px}}
   @media(prefers-reduced-motion:no-preference){
-    #sq-files[data-step="role"] .pick:is(:hover,:focus) .seal{animation:sqSalute .58s ease-out both}
+    #sq-files:not(.still)[data-step="role"] .pick:focus .seal{animation:sqSalute .24s ease-out both}
+    #sq-files:not(.still) .seats .joined,#sq-files:not(.still) .seats .owner{animation:seatIn .18s ease-out}
+    @keyframes seatIn{50%{transform:translateY(-3px)}}
     @keyframes sqSalute{35%{transform:translateY(-5px) rotate(-12deg)}70%{transform:rotate(7deg)}100%{transform:scale(1.08)}}
   }
   @media(max-width:530px),(max-height:450px){#sq-files .vista{display:none}}
@@ -84,6 +89,7 @@
   }
   function render(title,goBack){
     dialog.replaceChildren();dialog.dataset.step=step;back=goBack;
+    dialog.classList.toggle('still',!!SQ.reducedMotion?.());
     node('header',dialog,step==='file'?'✦  Scroll Quest  ✦':'Scroll Quest   /   File '+slot);
     const heading=node('h2',dialog,title);heading.id='file-heading';heading.setAttribute('aria-live','polite');
     box=node('div',dialog,'','picks');
@@ -145,15 +151,22 @@
     options()[n-1].focus();
   }
   const controlName=d=>d==='kb1'?'WASD / Touch':d==='kb2'?'Arrow keys':'Controller '+(+d.slice(2)+1);
-  function pair(i){
+  function showSeats(current,joined){
+    const seats=node('div',dialog,'','seats');dialog.insertBefore(seats,box);
+    seats.setAttribute('role','group');seats.setAttribute('aria-label','Player controls');
+    for(let j=0;j<n;j++){
+      const d=devices[j],label=d?'✓ '+controlName(d):current===j?'Press A':'Waiting';
+      const badge=node('span',seats,'P'+(j+1)+' · '+label,d?'ready':current===j?'waiting':'');
+      if(j===current)badge.setAttribute('aria-current','true');
+      if(j===joined)badge.classList.add('joined');
+    }
+  }
+  function pair(i,joined){
     seat=i;step='pair';devices[i]=null;
     render('P'+(i+1)+' · Press A on your controller',()=>{
       if(i){devices=devices.slice(0,i);pair(i-1);}else count();
     });
-    const seats=node('div',dialog,'','seats');dialog.insertBefore(seats,box);
-    for(let j=0;j<n;j++){
-      node('span',seats,'P'+(j+1)+' · '+(devices[j]?'✓ '+controlName(devices[j]):i===j?'Press A':'Waiting'),devices[j]?'ready':i===j?'waiting':'');
-    }
+    showSeats(i,joined);
     dialog.querySelector('footer').textContent='A or Start to claim · B to go back';
     for(const d of ['kb1','kb2']){
       if(!devices.includes(d))pick(controlName(d),'Choose instead of a controller',d==='kb1'?'W':'↑',colors[i],()=>claim(d));
@@ -163,14 +176,21 @@
   }
   function claim(d){
     const taken=devices.indexOf(d);
-    if(taken>=0){notice.textContent='P'+(taken+1)+' already uses this controller. P'+(seat+1)+', press A on yours.';return;}
+    if(taken>=0){
+      const seats=dialog.querySelector('.seats');
+      seats.querySelector('.owner')?.classList.remove('owner');
+      seats.children[taken].classList.add('owner');
+      notice.textContent='P'+(taken+1)+' already uses this controller. P'+(seat+1)+', press A on yours.';
+      return;
+    }
     devices[seat]=d;
-    for(let j=0;j<n;j++)if(!devices[j])return pair(j);
-    choose(0);
+    for(let j=0;j<n;j++)if(!devices[j])return pair(j,seat);
+    choose(0,seat);
   }
-  function choose(i){
+  function choose(i,joined){
     seat=i;
     step='role';render('P'+(i+1)+' · '+controlName(devices[i])+' · Choose a traveler',i?()=>choose(i-1):()=>pair(0));
+    if(n>1)showSeats(i,joined);
     let preferred;
     roster.forEach((r,index)=>{
       if(roles.slice(0,i).includes(index))return;
@@ -189,6 +209,7 @@
   }
   function review(){
     step='review';render('Ready for adventure?',()=>choose(n-1));
+    if(n>1)showSeats();
     roles.forEach((r,i)=>pick('P'+(i+1)+' · '+roster[r].name,controlName(devices[i]),i+1,roster[r].css,()=>pair(i)));
     notice.textContent='Select a traveler to reassign their controls.';
     const go=node('button',dialog,'To the islands  ›','go');dialog.insertBefore(go,dialog.querySelector('footer'));

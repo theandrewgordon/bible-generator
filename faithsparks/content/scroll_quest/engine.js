@@ -192,8 +192,32 @@
   // File 2 keeps its own adventure difficulty and never inherits test shortcuts.
   const regularFile=()=>window.SQSave?.slot===2;
   const settingKey=k=>'scrollquest.'+k+(regularFile()&&k==='challenge'?'.file2':'');
-  function setting(k) { if(regularFile()&&k==='order')return 'order';try { const v = localStorage.getItem(settingKey(k)); return v === null ? SETTING_DEFAULTS[k] : v; } catch (e) { return (S.settings && S.settings[k]) || SETTING_DEFAULTS[k]; } }
-  function setSetting(k, v) { S.settings = S.settings || {}; S.settings[k] = v; if(regularFile()&&k==='order')return;try { localStorage.setItem(settingKey(k), v); } catch (e) { /* storage blocked */ } }
+  function storedSetting(k) {
+    try { return localStorage.getItem(settingKey(k)); }
+    catch { return S.settings?.[k]; }
+  }
+  function setting(k) {
+    if(regularFile()&&k==='order')return 'order';
+    // Only old saves share the two preferences. Snapshot that behavior before
+    // the first edit so either setting can subsequently change on its own.
+    return storedSetting(k) ?? (k==='motion'?setting('gentle'):SETTING_DEFAULTS[k]);
+  }
+  const systemMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  SQ.reducedMotion=()=>!!systemMotion?.matches||setting('motion')==='1';
+  let legacyMotion;
+  function applyMotion(){
+    legacyMotion=storedSetting('motion')==null;
+    S.gentleMotion=SQ.reducedMotion();
+    document.documentElement?.classList.toggle('sq-still',S.gentleMotion);
+  }
+  function setSetting(k,v) {
+    if(regularFile()&&k==='order')return;
+    if(k==='gentle')setSetting('motion',setting('motion'));
+    S.settings=S.settings||{};
+    S.settings[k]=v;
+    try { localStorage.setItem(settingKey(k),v); } catch { /* session only */ }
+    if(k==='motion')applyMotion();
+  }
   SQ.setting = setting; SQ.setSetting = setSetting;
   function channelVolume(channel){const n=Number(setting(channel+'Volume'));return Number.isFinite(n)?Math.max(0,Math.min(1,n/100)):1;}
   const VOLUME_STEPS=['0','25','60','100'];
@@ -598,7 +622,14 @@
   /* -------------------------------------------------------------------
    * 4. UI (all DOM is created here so level pages stay tiny)
    * ----------------------------------------------------------------- */
+  applyMotion();
+  if(!document.documentElement)document.addEventListener('DOMContentLoaded',applyMotion,{once:true});
+  systemMotion?.addEventListener?.('change',applyMotion);
+  window.addEventListener('storage',event=>{
+    if(['scrollquest.motion','scrollquest.gentle',null].includes(event.key))applyMotion();
+  });
   const CSS = `
+  html.sq-still *{animation:none!important;transition:none!important}
   *{box-sizing:border-box;user-select:none}
   html,body{margin:0;height:100%;overflow:hidden;background:#1e242b;font-family:Georgia,serif}
   canvas#sq-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -612,12 +643,28 @@
   #sq-hud .row.done{color:#86efac}
   #sq-hud .row.locked{opacity:.45}
   #sq-hud .sq-task-count{white-space:nowrap;flex-shrink:0}
+  #sq-hud [data-meter]{font-variant-numeric:tabular-nums}
+  #sq-hud .small [data-meter]{display:inline-block}
+  #sq-hud .party .landed{color:#fff3bb;background:#345043;box-shadow:inset 0 0 0 1px #e9ce75}
+  #sq-hud .party .landed b{font:bold 14px sans-serif;color:#ffdb74}
+  #sq-hud .party .on-ring{box-shadow:inset 0 0 0 2px #83e8ab}
   #sq-hud .small{font:13px sans-serif;color:#ddd2be;margin-top:6px}
   #sq-timer{position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:10;padding:4px 14px;font:bold 18px sans-serif;color:#fde68a;pointer-events:none;text-align:center}#sq-timer.hidden{display:none}#sq-timer .cd{color:#fca5a5}
   #sq-help{position:fixed;bottom:14px;right:12px;max-width:220px;z-index:10;padding:6px 12px;font:12px/1.45 sans-serif;color:#ddd2be;pointer-events:none;transition:opacity 1.2s}#sq-help.gone{opacity:0}
   #sq-actions{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:11;display:grid;gap:8px;grid-template-columns:repeat(var(--sq-action-columns,1),minmax(0,1fr));pointer-events:none}
+  #sq-field-voice{position:fixed;pointer-events:none;left:50%;bottom:max(6%,calc(var(--sq-action-height,0px) + 8px),env(safe-area-inset-bottom));transform:translateX(-50%);width:min(740px,calc(100vw - 28px));padding:.46em .9em;border-radius:12px;text-align:center;color:#fff7df;background:#102030ed;font:600 clamp(13px,2vh,19px)/1.34 system-ui;z-index:10;text-wrap:balance}
+  #sq-field-voice small{display:block;color:#ffdb89}
+  .sq-action-shared{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px}
+  .sq-action-shared :is(.sq-action-hint,.sq-action-progress){width:100%}
+  #sq-actions .sq-action-shared :is(.sq-action-players,.sq-action-hint){margin-top:0}
+  @media(max-height:560px){
+    #sq-field-voice{padding:.36em .75em;line-height:1.28}
+    #sq-field-voice small{display:inline;font-size:inherit;margin-right:.6em}
+    #sq-actions .sq-action-card{padding:5px 10px}
+  }
   .sq-edge{position:fixed;z-index:13;transform:translate(-50%,-50%);border:2px solid var(--player-color);background:#251d17ed;color:#fff4d6;border-radius:20px;padding:4px 9px;font:bold 13px sans-serif;pointer-events:none;white-space:nowrap}.sq-edge[hidden]{display:none}
   body:has(#sq-actions:not(.hidden)) #sq-help{visibility:hidden}
+  body:has(#sq-field-voice:not([hidden])) #sq-help{visibility:hidden}
   #sq-actions.hidden{display:none}.sq-action-card{padding:9px 14px;min-width:0;font:15px/1.4 sans-serif;border-color:var(--player-color,#d4af37)}
   .sq-action-player{font:bold 12px sans-serif;color:#fff;margin-bottom:4px}.sq-action-line{color:#fff6df}.sq-action-key{display:inline-block;min-width:28px;padding:0 5px;border:1px solid #f3d266;border-radius:5px;background:#493a1c;text-align:center;color:#fde68a}
   .sq-action-hint{font:13px/1.35 sans-serif;color:#e8d9b2;margin-top:4px}.sq-action-progress{height:5px;background:#514b37;border-radius:3px;margin-top:7px;overflow:hidden}.sq-action-progress>div{height:100%;background:#86efac}
@@ -875,7 +922,7 @@
   }
   @media(prefers-reduced-motion:no-preference){
     .unroll{animation:unfold .55s ease-out}
-    .sq-star.on,.party .pulse{animation:salute .48s both}
+    .sq-star.on{animation:salute .48s both}
     .sq-star.on:nth-child(2){animation-delay:.23s}.sq-star.on:nth-child(3){animation-delay:.46s}
   }
   @keyframes unfold{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
@@ -901,6 +948,8 @@
     UI.help = el('div', { id: 'sq-help', class: 'sq-card' }, 'A / Space: jump · X / Shift: run · Y / E: use · B: pick up / call · Right stick: camera · Start / Esc: all controls');
     UI.toasts = el('div', { id: 'sq-toasts' });
     UI.actions = el('div', { id:'sq-actions',class:'hidden','aria-label':'Nearby actions' });
+    if(window.ResizeObserver)new ResizeObserver(syncActionHeight).observe(UI.actions);
+    window.addEventListener('resize',syncActionHeight);
     UI.timer = el('div', { id: 'sq-timer', class: 'sq-card hidden' });
     UI.fade = el('div', { id: 'sq-fade' });
     UI.verse = el('div', { id: 'sq-verse', class: 'sq-card' }, '<div class="vt"></div><div class="vx"></div><div class="vr"></div>');
@@ -955,6 +1004,7 @@
   function noticePosition(width,height,screen,blocks,current) {
     const gap=12,right=Math.max(gap,screen.width-width-gap),bottom=Math.max(gap,screen.height-height-gap-(screen.touch?130:0));
     const ys=[gap,Math.min(bottom,screen.hudBottom+gap),bottom],xs=[right,gap,Math.max(gap,Math.min(right,(screen.width-width)/2)),Math.max(gap,Math.min(right,(screen.hudRight||0)+gap))];
+    if(screen.captionBottom)ys.splice(2,0,Math.min(bottom,screen.captionBottom+gap));
     const score=p=>blocks.reduce((n,b)=>n+rectOverlap({left:p.x,top:p.y,right:p.x+width,bottom:p.y+height},b)*(b.weight||1),0);
     if(current&&current.x>=gap&&current.x<=right&&current.y>=gap&&current.y<=bottom&&score(current)===0)return current;
     let best=null,cost=Infinity;for(const y of ys)for(const x of xs){const p={x,y},n=score(p);if(n<cost){cost=n;best=p;}}return best;
@@ -965,12 +1015,15 @@
     active.left-=dt;if(active.left<=0){active.node.remove();queue.shift();if(queue[0])queue[0].node.hidden=false;S.noticeLayoutTick=0;return;}
     S.noticeLayoutTick=(S.noticeLayoutTick||0)-dt;if(S.noticeLayoutTick>0)return;S.noticeLayoutTick=.3;
     const blocks=[],hud=UI.hud.getBoundingClientRect();
-    const uiNodes=[UI.hud,UI.actions,UI.timer,UI.help];if(touchUI&&touchUI.shown)uiNodes.push(...touchUI.root.querySelectorAll('.tb'));
+    const uiNodes=[UI.hud,UI.actions,UI.timer,UI.help];
+    if(caption&&!caption.hidden)uiNodes.push(caption);
+    if(touchUI&&touchUI.shown)uiNodes.push(...touchUI.root.querySelectorAll('.tb'));
     for(const node of uiNodes){const r=node.getBoundingClientRect();if(r.width&&r.height&&!node.classList.contains('hidden')&&!node.classList.contains('gone'))blocks.push({left:r.left-8,right:r.right+8,top:r.top-8,bottom:r.bottom+8,weight:10});}
     const protect=(x,y,z,r)=>{const v=new THREE.Vector3(x,y,z).project(S.camera);if(v.z<1&&Math.abs(v.x)<1.2&&Math.abs(v.y)<1.2){const a=(v.x*.5+.5)*window.innerWidth,b=(-v.y*.5+.5)*window.innerHeight;blocks.push({left:a-r,right:a+r,top:b-r,bottom:b+r,weight:20});}};
     api.players().forEach(p=>{for(const dy of [.1,1.3,2.8])protect(p.pos.x,p.pos.y+dy,p.pos.z,35);});
     if(S.gold&&!S.goldGot)protect(S.gold.x,S.gold.g.position.y,S.gold.z,30);
-    const r=UI.toasts.getBoundingClientRect(),p=noticePosition(r.width||Math.min(360,window.innerWidth-24),r.height||70,{width:window.innerWidth,height:window.innerHeight,touch:!!(touchUI&&touchUI.shown),hudBottom:hud.bottom,hudRight:hud.right},blocks,S.noticePosition);
+    const captionBottom=caption&&!caption.hidden&&window.innerHeight>window.innerWidth?caption.getBoundingClientRect().bottom:0;
+    const r=UI.toasts.getBoundingClientRect(),p=noticePosition(r.width||Math.min(360,window.innerWidth-24),r.height||70,{width:window.innerWidth,height:window.innerHeight,touch:!!(touchUI&&touchUI.shown),hudBottom:hud.bottom,hudRight:hud.right,captionBottom},blocks,S.noticePosition);
     S.noticePosition=p;UI.toasts.style.left=p.x+'px';UI.toasts.style.top=p.y+'px';UI.toasts.style.right='auto';
   }
   SQ._noticePosition=noticePosition;
@@ -990,6 +1043,25 @@
     showStory([page]);
   }
 
+  // Keep the displayed number exact. Only animate an increase on the same
+  // counter, never the whole HUD, a restored value, or a repaint.
+  function presentHUD(html) {
+    const old=UI.meters;
+    if(old?.html===html&&old.first===UI.hud.firstChild)return;
+    UI.hud.innerHTML=html;
+    const now=performance.now(),values=new Map();
+    for(const meter of UI.hud.querySelectorAll('[data-meter]')){
+      const id=meter.dataset.meter, value=Number(meter.dataset.value),prior=old?.values.get(id);
+      const hp=meter.dataset.health;
+      const since=prior && (value>prior.value||hp!==prior.hp) ? now : prior?.value===value ? prior.since : null;
+      values.set(id,{value,hp,since});
+      if(since==null||now-since>=200||S.gentleMotion||S.level.solemn)continue;
+      meter.animate?.([{transform:'scale(1)'},{transform:'scale(1.12)',color:'#ffe08a'},{transform:'scale(1)'}],
+        {duration:200,delay:since-now,easing:'ease-out'});
+    }
+    UI.meters={html,first:UI.hud.firstChild,values};
+  }
+
   function renderHUD() {
     S.players.forEach(syncTools);
     const L = S.level;
@@ -1004,10 +1076,13 @@
       const st = S.tasks[t.id];
       const locked = t.lockedUntil && !taskComplete(t.lockedUntil);
       const done = st.count >= st.total;
-      h += '<div class="row ' + (done ? 'done' : locked ? 'locked' : '') + '"><span class="sq-task-count">' + SQ.icon('scroll') + ' ' +
+      h += '<div class="row ' + (done ? 'done' : locked ? 'locked' : '') + '"><span class="sq-task-count" data-meter="task-'+esc(t.id)+'" data-value="'+st.count+'">' + SQ.icon('scroll') + ' ' +
         (locked ? '🔒' : st.count + '/' + st.total) + '</span><span style="font-weight:normal;font-size:13px">' + esc(t.label) + '</span></div>';
     });
-    if(tasks.length&&!L.sideView)h+='<div class="sq-task-summary">Tasks '+tasks.filter(t=>taskComplete(t.id)).length+'/'+tasks.length+' · Pause for all</div>';
+    if(tasks.length&&!L.sideView){
+      const done=tasks.filter(t=>taskComplete(t.id)).length;
+      h+='<div class="sq-task-summary">Tasks <span data-meter="completed" data-value="'+done+'">'+done+'/'+tasks.length+'</span> · Pause for all</div>';
+    }
     const fr = '●'.repeat(S.fragCount) + '○'.repeat(Math.max(0, S.fragments.length - S.fragCount));
     if(L.outing?.cup){
       const cup=L.outing.cup;
@@ -1027,7 +1102,9 @@
     }
     if(L.outing?.turn)h+='<div class="row">P'+L.outing.turn+' · Take the next ring</div>';
     if (S.waiting) h += '<div class="row" style="color:#fde68a">🐾 ' + S.waiting + ' waiting behind <span style="font-weight:normal;font-size:12px">(look for the light)</span></div>';
-    if(!L.sideView)h += '<div class="small">' + SQ.icon('leaf','#96d978') + ' ' + S.leafCount + ' &nbsp; ' + SQ.icon('scroll') + ' '+fr + (S.gold ? ' &nbsp; ' + SQ.icon('star',S.goldGot?'#ffd553':'#aaa') : '') + '</div>';
+    if(!L.sideView)h += '<div class="small"><span data-meter="leaf" data-value="'+S.leafCount+'">'+SQ.icon('leaf','#96d978')+' '+S.leafCount+
+      '</span> &nbsp; <span data-meter="pieces" data-value="'+S.fragCount+'">'+SQ.icon('scroll')+' '+fr+'</span>'+
+      (S.gold?' &nbsp; <span data-meter="gold" data-value="'+Number(S.goldGot)+'">'+SQ.icon('star',S.goldGot?'#ffd553':'#aaa')+'</span>':'')+'</div>';
     if(S.runStarted) {
       h += '<div class="small">'+SQ.icon('heart','#ff766c')+' '+(S.lifeMode==='practice'?'🌱 Practice · unlimited retries':'Team lives: '+S.teamLives)+'<span class="sq-sr"> · '+api.players().map(p=>'P'+(p.slot+1)+' '+(S.lifeMode==='practice'?'':('♥'.repeat(Math.max(0,p.health))+'♡'.repeat(Math.max(0,2-p.health))))+(p.tools&&p.tools.rope?' 🪢':'')).join(' · ')+'</span></div>';
       if(S.checkpointLabel)h+='<div class="small checkpoint">⚑ '+esc(S.checkpointLabel)+'</div>';
@@ -1045,19 +1122,19 @@
         if(left>0||S.gold&&!S.goldGot)h+='<div class="small">Still to find · '+[left>0?left+(left===1?' scroll piece':' scroll pieces'):'',S.gold&&!S.goldGot?'Golden Scroll':''].filter(Boolean).join(' · ')+'</div>';
       }
     }
-    const old=UI.hud.querySelector('.party');
-    UI.hud.innerHTML = h;
     if(S.runStarted){
-      const party=el('div',{class:'party'});
-      api.players().forEach(p=>{
-        const hp=Math.max(0,p.health);
-        const chip=el('span',{'data-slot':p.slot,'data-health':hp},badge(p)+(S.pinnedArt?.[p.slot]||'')+' P'+(p.slot+1)+(p.bubble?.crew?' 🔌':S.lifeMode==='practice'?'':[1,2].map(j=>SQ.icon('heart',j<=hp?'#ff6962':'#8c7d72')).join(''))+(p.tools?.rope?SQ.icon('rope'):''));
-        const prior=old?.querySelector('[data-slot="'+p.slot+'"]');
-        if(prior&&Number(prior.dataset.health)!==hp)chip.className='pulse';
-        party.appendChild(chip);
-      });
-      UI.hud.appendChild(party);
+      h+='<div class="party">';
+      for(const p of api.players()){
+        const hp=Math.max(0,p.health),slot=p.slot;
+        const landed=!!S.finishMarker?.landed?.has(slot);
+        const onRing=S.ringCrew?.includes(slot);
+        const mark=landed?'<b aria-label="on the Bible">✓</b>':onRing?'<b aria-label="on a ring">◎</b>':'';
+        h+='<span data-slot="'+slot+'" data-health="'+hp+'" data-meter="seat-'+slot+'" data-value="'+Number(landed)+'" class="'+(landed?'landed':onRing?'on-ring':'')+'">'+
+          badge(p)+(S.pinnedArt?.[slot]||'')+' P'+(slot+1)+mark+(p.bubble?.crew?' 🔌':S.lifeMode==='practice'?'':[1,2].map(j=>SQ.icon('heart',j<=hp?'#ff6962':'#8c7d72')).join(''))+(p.tools?.rope?SQ.icon('rope'):'')+'</span>';
+      }
+      h+='</div>';
     }
+    presentHUD(h);
   }
 
   // ---- Lobby ----
@@ -1705,6 +1782,21 @@
         .sq-touch-space .sq-action-player{margin-bottom:1px}
         .sq-touch-space .sq-action-hint{margin-top:2px}
       }
+      @media(orientation:landscape) and (min-width:480px){
+        body:has(#sq-actions.sq-touch-space) #sq-field-voice{
+          left:max(12px,env(safe-area-inset-left,0px));right:calc(218px*var(--sq-touch-scale,1) + env(safe-area-inset-right,0px));
+          width:auto;max-width:740px;transform:none;margin-inline:auto
+        }
+      }
+      @media(orientation:landscape) and (min-width:700px){
+        body:has(#sq-actions.sq-touch-space) #sq-field-voice{left:calc(170px*var(--sq-touch-scale,1) + env(safe-area-inset-left,0px))}
+      }
+      #sq-actions.sq-touch-space.sq-solo .sq-action-player{display:none}
+      @media(orientation:portrait){
+        body:has(#sq-actions.sq-touch-space) #sq-field-voice{top:var(--sq-status-edge,165px);bottom:auto;line-height:1.28;font-size:14px}
+        body:has(#sq-actions.sq-touch-space) #sq-field-voice small{display:inline;margin-right:.6em;font-size:inherit}
+        body:has(#sq-actions.sq-touch-space) #sq-hud :is(.sq-task-summary,.checkpoint){display:none}
+      }
       @media(orientation:landscape) and (min-width:480px) and (max-height:520px){
         #sq-touch :is(.run,.trick){bottom:min(calc(148px*var(--touch-scale)),max(12px,calc(100vh - var(--status-edge,165px) - max(44px,48px*var(--touch-scale)))))}
         body:has(#sq-actions.sq-touch-space) #sq-toasts{width:min(320px,calc(65vw - 157px - env(safe-area-inset-right,0px)))}
@@ -1717,7 +1809,10 @@
     // Measure when the objectives change size, outside the frame loop.
     if(window.ResizeObserver&&UI.hud){
       const observer=new window.ResizeObserver(()=>{
-        root.style.setProperty('--status-edge',Math.ceil(UI.hud.getBoundingClientRect().bottom+7)+'px');
+        const edge=Math.ceil(UI.hud.getBoundingClientRect().bottom+7)+'px';
+        root.style.setProperty('--status-edge',edge);
+        document.body.style.setProperty('--sq-status-edge',edge);
+        S.noticeLayoutTick=0;
       });
       observer.observe(UI.hud);
     }
@@ -3631,7 +3726,7 @@
   }
   const SOLO_RING_SECONDS=6;
   function updateTeamPads(dt) {
-    let hint='';
+    let hint='',crew=null;
     const act = S.players.filter((q) => q.joined && !q.bubble);
     for (const t of S.teamPads) {
       if (t.open) {if(t.encore)teamEncore(t,act,dt);continue;}
@@ -3677,7 +3772,13 @@
       if(t.first&&!crossed){
         const target=t.pads.find(pd=>pd!==t.first);
         target.fill.scale.setScalar(.92);
-        hint='1/2 · Step on the other ring · '+Math.ceil(t.left)+'s';
+        // Project the direction onto the current camera's right and up axes.
+        const dx=target.x-t.first.x, dz=target.z-t.first.z, m=S.camera.matrixWorld.elements;
+        const angle=Math.atan2(dx*m[4]+dz*m[6],dx*m[0]+dz*m[2]);
+        const arrow=['→','↗','↑','↖','←','↙','↓','↘'][(Math.round(angle*4/Math.PI)+8)%8];
+        hint='1/2 · '+arrow+' Step on the other ring · '+Math.ceil(t.left)+'s';
+      }else if(!solo&&n&&t.hold<.8){
+        crew=t.pads.filter(pd=>pd.on).map(pd=>pd.on.slot);
       }
       if (t.hold >= 0.8) {
         t.open = true;t.first=null;t.runner=null;t.left=0; Audio.cue('help');
@@ -3692,7 +3793,9 @@
         verse(who.length > 1 ? '🤝 Together you did it!' : '💪 You did it!', TWO.text, TWO.ref);
       }
     }
-    if(hint!==(S.ringHint||'')){S.ringHint=hint;renderHUD();}
+    if(hint!==(S.ringHint||'')||String(crew)!==String(S.ringCrew)){
+      S.ringHint=hint;S.ringCrew=crew;renderHUD();
+    }
   }
   // The engine puts one "heavy stone lid" in each level: two pads either side; lifted together, 5 leaves spill out.
   function autoTeamStone(taken) {
@@ -7446,9 +7549,8 @@
     if (f.got) return;
     f.got = true; f.mesh.visible = false;
     S.fragCount++;
-    Audio.cue('find');
-    spawnPuff(f.x, f.y, f.z, 0xfde047, 14);
-    renderHUD();                                                      // (the fanfare, the sparkle and the board say it: no pop-up)
+    if(!S.level.solemn)Audio.cue('find');
+    if(!S.level.solemn&&!S.gentleMotion)spawnPuff(f.x, f.y, f.z, 0xfde047, 14);
     if (S.fragCount >= S.fragments.length && S.level.memoryVerse) {
       const mv = S.level.memoryVerse;
       if ((S.shownRefs || {})[mv.ref]) toast('📜 Memory verse complete: ' + mv.ref + ' (on the Scroll Shelf)', 2600);   // already read it as a card: no second card
@@ -7532,14 +7634,15 @@
     });
   }
   function initRun() {
-    S.runStarted=true;S.earnedArmor={};
+    UI.meters=null;S.runStarted=true;S.earnedArmor={};
     S.heartLost=false;S.lastLeap=null;S.pinnedArt=[];
     if(!S.level.solemn&&window.SQ_BUILD?.edition!=='demo'){
       const saved=loadProgress();
       S.duetDone=saved.familyFeats?.duet===true;
       showPrize(worn(saved));
+      const book=medalBook(saved);
+      SQ.medals.highlights(book);
       if(saved.badgePins){
-        const book=medalBook(saved);
         for(let slot=0;slot<4;slot++)S.pinnedArt[slot]=pinsFor(saved,slot,book).map(m=>medalImage(m,true)).join('');
       }
     }S.lifeMode=S.level.practice||setting('challenge')==='practice'?'practice':'adventure';
@@ -7970,6 +8073,17 @@
     p.labelAct.style.opacity=actions.length && actions.every(([,a])=>!a.ok) ? '0.7' : '1';
   }
 
+  // Reserve room for narration when a prompt changes size. No per-frame
+  // layout read just to rediscover the height of the same instructions.
+  function syncActionHeight(){
+    if(!UI.actions)return;
+    let height=0;
+    if(!UI.actions.classList.contains('hidden')){
+      const bottom=parseFloat(window.getComputedStyle(UI.actions).bottom);
+      height=UI.actions.getBoundingClientRect().height+(Number.isFinite(bottom)?bottom:20);
+    }
+    document.body.style.setProperty('--sq-action-height',height+'px');
+  }
   // One explanation per real target, with each nearby player's own device binding.
   // Presentation records never run actions or change which interaction the input resolver chooses.
   function renderActionGuide(records) {
@@ -7977,36 +8091,48 @@
     for(const r of records) {
       if(r.utility&&useful)continue;
       const target=r.target||r;
-      let group=groups.find(g=>g.target===target&&g.label===r.label);
-      if(!group){group={target,label:r.label,rows:[],utility:r.utility};groups.push(group);}
+      // Each player can be closest to a different sheep within the same call.
+      // Match actual animals in reach, so separate groups stay separate.
+      let group=groups.find(g=>g.target===target&&g.label===r.label||
+        g.flock&&r.flock&&r.flock.some(f=>g.flock.includes(f)));
+      if(!group){group={target,label:r.label,rows:[],utility:r.utility,flock:r.flock};groups.push(group);}
+      if(r.flock&&r.ok){group.label=r.label;group.flock=r.flock;}
       group.rows.push(r);
     }
     const cards=groups.map(g=>{
       const rows=g.rows,work=rows.find(r=>r.work),shared=rows.length>1||g.utility;
       const pct=work?Math.min(99,Math.floor(work.work.progress*20)*5):null;
       const title=work?(work.work.working||g.label):(rows.find(r=>r.status)||{}).status||g.label;
-      const chips=rows.map(r=>'<span class="sq-action-chip" style="--player-color:'+r.p.role.css+'">P'+(r.p.slot+1)+(r.work?' ✓':r.key&&!r.status?' <b class="sq-action-key">'+esc(r.key)+'</b>':'')+(!r.ok&&r.key?' 🔒 '+esc(r.detail||'Locked'):'')+'</span>').join('');
+      const chips=rows.map(r=>{
+        const cue=r.work?' ✓':!r.ok?' 🔒':r.key&&!r.status?' <b class="sq-action-key">'+esc(r.key)+'</b>':'';
+        return '<span class="sq-action-chip" style="--player-color:'+r.p.role.css+'">P'+(r.p.slot+1)+cue+'</span>';
+      }).join('');
       let body='';
       if(shared)body='<div class="sq-action-line sq-action-title">'+esc(title)+(pct!==null?' · '+pct+'%':'')+'</div><div class="sq-action-players">'+chips+'</div>';
       else {
         const r=rows[0];
-        body='<div class="sq-action-player">P'+(r.p.slot+1)+' · '+esc(r.p.storyName||r.p.role.name)+'</div><div class="sq-action-line">'+(r.work?esc(title)+' · '+pct+'%':r.status?esc(r.status):r.key?(r.ok?'Press ':'🔒 ')+'<b class="sq-action-key">'+esc(r.key)+'</b> — '+esc(r.detail||title):esc(title))+'</div>';
+        const verb=touchPrompt(r.p)?'Tap ':'Press ';
+        body='<div class="sq-action-player">P'+(r.p.slot+1)+' · '+esc(r.p.storyName||r.p.role.name)+'</div><div class="sq-action-line">'+(r.work?esc(title)+' · '+pct+'%':r.status?esc(r.status):r.key?(r.ok?verb:'🔒 ')+'<b class="sq-action-key">'+esc(r.key)+'</b> — '+esc(r.detail||title):esc(title))+'</div>';
       }
       const hint=rows.find(r=>!r.ok&&r.hint);
       if(work)body+='<div class="sq-action-hint">Stay in the ring. Others can join.</div><div class="sq-action-progress"><div style="width:'+pct+'%"></div></div>';
       else if(hint)body+='<div class="sq-action-hint">'+esc(hint.hint)+'</div>';
       const color=rows.length===1?rows[0].p.role.css:'#d4af37';
-      return '<div class="sq-action-card sq-card'+(g.utility?' sq-action-utility':'')+'" style="--player-color:'+color+'">'+body+'</div>';
+      return '<div class="sq-action-card sq-card'+(shared?' sq-action-shared':'')+(g.utility?' sq-action-utility':'')+'" style="--player-color:'+color+'">'+body+'</div>';
     });
-    const html=cards.join('');if(UI.actions.innerHTML!==html)UI.actions.innerHTML=html;
-    UI.actions.classList.toggle('hidden',!cards.length||S.phase!=='play');
+    const html=cards.join(''),hidden=!cards.length||S.phase!=='play';
+    const covered=!hidden&&api.players().length>1;
+    const key=String(hidden)+covered+UI.actions.classList.contains('sq-touch-space')+html;
+    if(UI.guideKey===key)return;
+    UI.guideKey=key;
+    UI.actions.innerHTML=html;
+    UI.actions.classList.toggle('hidden',hidden);
+    UI.actions.classList.toggle('sq-solo',!covered);
     UI.actions.style.setProperty('--sq-action-columns',cards.length>4?'4':cards.length>1?'2':'1');
     UI.actions.style.setProperty('--sq-action-narrow-columns',cards.length>1?'2':'1');
     UI.actions.style.width=cards.length>1?'min(1040px,calc(100vw - 24px))':'min(620px,calc(100vw - 24px))';
-    UI.help.classList.toggle('sq-guide-covered',cards.length>0&&api.players().length>1&&S.phase==='play');
-    const guideRect=UI.actions.getBoundingClientRect(),guideBottom=parseFloat(window.getComputedStyle(UI.actions).bottom);
-    const height=cards.length&&S.phase==='play'?guideRect.height+(Number.isFinite(guideBottom)?guideBottom:20):0;
-    document.body.style.setProperty('--sq-action-height',height+'px');
+    UI.help.classList.toggle('sq-guide-covered',covered);
+    syncActionHeight();
   }
   // A quiet world-space cue for a real, currently available conversation. Reuse the
   // same resolved actions as the guide: a nearby puzzle or held item still takes priority.
@@ -8080,7 +8206,7 @@
       for(const [key,a]of actions) {
         if(a.ok&&a.talkPerson)talkPeople.push(a.talkPerson);
         if(work&&a.guideTarget===work.inter)continue;
-        records.push({p,key,target:a.label==='Lift friend'?'friends':a.guideTarget,label:a.guideLabel||a.label,detail:a.label,ok:a.ok,hint:a.hint,status:a.status,utility:a.label==='Lift friend'});
+        records.push({p,key,target:a.label==='Lift friend'?'friends':a.guideTarget,label:a.guideLabel||a.label,detail:a.label,ok:a.ok,hint:a.hint,status:a.status,utility:a.label==='Lift friend',flock:a.flock});
       }
       if(!work&&!actions.length) {
         const z=S.zones.find(z=>!z.action&&z.visible&&!z.done&&Math.hypot(p.pos.x-z.x,p.pos.z-z.z)<z.r+.5&&Math.abs(p.pos.y-z.y)<(z.vRange===undefined?2.5:z.vRange));
@@ -9338,7 +9464,7 @@
     const inCall=nearby.filter(f=>canLead(p,f));
     if(nearby.length&&!inCall.length){
       const f=nearby[0],hint=shepherdHelp(p);
-      return {label:'Shepherd needed',guideTarget:f,hint,ok:false,run:()=>toast(hint,3000),at:f.pos.toArray()};
+      return {label:'Shepherd needed',guideTarget:f,flock:nearby,hint,ok:false,run:()=>toast(hint,3000),at:f.pos.toArray()};
     }
     const callF = inCall.find(ff => !ff.callable || ff.callable(p) === true) || inCall[0];
     if (!callF) return null;
@@ -9347,7 +9473,7 @@
     const k = list[0].kind, same = list.every(ff => ff.kind === k);
     const named = list.length <= 3 && list.every(ff => /^[A-Z]/.test(ff.kind));      // people with names: "Call Moses and Aaron"
     const label = same&&k==='person' ? (list.length===1?'Call a townsperson':'Call '+list.length+' townspeople') : list.length === 1 ? 'Call '+k : named ? 'Call '+list.map(ff => ff.kind).join(' and ') : 'Call '+list.length+' '+(same ? (k === 'sheep' ? 'sheep' : k==='person'?'people':k==='man'?'men':k+'s') : list.every(f=>!Object.hasOwn(ANIMALS,f.kind))?'people':list.every(f=>Object.hasOwn(ANIMALS,f.kind))?'animals':'companions');
-    return { label, guideLabel:label, guideTarget:callF, ok: callOk, run: () => callAnimals(p), at: [callF.pos.x,callF.pos.y,callF.pos.z] };
+    return { label, guideLabel:label, guideTarget:callF, flock:Object.hasOwn(ANIMALS,callF.kind)?list:null, ok: callOk, run: () => callAnimals(p), at: [callF.pos.x,callF.pos.y,callF.pos.z] };
   }
   function resolveAction(p, kind = 'context') {
     if(S.level.sceneActionsOnly){
@@ -14619,6 +14745,7 @@
           if(p.riding)dismount(p);
           dropHeld(p);resetTricks(p);
           p.finishPage=page;p.finishJump=null;
+          (m.landed??=new Set()).add(p.slot);
           p.vel.set(0,0,0);p.hitCd=0;p.mesh.visible=true;
           m.wait??=15;
           if(!L.solemn){m.bonus+=page.value;Audio.sfx('coin');spawnPuff(p.pos.x,p.pos.y+1,p.pos.z,0xffca58,8);}
@@ -14704,11 +14831,10 @@
     if(!caption){
       caption=document.createElement('aside');caption.id='sq-field-voice';
       caption.setAttribute('aria-live','polite');
-      caption.style.cssText='position:fixed;pointer-events:none;left:50%;bottom:max(9%,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:640px;width:80vw;padding:.46em .9em;border-radius:12px;text-align:center;color:#fff7df;background:#102030dc;font:600 clamp(13px,2vh,19px)/1.34 system-ui;z-index:10;text-wrap:balance';
       document.body.appendChild(caption);
     }
     const label=document.createElement('small');
-    label.style.cssText='display:block;color:#ffdb89';label.textContent=ref||'';
+    label.textContent=ref||'';
     caption.replaceChildren(label,document.createTextNode(text));
     caption.hidden=false;
     remaining=Math.min(11,Math.max(4,text.length/16));
@@ -15485,6 +15611,10 @@
     return [...new Set(saved)].map(id=>book.find(m=>m.id===id&&m.earned)).filter(Boolean).slice(0,3);
   }
   SQ.medals={book:medalBook,art:medalImage,pins:pinsFor,
+    highlights(book,opening=false){
+      const earned=book.filter(m=>m.earned).map(m=>m.id);
+      return window.SQSave?.unseen?.('medals',earned,opening?earned:[])??new Set();
+    },
     pin(slot,id){
       if(!Number.isInteger(slot)||slot<0||slot>3)return false;
       const data=loadProgress(),book=medalBook(data);
@@ -16197,10 +16327,12 @@
     if(new URLSearchParams(location.search).get('explore')==='1'||!api.storyPart('before',enterChapter))enterChapter();
   }
 
+  // Menu, OS and storage events apply immediately. Older in-page integrations
+  // can still edit the legacy preference without dispatching a storage event.
   function frame(dt) {
     if(SQ.outing.song)SQ.outing.updateSong();
     S.time += dt;
-    S.gentleMotion=setting('gentle')==='1'||!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if(legacyMotion && S.gentleMotion!==(!!systemMotion?.matches||setting('gentle')==='1'))applyMotion();
     updateTouch(dt);
     pollGamepads();
     reconnectTeam();

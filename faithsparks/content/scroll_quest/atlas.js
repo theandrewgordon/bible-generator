@@ -487,7 +487,8 @@
       requestAnimationFrame(tick);
       if(!canvas.clientWidth||document.getElementById('atlas-view').open||now-last<55)return;
       const changed=w!==canvas.clientWidth||h!==canvas.clientHeight;
-      if(!changed&&motion.matches)return;
+      const still=motion.matches||document.documentElement.classList.contains('sq-still');
+      if(!changed&&still)return;
       last=now;
       if(changed){
         w=canvas.clientWidth;h=canvas.clientHeight;
@@ -496,7 +497,7 @@
         camera.top=scale;camera.bottom=-scale;camera.right=scale*w/h;camera.left=-camera.right;
         camera.position.set(.3,6.7,14);camera.lookAt(0,.86,.24);camera.updateProjectionMatrix();
       }
-      const t=motion.matches?0:now/1000;
+      const t=still?0:now/1000;
       land.rotation.y=Math.sin(t*.38)*.108;land.position.y=Math.sin(t*1.4)*.055;
       cast.forEach((g,j)=>SQ.poseTraveler(g,null,t+j*1.4,'home'));
       renderer.render(scene,camera);
@@ -525,6 +526,7 @@
     catch(err){console.warn('Cast preview unavailable',err);document.getElementById('welcome').hidden=true;}
     let render,x,z,selected,target,last,frame,padTime=0,px=0,pz=0,dirty=true;
     const keys=new Set(),motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const reduceMotion=()=>motion.matches||(window.SQ?.reducedMotion?document.documentElement.classList.contains('sq-still'):gentle);
     const limit=i=>clamp(i,0,links.length-1);
     function describe(i){
       const previous=links[selected]?.dataset.id.split('-')[0];
@@ -549,7 +551,7 @@
     }
     function walk(d){
       target=limit((target===null?selected:target)+d);
-      if(motion.matches||gentle){
+      if(reduceMotion()){
         x=target*gap;target=null;z=0;dirty=true;
         flock.tick(x,0,true);describe(Math.round(x/gap));
       }
@@ -577,7 +579,7 @@
       if(target!==null&&Math.abs(target*gap-x)<.001)target=null;
       if(i!==selected)describe(i);
       const moving=old!==x||oz!==z;
-      const still=motion.matches||gentle, happy=flock.tick(x,dt,still);
+      const still=reduceMotion(), happy=flock.tick(x,dt,still);
       if(moving||dirty||happy){
         render(x,z,moving&&!still?Math.sin(now*.018):0,moving?Math.atan2(x-old,z-oz):0,still);
         dirty=moving||happy;

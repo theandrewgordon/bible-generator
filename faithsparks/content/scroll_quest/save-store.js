@@ -58,6 +58,23 @@
     const announce=(code,persistent=true)=>{status={code,persistent};if(options.onStatus)options.onStatus(status);};
     const get=k=>{try{return storage?storage.getItem(k):null;}catch(e){return null;}};
     const set=(k,v)=>{if(!storage)throw new Error('Storage is unavailable.');storage.setItem(k,v);};
+    // Presentation history belongs to this file. It can never grant a badge,
+    // reveal a locked game, rotate a backup, or block play when storage is full.
+    const seenKey=key+'.highlights';
+    function unseen(group,eligible,viewed=[]){
+      const state={};
+      try{
+        const raw=JSON.parse(get(seenKey));
+        for(const k of ['medals','cabinets'])if(Array.isArray(raw?.[k]))state[k]=raw[k];
+      }catch{}
+      const prior=state[group]??(group==='medals'?eligible:[]);
+      const next=eligible.filter(id=>prior.includes(id)||viewed.includes(id));
+      if(!state[group]||next.join()!==prior.join()){
+        state[group]=next;
+        try{set(seenKey,JSON.stringify(state));}catch{}
+      }
+      return new Set(eligible.filter(id=>!prior.includes(id)));
+    }
     const valid=raw=>{try{return parse(raw);}catch(e){return null;}};
     function mirror(value){
       try{if(options.native&&options.native.backupProgress)Promise.resolve(options.native.backupProgress(value)).catch(()=>announce('native-backup-failed'));}catch(e){announce('native-backup-failed');}
@@ -103,14 +120,14 @@
     function recover(){const backup=valid(get(key+'.backup.1'))||valid(get(key+'.backup.2'))||valid(get(key+'.reset-backup'));if(!backup)throw new Error('No previous backup is available.');const stored=write(backup);announce('recovered',stored);if(!stored)throw new Error('Previous progress is available for export, but storage is unavailable.');return backup;}
     function clear(){
       // A deliberate reset retains a separate recovery copy, but never resurrects it automatically.
-      const prior=read();try{set(key+'.reset-backup',JSON.stringify(prior));for(const s of ['', '.backup.1','.backup.2','.corrupt'])storage.removeItem(key+s);}catch(e){announce('unavailable',false);}
+      const prior=read();try{set(key+'.reset-backup',JSON.stringify(prior));for(const s of ['', '.backup.1','.backup.2','.corrupt','.highlights'])storage.removeItem(key+s);}catch(e){announce('unavailable',false);}
       memory=JSON.stringify({levels:{},w8:1});write({levels:{},w8:1});
     }
     function preview(){
       const raw=get(key),saved=valid(raw)||valid(get(key+'.backup.1'))||valid(get(key+'.backup.2'));
       return saved||{levels:{},damaged:!!raw};
     }
-    return {key,edition,slot,preview,read,write,bundle,inspect,restore,recover,clear,get status(){return status;}};
+    return {key,edition,slot,preview,read,write,bundle,inspect,restore,recover,clear,unseen,get status(){return status;}};
   }
   return {createStore,validate,parse,slotNumber};
 });

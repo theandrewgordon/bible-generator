@@ -1,7 +1,7 @@
 {
-  "builtAt": "2026-12-22T17:39:31.503Z",
-  "sourceSha256": "72b92725e60599cd0d6ddb1913490796fff5e7f784593a30517c0591d582d1f4",
-  "engineSha256": "b6e1321e9b6d6d98c7c9c47cb971e6ad899fab712dcf8e9e3912d32e90506cfd",
+  "builtAt": "2026-12-23T20:08:49.766Z",
+  "sourceSha256": "223705795f598a78bd5cd7a884ab43bd48a38c3e416598379c1a83ff8fb1c76d",
+  "engineSha256": "9b17574490fefd5b13e389a7b124236dc2ea0dc18df65fb4e31e881b6bf1b7e2",
   "edition": "full",
   "version": "0.2.1",
   "levels": 61,
@@ -13,28 +13,28 @@
     },
     {
       "file": "atlas.js",
-      "bytes": 34790,
-      "sha256": "bb6a3b1578e08bfc8c6fd46bcee1750c541d251912f328eabeae48ef0b3e255f"
+      "bytes": 34981,
+      "sha256": "fa84beacff75b8c8f208274372aa4251f43afcb7e954d12ea79be59c133a7ad8"
     },
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "18174988e5fda6bcb5cdf6cf016e22e24d69bca99ba36115c3a48271a062c1f5"
+      "sha256": "e3f745d88abdc3b9219f1521bc1d7f2a4df6c14ca4642c320ce347b409c83f38"
     },
     {
       "file": "engine.js",
-      "bytes": 1332279,
-      "sha256": "b6e1321e9b6d6d98c7c9c47cb971e6ad899fab712dcf8e9e3912d32e90506cfd"
+      "bytes": 1338998,
+      "sha256": "9b17574490fefd5b13e389a7b124236dc2ea0dc18df65fb4e31e881b6bf1b7e2"
     },
     {
       "file": "files.js",
-      "bytes": 84341,
-      "sha256": "9cab8bb26268f1a1f0beaa3f41e8d966adbdf57e4dfec195e11f11bb75b2aa45"
+      "bytes": 85401,
+      "sha256": "1d48ebe4430f53baf942e44e7c4c8ac725f828605833b3bcdeb4c2e205fd8084"
     },
     {
       "file": "index.html",
-      "bytes": 503759,
-      "sha256": "adac3033d112ba1e64965176115be2b721fd79a2a7e7add6c4086ba61738dce1"
+      "bytes": 504795,
+      "sha256": "26213c2bcff5951112fa0b09bc5b808d252dad4f5899c502ee9d1310c425807d"
     },
     {
       "file": "level-1-1-eden.js",
@@ -48,8 +48,8 @@
     },
     {
       "file": "level-1-3-ark.js",
-      "bytes": 80675,
-      "sha256": "5d30282b1a014489c6d660a6589bb6f93ef45f4011626f3008c3f7697a55d40d"
+      "bytes": 80648,
+      "sha256": "87bd20f134015eab51468dba446dc00c2dc1d2feb1f240a28b95b2152f9a6cd9"
     },
     {
       "file": "level-1-4-rainbow.js",
@@ -358,8 +358,8 @@
     },
     {
       "file": "practice-yard.js",
-      "bytes": 337785,
-      "sha256": "f3043e69114a201dee27a908a4ea25b0e2bd26cec1dbd7b7cdbf302fe266e013"
+      "bytes": 338143,
+      "sha256": "83f7aaa6ba6ccc2ac44bae574ae55bec8adee6ab944e7a9a5e849107cdba837d"
     },
     {
       "file": "practice.html",
@@ -368,8 +368,8 @@
     },
     {
       "file": "save-store.js",
-      "bytes": 8075,
-      "sha256": "8be957d02149d03961a3a23da0f66e6551da23e3cb131c4074e6a35fb7bbccc5"
+      "bytes": 8878,
+      "sha256": "018a0a8ed2a9f6cf3cdcbe3260f39d366491d2815bac43ededbe6bf869e3aa6b"
     },
     {
       "file": "save-ui.js",

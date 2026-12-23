@@ -15,7 +15,7 @@ const root=path.resolve(__dirname,'..');
   browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE});
   const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage(),errors=[];
   // Isolate pointer tests from live gamepads on the machine running Chromium.
-  await page.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{value:()=>[]}));
+  await page.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{value:()=>window.__testPads||[]}));
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/.test(m.text()))errors.push(m.text());});
   await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
@@ -37,7 +37,37 @@ const root=path.resolve(__dirname,'..');
    await frame.locator('#sq-files .go').click();
    await frame.waitForFunction(number=>window.SQSave?.slot===number&&!!document.querySelector('#files-open:not([hidden])')&&!window.SQFiles?.active,file);
   }
+  // Pair in the opposite order to the physical controller list. The same
+  // device must never claim a sibling's seat, including after a disconnect.
+  await frame.locator('#sq-files[open] .pick').first().click();
+  await frame.locator('#sq-files[data-step=count] .pick').nth(1).click();
+  const press=(i,key='a')=>frame.evaluate(([index,button])=>SQFiles.pad(index,{[button]:true},{}),[i,key]);
+  const seats=()=>frame.locator('#sq-files .seats span').allTextContents();
+  await frame.evaluate(()=>{window.__testPads=[0,1].map(index=>({
+    index,connected:true,id:'Test '+index,mapping:'standard',axes:[0,0,0,0],
+    buttons:Array.from({length:17},()=>({pressed:false,value:0}))
+  }));});
+  await press(1);await press(1);
+  assert.deepEqual(await seats(),['P1 · ✓ Controller 2','P2 · Press A']);
+  assert.match(await frame.textContent('#sq-files .owner'),/^P1/);
+  await press(0);
+  const assigned=['P1 · ✓ Controller 2','P2 · ✓ Controller 1'];
+  assert.deepEqual(await seats(),assigned);
+  assert.equal(await frame.locator('#sq-files .seats button').count(),0);
+  assert.equal(await frame.locator('#sq-files .pick').evaluateAll(choices=>
+   choices.filter(el=>getComputedStyle(el).outlineStyle==='solid').length
+  ),1,'Only the current controller choice should have the gold focus ring');
+  if(process.env.SCROLL_QUEST_SCREENSHOT)await page.screenshot({path:process.env.SCROLL_QUEST_SCREENSHOT+'-pairing.png'});
+  await press(1);assert.deepEqual(await seats(),assigned);
+  await press(0);assert.deepEqual(await seats(),assigned);
+  await frame.evaluate(()=>{window.__testPads[1]=null;});
+  await frame.click('#sq-files[data-step=review] .go');
+  assert.deepEqual(await seats(),['P1 · Press A','P2 · ✓ Controller 1']);
+  await press(0);assert.match(await frame.textContent('#sq-files .owner'),/^P2/);
+  await frame.evaluate(()=>{window.__testPads=[];});
+  await press(0,'back');await press(0,'back');
   await pickFile(1);
+  assert.equal(await frame.evaluate(()=>SQSave.party().length),1);
   // Verify the real embedded map under the website's asset and save policies.
   await frame.click('#atlas-open');
   await frame.waitForSelector('#atlas-view[open]');
@@ -135,11 +165,52 @@ const root=path.resolve(__dirname,'..');
   await frame.locator('#outing-list .outing').filter({hasText:'The Great Ark Adventure'}).click();
   await frame.waitForFunction(()=>window.SQ?.state?.level?.title==='The Great Ark Adventure');
   assert.equal(new URL(frame.url()).searchParams.get('adventure'),'1');
+  await page.addInitScript(()=>{if(location.pathname.endsWith('world-1-3-ark.html'))window.SQ_TOUCH=true;});
+  await page.setViewportSize({width:568,height:390});
   await frame.goto(map+'#w1');
   await frame.locator('a.level[data-id="1-3"]').click();
   await frame.waitForFunction(()=>window.SQ?.state?.level?.title==='Two by Two');
   assert.equal(await frame.evaluate(()=>SQSave.read().levels['1-1'].stars),2);
   console.log('PASS embedded backup, extended Ark and original campaign chapter');
+  // Rotate during play. On a phone the narration has to clear both the
+  // action card and the onscreen buttons, even on a short landscape screen.
+  await frame.waitForFunction(()=>window.SQ?.state?.players?.some(p=>p.joined));
+  await frame.evaluate(()=>{
+   // Walk-in courses start well before the flock. Position the traveler at
+   // its original spawn so the game's own resolver draws the call control.
+   const s=SQ.state;
+   function advance(frames){
+    for(let i=0;i<frames;i++){
+     if(s.phase==='story')SQ._nextStory();
+     SQ._frame(1/60);
+    }
+   }
+   advance(80);
+   if(s.approach){
+    const [x,z]=s.approach.oldSpawn,p=SQ.api.players()[0];
+    p.pos.set(x-2.4,SQ.api.groundAt(x-2.4,z),z);
+    p.vel.set(0,0,0);p.lastSafe.copy(p.pos);
+    SQ._crossApproach(p.pos);
+   }
+   advance(125);
+  });
+  await frame.waitForSelector('#sq-actions .sq-action-card');
+  await frame.waitForSelector('#sq-touch .tb.jump');
+  for(const viewport of [{width:568,height:390},{width:390,height:844}]){
+   await page.setViewportSize(viewport);
+   await frame.evaluate(()=>SQ.api.narrate('Noah did everything God commanded him to do.','Genesis 6:22'));
+   await frame.waitForSelector('#sq-field-voice');
+   const collisions=await frame.evaluate(async()=>{
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const text=document.getElementById('sq-field-voice').getBoundingClientRect();
+    return [...document.querySelectorAll('#sq-actions,#sq-hud,#sq-touch .tb')].filter(el=>{
+     const r=el.getBoundingClientRect();
+     return r.width&&getComputedStyle(el).visibility!=='hidden'&&r.left<text.right&&r.right>text.left&&r.top<text.bottom&&r.bottom>text.top;
+    }).map(el=>el.id||el.dataset.b);
+   });
+   assert.deepEqual(collisions,[],`Caption covered controls at ${viewport.width}px`);
+  }
+  console.log('PASS Ark captions clear the touch controls in both orientations');
   await context.addCookies([{name:'sq_test_access',value:'free',url:base}]);
   const denied=await context.request.get(base+'/labs/scroll-quest/bundle/models/nature.js');assert.equal(denied.status(),403);
   assert.deepEqual(errors,[]);

@@ -49,7 +49,7 @@ const LEVEL = {
   artDirection:{checkpointSigns:false},
   bounds: { minX: -21, maxX: 21, minZ: -92, maxZ: 44 },
   approach: ['stones', 'crumbles'],   // the way in (engine): a stretch before the level's own start
-  startMessage: 'Call the sheep with B on a controller (E on the keyboard) and lead the parade to the ark!',
+  startMessage: 'Call the sheep. Walk slowly so they can follow you to the ark!',
 
   intro: [
     { text: 'Make thee an ark of gopher wood; rooms shalt thou make in the ark, and shalt pitch it within and without with pitch.', ref: 'Genesis 6:14' },
