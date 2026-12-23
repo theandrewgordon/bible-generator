@@ -20,6 +20,10 @@ without creating a separate product or duplicating the task navigation.
 ownership, public paths, and maturity. A product moves into the primary
 experience only by changing its maturity and area there.
 
+For saving, scoring, narration, player identity and rewards, see
+[Interaction feedback](INTERACTION_FEEDBACK.md). It includes checks for
+phones, shared screens, keyboards and controllers.
+
 ## Maturity contract
 
 - **Core:** dependable and supported.
