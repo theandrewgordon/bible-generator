@@ -6,18 +6,29 @@ const root=path.resolve(__dirname,'..');
 // Use a separate, disposable account store for the fully unlocked roster.
 // The host toolbar makes the available height smaller than the phone screen.
 async function checkTravelerChoices(browser,base){
- const page=await browser.newPage({viewport:{width:568,height:320},reducedMotion:'reduce'});
+ const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
  try{
   await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
   await page.addInitScript(()=>{
    const pads=[0,1,2,3].map(index=>({index,connected:true,id:'Pad '+index,mapping:'standard',
     axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));
-   Object.defineProperty(navigator,'getGamepads',{value:()=>pads});
+   window.testPads=pads;
+   Object.defineProperty(navigator,'getGamepads',{value:()=>window.testPads});
   });
   await page.goto(base+'/labs/scroll-quest/play');
   const frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));
   await frame.waitForSelector('#sq-files[open]');
   const press=(i,key='a')=>frame.evaluate(([i,key])=>SQFiles.pad(i,{[key]:true},{}),[i,key]);
+  const step=()=>frame.locator('#sq-files').getAttribute('data-step');
+  const picks=frame.locator('#sq-files .pick');
+  await frame.evaluate(()=>{window.savedPads=window.testPads;window.testPads=[];});
+  await picks.first().tap();await picks.first().tap();
+  assert.equal(await step(),'role');
+  assert.match(await frame.locator('#sq-files footer').innerText(),/tap a traveler/i);
+  await frame.locator('#sq-files > button').tap();
+  assert.equal(await step(),'count','Solo Back should retrace the touch path without controller pairing');
+  await frame.locator('#sq-files > button').tap();
+  await frame.evaluate(()=>{window.testPads=window.savedPads;});
   // Reopen the file list to read the updated save preview.
   await frame.evaluate(()=>SQSave.write({levels:{},apostleUnlocked:true}));
   await press(1);await press(1,'back');await press(1);
@@ -27,6 +38,19 @@ async function checkTravelerChoices(browser,base){
   for(const [turn,pad] of order.entries()){
    const choices=frame.locator('#sq-files[data-step=role] .pick');
    assert.equal(await choices.count(),5-turn);
+   const current=()=>frame.evaluate(()=>[document.getElementById('file-heading').innerText,document.activeElement.innerText]);
+   const before=await current();
+   assert.ok(before[0].startsWith('P'+(turn+1)+' · Controller '+(pad+1)));
+   for(const other of order.filter(i=>i!==pad)){
+    for(const key of ['right','a','back'])await press(other,key);
+    assert.deepEqual(await current(),before,'Only the current player can change a traveler or go back');
+   }
+   if(turn===1){
+    await press(pad,'back');
+    assert.match((await current())[0],/^P1 /);
+    await press(order[0]);
+    assert.deepEqual(await current(),before,'The active player can undo and resume the previous choice');
+   }
    for(const [width,height] of [[320,680],[568,320],[640,320],[761,320],[844,390],[1920,1080]]){
     await page.setViewportSize({width,height});
     await frame.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));

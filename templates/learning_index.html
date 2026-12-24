@@ -18,7 +18,8 @@
     <div class="lh-hero-copy">
       <h1 id="lh-title">Choose your<br>next adventure.</h1>
       <div class="lh-actions">
-        <a class="lh-button lh-button-primary" href="#learning-games">Explore the games<span class="journey-arrow" aria-hidden="true">↓</span></a>
+        <a class="lh-button lh-button-primary" href="#learning-games">Learning games<span class="journey-arrow" aria-hidden="true">↓</span></a>
+        <a class="lh-button lh-button-light" href="#bible-games">Play together<span class="journey-arrow" aria-hidden="true">↓</span></a>
         {% if session.user_info %}
         <a class="lh-button lh-button-text" href="/labs/family">Set up your learners</a>
         {% else %}
@@ -41,7 +42,7 @@
   </a>
   {% endif %}
 
-  <section class="lh-games" id="learning-games" aria-label="Learning games">
+  <section class="lh-games" id="learning-games" aria-label="Learning games" tabindex="-1">
     {% for preview in ([false, true] if is_learning_admin else [false]) %}
     <div class="lh-game-grid {{ 'lh-previews' if preview else 'lh-subjects' }}">
       {% for wanted_id in order %}
@@ -103,7 +104,7 @@
     </div>
   </section>
 
-  <section class="lh-together" id="bible-games" aria-labelledby="lh-together-title">
+  <section class="lh-together" id="bible-games" aria-labelledby="lh-together-title" tabindex="-1">
     <div class="lh-section-heading">
       <div>
         <h2 id="lh-together-title">Play together</h2>
@@ -117,12 +118,24 @@
         </span>
         <span><strong>Family Bible Bee</strong><small>Use your phones as controllers for a friendly Scripture quiz.</small><b>Start a Bible Bee</b></span>
       </a>
-      <a class="lh-play-card lh-play-night" href="/family-game-night">
+      <div class="lh-play-card lh-play-night" role="group" aria-labelledby="lh-night-title">
         <span class="lh-play-icon" aria-hidden="true">
           <img src="{{ url_for('static', filename='learning-home/icons/game-night.webp', v=static_v) }}" width="360" height="360" alt="" loading="lazy" decoding="async">
         </span>
-        <span><strong>Family Game Night</strong><small>Free try · Act, draw and solve a Bible adventure with your family.</small><b>Play free</b></span>
-      </a>
+        <div>
+          <strong id="lh-night-title">Family Game Night</strong>
+          {% if owns_complete_game %}
+          <small>Complete is unlocked. Act, draw or give clues.</small>
+          <a class="lh-night-start" href="/family-game-night/play" aria-label="Start a game of Family Game Night">Start a game</a>
+          {% else %}
+          <small>Free try · Act, draw or give clues.</small>
+          <div class="lh-night-actions">
+            <a class="lh-night-start" href="/family-game-night" aria-label="Play free · Family Game Night">Play free</a>
+            <a class="lh-night-price" href="/family-game-night#complete-game" aria-label="Unlock Complete · $19 for Family Game Night">Unlock Complete · $19</a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
       <a class="lh-play-card lh-play-scroll" href="/labs/scroll-quest">
         <span class="lh-play-icon" aria-hidden="true">
           <img src="{{ url_for('static', filename='learning-home/icons/scroll-quest.webp', v=static_v) }}" width="360" height="360" alt="" loading="lazy" decoding="async">
@@ -138,7 +151,6 @@
     </div>
   </section>
 
-  <p style="text-align:center"><a class="lh-button lh-button-text" href="/family-game-night#complete-game">Unlock Complete · $19</a></p>
   {% if is_learning_admin %}
   <section class="lh-admin" aria-label="Learning administration">
     <div><span class="lh-admin-mark" aria-hidden="true">⚙</span><strong>Learning admin</strong><span>Manage game settings and learning content.</span></div>

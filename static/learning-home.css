@@ -53,7 +53,9 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-hero-copy{position:relative;z-index:2;width:min(55%,700px);padding:clamp(1.6rem,5vw,3.8rem)}
 .lh-hero h1{max-width:13ch;margin:0;color:var(--lh-ink);font-family:var(--lh-font-display);font-size:clamp(2.75rem,5vw,4.15rem);font-weight:800;letter-spacing:-.055em;line-height:.98;overflow-wrap:break-word}
 .lh-hero-copy>p{max-width:38rem;margin:1rem 0 1.25rem;color:var(--lh-muted);font-size:clamp(1rem,1.4vw,1.18rem);line-height:1.5}
-.lh-actions{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.lh-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem .6rem;max-width:24rem}
+.lh-actions .lh-button{min-width:0;gap:.3em;text-align:center;overflow-wrap:anywhere}
+.lh-actions .lh-button-text{grid-column:1/-1;justify-self:start}
 .lh-button{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:.78rem 1.15rem;border:1px solid var(--lh-green);border-radius:8px;text-decoration:none;font-size:.95rem;font-weight:750;transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease}
 .lh-button:hover{transform:translateY(-2px)}
 .lh-button:focus-visible,.lh-game-card:focus-visible,.lh-play-card:focus-visible,.lh-admin a:focus-visible,.lh-footer a:focus-visible{outline:3px solid var(--lh-focus);outline-offset:4px}
@@ -97,6 +99,12 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-play-card strong{display:block;color:var(--lh-ink);font:700 1.05rem/1.2 var(--lh-font-display)}
 .lh-play-card small{display:block;margin:.35rem 0 .55rem;color:var(--lh-muted);font-size:.83rem;line-height:1.4}
 .lh-play-card b{display:block;color:var(--lh-green);font-size:.82rem}
+/* Keep the card a large target, with a separate link for the paid option. */
+.lh-play-night{position:relative;isolation:isolate}
+.lh-night-actions{display:flex;flex-wrap:wrap;align-items:center;column-gap:.85rem}
+.lh-play-night a{display:inline-flex;align-items:center;min-height:44px;color:var(--lh-green);font-size:.86rem;font-weight:750;overflow-wrap:anywhere;max-width:100%;text-underline-offset:3px}
+.lh-night-start::after{content:"";position:absolute;inset:0;border-radius:12px}
+.lh-night-price{position:relative;z-index:1}
 .lh-admin{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1rem 0 0;padding:.9rem 1rem;border:1px solid var(--lh-gold-dark);border-radius:9px;background:var(--lh-admin-paper);color:var(--lh-ink)}
 .lh-admin>div{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 .lh-admin a{color:var(--lh-green);font-weight:750;text-decoration:underline;text-underline-offset:4px}
@@ -217,7 +225,6 @@ body:has(.learning-home) #maincontent.container {
 }
 @media (max-width: 1000px) {
   .lh-subjects { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .lh-actions { align-items: flex-start; flex-direction: column; gap: 0 }
 }
 @media (max-width: 760px) {
   .learning-home { width: 92% }
@@ -227,7 +234,8 @@ body:has(.learning-home) #maincontent.container {
   .lh-hero::before { display: none }
   .lh-hero h1 { font-size: clamp(32px, 10vw, 52px) }
   .lh-hero-copy > p { margin: 12px auto 16px }
-  .lh-actions { flex-direction: row; align-items: center; justify-content: center; gap: 4px 14px }
+  .lh-actions { margin-inline:auto }
+  .lh-actions .lh-button-text { justify-self:center }
 }
 @media (max-width: 560px) {
   .lh-game-grid { grid-template-columns: 1fr }
@@ -310,8 +318,7 @@ body:has(.learning-home) .nav-links a, .lh-button, .lh-card-link { font-weight: 
 @media (min-width:761px) and (max-width:1150px) {
   .lh-hero {min-height: 0; aspect-ratio: 3.12}
   .lh-hero-copy {width:46%;padding-block:1%}
-  .lh-actions {flex-direction:row; align-items:center;gap:6px}
-  .lh-actions .lh-button {min-height:38px;padding:.5rem;font-size:clamp(12px,1.45vw,15px)}
+  .lh-actions .lh-button {min-height:44px;padding:.5rem;font-size:clamp(.85rem,1.45vw,.94rem)}
   .lh-actions .lh-button-text {padding-inline:0}
 }
 @media(max-width:760px){
@@ -322,6 +329,13 @@ body:has(.learning-home) .nav-links a, .lh-button, .lh-card-link { font-weight: 
 }
 @media(max-width:760px){.lh-hero-art{mask-image:linear-gradient(transparent,black 5%)}}
 .lh-hero-copy > .lh-actions {margin-top: clamp(1rem, 1.8vw, 2rem)}
+.lh-hero {min-height:min-content}
+/* The sticky header still covers the top of the first subject at this jump. */
+.lh-games {scroll-margin-top:8rem}
+@media(max-width:380px){
+  .lh-actions .lh-button{padding-inline:.4rem}
+  .lh-actions .journey-arrow{display:none}
+}
 
 @media (min-width: 1001px) {
   .lh-subjects .lh-game-card { flex-direction: row }

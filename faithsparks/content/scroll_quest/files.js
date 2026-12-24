@@ -165,7 +165,10 @@
   const pads=()=>Array.from(navigator.getGamepads?.()||[]).slice(0,4);
   const available=()=>pads().flatMap((g,i)=>g?.connected?['gp'+i]:[]);
   const preference=number=>save.party(number);
-  let editing=false;
+  let editing=false,skippedPairing=false,replacing=false;
+  let touch=window.matchMedia?.('(pointer:coarse)').matches||false;
+  dialog.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch';});
+  const tapHelp={file:'Tap a save file',count:'Tap the number of players',role:'Tap a traveler to choose',review:'Tap To the islands to start'};
   function node(tag,parent,text,cls){
     const el=document.createElement(tag);el.textContent=text||'';el.className=cls||'';parent.append(el);return el;
   }
@@ -182,7 +185,7 @@
     box=node('div',dialog,'','picks');
     notice=node('div',dialog,'','message');notice.setAttribute('role','status');
     if(back)node('button',dialog,'‹ Back').onclick=back;
-    node('footer',dialog,'Arrows or stick to move  ·  A or Enter to choose  ·  B to go back');
+    node('footer',dialog,touch&&tapHelp[step]||'Arrows or stick to move  ·  A or Enter to choose  ·  B to go back');
     dialog.scrollTop=0;
   }
   function files(){
@@ -231,7 +234,9 @@
     step='count';render('How many players?',editing?()=>dialog.close():files);
     for(let k=1;k<=4;k++)pick(k===1?'Solo':k+' players','',k,colors[k-1],()=>{
       n=k;roles=roles.slice(0,n);devices=[];
-      if(n===1&&!available().length){devices=['kb1'];choose(0);}
+      // Back follows the path taken, even if a pad appears while choosing.
+      skippedPairing=n===1&&!available().length;
+      if(skippedPairing){devices=['kb1'];choose(0);}
       else pair(0);
     });
     notice.textContent='Choose Solo to play by yourself. Change players later in Family settings.';
@@ -248,9 +253,10 @@
       if(j===joined)badge.classList.add('joined');
     }
   }
-  function pair(i,joined){
+  function pair(i,joined,replace=false){
+    replacing=replace;skippedPairing=false;
     seat=i;step='pair';devices[i]=null;
-    render('P'+(i+1)+' · Press A on your controller',()=>{
+    render('P'+(i+1)+(replace?' · Reconnect or switch controls':' · Press A on your controller'),()=>{
       if(i){devices=devices.slice(0,i);pair(i-1);}else count();
     });
     showSeats(i,joined);
@@ -258,7 +264,7 @@
     for(const d of ['kb1','kb2']){
       if(!devices.includes(d))pick(controlName(d),'Choose instead of a controller',d==='kb1'?'W':'↑',colors[i],()=>claim(d));
     }
-    notice.textContent='Use a different controller for each player.';
+    notice.textContent=replace?'Controller disconnected. Press A on a free controller or choose another control.':'Use a different controller for each player.';
     (box.querySelector('button')||dialog.querySelector('button'))?.focus();
   }
   function claim(d){
@@ -272,11 +278,16 @@
     }
     devices[seat]=d;
     for(let j=0;j<n;j++)if(!devices[j])return pair(j,seat);
-    choose(0,seat);
+    choose(replacing?seat:0,seat);
   }
   function choose(i,joined){
     seat=i;
-    step='role';render('P'+(i+1)+' · '+controlName(devices[i])+' · Choose a traveler',i?()=>choose(i-1):()=>pair(0));
+    const device=devices[i];
+    if(device.startsWith('gp')&&!pads()[+device.slice(2)]?.connected)return pair(i,undefined,true);
+    const label=touch&&device==='kb1'?'Touch':controlName(device);
+    step='role';render('P'+(i+1)+' · '+label+' · Choose a traveler',i?()=>choose(i-1):skippedPairing?count:()=>pair(0));
+    if(device.startsWith('gp'))dialog.querySelector('footer').textContent='Stick to move  ·  A to choose  ·  B to go back';
+    else if(device==='kb2'||!touch)dialog.querySelector('footer').textContent='Arrows to move  ·  Enter to choose  ·  Esc to go back';
     if(n>1)showSeats(i,joined);
     let preferred;
     roster.forEach((r,index)=>{
@@ -335,6 +346,11 @@
     const buttons=options(),i=buttons.indexOf(document.activeElement);
     buttons[(i+d+buttons.length)%buttons.length]?.focus();
   }
+  // Only the player choosing a traveler can use a gamepad to undo that turn.
+  // A lost controller reopens its own seat, keeping earlier travelers intact.
+  window.addEventListener('gamepaddisconnected',e=>{
+    if(dialog.open&&step==='role'&&devices[seat]==='gp'+e.gamepad.index)pair(seat,undefined,true);
+  });
   window.SQFiles={editTeam(){
     editing=true;slot=save.slot;
     roster=SQ.startingRoles(save.filePreview(slot));
@@ -346,10 +362,8 @@
       else if(s.back&&!old.back)back?.();
       return;
     }
-    if(step==='role'&&devices[seat]!==('gp'+i)){
-      if(s.back&&!old.back)back?.();
-      return;
-    }
+    if(step==='role'&&devices[seat]!==('gp'+i))return;
+    if(s.a||s.back||s.left||s.right||s.up||s.down)touch=false;
     if(s.a&&!old.a)document.activeElement?.click();
     else if(s.back&&!old.back)back?.();
     else if(s.left&&!old.left||s.up&&!old.up)move(-1);
@@ -358,6 +372,7 @@
   dialog.oncancel=e=>{e.preventDefault();back?.();};
   document.addEventListener('keydown',e=>{
     if(!dialog.open)return;
+    touch=false;
     e.stopImmediatePropagation();
     if(e.key==='Tab')return;
     e.preventDefault();if(e.repeat)return;

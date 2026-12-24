@@ -70,13 +70,15 @@
         <p>{{ c.description or 'A focused Scripture collection for copywork, memory, and conversation.' }}</p>
         <div class="bundle-card__meta"><span>{{ c.ageRange }}</span>{% if c.useCases %}<span>{{ c.useCases[0] }}</span>{% endif %}</div>
         <div class="bundle-card__actions">
-          <a class="button ghost small" href="{{ url_for('browse_detail', slug=c.slug) }}">View details</a>
-          {% if access.entitled %}
-          <a class="button small" href="{{ use_url }}">{{ 'Try free' if access.is_free and not is_signed_in else 'Use verses' }}</a>
-          {% elif access.can_buy %}
-          <a class="button small" href="{{ url_for('browse_detail', slug=c.slug) }}">Buy or join</a>
+          {% if access.can_buy and not access.entitled %}
+          <a class="button small" href="{{ url_for('browse_detail', slug=c.slug) }}" aria-label="View bundle and pricing for {{ c.title }}">View bundle and pricing</a>
           {% else %}
-          <a class="button small" href="{{ url_for('plus_pricing') }}">See membership</a>
+          <a class="button ghost small" href="{{ url_for('browse_detail', slug=c.slug) }}">View details</a>
+            {% if access.entitled %}
+            <a class="button small" href="{{ use_url }}">{{ 'Try free' if access.is_free and not is_signed_in else 'Use verses' }}</a>
+            {% else %}
+            <a class="button small" href="{{ url_for('plus_pricing') }}">See membership</a>
+            {% endif %}
           {% endif %}
         </div>
       </div>

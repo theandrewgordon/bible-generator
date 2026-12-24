@@ -68,6 +68,32 @@ simulated inputs from a real device or a family playtest.
    Identify the player who owns a controller and explain how to recover
    after an error. Show remaining time only for a real deadline.
 
+### Five questions for a family walkthrough
+
+Use the questions that fit the change. Ask a family to try the task without
+coaching. A browser check can verify a button or a destination. Only the
+players can tell us what they understood and what they want to replay.
+
+1. **Where do I start?** Try reaching a subject and a family game separately.
+   Show the next move at the first safe place to try it. Keep the active
+   player's name and the control they actually have together.
+2. **What goes together?** Put an offer beside the product it unlocks.
+   Check the free, purchased and membership views. Compare destinations
+   when two buttons look like different choices.
+3. **What do I have to remember?** Leave the needed controls visible while
+   children recall a verse or solve a puzzle. Offer a small hint first,
+   with a way to ask for more. Keep optional discoveries secret.
+4. **What can we handle for the family?** Suggest a returning player's
+   traveler and confirm today's party. Back should retrace the screens
+   actually visited. Try a sibling's Choose and Back on another player's
+   turn. Replace a disconnected controller without moving other players.
+5. **What will we remember tomorrow?** Show real progress, such as a rider
+   leaving with a letter. Give the group a clear place to stop and resume.
+   Match the ending to the passage. Ask what happened, why it mattered
+   and which part they would play again. Check for repetitive work in the
+   middle, too. Avoid timers or unfinished-task reminders just to keep a
+   child playing.
+
 ### When the design calls for it
 
 Use related neutrals within a page, tint shadows to the surface, and keep

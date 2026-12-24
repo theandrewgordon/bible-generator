@@ -28,6 +28,7 @@ from faithsparks.services.firestore import db
 from faithsparks.services.account_operations import generation_guard
 from faithsparks.services.scroll_quest_release import story_intro as scroll_quest_intro
 from faithsparks.services.storage import signed_url_for_path
+from faithsparks.services.users import get_user_doc, has_family_game_night_access
 from faithsparks.util.request_utils import get_client_ip
 from faithsparks.products import MATURITY, products_for, products_for_audience, product_is_available, learning_adventures
 
@@ -164,6 +165,7 @@ def index():
             return redirect(nxt)
     game_of_week = _get_game_of_week()
     learning_home = getattr(g, "site_kind", "printables") == "learning"
+    host = str(session.get("user_email") or "").strip().lower() if learning_home else ""
     is_learning_admin = bool(_learning_admin_email())
     return render_template(
         "learning_index.html" if learning_home else "index.html",
@@ -172,6 +174,7 @@ def index():
         game_of_week=game_of_week,
         learning_adventures=learning_adventures(),
         scroll_quest_intro=scroll_quest_intro() if learning_home else None,
+        owns_complete_game=bool(host and has_family_game_night_access(get_user_doc(host))),
         play_products=products_for("play"),
         is_learning_admin=is_learning_admin,
     )
