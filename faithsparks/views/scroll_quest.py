@@ -1,18 +1,12 @@
 """Serve the verified standalone Scroll Quest bundle under the shared Labs gate."""
-from functools import lru_cache
-import json
 import secrets
 from pathlib import Path
 
 from flask import Blueprint, abort, current_app, make_response, render_template, send_file, session, url_for
 
+from faithsparks.services.scroll_quest_release import BUNDLE, release_manifest
+
 bp = Blueprint('scroll_quest', __name__, url_prefix='/labs/scroll-quest')
-BUNDLE = Path(__file__).resolve().parents[1] / 'content' / 'scroll_quest'
-
-
-@lru_cache(maxsize=1)
-def release_manifest():
-    return json.loads((BUNDLE / 'release-manifest.json').read_text(encoding='utf-8'))
 
 
 @bp.after_request
@@ -27,7 +21,9 @@ def private_response(response):
 @bp.get('')
 @bp.get('/')
 def index():
-    return render_template('labs_scroll_quest.html', version=release_manifest()['version'], noindex=True)
+    release = release_manifest()
+    return render_template('labs_scroll_quest.html', version=release['version'],
+                           chapters=release['levels'], noindex=True)
 
 
 def _learning_token():

@@ -8,6 +8,7 @@ from datetime import datetime
 
 import os, json, re, traceback, hashlib, hmac, base64, csv, secrets
 import logging
+import mimetypes
 import sys
 import uuid
 import socket
@@ -364,6 +365,8 @@ _USER_FLAGS_TTL = 120.0  # seconds
 from faithsparks.services.error_reporting import init_error_reporting  # noqa: E402
 
 init_error_reporting(APP_ENV)
+# Slim production images can lack a system MIME entry for Learning artwork.
+mimetypes.add_type("image/webp", ".webp")
 app = Flask(__name__)
 
 # Fail fast in production if secret or required cloud storage config is missing

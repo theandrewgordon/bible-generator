@@ -4,6 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 import app as website
+from faithsparks.products import products_for
+from faithsparks.services.scroll_quest_learning import catalog
 from faithsparks.views.scroll_quest import BUNDLE, release_manifest
 
 
@@ -28,6 +30,18 @@ def test_verified_release_is_complete():
     assert not (BUNDLE / 'desktop').exists() and not (BUNDLE / 'tests').exists()
 
 
+def test_chapter_count_matches_every_listing(client, plus_visitor):
+    count = release_manifest()['levels']
+    assert len(catalog()['chapters']) == count
+    label = f'{count} Bible-story chapters'
+    product = next(p for p in products_for('labs') if p['id'] == 'scroll-quest')
+    assert label in product['description']
+    home = client.get('/', base_url='https://faithsparkslearning.com')
+    assert label in home.get_data(as_text=True)
+    landing = client.get('/labs/scroll-quest')
+    assert f'{count} chapters' in landing.get_data(as_text=True)
+
+
 @pytest.mark.parametrize('path', ['', '/play', '/account-storage.js', '/bundle/index.html', '/bundle/engine.js', '/bundle/sounds/music-w1.ogg'])
 def test_signed_out_cannot_download_game(client, monkeypatch, path):
     monkeypatch.setattr(website, 'google', SimpleNamespace(authorized=False))
@@ -49,7 +63,7 @@ def test_membership_protects_pages_and_assets(client, monkeypatch, plus_visitor,
 def test_listing_launch_and_private_headers(client, plus_visitor):
     assert b'href="/labs/scroll-quest"' in client.get('/labs').data
     landing = client.get('/labs/scroll-quest')
-    assert b'61 chapters' in landing.data and b'0.2.1' in landing.data
+    assert release_manifest()['version'].encode() in landing.data
     assert client.get_cookie('faithsparks_labs_owner') is not None
     play = client.get('/labs/scroll-quest/play')
     assert b'src="/labs/scroll-quest/bundle/index.html"' in play.data

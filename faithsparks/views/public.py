@@ -26,6 +26,7 @@ from faithsparks.services.rate_limit import check_rate_limit
 from faithsparks.services.sharded_counters import shard_ref
 from faithsparks.services.firestore import db
 from faithsparks.services.account_operations import generation_guard
+from faithsparks.services.scroll_quest_release import story_intro as scroll_quest_intro
 from faithsparks.services.storage import signed_url_for_path
 from faithsparks.util.request_utils import get_client_ip
 from faithsparks.products import MATURITY, products_for, products_for_audience, product_is_available, learning_adventures
@@ -170,6 +171,7 @@ def index():
         proverb_of_day=get_proverb_of_day(),
         game_of_week=game_of_week,
         learning_adventures=learning_adventures(),
+        scroll_quest_intro=scroll_quest_intro() if learning_home else None,
         play_products=products_for("play"),
         is_learning_admin=is_learning_admin,
     )

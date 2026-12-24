@@ -85,7 +85,7 @@ body:has(.learning-home) #maincontent.container{max-width:none;padding:0}
 .lh-family{position:relative;display:flex;align-items:center;gap:2rem;overflow:clip;margin:3rem 0 0;padding:clamp(1.4rem,3vw,2.2rem);border:1px solid var(--lh-green);border-radius:18px;background:var(--lh-green);color:var(--lh-surface)}
 .lh-family-art{flex:0 0 145px;width:145px;height:145px}
 .lh-family-art img,.lh-play-icon img{display:block;width:100%;height:auto}
-.lh-family-copy{position:relative;z-index:1;max-width:690px}
+.lh-family-copy{position:relative;z-index:1;max-width:min(100%,690px);min-width:0;overflow-wrap:anywhere}
 .lh-family h2{color:var(--lh-surface);font-size:clamp(1.75rem,3vw,2.35rem)}
 .lh-family-copy>p:not(.lh-family-kicker){max-width:58ch;margin:.55rem 0 1rem;color:var(--lh-family-copy);font-size:1rem;line-height:1.55}
 .lh-button-light{border-color:var(--lh-gold);background:var(--lh-gold);color:var(--lh-ink)}
@@ -205,7 +205,7 @@ body:has(.learning-home) #maincontent.container {
   border-radius: 14px;
 }
 .lh-plus-note span { display: inline-block; padding: .55rem 1rem }
-.lh-together .lh-section-heading > div { padding: 1rem 1.4rem }
+.lh-together .lh-section-heading > div { padding: 1rem 1.4rem; min-width: 0; overflow-wrap: anywhere }
 .lh-footer { margin-top: 1.5rem; padding: 1rem 1.4rem }
 @media (max-width: 1150px) {
   .lh-hero { aspect-ratio: auto; min-height: 320px }

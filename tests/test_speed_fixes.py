@@ -3,10 +3,13 @@
 import os
 import re
 from html.parser import HTMLParser
+from io import BytesIO
 from pathlib import Path
 from unittest import mock
+from urllib.parse import urlsplit
 
 import pytest
+from PIL import Image
 
 import app as app_module
 from faithsparks.services import scripture
@@ -25,11 +28,51 @@ class _Head(HTMLParser):
         (self.meta if tag == "meta" else self.links if tag == "link" else []).append(attrs)
 
 
-def _head(path):
-    response = client.get(path)
+def _head(path, **kwargs):
+    response = client.get(path, **kwargs)
     parser = _Head()
     parser.feed(response.get_data(as_text=True))
     return response, parser
+
+
+def test_public_share_previews_match_the_destination(monkeypatch):
+    monkeypatch.setenv("PUBLIC_GAMES", "1")
+    monkeypatch.setenv("PUBLIC_BROWSE", "1")
+    printables = "https://faithsparksprintables.com"
+    learning = "https://faithsparkslearning.com"
+    images = set()
+    for origin, path, card in [
+        (printables, "/browse", "browse"),
+        (printables, "/prepare", "prepare"),
+        (printables, "/games", "printable-games"),
+        (learning, "/family-game-night", "family-game-night"),
+    ]:
+        response, head = _head(path + "?source=private-example", base_url=origin)
+        assert response.status_code == 200
+
+        def tag(key):
+            values = [m["content"] for m in head.meta if m.get("property", m.get("name")) == key]
+            assert len(values) == 1, (path, key, values)
+            return values[0]
+
+        assert tag("og:url") == origin + path
+        image = tag("og:image")
+        assert image == tag("twitter:image") and "private-example" not in image
+        assert image.split("?")[0] == f"{origin}/static/share/{card}.jpg"
+        assert tag("og:image:alt").strip() and tag("og:image:alt") == tag("twitter:image:alt")
+        media = client.get(image)
+        assert media.status_code == 200
+        assert media.mimetype == tag("og:image:type") == "image/jpeg"
+        with Image.open(BytesIO(media.data)) as photo:
+            assert photo.size == (int(tag("og:image:width")), int(tag("og:image:height"))) == (1200, 630)
+            photo.verify()
+        images.add(media.data)
+    assert len(images) == 4, "Each activity should have distinct preview artwork"
+
+    response, head = _head("/", base_url=learning)
+    artwork = next(m["content"] for m in head.meta if m.get("property") == "og:image")
+    assert urlsplit(artwork).path.endswith(".webp")
+    assert client.get(artwork).mimetype == "image/webp"
 
 
 def _sitemap_paths():

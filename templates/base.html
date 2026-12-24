@@ -33,10 +33,20 @@
       property="og:url"
       content="{{ request.url_root.rstrip('/') ~ request.path }}"
     />
-    <meta
-      property="og:image"
-      content="{{ og_image|default(url_for('static', filename='hero_john_316.png', _external=True)) }}"
-    />
+    {% if share_card is defined %}
+      {% set og_image = url_for('static', filename='share/' ~ share_card ~ '.jpg', v=static_v, _external=True) %}
+    {% endif %}
+    <meta property="og:image" content="{{ og_image|default(url_for('static', filename='hero_john_316.png', _external=True)) }}" />
+    {% if share_card is defined %}
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    {% endif %}
+    {% if og_image_alt is defined %}
+    <meta property="og:image:alt" content="{{ og_image_alt }}" />
+    <meta name="twitter:image" content="{{ og_image }}" />
+    <meta name="twitter:image:alt" content="{{ og_image_alt }}" />
+    {% endif %}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="{{ page_title }}" />
     <meta

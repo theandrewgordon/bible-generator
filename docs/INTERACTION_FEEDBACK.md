@@ -34,7 +34,58 @@ Skip pointer tilt and glare, expanding plus menus, shaking wrong answers,
 dissolving input text, shimmering words and looping edge glows. A stable
 label, a highlighted control or a specific next step usually helps more.
 
-## Before shipping
+## Eight checks before release
+
+Use the checks that fit the change. Capture the same view before and after,
+record a measurement and name one behavior that still works. Distinguish
+simulated inputs from a real device or a family playtest.
+
+1. **Find the first action.** Align the invitation, a short explanation and
+   the action. Try the smallest phone. Keep the free limit, host sign-in
+   requirement and one-time price near the choices.
+2. **Open the shared link as a guest.** Check the title, description, icon,
+   image, crop and alternative text. Fetch the declared image and verify
+   its dimensions and media type. Use public examples. Keep room codes,
+   account details and children's answers out of previews. Take changing
+   chapter counts from the verified release manifest.
+3. **Select without shifting the target.** Compare default, focus, selected,
+   pending and disabled states. Put the emphasis around the label. Check
+   neighboring actions when a preview expands or a status changes.
+4. **Keep visual meanings consistent.** Reuse the product's controls and
+   colors. Make choosing, submitting and earning points distinct in both
+   themes and over the brightest and darkest scenes.
+5. **Follow the focus.** Tab forward and back, open a dialog and close it.
+   Repeat with a controller where supported. Check whose turn it is,
+   which control has focus and whether Back remains reachable.
+6. **Check the whole choice.** Try 320 CSS pixels wide, short landscape,
+   larger text and a TV. Check inside dialogs and the hosted game frame
+   with its toolbar. Include four players and the unlocked Apostle. Allow
+   scrolling if enlarged text needs it. Keep the focused item in view.
+7. **Read at the distance of use.** Check controller labels from a sofa,
+   answers at arm's length and verse references on paper. Adjust spacing
+   before shrinking text. Stack actions or wrap a long label when needed.
+8. **Say what changed.** Add a number, word or symbol to a color change.
+   Identify the player who owns a controller and explain how to recover
+   after an error. Show remaining time only for a real deadline.
+
+### When the design calls for it
+
+Use related neutrals within a page, tint shadows to the surface, and keep
+the edges of a printed sheet clear. For a featured quotation, try moving
+the opening mark into the margin while preserving the exact passage and
+punctuation. Try a gradual fade behind captions and fade layered portraits
+together. Check input response and dropped frames on the target device.
+Test a phone's toolbar open and closed before choosing a fixed or dynamic
+viewport height. Keep generated join codes free of easily confused letters
+and numbers. Reserve a slashed zero for codes that can actually contain one.
+
+For the public preview cards, run `node scripts/render_share_cards.cjs` with
+the frontend Playwright dependency and Chromium installed. Review the four
+JPEGs under `static/share` at thumbnail size. Inspect the social preview in
+the intended client when practical. Seeing the correct metadata on the
+page alone cannot establish what a sharing service has cached.
+
+## Product checks
 
 - **Printables.** Double-tap Save, delay the reply, then try a failed request.
   A retry should request the same value. An HTML sign-in response cannot

@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Faith Sparks Learning | Learning Games for Families{% endblock %}
-{% set description = "Friendly learning games for homeschool families. Explore math and Latin with shared learner profiles and progress." %}
+{% set description = "Practice math and Latin, explore Bible stories in Scroll Quest, or play Family Game Night together with Faith Sparks Learning." %}
 {% set og_description = description %}
 {% set og_image = request.url_root.rstrip('/') ~ url_for('static', filename='learning-home/friends-on-the-trail.webp', v=static_v) %}
+{% set og_image_alt = "Illustrated animal friends following a sunny woodland trail." %}
 {% block head_extra %}
 <link rel="stylesheet" href="{{ url_for('static', filename='learning-home.css', v=static_v) }}">
 {% endblock %}
@@ -126,7 +127,7 @@
         <span class="lh-play-icon" aria-hidden="true">
           <img src="{{ url_for('static', filename='learning-home/icons/scroll-quest.webp', v=static_v) }}" width="360" height="360" alt="" loading="lazy" decoding="async">
         </span>
-        <span><strong>Scroll Quest</strong><small>Explore 54 Bible-story chapters across eight worlds, solo or together.</small><b>Explore the story</b></span>
+        <span><strong>Scroll Quest</strong><small>{{ scroll_quest_intro }}, solo or together.</small><b>Explore the story</b></span>
       </a>
       <a class="lh-play-card lh-play-bodybeat" href="/labs/bodybeat">
         <span class="lh-play-icon" aria-hidden="true">

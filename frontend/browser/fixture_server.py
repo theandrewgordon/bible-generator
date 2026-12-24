@@ -1,10 +1,11 @@
-"""Render real page templates with test data; never import the production app."""
+"""Render local browser fixtures without starting a production server."""
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from datetime import datetime
+from unittest.mock import patch
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,6 +59,17 @@ def render(destination):
         session['user_info'] = {'email':'fixture@example.test'}
         (destination / 'account.html').write_text(render_template('settings.html', is_signed_in=True), encoding='utf-8')
     (destination / 'gathering.html').write_text(website.app.test_client().get('/lesson-pack?verse=Psalm+23&mode=family').get_data(as_text=True), encoding='utf-8')
+    with patch.dict(os.environ, PUBLIC_GAMES='1', PUBLIC_BROWSE='1'):
+        for name, site, path in [
+            ('family-game-night', 'learning', '/family-game-night'),
+            ('learning-home', 'learning', '/'),
+            ('printable-games', 'printables', '/games'),
+            ('prepare', 'printables', '/prepare'),
+            ('public-browse', 'printables', '/browse'),
+        ]:
+            response = website.app.test_client().get(path, base_url=f'https://faithsparks{site}.com')
+            assert response.status_code == 200, (name, response.status_code)
+            (destination / f'{name}.html').write_text(response.get_data(as_text=True), encoding='utf-8')
     with website.app.test_request_context('/labs/learningadventure'):
         from faithsparks.products import learning_adventures
         (destination / 'learning-admin.html').write_text(render_template('learning_adventure.html', adventures=learning_adventures(), is_learning_admin=True), encoding='utf-8')

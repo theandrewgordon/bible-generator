@@ -1,6 +1,6 @@
 # Scroll Quest in Faith Sparks Labs
 
-Scroll Quest is a Beta Labs product at `/labs/scroll-quest`. Its play page opens the unmodified standalone full-edition release in a same-origin iframe, with a persistent route back to Labs. The browser bundle contains eight worlds and 59 chapters. Keyboard/gamepad play and existing tablet touch controls are retained; phone/WebSocket controllers remain disabled by the release metadata.
+Scroll Quest is a Beta Labs product at `/labs/scroll-quest`. Its play page opens the unmodified standalone full-edition release in a same-origin iframe, with a persistent route back to Labs. The browser bundle spans eight worlds. The release manifest supplies the chapter count for the game and public listings. Keyboard/gamepad play and existing tablet touch controls are retained; phone/WebSocket controllers remain disabled by the release metadata.
 
 ## Release ownership and updates
 
@@ -23,7 +23,7 @@ Choose File 1, 2 or 3. Each time you select a file, choose one to four players a
 
 Solo is highlighted first. Each file remembers preferred travelers. The selected team stays together between chapters and arcade games. Use **Change file** to switch adventures. To change the starting team, open **Family settings → Gameplay → Change players and characters**.
 
-File 1 keeps the original progress and learning journal keys. Files 2 and 3 have separate progress, recovery copies, starting roles and learning journals. The active file belongs to the current tab and account. Backups and restores apply to the selected adventure. General preferences such as volume and language are shared. The three files use the same 61 chapters. File 2 follows Bible order even when the shared all-open option or arcade testing is active. It starts in Adventure and keeps its own difficulty preference. Saved completions are retained.
+File 1 keeps the original progress and learning journal keys. Files 2 and 3 have separate progress, recovery copies, starting roles and learning journals. The active file belongs to the current tab and account. Backups and restores apply to the selected adventure. General preferences such as volume and language are shared. The three files use the same campaign. File 2 follows Bible order even when the shared all-open option or arcade testing is active. It starts in Adventure and keeps its own difficulty preference. Saved completions are retained.
 
 A confirmed party goes directly into each chapter with its selected characters. If a device or role cannot be restored, use the lobby to reconnect. Character changes during play still use the bumpers. In regular play, hidden doors are unmarked. Ask at camp for a clue. Simply walking past a hidden route leaves it dormant.
 
@@ -37,7 +37,7 @@ Saves remain local to the browser and Faith Sparks account. There is no cloud pr
 
 ## Verification
 
-Python tests cover the release manifest, all 59 chapter responses, bootstrap ordering, protected nested assets, signed-out and nonmember requests, path rejection, and audio range handling. The browser check uses the actual Flask Labs gate on a loopback-only test server. It renders representative chapters, checks soft-shadow textures, switches account cookies with an old game still open, verifies save isolation/restoration and membership revocation, and checks the narrow-screen shell. The fixture server is never enabled by the production app.
+Python tests cover the release manifest, all chapter responses, bootstrap ordering, protected nested assets, signed-out and nonmember requests, path rejection, and audio range handling. The browser check uses the actual Flask Labs gate on a loopback-only test server. It renders representative chapters, checks soft-shadow textures, switches account cookies with an old game still open, verifies save isolation/restoration and membership revocation, and checks the narrow-screen shell. The fixture server is never enabled by the production app.
 
 The upstream 0.2.1 game passed 8,280 automated checks before this integration. Website-specific checks are separate from that game suite. Test the deployed page under a real member account after rollout; a Git push alone does not prove the live hosting service has deployed the new commit.
 

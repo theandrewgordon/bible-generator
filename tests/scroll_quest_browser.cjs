@@ -2,6 +2,47 @@
 const assert=require('node:assert/strict'),path=require('node:path'),{spawn}=require('node:child_process');
 const {chromium}=require(process.env.SCROLL_QUEST_PLAYWRIGHT||'../frontend/node_modules/playwright');
 const root=path.resolve(__dirname,'..');
+
+// Use a separate, disposable account store for the fully unlocked roster.
+// The host toolbar makes the available height smaller than the phone screen.
+async function checkTravelerChoices(browser,base){
+ const page=await browser.newPage({viewport:{width:568,height:320},reducedMotion:'reduce'});
+ try{
+  await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  await page.addInitScript(()=>{
+   const pads=[0,1,2,3].map(index=>({index,connected:true,id:'Pad '+index,mapping:'standard',
+    axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));
+   Object.defineProperty(navigator,'getGamepads',{value:()=>pads});
+  });
+  await page.goto(base+'/labs/scroll-quest/play');
+  const frame=page.frames().find(f=>f.url().includes('/bundle/index.html'));
+  await frame.waitForSelector('#sq-files[open]');
+  const press=(i,key='a')=>frame.evaluate(([i,key])=>SQFiles.pad(i,{[key]:true},{}),[i,key]);
+  // Reopen the file list to read the updated save preview.
+  await frame.evaluate(()=>SQSave.write({levels:{},apostleUnlocked:true}));
+  await press(1);await press(1,'back');await press(1);
+  await frame.locator('#sq-files[data-step=count] .pick').nth(3).click();
+  const order=[1,0,3,2];
+  for(const pad of order)await press(pad);
+  for(const [turn,pad] of order.entries()){
+   const choices=frame.locator('#sq-files[data-step=role] .pick');
+   assert.equal(await choices.count(),5-turn);
+   for(const [width,height] of [[320,680],[568,320],[844,390],[1920,1080]]){
+    await page.setViewportSize({width,height});
+    await frame.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    const fits=await frame.locator('#sq-files').evaluate(box=>
+     box.scrollWidth<=box.clientWidth && box.scrollHeight<=box.clientHeight &&
+     [...box.querySelectorAll('button,small,.seats span')].every(el=>
+      el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
+    assert.ok(fits,'All travelers, seats and Back should fit for P'+(turn+1)+' at '+width+'×'+height);
+   }
+   await press(pad);
+  }
+  await frame.waitForSelector('#sq-files[data-step=review]');
+  console.log('PASS four players can see all available travelers, seats and Back in the embedded game');
+ }finally{await page.close();}
+}
+
 (async()=>{
  const server=spawn(process.env.BROWSER_TEST_PYTHON||'python3',[path.join(__dirname,'scroll_quest_server.py')],{cwd:root,env:process.env});
  let logs='';server.stderr.on('data',b=>logs+=b);
@@ -13,6 +54,7 @@ const root=path.resolve(__dirname,'..');
    server.on('exit',code=>{clearTimeout(timer);reject(Error('Server exited '+code+': '+logs));});
   });
   browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE});
+  await checkTravelerChoices(browser,base);
   const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage(),errors=[];
   // Isolate pointer tests from live gamepads on the machine running Chromium.
   await page.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{value:()=>window.__testPads||[]}));

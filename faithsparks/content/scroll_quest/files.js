@@ -47,8 +47,6 @@
   #sq-files[data-step=role] .pick:focus{background:linear-gradient(155deg,#258a83,#153d56);box-shadow:0 6px 0 #092139,inset 0 0 0 1px #ffe29d}
   #sq-files[data-step=file] .pick{padding-top:13px;background:linear-gradient(#20536a 55px,#102d40 106px)}
   #sq-files[data-step=file] .pick .seal{border:2px solid #ffdf91;box-shadow:0 4px 8px #06203677}
-  @media(max-width:530px){#sq-files .route-meter{display:none}#sq-files[data-step=role] .pick{padding:6px;grid-template-columns:60px 1fr}#sq-files .pick .portrait{width:54px}}
-  @media(max-height:450px) and (min-width:531px){#sq-files[data-step=role]{padding:8px}#sq-files .pick .portrait{width:58px}#sq-files[data-step=role] .pick{padding:6px 4px}}
   @media(prefers-reduced-motion:no-preference){
     #sq-files:not(.still)[data-step="role"] .pick:focus .seal{animation:sqSalute .24s ease-out both}
     #sq-files:not(.still) .seats .joined,#sq-files:not(.still) .seats .owner{animation:seatIn .18s ease-out}
@@ -59,6 +57,85 @@
   @media(max-width:530px){#sq-files .picks{grid-template-columns:1fr}#sq-files .pick{grid-template-columns:40px 1fr;gap:4px;align-items:center;text-align:left;justify-items:start;padding:9px}
   #sq-files .seal{grid-row:1/4;width:34px;font-size:21px;line-height:34px}#sq-files .pick small{grid-column:2}}
   @media(max-height:450px) and (min-width:531px){#sq-files .seal{display:none}#sq-files h2{margin:2px}#sq-files .pick{gap:3px}#sq-files footer{margin-top:6px}}
+  /* The game can sit below the Learning toolbar. Size the roster to the actual
+     game viewport and keep the dialog scrollable for enlarged text. */
+  #sq-files[data-step=role]{max-width:98vw;scroll-padding:6px}
+  #sq-files[data-step=role] .pick{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+  #sq-files[data-step=role] .portrait{min-width:0;max-width:100%}
+  #sq-files[data-step=role] .seats span{white-space:normal}
+  @media(max-width:530px){
+    #sq-files .route-meter{display:none}
+    #sq-files[data-step=role]{width:96vw;padding:12px 10px;max-height:97dvh}
+    #sq-files[data-step=role] .seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:7px 0}
+    #sq-files[data-step=role] .seats span{padding:5px 2px}
+    #sq-files[data-step=role] .pick{padding:4px 6px;grid-template-columns:54px minmax(0,1fr);gap:1px 8px}
+    #sq-files[data-step=role] .portrait{width:54px}
+    #sq-files[data-step=role] .picks{gap:9px;margin:9px 0}
+    #sq-files[data-step=role] h2{margin-bottom:6px}
+    #sq-files[data-step=role] .message{margin:8px auto}
+    #sq-files[data-step=role] footer{margin-top:6px}
+  }
+  @media(max-width:530px) and (max-height:740px){
+    #sq-files[data-step=role]{padding:6px 10px;max-height:99dvh}
+    #sq-files[data-step=role] header{display:none}
+    #sq-files[data-step=role] h2{font-size:21px;margin:3px auto 4px}
+    #sq-files[data-step=role] .seats{margin:4px 0;gap:4px}
+    #sq-files[data-step=role] .seats span{padding-block:3px}
+    #sq-files[data-step=role] .pick{padding:3px 5px;gap:0 7px;border-top-width:3px}
+    #sq-files[data-step=role] .portrait{width:50px}
+    #sq-files[data-step=role] .picks{gap:8px;margin:8px 0 4px}
+    #sq-files[data-step=role] .message{margin:6px auto}
+  }
+  @media(max-width:530px) and (max-height:640px){
+    #sq-files[data-step=role] .pick{padding-block:2px}
+    #sq-files[data-step=role] .pick small{line-height:1.18}
+    #sq-files[data-step=role] > button{margin-left:6px}
+  }
+  /* Back shares a row with the instructions. Leave room for the optional
+     file heading and controller list above it without changing tab order. */
+  @media(max-height:640px){
+    #sq-files[open][data-step=role]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+    #sq-files[data-step=role] > :not(button):not(footer){grid-column:1/-1}
+    #sq-files[data-step=role] > button{grid-row:6;grid-column:2;padding:6px 12px;min-height:44px}
+    #sq-files[data-step=role] footer{grid-row:6;grid-column:1;text-align:left;margin:0;font-size:clamp(13px,2vw,15px)}
+  }
+  @media(min-width:531px) and (max-height:640px){
+    #sq-files[data-step=role]{width:min(98vw,800px);max-height:99dvh;padding:9px 12px}
+    #sq-files[data-step=role] header{font-size:12px;line-height:16px}
+    #sq-files[data-step=role] h2{font-size:clamp(21px,6.5dvh,31px);margin:2px 0 4px}
+    #sq-files[data-step=role] .seats{margin:0;gap:5px}
+    #sq-files[data-step=role] .seats span{padding:4px;line-height:1.2}
+    #sq-files[data-step=role] .picks{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);gap:10px;margin:10px 0 5px}
+    #sq-files[data-step=role] .pick{padding:5px 3px;gap:4px;font-size:clamp(15px,2.7vw,18px);border-top-width:3px}
+    #sq-files[data-step=role] .portrait{width:min(17dvh,95%)}
+    #sq-files[data-step=role] .pick small{font-size:clamp(13px,2.05vw,15px);line-height:1.2;text-wrap:balance}
+    #sq-files[data-step=role] .message{margin:3px auto 2px}
+  }
+  @media(min-width:531px) and (max-height:360px){
+    #sq-files[data-step=role]{padding:5px 10px}
+    #sq-files[data-step=role] header{display:none}
+    #sq-files[data-step=role] .pick{padding:3px 2px;gap:2px}
+    #sq-files[data-step=role] .portrait{width:min(14.5dvh,82%)}
+    #sq-files[data-step=role] .pick small{line-height:1.14;text-wrap:pretty}
+    #sq-files[data-step=role] .picks{margin-block:8px 4px}
+  }
+  @media(min-width:531px) and (max-height:300px){
+    #sq-files[data-step=role] h2{margin:0 0 2px}
+    #sq-files[data-step=role] .seats span{padding-block:2px}
+    #sq-files[data-step=role] .picks{gap:8px;margin-block:6px 5px}
+    #sq-files[data-step=role] .pick{gap:1px;padding:2px}
+    #sq-files[data-step=role] .pick small{text-wrap:wrap}
+    #sq-files[data-step=role] .portrait{width:13dvh}
+    #sq-files[data-step=role] > .message{grid-area:5/1;margin:0;text-align:left}
+    #sq-files[data-step=role] > button{grid-row:5/7}
+  }
+  @media(min-width:1440px) and (min-height:780px){
+    #sq-files[data-step=role]{width:min(65vw,1200px)}
+    #sq-files[data-step=role] .pick{font-size:clamp(22px,1.57vw,30px)}
+    #sq-files[data-step=role] .portrait{width:min(8.4vw,80%)}
+    #sq-files[data-step=role] :is(.seats span,footer,header,small,.message){font-size:clamp(17px,1.05vw,21px)}
+    #sq-files[data-step=role] h2{font-size:clamp(39px,2.5vw,50px)}
+  }
   `;
   document.head.append(style);document.body.append(dialog);
   const colors=['#2874ce','#17836c','#9358c7','#cb7827','#ac2453'];

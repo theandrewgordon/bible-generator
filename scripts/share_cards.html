@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Faith Sparks share cards</title>
+<style>
+@font-face{font-family:Fraunces;src:url(../static/learning-home/paint/fraunces.woff2);font-weight:100 900}
+@font-face{font-family:Nunito;src:url(../static/learning-home/paint/nunito.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;font:750 32px/1.23 Nunito,sans-serif}
+article{--ink:#133d3e;--accent:#aae3d4;position:relative;isolation:isolate;overflow:hidden;width:1200px;height:630px;background:#f9f2da url(../static/learning-home/paint/paper.webp) center/cover;color:var(--ink)}
+article::before{content:'';position:absolute;z-index:-1;inset:-172px -242px -220px 584px;border:3px solid #ffffff9e;box-shadow:0 0 0 17px var(--accent);border-radius:48%;transform:rotate(-21deg);background:var(--accent)}
+header{position:absolute;top:76px;left:78px;letter-spacing:.5px;font-size:30px;display:flex;align-items:center;gap:13px;font-weight:900}
+header img{width:74px;height:74px}
+header span{display:block;font-size:17px;font-weight:900;letter-spacing:4.2px;text-transform:uppercase;color:#156859}
+h1{position:absolute;left:73px;top:203px;margin:0;font:760 85px/1.02 Fraunces,serif;letter-spacing:-1.2px}
+p{position:absolute;left:78px;top:428px;margin:0;max-width:485px}
+b.spark{position:absolute;top:105px;left:505px;width:46px;height:53px;background:#e6952e;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 36%)}
+b.sm{top:70px;left:556px;width:26px;height:30px;background:#238479}
+.sheet{position:absolute;top:93px;right:130px;width:340px;height:446px;border-radius:8px;background:#fff;box-shadow:0 14px 30px #34261435,0 2px 4px #34261422;transform:rotate(7deg);padding:26px;text-align:center}
+.sheet img{display:block;width:100%}
+.sheet .label{font-weight:900;letter-spacing:3px;font-size:18px;text-transform:uppercase}
+.sheet h2{font:720 33px/1.1 Fraunces,serif;margin:8px 0 16px}
+.sheet.back{transform:rotate(-15deg);right:197px;top:75px}
+.sheet.back img{margin-top:14px}
+.lines{height:52px;background:repeating-linear-gradient(transparent 0 23px,#b9cdcc 23px 25px)}
+.pencil{position:absolute;right:58px;top:131px;width:26px;height:352px;transform:rotate(15deg);background:linear-gradient(90deg,#df922a 20%,#ffd553 21% 74%,#f6b323 75%);border-top:23px solid #ee786a;border-radius:6px 6px 0 0;box-shadow:inset 0 22px #a1b6c3,0 5px 6px #343a3e29}
+.pencil::after{position:absolute;content:'';bottom:-42px;display:block;width:26px;height:42px;background:linear-gradient(#ebc296 72%,#283039 72%);clip-path:polygon(0 0,100% 0,50% 100%)}
+#browse::before{left:620px}
+#browse h1{font-size:65px;line-height:1.12;top:213px}
+#browse .sheet:not(.back){transform:rotate(9deg);right:92px;top:108px}
+#prepare{--accent:#fed887;--ink:#273c55}
+#prepare .sheet:not(.back){text-align:left;right:239px;top:118px;height:409px;transform:rotate(-6deg)}
+#prepare h2{font-size:35px}
+#prepare ul{margin:8px 0 0;list-style:none;padding:0;font-size:24px}
+#prepare li{border-top:2px solid #dce6e6;padding:13px 0}
+#prepare li:before{content:'✓';font-weight:900;color:#127060;margin-right:14px}
+#prepare .label{color:#026452}
+#prepare .sheet.back{right:85px;transform:rotate(10deg)}
+#prepare .sheet.back img{margin-top:0}
+#prepare .clip{height:41px;width:119px;border:7px solid #537485;position:absolute;top:-19px;left:110px;border-radius:12px;background:#bad7db}
+#prepare .sheet .label{margin:12px 0}
+#printable-games{--accent:#9fcee0;--ink:#203961}
+#printable-games .sheet{top:68px;right:139px;transform:rotate(-8deg)}
+.words{font:800 28px/1.47 ui-monospace,monospace;letter-spacing:2px;color:#173758;white-space:pre;margin-top:14px}
+mark{background:#ffd872;color:inherit;box-shadow:0 0 0 5px #ffd872;border-radius:12px}
+mark.green{background:#8be6c5;box-shadow:0 0 0 5px #8be6c5}
+.pieces{position:absolute;width:281px;right:13px;bottom:19px;filter:drop-shadow(0 6px 3px #1c355739)}
+#family-game-night{background:linear-gradient(#0c34394a,#092c38a0),url(../static/learning-home/paint/forest.webp) center/cover;color:#fff8e6;--accent:#ffca64}
+#family-game-night header span,#family-game-night .sm{color:#ffd787}
+#family-game-night .spark{background:#ffd35d}
+#family-game-night h1{font-size:86px}
+.tv{position:absolute;right:65px;top:138px;width:491px;height:327px;display:grid;align-content:center;gap:13px;padding-bottom:58px;border:15px solid #132e42;border-radius:22px;color:#fff;text-align:center;background:radial-gradient(ellipse at 50% 0,#328baf,#103569);box-shadow:0 20px 24px #6c341a50}
+.tv span,.phone span{font-size:18px;font-weight:900;text-transform:uppercase;letter-spacing:3px}
+.tv strong{font:850 88px/1 Fraunces;color:#ffe585}
+.tv small{font-size:23px}
+.stand{position:absolute;right:202px;top:450px;width:204px;height:56px;border-radius:9px;background:#142e40;clip-path:polygon(33% 0,67% 0,70% 78%,100% 78%,100% 100%,0 100%,0 78%,30% 78%)}
+.phone{position:absolute;right:61px;bottom:50px;width:175px;height:221px;transform:rotate(10deg);background:#fffdf4;color:#193e56;border:10px solid #0e273b;border-radius:29px;box-shadow:0 10px 16px #3525123a;text-align:center;display:grid;align-content:center;gap:17px;padding:17px 9px}
+.phone span{font-size:15px;letter-spacing:1.8px;color:#167166}
+.phone strong{font:770 29px/1.09 Fraunces}
+</style>
+<body>
+<article id="browse">
+  <h1>Bible copywork<br>bundles</h1>
+  <p>Trace a verse.<br>Write it on your own.</p>
+  <div class="sheet back"><img alt="" src="../raw_images/ID039_moses-leading-sheep-as-a-shepherd.png"><div class="lines"></div></div>
+  <div class="sheet"><div class="label">Genesis 9</div><h2>The rainbow</h2><img alt="" src="../raw_images/ID011_rainbow-over-noahs-ark.png"><div class="lines"></div></div>
+  <i class="pencil"></i>
+</article>
+<article id="prepare">
+  <h1>Prepare a<br>gathering</h1>
+  <p>One Bible passage.<br>A plan for the whole family.</p>
+  <div class="sheet back"><img alt="" src="../raw_images/ID054_david-comforting-sheep.png"><div class="lines"></div></div>
+  <div class="sheet"><div class="clip"></div><div class="label">John 10 · Family time</div><h2>The Good<br>Shepherd</h2>
+    <ul><li>Read together</li><li>Talk about the story</li><li>Draw a sheep</li><li>Pray together</li></ul>
+  </div>
+</article>
+<article id="printable-games">
+  <h1>Printable<br>Bible games</h1>
+  <p>Print a puzzle.<br>Gather around the table.</p>
+  <div class="sheet"><div class="label">Galatians 5</div><h2>Fruit of the Spirit</h2>
+    <div class="words">J A M K U P R
+<mark>P E A C E</mark> O T
+B H L D N U G
+N A F L O V E
+S <mark class="green">J O Y</mark> P T C
+W Z U F X K N
+I C K M N D S</div>
+  </div>
+  <img class="pieces" alt="" src="../static/learning-home/icons/game-night.webp">
+</article>
+<article id="family-game-night">
+  <h1>Family<br>Game Night</h1>
+  <p>Act, draw and guess<br>Bible stories together.</p>
+  <div class="stand"></div><div class="tv"><span>On the TV</span><strong>Act It!</strong><small>Guess the Bible story</small></div>
+  <div class="phone"><span>Your clue</span><strong>David and Goliath</strong></div>
+</article>
+<script>
+for(const card of document.querySelectorAll('article')){
+  const learning=card.id==='family-game-night';
+  card.insertAdjacentHTML('afterbegin','<header><img alt="" src="../static/learning-book-192.png"><div>Faith Sparks<span>'+(learning?'Learning':'Printables')+'</span></div></header><b class="spark"></b><b class="spark sm"></b>');
+}
+</script></body></html>

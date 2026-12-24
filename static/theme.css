@@ -364,6 +364,7 @@ input[type="checkbox"] + label,
   font-size: 1.05rem;
 }
 .brand-name {
+  white-space: normal;
   font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
   font-size: 1.12rem;
   font-weight: 800;
@@ -375,6 +376,14 @@ input[type="checkbox"] + label,
   grid-auto-flow: column;
   align-items: center;
   gap: 6px;
+}
+
+/* Reflow the Printables links when enlarged text outgrows the desktop header. */
+@media (min-width: 881px) {
+  .main-header:has(.brand-name) { container: print-nav / inline-size; }
+  @container print-nav (width < 46rem) {
+    .logo-nav .nav-links { display: flex; flex-wrap: wrap; }
+  }
 }
 
 /* ---------- Faith Sparks product system ---------- */
@@ -411,6 +420,20 @@ input[type="checkbox"] + label,
 .product-card .product-offer { flex: 0 0 auto; margin: 0 0 .35rem; color: var(--text); }
 .product-card-actions { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; width: 100%; margin-top: .35rem; }
 .product-card-actions .button { text-align: center; text-decoration: none; white-space: normal; }
+.product-hero--prepare, .product-hero--prepare + .product-grid { overflow-wrap: anywhere; }
+.product-hero--prepare + .product-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.75rem), 1fr)); }
+@media (max-width: 420px) {
+  .product-hero--prepare, .product-hero--prepare + .product-grid .product-card { padding-inline: 4vw; }
+  .product-hero--prepare h1 { font-size: clamp(1.6rem, 10vw, 2rem); }
+  .product-hero--prepare + .product-grid h2 { font-size: clamp(1.25rem, 7.5vw, 1.5rem); }
+}
+.product-hero--prepare .button, .product-hero--prepare + .product-grid .button {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
 .status-badge { display: inline-flex; padding: .22rem .52rem; border-radius: 999px; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--product-accent) 78%, #000); background: color-mix(in srgb, var(--product-accent) 12%, var(--background)); }
 .lab-notice { display: grid; grid-template-columns: repeat(2, 1fr); gap: .55rem 1rem; margin: 0 0 1.25rem; padding: 1rem; border: 1px dashed color-mix(in srgb, var(--primary) 35%, transparent); border-radius: 14px; color: var(--text-secondary); background: var(--box); font-size: .88rem; }
 .audience-hero--families { --primary: #137971; }

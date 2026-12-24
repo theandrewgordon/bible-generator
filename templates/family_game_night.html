@@ -1,22 +1,25 @@
-{% extends "base.html" %} {% set description = "A Bible game night your whole family will ask to play again: act it out, draw it, and Scripture rounds on one TV, with phones as controllers. Free 10-round game." %}
+{% extends "base.html" %}
+{% set description = "Can you act out David and Goliath? Take turns acting, drawing and guessing Bible stories. Try a free family game or 10 competitive rounds." %}
+{% set share_card = "family-game-night" %}
+{% set og_image_alt = "A TV asks the family to guess the story while a phone shows the actor a David and Goliath clue." %}
 {% block title %}Faith Sparks Family Game Night · Bible Games for Families{% endblock %}
 {% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='family_game_night.css') }}?v={{ static_v|default(1) }}">{% endblock %}
 {% block content %}
-<main class="fgn-page">
+<div class="fgn-page">
   <section class="fgn-hero">
     <div>
-      <span class="fgn-kicker">Faith Sparks Family Game Night</span>
-      <h1>A Bible game night your whole family will ask to play again.</h1>
-      <p class="fgn-lede">Act, draw, give clues, and guess through Bible stories. <strong>Pass one device around or use a TV or computer plus one phone. For Team Play, use one phone per team.</strong></p>
-      <p class="fgn-tagline">Laugh together. Learn Scripture. Make memories.</p>
-      <p class="fgn-note">Try the new Family Game Show. Spot the impostor, draw in five lines and open a mystery finale.</p>
+      <span class="fgn-kicker">Family Game Night</span>
+      <h1>Can you act out David and Goliath?</h1>
+      <p class="fgn-lede">Act, draw or give clues. Can your family guess the Bible story?</p>
       <div class="fgn-actions"><a class="button primary" data-fgn-event="play_free_click" href="{{ url_for('act_it_out.family_game_night_setup') }}">Play a free game</a><a class="button secondary" data-fgn-event="unlock_click" href="#complete-game">Unlock Complete · $19</a></div>
-      <p class="fgn-note"><strong>Free try · $19 unlock.</strong> Play up to two turns each plus a finale, or 10 competitive rounds free. Complete is $19 once, not a subscription.</p>
-      <p class="fgn-note">Only the host signs in. Players join free — no app or player account. Couch Play and Team Play use a private phone invite from the host. Hosted Play uses the room code.</p>
+      <p class="fgn-try">Only the host signs in. Players join free.</p>
+      <p class="fgn-note"><strong>Free try</strong> · Play up to two turns each plus a finale, or 10 competitive rounds. One $19 payment unlocks Complete.</p>
+      <p class="fgn-note">Pass one device around or use a TV or computer with a phone. For Team Play, use one phone per team.</p>
+      <p class="fgn-note">No app needed. Use the host’s private phone invite for Couch Play or Team Play. In Hosted Play, enter the room code.</p>
     </div>
-    <div class="fgn-demo" aria-label="Example room code screen and player phones">
-      <div class="fgn-screen"><span>Room</span><strong>PLAY</strong><p>Scan to join from your phone</p></div>
-      <div class="fgn-phone"><span>Act It!</span><strong>David and Goliath</strong></div>
+    <div class="fgn-demo" role="img" aria-label="Example round. The family guesses the story on the TV. Only the actor’s phone shows David and Goliath.">
+      <div class="fgn-screen"><span>On the TV</span><strong>Act It!</strong><p>Guess the Bible story</p></div>
+      <div class="fgn-phone"><span>Your clue</span><strong>David and Goliath</strong></div>
     </div>
   </section>
 
@@ -25,7 +28,8 @@
     <ol class="fgn-grid fgn-steps"><li><b>1</b><strong>Create a room</strong><span>The host chooses a game and opens the shared display.</span></li><li><b>2</b><strong>Put it on the TV</strong><span>Use a laptop, casting, or AirPlay.</span></li><li><b>3</b><strong>Join from phones</strong><span>Couch and Team Play use the host's private phone invite. Hosted Play uses the room code.</span></li><li><b>4</b><strong>Play for the win</strong><span>Take turns, score points, and crown a champion.</span></li></ol>
   </section>
 
-  <section class="fgn-section" aria-labelledby="four-ways"><span class="fgn-kicker">Four ways to play</span><h2 id="four-ways">Everyone gets a moment to shine.</h2>
+  <section class="fgn-section" aria-labelledby="four-ways"><span class="fgn-kicker">Four ways to play</span><h2 id="four-ways">Laugh together. Learn Scripture. Make memories.</h2>
+    <p class="fgn-note">Try the Family Game Show. Spot the impostor, draw in five lines and open a mystery finale.</p>
     <div class="fgn-grid fgn-modes"><article><i aria-hidden="true">🎭</i><h3>Act It!</h3><p>Perform the prompt without saying the answer.</p></article><article><i aria-hidden="true">✏️</i><h3>Draw It!</h3><p>Sketch on a phone and guess aloud. Hosted Play also lets players lock in guesses on their phones.</p></article><article><i aria-hidden="true">💬</i><h3>Don’t Say It!</h3><p>Give clues without using the forbidden words.</p></article><article><i aria-hidden="true">🔎</i><h3>Guess It!</h3><p>Reveal clues until someone recognizes the Bible answer.</p></article></div>
   </section>
 
@@ -38,7 +42,7 @@
   <section class="fgn-section fgn-faq" aria-labelledby="questions"><span class="fgn-kicker">Questions parents ask</span><h2 id="questions">Know before the first round.</h2><div><details><summary>Do players need accounts?</summary><p>No. Only the host signs in. Players join free. Couch Play and Team Play need the host's private phone invite, not the room code alone. Hosted Play uses the room code.</p></details><details><summary>Do we need an app?</summary><p>No. It runs in the browser on the devices you already own.</p></details><details><summary>Can we use a television?</summary><p>Yes. Open the display page on a computer connected to the TV, or cast or AirPlay it.</p></details><details><summary>How many devices do we need?</summary><p>Use one shared display plus one passed controller phone for Couch Play, or one phone per team for Team Play.</p></details><details><summary>What ages is it for?</summary><p>School-age children through adults; teams help early readers.</p></details><details><summary>Can younger readers play?</summary><p>Yes. Put younger players on a team with a reader, and use Younger Family difficulty in the complete game.</p></details><details><summary>Is it denominational?</summary><p>No. The prompts focus on widely known Bible stories, people, parables, worship, and everyday faith.</p></details><details><summary>Is this a subscription?</summary><p>No. Complete Family Game Night is a $19 one-time purchase with no recurring fee.</p></details><details><summary>Can a church or homeschool group use it?</summary><p>Yes. Team rooms support larger groups.</p></details></div></section>
 
   <section class="fgn-section fgn-join" aria-labelledby="join-game"><div><span class="fgn-kicker">Already have a code?</span><h2 id="join-game">Join a Family Game Night.</h2></div><form id="fgn-code-form"><label for="fgn-room-code">Room code</label><input id="fgn-room-code" maxlength="4" autocomplete="off" autocapitalize="characters" pattern="[A-Za-z0-9]{4}" placeholder="PLAY" required><button class="button secondary" type="submit">Join game</button></form></section>
-</main>
+</div>
 {% endblock %}
 {% block extra_scripts %}<script>
 document.querySelector("#fgn-code-form").addEventListener("submit",event=>{event.preventDefault();const code=document.querySelector("#fgn-room-code").value.trim().toUpperCase();if(code.length===4)window.location.href=`/group-games/act-it-out/join/${encodeURIComponent(code)}`;});

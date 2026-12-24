@@ -6,6 +6,8 @@ experiments cannot quietly become top-level products without an explicit move.
 
 from __future__ import annotations
 
+from faithsparks.services.scroll_quest_release import story_intro
+
 
 MISSION = (
     "Help families and small churches live their faith together—with less prep, "
@@ -135,7 +137,7 @@ PRODUCTS = (
     {
         "id": "scroll-quest", "name": "Scroll Quest", "area": "labs",
         "maturity": "beta", "path": "/labs/scroll-quest", "accent": "gold",
-        "description": "Explore 54 Bible-story chapters across eight worlds in a 3D adventure for solo or local family play.",
+        "description": f"{story_intro()} in a 3D adventure for solo or local family play.",
     },
     {
         "id": "games-lab", "name": "Games Lab", "area": "labs",
