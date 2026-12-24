@@ -41,6 +41,15 @@ test('public activities keep headings and controls readable at double text size'
    });
    expect(report,name+' at '+width+'px').toEqual({width,clipped:[]});
   }
+  if(name==='printable-games'){
+   // A wide default font on Linux exposed a single-line button that fits on macOS.
+   await page.setViewportSize({width:320,height:680});
+   await page.addStyleTag({content:'.game-cta .button { letter-spacing: .12em; word-spacing: .16em; }'});
+   const create=page.locator('.game-cta .button');
+   await expect(create).toHaveAccessibleName('Create a game');
+   const overflow=await create.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight));
+   expect(overflow).toBeLessThanOrEqual(1);
+  }
  }
 });
 
