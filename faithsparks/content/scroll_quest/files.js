@@ -111,22 +111,32 @@
     #sq-files[data-step=role] .pick small{font-size:clamp(13px,2.05vw,15px);line-height:1.2;text-wrap:balance}
     #sq-files[data-step=role] .message{margin:3px auto 2px}
   }
-  @media(min-width:531px) and (max-height:360px){
+  @media(min-width:531px) and (max-height:400px){
     #sq-files[data-step=role]{padding:5px 10px}
     #sq-files[data-step=role] header{display:none}
+    #sq-files[data-step=role] .seats{gap:4px}
+    #sq-files[data-step=role] .seats span{padding-inline:2px;letter-spacing:-.02em}
     #sq-files[data-step=role] .pick{padding:3px 2px;gap:2px}
     #sq-files[data-step=role] .portrait{width:min(14.5dvh,82%)}
     #sq-files[data-step=role] .pick small{line-height:1.14;text-wrap:pretty}
-    #sq-files[data-step=role] .picks{margin-block:8px 4px}
+    #sq-files[data-step=role] .picks{margin-block:8px 4px;gap:8px}
   }
-  @media(min-width:531px) and (max-height:300px){
+  @media(min-width:531px) and (max-width:575px) and (max-height:400px){
+    #sq-files[data-step=role]{padding-inline:7px}
+    #sq-files[data-step=role] .seats span{padding-inline:1px}
+    #sq-files[data-step=role] .picks{gap:6px}
+    #sq-files[data-step=role] .pick{font-size:clamp(14px,2.65vw,15px);padding-inline:1px;letter-spacing:-.02em}
+    #sq-files[data-step=role] footer{letter-spacing:-.02em;line-height:1.2}
+  }
+  @media(min-width:531px) and (max-height:330px){
+    #sq-files[data-step=role]{padding-block:3px}
     #sq-files[data-step=role] h2{margin:0 0 2px}
     #sq-files[data-step=role] .seats span{padding-block:2px}
-    #sq-files[data-step=role] .picks{gap:8px;margin-block:6px 5px}
-    #sq-files[data-step=role] .pick{gap:1px;padding:2px}
+    #sq-files[data-step=role] .picks{margin-block:6px 5px}
+    #sq-files[data-step=role] .pick{gap:1px;padding-block:2px}
     #sq-files[data-step=role] .pick small{text-wrap:wrap}
     #sq-files[data-step=role] .portrait{width:13dvh}
-    #sq-files[data-step=role] > .message{grid-area:5/1;margin:0;text-align:left}
+    #sq-files[data-step=role] > .message{grid-area:5/1;margin:0;text-align:left;line-height:1.15}
     #sq-files[data-step=role] > button{grid-row:5/7}
   }
   @media(min-width:1440px) and (min-height:780px){

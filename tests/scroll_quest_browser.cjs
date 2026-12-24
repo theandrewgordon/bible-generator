@@ -27,14 +27,17 @@ async function checkTravelerChoices(browser,base){
   for(const [turn,pad] of order.entries()){
    const choices=frame.locator('#sq-files[data-step=role] .pick');
    assert.equal(await choices.count(),5-turn);
-   for(const [width,height] of [[320,680],[568,320],[844,390],[1920,1080]]){
+   for(const [width,height] of [[320,680],[568,320],[640,320],[761,320],[844,390],[1920,1080]]){
     await page.setViewportSize({width,height});
     await frame.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
-    const fits=await frame.locator('#sq-files').evaluate(box=>
-     box.scrollWidth<=box.clientWidth && box.scrollHeight<=box.clientHeight &&
-     [...box.querySelectorAll('button,small,.seats span')].every(el=>
-      el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1));
-    assert.ok(fits,'All travelers, seats and Back should fit for P'+(turn+1)+' at '+width+'×'+height);
+    const overflow=await frame.locator('#sq-files').evaluate(box=>({
+     width:box.scrollWidth-box.clientWidth,height:box.scrollHeight-box.clientHeight,
+     clipped:[...box.querySelectorAll('button,small,.seats span')]
+      .filter(el=>el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+1)
+      .map(el=>el.textContent.trim().slice(0,40))
+    }));
+    assert.deepEqual(overflow,{width:0,height:0,clipped:[]},
+     'All travelers, seats and Back should fit for P'+(turn+1)+' at '+width+'×'+height+' '+JSON.stringify(overflow));
    }
    await press(pad);
   }

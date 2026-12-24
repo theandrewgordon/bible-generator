@@ -1,6 +1,6 @@
 {
-  "builtAt": "2026-12-24T01:34:13.914Z",
-  "sourceSha256": "7120bfe3b9844ddf2c1f63f20426ed9a8af6c8c971331ed3e4001980f89c942b",
+  "builtAt": "2026-12-24T02:28:06.221Z",
+  "sourceSha256": "9f4d4cc918ded383bdd569fcfa884d1396d8a7d845b41531d61ac71267fc09bb",
   "engineSha256": "9b17574490fefd5b13e389a7b124236dc2ea0dc18df65fb4e31e881b6bf1b7e2",
   "edition": "full",
   "version": "0.2.1",
@@ -19,7 +19,7 @@
     {
       "file": "build-info.js",
       "bytes": 295,
-      "sha256": "e9e1b31c90c82224dd56f93d9c898891c1396cd6d7f0044d32ea71771c9fd3ec"
+      "sha256": "37e0d6c3e2c03eb9968d527f24ffe38e4686ed3aa83d9f8d49bc91c2a02f3770"
     },
     {
       "file": "engine.js",
@@ -28,8 +28,8 @@
     },
     {
       "file": "files.js",
-      "bytes": 89890,
-      "sha256": "a9e28097f508af972d1577f1d5d8132f9260fa1422369c08ddab0863cc1f57c7"
+      "bytes": 90514,
+      "sha256": "f4583e69639565e6d1482777fc84a60733d980a174e0c2b7be6a6611d333f8b4"
     },
     {
       "file": "index.html",
