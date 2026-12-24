@@ -19,6 +19,25 @@ def test_membership_and_one_time_ownership_have_distinct_access_sources(data, so
     assert has_family_game_night_access(data) is (source != "free")
 
 
+@pytest.mark.parametrize("account", [
+    {"isPro": True, "plan": "family"},
+    {"purchases": {"family_game_night": True}},
+    {"isPro": True, "purchases": {"family_game_night": True}},
+])
+def test_complete_host_starts_without_another_unlock_offer(monkeypatch, account):
+    monkeypatch.setattr(act_it_out, "_host_email", lambda: "host@example.test")
+    monkeypatch.setattr(act_it_out, "get_user_doc", lambda email: account)
+    with app_module.app.test_client() as client:
+        page = client.get("/family-game-night", base_url="https://faithsparkslearning.com")
+    assert page.status_code == 200
+    invitation = page.get_data(as_text=True).split('<section class="fgn-hero">', 1)[1].split('</section>', 1)[0]
+    assert 'href="/family-game-night/play">Start a game</a>' in invitation
+    assert "Complete is unlocked" in invitation
+    assert "Unlock Complete" not in invitation and "$19" not in invitation
+    assert "play_free_click" not in invitation and "unlock_click" not in invitation
+    assert b'action="/family-game-night/checkout"' not in page.data
+
+
 def test_former_member_sees_why_a_previous_checkout_still_unlocks_complete(monkeypatch):
     monkeypatch.setattr(app_module, "google", SimpleNamespace(authorized=True))
     monkeypatch.setattr(act_it_out, "get_user_doc", lambda email: {

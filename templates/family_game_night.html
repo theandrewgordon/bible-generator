@@ -11,9 +11,19 @@
       <span class="fgn-kicker">Family Game Night</span>
       <h1>Can you act out David and Goliath?</h1>
       <p class="fgn-lede">Act, draw or give clues. Can your family guess the Bible story?</p>
-      <div class="fgn-actions"><a class="button primary" data-fgn-event="play_free_click" href="{{ url_for('act_it_out.family_game_night_setup') }}">Play a free game</a><a class="button secondary" data-fgn-event="unlock_click" href="#complete-game">Unlock Complete · $19</a></div>
+      {% if owns_complete_game %}
+      <div class="fgn-actions">
+        <a class="button primary" href="{{ url_for('act_it_out.family_game_night_setup') }}">Start a game</a>
+      </div>
+      <p class="fgn-try">Complete is unlocked. Players join free.</p>
+      {% else %}
+      <div class="fgn-actions">
+        <a class="button primary" data-fgn-event="play_free_click" href="{{ url_for('act_it_out.family_game_night_setup') }}">Play a free game</a>
+        <a class="button secondary" data-fgn-event="unlock_click" href="#complete-game">Unlock Complete · $19</a>
+      </div>
       <p class="fgn-try">Only the host signs in. Players join free.</p>
       <p class="fgn-note"><strong>Free try</strong> · Play up to two turns each plus a finale, or 10 competitive rounds. One $19 payment unlocks Complete.</p>
+      {% endif %}
       <p class="fgn-note">Pass one device around or use a TV or computer with a phone. For Team Play, use one phone per team.</p>
       <p class="fgn-note">No app needed. Use the host’s private phone invite for Couch Play or Team Play. In Hosted Play, enter the room code.</p>
     </div>
